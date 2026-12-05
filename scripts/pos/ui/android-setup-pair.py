@@ -1313,6 +1313,16 @@ def main():
             if getattr(ui, "session", None) is not None:
                 try:
                     observation[f"{role}_failure_outcome"] = ui.visible_setup_outcome()
+                    snap_nodes = ui.action("tree.snapshot")["nodes"]
+                    static_texts = []
+                    for n in snap_nodes:
+                        props = n.get("properties") or {}
+                        if props.get("package") != PACKAGE or props.get("editable") or props.get("password"):
+                            continue
+                        label_text = (n.get("text") or n.get("name") or "").strip()
+                        if label_text and label_text not in static_texts and len(static_texts) < 40:
+                            static_texts.append(label_text[:120])
+                    observation[f"{role}_failure_static_texts"] = static_texts
                     observation[f"{role}_failure_png_sha256"] = ui.screenshot(f"{role}-failure")
                 except (AssertionError, ClientError, OSError, subprocess.SubprocessError):
                     pass
