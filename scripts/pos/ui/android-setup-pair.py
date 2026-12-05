@@ -143,7 +143,11 @@ class InstalledUi:
                     return found
                 raise AssertionError(f"Ambiguous accessible control: {label}")
             except ClientError as error:
-                if error.status != 408 or attempt == total_scrolls:
+                if error.status != 408:
+                    raise AssertionError(
+                        f"Expected accessible control failed ({error.status}): {label}"
+                    ) from None
+                if attempt == total_scrolls:
                     raise AssertionError(f"Expected accessible control is missing: {label}") from None
             self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
                         dy=(min(20, self.height // 55) if scroll > 0 else -min(20, self.height // 55)))
@@ -502,9 +506,9 @@ def master_onboarding(ui, observation, scope_queue):
     ui.choose("OS-isolated AndroidKeyStore", scroll=6)
     ui.choose("Prepare and review the original company", scroll=5)
     try:
-        ui.find("Confirm this original company", scroll=-6, wait=4000)
+        ui.find("Confirm this original company", scroll=-8, wait=15000)
     except AssertionError:
-        ui.find("Confirm this original company", scroll=12, wait=12000)
+        ui.find("Confirm this original company", scroll=10, wait=5000)
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
@@ -1320,8 +1324,10 @@ def main():
                         if props.get("package") != PACKAGE or props.get("editable") or props.get("password"):
                             continue
                         label_text = (n.get("text") or n.get("name") or "").strip()
-                        if label_text and label_text not in static_texts and len(static_texts) < 40:
-                            static_texts.append(label_text[:120])
+                        vis = "v" if n.get("visible") else "h"
+                        entry = f"[{vis}] {label_text[:115]}"
+                        if label_text and entry not in static_texts and len(static_texts) < 40:
+                            static_texts.append(entry)
                     observation[f"{role}_failure_static_texts"] = static_texts
                     observation[f"{role}_failure_png_sha256"] = ui.screenshot(f"{role}-failure")
                 except (AssertionError, ClientError, OSError, subprocess.SubprocessError):
