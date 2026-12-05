@@ -498,7 +498,8 @@ private suspend fun isLegacyBulkOpeningReceiptOwner(
 }
 
 /** Resolves the owning batch ID when any persisted bulk-opening batch reserves a requested
- * source ID, deterministic chunk line ID, serial ID, serial code, or uncommitted (skuId, lotId) pair. */
+ * source ID, deterministic chunk line ID, serial ID, serial code, uncommitted (skuId, lotId) pair,
+ * or uncommitted first-entry SKU opening. */
 internal suspend fun findBulkOpeningSliceConflictOwner(
     view: CommandReadView,
     sourceIds: Set<DomainId> = emptySet(),
@@ -506,9 +507,12 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     serialIds: Set<DomainId> = emptySet(),
     serialCodes: Set<String> = emptySet(),
     skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+    firstEntrySkuIds: Set<DomainId> = emptySet(),
     excludeBatchId: DomainId? = null,
 ): DomainId? {
-    if (sourceIds.isEmpty() && lineIds.isEmpty() && serialIds.isEmpty() && serialCodes.isEmpty() && skuLots.isEmpty()) {
+    if (sourceIds.isEmpty() && lineIds.isEmpty() && serialIds.isEmpty() &&
+        serialCodes.isEmpty() && skuLots.isEmpty() && firstEntrySkuIds.isEmpty()
+    ) {
         return null
     }
     var after: String? = null
@@ -521,11 +525,13 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                     scope = view.scope,
                     batchId = batchId,
                     readAggregate = { view.aggregate(it) },
+                    readClaim = { view.claim(it) },
                     sourceIds = sourceIds,
                     lineIds = lineIds,
                     serialIds = serialIds,
                     serialCodes = serialCodes,
                     skuLots = skuLots,
+                    firstEntrySkuIds = firstEntrySkuIds,
                 )
             ) {
                 return batchId
@@ -542,9 +548,12 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     serialIds: Set<DomainId> = emptySet(),
     serialCodes: Set<String> = emptySet(),
     skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+    firstEntrySkuIds: Set<DomainId> = emptySet(),
     excludeBatchId: DomainId? = null,
 ): DomainId? {
-    if (sourceIds.isEmpty() && lineIds.isEmpty() && serialIds.isEmpty() && serialCodes.isEmpty() && skuLots.isEmpty()) {
+    if (sourceIds.isEmpty() && lineIds.isEmpty() && serialIds.isEmpty() &&
+        serialCodes.isEmpty() && skuLots.isEmpty() && firstEntrySkuIds.isEmpty()
+    ) {
         return null
     }
     var found: DomainId? = null
@@ -556,11 +565,13 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                 scope = command.scope,
                 batchId = batchId,
                 readAggregate = { command.aggregateSource(it)?.row },
+                readClaim = { command.claim(it) },
                 sourceIds = sourceIds,
                 lineIds = lineIds,
                 serialIds = serialIds,
                 serialCodes = serialCodes,
                 skuLots = skuLots,
+                firstEntrySkuIds = firstEntrySkuIds,
             )
         ) {
             found = batchId
@@ -573,11 +584,13 @@ private suspend fun batchHasSliceConflict(
     scope: BranchScope,
     batchId: DomainId,
     readAggregate: suspend (AggregateKey) -> StoredAggregate?,
+    readClaim: suspend (ClaimKey) -> DomainId?,
     sourceIds: Set<DomainId>,
     lineIds: Set<DomainId>,
     serialIds: Set<DomainId>,
     serialCodes: Set<String>,
     skuLots: Set<Pair<DomainId, DomainId>>,
+    firstEntrySkuIds: Set<DomainId>,
 ): Boolean {
     val row = readAggregate(LocalBulkOpeningCodec.key(batchId))
         ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
@@ -586,8 +599,10 @@ private suspend fun batchHasSliceConflict(
     check(record.scope == scope && record.batch.batchId == batchId && record.batch.revision == row.revision)
     val batch = record.batch
     val committedChunkIndices = batch.committedChunks.map { it.chunkIndex }.toSet()
+    val seenFirstEntrySkus = if (firstEntrySkuIds.isNotEmpty()) mutableSetOf<DomainId>() else null
     for (chunk in batch.chunks) {
         val uncommitted = chunk.chunkIndex !in committedChunkIndices
+        var chunkReceiptPosted: Boolean? = null
         for (slice in chunk.slices) {
             if (slice.sourceId in sourceIds) return true
             if (lineIds.isNotEmpty()) {
@@ -597,6 +612,13 @@ private suspend fun batchHasSliceConflict(
             if (slice.serialId != null && slice.serialId in serialIds) return true
             if (slice.serialCode != null && slice.serialCode in serialCodes) return true
             if (uncommitted && slice.lotId != null && (slice.skuId to slice.lotId) in skuLots) return true
+            if (seenFirstEntrySkus != null && seenFirstEntrySkus.add(slice.skuId) && slice.skuId in firstEntrySkuIds) {
+                val posted = chunkReceiptPosted
+                    ?: (readClaim(LocalStockStoreProfile.documentClaim(chunk.chunkReceiptId)) != null).also {
+                        chunkReceiptPosted = it
+                    }
+                if (!posted) return true
+            }
         }
     }
     return false
@@ -609,12 +631,19 @@ private enum class PlanBatchValidationProfile {
     HISTORICAL_556,
     /** Historical #557 profile: #557 receipt reservation + serial-qty-1 checks, before #558 unpriced-arrival conflict checks. */
     HISTORICAL_557,
-    /** Current #558+ profile: full validation + chunk receipt reservation claims + occupied stock & arrival identity checks. */
+    /** Historical #560 profile: #558/#560 unpriced-arrival + slice conflict checks, before #561 unposted-count document & planned first-entry checks. */
+    HISTORICAL_560,
+    /** Current #561+ profile: full validation + chunk receipt reservation claims + occupied stock, count document, arrival & planned first-entry checks. */
     CURRENT,
 }
 
 private fun PlanBatchValidationProfile.includesReceiptReservationClaims(): Boolean =
-    this == PlanBatchValidationProfile.HISTORICAL_557 || this == PlanBatchValidationProfile.CURRENT
+    this == PlanBatchValidationProfile.HISTORICAL_557 ||
+        this == PlanBatchValidationProfile.HISTORICAL_560 ||
+        this == PlanBatchValidationProfile.CURRENT
+
+private fun PlanBatchValidationProfile.includesArrivalAndSliceConflicts(): Boolean =
+    this == PlanBatchValidationProfile.HISTORICAL_560 || this == PlanBatchValidationProfile.CURRENT
 
 private fun bulkOpeningSerialUnitScaled(scale: Int): Long? = when (scale) {
     0 -> 1L
@@ -661,8 +690,10 @@ private suspend fun loadPlanSources(
     hasAllowanceUsage: suspend (DomainId) -> Boolean,
     checkReceiptReservations: Boolean = true,
     checkUnpricedArrivalConflicts: Boolean = true,
+    checkCountAndFirstEntryConflicts: Boolean = true,
     isLegacyReceiptOccupied: suspend (DomainId) -> Boolean = { false },
     hasArrivalConflict: suspend (LocalBulkOpeningSliceInputV1, DomainId?) -> Boolean = { _, _ -> false },
+    hasPlannedFirstEntryConflict: suspend (DomainId) -> Boolean = { false },
 ): BulkOpeningPlanSourcesV1 {
     val activated = isActivated()
     val existing = readBulkOpeningBatchFrom(scope, request.batchId, readAggregate, readClaim)
@@ -691,7 +722,9 @@ private suspend fun loadPlanSources(
     val existingStockSkus = buildSet {
         if (activated) {
             for (skuId in request.slices.map { it.skuId }.distinct()) {
-                if (hasStockItem(skuId)) add(skuId)
+                if (hasStockItem(skuId) || (checkCountAndFirstEntryConflicts && hasPlannedFirstEntryConflict(skuId))) {
+                    add(skuId)
+                }
             }
         }
     }
@@ -722,7 +755,8 @@ private suspend fun loadPlanSources(
         if (checkReceiptReservations && activated) {
             for (sourceId in request.slices.map { it.sourceId }.distinct()) {
                 if (readClaim(LocalStockStoreProfile.receiptLineClaim(sourceId)) != null ||
-                    readClaim(LocalStockStoreProfile.sourceClaim(sourceId)) != null
+                    readClaim(LocalStockStoreProfile.sourceClaim(sourceId)) != null ||
+                    (checkCountAndFirstEntryConflicts && readClaim(LocalStockStoreProfile.documentClaim(sourceId)) != null)
                 ) {
                     add(sourceId)
                 }
@@ -878,7 +912,7 @@ private fun evaluatePlanBatchOutcome(
                 return refuse(LocalBulkOpeningRefusalV1.PLANNING_REJECTED, "Serial code is already used")
             }
         }
-        if (profile == PlanBatchValidationProfile.CURRENT &&
+        if (profile.includesArrivalAndSliceConflicts() &&
             slice.sourceId in sources.arrivalConflictingSliceSourceIds
         ) {
             return refuse(LocalBulkOpeningRefusalV1.PLANNING_REJECTED, "Slice identity ${slice.sourceId.value} conflicts with unpriced arrival custody")
@@ -1261,6 +1295,13 @@ public class LocalBulkOpeningCommandHandler(
                         excludeBatchId = request.batchId,
                     ) != null
                 },
+                hasPlannedFirstEntryConflict = { skuId ->
+                    findBulkOpeningSliceConflictOwner(
+                        view = view,
+                        firstEntrySkuIds = setOf(skuId),
+                        excludeBatchId = request.batchId,
+                    ) != null
+                },
             )
         } else null
         val recordExisting = if (request is LocalBulkOpeningRequestV1.RecordChunkCommitted) {
@@ -1443,7 +1484,8 @@ public class LocalBulkOpeningHistoryProducer(
                             allowance != null && (allowance.committedQuantity.scaled > 0L || allowance.committedOwnedValue.minor > 0L)
                         },
                         checkReceiptReservations = profile.includesReceiptReservationClaims(),
-                        checkUnpricedArrivalConflicts = profile == PlanBatchValidationProfile.CURRENT,
+                        checkUnpricedArrivalConflicts = profile.includesArrivalAndSliceConflicts(),
+                        checkCountAndFirstEntryConflicts = profile == PlanBatchValidationProfile.CURRENT,
                         isLegacyReceiptOccupied = { receiptId ->
                             findLegacyBulkOpeningReceiptOwner(command, receiptId) != null
                         },
@@ -1462,6 +1504,13 @@ public class LocalBulkOpeningHistoryProducer(
                                 lineIds = setOfNotNull(lineId),
                                 serialIds = setOfNotNull(slice.serialId),
                                 serialCodes = setOfNotNull(slice.serialCode),
+                                excludeBatchId = request.batchId,
+                            ) != null
+                        },
+                        hasPlannedFirstEntryConflict = { skuId ->
+                            findBulkOpeningSliceConflictOwner(
+                                command = command,
+                                firstEntrySkuIds = setOf(skuId),
                                 excludeBatchId = request.batchId,
                             ) != null
                         },
@@ -1486,8 +1535,13 @@ public class LocalBulkOpeningHistoryProducer(
                         if (current is ProposedOutcome.Apply) {
                             current
                         } else {
-                            // Preserve cold-upgrade replay of genuine #557 commits predating #558 arrival checks.
-                            evaluateForProfile(PlanBatchValidationProfile.HISTORICAL_557)
+                            // Preserve cold-upgrade replay of genuine #557/#560 commits predating newer conflict checks.
+                            val historical560 = evaluateForProfile(PlanBatchValidationProfile.HISTORICAL_560)
+                            if (historical560 is ProposedOutcome.Apply) {
+                                historical560
+                            } else {
+                                evaluateForProfile(PlanBatchValidationProfile.HISTORICAL_557)
+                            }
                         }
                     } else {
                         evaluateForProfile(PlanBatchValidationProfile.HISTORICAL_PRE_556)
@@ -1495,6 +1549,7 @@ public class LocalBulkOpeningHistoryProducer(
                 } else {
                     val candidates = listOf(
                         PlanBatchValidationProfile.CURRENT,
+                        PlanBatchValidationProfile.HISTORICAL_560,
                         PlanBatchValidationProfile.HISTORICAL_557,
                         PlanBatchValidationProfile.HISTORICAL_556,
                         PlanBatchValidationProfile.HISTORICAL_PRE_556,

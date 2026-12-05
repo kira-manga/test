@@ -17,6 +17,7 @@ workers="${POS_GRADLE_WORKERS:-4}"
 jvmargs="${POS_GRADLE_JVMARGS:--Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8}"
 daemon="${POS_GRADLE_DAEMON:-false}"
 incremental="${POS_KOTLIN_INCREMENTAL:-true}"
+test_forks="${POS_TEST_MAX_PARALLEL_FORKS:-1}"
 
 cd "$pos_dir"
 
@@ -33,11 +34,25 @@ declare -a cmd=(
 
 log_file="$(mktemp)"
 mirror_init=""
+forks_init=""
 cleanup() {
   rm -f "$log_file"
   if [[ -n "$mirror_init" ]]; then rm -f "$mirror_init"; fi
+  if [[ -n "$forks_init" ]]; then rm -f "$forks_init"; fi
 }
 trap cleanup EXIT
+
+if [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); then
+  forks_init="$(mktemp --suffix=.init.gradle)"
+  cat > "$forks_init" <<EOFFORKS
+allprojects {
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        maxParallelForks = ${test_forks}
+    }
+}
+EOFFORKS
+  cmd+=(-I "$forks_init")
+fi
 
 start_ts="$(date +%s)"
 set +e

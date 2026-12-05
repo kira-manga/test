@@ -292,6 +292,7 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
         serialIds: Set<DomainId> = emptySet(),
         serialCodes: Set<String> = emptySet(),
         skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+        firstEntrySkuIds: Set<DomainId> = emptySet(),
         excludeBatchId: DomainId? = null,
     ): DomainId? = null
     public suspend fun currentBulkOpeningNextChunk(view: CommandReadView, basisId: DomainId): LocalStockBulkOpeningChunkAuthority? =
@@ -312,6 +313,7 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
         serialIds: Set<DomainId> = emptySet(),
         serialCodes: Set<String> = emptySet(),
         skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
+        firstEntrySkuIds: Set<DomainId> = emptySet(),
         excludeBatchId: DomainId? = null,
     ): DomainId? = null
     public suspend fun retainedBasis(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis

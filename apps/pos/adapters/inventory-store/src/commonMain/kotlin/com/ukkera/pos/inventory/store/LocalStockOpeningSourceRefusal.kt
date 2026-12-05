@@ -66,17 +66,20 @@ private suspend fun openingSourceRefusal(
     return null
 }
 
-/** Rejects any stock document creation command whose target document ID is reserved by a persisted
- * bulk-opening batch unless this is an OPENING receipt on that batch's own opening basis. */
+/** Rejects any stock document creation or count-posting command whose target document ID,
+ * source/serial identity, or first-entry SKU conflicts with a persisted bulk-opening batch
+ * unless this is an OPENING receipt on that batch's own opening basis. */
 internal fun stockNewDocumentId(request: LocalStockRelationalCommand): DomainId? = when (request) {
     is LocalStockRelationalCommand.Receive -> request.request.receiptId
     is LocalStockRelationalCommand.ReceivePo -> request.request.receiptId
     is LocalStockRelationalCommand.Inspect -> request.request.inspectionId
     is LocalStockRelationalCommand.CaptureCount -> request.request.countId
+    is LocalStockRelationalCommand.PostCount -> request.request.countId
     is LocalStockRelationalCommand.Transfer -> request.request.transferId
     is LocalStockRelationalCommand.ActivateInterBranchRoute -> request.request.signedRoute.authorization.routeAuthorizationId
     is LocalStockRelationalCommand.DispatchInterBranch -> request.request.transferId
     is LocalStockRelationalCommand.ReceiveInterBranch -> request.request.dispatchEvidence.commit.fact.dispatch.transferId
+    is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.request.receiptEvidence.commit.fact.dispatch.transferId
     else -> null
 }
 
@@ -84,6 +87,7 @@ private data class StockRequestSliceIdentities(
     val sourceIds: Set<DomainId> = emptySet(),
     val serialIds: Set<DomainId> = emptySet(),
     val serialCodes: Set<String> = emptySet(),
+    val firstEntrySkuIds: Set<DomainId> = emptySet(),
 )
 
 private fun stockRequestSliceIdentities(request: LocalStockRelationalCommand): StockRequestSliceIdentities = when (request) {
@@ -91,24 +95,42 @@ private fun stockRequestSliceIdentities(request: LocalStockRelationalCommand): S
         sourceIds = request.request.lines.map { it.sourceId }.toSet(),
         serialIds = request.request.lines.mapNotNull { it.serialId }.toSet(),
         serialCodes = request.request.lines.mapNotNull { it.serialCode }.toSet(),
+        firstEntrySkuIds = request.request.lines.map { it.skuId }.toSet(),
     )
     is LocalStockRelationalCommand.ReceivePo -> StockRequestSliceIdentities(
         sourceIds = request.request.lines.map { it.sourceId }.toSet(),
         serialIds = request.request.lines.mapNotNull { it.serialId }.toSet(),
         serialCodes = request.request.lines.mapNotNull { it.serialCode }.toSet(),
+        firstEntrySkuIds = request.request.lines.map { it.skuId }.toSet(),
     )
     is LocalStockRelationalCommand.Inspect -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.inspectionId),
     )
+    is LocalStockRelationalCommand.CaptureCount -> StockRequestSliceIdentities(
+        sourceIds = setOf(request.request.countId),
+    )
+    is LocalStockRelationalCommand.PostCount -> StockRequestSliceIdentities(
+        sourceIds = setOf(request.request.countId),
+    )
     is LocalStockRelationalCommand.Transfer -> StockRequestSliceIdentities(
-        sourceIds = setOf(request.request.sourceEventId, request.request.destinationEventId),
+        sourceIds = setOf(request.request.transferId, request.request.sourceEventId, request.request.destinationEventId),
     )
     is LocalStockRelationalCommand.DispatchInterBranch -> StockRequestSliceIdentities(
-        sourceIds = setOf(request.request.sourceEventId),
+        sourceIds = setOf(request.request.transferId, request.request.sourceEventId),
     )
     is LocalStockRelationalCommand.ReceiveInterBranch -> StockRequestSliceIdentities(
-        sourceIds = setOf(request.request.destinationEventId),
+        sourceIds = setOf(request.request.dispatchEvidence.commit.fact.dispatch.transferId, request.request.destinationEventId),
+        firstEntrySkuIds = setOf(request.request.dispatchEvidence.commit.fact.dispatch.skuId),
     )
+    is LocalStockRelationalCommand.RecordInterBranchReceipt -> {
+        val received = request.request.receiptEvidence.commit.fact as? InterBranchTransferFactV1.Received
+        if (received != null) {
+            val receiptSourceKey = localStockId("inter-branch-receipt", "${received.dispatch.transferId.value}/${received.receipt.operationId.value}")
+            StockRequestSliceIdentities(sourceIds = setOf(receiptSourceKey))
+        } else {
+            StockRequestSliceIdentities()
+        }
+    }
     else -> StockRequestSliceIdentities()
 }
 
@@ -137,6 +159,13 @@ internal suspend fun bulkOpeningDocumentReservationRefusal(
             excludeBatchId = excludeBatchId,
         )
     },
+    resolveFirstEntryConflictOwner = { skuIds, excludeBatchId ->
+        repository.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+            view = view,
+            firstEntrySkuIds = skuIds,
+            excludeBatchId = excludeBatchId,
+        )
+    },
 )?.refusal
 
 internal suspend fun joinBulkOpeningDocumentReservationRefusal(
@@ -158,6 +187,13 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
                 sourceIds = ids.sourceIds,
                 serialIds = ids.serialIds,
                 serialCodes = ids.serialCodes,
+                excludeBatchId = excludeBatchId,
+            )
+        },
+        resolveFirstEntryConflictOwner = { skuIds, excludeBatchId ->
+            stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
+                command = command,
+                firstEntrySkuIds = skuIds,
                 excludeBatchId = excludeBatchId,
             )
         },
@@ -187,6 +223,7 @@ private suspend fun evaluateBulkOpeningDocumentReservationRefusal(
     claim: suspend (ClaimKey) -> DomainId?,
     resolveReservedBatchOwner: suspend (DomainId) -> DomainId?,
     resolveSliceConflictOwner: suspend (StockRequestSliceIdentities, DomainId?) -> DomainId?,
+    resolveFirstEntryConflictOwner: suspend (Set<DomainId>, DomainId?) -> DomainId?,
 ): BulkOpeningReservationEvaluation? {
     val docId = stockNewDocumentId(request) ?: return null
     val openingBasisBatchOwner = if (request is LocalStockRelationalCommand.Receive && request.opening) {
@@ -206,6 +243,15 @@ private suspend fun evaluateBulkOpeningDocumentReservationRefusal(
         if (sliceConflictBatch != null) {
             return BulkOpeningReservationEvaluation(
                 refusal = rejectStock(docId, LocalStockFailure.SOURCE_ALREADY_USED),
+                fromExplicitReceiptClaim = false,
+            )
+        }
+    }
+    if (ids.firstEntrySkuIds.isNotEmpty()) {
+        val firstEntryConflictBatch = resolveFirstEntryConflictOwner(ids.firstEntrySkuIds, openingBasisBatchOwner)
+        if (firstEntryConflictBatch != null) {
+            return BulkOpeningReservationEvaluation(
+                refusal = rejectStock(docId, LocalStockFailure.OPENING_ALREADY_ESTABLISHED),
                 fromExplicitReceiptClaim = false,
             )
         }

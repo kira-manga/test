@@ -283,7 +283,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -333,7 +333,21 @@ jobs:
         env:
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+          POS_TEST_MAX_PARALLEL_FORKS: '2'
         run: |
           set -euo pipefail
           echo "### Component Lane (${{ matrix.module }})" >> "$GITHUB_STEP_SUMMARY"
           bash scripts/pos/ci/gradle_ci.sh "${{ matrix.module }}:jvmTest"
+          python3 - "${{ matrix.module }}" <<'PYTESTSUM'
+          import glob, sys, xml.etree.ElementTree as ET
+          mod = sys.argv[1].lstrip(':').replace(':', '/')
+          files = sorted(glob.glob(f"apps/pos/{mod}/build/test-results/jvmTest/TEST-*.xml"))
+          tests = failures = errors = skipped = 0
+          for p in files:
+              r = ET.parse(p).getroot()
+              tests += int(r.attrib.get("tests", 0))
+              failures += int(r.attrib.get("failures", 0))
+              errors += int(r.attrib.get("errors", 0))
+              skipped += int(r.attrib.get("skipped", 0))
+          print(f"POS_CI_JUNIT_SUMMARY module={sys.argv[1]} suites={len(files)} tests={tests} failures={failures} errors={errors} skipped={skipped}")
+          PYTESTSUM

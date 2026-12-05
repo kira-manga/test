@@ -38,6 +38,7 @@ public class LocalStockRelationalAuthority(
         serialIds: Set<DomainId>,
         serialCodes: Set<String>,
         skuLots: Set<Pair<DomainId, DomainId>>,
+        firstEntrySkuIds: Set<DomainId>,
         excludeBatchId: DomainId?,
     ): DomainId? = findBulkOpeningSliceConflictOwner(
         view = view,
@@ -46,6 +47,7 @@ public class LocalStockRelationalAuthority(
         serialIds = serialIds,
         serialCodes = serialCodes,
         skuLots = skuLots,
+        firstEntrySkuIds = firstEntrySkuIds,
         excludeBatchId = excludeBatchId,
     )
     override public suspend fun historicalBulkOpeningBatchState(
@@ -71,6 +73,7 @@ public class LocalStockRelationalAuthority(
         serialIds: Set<DomainId>,
         serialCodes: Set<String>,
         skuLots: Set<Pair<DomainId, DomainId>>,
+        firstEntrySkuIds: Set<DomainId>,
         excludeBatchId: DomainId?,
     ): DomainId? = findBulkOpeningSliceConflictOwner(
         command = command,
@@ -79,6 +82,7 @@ public class LocalStockRelationalAuthority(
         serialIds = serialIds,
         serialCodes = serialCodes,
         skuLots = skuLots,
+        firstEntrySkuIds = firstEntrySkuIds,
         excludeBatchId = excludeBatchId,
     )
     override public suspend fun serialRegistration(view: CommandReadView, serialId: DomainId): LocalStockSerialRegistration? = serials?.current(view, serialId)
