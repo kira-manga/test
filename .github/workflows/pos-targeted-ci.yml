@@ -27,6 +27,11 @@ on:
         type: choice
         options: ['4', '2', '1']
         default: '4'
+      database_shards:
+        description: Parallel runner shards for :core:database:jvmTest (3 for fast parallel CI, 1 for unfiltered single-runner run)
+        type: choice
+        options: ['3', '2', '1']
+        default: '3'
 
 concurrency:
   group: pos-targeted-ci-${{ github.ref }}-${{ inputs.lane }}
@@ -94,11 +99,13 @@ jobs:
         env:
           COMPONENT_MODULES_JSON: ${{ steps.impact.outputs.component_modules_json }}
           APP_GATEWAY_SHARDS: ${{ inputs.app_gateway_shards }}
+          DATABASE_SHARDS: ${{ inputs.database_shards }}
         run: |
           python3 - <<'PYSHARD' >> "$GITHUB_OUTPUT"
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
           gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "4"))
+          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "3"))
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
           targets = []
           for mod in modules:
@@ -126,6 +133,19 @@ jobs:
                       "forks": 1,
                       "max_heap": "1536m",
                   })
+              elif mod == ":core:database" and db_shards > 1:
+                  for idx in range(db_shards):
+                      targets.append({
+                          "module": mod,
+                          "shard_index": idx,
+                          "shard_total": db_shards,
+                          "mode": "normal",
+                          "isolate_class": "",
+                          "label": f"{mod} [{idx + 1}/{db_shards}]",
+                          "cache_tag": f"core-database-s{idx}of{db_shards}",
+                          "forks": 1,
+                          "max_heap": "",
+                      })
               else:
                   targets.append({
                       "module": mod,
@@ -420,9 +440,15 @@ jobs:
               shard_args+=(--isolate-class "$ISOLATE_CLASS")
             fi
             python3 scripts/pos/ci/shard_jvm_tests.py "${shard_args[@]}"
+            set +e
             POS_GRADLE_EXTRA_INIT="$shard_init" bash scripts/pos/ci/gradle_ci.sh "${TARGET_MODULE}:jvmTest"
+            test_status=$?
+            set -e
           else
+            set +e
             bash scripts/pos/ci/gradle_ci.sh "${TARGET_MODULE}:jvmTest"
+            test_status=$?
+            set -e
           fi
           python3 - "$TARGET_MODULE" <<'PYTESTSUM'
           import glob, sys, xml.etree.ElementTree as ET
@@ -431,9 +457,24 @@ jobs:
           tests = failures = errors = skipped = 0
           for p in files:
               r = ET.parse(p).getroot()
+              f_cnt = int(r.attrib.get("failures", 0))
+              e_cnt = int(r.attrib.get("errors", 0))
               tests += int(r.attrib.get("tests", 0))
-              failures += int(r.attrib.get("failures", 0))
-              errors += int(r.attrib.get("errors", 0))
+              failures += f_cnt
+              errors += e_cnt
               skipped += int(r.attrib.get("skipped", 0))
+              if f_cnt + e_cnt > 0:
+                  print(f"=== FAILURE DIAGNOSTICS: {r.attrib.get('name')} ===")
+                  for tc in r.findall("testcase"):
+                      for tag in ("failure", "error"):
+                          el = tc.find(tag)
+                          if el is not None:
+                              print(f"  {tc.attrib.get('name')}: {el.attrib.get('message', '')}")
+                              print((el.text or "")[:2000])
+                  stderr = r.find("system-err")
+                  if stderr is not None and stderr.text:
+                      print("  --- system-err (tail 4000 chars) ---")
+                      print(stderr.text[-4000:])
           print(f"POS_CI_JUNIT_SUMMARY module={sys.argv[1]} suites={len(files)} tests={tests} failures={failures} errors={errors} skipped={skipped}")
           PYTESTSUM
+          exit "$test_status"

@@ -315,8 +315,7 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
         skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
         firstEntrySkuIds: Set<DomainId> = emptySet(),
         excludeBatchId: DomainId? = null,
-        allowHistoricalPr561TieConflict: Boolean = false,
-        allowHistoricalPre565SupersededConflict: Boolean = false,
+        historicalRule: BulkOpeningHistoricalConflictRule = BulkOpeningHistoricalConflictRule.CURRENT,
     ): DomainId? = null
     public suspend fun retainedBasis(original: com.ukkera.pos.database.RetainedStreamedCommand, basisId: DomainId): LocalStockReceivingBasis
     public suspend fun retainedSerialRegistration(original: com.ukkera.pos.database.RetainedStreamedCommand, serialId: DomainId): LocalStockSerialRegistration?
@@ -326,6 +325,18 @@ public interface LocalStockRelationalAuthorityReader : LocalStockAuthorityReader
     /** Expected exact permanent ownership keys derived from the real typed basis/PO, not grants.
      * Writer reads every key on its actual loan; producer compares literal before observations. */
     public fun receivingClaims(basis: LocalStockReceivingBasis, purchase: LocalStockApprovedPurchaseOrderV1?): List<com.ukkera.pos.database.StreamedSourceObservationV2.Claim>
+}
+
+/** Exact historical bulk-opening conflict semantics for cold-upgrade refusal verification. */
+public enum class BulkOpeningHistoricalConflictRule {
+    /** Current #565+ rule: superseded unposted chunks release identity, lot, and first-entry reservations. */
+    CURRENT,
+    /** PR #564 rule: identity/lot reservations match all chunks; first-entry SKU reservations apply supersession. */
+    HISTORICAL_PR564,
+    /** PR #563 rule: identity/lot reservations match all chunks; first-entry SKU uses #563's (otherHasPosted || !hasItemClaim) rule. */
+    HISTORICAL_PR563,
+    /** PR #561 rule: identity/lot reservations match all chunks; first-entry SKU checks only whether the batch's first chunk containing skuId is unposted. */
+    HISTORICAL_PR561,
 }
 
 /** Optional REAL serial-registration authority. No implementation/default supplies a qualification. */

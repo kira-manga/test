@@ -184,8 +184,7 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
     val docId = stockNewDocumentId(request) ?: return false
     val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence
     suspend fun evaluateHistorical(
-        allowHistoricalPr561TieConflict: Boolean,
-        allowHistoricalPre565SupersededConflict: Boolean,
+        historicalRule: BulkOpeningHistoricalConflictRule,
     ): BulkOpeningReservationEvaluation? =
         evaluateBulkOpeningDocumentReservationRefusal(
             request = request,
@@ -206,7 +205,7 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
                     serialIds = ids.serialIds,
                     serialCodes = ids.serialCodes,
                     excludeBatchId = excludeBatchId,
-                    allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                    historicalRule = historicalRule,
                 )
             },
             resolveFirstEntryConflictOwner = { skuIds, excludeBatchId ->
@@ -214,8 +213,7 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
                     command = command,
                     firstEntrySkuIds = skuIds,
                     excludeBatchId = excludeBatchId,
-                    allowHistoricalPr561TieConflict = allowHistoricalPr561TieConflict,
-                    allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                    historicalRule = historicalRule,
                 )
             },
         )
@@ -224,36 +222,47 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
             (retained == null || (retained.code == candidate.refusal.code && retained.result == candidate.refusal.result))
 
     // Evaluate under current strict rules first; if a retained non-committed refusal does not match,
-    // preserve exact cold-upgrade replay for:
-    // - #561–#564 refusals where a superseded losing multi-SKU chunk still held SKU or serial/source
-    //   reservations before whole-chunk supersession released them;
-    // - #561 refusals where the canonically winning #560 plan was refused before #563 tie-breaking.
-    val currentEvaluated = evaluateHistorical(
-        allowHistoricalPr561TieConflict = false,
-        allowHistoricalPre565SupersededConflict = false,
-    )
+    // replay ONLY the exact historical conflict rules that actually applied to this command:
+    // - PR #564: unconditional identity/lot matching with superseded-chunk exclusion on SKU matching;
+    // - PR #563: (otherHasPosted || !hasItemClaim) SKU matching for Receive/ReceivePo/ReceiveInterBranch/
+    //   CaptureCount/PostCount/Transfer/DispatchInterBranch;
+    // - PR #561: unposted-first-chunk SKU matching (no itemClaim or tie-break) for Receive/ReceivePo/
+    //   ReceiveInterBranch only (never CaptureCount/PostCount/Transfer/DispatchInterBranch).
+    val currentEvaluated = evaluateHistorical(BulkOpeningHistoricalConflictRule.CURRENT)
     val evaluated = when {
         currentEvaluated != null && (currentEvaluated.fromExplicitReceiptClaim || matchesRetained(currentEvaluated)) ->
             currentEvaluated
         retained != null && !retained.committed &&
             (retained.code == "stock.opening_already_established" || retained.code == "stock.source_already_used") -> {
-            val pre565 = evaluateHistorical(
-                allowHistoricalPr561TieConflict = false,
-                allowHistoricalPre565SupersededConflict = true,
-            )
-            when {
-                matchesRetained(pre565) -> pre565
-                request is LocalStockRelationalCommand.Receive &&
-                    request.opening &&
-                    retained.code == "stock.opening_already_established" -> {
-                    val pr561Tie = evaluateHistorical(
-                        allowHistoricalPr561TieConflict = true,
-                        allowHistoricalPre565SupersededConflict = true,
-                    )
-                    if (matchesRetained(pr561Tie)) pr561Tie else currentEvaluated
+            val eligibleRules = buildList {
+                add(BulkOpeningHistoricalConflictRule.HISTORICAL_PR564)
+                if (retained.code == "stock.opening_already_established") {
+                    when (request) {
+                        is LocalStockRelationalCommand.Receive,
+                        is LocalStockRelationalCommand.ReceivePo,
+                        is LocalStockRelationalCommand.ReceiveInterBranch -> {
+                            add(BulkOpeningHistoricalConflictRule.HISTORICAL_PR563)
+                            add(BulkOpeningHistoricalConflictRule.HISTORICAL_PR561)
+                        }
+                        is LocalStockRelationalCommand.CaptureCount,
+                        is LocalStockRelationalCommand.PostCount,
+                        is LocalStockRelationalCommand.Transfer,
+                        is LocalStockRelationalCommand.DispatchInterBranch -> {
+                            add(BulkOpeningHistoricalConflictRule.HISTORICAL_PR563)
+                        }
+                        else -> Unit
+                    }
                 }
-                else -> currentEvaluated
             }
+            var matched: BulkOpeningReservationEvaluation? = null
+            for (rule in eligibleRules) {
+                val candidate = evaluateHistorical(rule)
+                if (matchesRetained(candidate)) {
+                    matched = candidate
+                    break
+                }
+            }
+            matched ?: currentEvaluated
         }
         else -> currentEvaluated
     } ?: return false

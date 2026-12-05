@@ -10,7 +10,7 @@ class LanNativeFilenameEncodingSupportingTest {
     @Test fun canonicalNativeFilenamesKeepTheExistingBytes() {
         val root = Files.createTempDirectory("lan-filename-compatibility-")
         try {
-            val files = LanPersistentTestFiles(root)
+            val files = LanPersistentTestFiles(root.resolve("files"))
             val expected = mapOf(
                 "" to "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.bin",
                 "abc" to "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.bin",
@@ -31,7 +31,7 @@ class LanNativeFilenameEncodingSupportingTest {
     @Test fun malformedAndForeignPathsStillRefuseBeforeNativeRead() {
         val root = Files.createTempDirectory("lan-filename-refusal-")
         try {
-            val files = LanPersistentTestFiles(root)
+            val files = LanPersistentTestFiles(root.resolve("files"))
             for (name in listOf("../escape", "A".repeat(64) + ".bin", "0".repeat(63) + ".bin",
                 "0".repeat(64) + ".BIN", "0".repeat(64) + ".bin/extra")) {
                 assertFailsWith<IllegalArgumentException> { files.read(name, 1) }

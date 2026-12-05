@@ -536,8 +536,7 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                     skuLots = skuLots,
                     firstEntrySkuIds = firstEntrySkuIds,
                     excludedBatch = excludedBatch,
-                    allowHistoricalPr561TieConflict = false,
-                    allowHistoricalPre565SupersededConflict = false,
+                    historicalRule = BulkOpeningHistoricalConflictRule.CURRENT,
                 )
             ) {
                 return batchId
@@ -556,8 +555,7 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     skuLots: Set<Pair<DomainId, DomainId>> = emptySet(),
     firstEntrySkuIds: Set<DomainId> = emptySet(),
     excludeBatchId: DomainId? = null,
-    allowHistoricalPr561TieConflict: Boolean = false,
-    allowHistoricalPre565SupersededConflict: Boolean = false,
+    historicalRule: BulkOpeningHistoricalConflictRule = BulkOpeningHistoricalConflictRule.CURRENT,
 ): DomainId? {
     if (sourceIds.isEmpty() && lineIds.isEmpty() && serialIds.isEmpty() &&
         serialCodes.isEmpty() && skuLots.isEmpty() && firstEntrySkuIds.isEmpty()
@@ -584,8 +582,7 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                 skuLots = skuLots,
                 firstEntrySkuIds = firstEntrySkuIds,
                 excludedBatch = excludedBatch,
-                allowHistoricalPr561TieConflict = allowHistoricalPr561TieConflict,
-                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                historicalRule = historicalRule,
             )
         ) {
             found = batchId
@@ -621,8 +618,7 @@ private suspend fun batchHasSliceConflict(
     skuLots: Set<Pair<DomainId, DomainId>>,
     firstEntrySkuIds: Set<DomainId>,
     excludedBatch: LocalBulkOpeningBatchV1?,
-    allowHistoricalPr561TieConflict: Boolean,
-    allowHistoricalPre565SupersededConflict: Boolean,
+    historicalRule: BulkOpeningHistoricalConflictRule,
 ): Boolean {
     val row = readAggregate(LocalBulkOpeningCodec.key(batchId))
         ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
@@ -675,24 +671,23 @@ private suspend fun batchHasSliceConflict(
     // Chunks post atomically and sequentially (0..N-1). If any unposted chunk contains a SKU
     // already established by a different basis (itemClaim present and never posted by this batch),
     // that chunk and every later chunk in this batch are permanently superseded and unpostable.
-    // Posted chunks retain permanent protection; unreachable superseded chunks release never-posted
-    // serial, source, lot, and first-entry reservations unless replaying a pre-#565 refusal.
+    // Under CURRENT (#565+), unreachable superseded chunks release never-posted identity, lot, and
+    // first-entry reservations; historical replay rules reproduce the exact PR #564 / #563 / #561 checks.
     var firstSupersededChunkIdx = Int.MAX_VALUE
-    if (!allowHistoricalPre565SupersededConflict) {
-        for ((idx, chunk) in batch.chunks.withIndex()) {
-            if (chunkPosted[idx]) continue
-            for (slice in chunk.slices) {
-                if (slice.skuId !in batchPostedSkus && hasItemClaim(slice.skuId)) {
-                    firstSupersededChunkIdx = idx
-                    break
-                }
+    for ((idx, chunk) in batch.chunks.withIndex()) {
+        if (chunkPosted[idx]) continue
+        for (slice in chunk.slices) {
+            if (slice.skuId !in batchPostedSkus && hasItemClaim(slice.skuId)) {
+                firstSupersededChunkIdx = idx
+                break
             }
-            if (firstSupersededChunkIdx != Int.MAX_VALUE) break
         }
+        if (firstSupersededChunkIdx != Int.MAX_VALUE) break
     }
+    val includeSupersededIdentity = historicalRule != BulkOpeningHistoricalConflictRule.CURRENT
     if (hasIdentityCandidate) {
         for ((idx, chunk) in batch.chunks.withIndex()) {
-            if (!chunkPosted[idx] && idx >= firstSupersededChunkIdx) continue
+            if (!includeSupersededIdentity && !chunkPosted[idx] && idx >= firstSupersededChunkIdx) continue
             for (slice in chunk.slices) {
                 if (slice.sourceId in sourceIds) return true
                 if (lineIds.isNotEmpty()) {
@@ -706,41 +701,66 @@ private suspend fun batchHasSliceConflict(
     }
     if (hasLotCandidate) {
         for ((idx, chunk) in batch.chunks.withIndex()) {
-            if (chunk.chunkIndex in committedChunkIndices || idx >= firstSupersededChunkIdx) continue
+            if (chunk.chunkIndex in committedChunkIndices ||
+                (!includeSupersededIdentity && idx >= firstSupersededChunkIdx)
+            ) continue
             for (slice in chunk.slices) {
                 if (slice.lotId != null && (slice.skuId to slice.lotId) in skuLots) return true
             }
         }
     }
-    for (skuId in matchedSkus) {
-        val otherHasPosted = skuId in batchPostedSkus
-        val otherHasViableUnposted = batch.chunks.withIndex().any { (idx, chunk) ->
-            !chunkPosted[idx] && idx < firstSupersededChunkIdx && chunk.slices.any { it.skuId == skuId }
-        }
-        if (excludedBatch == null) {
-            // Non-bound movement, checkout reservation, or new plan: block while this batch
-            // has any viable unposted chunk for `skuId`. A superseded pre-#561 multi-SKU loser
-            // whose chunk cannot post due to another SKU already owned by the winner never
-            // blocks unrelated SKUs (such as Y in a losing {X, Y} chunk).
-            if (otherHasViableUnposted) return true
-        } else {
-            // Bound bulk-opening receipt on `excludedBatch`:
-            // 1. If `batch` already posted a chunk for `skuId`, `batch` owns `skuId`.
-            if (otherHasPosted) return true
-            // 2. If both `batch` and `excludedBatch` have viable unposted chunks for a fresh
-            //    `skuId`, resolve deterministically by canonical plan order (plannedAt, batchId).
-            //    Replay-only `allowHistoricalPr561TieConflict` preserves exact cold-upgrade
-            //    verification for genuine #561 refusals of the eventual winner.
-            if (otherHasViableUnposted && !hasItemClaim(skuId)) {
-                val selfHasPosted = batchHasPostedChunkForSku(excludedBatch, skuId, readClaim)
-                if (!selfHasPosted) {
-                    if (allowHistoricalPr561TieConflict) return true
-                    val otherAt = batch.plannedAt.value.toEpochMilliseconds()
-                    val selfAt = excludedBatch.plannedAt.value.toEpochMilliseconds()
-                    if (otherAt < selfAt || (otherAt == selfAt && batch.batchId.value < excludedBatch.batchId.value)) {
-                        return true
+    when (historicalRule) {
+        BulkOpeningHistoricalConflictRule.CURRENT,
+        BulkOpeningHistoricalConflictRule.HISTORICAL_PR564 -> {
+            for (skuId in matchedSkus) {
+                val otherHasPosted = skuId in batchPostedSkus
+                val otherHasViableUnposted = batch.chunks.withIndex().any { (idx, chunk) ->
+                    !chunkPosted[idx] && idx < firstSupersededChunkIdx && chunk.slices.any { it.skuId == skuId }
+                }
+                if (excludedBatch == null) {
+                    if (otherHasViableUnposted) return true
+                } else {
+                    if (otherHasPosted) return true
+                    if (otherHasViableUnposted && !hasItemClaim(skuId)) {
+                        val selfHasPosted = batchHasPostedChunkForSku(excludedBatch, skuId, readClaim)
+                        if (!selfHasPosted) {
+                            val otherAt = batch.plannedAt.value.toEpochMilliseconds()
+                            val selfAt = excludedBatch.plannedAt.value.toEpochMilliseconds()
+                            if (otherAt < selfAt || (otherAt == selfAt && batch.batchId.value < excludedBatch.batchId.value)) {
+                                return true
+                            }
+                        }
                     }
                 }
+            }
+        }
+        BulkOpeningHistoricalConflictRule.HISTORICAL_PR563 -> {
+            for (skuId in matchedSkus) {
+                val otherHasPosted = skuId in batchPostedSkus
+                val otherHasUnposted = batch.chunks.withIndex().any { (idx, chunk) ->
+                    !chunkPosted[idx] && chunk.slices.any { it.skuId == skuId }
+                }
+                if (excludedBatch == null) {
+                    if (otherHasUnposted && (otherHasPosted || !hasItemClaim(skuId))) return true
+                } else {
+                    if (otherHasPosted) return true
+                    if (otherHasUnposted && !hasItemClaim(skuId)) {
+                        val selfHasPosted = batchHasPostedChunkForSku(excludedBatch, skuId, readClaim)
+                        if (!selfHasPosted) {
+                            val otherAt = batch.plannedAt.value.toEpochMilliseconds()
+                            val selfAt = excludedBatch.plannedAt.value.toEpochMilliseconds()
+                            if (otherAt < selfAt || (otherAt == selfAt && batch.batchId.value < excludedBatch.batchId.value)) {
+                                return true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        BulkOpeningHistoricalConflictRule.HISTORICAL_PR561 -> {
+            for (skuId in matchedSkus) {
+                val firstIdx = batch.chunks.indexOfFirst { chunk -> chunk.slices.any { it.skuId == skuId } }
+                if (firstIdx >= 0 && !chunkPosted[firstIdx]) return true
             }
         }
     }
@@ -1596,7 +1616,7 @@ public class LocalBulkOpeningHistoryProducer(
             is LocalBulkOpeningRequestV1.PlanBatch -> {
                 suspend fun evaluateForProfile(
                     profile: PlanBatchValidationProfile,
-                    allowHistoricalPre565SupersededConflict: Boolean = false,
+                    historicalRule: BulkOpeningHistoricalConflictRule = BulkOpeningHistoricalConflictRule.CURRENT,
                 ): ProposedOutcome {
                     val sources = loadPlanSources(
                         scope = command.scope,
@@ -1631,7 +1651,7 @@ public class LocalBulkOpeningHistoryProducer(
                                 serialIds = setOfNotNull(slice.serialId),
                                 serialCodes = setOfNotNull(slice.serialCode),
                                 excludeBatchId = request.batchId,
-                                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                                historicalRule = historicalRule,
                             ) != null
                         },
                         hasPlannedFirstEntryConflict = { skuId ->
@@ -1639,7 +1659,7 @@ public class LocalBulkOpeningHistoryProducer(
                                 command = command,
                                 firstEntrySkuIds = setOf(skuId),
                                 excludeBatchId = request.batchId,
-                                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                                historicalRule = historicalRule,
                             ) != null
                         },
                     )
@@ -1676,18 +1696,20 @@ public class LocalBulkOpeningHistoryProducer(
                     }
                 } else {
                     val candidates = listOf(
-                        PlanBatchValidationProfile.CURRENT to false,
-                        PlanBatchValidationProfile.CURRENT to true,
-                        PlanBatchValidationProfile.HISTORICAL_560 to false,
-                        PlanBatchValidationProfile.HISTORICAL_560 to true,
-                        PlanBatchValidationProfile.HISTORICAL_557 to false,
-                        PlanBatchValidationProfile.HISTORICAL_556 to false,
-                        PlanBatchValidationProfile.HISTORICAL_PRE_556 to false,
+                        PlanBatchValidationProfile.CURRENT to BulkOpeningHistoricalConflictRule.CURRENT,
+                        PlanBatchValidationProfile.CURRENT to BulkOpeningHistoricalConflictRule.HISTORICAL_PR564,
+                        PlanBatchValidationProfile.CURRENT to BulkOpeningHistoricalConflictRule.HISTORICAL_PR563,
+                        PlanBatchValidationProfile.CURRENT to BulkOpeningHistoricalConflictRule.HISTORICAL_PR561,
+                        PlanBatchValidationProfile.HISTORICAL_560 to BulkOpeningHistoricalConflictRule.CURRENT,
+                        PlanBatchValidationProfile.HISTORICAL_560 to BulkOpeningHistoricalConflictRule.HISTORICAL_PR564,
+                        PlanBatchValidationProfile.HISTORICAL_557 to BulkOpeningHistoricalConflictRule.CURRENT,
+                        PlanBatchValidationProfile.HISTORICAL_556 to BulkOpeningHistoricalConflictRule.CURRENT,
+                        PlanBatchValidationProfile.HISTORICAL_PRE_556 to BulkOpeningHistoricalConflictRule.CURRENT,
                     )
                     var matched: ProposedOutcome? = null
                     var firstOutcome: ProposedOutcome? = null
-                    for ((candidate, allowSuperseded) in candidates) {
-                        val evaluated = evaluateForProfile(candidate, allowHistoricalPre565SupersededConflict = allowSuperseded)
+                    for ((candidate, historicalRule) in candidates) {
+                        val evaluated = evaluateForProfile(candidate, historicalRule = historicalRule)
                         if (firstOutcome == null) firstOutcome = evaluated
                         if (evaluated is ProposedOutcome.Reject &&
                             evaluated.code == retained.code &&

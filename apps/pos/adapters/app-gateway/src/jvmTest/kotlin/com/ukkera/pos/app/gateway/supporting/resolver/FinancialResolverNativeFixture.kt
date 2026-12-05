@@ -216,6 +216,39 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
         openOperational(null)
     }
 
+    /** Reopens with unmodified production handlers and asserts cold history qualification refuses operational startup. */
+    suspend fun reopenExpectingUnresolved(): LocalMasterLifecycleMode {
+        System.err.println("Desktop native fixture cold reopen (expecting unresolved) entered")
+        runtime?.close(); runtime = null
+        closeCustomOperational()
+        service?.let { assertTrue(it.quiesceAndClose()) }
+        service = null
+        os.nextBoot()
+        val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(DesktopSelfOwnedInstallationOwner.open(os, profile))
+        publications = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>>(
+            reopened.context.readOriginalBusinessPublications()).value
+        purchasingPolicies = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyPurchasingPolicies>>(
+            reopened.context.readOriginalPurchasingPolicies()).value
+        val signatureSource = NativeCompanyPublicationSignatureVerifier(publications.trust)
+        val storage = DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(os, profile))
+        val physical = checkNotNull(DesktopOriginalPhysicalJournalExecutionGate.create(factory.owner, storage))
+        val registry = LocalBranchCommerceRegistry(
+            signatureSource, LocalCatalogReturnPolicySource(signatureSource),
+            UnavailableSalesRecordingCapacity, UnavailableSalesPhysicalRecordingCapacityV2,
+            retailParticipants = physical, purchasingPolicyTrust = purchasingPolicies.trust, nativePublications = publications,
+        )
+        val opened = factory.fromOriginalContext(
+            reopened.context, registry.commands,
+            registry.reads + supportingReads + supportingReadFactory(registry), physical,
+            registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer,
+        )
+        val result = assertIs<AndroidSelfOwnedMasterOpenResult.Opened>(opened, "Expected opened service in UNRESOLVED mode, got: $opened")
+        service = result.service
+        assertEquals(LocalMasterLifecycleMode.UNRESOLVED, result.service.mode.value, "Unsupported historical refusal must be rejected on cold reopen")
+        assertNull(result.service.client, "Unresolved master must not expose an operational client")
+        return result.service.mode.value
+    }
+
     /**
      * Reopens with previously verified signing keys retained while publication completeness is
      * unavailable (as occurs when a retained `SIGNING_INTENT` leaves `currentCompletedSnapshot()`

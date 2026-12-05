@@ -251,11 +251,16 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         val normal = observeArrivalNormalSourcesBeforeV2(command, request.lines.map { it.sourceId })
         val interlocks = ordinary.resources + normal.resources
         if (normal.used) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
+        val historicalRule = if (allowHistoricalPre565SupersededConflict) {
+            BulkOpeningHistoricalConflictRule.HISTORICAL_PR564
+        } else {
+            BulkOpeningHistoricalConflictRule.CURRENT
+        }
         if (checkBulkOpeningConflicts && stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
                 command = command,
                 sourceIds = request.lines.map { it.sourceId }.toSet(),
                 lineIds = request.lines.map { it.lineId }.toSet(),
-                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                historicalRule = historicalRule,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val selected = arrivalInitialSlicesV2(request)
@@ -277,7 +282,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 serialIds = request.lines.mapNotNull { it.serialId }.toSet(),
                 serialCodes = request.lines.mapNotNull { it.serialCode }.toSet(),
                 skuLots = request.lines.mapNotNull { line -> line.lotId?.let { line.skuId to it } }.toSet(),
-                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                historicalRule = historicalRule,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, preStock)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()
@@ -331,6 +336,11 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         val selected = cut.current.slices.single { it.custodyUnitId == request.custodyUnitId }
         val changed = successor.second
         val interlocks = linkedSetOf<RecoveryResourceKey>()
+        val historicalRule = if (allowHistoricalPre565SupersededConflict) {
+            BulkOpeningHistoricalConflictRule.HISTORICAL_PR564
+        } else {
+            BulkOpeningHistoricalConflictRule.CURRENT
+        }
         request.split?.let { split ->
             if (reader.sourceUsed(split.sourceId, split.custodyUnitId, null)) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED)
             val ordinary = observeArrivalOrdinaryReceiptsBeforeV2(command, listOf(ArrivalOrdinaryReceiptIdentityV2(split.sourceId, null)))
@@ -342,7 +352,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
             if (checkBulkOpeningConflicts && stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
                     command = command,
                     sourceIds = setOf(split.sourceId),
-                    allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                    historicalRule = historicalRule,
                 ) != null
             ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         }
@@ -358,7 +368,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 serialIds = setOfNotNull(changed.serialId),
                 serialCodes = setOfNotNull(changed.serialCode),
                 skuLots = setOfNotNull(changed.lotId?.let { changedLine.skuId to it }),
-                allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+                historicalRule = historicalRule,
             ) != null
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, interlocks)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()

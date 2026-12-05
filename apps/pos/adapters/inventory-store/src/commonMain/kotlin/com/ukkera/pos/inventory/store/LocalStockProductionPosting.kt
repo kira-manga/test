@@ -1096,7 +1096,11 @@ internal class HistoricalProductionReceiptAccess(
         serialIds = serialIds,
         serialCodes = serialCodes,
         firstEntrySkuIds = skuIds,
-        allowHistoricalPre565SupersededConflict = allowHistoricalPre565SupersededConflict,
+        historicalRule = if (allowHistoricalPre565SupersededConflict) {
+            BulkOpeningHistoricalConflictRule.HISTORICAL_PR564
+        } else {
+            BulkOpeningHistoricalConflictRule.CURRENT
+        },
     ) != null
     override val scope: BranchScope get() = command.scope
     override val operationId: OperationId get() = command.operationId
