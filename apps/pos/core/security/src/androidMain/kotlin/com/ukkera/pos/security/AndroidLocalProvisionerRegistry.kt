@@ -768,6 +768,18 @@ internal class AndroidLocalProvisionerRegistry(
         return readDeviceAdmissionsWithCompany(keys, original, company, requireNotNull(snapshots[REGISTRY]))
     }
 
+    /** Single freshly verified company-key check shared across pairings and admissions reads. */
+    override fun readDevicePairingsAndAdmissions(keys: LocalProvisionerNativeKeys):
+        Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> {
+        assertContinuity()
+        val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+        val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+        val companySnapshot = requireNotNull(snapshots[REGISTRY])
+        val pairings = readDevicePairingsWithCompany(keys, original, company, companySnapshot)
+        val admissions = readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
+        return pairings to admissions
+    }
+
     private fun readDeviceAdmissionsWithCompany(keys: LocalProvisionerNativeKeys,
         original: LocalCompanyAuthorityBootstrapV1, company: LocalCompanyAuthorityStateV1,
         companySnapshot: Snapshot): NativeDeviceAdmissionStateV1? {

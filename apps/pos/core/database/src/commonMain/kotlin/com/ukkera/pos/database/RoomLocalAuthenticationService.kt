@@ -39,15 +39,21 @@ internal class RoomLocalAuthenticationService(
             val peer = capturePeer(connectionId) ?: return@bounded refused()
             val attemptId = freshAuthenticationId(entropy)
             val captured = writer {
-                val configuration = store.transaction { transaction ->
+                val (configuration, throttle) = store.transaction { transaction ->
                     transaction.withSettledAuthReads {
-                        val device = transaction.readAdmission(scope, peer.deviceId) ?: return@withSettledAuthReads null
-                        if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) return@withSettledAuthReads null
-                        transaction.resolveLogin(scope, login)
+                        val snapshot = transaction.resolveSignInDependencies(scope, peer.deviceId, login)
+                            ?: return@withSettledAuthReads null
+                        val device = snapshot.admission
+                        if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) {
+                            return@withSettledAuthReads null
+                        }
+                        val config = snapshot.configuration ?: return@withSettledAuthReads null
+                        val throttleStore = RoomPersistentThrottleStore.captureFromSnapshot(
+                            store, transaction, snapshot, scope, config.actorId, peer.deviceId, attemptId, config,
+                        ) ?: return@withSettledAuthReads null
+                        config to throttleStore
                     }
                 } ?: return@writer null
-                val throttle = RoomPersistentThrottleStore.capture(store, scope, configuration.actorId, peer.deviceId,
-                    attemptId, configuration) ?: return@writer null
                 val reservation = throttle.reserve(observe().moment)
                 PasswordAttempt(configuration, throttle, reservation)
             } ?: return@bounded refused()
@@ -72,12 +78,13 @@ internal class RoomLocalAuthenticationService(
             material = generated
             val eventId = freshAuthenticationId(entropy)
             val committed = writer {
-                val completion = captured.throttle.completeAndApply(allowed.permit, observe().moment) { transaction ->
-                    val admission = transaction.readAdmission(scope, peer.deviceId) ?: transaction.refuse()
+                val completion = captured.throttle.completeAndApplyWithSnapshot(allowed.permit, observe().moment) { transaction, snapshot ->
+                    val admission = snapshot.admission
                     if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) transaction.refuse()
-                    val policy = transaction.readPolicy(scope, captured.configuration.actorId) ?: transaction.refuse()
+                    val policy = snapshot.policy
                     val result = issue(transaction, captured.configuration, policy, admission, generated,
-                        explicitDeviceMove = explicitDeviceMove, previous = null, eventId = eventId)
+                        explicitDeviceMove = explicitDeviceMove, previous = null, eventId = eventId,
+                        knownAccount = snapshot.account)
                     if (result is AuthenticationCommit.Issued) {
                         transaction.historyPurpose(RuntimeWritePurposeV2.SESSION_ISSUE,result.value.access.actorId,eventId)
                         transaction.attachAuthenticationFrame(RoomLocalAuthenticationFrame.session(authorization,peer,currentCoroutineContext(),result.value))
@@ -124,7 +131,8 @@ internal class RoomLocalAuthenticationService(
                             old.configuration, observe().publicValue())) return@transaction null
                     val next = transaction.withCurrentFrameAuthReads {
                         issue(transaction, old.configuration, old.policy, old.admission, generated,
-                            explicitDeviceMove = false, previous = previous, eventId = eventId)
+                            explicitDeviceMove = false, previous = previous, eventId = eventId,
+                            knownAccount = old.account)
                     }
                     if (next is AuthenticationCommit.Issued) {
                         transaction.ensureAuthorizationHealthy()
@@ -258,13 +266,17 @@ internal class RoomLocalAuthenticationService(
 
     private suspend fun issue(transaction: RoomLocalSecurityTransaction, configuration: LocalAuthConfiguration,
         policy: ActivatedLocalPolicy, admission: LocalDeviceAdmission, material: LocalAuthenticationTokenMaterial,
-        explicitDeviceMove: Boolean, previous: LocalRefreshIssuance?, eventId: DomainId): AuthenticationCommit {
+        explicitDeviceMove: Boolean, previous: LocalRefreshIssuance?, eventId: DomainId,
+        knownAccount: ProtectedLocalAccount? = null): AuthenticationCommit {
         val now = observe()
         val history = transaction.beginHistoryAuthentication(scope, configuration.actorId, admission.deviceId, eventId,
             if (previous == null) RuntimeAuthenticationActionV1.SIGN_IN else RuntimeAuthenticationActionV1.REFRESH,
             now, material.sessionId, previous?.sessionId, explicitDeviceMove)
-        if (previous == null) transaction.retireUnusableInteractiveSessions(scope, configuration.actorId, now)
-        val state = transaction.archiveRevokedSessions(scope, configuration.actorId, now.moment)
+        val afterRetire = if (previous == null) {
+            transaction.retireUnusableInteractiveSessions(scope, configuration.actorId, now, knownAccount)
+        } else knownAccount
+        val account = transaction.archiveRevokedSessionsAccount(scope, configuration.actorId, now.moment, afterRetire)
+        val state = account.state
         val transition = if (previous == null) LocalSessions.signIn(state, material.sessionId, admission.deviceId,
             policy.sessionPolicy, explicitDeviceMove) else LocalSessions.rotate(state, previous.sessionId, material.sessionId)
         if (transition is SessionTransition.Denied) {
@@ -276,7 +288,6 @@ internal class RoomLocalAuthenticationService(
             })
         }
         transition as SessionTransition.Applied
-        val account = transaction.readProtectedAccount(scope, configuration.actorId) ?: transaction.refuse()
         if (account.credential == null) transaction.refuse()
         val session = checkNotNull(transition.newSession)
         val start = previous?.workStartedAt ?: now.moment
@@ -290,12 +301,10 @@ internal class RoomLocalAuthenticationService(
         val refresh = LocalRefreshIssuance(scope, session.actorId, session.sessionId, session.deviceId, session.generation,
             account.credentialRevision, admission.revision, configuration.revision, now.issuerContextId, now.moment,
             previous?.originalSessionId ?: session.sessionId, start, workMillis, material.refreshHash)
-        if (!transaction.replaceAccount(state.revision, transition.state)) transaction.refuse()
-        transaction.insertIssuance(access)
-        transaction.insertRefresh(refresh)
-        transaction.insertAuthEvent(LocalAuthEvent(scope, eventId,
+        val event = LocalAuthEvent(scope, eventId,
             if (previous == null) LocalAuthEventKind.SIGNED_IN else LocalAuthEventKind.REFRESHED,
-            session.actorId, session.actorId, session.sessionId, transition.state.revision, now.moment, null))
+            session.actorId, session.actorId, session.sessionId, transition.state.revision, now.moment, null)
+        if (!transaction.commitIssuedSession(state.revision, account, transition.state, access, refresh, event)) transaction.refuse()
         transaction.completeHistoryAuthentication(history, access = access, refresh = refresh)
         return AuthenticationCommit.Issued(IssuedAuthentication(access, refresh, transition.state, account.credentialRevision,
             admission, configuration, policy))

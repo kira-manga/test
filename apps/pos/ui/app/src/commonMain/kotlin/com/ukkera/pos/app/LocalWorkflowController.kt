@@ -635,7 +635,8 @@ internal class LocalWorkflowController(
                     views.readUpdates(query, pollingAllowed = {
                         when (query.workflow) {
                             LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
-                            else -> true
+                            else -> !state.value.working && state.value.form == null &&
+                                state.value.formInput == null && !state.value.formFrozen
                         }
                     }).collect { update ->
                         currentCoroutineContext().ensureActive()

@@ -129,6 +129,8 @@ public class SelfOwnedNativeHistoryCustody internal constructor(
         controller.abandonUnsubmittedOrdinaryRoomChild()
 
     public suspend fun beginRoomFrame(): SelfOwnedNativeRoomFrame = controller.beginRoomFrame()
+    /** Read-only Room frame: forbids preparing or committing any Room child and skips write-only publication capture. */
+    public suspend fun beginReadOnlyRoomFrame(): SelfOwnedNativeRoomFrame = controller.beginReadOnlyRoomFrame()
     /**
      * Consistent full-state backup copy of the bound original database into the new private file
      * [destinationPath], taken by the native owner itself between Room frames (only inside this
@@ -597,6 +599,7 @@ internal interface SelfOwnedNativeHistoryController {
     suspend fun abandonUnsubmittedOrdinaryRoomChild(): OriginalNativeHistorySnapshot? =
         throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
     suspend fun beginRoomFrame(): SelfOwnedNativeRoomFrame
+    suspend fun beginReadOnlyRoomFrame(): SelfOwnedNativeRoomFrame = beginRoomFrame()
     suspend fun captureBackupSnapshot(destinationPath: String): SelfOwnedNativeBackupCapture =
         throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     suspend fun beginApprovedCommandRoomFrame(operationId: DomainId): SelfOwnedNativeRoomFrame =
@@ -694,6 +697,7 @@ public class SelfOwnedNativeRoomFrame internal constructor(
     public val frameId: DomainId,
     public val original: OriginalNativeHistorySnapshot,
     internal val approvedOperationId: DomainId? = null,
+    internal val readOnly: Boolean = false,
 ) {
     internal var nativeBegan: Boolean = false
     internal var nativeDisposition: SelfOwnedNativeSqlDisposition = SelfOwnedNativeSqlDisposition.NOT_SUBMITTED

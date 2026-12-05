@@ -632,6 +632,18 @@ internal class RoomRuntimeHistoryOwner private constructor(
             requireOpen()
             return writerLoanLocked(null, block)
         }
+        internal suspend fun <T> readOnlyWriter(block: suspend (Transactor) -> T): Pair<T, OriginalNativeHistorySnapshot> {
+            currentCoroutineContext().ensureActive()
+            requireOpen()
+            var settled: OriginalNativeHistorySnapshot? = null
+            val value = writerLoanLocked(
+                approvedOperationId = null,
+                block = block,
+                readOnly = true,
+                onActualSettlement = { settled = it.original },
+            )
+            return value to checkNotNull(settled)
+        }
     }
     internal suspend fun <T> approvedCommandWriterLoan(operationId: com.ukkera.pos.types.OperationId,
         block: suspend (Transactor) -> T): T = loans.withLock {
@@ -641,13 +653,19 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private suspend fun <T> writerLoanLocked(approvedOperationId: com.ukkera.pos.types.OperationId?,
         block: suspend (Transactor) -> T, creationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null },
         creationCancellationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null },
-        onSettled: (RoomRuntimeHistoryFrame, SelfOwnedNativeRoomSettlement, T) -> Unit = { _, _, _ -> }): T {
+        onSettled: (RoomRuntimeHistoryFrame, SelfOwnedNativeRoomSettlement, T) -> Unit = { _, _, _ -> },
+        readOnly: Boolean = false,
+        onActualSettlement: (SelfOwnedNativeRoomSettlement) -> Unit = {}): T {
         currentCoroutineContext().ensureActive()
         check(!checkpointAdmissionHeld && active == null && mode !in setOf(Mode.UNKNOWN,Mode.CLOSED) &&
-            (approvedOperationId == null || !retailCashierPreview))
+            (approvedOperationId == null || !retailCashierPreview) &&
+            (!readOnly || approvedOperationId == null))
         return custody.runRoomWork(block = {
-            val native = if (approvedOperationId == null) custody.beginRoomFrame()
-                else custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
+            val native = when {
+                approvedOperationId != null -> custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
+                readOnly -> custody.beginReadOnlyRoomFrame()
+                else -> custody.beginRoomFrame()
+            }
             var frame: RoomRuntimeHistoryFrame? = null
             var returnedSettlement: SelfOwnedNativeRoomSettlement? = null
             var loanFailure: Throwable? = null
@@ -681,6 +699,13 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 val settlement = custody.settleRoomFrameAfterOuter(native)
                 returnedSettlement = settlement // Only the actual native return establishes this boundary.
                 check(settlement.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
+                if (readOnly) {
+                    check(
+                        settlement.original.record.pending == null &&
+                            settlement.original.record.parent == original.record.parent,
+                    )
+                }
+                onActualSettlement(settlement)
                 if(settlement.disposition==SelfOwnedNativeSqlDisposition.COMMITTED) checkNotNull(frame).requireNormalOuterBody()
                 creationReceipt(result)?.let { checkNotNull(frame).requireEmployeeCreationSettlement(settlement, it) }
                 creationCancellationReceipt(result)?.let {

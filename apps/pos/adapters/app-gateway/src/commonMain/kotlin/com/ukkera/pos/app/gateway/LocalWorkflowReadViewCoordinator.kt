@@ -6,6 +6,9 @@ import com.ukkera.pos.app.LocalWorkflowPage
 import com.ukkera.pos.app.LocalWorkflowQuery
 import com.ukkera.pos.app.LocalWorkflowReadUpdate
 import com.ukkera.pos.app.rootReadSelection
+import com.ukkera.pos.catalog.store.LocalConfigurationCodec
+import com.ukkera.pos.catalog.store.LocalConfigurationProfile
+import com.ukkera.pos.catalog.store.LocalConfigurationQueryV1
 import com.ukkera.pos.database.LocalMasterChangeCursorV1
 import com.ukkera.pos.database.LocalMasterChangesBatchClient
 import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
@@ -64,11 +67,11 @@ internal class LocalWorkflowReadViewCoordinator(
         val selections = mutableListOf<ReadRequest>()
         if (retainedQuery == query) currentBatch?.pages?.forEach { selections += it.selection() }
         if (selections.isEmpty()) {
-            val paidSale = fixedPaidSaleSelection(access, query)
-            if (paidSale == null) discover(access, query, expectedCut, selections, render, pollingAllowed)
+            val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
+            if (fixed == null) discover(access, query, expectedCut, selections, render, pollingAllowed)
             else {
-                requireInstalled(access, paidSale)
-                addSelection(selections, paidSale)
+                requireInstalled(access, fixed)
+                addSelection(selections, fixed)
             }
         }
         // A selection-only UI exposes no private typed projection. Current session observation
@@ -226,6 +229,16 @@ internal class LocalWorkflowReadViewCoordinator(
             (query.workflow != LocalWorkflow.ORDERS && query.workflow != LocalWorkflow.CHECKOUT) ||
             !query.search.startsWith("sale:")) return null
         return paidSaleReadRequest(searchedId(query.search.removePrefix("sale:")))
+    }
+
+    /** The root warehouse directory page has exactly one deterministic selector.
+     * The normal authenticated snapshot still runs and renders/publishes the view. */
+    private fun fixedWarehouseSelection(access: GatewayAccess, query: LocalWorkflowQuery): ReadRequest? {
+        if (profile != LocalMasterRpcWorkflowProfile.WAREHOUSES || !access.installed.isWarehouseOnly ||
+            query.workflow != LocalWorkflow.SETUP || query.reference != null || query.cursor != null ||
+            query.purchasing != null) return null
+        return ReadRequest(LocalConfigurationProfile.QUERY,
+            LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.WAREHOUSE, limit = 25)))
     }
 
     private suspend fun snapshotBatch(access: GatewayAccess, selections: List<ReadRequest>): List<LocalMasterChangesReplyV1.Snapshot> {

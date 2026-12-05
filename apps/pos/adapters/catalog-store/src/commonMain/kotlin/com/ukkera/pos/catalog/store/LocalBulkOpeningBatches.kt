@@ -499,7 +499,7 @@ private suspend fun isLegacyBulkOpeningReceiptOwner(
 
 /** Resolves the owning batch ID when any persisted bulk-opening batch reserves a requested
  * source ID, deterministic chunk line ID, serial ID, serial code, uncommitted (skuId, lotId) pair,
- * or uncommitted first-entry SKU opening. */
+ * or pending opening SKU (until all chunks containing that SKU have posted). */
 internal suspend fun findBulkOpeningSliceConflictOwner(
     view: CommandReadView,
     sourceIds: Set<DomainId> = emptySet(),
@@ -515,6 +515,9 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     ) {
         return null
     }
+    val excludedBatch = if (firstEntrySkuIds.isNotEmpty() && excludeBatchId != null) {
+        readBulkOpeningBatchFrom(view.scope, excludeBatchId, { view.aggregate(it) }, { view.claim(it) })?.record?.batch
+    } else null
     var after: String? = null
     while (true) {
         val page = view.claimKeys(LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", after, limit = 50)
@@ -532,6 +535,7 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                     serialCodes = serialCodes,
                     skuLots = skuLots,
                     firstEntrySkuIds = firstEntrySkuIds,
+                    excludedBatch = excludedBatch,
                 )
             ) {
                 return batchId
@@ -556,6 +560,9 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     ) {
         return null
     }
+    val excludedBatch = if (firstEntrySkuIds.isNotEmpty() && excludeBatchId != null) {
+        readBulkOpeningBatchFrom(command.scope, excludeBatchId, { command.aggregateSource(it)?.row }, { command.claim(it) })?.record?.batch
+    } else null
     var found: DomainId? = null
     command.forEachClaimKey(LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/") { claimKey ->
         if (found != null) return@forEachClaimKey
@@ -572,12 +579,28 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
                 serialCodes = serialCodes,
                 skuLots = skuLots,
                 firstEntrySkuIds = firstEntrySkuIds,
+                excludedBatch = excludedBatch,
             )
         ) {
             found = batchId
         }
     }
     return found
+}
+
+private suspend fun batchHasPostedChunkForSku(
+    batch: LocalBulkOpeningBatchV1,
+    skuId: DomainId,
+    readClaim: suspend (ClaimKey) -> DomainId?,
+): Boolean {
+    for (chunk in batch.chunks) {
+        if (chunk.slices.any { it.skuId == skuId } &&
+            readClaim(LocalStockStoreProfile.documentClaim(chunk.chunkReceiptId)) != null
+        ) {
+            return true
+        }
+    }
+    return false
 }
 
 private suspend fun batchHasSliceConflict(
@@ -591,6 +614,7 @@ private suspend fun batchHasSliceConflict(
     serialCodes: Set<String>,
     skuLots: Set<Pair<DomainId, DomainId>>,
     firstEntrySkuIds: Set<DomainId>,
+    excludedBatch: LocalBulkOpeningBatchV1?,
 ): Boolean {
     val row = readAggregate(LocalBulkOpeningCodec.key(batchId))
         ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
@@ -599,7 +623,9 @@ private suspend fun batchHasSliceConflict(
     check(record.scope == scope && record.batch.batchId == batchId && record.batch.revision == row.revision)
     val batch = record.batch
     val committedChunkIndices = batch.committedChunks.map { it.chunkIndex }.toSet()
-    val seenFirstEntrySkus = if (firstEntrySkuIds.isNotEmpty()) mutableSetOf<DomainId>() else null
+    val matchedSkus = if (firstEntrySkuIds.isNotEmpty()) mutableSetOf<DomainId>() else null
+    val postedSkus = if (firstEntrySkuIds.isNotEmpty()) mutableSetOf<DomainId>() else null
+    val unpostedSkus = if (firstEntrySkuIds.isNotEmpty()) mutableSetOf<DomainId>() else null
     for (chunk in batch.chunks) {
         val uncommitted = chunk.chunkIndex !in committedChunkIndices
         var chunkReceiptPosted: Boolean? = null
@@ -612,12 +638,46 @@ private suspend fun batchHasSliceConflict(
             if (slice.serialId != null && slice.serialId in serialIds) return true
             if (slice.serialCode != null && slice.serialCode in serialCodes) return true
             if (uncommitted && slice.lotId != null && (slice.skuId to slice.lotId) in skuLots) return true
-            if (seenFirstEntrySkus != null && seenFirstEntrySkus.add(slice.skuId) && slice.skuId in firstEntrySkuIds) {
+            if (matchedSkus != null && slice.skuId in firstEntrySkuIds) {
+                matchedSkus += slice.skuId
                 val posted = chunkReceiptPosted
                     ?: (readClaim(LocalStockStoreProfile.documentClaim(chunk.chunkReceiptId)) != null).also {
                         chunkReceiptPosted = it
                     }
-                if (!posted) return true
+                if (posted) postedSkus!!.add(slice.skuId) else unpostedSkus!!.add(slice.skuId)
+            }
+        }
+    }
+    if (matchedSkus != null) {
+        for (skuId in matchedSkus) {
+            val otherHasPosted = skuId in postedSkus!!
+            val otherHasUnposted = skuId in unpostedSkus!!
+            if (excludedBatch == null) {
+                // Non-bound movement or new plan: block while this batch still has ANY unposted
+                // chunk for `skuId` AND is still viable (either this batch already posted an earlier
+                // chunk for `skuId` and is mid-opening, or `skuId` has not yet been established by
+                // any other basis). Superseded pre-#561 competing plans that never posted never
+                // block ordinary operations once the winning batch establishes and completes `skuId`.
+                if (otherHasUnposted && (otherHasPosted || readClaim(LocalStockStoreProfile.itemClaim(skuId)) == null)) {
+                    return true
+                }
+            } else {
+                // Bound bulk-opening receipt on `excludedBatch`:
+                // 1. If `batch` already posted a chunk for `skuId`, `batch` owns `skuId`.
+                if (otherHasPosted) return true
+                // 2. If both `batch` and `excludedBatch` are unposted pre-#561 competing plans for a
+                //    fresh `skuId`, resolve deterministically by canonical plan order (plannedAt, batchId)
+                //    so the earlier plan posts and completes without deadlocking against the later plan.
+                if (otherHasUnposted && readClaim(LocalStockStoreProfile.itemClaim(skuId)) == null) {
+                    val selfHasPosted = batchHasPostedChunkForSku(excludedBatch, skuId, readClaim)
+                    if (!selfHasPosted) {
+                        val otherAt = batch.plannedAt.value.toEpochMilliseconds()
+                        val selfAt = excludedBatch.plannedAt.value.toEpochMilliseconds()
+                        if (otherAt < selfAt || (otherAt == selfAt && batch.batchId.value < excludedBatch.batchId.value)) {
+                            return true
+                        }
+                    }
+                }
             }
         }
     }

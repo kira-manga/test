@@ -1279,10 +1279,11 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
         recaptureRead: ((LocalGatewayCredentials) -> Q)? = null,
         decode: (RpcReply<R, E>) -> T,
     ): T {
-        val readOnly = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && procedure.name in setOf(
-            LocalMasterLanBusinessRpcProtocolV1.READ.name,
-            LocalMasterChangesRpcProtocolV1.procedures(LocalMasterRpcWorkflowProfile.LAN_BUSINESS).SNAPSHOT.name,
-            LocalMasterChangesRpcProtocolV1.procedures(LocalMasterRpcWorkflowProfile.LAN_BUSINESS).PULL.name,
+        val readOnly = (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
+            profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) && procedure.name in setOf(
+            readProcedure.name,
+            LocalMasterChangesRpcProtocolV1.procedures(profile).SNAPSHOT.name,
+            LocalMasterChangesRpcProtocolV1.procedures(profile).PULL.name,
             LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name)
         return if (readOnly) recoverUndeliveredRpcRead(::requireCurrentCaller) { attempt ->
             val fresh = freshRpcReadRequest(request, connectionId, checkNotNull(recaptureRead))
@@ -1310,12 +1311,13 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
             // native deadline. Multiple bounded current checks and durable result acceptance
             // share it. Other bridge procedures keep ten seconds; CURRENT/login use their
             // separate, unchanged authentication client.
-            val ordinaryLan = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && procedure.name in setOf(
-                LocalMasterLanBusinessRpcProtocolV1.READ.name,
-                LocalMasterLanBusinessRpcProtocolV1.EXECUTE.name,
-                LocalMasterLanBusinessRpcProtocolV1.LOOKUP.name,
-                LocalMasterChangesRpcProtocolV1.procedures(LocalMasterRpcWorkflowProfile.LAN_BUSINESS).SNAPSHOT.name,
-                LocalMasterChangesRpcProtocolV1.procedures(LocalMasterRpcWorkflowProfile.LAN_BUSINESS).PULL.name,
+            val ordinaryLan = (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
+                profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) && procedure.name in setOf(
+                readProcedure.name,
+                executeProcedure.name,
+                lookupProcedure.name,
+                LocalMasterChangesRpcProtocolV1.procedures(profile).SNAPSHOT.name,
+                LocalMasterChangesRpcProtocolV1.procedures(profile).PULL.name,
                 LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name)
             client.callWithAcceptance(procedure, request, timeout = if (ordinaryLan) 30.seconds else 10.seconds,
                 observation = observation,

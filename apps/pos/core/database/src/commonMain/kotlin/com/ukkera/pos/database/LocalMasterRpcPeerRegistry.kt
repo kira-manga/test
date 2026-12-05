@@ -493,6 +493,14 @@ internal class LocalMasterRpcPeerRegistry(
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) {
+            val retained = changesResource(token, credentials, peer, session)
+                ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+            val result = endpoint.snapshotRpcOriginal(credentials, profile, selection, expectedCut, retained)
+            currentCoroutineContext().ensureActive()
+            return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) result
+                else LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        }
         val audience = if (profile == LocalMasterRpcWorkflowProfile.KITCHEN)
             kitchenAudience(token, peer, session, LocalMasterRpcBusinessAccess.Read(selection, profile))
                 ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
@@ -512,6 +520,14 @@ internal class LocalMasterRpcPeerRegistry(
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) {
+            val retained = changesResource(token, credentials, peer, session)
+                ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+            val result = endpoint.pullRpcOriginal(credentials, profile, selection, cursor, retained)
+            currentCoroutineContext().ensureActive()
+            return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) result
+                else LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        }
         val audience = if (profile == LocalMasterRpcWorkflowProfile.KITCHEN)
             kitchenAudience(token, peer, session, LocalMasterRpcBusinessAccess.Read(selection, profile))
                 ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
@@ -547,7 +563,8 @@ internal class LocalMasterRpcPeerRegistry(
         val retained = changesResource(token, credentials, peer, session) ?: return denied()
         val endpoint = token.client as? LocalMasterEndpoint ?: return denied()
         val result = if (capacityOnly) endpoint.authorizeChangesCapacity(credentials, profile, retained)
-            else if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            else if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
+                profile == LocalMasterRpcWorkflowProfile.WAREHOUSES)
                 endpoint.authorizeChangesBusiness(credentials, profile, selections, retained)
             else {
                 if (selections.size != 1) return denied()

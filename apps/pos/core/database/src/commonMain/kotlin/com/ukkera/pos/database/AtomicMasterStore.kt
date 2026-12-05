@@ -844,8 +844,28 @@ public class AtomicMasterStore internal constructor(
         selection: ReadRequest, cursor: LocalMasterChangeCursorV1, audience: RoomLocalDisplayRpcAudience): LocalMasterChangesReplyV1 =
         changesRead(principal, selection, ChangesRead(profile, cursor, false), audience)
 
+    internal suspend fun snapshotRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
+        selection: ReadRequest, expectedCut: LocalMasterChangeCursorV1?, resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 {
+        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
+            !verifier.belongsTo(database, authorizationSource))
+            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        return changesRead(null, selection, ChangesRead(profile, expectedCut, true), null,
+            OriginalReadAuthentication(credentials, resource, verifier))
+    }
+
+    internal suspend fun pullRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
+        selection: ReadRequest, cursor: LocalMasterChangeCursorV1, resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 {
+        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
+            !verifier.belongsTo(database, authorizationSource))
+            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        return changesRead(null, selection, ChangesRead(profile, cursor, false), null,
+            OriginalReadAuthentication(credentials, resource, verifier))
+    }
+
     private suspend fun changesRead(principal: AuthenticatedPrincipal?, selection: ReadRequest, capture: ChangesRead,
-        audience: RoomLocalDisplayRpcAudience?): LocalMasterChangesReplyV1 {
+        audience: RoomLocalDisplayRpcAudience?, authentication: OriginalReadAuthentication? = null): LocalMasterChangesReplyV1 {
         if (capture.profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
             val access = audience?.access as? LocalMasterRpcBusinessAccess.Read
             if (access == null || access.profile != capture.profile || access.request.query != selection.query ||
@@ -854,7 +874,7 @@ public class AtomicMasterStore internal constructor(
         } else if (audience != null) {
             return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         }
-        return when (val reply = readInternal(principal, selection, audience, capture)) {
+        return when (val reply = readInternal(principal, selection, audience, capture, authentication)) {
             is ReadReply.Unavailable -> LocalMasterChangesReplyV1.Unavailable(
                 // A later authorization/finalization/storage failure always wins over a
                 // provisional cursor refusal. Only the exact clean refusal is publishable.
@@ -1006,16 +1026,19 @@ public class AtomicMasterStore internal constructor(
         val normalized: StoredBytes)
 
     private class OriginalReadAuthentication(val credentials: LocalGatewayCredentials,
-        val resource: LocalMasterRpcResourceSession, val verifier: RoomLocalAccessPrincipalVerifier)
+        val resource: LocalMasterRpcResourceSession?, val verifier: RoomLocalAccessPrincipalVerifier)
 
     private suspend fun authenticateOriginalRead(connection: Transactor, authentication: OriginalReadAuthentication,
-        requestContext: CoroutineContext): RoomLocalAccessPrincipalVerifier.ReadVerification? {
-        if (!authentication.verifier.belongsTo(database, authorizationSource) || !authentication.resource.current()) return null
+        requestContext: CoroutineContext, captureInitialCommandCut: Boolean = false): RoomLocalAccessPrincipalVerifier.ReadVerification? {
+        if (!authentication.verifier.belongsTo(database, authorizationSource)) return null
+        if (authentication.resource != null && !authentication.resource.current()) return null
         val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
-            authentication.credentials, requestContext) ?: return null
+            authentication.credentials, requestContext, captureInitialCommandCut = captureInitialCommandCut) ?: return null
         val principal = verified.principal
-        return verified.takeIf { principal.scope == scope && principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
-            authentication.resource.matchesOriginal(principal) }
+        if (principal.scope != scope) return null
+        val resource = authentication.resource ?: return verified
+        return verified.takeIf { principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
+            resource.matchesOriginal(principal) }
     }
 
     private sealed interface AuthorizedReadPreparation {
@@ -1059,7 +1082,10 @@ public class AtomicMasterStore internal constructor(
             return LocalMasterChangesBatchReplyV1.Unavailable(reason)
         }
         if (retailCashierPreview) return refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
-        if ((authentication == null && requestPrincipal !is LocalEmployeePrincipal) || profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+        if ((authentication == null && requestPrincipal !is LocalEmployeePrincipal) ||
+            (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES))
+            return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        if (profile == LocalMasterRpcWorkflowProfile.WAREHOUSES && selections.size != 1)
             return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (requestPrincipal != null && requestPrincipal.scope != scope) return refused(LocalMasterChangesFailureV1.WRONG_SCOPE)
         if (selections.size !in 1..LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTORS_V1 ||
@@ -1232,7 +1258,8 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun authorizeChangesCapacityAtWriter(credentials: LocalGatewayCredentials,
         profile: LocalMasterRpcWorkflowProfile, resource: LocalMasterRpcResourceSession,
         verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesRpcAuthorizationV1 {
-        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS || !verifier.belongsTo(database, authorizationSource))
+        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
+            !verifier.belongsTo(database, authorizationSource))
             return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
         return authorizeChangesCapacityInternal(null, profile, OriginalReadAuthentication(credentials, resource, verifier))
     }
@@ -1313,7 +1340,7 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun readAtWriter(credentials: LocalGatewayCredentials, request: ReadRequest,
         verifier: RoomLocalAccessPrincipalVerifier): ReadReply {
         if (!permitsBorrowedLocalLookup(verifier)) return ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
-        return readInternal(null, request, null, authentication = LookupAuthentication(credentials, verifier))
+        return readInternal(null, request, null, authentication = OriginalReadAuthentication(credentials, null, verifier))
     }
 
     internal suspend fun readRpcBusiness(principal: AuthenticatedPrincipal?, request: ReadRequest,
@@ -1327,7 +1354,7 @@ public class AtomicMasterStore internal constructor(
 
     private suspend fun readInternal(requestPrincipal: AuthenticatedPrincipal?, request: ReadRequest,
         rpcAudience: RoomLocalDisplayRpcAudience?, changes: ChangesRead? = null,
-        authentication: LookupAuthentication? = null): ReadReply {
+        authentication: OriginalReadAuthentication? = null): ReadReply {
         fun refused(reason: ReadFailure): ReadReply {
             if (reason == ReadFailure.AUTHORIZATION_DENIED)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_CURRENT, IllegalStateException())
@@ -1338,7 +1365,8 @@ public class AtomicMasterStore internal constructor(
             if (requestPrincipal !is LocalEmployeePrincipal) return refused(ReadFailure.AUTHORIZATION_DENIED)
             if (requestPrincipal.scope != scope) return refused(ReadFailure.WRONG_SCOPE)
         } else {
-            check(rpcAudience == null && changes == null)
+            check(rpcAudience == null)
+            if (authentication.resource == null) check(changes == null)
         }
         val handler = readHandlers[request.query] ?: return refused(ReadFailure.UNKNOWN_QUERY)
         val normalized = try {
@@ -1368,8 +1396,8 @@ public class AtomicMasterStore internal constructor(
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
-                            authentication.credentials, callerContext, captureInitialCommandCut = true)
+                        val verified = authenticateOriginalRead(connection, authentication, callerContext,
+                            captureInitialCommandCut = true)
                             ?: rollback(refused(ReadFailure.AUTHORIZATION_DENIED))
                         verification = verified
                         verified.principal
@@ -1462,7 +1490,8 @@ public class AtomicMasterStore internal constructor(
                 }
             }
             callerContext.ensureActive()
-            if (verification?.currentAfterRelease() == false) refused(ReadFailure.AUTHORIZATION_DENIED)
+            if (verification?.currentAfterRelease() == false || authentication?.resource?.current() == false)
+                refused(ReadFailure.AUTHORIZATION_DENIED)
             else if (result is ReadReply.Data && displayRead != null &&
                 localDisplayDelivery.value?.let { it.reader === displayRead && it.current() } != true)
                 refused(ReadFailure.WRITER_NOT_QUALIFIED)
@@ -2778,7 +2807,8 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun authorizeRpcBusinessAtWriter(credentials: LocalGatewayCredentials,
         access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean, resource: LocalMasterRpcResourceSession,
         verifier: RoomLocalAccessPrincipalVerifier): LocalMasterRpcAccessResult {
-        if (access.profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS || !verifier.belongsTo(database, authorizationSource))
+        if ((access.profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && access.profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
+            !verifier.belongsTo(database, authorizationSource))
             return LocalMasterRpcAccessResult.DENIED
         return authorizeRpcBusinessInternal(null, access, requireRecovery, null,
             OriginalReadAuthentication(credentials, resource, verifier))

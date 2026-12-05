@@ -18,6 +18,8 @@ jvmargs="${POS_GRADLE_JVMARGS:--Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UT
 daemon="${POS_GRADLE_DAEMON:-false}"
 incremental="${POS_KOTLIN_INCREMENTAL:-true}"
 test_forks="${POS_TEST_MAX_PARALLEL_FORKS:-1}"
+test_max_heap="${POS_TEST_MAX_HEAP:-}"
+extra_init="${POS_GRADLE_EXTRA_INIT:-}"
 
 cd "$pos_dir"
 
@@ -32,6 +34,10 @@ declare -a cmd=(
   "-Pkotlin.incremental=$incremental"
 )
 
+if [[ -n "$extra_init" ]]; then
+  cmd+=(-I "$extra_init")
+fi
+
 log_file="$(mktemp)"
 mirror_init=""
 forks_init=""
@@ -42,15 +48,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); then
+if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_max_heap" ]]; then
   forks_init="$(mktemp --suffix=.init.gradle)"
-  cat > "$forks_init" <<EOFFORKS
-allprojects {
-    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
-        maxParallelForks = ${test_forks}
-    }
-}
-EOFFORKS
+  {
+    echo "gradle.projectsEvaluated {"
+    echo "    allprojects {"
+    echo "        tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {"
+    if [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); then
+      echo "            maxParallelForks = ${test_forks}"
+    fi
+    if [[ -n "$test_max_heap" ]]; then
+      echo "            maxHeapSize = '${test_max_heap}'"
+    fi
+    echo "        }"
+    echo "    }"
+    echo "}"
+  } > "$forks_init"
   cmd+=(-I "$forks_init")
 fi
 

@@ -108,15 +108,18 @@ private fun stockRequestSliceIdentities(request: LocalStockRelationalCommand): S
     )
     is LocalStockRelationalCommand.CaptureCount -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.countId),
+        firstEntrySkuIds = setOf(request.request.position.skuId),
     )
     is LocalStockRelationalCommand.PostCount -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.countId),
     )
     is LocalStockRelationalCommand.Transfer -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.transferId, request.request.sourceEventId, request.request.destinationEventId),
+        firstEntrySkuIds = setOf(request.request.source.skuId),
     )
     is LocalStockRelationalCommand.DispatchInterBranch -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.transferId, request.request.sourceEventId),
+        firstEntrySkuIds = setOf(request.request.source.skuId),
     )
     is LocalStockRelationalCommand.ReceiveInterBranch -> StockRequestSliceIdentities(
         sourceIds = setOf(request.request.dispatchEvidence.commit.fact.dispatch.transferId, request.request.destinationEventId),
@@ -146,6 +149,11 @@ internal suspend fun bulkOpeningDocumentReservationRefusal(
 ): ProposedOutcome.Reject? = evaluateBulkOpeningDocumentReservationRefusal(
     request = request,
     claim = view::claim,
+    resolvePostCountSkuId = { countId ->
+        view.aggregate(AggregateKey(LocalStockStoreProfile.COUNT_DOCUMENT, countId))?.let { row ->
+            stockBody(stockRecord(row, view.scope).body, StockCountWire.serializer()).position.skuId
+        }
+    },
     resolveReservedBatchOwner = { docId ->
         repository.optionalReceivingAuthority()?.currentBulkOpeningReceiptOwner(view, docId)
             ?: view.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(docId))
@@ -177,6 +185,11 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
     val evaluated = evaluateBulkOpeningDocumentReservationRefusal(
         request = request,
         claim = command::claim,
+        resolvePostCountSkuId = { countId ->
+            command.aggregateSource(AggregateKey(LocalStockStoreProfile.COUNT_DOCUMENT, countId))?.row?.let { row ->
+                stockBody(stockRecord(row, command.scope).body, StockCountWire.serializer()).position.skuId
+            }
+        },
         resolveReservedBatchOwner = { id ->
             stock.optionalReceivingAuthority()?.historicalBulkOpeningReceiptOwner(command, id)
                 ?: command.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(id))
@@ -221,6 +234,7 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
 private suspend fun evaluateBulkOpeningDocumentReservationRefusal(
     request: LocalStockRelationalCommand,
     claim: suspend (ClaimKey) -> DomainId?,
+    resolvePostCountSkuId: suspend (DomainId) -> DomainId?,
     resolveReservedBatchOwner: suspend (DomainId) -> DomainId?,
     resolveSliceConflictOwner: suspend (StockRequestSliceIdentities, DomainId?) -> DomainId?,
     resolveFirstEntryConflictOwner: suspend (Set<DomainId>, DomainId?) -> DomainId?,
@@ -247,8 +261,13 @@ private suspend fun evaluateBulkOpeningDocumentReservationRefusal(
             )
         }
     }
-    if (ids.firstEntrySkuIds.isNotEmpty()) {
-        val firstEntryConflictBatch = resolveFirstEntryConflictOwner(ids.firstEntrySkuIds, openingBasisBatchOwner)
+    val effectiveFirstEntrySkuIds = if (request is LocalStockRelationalCommand.PostCount) {
+        resolvePostCountSkuId(request.request.countId)?.let { setOf(it) } ?: emptySet()
+    } else {
+        ids.firstEntrySkuIds
+    }
+    if (effectiveFirstEntrySkuIds.isNotEmpty()) {
+        val firstEntryConflictBatch = resolveFirstEntryConflictOwner(effectiveFirstEntrySkuIds, openingBasisBatchOwner)
         if (firstEntryConflictBatch != null) {
             return BulkOpeningReservationEvaluation(
                 refusal = rejectStock(docId, LocalStockFailure.OPENING_ALREADY_ESTABLISHED),

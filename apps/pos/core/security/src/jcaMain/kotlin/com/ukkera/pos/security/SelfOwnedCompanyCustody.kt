@@ -124,6 +124,8 @@ internal interface SelfOwnedCompanyCustody {
     fun retainDevicePairings(next: NativeDevicePairingStateV1): NativeDevicePairingStateV1
     fun devicePairingReservedIdentityIds(): Set<DomainId>
     fun readDeviceAdmissions(): NativeDeviceAdmissionStateV1?
+    fun readDevicePairingsAndAdmissions(): Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> =
+        readDevicePairings() to readDeviceAdmissions()
     fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1): NativeDeviceAdmissionStateV1
     fun deviceAdmissionReservedIdentityIds(): Set<DomainId>
 
@@ -190,6 +192,7 @@ internal class AndroidCompanyCustodyV1(
     override fun retainDevicePairings(next: NativeDevicePairingStateV1) = registry.retainDevicePairings(next, keys)
     override fun devicePairingReservedIdentityIds() = registry.devicePairingReservedIdentityIds(keys)
     override fun readDeviceAdmissions() = registry.readDeviceAdmissions(keys)
+    override fun readDevicePairingsAndAdmissions() = registry.readDevicePairingsAndAdmissions(keys)
     override fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1) = registry.retainDeviceAdmissions(next, keys)
     override fun deviceAdmissionReservedIdentityIds() = registry.deviceAdmissionReservedIdentityIds(keys)
 

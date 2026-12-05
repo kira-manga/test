@@ -1,5 +1,8 @@
 package com.ukkera.pos.app.gateway
 
+import com.ukkera.pos.app.LocalSessionWorkspaceMode
+import com.ukkera.pos.app.SessionDisplayContext
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.database.LocalMasterClient
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.LocalMasterEndpointHealth
@@ -11,14 +14,23 @@ import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalAuthenticationService
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.LocalLoginIdentifier
+import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionGrant
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -134,6 +146,42 @@ class InstalledPairedClientConnectionSupportingTest {
                 acquirePhysicalBinding = { acquisitions++; null }) { true }
         }
         assertEquals(0, acquisitions)
+    }
+
+    @Test
+    fun creationHintKeepsRestrictedProfilesValidAndAddsPeopleOnlyOnPolicyFilteredWorkspace() {
+        val actorId = DomainId("11000000-0000-0000-0000-000000000009")
+        val policy = ActivatedLocalPolicy(
+            scope = scope,
+            actorId = actorId,
+            revision = Revision(1),
+            grants = listOf(
+                PermissionGrant(
+                    permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                    scope = scope,
+                    effect = GrantEffect.ALLOW,
+                ),
+            ),
+            sessionPolicy = LocalSessionPolicy(maximumConcurrentSessions = 4),
+            throttlePolicy = ThrottlePolicy(),
+        )
+        val warehouseDisplay = SessionDisplayContext(
+            actorId = actorId,
+            companyId = scope.companyId,
+            branchId = scope.branchId,
+            actorName = "trainingemployee",
+            companyName = labels.companyName,
+            branchName = labels.branchName,
+            allowedAreas = setOf(AppArea.SETUP),
+            workspaceMode = LocalSessionWorkspaceMode.WAREHOUSE_ONLY,
+        )
+        val narrowed = creationHint(warehouseDisplay, policy, administrationAvailable = false, creationAvailable = true)
+        assertEquals(setOf(AppArea.SETUP), narrowed.allowedAreas)
+        assertEquals(LocalSessionWorkspaceMode.WAREHOUSE_ONLY, narrowed.workspaceMode)
+
+        val policyFiltered = warehouseDisplay.copy(workspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED)
+        val hinted = creationHint(policyFiltered, policy, administrationAvailable = false, creationAvailable = true)
+        assertEquals(setOf(AppArea.SETUP, AppArea.PEOPLE), hinted.allowedAreas)
     }
 
     private class Endpoint : LocalMasterClient {

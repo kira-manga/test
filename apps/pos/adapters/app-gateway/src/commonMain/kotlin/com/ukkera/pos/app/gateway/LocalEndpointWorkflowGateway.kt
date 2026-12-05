@@ -130,7 +130,7 @@ public class LocalWorkflowCredentialLease internal constructor(
 }
 
 internal class AcquiredLocalWorkflowCurrent(
-    val endpoint: LocalMasterEndpoint,
+    val endpoint: LocalMasterClient,
     val view: LocalSessionView,
 )
 
@@ -951,8 +951,8 @@ public class LocalEndpointWorkflowGateway(
         readUpdates(query) { true }
 
     override public fun readUpdates(query: LocalWorkflowQuery, pollingAllowed: () -> Boolean): Flow<LocalWorkflowReadUpdate> = flow {
-        // Only the cohost contends with the cashier for this on-device Master.
-        fun canPoll(): Boolean = endpoint !is LocalMasterEndpoint || pollingAllowed()
+        // Defer background polling while this view owns an active form or foreground operation.
+        fun canPoll(): Boolean = pollingAllowed()
         val views = readViews ?: return@flow
         // Bounded repair polling; hints are optional and no delivery-latency promise is inferred.
         while (currentCoroutineContext().isActive) {
@@ -1436,7 +1436,9 @@ public class LocalEndpointWorkflowGateway(
         val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
         try {
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val current = useAcquiredCurrent?.invoke(lease) ?: lease.observeSession(endpoint)
+            val acquired = useAcquiredCurrent?.invoke(lease)
+                ?: if (endpoint !is LocalMasterEndpoint) lease.takeAcquiredCurrent(endpoint) else null
+            val current = acquired ?: lease.observeSession(endpoint)
             currentCoroutineContext().ensureActive()
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val view = when (current) {
@@ -1450,7 +1452,18 @@ public class LocalEndpointWorkflowGateway(
                 throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val access = GatewayAccess(endpoint, lease, view, installed, actionApprovals != null,
                 ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation)
-            val result = block(access)
+            val result = try { block(access) } catch (failure: GatewayFailure) {
+                if (acquired != null && failure.problem == LocalServiceProblem.DENIED &&
+                    lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
+                    throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                }
+                throw failure
+            }
+            if (acquired != null && result is LocalOperationResult.Unresolved &&
+                result.problem == LocalServiceProblem.DENIED &&
+                lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
+                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+            }
             access.checkCurrent()
             return result
         } finally { lease.destroy() }

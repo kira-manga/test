@@ -78,6 +78,8 @@ internal interface NativeLocalDeviceAdmissionController {
         request: LocalProvisioningRequest): NativeLocalDeviceAdmissionPermit?
     suspend fun finishUnusedDeviceAdmission(dispatch: NativeLocalDeviceAdmissionDispatch): Boolean
     suspend fun lookupOriginalDeviceAdmission(id: DomainId): LocalDeviceAdmissionReceiptPermit?
+    suspend fun readRetainedDeviceAdmissionReceipts():
+        LocalCompanyAuthorityResult<List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>>>? = null
     fun deviceAdmissionPermitCurrent(permit: NativeLocalDeviceAdmissionPermit): Boolean
     fun deviceAdmissionOwnCommitCurrent(permit: NativeLocalDeviceAdmissionPermit): Boolean
     fun deviceAdmissionReceiptCurrent(permit: LocalDeviceAdmissionReceiptPermit): Boolean

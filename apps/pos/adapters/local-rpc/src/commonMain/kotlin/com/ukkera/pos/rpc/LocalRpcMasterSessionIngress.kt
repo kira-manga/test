@@ -597,11 +597,12 @@ internal class LocalRpcMasterSessionIngress(
             val bearerDigest = request.useBearer(::sha256)
             fun reusable(entry: Entry): Boolean = entry.operationProfile == access.profile &&
                 entry.physical === context.physicalSession && entry.peer === peer && entry.businessBearerDigest == bearerDigest
-            // LAN's protected authorization below freshly verifies the bearer and matches
+            // LAN/warehouse protected authorization below freshly verifies the bearer and matches
             // the exact retained original after its queue wait. Selection here is only DATA;
             // it supplies no current employee authority. Other profiles retain their separate
             // preliminary verification. A new binding always performs fresh verification.
-            val retained = if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            val retainedProtected = usesRetainedProtectedCheck(access.profile)
+            val retained = if (retainedProtected)
                 gate.withLock { entries.lastOrNull(::reusable) }
             else if (gate.withLock { entries.none(::reusable) }) null else {
                 stage = LocalMasterRpcReadStage.PRINCIPAL
@@ -618,12 +619,12 @@ internal class LocalRpcMasterSessionIngress(
             stage = LocalMasterRpcReadStage.BASE_SCOPE
             if (existing != null) {
                 binding = existing.binding
-                base = (if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                base = (if (retainedProtected)
                     binding.retainedOperationScope(context, existing.scope, OPERATIONS_SESSION_RESOURCE)
                 else binding.authorizationScope(context, OPERATIONS_SESSION_RESOURCE)) ?: return null
             } else {
                 if (gate.withLock { isRetired() || entries.size + failedCleanups.size >= MAXIMUM_LOGINS }) return null
-                val authenticated = if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                val authenticated = if (retainedProtected)
                     registration.authenticateResourceBinding(credentials) ?: return null else null
                 val lifetime = (if (authenticated != null) authenticated.remainingLifetimeMillis()
                     else registration.remainingSessionLifetimeMillis(credentials)) ?: return null
@@ -633,7 +634,7 @@ internal class LocalRpcMasterSessionIngress(
                         else LocalRpcAssociatedPhysicalPeer(peer.nativePeer, peer.association)
                     }, minOf(lifetime, MAXIMUM_BUSINESS_SESSION_LIFETIME_MILLIS).milliseconds, authenticated) ?: return null
                 unretained = binding
-                base = (if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                base = (if (retainedProtected)
                     binding.takeInitialAssociatedScope(context, OPERATIONS_SESSION_RESOURCE)
                 else binding.authorizationScope(context, OPERATIONS_SESSION_RESOURCE)) ?: return null
                 unretainedScope = base
@@ -646,7 +647,7 @@ internal class LocalRpcMasterSessionIngress(
             stage = LocalMasterRpcReadStage.RESOURCE_RETENTION
             if (existing == null && !registration.retainResourceApplicationSession(epoch, base.session, original)) return null
             stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
-            val operationAdmission = access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS
+            val operationAdmission = retainedProtected
             val allowed = if (operationAdmission) registration.authorizeChangesBusiness(credentials, access.profile,
                 emptyList(), peer, base.session, capacityOnly = true).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
             else registration.authorizeBusiness(credentials, access, requireRecovery = false,
@@ -659,7 +660,7 @@ internal class LocalRpcMasterSessionIngress(
             // identity only. Execute, the protected handler and every data disclosure
             // retain their full current typed authorization. This immutable label
             // supplies neither operation authority nor result-disclosure permission.
-            val scope = (if (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            val scope = (if (retainedProtected)
                 binding.retainedOperationScope(context, base, operation.resource)
             else binding.authorizationScope(context, operation.resource)) ?: return null
             currentCoroutineContext().ensureActive()
@@ -737,7 +738,8 @@ internal class LocalRpcMasterSessionIngress(
             val bearerDigest = request.useBearer(::sha256)
             fun reusable(entry: Entry): Boolean = entry.changesProfile == profile &&
                 entry.physical === context.physicalSession && entry.peer === peer && entry.businessBearerDigest == bearerDigest
-            val retained = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            val retainedProtected = usesRetainedProtectedCheck(profile)
+            val retained = if (retainedProtected)
                 gate.withLock { entries.lastOrNull(::reusable) }
             else {
                 stage = LocalMasterRpcReadStage.PRINCIPAL
@@ -756,12 +758,12 @@ internal class LocalRpcMasterSessionIngress(
                 binding = existing.binding
                 // Only immutable SDK correlation DATA. The protected query must freshly
                 // authenticate and match this exact original before a scope can escape.
-                base = (if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                base = (if (retainedProtected)
                     binding.retainedOperationScope(context, existing.scope, CHANGES_SESSION_RESOURCE)
                 else binding.authorizationScope(context, CHANGES_SESSION_RESOURCE)) ?: return null
             } else {
                 if (gate.withLock { isRetired() || entries.size + failedCleanups.size >= MAXIMUM_LOGINS }) return null
-                val authenticated = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                val authenticated = if (retainedProtected)
                     registration.authenticateResourceBinding(credentials) ?: return null else null
                 val lifetime = (if (authenticated != null) authenticated.remainingLifetimeMillis()
                     else registration.remainingSessionLifetimeMillis(credentials)) ?: return null
@@ -771,7 +773,7 @@ internal class LocalRpcMasterSessionIngress(
                         else LocalRpcAssociatedPhysicalPeer(peer.nativePeer, peer.association)
                     }, minOf(lifetime, MAXIMUM_BUSINESS_SESSION_LIFETIME_MILLIS).milliseconds, authenticated) ?: return null
                 unretained = binding
-                base = (if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                base = (if (retainedProtected)
                     binding.takeInitialAssociatedScope(context, CHANGES_SESSION_RESOURCE)
                 else binding.authorizationScope(context, CHANGES_SESSION_RESOURCE)) ?: return null
                 unretainedScope = base
@@ -877,6 +879,7 @@ internal class LocalRpcMasterSessionIngress(
             // original resource session after its actual queue wait for every profile.
             // Avoid a second native employee verification before that SAME check; this
             // loan is only DATA and cannot authorize output.
+            val retainedProtected = usesRetainedProtectedCheck(profile)
             val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
                 ?: return@withCallback false
             try {
@@ -886,7 +889,7 @@ internal class LocalRpcMasterSessionIngress(
                     context.operation == RpcAuthorizationOperation.Failure || context.operation == RpcAuthorizationOperation.Receipt ||
                     context.operation == RpcAuthorizationOperation.Cancel
                 stage = LocalMasterRpcReadStage.AUTHORIZATION_CURRENT
-                val admission = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                val admission = retainedProtected &&
                     context.operation in setOf(RpcAuthorizationOperation.Invoke, RpcAuthorizationOperation.Execute)
                 val allowed = if (noData || scope.noDataOnly || admission) {
                     context.operation != RpcAuthorizationOperation.Success && registration.authorizeChangesBusiness(
@@ -934,6 +937,9 @@ internal class LocalRpcMasterSessionIngress(
         LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> LocalMasterLanBusinessRpcProtocolV1.READ.name
     }
 
+    private fun usesRetainedProtectedCheck(profile: LocalMasterRpcWorkflowProfile): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES
+
     private fun samePrincipal(left: com.ukkera.pos.security.LocalEmployeePrincipal?,
         right: com.ukkera.pos.security.LocalEmployeePrincipal): Boolean = left != null &&
         left.scope == right.scope && left.actorId == right.actorId && left.deviceId == right.deviceId &&
@@ -963,6 +969,7 @@ internal class LocalRpcMasterSessionIngress(
             stage = LocalMasterRpcReadStage.AUTHORIZATION_CREDENTIALS
             // The protected endpoint freshly authenticates and joins the exact retained
             // original resource session after its actual queue wait for every profile.
+            val retainedProtected = usesRetainedProtectedCheck(profile)
             val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
                 ?: return@withCallback false
             try {
@@ -978,10 +985,10 @@ internal class LocalRpcMasterSessionIngress(
                 // LocalMasterClientRpcErrorV1.UNAVAILABLE, containing no original/result
                 // data. Requiring disclosure authority for that same denial suppresses
                 // it (for example on a wrong lookup digest) until the Client times out.
-                val bodylessControl = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                val bodylessControl = retainedProtected &&
                     (context.operation == RpcAuthorizationOperation.Receipt || context.operation == RpcAuthorizationOperation.Cancel ||
                         context.operation == RpcAuthorizationOperation.ApplicationError)
-                val operationAdmission = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                val operationAdmission = retainedProtected &&
                     context.operation in setOf(RpcAuthorizationOperation.Invoke, RpcAuthorizationOperation.Execute)
                 // These SDK stages admit the exact request only. The handler performs the
                 // complete typed check before entering the protected kernel. Every result,
@@ -1199,19 +1206,29 @@ internal class LocalRpcMasterSessionIngress(
                 // carries the SDK-authorized scope, not procedure name/version metadata.
                 if (received.profile != profile || operation.procedure != (procedureNameOverride ?: procedureName(received)) ||
                     operation.requestBinding != requestBinding || !sameBusinessAccess(original, received) ||
-                    entry.businessBearerDigest != request.useBearer(::sha256) || !entry.peer.isCurrent())
+                    entry.businessBearerDigest != request.useBearer(::sha256) || !entry.peer.isCurrent()) {
+                    reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_SCOPE, IllegalStateException())
                     return@withCallback businessUnavailable()
-                val principal = entry.binding.originalIdentityFor(entry.scope) ?: return@withCallback businessUnavailable()
-                val credentials = entry.binding.currentOriginalCredentials(context) ?: return@withCallback businessUnavailable()
+                }
+                val principal = entry.binding.originalIdentityFor(entry.scope) ?: run {
+                    reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.ORIGINAL_BINDING, IllegalStateException())
+                    return@withCallback businessUnavailable()
+                }
+                val credentials = entry.binding.currentOriginalCredentials(context) ?: run {
+                    reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_CREDENTIALS, IllegalStateException())
+                    return@withCallback businessUnavailable()
+                }
                 try {
                     if (!registration.authorizeBusiness(credentials, original, requireRecovery = false,
-                            peer = entry.peer, resourceSession = entry.scope.session))
+                            peer = entry.peer, resourceSession = entry.scope.session)) {
+                        reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
                         return@withCallback businessUnavailable()
+                    }
                     val result = call(credentials, entry.peer, entry.scope.session)
                     currentCoroutineContext().ensureActive()
                     // The protected operation has settled. Revocation does not roll it back;
                     // a denied/stale output remains undisclosed and recoverable by its original.
-                    val current = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+                    val current = if (usesRetainedProtectedCheck(profile))
                         registration.authorizeChangesBusiness(credentials, profile, emptyList(), entry.peer,
                             entry.scope.session, capacityOnly = true).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
                     else registration.authorizeBusiness(credentials, original, requireRecovery = true,
@@ -1221,12 +1238,17 @@ internal class LocalRpcMasterSessionIngress(
                     // replay. Keep this original fenced without repeating that graph here.
                     if (!current ||
                         !businessOperations.current(entry.scope.session, operation) ||
-                        isRetired() || !entry.peer.isCurrent() || !entry.scope.session.isActive)
+                        isRetired() || !entry.peer.isCurrent() || !entry.scope.session.isActive) {
+                        reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_FINAL, IllegalStateException())
                         return@withCallback businessUnavailable()
+                    }
                     RpcReply.Success(capture(principal.actorId, result))
                 } finally { credentials.bearer.destroy() }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { currentCoroutineContext().ensureActive(); businessUnavailable() }
+            catch (failure: Exception) {
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                currentCoroutineContext().ensureActive(); businessUnavailable()
+            }
         }
     }
 

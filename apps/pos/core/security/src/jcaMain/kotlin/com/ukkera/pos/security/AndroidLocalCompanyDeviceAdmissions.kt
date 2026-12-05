@@ -355,9 +355,29 @@ internal class AndroidLocalCompanyDeviceAdmissions(
     fun lookupReceipt(id: DomainId): LocalDeviceAdmissionReceiptPermit? {
         requireOriginal()
         val record = ledger()?.records?.singleOrNull { it.pairing.body.originalActionId == id } ?: return null
+        return resolveTerminalReceipt(record, anchor.snapshotOriginal())
+    }
+
+    /** Single freshly verified company-key and snapshot pass for all retained pairing references. */
+    fun readRetainedReceipts(): List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>> {
+        requireOriginal()
+        val (pairingState, admissionState) = custody.readDevicePairingsAndAdmissions()
+        val retained = pairingState?.records.orEmpty().map { it.reference() }
+        if (retained.isEmpty()) return emptyList()
+        val byAction = admissionState?.records.orEmpty().associateBy { it.pairing.body.originalActionId }
+        val snapshot = anchor.snapshotOriginal()
+        return retained.map { reference ->
+            val record = byAction[reference.originalActionId]
+            reference to if (record == null) null else resolveTerminalReceipt(record, snapshot)
+        }
+    }
+
+    private fun resolveTerminalReceipt(record: NativeDeviceAdmissionRecordV1,
+        snapshot: OriginalNativeHistorySnapshot): LocalDeviceAdmissionReceiptPermit? {
         if (record.phase !in setOf(NativeDeviceAdmissionPhaseV1.CONSUMED, NativeDeviceAdmissionPhaseV1.KNOWN_NO_EFFECT)) return null
         if (!terminalObserved(record)) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        if (!pairings.matchesOriginalAdmissionOrigin(record.pairing, anchor.snapshotOriginal())) refuse(SelfOwnedInstallationFailureV1.CONFLICT)
+        if (!pairings.matchesOriginalAdmissionOrigin(record.pairing, snapshot)) refuse(SelfOwnedInstallationFailureV1.CONFLICT)
+        val id = record.pairing.body.originalActionId
         receipts.get().singleOrNull { it.record.pairing.body.originalActionId == id }?.let {
             if (it.record != record) refuse(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             return it.permit

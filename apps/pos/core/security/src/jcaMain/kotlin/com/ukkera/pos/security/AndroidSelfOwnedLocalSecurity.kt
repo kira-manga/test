@@ -134,11 +134,7 @@ internal class AndroidSelfOwnedLocalSecurity(
                     } catch (failure: Throwable) { nonce.fill(0); ciphertext?.fill(0); throw failure }
                 }
                 ownedTask(clear = ::clearInputs, discard = { values: List<ByteArray> -> values.forEach { it.fill(0) } }) {
-                    val output = mutableListOf<ByteArray>()
-                    try {
-                        for (input in inputs) output += openNative(input.aad, input.nonce, input.ciphertext, input.maximumPlaintext)
-                        output.toList()
-                    } catch (failure: Throwable) { output.forEach { it.fill(0) }; throw failure }
+                    openBatchNative(inputs)
                 }
             } catch (failure: Throwable) { clearInputs(); throw failure }
         }
@@ -149,6 +145,75 @@ internal class AndroidSelfOwnedLocalSecurity(
             } finally { result.value.forEach { it.fill(0) } }
             is AndroidOwnedResult.Unavailable -> LocalBatchOpenResult.Unavailable(protectedFailure(result.reason))
         }
+    }
+
+    /** Bounded 1..4-row batch seal bracketed by fresh native checks; any failure discards all output. */
+    suspend fun sealBatch(reference: ProtectedStorageKeyReference,
+        selections: List<ProtectedLocalSealSelection>): LocalBatchSealResult {
+        currentCoroutineContext().ensureActive()
+        if (reference != configuration.storageReference)
+            return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
+        val selected = selections.toList()
+        if (selected.size !in 1..4 || selected.any { selection ->
+                selection.binding.key.scope != configuration.scope ||
+                    selection.size !in 1..selection.binding.table.maximumPlaintextBytes
+            }) return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+        val result = work.run {
+            val inputs = mutableListOf<BatchSealInput>()
+            fun clearInputs() { inputs.forEach { it.clear() } }
+            try {
+                for (selection in selected) {
+                    val plaintext = selection.copyPlaintext()
+                    var aad: ByteArray? = null
+                    try {
+                        val originalAad = selection.binding.aad(reference); aad = originalAad
+                        inputs += BatchSealInput(originalAad, plaintext)
+                    } catch (failure: Throwable) { plaintext.fill(0); aad?.fill(0); throw failure }
+                }
+                ownedTask(clear = ::clearInputs, discard = { values: List<AndroidSelfOwnedCiphertext> -> values.forEach { it.clear() } }) {
+                    material.sealStorageBatch(inputs.map { it.aad to it.plaintext }, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                }
+            } catch (failure: Throwable) { clearInputs(); throw failure }
+        }
+        return when (result) {
+            is AndroidOwnedResult.Value -> try {
+                currentCoroutineContext().ensureActive()
+                val records = selected.indices.map { index ->
+                    val sealed = result.value[index]
+                    SealedLocalRecord(selected[index].binding, reference, sealed.nonce, sealed.ciphertext)
+                }
+                LocalBatchSealResult.Sealed(records)
+            } finally { result.value.forEach { it.clear() } }
+            is AndroidOwnedResult.Unavailable -> LocalBatchSealResult.Unavailable(protectedFailure(result.reason))
+        }
+    }
+
+    private fun openBatchNative(inputs: List<BatchOpenInput>): List<ByteArray> {
+        for (input in inputs) {
+            if (input.nonce.size != ProtectedLocalStorageFormat.NONCE_BYTES ||
+                input.ciphertext.size !in (1 + ProtectedLocalStorageFormat.TAG_BYTES)..(input.maximumPlaintext + ProtectedLocalStorageFormat.TAG_BYTES)) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            }
+        }
+        val plaintexts = material.openStorageBatch(inputs.map { Triple(it.aad, it.nonce, it.ciphertext) })
+        try {
+            if (plaintexts.size != inputs.size) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            for (index in inputs.indices) {
+                val input = inputs[index]; val plaintext = plaintexts[index]
+                if (plaintext.size !in 1..input.maximumPlaintext ||
+                    plaintext.size + ProtectedLocalStorageFormat.TAG_BYTES != input.ciphertext.size) {
+                    selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+                }
+            }
+            return plaintexts
+        } catch (failure: Throwable) {
+            plaintexts.forEach { it.fill(0) }
+            throw failure
+        }
+    }
+
+    private class BatchSealInput(val aad: ByteArray, val plaintext: ByteArray) {
+        fun clear() { aad.fill(0); plaintext.fill(0) }
     }
 
     private class BatchOpenInput(val nonce: ByteArray, val ciphertext: ByteArray, val aad: ByteArray,

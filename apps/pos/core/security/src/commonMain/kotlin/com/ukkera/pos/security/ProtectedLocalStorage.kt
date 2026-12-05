@@ -391,6 +391,18 @@ public class ProtectedLocalOpenSelection(
     override fun toString(): String = "ProtectedLocalOpenSelection([REDACTED])"
 }
 
+/** Exact row binding + plaintext snapshot to seal inside one bounded native batch. */
+public class ProtectedLocalSealSelection(
+    public val binding: ProtectedLocalBinding,
+    plaintext: ByteArray,
+) {
+    private val bytes = plaintext.copyOf()
+    public val size: Int get() = bytes.size
+    public fun copyPlaintext(): ByteArray = bytes.copyOf()
+    public fun clear() { bytes.fill(0) }
+    override fun toString(): String = "ProtectedLocalSealSelection([REDACTED])"
+}
+
 public sealed interface LocalBatchOpenResult {
     /** Ordered, all-or-nothing output. The receiving adapter still validates every row. */
     public class Opened(records: List<LocalOpenResult.Opened>) : LocalBatchOpenResult {
@@ -402,11 +414,22 @@ public sealed interface LocalBatchOpenResult {
     public data class Unavailable(public val reason: ProtectedKeyFailure) : LocalBatchOpenResult
 }
 
+public sealed interface LocalBatchSealResult {
+    /** Ordered, all-or-nothing sealed output. The receiving adapter still validates every row. */
+    public class Sealed(records: List<SealedLocalRecord>) : LocalBatchSealResult {
+        private val values = records.toList().also { require(it.size in 1..4) }
+        public val records: List<SealedLocalRecord> get() = values.toList()
+        override fun toString(): String = "LocalBatchSealResult.Sealed([REDACTED])"
+    }
+
+    public data class Unavailable(public val reason: ProtectedKeyFailure) : LocalBatchSealResult
+}
+
 /**
  * Optional bounded native operation, not a retained authorization or plaintext cache.
- * Open one to four exact rows using the same configured key and original native owner.
- * Enforce open's binding, AAD, tag, format and per-table bounds independently for EVERY row.
- * Fresh original native checks bracket the whole operation; no plaintext may escape until
+ * Open or seal one to four exact rows using the same configured key and original native owner.
+ * Enforce binding, AAD, tag, format and per-table bounds independently for EVERY row.
+ * Fresh original native checks bracket the whole operation; no output may escape until
  * every row and the final native check succeed. Failure/cancellation discards all output.
  * Callers without this capability continue using the individual protected operations.
  */
@@ -415,6 +438,24 @@ public interface BatchedDeviceProtectedLocalStorage : DeviceProtectedLocalStorag
         reference: ProtectedStorageKeyReference,
         selections: List<ProtectedLocalOpenSelection>,
     ): LocalBatchOpenResult
+
+    public suspend fun sealBatch(
+        reference: ProtectedStorageKeyReference,
+        selections: List<ProtectedLocalSealSelection>,
+    ): LocalBatchSealResult {
+        val selected = selections.toList()
+        if (selected.size !in 1..4) return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+        val output = ArrayList<SealedLocalRecord>(selected.size)
+        for (selection in selected) {
+            val plaintext = selection.copyPlaintext()
+            val sealed = try { seal(reference, selection.binding, plaintext) } finally { plaintext.fill(0) }
+            when (sealed) {
+                is LocalSealResult.Sealed -> output += sealed.record
+                is LocalSealResult.Unavailable -> return LocalBatchSealResult.Unavailable(sealed.reason)
+            }
+        }
+        return LocalBatchSealResult.Sealed(output)
+    }
 }
 
 /** No in-memory/file-key or accepting production fallback. Actual AEAD providers remain gated. */

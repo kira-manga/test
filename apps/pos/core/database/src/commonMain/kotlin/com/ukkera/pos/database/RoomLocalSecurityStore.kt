@@ -14,6 +14,7 @@ import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalOpenResult
 import com.ukkera.pos.security.LocalBatchOpenResult
+import com.ukkera.pos.security.LocalBatchSealResult
 import com.ukkera.pos.security.LocalSealResult
 import com.ukkera.pos.security.LocalSessionTransaction
 import com.ukkera.pos.security.LocalAuthConfiguration
@@ -39,6 +40,7 @@ import com.ukkera.pos.security.ProtectedLocalAccount
 import com.ukkera.pos.security.ProtectedLocalBinding
 import com.ukkera.pos.security.ProtectedLocalOpenSelection
 import com.ukkera.pos.security.ProtectedLocalRecordKey
+import com.ukkera.pos.security.ProtectedLocalSealSelection
 import com.ukkera.pos.security.ProtectedLocalStorageFormat
 import com.ukkera.pos.security.ProtectedStorageKeyReference
 import com.ukkera.pos.security.SealedLocalRecord
@@ -614,6 +616,63 @@ internal class RoomLocalSecurityTransaction internal constructor(
     suspend fun readThrottle(key: ThrottleKey): PersistentThrottleState? =
         read(ProtectedLocalRecordKey.Throttle(key), ProtectedLocalSecurityCodec::decodeThrottle)
 
+    /** Both throttle buckets on the same settled/current-frame writer in one protected batch. */
+    internal suspend fun readThrottlePair(
+        accountKey: ThrottleKey,
+        deviceKey: ThrottleKey,
+    ): Pair<PersistentThrottleState, PersistentThrottleState>? {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            val records = prepareReads(listOf(
+                ProtectedLocalRecordKey.Throttle(accountKey),
+                ProtectedLocalRecordKey.Throttle(deviceKey),
+            ))
+            if (records != null) {
+                val opened = openBatch(records, batchProtection)
+                return decodeRead(records[0], opened[0], ProtectedLocalSecurityCodec::decodeThrottle) to
+                    decodeRead(records[1], opened[1], ProtectedLocalSecurityCodec::decodeThrottle)
+            }
+        }
+        val account = readThrottle(accountKey) ?: return null
+        val device = readThrottle(deviceKey) ?: return null
+        return account to device
+    }
+
+    /** Account, policy, admission, and optional auth configuration in one protected batch. */
+    internal suspend fun readThrottleDependencies(
+        scope: BranchScope,
+        actorId: DomainId,
+        deviceId: DomainId,
+        includeConfiguration: Boolean,
+    ): RoomThrottleDependenciesSnapshot? {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            val keys = buildList(if (includeConfiguration) 4 else 3) {
+                add(ProtectedLocalRecordKey.Account(scope, actorId))
+                add(ProtectedLocalRecordKey.EffectivePolicy(scope, actorId))
+                add(ProtectedLocalRecordKey.Admission(scope, deviceId))
+                if (includeConfiguration) add(ProtectedLocalRecordKey.AuthConfiguration(scope, actorId))
+            }
+            val records = prepareReads(keys)
+            if (records != null) {
+                val opened = openBatch(records, batchProtection)
+                return RoomThrottleDependenciesSnapshot(
+                    account = decodeRead(records[0], opened[0], ProtectedLocalSecurityCodec::decodeAccount),
+                    policy = decodeRead(records[1], opened[1], LocalEffectivePolicyCodec::decodePolicy),
+                    admission = decodeRead(records[2], opened[2], ProtectedLocalSecurityCodec::decodeAdmission),
+                    configuration = if (includeConfiguration) {
+                        decodeRead(records[3], opened[3], LocalAuthenticationCodec::decodeConfiguration)
+                    } else null,
+                )
+            }
+        }
+        val account = readProtectedAccount(scope, actorId) ?: return null
+        val policy = readPolicy(scope, actorId) ?: return null
+        val admission = readAdmission(scope, deviceId) ?: return null
+        val configuration = if (includeConfiguration) readAuthConfiguration(scope, actorId) ?: return null else null
+        return RoomThrottleDependenciesSnapshot(account, policy, admission, configuration)
+    }
+
     suspend fun readIssuance(scope: BranchScope, sessionId: DomainId): LocalAccessIssuance? =
         read(ProtectedLocalRecordKey.SessionIssuance(scope, sessionId), ProtectedLocalSecurityCodec::decodeIssuance)
 
@@ -746,7 +805,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
     suspend fun readActionApproval(scope: BranchScope, approvalId: DomainId): ProtectedLocalActionApproval? =
         read(ProtectedLocalRecordKey.ActionApproval(scope, approvalId), LocalActionApprovalCodec::decode)
 
-    suspend fun resolveLogin(scope: BranchScope, login: LocalLoginIdentifier): LocalAuthConfiguration? {
+    private suspend fun resolveLoginActor(scope: BranchScope, login: LocalLoginIdentifier): Pair<DomainId, String>? {
         val key = validated { localLoginKey(scope, login) }
         val locator = operation { database.localAuthentication().resolveLogin(scope.storageKey(), key) }
         val actor = locator?.let { validated { check(it.storageValid); DomainId(it.actorId) } }
@@ -767,10 +826,45 @@ internal class RoomLocalSecurityTransaction internal constructor(
                 }
             }
         }
-        if (actor == null) return null
+        return actor?.let { it to key }
+    }
+
+    suspend fun resolveLogin(scope: BranchScope, login: LocalLoginIdentifier): LocalAuthConfiguration? {
+        val (actor, key) = resolveLoginActor(scope, login) ?: return null
         val configuration = readAuthConfiguration(scope, actor) ?: refuse()
         if (configuration.login != login || configuration.loginKey != key) refuse()
         return configuration
+    }
+
+    /**
+     * Resolve login + admission + account + policy in a single protected batch for sign-in
+     * capture. Preserves missing-row / admission refusal ordering by falling back when any
+     * dependency row is absent.
+     */
+    internal suspend fun resolveSignInDependencies(
+        scope: BranchScope,
+        deviceId: DomainId,
+        login: LocalLoginIdentifier,
+    ): RoomThrottleDependenciesSnapshot? {
+        if (protection !is BatchedDeviceProtectedLocalStorage) {
+            val admission = readAdmission(scope, deviceId) ?: return null
+            if (!admission.admitted) return null
+            val configuration = resolveLogin(scope, login) ?: return null
+            val account = readProtectedAccount(scope, configuration.actorId) ?: return null
+            val policy = readPolicy(scope, configuration.actorId) ?: return null
+            return RoomThrottleDependenciesSnapshot(account, policy, admission, configuration)
+        }
+        val resolved = resolveLoginActor(scope, login)
+        if (resolved == null) {
+            readAdmission(scope, deviceId)
+            return null
+        }
+        val (actor, key) = resolved
+        val snapshot = readThrottleDependencies(scope, actor, deviceId, includeConfiguration = true)
+            ?: return null
+        val configuration = snapshot.configuration ?: refuse()
+        if (configuration.login != login || configuration.loginKey != key) refuse()
+        return snapshot
     }
 
     private suspend fun protectedMemberCount(scope: BranchScope, table: RuntimeHistoryTableV2, maximum: Int): Int? {
@@ -1050,14 +1144,23 @@ internal class RoomLocalSecurityTransaction internal constructor(
      * account in this transaction; any insert/CAS/COMMIT failure rolls back the whole archive.
      * Live sessions, credentials, original session identity/generation and issuances are unchanged.
      */
-    suspend fun archiveRevokedSessions(scope: BranchScope, actorId: DomainId, now: MonotonicMoment): LocalAccountSessionState {
-        val current = readProtectedAccount(scope, actorId) ?: refuse()
+    suspend fun archiveRevokedSessions(scope: BranchScope, actorId: DomainId, now: MonotonicMoment): LocalAccountSessionState =
+        archiveRevokedSessionsAccount(scope, actorId, now).state
+
+    internal suspend fun archiveRevokedSessionsAccount(
+        scope: BranchScope,
+        actorId: DomainId,
+        now: MonotonicMoment,
+        knownAccount: ProtectedLocalAccount? = null,
+    ): ProtectedLocalAccount {
+        val current = knownAccount ?: readProtectedAccount(scope, actorId) ?: refuse()
         val before = current.state
-        val archival = validated { LocalSessionMaintenance.archiveWhenFull(before) } ?: return before
+        val archival = validated { LocalSessionMaintenance.archiveWhenFull(before) } ?: return current
         for (session in archival.archived) insertSessionArchive(LocalSessionArchive(session, now))
         val next = archival.retained
-        if (!writeAccount(before.revision, ProtectedLocalAccount(next, current.credentialRevision, current.credential), current.credentialRevision)) refuse()
-        return next
+        val updated = ProtectedLocalAccount(next, current.credentialRevision, current.credential)
+        if (!writeAccount(before.revision, updated, current.credentialRevision)) refuse()
+        return updated
     }
 
     /**
@@ -1065,8 +1168,13 @@ internal class RoomLocalSecurityTransaction internal constructor(
      * already cryptographically unusable after expiry/restart/revocation. Access expiry alone
      * does NOT retire a still-renewable work session. No timestamp/issuance is ever backfilled.
      */
-    suspend fun retireUnusableInteractiveSessions(scope: BranchScope, actorId: DomainId, current: RoomLocalAuthorizationObservation) {
-        val account = readProtectedAccount(scope, actorId) ?: refuse()
+    suspend fun retireUnusableInteractiveSessions(
+        scope: BranchScope,
+        actorId: DomainId,
+        current: RoomLocalAuthorizationObservation,
+        knownAccount: ProtectedLocalAccount? = null,
+    ): ProtectedLocalAccount {
+        val account = knownAccount ?: readProtectedAccount(scope, actorId) ?: refuse()
         val expired = mutableSetOf<DomainId>()
         for (session in account.state.sessions) {
             if (session.status != SessionStatus.ACTIVE || session.authenticationPurpose != AuthenticationPurpose.INTERACTIVE) continue
@@ -1078,8 +1186,11 @@ internal class RoomLocalSecurityTransaction internal constructor(
         }
         if (expired.isNotEmpty()) {
             val next = LocalSessions.revokeSelected(account.state, expired) as? SessionTransition.Applied ?: refuse()
-            if (!replaceAccount(account.state.revision, next.state)) refuse()
+            val updated = ProtectedLocalAccount(next.state, account.credentialRevision, account.credential)
+            if (!writeAccount(account.state.revision, updated, account.credentialRevision)) refuse()
+            return updated
         }
+        return account
     }
 
     /** Credential replacement advances its independent binding and revokes ALL active sessions. */
@@ -1358,9 +1469,126 @@ internal class RoomLocalSecurityTransaction internal constructor(
         })
     }
 
-    suspend fun replaceThrottle(expectedRevision: Revision, state: PersistentThrottleState): Boolean {
+    /**
+     * Atomically validate, batch-seal (1..4 rows in one native custody bracket), and persist
+     * the four records of session issuance/refresh (Account, SessionIssuance, RefreshIssuance,
+     * AuthEvent). Preserves every check, invalidation fence, and history image of the individual
+     * writes.
+     */
+    internal suspend fun commitIssuedSession(
+        expectedAccountRevision: Revision,
+        knownCurrentAccount: ProtectedLocalAccount?,
+        nextAccountState: LocalAccountSessionState,
+        access: LocalAccessIssuance,
+        refresh: LocalRefreshIssuance,
+        event: LocalAuthEvent,
+    ): Boolean {
+        val next = validated {
+            val sessions = nextAccountState.sessions.toList()
+            LocalAccountSessionState(nextAccountState.scope, nextAccountState.actorId, nextAccountState.enabled,
+                nextAccountState.revision, nextAccountState.generation, sessions)
+        }
+        val current = knownCurrentAccount ?: readProtectedAccount(next.scope, next.actorId) ?: return conflict()
+        val previous = current.state
+        if (previous.revision != expectedAccountRevision || !validSessionReplacement(previous, next)) return conflict()
+        if (next.sessions.size > previous.sessions.size &&
+            readSessionArchive(next.scope, next.sessions.last().sessionId) != null) return conflict()
+        if (event.kind == com.ukkera.pos.security.LocalAuthEventKind.ACTION_APPROVAL_RETIRED) {
+            val frame = database.runtimeHistoryOwner?.frameFor(connection) ?: refuse()
+            frame.requireApprovalRetirementEvent(event)
+        }
+        if (event.kind == com.ukkera.pos.security.LocalAuthEventKind.SERIAL_PUBLICATION_REQUEST) {
+            val frame = database.runtimeHistoryOwner?.frameFor(connection) ?: refuse()
+            frame.requireSerialPublicationEvent(event)
+        }
+        val writeAccountRow = previous.revision.value != Long.MAX_VALUE
+        val updatedAccount = if (writeAccountRow) {
+            ProtectedLocalAccount(next, current.credentialRevision, current.credential)
+        } else null
+        val accountBinding = if (writeAccountRow) {
+            ProtectedLocalBinding(ProtectedLocalRecordKey.Account(next.scope, next.actorId), next.revision)
+        } else null
+        val accessBinding = validated {
+            ProtectedLocalBinding(ProtectedLocalRecordKey.SessionIssuance(access.scope, access.sessionId), access.revision)
+        }
+        val refreshBinding = ProtectedLocalBinding(ProtectedLocalRecordKey.RefreshIssuance(refresh.scope, refresh.sessionId), refresh.revision)
+        val eventBinding = ProtectedLocalBinding(ProtectedLocalRecordKey.AuthEvent(event.scope, event.eventId), event.revision)
+        val pending = buildList(if (writeAccountRow) 4 else 3) {
+            if (writeAccountRow) {
+                add(PendingOwnedSeal(
+                    binding = checkNotNull(accountBinding),
+                    plaintext = validated { ProtectedLocalSecurityCodec.encodeAccount(checkNotNull(updatedAccount)) },
+                    invalidation = LocalMasterRpcSessionInvalidation.Account(checkNotNull(updatedAccount), current.credentialRevision),
+                ))
+            }
+            add(PendingOwnedSeal(
+                binding = accessBinding,
+                plaintext = validated { ProtectedLocalSecurityCodec.encodeIssuance(access) },
+                invalidation = LocalMasterRpcSessionInvalidation.None,
+            ))
+            add(PendingOwnedSeal(
+                binding = refreshBinding,
+                plaintext = validated { LocalAuthenticationCodec.encodeRefresh(refresh) },
+                invalidation = LocalMasterRpcSessionInvalidation.None,
+            ))
+            add(PendingOwnedSeal(
+                binding = eventBinding,
+                plaintext = validated { LocalAuthenticationCodec.encodeEvent(event) },
+                invalidation = LocalMasterRpcSessionInvalidation.None,
+                event = event,
+            ))
+        }
+        val sealedRecords = sealBatchOwned(pending)
+        var idx = 0
+        if (writeAccountRow) {
+            val sealedAccount = sealedRecords[idx++]
+            val binding = checkNotNull(accountBinding)
+            if (!wrote(operation {
+                dao.replaceAccount(
+                    next.scope.storageKey(), next.actorId.value, expectedAccountRevision.value, next.revision.value,
+                    binding.schemaVersion, sealedAccount.formatVersion, sealedAccount.algorithm, keyReference.keyId.value,
+                    sealedAccount.copyNonce(), sealedAccount.copyCiphertextAndTag(),
+                )
+            })) return false
+        }
+        val sealedAccess = sealedRecords[idx++]
+        operation {
+            database.localAccessIssuance().insert(ProtectedLocalAccessIssuanceRow(
+                access.scope.storageKey(), access.sessionId.value, accessBinding.schemaVersion, sealedAccess.formatVersion,
+                sealedAccess.algorithm, accessBinding.revision.value, keyReference.keyId.value,
+                sealedAccess.copyNonce(), sealedAccess.copyCiphertextAndTag(),
+            ))
+        }
+        writes++
+        val sealedRefresh = sealedRecords[idx++]
+        operation {
+            database.localAuthentication().insertRefresh(ProtectedLocalRefreshIssuanceRow(
+                refresh.scope.storageKey(), refresh.sessionId.value, refreshBinding.schemaVersion, sealedRefresh.formatVersion,
+                sealedRefresh.algorithm, 0, keyReference.keyId.value,
+                sealedRefresh.copyNonce(), sealedRefresh.copyCiphertextAndTag(),
+            ))
+        }
+        writes++
+        val sealedEvent = sealedRecords[idx]
+        operation {
+            database.localAuthentication().insertEvent(ProtectedLocalAuthEventRow(
+                event.scope.storageKey(), event.eventId.value, eventBinding.schemaVersion, sealedEvent.formatVersion,
+                sealedEvent.algorithm, 0, keyReference.keyId.value,
+                sealedEvent.copyNonce(), sealedEvent.copyCiphertextAndTag(),
+            ))
+        }
+        writes++
+        return true
+    }
+
+    suspend fun replaceThrottle(
+        expectedRevision: Revision,
+        state: PersistentThrottleState,
+        knownCurrent: PersistentThrottleState? = null,
+    ): Boolean {
         // The existing throttle payload consists solely of immutable scalar/value objects.
-        val current = readThrottle(state.key) ?: return conflict()
+        val current = if (knownCurrent != null && knownCurrent.key == state.key) knownCurrent
+            else readThrottle(state.key) ?: return conflict()
         if (current.revision != expectedRevision || expectedRevision.value == Long.MAX_VALUE ||
             state.revision.value != expectedRevision.value + 1
         ) return conflict()
@@ -1545,6 +1773,87 @@ internal class RoomLocalSecurityTransaction internal constructor(
         // Hash the complete canonical payload, not a lossy selection of public status fields.
         ObservedLocalRecord(decode(binding, plaintext), sha256(plaintext))
     }, authReadMode)
+
+    private class PendingOwnedSeal(
+        val binding: ProtectedLocalBinding,
+        val plaintext: ByteArray,
+        val invalidation: LocalMasterRpcSessionInvalidation,
+        val event: LocalAuthEvent? = null,
+        val approval: ProtectedLocalActionApproval? = null,
+    )
+
+    private fun validateSealPreflight(item: PendingOwnedSeal) {
+        validated { item.binding.requirePlaintextSize(item.plaintext.size) }
+        physicalRegistry?.denyProtectedWrite(item.binding.key, item.event, item.approval)
+        when (val invalidation = item.invalidation) {
+            is LocalMasterRpcSessionInvalidation.Account -> {
+                val key = item.binding.key as? ProtectedLocalRecordKey.Account ?: refuse()
+                if (key.scope != invalidation.scope || key.actorId != invalidation.actorId) refuse()
+            }
+            is LocalMasterRpcSessionInvalidation.Admission -> {
+                val key = item.binding.key as? ProtectedLocalRecordKey.Admission ?: refuse()
+                if (key.scope != invalidation.scope || key.deviceId != invalidation.deviceId) refuse()
+            }
+            is LocalMasterRpcSessionInvalidation.Policy -> {
+                val key = item.binding.key as? ProtectedLocalRecordKey.EffectivePolicy ?: refuse()
+                if (key.scope != invalidation.scope || key.actorId != invalidation.actorId) refuse()
+            }
+            LocalMasterRpcSessionInvalidation.None -> when (item.binding.key) {
+                is ProtectedLocalRecordKey.Account, is ProtectedLocalRecordKey.Admission,
+                is ProtectedLocalRecordKey.EffectivePolicy -> refuse()
+                is ProtectedLocalRecordKey.Throttle,
+                is ProtectedLocalRecordKey.SessionIssuance, is ProtectedLocalRecordKey.AuthConfiguration,
+                is ProtectedLocalRecordKey.RefreshIssuance, is ProtectedLocalRecordKey.AuthEvent,
+                is ProtectedLocalRecordKey.SessionArchive, is ProtectedLocalRecordKey.ActionApproval -> Unit
+            }
+            LocalMasterRpcSessionInvalidation.All -> refuse()
+        }
+    }
+
+    private suspend fun sealBatchOwned(items: List<PendingOwnedSeal>): List<SealedLocalRecord> {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection == null || items.size !in 2..4) {
+            val output = ArrayList<SealedLocalRecord>(items.size)
+            try {
+                for (item in items) {
+                    output += sealOwned(item.binding, item.plaintext, item.invalidation, item.event, item.approval)
+                }
+                return output
+            } finally {
+                items.forEach { it.plaintext.fill(0) }
+            }
+        }
+        val selections = ArrayList<ProtectedLocalSealSelection>(items.size)
+        return try {
+            for (item in items) {
+                validateSealPreflight(item)
+                fenceRpcSessionsBeforeWrite(item.invalidation)
+                selections += ProtectedLocalSealSelection(item.binding, item.plaintext)
+            }
+            val sealedList = when (val result = protectedOperation { batchProtection.sealBatch(keyReference, selections) }) {
+                is LocalBatchSealResult.Sealed -> result.records
+                is LocalBatchSealResult.Unavailable -> refuse()
+            }
+            validated {
+                check(sealedList.size == items.size)
+                val frame = database.runtimeHistoryOwner?.frameFor(connection)
+                for (index in items.indices) {
+                    val item = items[index]
+                    val sealed = sealedList[index]
+                    check(sealed.binding == item.binding && sealed.keyReference == keyReference)
+                    check(sealed.formatVersion == ProtectedLocalStorageFormat.FORMAT_VERSION)
+                    check(sealed.algorithm == ProtectedLocalStorageFormat.ALGORITHM)
+                    check(sealed.copyNonce().size == ProtectedLocalStorageFormat.NONCE_BYTES)
+                    check(sealed.ciphertextAndTagSize == item.plaintext.size + ProtectedLocalStorageFormat.TAG_BYTES)
+                    frame?.captureProtectedImage(item.binding, item.plaintext)
+                }
+                sealedList
+            }
+        } finally {
+            selections.forEach { it.clear() }
+            items.forEach { it.plaintext.fill(0) }
+        }
+    }
 
     private suspend fun sealOwned(binding: ProtectedLocalBinding, plaintext: ByteArray,
         invalidation: LocalMasterRpcSessionInvalidation,
@@ -1752,6 +2061,13 @@ internal class RoomLocalSecurityTransaction internal constructor(
 }
 
 private class ObservedLocalRecord<T>(val value: T, val fingerprint: PayloadDigest)
+
+internal data class RoomThrottleDependenciesSnapshot(
+    val account: ProtectedLocalAccount,
+    val policy: ActivatedLocalPolicy,
+    val admission: LocalDeviceAdmission,
+    val configuration: LocalAuthConfiguration?,
+)
 
 internal class LocalEnvelope(
     val scope: String,

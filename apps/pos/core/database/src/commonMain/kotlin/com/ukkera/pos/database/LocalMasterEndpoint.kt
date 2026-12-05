@@ -1271,7 +1271,8 @@ public class LocalMasterEndpoint internal constructor(
                 return denied()
             }
             val readAccess = originalReadAccess
-            if (readAccess != null && original != null && audience == null && access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+            if (readAccess != null && original != null && audience == null &&
+                (access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || access.profile == LocalMasterRpcWorkflowProfile.WAREHOUSES)) {
                 val result = store.authorizeRpcBusinessAtWriter(credentials, access, requireRecovery, original, readAccess)
                 currentCoroutineContext().ensureActive()
                 return if (original.current()) result else denied()
@@ -1332,6 +1333,14 @@ public class LocalMasterEndpoint internal constructor(
             LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         override suspend fun perform(): LocalMasterChangesReplyV1 {
             if (resource != null && !resource.current()) return denied()
+            val readAccess = originalReadAccess
+            if (readAccess != null && resource != null && audience == null &&
+                (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES)) {
+                val result = if (snapshot) store.snapshotRpcOriginal(credentials, profile, selection, cursor, resource, readAccess)
+                    else store.pullRpcOriginal(credentials, profile, selection, checkNotNull(cursor), resource, readAccess)
+                currentCoroutineContext().ensureActive()
+                return if (resource.current()) result else denied()
+            }
             val principal = principals.authenticateLocal(credentials)
             if (resource != null && (principal == null || !resource.matchesOriginal(principal))) return denied()
             val result = if (snapshot) {
@@ -1383,7 +1392,8 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalMasterChangesRpcAuthorizationV1 {
             if (!resource.current()) return denied()
             val readAccess = originalReadAccess
-            if ((capacityOnly || selections.isNotEmpty()) && profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && readAccess != null) {
+            if (readAccess != null && (capacityOnly || selections.isNotEmpty()) &&
+                (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES)) {
                 val result = if (capacityOnly) store.authorizeChangesCapacityAtWriter(credentials, profile, resource, readAccess)
                     else store.authorizeChangesBusinessAtWriter(credentials, profile, selections, resource, readAccess)
                 currentCoroutineContext().ensureActive()

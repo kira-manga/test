@@ -583,12 +583,19 @@ public class LocalEndpointBranchGateway private constructor(
         val attachment = session.attachmentKey ?: return null
         if (!session.attachmentCurrent(attachment)) return null
         val fence = session.leaseFence.value
-        val direct = (session.connection as? LocalMasterClientConnection)?.endpoint as? LocalMasterEndpoint
+        val observedEndpoint = when (val connection = session.connection) {
+            is LocalMasterClientConnection -> connection.endpoint as? LocalMasterEndpoint
+            is LocalDirectoryClientConnection -> connection.endpoint.takeIf {
+                connection.profile == LocalMasterRpcWorkflowProfile.WAREHOUSES
+            }
+            is LocalRemoteBusinessClientConnection -> connection.endpoint
+            else -> null
+        }
         val lease = LocalWorkflowCredentialLease(ownedCredential(session.connection, row.access),
             currentLifetime = { session.attachmentCurrent(attachment) && session.leaseFence.value === fence },
             retireOriginalSession = { session.retireOriginalAttachment(attachment) },
             originalSession = LocalWorkflowSessionAssociation(row),
-            acquiredCurrent = direct?.let { AcquiredLocalWorkflowCurrent(it, view) })
+            acquiredCurrent = observedEndpoint?.let { AcquiredLocalWorkflowCurrent(it, view) })
         return CheckedCredential(lease, session.display, attachment, view)
     }
 
@@ -1048,11 +1055,13 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
     administrationAvailable: Boolean, workspaceMode: LocalSessionWorkspaceMode, creationAvailable: Boolean): SessionDisplayContext =
     creationHint(display(policy, login, labels, administrationAvailable, workspaceMode), policy, administrationAvailable, creationAvailable)
 
-/** A separately composed remote creation lane shows People as a navigation hint only;
- * the Master authorizes the creator and target on every creation call. */
-private fun creationHint(display: SessionDisplayContext, policy: ActivatedLocalPolicy, administrationAvailable: Boolean,
+/** A separately composed remote creation lane shows People as a navigation hint only on
+ * policy-filtered workspaces; restricted single-profile modes keep only their declared areas.
+ * The Master authorizes the creator and target on every creation call. */
+internal fun creationHint(display: SessionDisplayContext, policy: ActivatedLocalPolicy, administrationAvailable: Boolean,
     creationAvailable: Boolean): SessionDisplayContext {
-    if (!creationAvailable || administrationAvailable) return display
+    if (!creationAvailable || administrationAvailable ||
+        display.workspaceMode != LocalSessionWorkspaceMode.POLICY_FILTERED) return display
     val permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER)
     val grants = policy.grants.filter { it.permission == permission &&
         (it.scope == policy.scope || it.scope == policy.scope.company()) && (it.namedSubjectId == null || it.namedSubjectId == policy.actorId) }

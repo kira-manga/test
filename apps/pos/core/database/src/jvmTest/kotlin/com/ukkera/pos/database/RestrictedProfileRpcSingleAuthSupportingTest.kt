@@ -942,8 +942,10 @@ class RestrictedProfileRpcSingleAuthSupportingTest {
                         val deniedExecReq = MutationRequest(OperationId.random(), cmdKey, StoredBytes("{\"d\":1}".encodeToByteArray()))
                         val deniedAccess = LocalMasterRpcBusinessAccess.Execute(deniedExecReq, sample.profile)
                         val deniedRpcExec = LocalMasterRpcExecuteRequestV1.capture(ungrantedCreds, deniedExecReq)
-                        if (sample.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                            // LAN_BUSINESS admits the scope on capacityOnly and enforces typed authorization on Success/Status.
+                        if (sample.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
+                            sample.profile == LocalMasterRpcWorkflowProfile.WAREHOUSES
+                        ) {
+                            // LAN_BUSINESS and WAREHOUSES admit the scope on capacityOnly and enforce typed authorization on Success/Status.
                             val admittedScope = assertNotNull(
                                 sessionIngress.authenticateBusiness(authCtx, deniedRpcExec, deniedAccess),
                             )
@@ -956,7 +958,7 @@ class RestrictedProfileRpcSingleAuthSupportingTest {
                                         RpcAuthorizationOperation.Success,
                                     ),
                                 ),
-                                "LAN_BUSINESS ingress.authorizeBusiness(Success) must deny employee without execute/recovery grant",
+                                "${sample.profile} ingress.authorizeBusiness(Success) must deny employee without execute/recovery grant",
                             )
                         } else {
                             assertNull(

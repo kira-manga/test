@@ -216,8 +216,35 @@ internal interface SelfOwnedOriginalDataKeys {
     fun requirePepperKey()
     /** Native-randomized-IV seal; an IV/parameter/size contract miss fails with [contractFailure]. */
     fun sealStorage(aad: ByteArray, plaintext: ByteArray, contractFailure: SelfOwnedInstallationFailureV1): AndroidSelfOwnedCiphertext
+    /** Bounded 1..4-row batch seal bracketed by live storage-key checks; any failure clears partial outputs. */
+    fun sealStorageBatch(
+        items: List<Pair<ByteArray, ByteArray>>,
+        contractFailure: SelfOwnedInstallationFailureV1,
+    ): List<AndroidSelfOwnedCiphertext> {
+        val output = ArrayList<AndroidSelfOwnedCiphertext>(items.size)
+        try {
+            for ((aad, plaintext) in items) output += sealStorage(aad, plaintext, contractFailure)
+            requireStorageKey()
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.clear() }
+            throw failure
+        }
+    }
     /** One-shot authenticated open; the caller checks sizes and then [requireStorageKey]. */
     fun openStorage(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
+    /** Bounded 1..4-row batch authenticated open bracketed by live storage-key checks; any failure clears partial outputs. */
+    fun openStorageBatch(items: List<Triple<ByteArray, ByteArray, ByteArray>>): List<ByteArray> {
+        val output = ArrayList<ByteArray>(items.size)
+        try {
+            for ((aad, nonce, ciphertext) in items) output += openStorage(aad, nonce, ciphertext)
+            requireStorageKey()
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.fill(0) }
+            throw failure
+        }
+    }
     /** Raw HMAC-SHA256 tag; the caller checks the size and then [requirePepperKey]. */
     fun pepperTag(message: ByteArray): ByteArray
     fun keyConfiguration(): SelfOwnedDataKeyConfiguration
@@ -285,6 +312,9 @@ internal interface LocalProvisionerRegistryStore : SelfOwnedOriginalRegistryStor
     fun retainDevicePairings(next: NativeDevicePairingStateV1, keys: LocalProvisionerNativeKeys): NativeDevicePairingStateV1
     fun devicePairingReservedIdentityIds(keys: LocalProvisionerNativeKeys): Set<DomainId>
     fun readDeviceAdmissions(keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1?
+    fun readDevicePairingsAndAdmissions(keys: LocalProvisionerNativeKeys):
+        Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> =
+        readDevicePairings(keys) to readDeviceAdmissions(keys)
     fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1, keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1
     fun deviceAdmissionReservedIdentityIds(keys: LocalProvisionerNativeKeys): Set<DomainId>
     fun requireCompanyCapacity(next: LocalCompanyAuthorityStateV1)

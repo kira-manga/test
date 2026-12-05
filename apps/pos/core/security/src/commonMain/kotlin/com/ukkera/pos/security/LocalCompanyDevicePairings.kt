@@ -204,6 +204,17 @@ public class LocalCompanyDevicePairings internal constructor(private val control
     /** Exact native/protected terminal receipt eligibility only; never redispatch authority. */
     public suspend fun lookupOriginalDeviceAdmission(originalActionId: DomainId): LocalDeviceAdmissionReceiptPermit? =
         (controller as? NativeLocalDeviceAdmissionController)?.lookupOriginalDeviceAdmission(originalActionId)
+    /** Single freshly verified native pass reading retained pairing references and terminal receipts. */
+    public suspend fun readRetainedAdmissionReceipts():
+        LocalCompanyAuthorityResult<List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>>> {
+        (controller as? NativeLocalDeviceAdmissionController)?.readRetainedDeviceAdmissionReceipts()?.let { return it }
+        return when (val list = retained()) {
+            is LocalCompanyAuthorityResult.Value -> LocalCompanyAuthorityResult.Value(
+                list.value.map { it to lookupOriginalDeviceAdmission(it.originalActionId) },
+            )
+            is LocalCompanyAuthorityResult.Unavailable -> list
+        }
+    }
     override fun toString(): String = "LocalCompanyDevicePairings([REDACTED])"
     public companion object {
         public suspend fun acquireOriginal(custody: SelfOwnedNativeHistoryCustody): LocalCompanyAuthorityResult<LocalCompanyDevicePairings> =

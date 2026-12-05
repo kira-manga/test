@@ -126,19 +126,27 @@ class InstalledUi:
         return reply["result"]
 
     def find(self, label, scroll=0, wait=0):
-        for attempt in range(abs(scroll) + 1):
+        total_scrolls = abs(scroll)
+        final_wait = wait or 1400
+        for attempt in range(total_scrolls + 1):
+            if total_scrolls == 0 or attempt == total_scrolls:
+                step_wait = final_wait
+            elif attempt == 0:
+                step_wait = min(final_wait, 1200)
+            else:
+                step_wait = 350
             try:
                 found = self.action("element.wait", selector={"text_contains": label},
-                                    state="present", timeout_ms=wait or 1400)
+                                    state="present", timeout_ms=step_wait)
                 if found["matched"] == 1:
                     return found
                 raise AssertionError(f"Ambiguous accessible control: {label}")
             except ClientError as error:
-                if error.status != 408 or attempt == abs(scroll):
+                if error.status != 408 or attempt == total_scrolls:
                     raise AssertionError(f"Expected accessible control is missing: {label}") from None
             self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
                         dy=(min(20, self.height // 55) if scroll > 0 else -min(20, self.height // 55)))
-            time.sleep(0.15)
+            time.sleep(0.1)
 
     def choose(self, label, scroll=0, wait=0):
         found = self.find(label, scroll=scroll, wait=wait)

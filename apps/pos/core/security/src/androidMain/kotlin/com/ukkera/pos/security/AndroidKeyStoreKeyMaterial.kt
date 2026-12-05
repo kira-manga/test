@@ -329,8 +329,37 @@ internal class AndroidSelfOwnedDataKeyMaterial(
     override fun requirePepperKey() { pepperKey() }
     override fun sealStorage(aad: ByteArray, plaintext: ByteArray, contractFailure: SelfOwnedInstallationFailureV1):
         AndroidSelfOwnedCiphertext = SelfOwnedJcaStorageCipher.seal(storageKey(), aad, plaintext, contractFailure)
+    override fun sealStorageBatch(
+        items: List<Pair<ByteArray, ByteArray>>,
+        contractFailure: SelfOwnedInstallationFailureV1,
+    ): List<AndroidSelfOwnedCiphertext> {
+        if (items.size !in 1..4) selfOwnedFail(contractFailure)
+        val key = storageKey()
+        val output = ArrayList<AndroidSelfOwnedCiphertext>(items.size)
+        try {
+            for ((aad, plaintext) in items) output += SelfOwnedJcaStorageCipher.seal(key, aad, plaintext, contractFailure)
+            storageKey()
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.clear() }
+            throw failure
+        }
+    }
     override fun openStorage(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray =
         SelfOwnedJcaStorageCipher.open(storageKey(), aad, nonce, ciphertext)
+    override fun openStorageBatch(items: List<Triple<ByteArray, ByteArray, ByteArray>>): List<ByteArray> {
+        if (items.size !in 1..4) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val key = storageKey()
+        val output = ArrayList<ByteArray>(items.size)
+        try {
+            for ((aad, nonce, ciphertext) in items) output += SelfOwnedJcaStorageCipher.open(key, aad, nonce, ciphertext)
+            storageKey()
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.fill(0) }
+            throw failure
+        }
+    }
     override fun pepperTag(message: ByteArray): ByteArray = SelfOwnedJcaStorageCipher.tag(pepperKey(), message)
 
     fun configuration(): AndroidKeyStoreConfiguration = configuration(guard())

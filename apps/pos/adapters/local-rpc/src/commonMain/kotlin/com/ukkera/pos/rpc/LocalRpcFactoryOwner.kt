@@ -813,7 +813,7 @@ private sealed interface OwnedRole {
             procedure: RpcProcedure<LocalRpcCurrentIdentityRequest, LocalRpcCurrentIdentityResponse, LocalRpcSessionError>,
             request: LocalRpcCurrentIdentityRequest,
         ): RpcReply<LocalRpcCurrentIdentityResponse, LocalRpcSessionError> =
-            value.call(procedure, request, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
         fun directoryBridge(original: LocalDevicePairingSdkOriginal, approved: LocalDevicePairingApprovedMaster,
             lifetime: Job, connectionId: DomainId, profile: LocalMasterRpcWorkflowProfile): LocalMasterClientRpcBridgeV1 =
             LocalMasterClientRpcBridgeV1.bind(value, original, approved, lifetime, connectionId, profile)

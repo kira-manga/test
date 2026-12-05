@@ -1251,6 +1251,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
         }
     }
     override suspend fun beginRoomFrame(): SelfOwnedNativeRoomFrame = beginRoomFrameForOperation(null)
+    override suspend fun beginReadOnlyRoomFrame(): SelfOwnedNativeRoomFrame = beginRoomFrameForOperation(null, readOnly = true)
     /** Between frames only, under this native exclusion; the anchor must be unchanged across the copy. */
     override suspend fun captureBackupSnapshot(destinationPath: String): SelfOwnedNativeBackupCapture {
         requireNotRetailCashierPreview()
@@ -1275,9 +1276,15 @@ internal class AndroidSelfOwnedInstallationLifetime(
     private fun requireNotRetailCashierPreview() {
         if (checkpointRoomRetailCashierPreview.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
     }
-    private suspend fun beginRoomFrameForOperation(approvedOperationId: com.ukkera.pos.types.DomainId?): SelfOwnedNativeRoomFrame {
+    private suspend fun beginRoomFrameForOperation(
+        approvedOperationId: com.ukkera.pos.types.DomainId?,
+        readOnly: Boolean = false,
+    ): SelfOwnedNativeRoomFrame {
         if (checkpointRoomAdmissionHeld.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-        if (approvedOperationId != null) requireNotRetailCashierPreview()
+        if (approvedOperationId != null) {
+            check(!readOnly)
+            requireNotRetailCashierPreview()
+        }
         work.roomCoroutines.drainBeforeNative()
         val frame = runHistoryTask {
             if (approvedOperationId != null) requireDataNative()
@@ -1297,8 +1304,10 @@ internal class AndroidSelfOwnedInstallationLifetime(
             // Refresh existing company content before attach/BEGIN under this same native
             // exclusion. Catalog validation may then read immutable history without native
             // reentry, including after a lost publication response. No new owner is acquired.
-            SelfOwnedNativeRoomFrame(ownerToken, AndroidP256Primitives.newId(), original, approvedOperationId).also {
-                it.registeredBusinessPublicationObservation=captureOriginalBusinessPublicationObservationNative(it)
+            // A read-only frame forbids preparing or committing any Room child, so it skips
+            // write-only business publication capture.
+            SelfOwnedNativeRoomFrame(ownerToken, AndroidP256Primitives.newId(), original, approvedOperationId, readOnly = readOnly).also {
+                if (!readOnly) it.registeredBusinessPublicationObservation = captureOriginalBusinessPublicationObservationNative(it)
                 requireNotNull(roomDriver).attach(it); roomFrame = it
             }
         }
@@ -1331,6 +1340,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                             selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
                     }
                     check(roomFrame === frame)
+                    if (frame.readOnly) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
                     val driver = requireNotNull(roomDriver)
                     driver.requireAttached(frame)
                     val anchor = requireNotNull(historyAnchor)
@@ -1365,7 +1375,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 override fun execute() {
                     requireNotNull(environment).requireExistingOriginalObservation(); requireDataNative()
                     serialPrivateRequire(historyClaimed.get() && originalPeer?.isCurrent() == true && roomFrame === frame &&
-                        frame.ownerIdentity === ownerToken && frame.approvedOperationId == null)
+                        frame.ownerIdentity === ownerToken && frame.approvedOperationId == null && !frame.readOnly)
                     requireNotNull(roomDriver).requireAttached(frame)
                     val actual = requireNotNull(historyAnchor).requireSameOriginalCut(frame.original)
                     val record = actual.record
@@ -1522,6 +1532,13 @@ internal class AndroidSelfOwnedInstallationLifetime(
             check(roomFrame === frame); requireNotNull(roomDriver).requireAttached(frame)
             requireNotNull(roomDriver).releaseAfterOuter(frame)
             val result = requireNotNull(historyAnchor).settleRoomAfterActualOuter(frame)
+            if (frame.readOnly) {
+                check(
+                    frame.preparedChild == null &&
+                        result.original.record.pending == null &&
+                        result.original.record.parent == frame.original.record.parent,
+                )
+            }
             employeeEnrollmentsNative?.settleAfterActualOuter(frame, result)
             employeePolicyActivationsNative?.settleAfterActualOuter(frame, result)
             deviceAdmissionsNative?.settleAfterActualOuter(frame, result)
@@ -2068,6 +2085,11 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun lookupOriginalDeviceAdmission(id: DomainId): LocalDeviceAdmissionReceiptPermit? = employeeOperation {
         sameDeviceAdmissionsNative().lookupReceipt(id)
     }
+    override suspend fun readRetainedDeviceAdmissionReceipts():
+        LocalCompanyAuthorityResult<List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>>> =
+        businessOperation(operational = true) {
+            sameDeviceAdmissionsNative().readRetainedReceipts()
+        }
     override fun deviceAdmissionPermitCurrent(permit: NativeLocalDeviceAdmissionPermit): Boolean =
         deviceAdmissionsNative?.effectPermitCurrent(permit) == true
     override fun deviceAdmissionOwnCommitCurrent(permit: NativeLocalDeviceAdmissionPermit): Boolean =
@@ -2870,6 +2892,8 @@ internal class AndroidSelfOwnedInstallationLifetime(
                     native.open(reference, expected, sealed)
                 override suspend fun openBatch(reference: ProtectedStorageKeyReference,
                     selections: List<ProtectedLocalOpenSelection>): LocalBatchOpenResult = native.openBatch(reference, selections)
+                override suspend fun sealBatch(reference: ProtectedStorageKeyReference,
+                    selections: List<ProtectedLocalSealSelection>): LocalBatchSealResult = native.sealBatch(reference, selections)
             }
             val passwords = object : LocalPasswordHasher {
                 override suspend fun create(password: CharArray, binding: CredentialBinding, pepperReference: ProtectedPepperReference): PasswordHashingResult =

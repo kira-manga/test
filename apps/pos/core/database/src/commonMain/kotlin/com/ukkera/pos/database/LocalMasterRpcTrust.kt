@@ -109,17 +109,17 @@ internal class RoomLocalMasterRpcTrust(
                 masterOriginal.appId == owner.compositionProfile.appId(owner.originalScope) &&
                 exactAppId == masterOriginal.appId)
             val observed = source.observeCurrent(currentCoroutineContext())
-            val retained = when (val result = native.retained()) {
+            val retainedReceipts = when (val result = native.readRetainedAdmissionReceipts()) {
                 is LocalCompanyAuthorityResult.Value -> result.value
                 is LocalCompanyAuthorityResult.Unavailable -> protectedLocalUnavailable()
             }
             val originals = LinkedHashMap<DomainId, LocalDeviceAdmissionReceiptPermit>()
             val actionIds = HashSet<DomainId>()
-            for (reference in retained) {
+            for ((reference, receipt) in retainedReceipts) {
                 check(actionIds.add(reference.originalActionId))
                 // Null is not certified absence. Only a consumed original can contribute a
                 // member; the complete protected census below must join every admission.
-                val receipt = native.lookupOriginalDeviceAdmission(reference.originalActionId) ?: continue
+                if (receipt == null) continue
                 check(receipt.isCurrent())
                 if (receipt.permitsAbsence) continue
                 val requested = receipt.requested
@@ -132,7 +132,7 @@ internal class RoomLocalMasterRpcTrust(
                 check(originals.put(reference.originalActionId, receipt) == null)
             }
             val chains = admissionChains(originals)
-            val outcome = loan.writer { connection ->
+            val (outcome, actual) = loan.readOnlyWriter { connection ->
                 store.transactionAtWriter(connection) { transaction ->
                     transaction.requireAdministrationWriteCount(0)
                     val census = transaction.readAdmissions(owner.originalScope)
@@ -186,7 +186,6 @@ internal class RoomLocalMasterRpcTrust(
             // The value cannot escape before the actual outer driver/native settlement.
             val projection = outcome.valueOrThrow()
             val settled = loan.original
-            val actual = owner.originalCustody.snapshotOriginal()
             check(owner.operational && native.belongsTo(owner.originalCustody) && actual.record.pending == null &&
                 actual.lifetimeId == settled.lifetimeId && actual.recordDigest == settled.recordDigest &&
                 actual.record.masterSdkOriginal?.descriptorDigest == masterOriginal.descriptorDigest &&
