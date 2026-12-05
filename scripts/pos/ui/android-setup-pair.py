@@ -136,19 +136,26 @@ class InstalledUi:
                 step_wait = min(final_wait, 1200)
             else:
                 step_wait = 350
-            try:
-                found = self.action("element.wait", selector={"text_contains": label},
-                                    state="present", timeout_ms=step_wait)
-                if found["matched"] == 1:
-                    return found
-                raise AssertionError(f"Ambiguous accessible control: {label}")
-            except ClientError as error:
-                if error.status != 408:
-                    raise AssertionError(
-                        f"Expected accessible control failed ({error.status}): {label}"
-                    ) from None
-                if attempt == total_scrolls:
-                    raise AssertionError(f"Expected accessible control is missing: {label}") from None
+            deadline = time.monotonic() + (step_wait / 1000.0)
+            while True:
+                remaining_ms = max(100, int((deadline - time.monotonic()) * 1000))
+                try:
+                    found = self.action("element.wait", selector={"text_contains": label},
+                                        state="present", timeout_ms=remaining_ms)
+                    if found["matched"] == 1:
+                        return found
+                    raise AssertionError(f"Ambiguous accessible control: {label}")
+                except ClientError as error:
+                    if error.status not in (404, 408):
+                        raise AssertionError(
+                            f"Expected accessible control failed ({error.status}): {label}"
+                        ) from None
+                    if time.monotonic() < deadline - 0.15:
+                        time.sleep(0.25)
+                        continue
+                    if attempt == total_scrolls:
+                        raise AssertionError(f"Expected accessible control is missing: {label}") from None
+                    break
             self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
                         dy=(min(20, self.height // 55) if scroll > 0 else -min(20, self.height // 55)))
             time.sleep(0.1)
