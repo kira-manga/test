@@ -19,4 +19,7 @@ emulator_pid=$!
 timeout 360 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do kill -0 "$1" || exit 1; sleep 2; done' bash "$emulator_pid"
 adb -s emulator-5554 shell input keyevent KEYCODE_WAKEUP
 adb -s emulator-5554 shell wm dismiss-keyguard
+adb -s emulator-5554 shell settings put global window_animation_scale 0
+adb -s emulator-5554 shell settings put global transition_animation_scale 0
+adb -s emulator-5554 shell settings put global animator_duration_scale 0
 adb -s emulator-5554 install "$(< "$work/package-path")"

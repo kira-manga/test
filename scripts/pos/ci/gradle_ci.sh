@@ -45,8 +45,8 @@ set +e
 status=${PIPESTATUS[0]}
 set -e
 
-if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests" "$log_file"; then
-  echo "POS_CI_MAVEN_429_RETRY=1 (retrying once via Google Maven Central mirror)" >&2
+if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests|was not found in any of the following sources|Could not resolve all artifacts|Read timed out|Connection reset" "$log_file"; then
+  echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror after transient resolution failure)" >&2
   mirror_init="$(mktemp --suffix=.init.gradle)"
   cat > "$mirror_init" <<'EOFMIRROR'
 gradle.settingsEvaluated { settings ->

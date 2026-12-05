@@ -94,6 +94,9 @@ for port in 5554 5556; do
   headroom
   adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
   adb -s "$serial" shell wm dismiss-keyguard
+  adb -s "$serial" shell settings put global window_animation_scale 0
+  adb -s "$serial" shell settings put global transition_animation_scale 0
+  adb -s "$serial" shell settings put global animator_duration_scale 0
 done
 t_boot_done="$(date +%s)"
 apk_path="$(< "$work/package-path")"
