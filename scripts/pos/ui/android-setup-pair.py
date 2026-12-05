@@ -499,7 +499,7 @@ def master_onboarding(ui, observation, scope_queue):
         ui.enter(label, value, scroll=4)
     ui.choose("OS-isolated AndroidKeyStore", scroll=6)
     ui.choose("Prepare and review the original company", scroll=5)
-    ui.find("Confirm this original company", scroll=-6)
+    ui.find("Confirm this original company", scroll=-8, wait=15000)
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
@@ -1305,6 +1305,12 @@ def main():
     except (AssertionError, ClientError) as failure:
         observation["failed_observation"] = str(failure)
         for role, ui in sessions.items():
+            if getattr(ui, "session", None) is not None:
+                try:
+                    observation[f"{role}_failure_outcome"] = ui.visible_setup_outcome()
+                    observation[f"{role}_failure_png_sha256"] = ui.screenshot(f"{role}-failure")
+                except (AssertionError, ClientError, OSError, subprocess.SubprocessError):
+                    pass
             if (getattr(ui, "session", None) is not None and
                     str(failure) == "Expected accessible control is missing: Set up or inspect the original local branch"):
                 try:
