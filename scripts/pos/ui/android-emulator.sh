@@ -4,7 +4,9 @@ work="$RUNNER_TEMP/pos-ui"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-35;google_apis;x86_64'
 sudo chmod a+rw /dev/kvm
-"$sdk/sdkmanager" emulator "$image"
+if [[ ! -x "$ANDROID_HOME/emulator/emulator" || ! -s "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img" ]]; then
+  "$sdk/sdkmanager" emulator "$image"
+fi
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 export ANDROID_AVD_HOME="$work/avds"

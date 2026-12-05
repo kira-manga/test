@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 0c818c5d72e8c30c59bd1287c330a40392bf8e89
+          ref: bdb80c8cb288f839b4ca06f45271f320b7fff1f4
           persist-credentials: false
           path: ui-client
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -111,6 +111,14 @@ jobs:
               ;;
           esac
           python scripts/pos/ui/prepare-artifact.py
+      - name: Cache Android Emulator 36.5+ and API 35 x86_64 system image
+        if: matrix.platform == 'android'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-35/google_apis/x86_64
+          key: pos-android-emu365-api35-v2-${{ runner.os }}-${{ runner.arch }}
       - name: Install retained Android package in a new emulator
         if: matrix.platform == 'android'
         shell: bash
@@ -202,7 +210,7 @@ jobs:
               print(f"digest={sha256(token.encode()).hexdigest()}", file=output)
           PY
           PYTHONPATH="$GITHUB_WORKSPACE/ui-client" python scripts/pos/ui/observe.py > "$work/observer.log" 2>&1 &
-      - uses: ui-test-actions/ui-test-actions@0c818c5d72e8c30c59bd1287c330a40392bf8e89
+      - uses: ui-test-actions/ui-test-actions@bdb80c8cb288f839b4ca06f45271f320b7fff1f4
         with:
           target: ${{ matrix.platform }}
           transport: local
@@ -453,7 +461,7 @@ jobs:
         if: inputs.android_two_setup
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 0c818c5d72e8c30c59bd1287c330a40392bf8e89
+          ref: bdb80c8cb288f839b4ca06f45271f320b7fff1f4
           persist-credentials: false
           path: ui-client
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
