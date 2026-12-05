@@ -27,7 +27,8 @@ WORK = Path(os.environ["RUNNER_TEMP"]) / "pos-ui"
 REPORT = WORK / "public"
 LIBRARY = Path(os.environ["GITHUB_WORKSPACE"]) / "ui-client"
 SETUP_STAGE = os.environ.get("POS_ANDROID_SETUP_STAGE", "allocation")
-LAN = SETUP_STAGE == "lan-after-admission"
+TRANSACTION = SETUP_STAGE == "lan-transaction"
+LAN = SETUP_STAGE == "lan-after-admission" or TRANSACTION
 ADMIT = SETUP_STAGE == "admission-after-restart" or LAN
 PAIR = SETUP_STAGE in {"pairing-proof", "pairing-after-restart"} or ADMIT
 ACTIVATE = SETUP_STAGE == "activate" or PAIR
@@ -524,9 +525,10 @@ def master_onboarding(ui, observation, scope_queue):
         ui.choose("Prepare only the original target", scroll=8)
         ui.find("Original native material retained", scroll=-10)
         observation["master_original_target_retained"] = True
+        employee = None
         if ACTIVATE:
-            activate_master(ui, observation, head)
-        return head
+            employee = activate_master(ui, observation, head)
+        return (head, employee) if TRANSACTION else head
     except (AssertionError, ClientError):
         observation["master_final_known_status"] = ui.visible_setup_outcome()
         raise
@@ -538,6 +540,16 @@ def activate_master(ui, observation, head_password):
     ui.enter("Exact employee login", "trainingemployee", scroll=9)
     ui.choose("Local administration: employees and device admission", scroll=11)
     ui.choose("Add 3 grants to the review", scroll=8)
+    if TRANSACTION:
+        ui.choose(
+            "Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders",
+            scroll=12,
+        )
+        ui.choose("Explicitly no monetary ceiling for these added actions (EGP only)", scroll=14)
+        ui.choose("Add 10 grants to the review", scroll=8)
+        ui.choose("Cashier: own sales and drawer", scroll=12)
+        ui.choose("Explicitly no monetary ceiling for these added actions (EGP only)", scroll=18)
+        ui.choose("Add 14 grants to the review", scroll=8)
     ui.enter("Access lifetime in milliseconds", "300000", scroll=20)
     ui.enter("Work lifetime in milliseconds", "900000", scroll=10)
     ui.choose("Review exactly these selections", scroll=16)
@@ -545,7 +557,7 @@ def activate_master(ui, observation, head_password):
     ui.find("Review the COMPLETE original installation", scroll=-6)
     observation["master_first_account_definition_reviewed"] = True
     employee = secrets.token_hex(16)
-    ui.enter("Existing company-head password", head_password, scroll=44)
+    ui.enter("Existing company-head password", head_password, scroll=140 if TRANSACTION else 44)
     ui.enter("New first-employee password", employee, scroll=6)
     ui.enter("Confirm employee password", employee, scroll=6)
     ui.choose("I reviewed ALL grants", scroll=10)
@@ -570,6 +582,7 @@ def activate_master(ui, observation, head_password):
     observation["master_original_client_journals_connected"] = True
     observation["master_device_pairing_available"] = True
     observation["master_activated_screenshot_sha256"] = ui.screenshot("android-master-activated")
+    return employee
 
 
 def observe_first_account_installation(ui, observation, original_pid):
@@ -1146,7 +1159,10 @@ def attach_approved_lan(master, client, observation):
 
     client.find("Client to the selected original Master", scroll=-36)
     choose_exact_wifi(client, client_network)
-    client.choose("Branch business operations", scroll=30)
+    if TRANSACTION:
+        client.choose("Warehouses only — original operations and recovery", scroll=30)
+    else:
+        client.choose("Branch business operations", scroll=30)
     client.choose("Initialize this new device's credential journal", scroll=14)
     client.choose("Enroll an employee without an original allocation", scroll=14)
     client.choose("Review these exact LAN inputs", scroll=22)
@@ -1160,6 +1176,57 @@ def attach_approved_lan(master, client, observation):
     observation["client_ui_employee_authentication_attached"] = True
     observation["master_lan_status_png_sha256"] = master.screenshot("master-native-lan-status")
     observation["client_lan_status_png_sha256"] = client.screenshot("client-native-lan-status")
+
+
+def sign_in_training_employee(client, employee_password):
+    client.choose("Sign in to your branch", scroll=8, wait=15000)
+    client.enter("Account", "trainingemployee", scroll=8)
+    client.enter("Password", employee_password, scroll=8)
+    client.choose("Sign in", scroll=8)
+    client.find("Warehouses", scroll=-10, wait=30000)
+
+
+def execute_lan_warehouse_transaction(master, client, employee_password, observation):
+    assert observation["client_ui_employee_authentication_attached"] is True
+    assert employee_password, "Employee password is required for LAN sign-in qualification"
+    # Return from Client setup to LocalEntryScreen so we open the published TRAINING_EMPLOYEE runtime.
+    adb(client.device, "shell", "input", "keyevent", "KEYCODE_BACK")
+    client.choose("Training composition sign-in", scroll=10, wait=15000)
+    sign_in_training_employee(client, employee_password)
+    observation["client_ui_signed_in_over_lan"] = True
+    observation["client_lan_warehouses_signed_in_png_sha256"] = client.screenshot("client-lan-warehouses-signed-in")
+
+    warehouse_en = "Hosted LAN Warehouse 01"
+    warehouse_ar = "مخزن الشبكة 01"
+    client.choose("Configure warehouse", scroll=20)
+    client.enter("English name", warehouse_en, scroll=14)
+    client.enter("Arabic name", warehouse_ar, scroll=10)
+    client.choose(
+        "I reviewed the exact identifiers, amounts and evidence. Save this immutable intent for separate submission.",
+        scroll=14,
+    )
+    client.choose("Save operation for review", scroll=10)
+    client.find("Submit this saved operation", scroll=12, wait=20000)
+    observation["client_ui_warehouse_staged"] = True
+    client.choose("Submit this saved operation", scroll=6)
+    client.find("Durable result recorded", scroll=-14, wait=30000)
+    observation["client_ui_warehouse_committed_over_lan"] = True
+    client.choose("Acknowledge result and continue", scroll=16)
+    client.find("Result acknowledgement saved.", scroll=-12, wait=20000)
+    observation["client_ui_warehouse_acknowledged"] = True
+    client.find(warehouse_en, scroll=-20, wait=20000)
+    observation["client_ui_warehouse_readback_verified"] = True
+    observation["client_lan_warehouse_created_png_sha256"] = client.screenshot("client-lan-warehouse-created")
+
+    # Background lock + foreground re-sign-in durability check over LAN.
+    adb(client.device, "shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    adb(client.device, "shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    sign_in_training_employee(client, employee_password)
+    client.find(warehouse_en, scroll=12, wait=20000)
+    observation["client_ui_background_lock_and_resignin_verified"] = True
+    observation["actual_pos_transaction_verified"] = True
+    observation["client_lan_warehouse_resignin_png_sha256"] = client.screenshot("client-lan-warehouse-resignin")
 
 
 def main():
@@ -1188,7 +1255,8 @@ def main():
             # installation and reopen have finished on this shared runner.
             master, client = sessions["master"], sessions["client"]
             master.start()
-            head = master_onboarding(master, observation, scope_queue)
+            onboarding = master_onboarding(master, observation, scope_queue)
+            head, employee = onboarding if TRANSACTION else (onboarding, None)
             restart_original_master(master, observation)
             client.start()
             assert master.session.session_id != client.session.session_id
@@ -1199,6 +1267,8 @@ def main():
                 admit_native_device(master, client, head, observation)
             if LAN:
                 attach_approved_lan(master, client, observation)
+            if TRANSACTION:
+                execute_lan_warehouse_transaction(master, client, employee, observation)
             return
         for ui in sessions.values():
             ui.start()

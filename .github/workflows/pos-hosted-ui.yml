@@ -16,10 +16,14 @@ on:
         type: boolean
         default: false
       android_setup_stage:
-        description: Select allocation, native activation, possession proof, native admission, or secure LAN attachment
+        description: Select allocation, native activation, possession proof, native admission, secure LAN attachment, or LAN transaction
         type: choice
-        options: [allocation, activate, pairing-proof, pairing-after-restart, admission-after-restart, lan-after-admission]
+        options: [allocation, activate, pairing-proof, pairing-after-restart, admission-after-restart, lan-after-admission, lan-transaction]
         default: allocation
+      android_build_fresh_apk:
+        description: Build and ephemerally sign a fresh localTesting APK from current main instead of using the retained APK
+        type: boolean
+        default: false
       android_candidate_revision:
         description: Exact POS revision of a staged signed Android candidate
         type: string
@@ -398,11 +402,68 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  android-lan-preflight:
-    needs: android-signed-candidate
-    if: "!cancelled() && github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && (inputs.android_lan_preflight || inputs.android_two_setup) && (inputs.android_candidate_parts == 0 || inputs.android_candidate_run_id != '' || needs.android-signed-candidate.result == 'success')"
+  android-build-fresh:
+    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && inputs.android_two_setup && inputs.android_build_fresh_apk
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            SOURCE-REVISION.txt
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb79b9ad29c4740201527659e873129d9e1991
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Build ephemerally signed localTesting APK from current main
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/pos-android-fresh"
+          mkdir -p "$work/out"
+          pw="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          ks="$work/local-testing.p12"
+          keytool -genkeypair -noprompt \
+            -keystore "$ks" \
+            -storetype PKCS12 \
+            -alias ukkera-pos-local-testing \
+            -keyalg RSA -keysize 2048 -validity 7 \
+            -dname "CN=UkkeraPOS Hosted Local Testing, O=Ukkera" \
+            -storepass "$pw" -keypass "$pw"
+          export UKKERA_POS_TEST_KEYSTORE="$ks"
+          export UKKERA_POS_TEST_KEYSTORE_PASSWORD="$pw"
+          (
+            cd apps/pos
+            bash ./gradlew :apps:android:assembleLocalTesting --no-daemon --console=plain \
+              "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+          )
+          apk="apps/pos/apps/android/build/outputs/apk/localTesting/app-localTesting.apk"
+          [[ -s "$apk" ]] || { echo "Fresh localTesting APK missing at $apk" >&2; exit 1; }
+          cp "$apk" "$work/out/ukkera-pos-testing.apk"
+          sha="$(sha256sum "$work/out/ukkera-pos-testing.apk" | awk '{print $1}')"
+          rev="$(awk -F= '/^source_revision=/{print $2}' SOURCE-REVISION.txt 2>/dev/null || git rev-parse HEAD)"
+          [[ -n "$rev" ]] || rev="$(git rev-parse HEAD)"
+          printf '%s\n' "$rev" > "$work/out/pos-revision"
+          printf '%s\n' "$sha" > "$work/out/apk.sha256"
+          echo "Built fresh localTesting APK rev=$rev sha256=$sha"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-android-fresh-apk-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-android-fresh/out
+          if-no-files-found: error
+          retention-days: 3
+
+  android-lan-preflight:
+    needs: [android-signed-candidate, android-build-fresh]
+    if: "!cancelled() && github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && (inputs.android_lan_preflight || inputs.android_two_setup) && (inputs.android_build_fresh_apk && needs.android-build-fresh.result == 'success' || !inputs.android_build_fresh_apk && (inputs.android_candidate_parts == 0 || inputs.android_candidate_run_id != '' || needs.android-signed-candidate.result == 'success'))"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     env:
       POS_UI_TARGET: android
       POS_UI_REVISION: 46b89828ea133d9d5f7f802f2fa5546bbe3c31a6
@@ -413,8 +474,16 @@ jobs:
           sparse-checkout: |
             scripts/pos/ui
             testing-inputs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.android_build_fresh_apk
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+          name: pos-android-fresh-apk-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-ui/fresh-apk
       - name: Check retained Android artifact coordinates
-        if: inputs.android_candidate_run_id != ''
+        if: "!inputs.android_build_fresh_apk && inputs.android_candidate_run_id != ''"
         shell: bash
         env:
           POS_APK_RUN: ${{ inputs.android_candidate_run_id }}
@@ -422,7 +491,7 @@ jobs:
         run: |
           [[ "$POS_APK_RUN" =~ ^[1-9][0-9]{0,19}$ && "$POS_APK_PARTS" =~ ^[1-9][0-9]{0,2}$ ]]
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: inputs.android_candidate_parts > 0
+        if: "!inputs.android_build_fresh_apk && inputs.android_candidate_parts > 0"
         with:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -432,6 +501,7 @@ jobs:
       - name: Bind the known signed Android test package
         shell: bash
         env:
+          POS_APK_FRESH: ${{ inputs.android_build_fresh_apk }}
           POS_APK_PARTS: ${{ inputs.android_candidate_parts }}
           POS_APK_REVISION: ${{ inputs.android_candidate_revision }}
           POS_APK_EXPECTED: ${{ inputs.android_candidate_sha256 }}
@@ -441,9 +511,18 @@ jobs:
           umask 077
           work="$RUNNER_TEMP/pos-ui"
           mkdir -p "$work/public"
-          if [[ "$POS_APK_PARTS" == 0 ]]; then
+          if [[ "$POS_APK_FRESH" == "true" ]]; then
+            cp "$work/fresh-apk/ukkera-pos-testing.apk" "$work/ukkera-pos-testing.apk"
+            cp "$work/fresh-apk/pos-revision" "$work/pos-revision"
+            printf '%s\n' "$work/ukkera-pos-testing.apk" > "$work/package-path"
+            sha="$(sha256sum "$work/ukkera-pos-testing.apk" | awk '{print $1}')"
+            expected_sha="$(< "$work/fresh-apk/apk.sha256")"
+            [[ "$sha" == "$expected_sha" ]] || { echo "Fresh APK SHA-256 mismatch" >&2; exit 1; }
+            echo "Bound fresh localTesting APK rev=$(< "$work/pos-revision") sha256=$sha"
+          elif [[ "$POS_APK_PARTS" == 0 ]]; then
             [[ -z "$POS_APK_REVISION" && -z "$POS_APK_EXPECTED" && -z "$POS_APK_BUNDLE" ]]
             cp testing-inputs/{ukkera-pos-testing.apk,apk-pair.json} "$work/"
+            python3 scripts/pos/ui/prepare-artifact.py
           else
             {
               cat "$work/signed-parts"/pos-android-signed-part-{0,1,2}/signed-app.part
@@ -455,8 +534,8 @@ jobs:
             sudo -n apt-get install -y --no-install-recommends bsdiff
             python3 scripts/pos/ui/android-package-delta.py verify testing-inputs
             export POS_UI_REVISION="$POS_APK_REVISION"
+            python3 scripts/pos/ui/prepare-artifact.py
           fi
-          python3 scripts/pos/ui/prepare-artifact.py
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         if: inputs.android_two_setup
         with:
