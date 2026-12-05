@@ -150,10 +150,19 @@ class InstalledUi:
             time.sleep(0.1)
 
     def choose(self, label, scroll=0, wait=0):
-        found = self.find(label, scroll=scroll, wait=wait)
-        node = found["nodes"][0]
-        assert node.get("enabled", True), f"Expected enabled control: {label}"
-        self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
+        for attempt in range(3):
+            found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
+            node = found["nodes"][0]
+            assert node.get("enabled", True), f"Expected enabled control: {label}"
+            try:
+                self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
+                return
+            except ClientError as error:
+                # HTTP 409 (stale_snapshot) rejects before injecting any tap; refresh snapshot safely.
+                if error.status == 409 and attempt < 2:
+                    time.sleep(0.15)
+                    continue
+                raise
 
     def await_document_picker(self, observation, key, save=False):
         # The installed application first re-reads the native original. Its
