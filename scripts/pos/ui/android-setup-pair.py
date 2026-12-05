@@ -336,13 +336,62 @@ class InstalledUi:
             "known_app_crash_frames": exceptions[:12],
         }
 
-    def enter(self, label, value, scroll=0):
+    def choose_password(self, label, scroll=0, secret_index=0, secret_count=1):
+        # ui-test-actions v5.1 redacts name/text/hint/label to "" on password=true nodes.
+        # Match by label if unredacted (v4.x); otherwise locate the exact visible password
+        # EditText by strict top-to-bottom bounds order after verifying expected secret_count.
+        total_scrolls = abs(scroll)
+        step_dy = min(20, self.height // 55) if scroll >= 0 else -min(20, self.height // 55)
+        for attempt in range(total_scrolls + 1):
+            for retry in range(3):
+                snapshot = self.action("tree.snapshot")
+                nodes = snapshot["nodes"]
+                pw_nodes = [
+                    n for n in nodes
+                    if n.get("visible")
+                    and n.get("enabled", True)
+                    and (n.get("properties") or {}).get("package") == PACKAGE
+                    and (n.get("properties") or {}).get("password")
+                    and (n.get("properties") or {}).get("editable")
+                    and isinstance(n.get("bounds"), dict)
+                    and n["bounds"].get("height", 0) > 0
+                ]
+                labeled = [
+                    n for n in pw_nodes
+                    if any(label in str(n.get(f) or "") for f in ("text", "name", "label"))
+                ]
+                target = None
+                if len(labeled) == 1:
+                    target = labeled[0]
+                elif len(pw_nodes) == secret_count and secret_index < len(pw_nodes):
+                    pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                    target = pw_nodes[secret_index]
+                if target is None:
+                    break
+                try:
+                    self.action("element.click", snapshot_id=snapshot["snapshot_id"], id=target["id"])
+                    return
+                except ClientError as error:
+                    if error.status == 409 and retry < 2:
+                        time.sleep(0.15)
+                        continue
+                    raise
+            if attempt < total_scrolls:
+                self.action("pointer.scroll", x=self.width // 2, y=self.height // 2, dy=step_dy)
+                time.sleep(0.15)
+        raise AssertionError(
+            f"Expected accessible password control is missing: {label} (index={secret_index}/{secret_count})"
+        )
+
+    def enter(self, label, value, scroll=0, secret_index=0, secret_count=1):
         # Use the actual focused Android text field. Training inputs use only safe ASCII.
         assert value and all(c.isascii() and (c.isalnum() or c in "- ") for c in value)
-        self.choose(label, scroll=scroll)
         secret_field = "password" in label.lower()
         if secret_field:
+            self.choose_password(label, scroll=scroll, secret_index=secret_index, secret_count=secret_count)
             self.require_focused_password(label)
+        else:
+            self.choose(label, scroll=scroll)
         adb(self.device, "shell", "input", "text", value.replace(" ", "%s"))
         if secret_field:
             self.require_focused_password(label)
@@ -519,8 +568,8 @@ def master_onboarding(ui, observation, scope_queue):
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
-    ui.enter("New installer password", installer, scroll=6)
-    ui.enter("Independent new head password", head, scroll=5)
+    ui.enter("New installer password", installer, scroll=6, secret_index=0, secret_count=2)
+    ui.enter("Independent new head password", head, scroll=5, secret_index=1, secret_count=2)
     ui.choose("I reviewed this original root", scroll=5)
     adb(ui.device, "logcat", "-b", "crash", "-c")
     observation["master_pre_submit_state"] = ui.visible_setup_outcome()
@@ -582,9 +631,9 @@ def activate_master(ui, observation, head_password):
     ui.find("Review the COMPLETE original installation", scroll=-6)
     observation["master_first_account_definition_reviewed"] = True
     employee = secrets.token_hex(16)
-    ui.enter("Existing company-head password", head_password, scroll=140 if TRANSACTION else 44)
-    ui.enter("New first-employee password", employee, scroll=6)
-    ui.enter("Confirm employee password", employee, scroll=6)
+    ui.enter("Existing company-head password", head_password, scroll=140 if TRANSACTION else 44, secret_index=0, secret_count=3)
+    ui.enter("New first-employee password", employee, scroll=6, secret_index=1, secret_count=3)
+    ui.enter("Confirm employee password", employee, scroll=6, secret_index=2, secret_count=3)
     ui.choose("I reviewed ALL grants", scroll=10)
     original_pid = adb(ui.device, "shell", "pidof", PACKAGE).strip()
     assert original_pid.isdecimal(), "The installed original Master process is required before submission"
@@ -1222,7 +1271,7 @@ def execute_lan_warehouse_transaction(master, client, employee_password, observa
     observation["client_lan_warehouses_signed_in_png_sha256"] = client.screenshot("client-lan-warehouses-signed-in")
 
     warehouse_en = "Hosted LAN Warehouse 01"
-    warehouse_ar = "مخزن الشبكة 01"
+    warehouse_ar = "Hosted LAN Warehouse AR 01"
     client.choose("Configure warehouse", scroll=20)
     client.enter("English name", warehouse_en, scroll=14)
     client.enter("Arabic name", warehouse_ar, scroll=10)
