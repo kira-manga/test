@@ -633,8 +633,8 @@ def activate_master(ui, observation, head_password):
         ui.choose("Explicitly no monetary ceiling for these added actions (EGP only)", scroll=18)
         ui.choose("Add 14 grants to the review", scroll=8)
     ui.enter("Access lifetime in milliseconds", "300000", scroll=100 if TRANSACTION else 24)
-    ui.enter("Work lifetime in milliseconds", "900000", scroll=12)
-    ui.choose("Review exactly these selections", scroll=16)
+    ui.enter("Work lifetime in milliseconds", "900000", scroll=100 if TRANSACTION else 24)
+    ui.choose("Review exactly these selections", scroll=40 if TRANSACTION else 16)
     ui.choose("Review the COMPLETE account definition", scroll=5)
     ui.find("Review the COMPLETE original installation", scroll=-120 if TRANSACTION else -12)
     observation["master_first_account_definition_reviewed"] = True
