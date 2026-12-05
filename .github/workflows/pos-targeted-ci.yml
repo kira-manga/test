@@ -1,0 +1,333 @@
+name: POS targeted CI lanes (fast / component / platform, auxiliary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: Execution lane (auto uses changed_files impact; full runs all lanes)
+        type: choice
+        options: [auto, fast, component, platform, full]
+        default: auto
+      changed_files:
+        description: Optional space-separated changed repo paths for targeted impact resolution
+        type: string
+        required: false
+        default: ""
+      kotlin_incremental:
+        description: Enable kotlin.incremental=true for benchmarking incremental compilation
+        type: boolean
+        default: false
+      gradle_workers:
+        description: Gradle max workers (default 4 on 4-vCPU runners)
+        type: choice
+        options: ['1', '2', '4']
+        default: '4'
+
+concurrency:
+  group: pos-targeted-ci-${{ github.ref }}-${{ inputs.lane }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
+    name: Compute POS impact plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_ci: ${{ steps.impact.outputs.run_ci }}
+      reason: ${{ steps.impact.outputs.reason }}
+      full_rebuild: ${{ steps.impact.outputs.full_rebuild }}
+      fast_tasks: ${{ steps.impact.outputs.fast_tasks }}
+      component_modules_json: ${{ steps.impact.outputs.component_modules_json }}
+      has_component_modules: ${{ steps.impact.outputs.has_component_modules }}
+      run_desktop_compile: ${{ steps.impact.outputs.run_desktop_compile }}
+      run_android_compile: ${{ steps.impact.outputs.run_android_compile }}
+      changed_modules: ${{ steps.impact.outputs.changed_modules }}
+      dep_fingerprint: ${{ steps.fingerprint.outputs.dep_fingerprint }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos/settings.gradle.kts
+            apps/pos/build.gradle.kts
+            apps/pos/gradle
+            apps/pos/**/build.gradle.kts
+            apps/pos/**/src
+            scripts/pos/ci
+      - name: Verify impact resolver unit tests
+        run: python3 scripts/pos/ci/test_affected_modules.py -v
+      - name: Compute affected modules and lanes
+        id: impact
+        env:
+          CHANGED_FILES: ${{ inputs.changed_files }}
+          LANE_INPUT: ${{ inputs.lane }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$CHANGED_FILES" ]]; then
+            # shellcheck disable=SC2086
+            python3 scripts/pos/ci/affected_modules.py \
+              --repo-root . \
+              --lane "$LANE_INPUT" \
+              --files $CHANGED_FILES \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            lane="$LANE_INPUT"
+            if [[ "$lane" == "auto" ]]; then lane="full"; fi
+            python3 scripts/pos/ci/affected_modules.py \
+              --repo-root . \
+              --lane "$lane" \
+              --files apps/pos/build.gradle.kts \
+              --github-output "$GITHUB_OUTPUT"
+          fi
+      - name: Compute dependency cache fingerprint
+        id: fingerprint
+        run: |
+          set -euo pipefail
+          cd apps/pos
+          fp="$(sha256sum gradle/wrapper/gradle-wrapper.properties gradle/libs.versions.toml settings.gradle.kts | sha256sum | awk '{print $1}')"
+          echo "dep_fingerprint=$fp" >> "$GITHUB_OUTPUT"
+      - name: Summarize impact plan
+        run: |
+          {
+            echo "### POS Targeted CI Plan"
+            echo "- **Run CI**: \`${{ steps.impact.outputs.run_ci }}\`"
+            echo "- **Reason**: ${{ steps.impact.outputs.reason }}"
+            echo "- **Changed modules**: \`${{ steps.impact.outputs.changed_modules || 'none' }}\`"
+            echo "- **Fast lane tasks**: \`${{ steps.impact.outputs.fast_tasks || 'skipped' }}\`"
+            echo "- **Component lane modules**: \`${{ steps.impact.outputs.component_modules_json }}\`"
+            echo "- **Desktop compile**: \`${{ steps.impact.outputs.run_desktop_compile }}\`"
+            echo "- **Android compile**: \`${{ steps.impact.outputs.run_android_compile }}\`"
+            echo "- **Workers / Incremental**: workers=\`${{ inputs.gradle_workers }}\`, kotlin.incremental=\`${{ inputs.kotlin_incremental }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  fast-lane:
+    name: Fast lane (affected JVM unit tests)
+    needs: plan
+    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.fast_tasks != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos/ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+      - name: Cache Android compile SDK 37 metadata (no NDK for JVM fast lane)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Run affected JVM unit tests
+        env:
+          FAST_TASKS: ${{ needs.plan.outputs.fast_tasks }}
+          POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+        run: |
+          set -euo pipefail
+          echo "### Fast Lane" >> "$GITHUB_STEP_SUMMARY"
+          # shellcheck disable=SC2086
+          bash scripts/pos/ci/gradle_ci.sh --continue $FAST_TASKS
+
+  desktop-compile:
+    name: Platform lane (Desktop JVM compile)
+    needs: plan
+    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.run_desktop_compile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos/ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+      - name: Cache Android compile SDK 37 metadata (no NDK)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Compile Desktop application
+        env:
+          POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+        run: |
+          set -euo pipefail
+          echo "### Desktop Compile" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/pos/ci/gradle_ci.sh :apps:desktop:compileKotlin
+
+  android-compile:
+    name: Platform lane (Android localTesting compile)
+    needs: plan
+    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.run_android_compile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos/ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+      - name: Cache Android SDK 37 + NDK 27.2.12479018
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: pos-android-sdk-37-ndk27-${{ runner.os }}-${{ runner.arch }}
+      - name: Ensure Android compile SDK 37 and NDK 27.2.12479018
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+          if [[ ! -x "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]]; then
+            "$sdkmanager" --install 'ndk;27.2.12479018' 'cmake;3.22.1' --channel=0
+          fi
+      - name: Compile Android localTesting Kotlin
+        env:
+          POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+        run: |
+          set -euo pipefail
+          echo "### Android Compile" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/pos/ci/gradle_ci.sh :apps:android:compileLocalTestingKotlin
+
+  component-lane:
+    name: Component lane (${{ matrix.module }})
+    needs: plan
+    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.plan.outputs.component_modules_json) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos/ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.module }}-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.module }}-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+      - name: Cache Android compile SDK 37 metadata (no NDK)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Run component JVM tests for ${{ matrix.module }}
+        env:
+          POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+        run: |
+          set -euo pipefail
+          echo "### Component Lane (${{ matrix.module }})" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/pos/ci/gradle_ci.sh "${{ matrix.module }}:jvmTest"

@@ -460,6 +460,13 @@ jobs:
         if: inputs.android_two_setup
         with:
           python-version: '3.12'
+      - name: Cache Android Emulator 36.5+ and API 35 x86_64 system image
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/emulator
+            ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
+          key: pos-android-emu365-api35-${{ runner.os }}-${{ runner.arch }}
       - name: Check the installed Android guests and selected UI stages
         shell: bash
         env:

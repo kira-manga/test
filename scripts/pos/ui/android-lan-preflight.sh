@@ -35,8 +35,26 @@ if (( $(df -B1 --output=avail "$work" | tail -1) < 6442450944 )); then
   exit 75
 fi
 sudo chmod a+rw /dev/kvm
-"$sdk/sdkmanager" --sdk_root="$ANDROID_HOME" emulator "$image"
+t_start="$(date +%s)"
 emulator="$ANDROID_HOME/emulator/emulator"
+image_dir="$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
+need_sdk_install=1
+if [[ -x "$emulator" && -f "$ANDROID_HOME/emulator/source.properties" && -s "$image_dir/package.xml" && -s "$image_dir/system.img" ]]; then
+  if python3 - "$ANDROID_HOME/emulator/source.properties" <<'PYCHECK'
+from pathlib import Path
+import re, sys
+properties = Path(sys.argv[1]).read_text()
+match = re.search(r'^Pkg.Revision\s*=\s*([0-9]+)\.([0-9]+)\.([0-9]+)', properties, re.M)
+raise SystemExit(0 if match is not None and tuple(map(int, match.groups()[:2])) >= (36, 5) else 1)
+PYCHECK
+  then
+    need_sdk_install=0
+  fi
+fi
+if [[ "$need_sdk_install" == 1 ]]; then
+  "$sdk/sdkmanager" --sdk_root="$ANDROID_HOME" emulator "$image"
+fi
+t_sdk_done="$(date +%s)"
 if [[ ! -x "$emulator" ]]; then
   echo 'The SDK install did not provide the requested emulator executable.'
   exit 127
@@ -71,15 +89,28 @@ for port in 5554 5556; do
       exit 1
     fi
     headroom
-    sleep 3
+    sleep 2
   done
   headroom
   adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
   adb -s "$serial" shell wm dismiss-keyguard
-  adb -s "$serial" install "$(< "$work/package-path")"
-  adb -s "$serial" shell pm path com.ukkera.pos.local.testing > "$work/package-$port"
-  [[ -s "$work/package-$port" ]]
 done
+t_boot_done="$(date +%s)"
+apk_path="$(< "$work/package-path")"
+install_pids=()
+for port in 5554 5556; do
+  (
+    serial="emulator-$port"
+    adb -s "$serial" install "$apk_path"
+    adb -s "$serial" shell pm path com.ukkera.pos.local.testing > "$work/package-$port"
+    [[ -s "$work/package-$port" ]]
+  ) &
+  install_pids+=("$!")
+done
+for pid in "${install_pids[@]}"; do
+  wait "$pid"
+done
+t_install_done="$(date +%s)"
 
 python3 - "$work" <<'PY'
 from pathlib import Path
@@ -160,8 +191,33 @@ print(json.dumps(report))
 assert all(item['verified'] for item in tcp), 'Direct guest TCP payload exchange was not confirmed in both directions.'
 PY
 headroom
+t_lan_done="$(date +%s)"
 
+t_ui_start="$t_lan_done"
 if [[ "${POS_ANDROID_TWO_SETUP:-false}" == true ]]; then
   python3 scripts/pos/ui/android-setup-pair.py
   headroom
 fi
+t_end="$(date +%s)"
+python3 - "$work/public/android-lan-preflight-timings.json" \
+  "$((t_sdk_done - t_start))" \
+  "$((t_boot_done - t_sdk_done))" \
+  "$((t_install_done - t_boot_done))" \
+  "$((t_lan_done - t_install_done))" \
+  "$((t_end - t_ui_start))" \
+  "$((t_end - t_start))" \
+  "$need_sdk_install" <<'PYTIMING'
+import json, sys
+from pathlib import Path
+out = {
+    "sdk_setup_seconds": int(sys.argv[2]),
+    "avd_boot_seconds": int(sys.argv[3]),
+    "apk_install_seconds": int(sys.argv[4]),
+    "lan_probe_seconds": int(sys.argv[5]),
+    "ui_stages_seconds": int(sys.argv[6]),
+    "total_seconds": int(sys.argv[7]),
+    "sdk_downloaded": sys.argv[8] == "1",
+}
+Path(sys.argv[1]).write_text(json.dumps(out, indent=2) + "\n")
+print("ANDROID_LAN_TIMINGS", json.dumps(out))
+PYTIMING

@@ -90,8 +90,10 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: pos-owner-desktop-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          key: pos-owner-desktop-v2-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}-${{ github.run_id }}
           restore-keys: |
+            pos-owner-desktop-v2-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}-
+            pos-owner-desktop-v2-${{ runner.os }}-${{ matrix.arch }}-
             pos-desktop-${{ runner.os }}-${{ matrix.arch }}-
       - name: Build installer and inspect packaged startup
         shell: bash
@@ -149,12 +151,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Cache declared Android SDK 37 + NDK 27 tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: pos-android-sdk-37-ndk27-${{ runner.os }}-${{ runner.arch }}
       - name: Install the declared Android tools
         shell: bash
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'platform-tools' \
-            'ndk;27.2.12479018' 'cmake;3.22.1'
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" || ! -x "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'platform-tools' \
+              'ndk;27.2.12479018' 'cmake;3.22.1'
+          fi
           # AGP's integer compileSdk 37 resolves android-37; Google's package uses 37.0.
           if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
@@ -179,8 +192,10 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: pos-owner-android-${{ runner.os }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          key: pos-owner-android-v2-${{ runner.os }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}-${{ github.run_id }}
           restore-keys: |
+            pos-owner-android-v2-${{ runner.os }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}-
+            pos-owner-android-v2-${{ runner.os }}-
             pos-owner-android-${{ runner.os }}-
       - name: Compile matching application source and run fatal lint
         id: android_build
@@ -188,8 +203,8 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/pos
-          ./gradlew --no-daemon --max-workers=2 \
-            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8' \
+          ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
             -Pkotlin.compiler.execution.strategy=in-process \
             :apps:android:assembleLocalTesting \
             :apps:android-runtime-tests:assembleLocalTesting \

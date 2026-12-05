@@ -13,7 +13,7 @@ java -version 2> "$report/jdk.txt"
 source="$stage/source/apps/pos"
 here="$GITHUB_WORKSPACE/scripts/pos/qualification"
 cd "$source"
-declare -a gradle=(./gradlew --no-daemon --max-workers=2 --console=plain
+declare -a gradle=(./gradlew --no-daemon --parallel --build-cache "--max-workers=${POS_GRADLE_WORKERS:-4}" --console=plain
   '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8'
   -Pkotlin.compiler.execution.strategy=in-process)
 # Some hosted runners cannot resolve an exact pinned plugin through Gradle.

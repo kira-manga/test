@@ -245,14 +245,47 @@ jobs:
           key: pos-public-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-temurin21-${{ steps.pos-dependency-inputs.outputs.fingerprint }}-${{ matrix.suite }}
           restore-keys: |
             pos-public-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-temurin21-${{ steps.pos-dependency-inputs.outputs.fingerprint }}-
+      - name: Restore Gradle local build cache
+        id: pos-gradle-build-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-gradle-build-cache-v1-${{ runner.os }}-${{ runner.arch }}-temurin21-${{ steps.pos-dependency-inputs.outputs.fingerprint }}-${{ matrix.suite }}-${{ github.run_id }}
+          restore-keys: |
+            pos-gradle-build-cache-v1-${{ runner.os }}-${{ runner.arch }}-temurin21-${{ steps.pos-dependency-inputs.outputs.fingerprint }}-${{ matrix.suite }}-
+            pos-gradle-build-cache-v1-${{ runner.os }}-${{ runner.arch }}-temurin21-${{ steps.pos-dependency-inputs.outputs.fingerprint }}-
+      - name: Cache Android compile SDK 37 metadata
+        if: runner.os == 'Linux'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-37.0
+            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+      - name: Cache Android NDK 27 for APK suites
+        if: runner.os == 'Linux' && (matrix.suite == 'installed-cashier' || matrix.suite == 'installed-cashier-paid' || matrix.suite == 'installed-cashier-paid-control')
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: pos-android-ndk-27-cmake-322-${{ runner.os }}-${{ runner.arch }}
       - name: Prepare Android compile SDK for JVM Gradle configuration
         if: runner.os == 'Linux'
+        env:
+          POS_NEEDS_NDK: ${{ (matrix.suite == 'installed-cashier' || matrix.suite == 'installed-cashier-paid' || matrix.suite == 'installed-cashier-paid-control') && '1' || '0' }}
         run: |
           set -euo pipefail
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
           if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+          if [[ "$POS_NEEDS_NDK" != "1" ]]; then
+            printf 'POS_ANDROID_NDK_SKIPPED jvm-only-suite\n'
+            exit 0
           fi
           ndk_version=27.2.12479018
           ndk="$ANDROID_HOME/ndk/$ndk_version"
@@ -388,6 +421,12 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
           key: ${{ steps.pos-public-gradle.outputs.cache-primary-key }}
+      - name: Save Gradle local build cache
+        if: success()
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ steps.pos-gradle-build-cache.outputs.cache-primary-key }}
       - name: Prepare the disposable Android guest
         if: matrix.suite == 'installed-cashier' || matrix.suite == 'installed-cashier-paid' || matrix.suite == 'installed-cashier-paid-control'
         run: sudo chmod 666 /dev/kvm
