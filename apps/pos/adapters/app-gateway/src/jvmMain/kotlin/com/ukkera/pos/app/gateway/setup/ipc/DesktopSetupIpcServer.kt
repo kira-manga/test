@@ -141,19 +141,50 @@ public class DesktopSetupIpcServer(
                     }
                     return@launch
                 }
+                var sessionFailure: Throwable? = null
                 try {
-                    try {
-                        session(connection)
-                    } finally {
-                        connection.close()
-                        synchronized(this@DesktopSetupIpcServer) { retainedConnections.remove(connection) }
+                    session(connection)
+                } catch (failure: Throwable) {
+                    sessionFailure = failure
+                }
+                var closeFailure: Throwable? = null
+                try {
+                    connection.close()
+                    synchronized(this@DesktopSetupIpcServer) { retainedConnections.remove(connection) }
+                } catch (failure: Throwable) {
+                    closeFailure = failure
+                }
+                when (val failure = sessionFailure) {
+                    is kotlinx.coroutines.CancellationException -> {
+                        if (closeFailure != null) failure.addSuppressed(closeFailure)
+                        throw failure
                     }
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: IOException) {
-                    // Normal peer disconnect / EOF / broken pipe is contained to this connection.
-                } catch (unexpected: Exception) {
-                    onUnexpectedSessionFailure(unexpected)
+                    is IOException -> {
+                        // Normal peer disconnect / EOF / broken pipe is contained to this connection;
+                        // still surface any unexpected non-IOException failure from connection.close().
+                        when (val cf = closeFailure) {
+                            is kotlinx.coroutines.CancellationException -> throw cf
+                            is IOException, null -> Unit
+                            is Exception -> onUnexpectedSessionFailure(cf)
+                            else -> throw cf
+                        }
+                    }
+                    is Exception -> {
+                        if (closeFailure != null) failure.addSuppressed(closeFailure)
+                        onUnexpectedSessionFailure(failure)
+                    }
+                    null -> when (val cf = closeFailure) {
+                        is kotlinx.coroutines.CancellationException -> throw cf
+                        is IOException, null -> {
+                            // Peer close I/O failure stays retained in retainedConnections for shutdown retry.
+                        }
+                        is Exception -> onUnexpectedSessionFailure(cf)
+                        else -> throw cf
+                    }
+                    else -> {
+                        if (closeFailure != null) failure.addSuppressed(closeFailure)
+                        throw failure
+                    }
                 }
             }
         }

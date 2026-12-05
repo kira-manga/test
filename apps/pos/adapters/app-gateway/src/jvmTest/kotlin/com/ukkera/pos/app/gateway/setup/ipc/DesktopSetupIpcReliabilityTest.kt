@@ -438,8 +438,12 @@ class DesktopSetupIpcReliabilityTest {
         val acceptCount = AtomicInteger(0)
         val baselineEntered = CountDownLatch(1)
         val releaseBaseline = CountDownLatch(1)
+        val followUpPeerAccepted = CountDownLatch(1)
         val idleReached = CountDownLatch(1)
         val listenerClosed = AtomicBoolean(false)
+        val allowFaultyClose = AtomicBoolean(false)
+        val faultyPeerCloseAttempts = AtomicInteger(0)
+        val faultyPeerCloseSucceeded = AtomicBoolean(false)
 
         val listener = object : DesktopSetupIpcEndpoint {
             override fun accept(): DesktopSetupIpcConnection {
@@ -460,10 +464,29 @@ class DesktopSetupIpcReliabilityTest {
                         }
                     }
                     n == 6 -> {
-                        // Unexpected non-IO failure inside session must be reported, not swallowed.
+                        // Unexpected non-IO failure inside session MUST still reach the diagnostic
+                        // hook even when connection.close() throws IOException, and the peer must
+                        // stay retained until a shutdown retry closes it cleanly (#452).
                         object : DesktopSetupIpcConnection {
                             override val input: InputStream = object : InputStream() {
                                 override fun read(): Int = throw IllegalStateException("unexpected-session-fault")
+                            }
+                            override val output: OutputStream = ByteArrayOutputStream()
+                            override fun close() {
+                                faultyPeerCloseAttempts.incrementAndGet()
+                                if (!allowFaultyClose.get()) {
+                                    throw IOException("simulated-peer-close-io-error")
+                                }
+                                faultyPeerCloseSucceeded.set(true)
+                            }
+                        }
+                    }
+                    n == 7 -> {
+                        // Verify a subsequent peer can still connect after session #6's fault + close error.
+                        followUpPeerAccepted.countDown()
+                        object : DesktopSetupIpcConnection {
+                            override val input: InputStream = object : InputStream() {
+                                override fun read(): Int = throw IOException("Broken pipe #7")
                             }
                             override val output: OutputStream = ByteArrayOutputStream()
                             override fun close() = Unit
@@ -479,7 +502,9 @@ class DesktopSetupIpcReliabilityTest {
 
             override fun close() {
                 listenerClosed.set(true)
-                throw IOException("simulated-listener-close-error")
+                if (!allowFaultyClose.get()) {
+                    throw IOException("simulated-listener-close-error")
+                }
             }
         }
 
@@ -490,7 +515,8 @@ class DesktopSetupIpcReliabilityTest {
             assertTrue(baselineChildren <= 1, "Expected at most 1 active accept child at baseline, got $baselineChildren")
             releaseBaseline.countDown()
 
-            assertTrue(idleReached.await(5, TimeUnit.SECONDS), "Server did not process all 6 sessions and return to accept")
+            assertTrue(followUpPeerAccepted.await(5, TimeUnit.SECONDS), "Server must accept subsequent peer after session #6 fault + close error")
+            assertTrue(idleReached.await(5, TimeUnit.SECONDS), "Server did not process all 7 sessions and return to accept")
             // Give the accept loop a moment to settle back to baseline.
             val deadline = System.currentTimeMillis() + 3_000L
             while (server.activeServerChildCountForTesting() != baselineChildren && System.currentTimeMillis() < deadline) {
@@ -501,19 +527,39 @@ class DesktopSetupIpcReliabilityTest {
                 server.activeServerChildCountForTesting(),
                 "Repeated disconnects must return server child-job count to baseline ($baselineChildren) with 0 leaks",
             )
-            assertEquals(1, unexpectedFailures.size, "Unexpected non-IO session failure must be reported")
-            assertEquals("unexpected-session-fault", unexpectedFailures.single().message)
+            assertEquals(1, unexpectedFailures.size, "Unexpected non-IO session failure must be reported exactly once")
+            val reported = unexpectedFailures.single()
+            assertEquals("unexpected-session-fault", reported.message)
+            assertTrue(
+                reported.suppressed.any { it is IOException && it.message == "simulated-peer-close-io-error" },
+                "Peer close IOException must be attached as suppressed on original session fault: ${reported.suppressed.toList()}",
+            )
+            assertTrue(faultyPeerCloseAttempts.get() >= 1, "Faulty peer close must have been attempted during session teardown")
+            assertFalse(faultyPeerCloseSucceeded.get(), "Faulty peer must stay unclosed until shutdown retry succeeds")
             assertTrue(uncaught.isEmpty(), "No session failure may escape as uncaught: $uncaught")
 
-            // closeAndJoin() must await worker teardown AND propagate the listener close failure.
+            // First closeAndJoin() must await worker teardown AND propagate both listener and retained peer close failures.
             val closeError = kotlin.runCatching { withTimeout(5_000L) { server.closeAndJoin() } }.exceptionOrNull()
             assertTrue(closeError is IOException, "Expected IOException from closeAndJoin(), got: $closeError")
             val chain = generateSequence<Throwable>(closeError) { it.cause }.toList()
+            val allErrors = chain + chain.flatMap { it.suppressed.toList() }
             assertTrue(
-                chain.any { it.message == "simulated-listener-close-error" || it.suppressed.any { s -> s.message == "simulated-listener-close-error" } },
-                "Close failure cause must be retained in closeAndJoin() cause chain: $chain",
+                allErrors.any { it.message == "simulated-listener-close-error" },
+                "Listener close failure cause must be retained in closeAndJoin() error chain: $allErrors",
             )
+            assertTrue(
+                allErrors.any { it.message == "simulated-peer-close-io-error" },
+                "Retained faulty peer close failure must be observed on closeAndJoin(): $allErrors",
+            )
+            assertFalse(faultyPeerCloseSucceeded.get(), "Retained faulty peer remains owned until close succeeds")
+
+            // Retrying closeAndJoin() after the transient close fault clears must finish closing the retained peer.
+            allowFaultyClose.set(true)
+            withTimeout(5_000L) { server.closeAndJoin() }
+            assertTrue(faultyPeerCloseSucceeded.get(), "Shutdown retry must close retained faulty peer")
+            assertEquals(1, unexpectedFailures.size, "Shutdown retry must not duplicate the session failure report")
         } finally {
+            allowFaultyClose.set(true)
             server.close()
             scope.cancel()
         }

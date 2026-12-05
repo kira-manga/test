@@ -1,16 +1,157 @@
+# Local Backend test installers — 5 December 2026
+
+Refreshed desktop test installers (`#455`) built from reviewed `main` source
+**`35f04cfa2c8706ca0ee989c17f2ee684b0a9afe0`**, replacing the expired 18 November 2026
+GitHub Actions desktop downloads (preserved as historical below). Full installed
+Master/Client acceptance remains pending for every combination below; use synthetic data only.
+
+| Platform | Package | Download | Verified Package SHA-256 |
+|---|---|---|---|
+| Android | Retained-signer `ukkera-pos-testing.apk` (unchanged 18 Nov delivery, `825aafa7`) | Supplied directly with the 18 Nov delivery; SHA-256 below | `90bb897f296ab583ec24077210a183400d7ea01b86eaefaeffcb232df4392112` |
+| Windows x64 | Signed `UkkeraPOS-Test-0.1.40.0.msix` | [Windows ZIP](https://github.com/kira-manga/test/actions/runs/47551944288/artifacts/15946691795) | `288a5dfbe94486dd5e71f23b2e13cdc0a9e9b79aaccb9403b1fe8e1004ccacbc` |
+| Apple Silicon Mac | `UkkeraPOS-1.0.0.dmg` (ARM64, DMG containing signed `UkkeraPOS.app`) | [ARM64 ZIP](https://github.com/kira-manga/test/actions/runs/47551944288/artifacts/15946488190) | `69888cef9e0053aa69a5ecca52014a9548d712dc24d594455d322d477a4cd224` |
+| Intel Mac | `UkkeraPOS-1.0.0.dmg` (x64, DMG containing signed `UkkeraPOS.app`) | [Intel ZIP](https://github.com/kira-manga/test/actions/runs/47551944288/artifacts/15946158418) | `fc795cb17ea4e1d5f0f096cafffd96f236acc6f9abc0651ed1e7de2622ba080a` |
+
+**Desktop provenance (5 December 2026):** All three desktop downloads above were built by
+[POS desktop native packages run `47551944288`](https://github.com/kira-manga/test/actions/runs/47551944288)
+(run number **40**, all three jobs passed) from reviewed `main` source
+**`35f04cfa2c8706ca0ee989c17f2ee684b0a9afe0`** via auxiliary snapshot
+`2b8ab3549151ad85ece57d9d47cc65ae9fea717d`. Windows produces a signed `UkkeraPOS-Test-0.1.40.0.msix`
+(retained test certificate `998f39e6…`); each macOS download is an unsigned DMG container
+containing a Developer ID Application-signed `UkkeraPOS.app` bundle (team `7CGZ2343AA`).
+All three downloaded ZIPs passed full `sha256sum -c SHA256SUMS` verification (`manifest.json`
+SHA-256: Windows `099e31b725d450adade9bc870b53fd61a8bf62138fb3de682100114610a6c5b0`, Mac ARM64
+`0fd437bc748c8adccfe2ffa5a625ee98163be4b9d95ba94c59ec46e07f8bca09`, Mac x64
+`4e2e25bf0fb5ff758e499cd199a5a880511f8ec7ea4558ffe0b4af4f47b3f09b`). GitHub Actions
+artifact retention expires on **19 December 2026**. Existing signing identities and
+workflow infrastructure are unchanged.
+
+**Android provenance:** Unchanged from the 18 November 2026 delivery (`825aafa79669efb20edbbf56b816ed076c5f1a96`);
+not rebuilt or relabeled by this desktop handoff refresh.
+
+## Install
+
+**Android:** update the retained-signer `com.ukkera.pos.local.testing` app (18 November
+delivery, source `825aafa79669efb20edbbf56b816ed076c5f1a96`). If using ADB,
+`adb install -r ukkera-pos-testing.apk` preserves its existing app data.
+APK SHA-256: `90bb897f296ab583ec24077210a183400d7ea01b86eaefaeffcb232df4392112`.
+Retained signer SHA-256:
+`ae3ac7d57bcca7b8678727bf714bacc52d214d2a11e70f39814207dceb45a693`.
+Fresh installed UI/business execution remains pending.
+
+**Windows:** use the signed MSIX (`UkkeraPOS-Test-0.1.40.0.msix`, `144,615,262` bytes,
+SHA-256 `288a5dfbe94486dd5e71f23b2e13cdc0a9e9b79aaccb9403b1fe8e1004ccacbc`); the separate
+`UkkeraPOS-0.1.0.msi` (SHA-256 `47e86b1123b6a98b1d7ec966e76d525760dbd3c543af62e1759408e07e82d7c8`)
+is unsigned and does not provide the intended packaged identity. Administrator approval is
+needed to trust the test certificate and install the service. **Launch the installed app
+normally afterward.** Place the supplied public `UkkeraPOS-Test-Signing.cer` beside the
+extracted MSIX; its SHA-256 is
+`998f39e61839e620384736fab82fec773e827314580fb69bfaccf66446026f6c`.
+From elevated PowerShell:
+
+```powershell
+Import-Certificate -FilePath .\UkkeraPOS-Test-Signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage -Path .\UkkeraPOS-Test-0.1.40.0.msix
+```
+
+The native Windows runner verified package identity (`Ukkera.POS.Test_n9kkbga0qmnm6`,
+`appContainer=false`), native Client target key (`KEY_READY`, `reopened=true`), Client
+journal enrollment/reopen (`enrolled=true`, `reopened=true`), automatic `LocalService`
+Master host (`UkkeraPOSTestMaster`, `Running`, `UNRESTRICTED`), and console handshake from
+a non-elevated `MEDIUM`-integrity primary process with foreign package/pipe/ACL/process/token
+control denials (`probe_exit=0`, `master_console_exit=0`). Complete GUI/business testing on
+your Windows machine remains pending.
+
+**Mac:** choose ARM64 (`69888cef9e0053aa69a5ecca52014a9548d712dc24d594455d322d477a4cd224`)
+for Apple Silicon or x64 (`fc795cb17ea4e1d5f0f096cafffd96f236acc6f9abc0651ed1e7de2622ba080a`)
+for Intel. Quit the previous UI, mount the DMG and copy `UkkeraPOS.app` to Applications.
+Each DMG container itself is unsigned (zero-length UDIF code signature); the embedded
+`UkkeraPOS.app` bundle inside both images is signed by Developer ID Application (team
+`7CGZ2343AA`) and passed strict `codesign --verify` (`valid on disk`, satisfies Designated
+Requirement `e159f28a07be4f6cd10269ccd44d7401dc96dc38ffe448d39d2fcd2380dd9641` for
+`com.ukkera.pos.local.desktop`), architecture, native Client journal reopen (`enrolled=true`,
+`reopened=true`), `--smoke-exit` startup, and LaunchAgent-to-console probes
+(`platform=macos`, `console=true`, `nativeAgent=true`). The app is signed but **not
+notarized**: if blocked, use System Settings → Privacy & Security → Open Anyway.
+Keep Gatekeeper enabled. Install/restart the per-user Master service from its
+console after updating; it runs in the logged-in user's session.
+
+Preserve native data, keys and unresolved operation IDs during updates. Never
+reset an uncertain journal or issue a new payment just to work around a lost reply.
+
+## Run the same UI procedure for each pairing
+
+1. Put all devices on the same private LAN; allow requested local-network access.
+   Choose one Master for this test. Android: Setup → **LIVE production setup**.
+   Mac/Windows: **Administer this computer's Master service**. On Mac, install the
+   Master service when prompted. Windows starts its installed service automatically.
+2. Create a synthetic company/branch and first employee through setup. Retain the
+   setup originals, choose explicit employee permissions/session policy, and enroll
+   new native journals. Use **Master employee administration** on desktop for
+   company/catalog publication, setup completion, People, Devices and Sessions.
+   Complete the catalog/opening/go-live prerequisites appropriate to the workflow.
+3. Start the Master LAN host on the reviewed private interface. Prepare each Client
+   through its own setup, discover/select that Master, and exchange identity I,
+   challenge C, possession P and the separately head-approved/admitted root using
+   the UI file import/export actions. Discovery alone does not grant admission.
+4. Choose **Branch business operations** on each Client. Enroll a new allocation or
+   reopen existing journals as appropriate. Sign in with a separately authorized
+   employee. Desktop administration is separate from the paired Client till UI.
+5. Run an ordinary Client command and verify it on Master/another Client. Configure
+   real test stock/cash prerequisites, then test a payment, refund and supplier
+   operation. Interrupt a reply, recover/retry the **same original operation ID**,
+   and verify one financial effect. Check live updates, stale-conflict refusal,
+   current permission/session revocation, disconnect/reconnect and Client/Master
+   restart. Record the first failed step with its operation ID and package source.
+6. Repeat the matrix. A same-platform pair needs two devices or independent OS
+   instances. Rotate independent synthetic Masters using separate test instances;
+   an existing Client remains pinned to its approved Master. Changing an IP is
+   not a migration. A separate Windows user does not create a second system-wide
+   Master service.
+
+| Master | Android Client | macOS Client | Windows Client |
+|---|---|---|---|
+| Android | Owner test pending (#317) | Owner test pending (#316) | Owner test pending (#315) |
+| macOS | Owner test pending (#312) | Owner test pending (#311) | Owner test pending (#310) |
+| Windows | Owner test pending (#307) | Owner test pending (#306) | Owner test pending (#305) |
+
+Android Master uses a foreground service; after a device reboot, reopen the app and
+resume the retained service. Mac hosting requires that user's logged-in session.
+The UI shows its own transport state and admitted-device/session records; a full
+live-peer dashboard and branch migration were outside these fixes.
+
+## What was verified for `35f04cfa2`
+
+- **Hosted unfiltered JVM suites** ([`kira-manga/test` run `47550180442`](https://github.com/kira-manga/test/actions/runs/47550180442),
+  `2b8ab35` mirroring `35f04cfa2`): `:adapters:app-gateway:jvmTest` passed `224` suites /
+  `1,517` tests (`0` failures, `0` errors, `18` platform-skipped), `:core:database:jvmTest`
+  passed `193` suites / `1,441` tests (`0` failures, `0` errors, `15` platform-skipped),
+  plus Desktop JVM and Android `localTesting` compilation.
+- **Hosted desktop native packaging & probes** ([`kira-manga/test` run `47551944288`](https://github.com/kira-manga/test/actions/runs/47551944288)):
+  Windows x64 signed MSIX (`0.1.40.0`), macOS ARM64 DMG containing Developer ID-signed
+  `UkkeraPOS.app` (team `7CGZ2343AA`), and macOS Intel x64 DMG containing Developer
+  ID-signed `UkkeraPOS.app` (team `7CGZ2343AA`) all passed app/package signature,
+  identity, journal, console, and startup smoke verification and full `SHA256SUMS`
+  verification against downloaded bytes.
+- No full-product completion or physical nine-pair owner acceptance is claimed.
+
+<details>
+<summary>Historical delivery — 18 November 2026 (desktop GitHub Actions artifacts expired; superseded by 5 December 2026 desktop delivery above)</summary>
+
 # Local Backend test installers — 18 November 2026
 
 The three installed-application integrations are implemented: native Client payment
 journals, desktop Master employee administration, and secure Windows console access.
 These packages are ready for the owner's physical-device testing. Full installed
 Master/Client acceptance remains pending for every combination below.
+*(Historical note: the three 18 November desktop Actions artifact links below expired on GitHub Actions and are superseded by the 5 December 2026 delivery above.)*
 
 | Platform | Package | Download |
 |---|---|---|
 | Android | Retained-signer `ukkera-pos-testing.apk` | Supplied directly with this delivery; SHA-256 below |
-| Windows x64 | Signed `UkkeraPOS-Test-0.1.39.0.msix` | [Windows ZIP](https://github.com/kira-manga/test/actions/runs/44257616578/artifacts/14406888517) |
-| Apple Silicon Mac | Signed `UkkeraPOS-1.0.0.dmg` | [ARM64 ZIP](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14400014461) |
-| Intel Mac | Signed `UkkeraPOS-1.0.0.dmg` | [Intel ZIP](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14399848439) |
+| Windows x64 | Signed `UkkeraPOS-Test-0.1.39.0.msix` | [Windows ZIP (expired)](https://github.com/kira-manga/test/actions/runs/44257616578/artifacts/14406888517) |
+| Apple Silicon Mac | Signed `UkkeraPOS-1.0.0.dmg` | [ARM64 ZIP (expired)](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14400014461) |
+| Intel Mac | Signed `UkkeraPOS-1.0.0.dmg` | [Intel ZIP (expired)](https://github.com/kira-manga/test/actions/runs/44241491667/artifacts/14399848439) |
 
 Reviewed integration source: **`e450ac51708ac9a2684187867e82467109b733d4`** on
 `implement/ukkera-pos-local`. Windows uses that source and auxiliary build
@@ -120,6 +261,8 @@ See the [integration checkpoint](checkpoints/2026-11-18-installed-ui-integration
 for implementation and evidence limits. No full-product completion or physical
 nine-pair pass is claimed. The next step is owner device testing; no further
 feature development is part of this delivery.
+
+</details>
 
 <details>
 <summary>Historical installation guides — earlier sources and outcomes through 17 November</summary>
