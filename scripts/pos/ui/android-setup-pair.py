@@ -161,30 +161,16 @@ class InstalledUi:
             time.sleep(0.1)
 
     def choose(self, label, scroll=0, wait=0):
-        for attempt in range(4):
+        for attempt in range(3):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
             node = found["nodes"][0]
-            bounds = node.get("bounds")
-            if isinstance(bounds, dict) and bounds.get("height", 0) > 0 and attempt < 2:
-                top = bounds.get("y", 0)
-                bottom = top + bounds.get("height", 0)
-                if bottom > self.height - 80:
-                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
-                                dy=min(14, self.height // 70))
-                    time.sleep(0.15)
-                    continue
-                if top < 60:
-                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
-                                dy=-min(14, self.height // 70))
-                    time.sleep(0.15)
-                    continue
             assert node.get("enabled", True), f"Expected enabled control: {label}"
             try:
                 self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
                 return
             except ClientError as error:
                 # HTTP 409 (stale_snapshot) rejects before injecting any tap; refresh snapshot safely.
-                if error.status == 409 and attempt < 3:
+                if error.status == 409 and attempt < 2:
                     time.sleep(0.15)
                     continue
                 raise
