@@ -52,11 +52,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            apps/pos/settings.gradle.kts
-            apps/pos/build.gradle.kts
-            apps/pos/gradle
-            apps/pos/**/build.gradle.kts
-            apps/pos/**/src
+            apps/pos
             scripts/pos/ci
       - name: Verify impact resolver unit tests
         run: python3 scripts/pos/ci/test_affected_modules.py -v
