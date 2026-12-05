@@ -183,17 +183,19 @@ def choose(client, label):
 
 
 def has_label(client, labels):
-    for _ in range(10):
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline:
         tree = action(client, "tree.snapshot")
         if any(label in str(node.get(field, "")) for label in labels
                for node in tree["nodes"] for field in ("name", "text")):
             return True
-        time.sleep(1)
+        time.sleep(0.25)
     return False
 
 
 def identify_session():
-    for _ in range(240):
+    deadline = time.monotonic() + 240.0
+    while time.monotonic() < deadline:
         for file in temp.glob("ui-session-*/connection.json"):
             connection = json.loads(file.read_text())
             if connection.get("transport") != "local":
@@ -201,11 +203,12 @@ def identify_session():
             client = Client(connection, work / "token")
             info = client.identify()
             if info["target"] == target:
-                return client
-        time.sleep(1)
+                return client, file.parent
+        time.sleep(0.25)
     raise AssertionError("No same-runner UI session became ready")
 
 
+t_start = time.monotonic()
 result = {
     "target": target,
     "tested_pos_commit": (work / "pos-revision").read_text().strip(),
@@ -214,8 +217,10 @@ result = {
     "master_client_tcp_tested": False,
 }
 rc = 1
+client = None
+session_dir = None
 try:
-    client = identify_session()
+    client, session_dir = identify_session()
     if target != "android":
         wait_for_pos(client)
     if target == "windows":
@@ -286,7 +291,24 @@ except AssertionError as error:
     result["status"] = "assertion_failed"
     result["reason"] = str(error)
 finally:
+    result["observer_elapsed_seconds"] = round(time.monotonic() - t_start, 2)
     (report / "observed.json").write_text(json.dumps(result, indent=2) + "\n")
     (work / "observer.exit").write_text(f"{rc}\n")
+    if client is not None:
+        try:
+            client.close()
+        except Exception:
+            pass
+    if session_dir is not None:
+        try:
+            (session_dir / "stop").touch()
+        except OSError:
+            pass
+    else:
+        for control in temp.glob("ui-session-*"):
+            try:
+                (control / "stop").touch()
+            except OSError:
+                pass
     (work / "token").unlink(missing_ok=True)
 sys.exit(rc)
