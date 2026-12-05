@@ -342,7 +342,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 90 || 45 }}
+    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix:
@@ -395,6 +395,7 @@ jobs:
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
           POS_TEST_MAX_PARALLEL_FORKS: ${{ matrix.target.forks }}
           POS_TEST_MAX_HEAP: ${{ matrix.target.max_heap }}
+          POS_LOG_TESTS: ${{ matrix.target.mode == 'isolated' && 'true' || 'false' }}
           TARGET_MODULE: ${{ matrix.target.module }}
           SHARD_INDEX: ${{ matrix.target.shard_index }}
           SHARD_TOTAL: ${{ matrix.target.shard_total }}

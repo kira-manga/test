@@ -75,6 +75,17 @@ if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_
             }
 EOFLOG
     fi
+    if [[ "${POS_LOG_TESTS:-false}" == "true" ]]; then
+      cat <<'EOFTLOG'
+            beforeTest { desc ->
+                println("POS_CI_TEST_START ${desc.className}#${desc.name}")
+            }
+            afterTest { desc, result ->
+                def secs = ((result.endTime - result.startTime) / 1000.0)
+                println(String.format("POS_CI_TEST_END %.1fs %s %s#%s", secs, result.resultType, desc.className, desc.name))
+            }
+EOFTLOG
+    fi
     echo "        }"
     echo "    }"
     echo "}"

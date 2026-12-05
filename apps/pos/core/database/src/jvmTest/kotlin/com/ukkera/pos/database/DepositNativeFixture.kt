@@ -20,8 +20,11 @@ import kotlin.test.*
 
 /** Self-authored, NOT independent. Real desktop provisioner/Room/native journal on isolated Linux
  * files; the existing Linux OS and software key doubles do NOT qualify macOS/Windows custody. */
-internal class DepositNativeFixture(private val retainEvidence: Boolean = false) {
-    private val base = Files.createTempDirectory("deposit-native-test",
+internal class DepositNativeFixture(
+    private val retainEvidence: Boolean = false,
+    baseDir: java.nio.file.Path? = null,
+) {
+    private val base = baseDir ?: Files.createTempDirectory("deposit-native-test",
         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
     private val os = LinuxTestOs(base, N.binding(N.macIdentity)) { System.err.println("Desktop native fixture $it") }
     init { if (retainEvidence) System.err.println("Deposit native SOFTWARE evidence retained at $base") }

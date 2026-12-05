@@ -1,5 +1,8 @@
 package com.ukkera.pos.database
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.catalog.store.*
@@ -9,6 +12,10 @@ import com.ukkera.pos.pricing.TaxSnapshot
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -216,18 +223,86 @@ class DepositStoreIntegrationTest {
     }
 
     @Test fun missingOrTamperedOriginalPublicationCannotCreateCashOrAnEntitlement(): Unit = runBlocking {
+        // Under rooted business-point checkpoint proofs, deliberate mid-session external corruption
+        // of aggregate_state triggers native self-owned custody exclusion (`Runtime.getRuntime().halt(70)`).
+        // Isolate each fault case in a disposable child JVM so unmodified production custody can
+        // terminate the untrusted process without halting the Gradle test worker, then verify on disk
+        // that zero operation_result / cash / entitlement rows were created.
+        val java = Path.of(System.getProperty("java.home")).resolve("bin").resolve("java")
+        val classpath = System.getProperty("ukkera.test.runtime.classpath")
+            ?.takeIf { it.isNotBlank() }
+            ?: System.getProperty("java.class.path")
+        assertTrue(!classpath.isNullOrBlank(), "Run through the configured database JVM test task")
         for (missing in listOf(true, false)) {
-            val kernel = DepositNativeFixture()
+            val probeDir = Files.createTempDirectory(
+                "deposit-corrupt-probe-",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+            )
+            val fixtureDir = Files.createDirectory(
+                probeDir.resolve("fixture"),
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+            )
+            val markerFile = probeDir.resolve("before.txt")
+            val outputFile = probeDir.resolve("probe.out")
+            val errorFile = probeDir.resolve("probe.err")
+            val process = ProcessBuilder(
+                java.toString(), "-Xmx512m", "-cp", classpath,
+                DepositCorruptOriginalPublicationProbe::class.java.name,
+                fixtureDir.toString(), markerFile.toString(), missing.toString(),
+            ).redirectOutput(outputFile.toFile()).redirectError(errorFile.toFile()).start()
             try {
-                val (store, publication) = prepare(kernel)
-                val key = AggregateKey(LocalConfigurationProfile.PUBLICATION, publication.publicationId)
-                // Deliberate external damage; production custody and guards remain enforced.
-                kernel.corruptOriginalPublication(key, missing)
-                val before = kernel.count("operation_result")
-                assertIs<MutationReply.Deferred>(store.deposit(collect()))
-                assertEquals(before, kernel.count("operation_result"))
-            } finally { kernel.close() }
+                assertTrue(
+                    process.waitFor(60, TimeUnit.SECONDS),
+                    "Deposit corruption probe (missing=$missing) did not terminate in time",
+                )
+                val exit = process.exitValue()
+                val out = if (Files.exists(outputFile)) Files.readString(outputFile) else ""
+                val err = if (Files.exists(errorFile)) Files.readString(errorFile) else ""
+                assertTrue(
+                    exit == 70 || (exit == 0 && out.contains("DEPOSIT_CORRUPT_DEFERRED:$missing")),
+                    "Expected native self-exclusion exit 70 or Deferred reply for missing=$missing, got exit=$exit\nout=$out\nerr=$err",
+                )
+                assertTrue(Files.exists(markerFile), "Probe must record pre-corruption count before faulting")
+                val beforeCount = Files.readString(markerFile).trim().toLong()
+                val dbPaths = Files.walk(fixtureDir).use { files ->
+                    files.filter { it.fileName.toString() == "master.db" }.toList()
+                }
+                assertEquals(1, dbPaths.size)
+                val afterCount = BundledSQLiteDriver().open(
+                    dbPaths.single().toRealPath().toString(),
+                    SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW,
+                ).use { raw ->
+                    raw.prepare("SELECT COUNT(*) FROM operation_result").use { check(it.step()); it.getLong(0) }
+                }
+                assertEquals(beforeCount, afterCount, "Corrupt original publication (missing=$missing) must not create operation_result")
+            } finally {
+                if (process.isAlive) {
+                    process.destroyForcibly()
+                    process.waitFor(5, TimeUnit.SECONDS)
+                }
+                probeDir.toFile().deleteRecursively()
+            }
         }
+    }
+
+    internal suspend fun runCorruptOriginalPublicationProbe(
+        fixtureDir: Path,
+        markerFile: Path,
+        missing: Boolean,
+    ) {
+        val kernel = DepositNativeFixture(retainEvidence = true, baseDir = fixtureDir)
+        val (store, publication) = prepare(kernel)
+        val key = AggregateKey(LocalConfigurationProfile.PUBLICATION, publication.publicationId)
+        val before = kernel.count("operation_result")
+        Files.writeString(markerFile, before.toString())
+        // Deliberate external damage; production custody and guards remain enforced.
+        kernel.corruptOriginalPublication(key, missing)
+        val reply = store.deposit(collect())
+        assertIs<MutationReply.Deferred>(reply)
+        assertEquals(before, kernel.count("operation_result"))
+        kernel.close()
+        println("DEPOSIT_CORRUPT_DEFERRED:$missing")
+        System.out.flush()
     }
 
     @Test fun legacyQuoteCannotCreateAnOrderForADepositBearingSku(): Unit = runBlocking {
@@ -367,5 +442,26 @@ class DepositStoreIntegrationTest {
                 assertEquals(egp(0), full.containerDepositOutstanding)
             }
         } finally { kernel.close() }
+    }
+}
+
+/** Isolated child-JVM fault probe for mid-session external aggregate_state corruption. */
+object DepositCorruptOriginalPublicationProbe {
+    @JvmStatic fun main(args: Array<String>) {
+        try {
+            require(args.size == 3)
+            runBlocking {
+                DepositStoreIntegrationTest().runCorruptOriginalPublicationProbe(
+                    fixtureDir = Path.of(args[0]),
+                    markerFile = Path.of(args[1]),
+                    missing = args[2].toBooleanStrict(),
+                )
+            }
+            Runtime.getRuntime().halt(0)
+        } catch (failure: Throwable) {
+            failure.printStackTrace(System.err)
+            System.err.flush()
+            Runtime.getRuntime().halt(1)
+        }
     }
 }
