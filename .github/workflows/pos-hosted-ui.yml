@@ -443,8 +443,8 @@ jobs:
             bash ./gradlew :apps:android:assembleLocalTesting --no-daemon --console=plain \
               "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
           )
-          apk="apps/pos/apps/android/build/outputs/apk/localTesting/app-localTesting.apk"
-          [[ -s "$apk" ]] || { echo "Fresh localTesting APK missing at $apk" >&2; exit 1; }
+          apk="$(find apps/pos/apps/android/build/outputs/apk/localTesting -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          [[ -n "$apk" && -s "$apk" ]] || { echo "Fresh localTesting APK missing under apps/pos/apps/android/build/outputs/apk/localTesting" >&2; ls -la apps/pos/apps/android/build/outputs/apk/localTesting >&2 || true; exit 1; }
           cp "$apk" "$work/out/ukkera-pos-testing.apk"
           sha="$(sha256sum "$work/out/ukkera-pos-testing.apk" | awk '{print $1}')"
           rev="$(awk -F= '/^source_revision=/{print $2}' SOURCE-REVISION.txt 2>/dev/null || git rev-parse HEAD)"
