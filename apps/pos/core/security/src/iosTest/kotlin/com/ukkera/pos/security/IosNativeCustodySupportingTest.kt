@@ -3,8 +3,20 @@ package com.ukkera.pos.security
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.kCFAllocatorDefault
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLock
 import platform.Foundation.NSTemporaryDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -14,21 +26,30 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * Real iOS Simulator native custody tests covering #248 (boot session + private namespace),
  * #249 (Keychain P-256 signing & CryptoKit AES-256-GCM storage key + device-protected storage),
- * and #232 (Keychain-backed P2pKit SDK identity store).
+ * #232 (Keychain-backed P2pKit SDK identity store), #438 (256 KiB state cap vs > 256 KiB journal
+ * custody), #440 (explicit unavailable-prerequisite failure on missing Keychain entitlements),
+ * #462 (production vs simulator-fixture boundary), #465 (serialized boot-clock observation),
+ * and #466 (native handle release on validation failure).
  *
  * Runs exclusively in the real `iosSimulatorArm64Test` binary on macOS/Xcode; uses zero mocks.
- * When executed inside an unsigned `simctl spawn` test process without `keychain-access-groups`
- * entitlements, Apple Security.framework refuses Keychain writes with `-34018`
- * (`errSecMissingEntitlement`); the Keychain tests explicitly assert fail-closed refusal in that
- * host context rather than introducing any plaintext or file fallback.
+ * If the simulator test host lacks `keychain-access-groups` entitlements and Apple
+ * Security.framework refuses writes with `-34018` (`errSecMissingEntitlement`), these tests MUST
+ * fail loudly with an explicit `UNAVAILABLE_PREREQUISITE` classification rather than silently
+ * passing (#440).
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosNativeCustodySupportingTest {
+    private enum class KeychainPrerequisiteOutcome {
+        UNAVAILABLE_MISSING_ENTITLEMENT,
+        UNEXPECTED_FAILURE,
+    }
+
     private fun syntheticAppIdentity(): SelfOwnedIosActiveAppIdentityV2 =
         SelfOwnedIosActiveAppIdentityV2(
             bundleIdentifier = "com.ukkera.pos.local",
@@ -44,8 +65,27 @@ class IosNativeCustodySupportingTest {
     private fun trainingSlot1(): SelfOwnedIosCompositionNamespaceV1 =
         SelfOwnedIosCompositionNamespaceV1(LocalSetupCompositionMode.TRAINING, LocalTrainingCompositionSlot.TRAINING_1)
 
-    private fun isMissingKeychainEntitlement(failure: Throwable): Boolean =
-        failure.message?.contains("-34018") == true
+    private fun classifyKeychainFailure(failure: Throwable): KeychainPrerequisiteOutcome =
+        if (failure.message?.contains("-34018") == true) {
+            KeychainPrerequisiteOutcome.UNAVAILABLE_MISSING_ENTITLEMENT
+        } else {
+            KeychainPrerequisiteOutcome.UNEXPECTED_FAILURE
+        }
+
+    private inline fun <T> requireKeychainPrerequisite(label: String, block: () -> T): T =
+        try {
+            block()
+        } catch (failure: IllegalStateException) {
+            when (classifyKeychainFailure(failure)) {
+                KeychainPrerequisiteOutcome.UNAVAILABLE_MISSING_ENTITLEMENT ->
+                    throw AssertionError(
+                        "UNAVAILABLE_PREREQUISITE[errSecMissingEntitlement/-34018] for $label: " +
+                            "simulator test host lacked keychain-access-groups entitlement; refusing silent pass",
+                        failure,
+                    )
+                KeychainPrerequisiteOutcome.UNEXPECTED_FAILURE -> throw failure
+            }
+        }
 
     private inline fun <T> withDiagnosticMessage(label: String, block: () -> T): T =
         try {
@@ -65,6 +105,144 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
+    fun iosBootSessionSerializesOverlappingObservationsAndRetiresOnBackwardOrBootChange() = runBlocking {
+        val bootIdA = SelfOwnedIosBootSessionV1("11111111-2222-3333-4444-555555555555")
+        val bootIdB = SelfOwnedIosBootSessionV1("66666666-7777-8888-9999-aaaaaaaaaaaa")
+
+        // 1. Overlapping concurrent observations MUST be serialized so an earlier tick cannot
+        // complete after a later tick and falsely retire a healthy observer (#465).
+        val counterLock = NSLock()
+        var currentBoot = bootIdA
+        var nextTickNanos = 10_000_000uL
+        var activeInsideObservation = 0
+        var maxConcurrentObservations = 0
+        var bootReadCount = 0
+        val events = mutableListOf<String>()
+        val firstCallerInsideSecondBootRead = CompletableDeferred<Unit>()
+        val allowFirstCallerFinish = CompletableDeferred<Unit>()
+        var initialized = false
+
+        val observer = IosOriginalBootSession.observeWith(
+            bootIdReader = {
+                counterLock.lock()
+                val readNumber = ++bootReadCount
+                val isInitialized = initialized
+                val boot = currentBoot
+                if (isInitialized) {
+                    if (readNumber % 2 == 1) {
+                        activeInsideObservation += 1
+                        if (activeInsideObservation > maxConcurrentObservations) {
+                            maxConcurrentObservations = activeInsideObservation
+                        }
+                        events += "enter-$readNumber"
+                    }
+                }
+                counterLock.unlock()
+
+                if (isInitialized && readNumber == 6) {
+                    // First concurrent caller pauses BEFORE updating lastNanos and BEFORE releasing
+                    // the lock; without serialization, the second caller would enter here and race.
+                    firstCallerInsideSecondBootRead.complete(Unit)
+                    runBlocking { allowFirstCallerFinish.await() }
+                }
+
+                counterLock.lock()
+                if (isInitialized && readNumber % 2 == 0) {
+                    events += "exit-$readNumber"
+                    activeInsideObservation -= 1
+                }
+                counterLock.unlock()
+                boot
+            },
+            monotonicNanosReader = {
+                counterLock.lock()
+                try {
+                    val value = nextTickNanos
+                    nextTickNanos += 10_000_000uL
+                    value
+                } finally {
+                    counterLock.unlock()
+                }
+            },
+        )
+        counterLock.lock()
+        initialized = true
+        counterLock.unlock()
+
+        val firstCall = async(Dispatchers.Default) { observer.elapsedMillis() }
+        firstCallerInsideSecondBootRead.await()
+        val secondCall = async(Dispatchers.Default) { observer.elapsedMillis() }
+        // Give the second caller time to reach the observer lock while the first is still inside.
+        delay(50)
+        allowFirstCallerFinish.complete(Unit)
+
+        val firstMillis = firstCall.await()
+        val secondMillis = secondCall.await()
+        assertEquals(1, maxConcurrentObservations, "Boot observations must not overlap concurrently")
+        assertTrue(secondMillis >= firstMillis, "Serialized observations must stay monotonic")
+        assertEquals(listOf("enter-5", "exit-6", "enter-7", "exit-8"), events)
+        // Healthy observer must remain active for further calls.
+        assertTrue(observer.elapsedMillis() >= secondMillis)
+
+        // 2. Genuine backward tick MUST throw and permanently retire the observer.
+        var tickForBackward = 50_000_000uL
+        val backwardObserver = IosOriginalBootSession.observeWith(
+            bootIdReader = { bootIdA },
+            monotonicNanosReader = { tickForBackward },
+        )
+        assertEquals(50L, backwardObserver.elapsedMillis())
+        tickForBackward = 49_000_000uL
+        assertFailsWith<IllegalStateException> { backwardObserver.elapsedMillis() }
+        // Even if the clock later advances past 50ms, the retired observer stays permanently retired.
+        tickForBackward = 80_000_000uL
+        val retiredAfterBackward = assertFailsWith<IllegalStateException> { backwardObserver.elapsedMillis() }
+        assertTrue(retiredAfterBackward.message?.contains("retired") == true)
+
+        // 3. Genuine changed boot UUID MUST throw and permanently retire the observer.
+        var changingBoot = bootIdA
+        var tickForBootChange = 100_000_000uL
+        val bootChangeObserver = IosOriginalBootSession.observeWith(
+            bootIdReader = { changingBoot },
+            monotonicNanosReader = {
+                tickForBootChange += 1_000_000uL
+                tickForBootChange
+            },
+        )
+        assertTrue(bootChangeObserver.elapsedMillis() >= 100L)
+        changingBoot = bootIdB
+        assertFailsWith<IllegalStateException> { bootChangeObserver.elapsedMillis() }
+        changingBoot = bootIdA
+        val retiredAfterBootChange = assertFailsWith<IllegalStateException> { bootChangeObserver.elapsedMillis() }
+        assertTrue(retiredAfterBootChange.message?.contains("retired") == true)
+    }
+
+    @Test
+    fun iosProductionNamespaceRefusesMissingObservationAndWrongTarget() {
+        val expected = syntheticAppIdentity()
+        val wrongTarget = SelfOwnedIosActiveAppIdentityV2(
+            bundleIdentifier = "com.example.foreign.app",
+            appIdGroup = "FOREIGN999.com.example.foreign.app",
+        )
+        val slot = trainingSlot1()
+
+        // Production API unconditionally enforces installed-target observation and OS container (#462).
+        // On simulator (missing physical-device code-signed observation) or wrong target, both
+        // createNew and openExisting MUST fail closed.
+        assertFailsWith<IllegalStateException> {
+            IosSelfOwnedOriginalNamespace.createNew(expected, slot)
+        }
+        assertFailsWith<IllegalStateException> {
+            IosSelfOwnedOriginalNamespace.openExisting(expected, slot)
+        }
+        assertFailsWith<IllegalStateException> {
+            IosSelfOwnedOriginalNamespace.createNew(wrongTarget, slot)
+        }
+        assertFailsWith<IllegalStateException> {
+            IosSelfOwnedOriginalNamespace.openExisting(wrongTarget, slot)
+        }
+    }
+
+    @Test
     fun iosPrivateNamespaceCreateReopenAtomicReplaceAndFailClosedOnMissing() = withDiagnosticMessage("namespace") {
         val expected = syntheticAppIdentity()
         val base = freshContainerBase()
@@ -74,20 +252,18 @@ class IosNativeCustodySupportingTest {
         )
         // openExisting MUST fail closed on an absent target — never silently create.
         assertFailsWith<IllegalStateException> {
-            IosSelfOwnedOriginalNamespace.openExisting(
+            IosSimulatorFixtureNamespace.openExisting(
                 expectedTarget = expected,
                 composition = missingSlot,
                 baseContainerPath = base,
-                requirePhysicalDeviceIdentity = false,
             )
         }
 
         val slot = trainingSlot1()
-        val created = IosSelfOwnedOriginalNamespace.createNew(
+        val created = IosSimulatorFixtureNamespace.createNew(
             expectedTarget = expected,
             composition = slot,
             baseContainerPath = base,
-            requirePhysicalDeviceIdentity = false,
         )
         val firstIdentity: SelfOwnedIosNamespaceV1
         try {
@@ -114,11 +290,10 @@ class IosNativeCustodySupportingTest {
 
             // Second concurrent createNew on the same slot MUST fail closed.
             assertFailsWith<IllegalStateException> {
-                IosSelfOwnedOriginalNamespace.createNew(
+                IosSimulatorFixtureNamespace.createNew(
                     expectedTarget = expected,
                     composition = slot,
                     baseContainerPath = base,
-                    requirePhysicalDeviceIdentity = false,
                 )
             }
         } finally {
@@ -126,11 +301,10 @@ class IosNativeCustodySupportingTest {
         }
 
         // Cold reopen preserves exact inodes, volume, backup-exclusion, and written files.
-        val reopened = IosSelfOwnedOriginalNamespace.openExisting(
+        val reopened = IosSimulatorFixtureNamespace.openExisting(
             expectedTarget = expected,
             composition = slot,
             baseContainerPath = base,
-            requirePhysicalDeviceIdentity = false,
         )
         try {
             assertFalse(reopened.createdThisLifetime)
@@ -148,6 +322,214 @@ class IosNativeCustodySupportingTest {
     }
 
     @Test
+    fun iosSigningKeyAcquisitionReleasesAllHandlesOnceOnEveryRefusalAndTransfersOnSuccess() {
+        class TrackedNativeHandle(val label: String, val cfRef: CFDataRef) {
+            var releases: Int = 0
+            fun releaseOnce() {
+                releases += 1
+                if (releases == 1) {
+                    CFRelease(cfRef)
+                }
+            }
+        }
+
+        fun allocateHandle(label: String): TrackedNativeHandle {
+            val raw = label.encodeToByteArray()
+            val ref = raw.usePinned { pinned ->
+                checkNotNull(CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), raw.size.toLong()))
+            }
+            return TrackedNativeHandle(label, ref)
+        }
+
+        val validPoint = ByteArray(65) { idx -> if (idx == 0) 4.toByte() else ((idx % 251) + 1).toByte() }
+        val mismatchedPoint = ByteArray(65) { idx -> if (idx == 0) 4.toByte() else 0x5A.toByte() }
+
+        // 1. Normal successful handoff transfers both handles without releasing either.
+        val okPriv = allocateHandle("ok-priv")
+        val okPub = allocateHandle("ok-pub")
+        var handedOffPoint: ByteArray? = null
+        val okOwner = IosSelfOwnedSigningKey.completeKeyAcquisition(
+            privateKey = okPriv,
+            derivePublicKey = { okPub },
+            extractPublicPoint = { validPoint.copyOf() },
+            expectedPublicPoint = validPoint,
+            provePossession = { _, _ -> },
+            releaseHandle = { it.releaseOnce() },
+            buildOwner = { priv, pub, pt ->
+                handedOffPoint = pt
+                Triple(priv, pub, pt)
+            },
+        )
+        assertSame(okPriv, okOwner.first)
+        assertSame(okPub, okOwner.second)
+        assertEquals(0, okPriv.releases)
+        assertEquals(0, okPub.releases)
+        assertContentEquals(validPoint, assertNotNull(handedOffPoint))
+        okPub.releaseOnce()
+        okPriv.releaseOnce()
+        assertEquals(1, okPub.releases)
+        assertEquals(1, okPriv.releases)
+
+        // 2. Public-point mismatch MUST release BOTH public and private handles once and zero the point (#466).
+        val mismatchPriv = allocateHandle("mismatch-priv")
+        val mismatchPub = allocateHandle("mismatch-pub")
+        lateinit var extractedMismatchPoint: ByteArray
+        val mismatchFailure = assertFailsWith<IllegalStateException> {
+            IosSelfOwnedSigningKey.completeKeyAcquisition(
+                privateKey = mismatchPriv,
+                derivePublicKey = { mismatchPub },
+                extractPublicPoint = { validPoint.copyOf().also { extractedMismatchPoint = it } },
+                expectedPublicPoint = mismatchedPoint,
+                provePossession = { _, _ -> error("must not run after public-point mismatch") },
+                releaseHandle = { it.releaseOnce() },
+                buildOwner = { _, _, _ -> error("must not construct owner after mismatch") },
+            )
+        }
+        assertTrue(mismatchFailure.message?.contains("public point does not match") == true)
+        assertEquals(1, mismatchPub.releases, "Derived public handle must be released once on mismatch")
+        assertEquals(1, mismatchPriv.releases, "Private handle must be released once on mismatch")
+        assertTrue(extractedMismatchPoint.all { it == 0.toByte() }, "Extracted point must be zeroed on refusal")
+
+        // 3. extractPublicPoint failure MUST release BOTH public and private handles once.
+        val extractPriv = allocateHandle("extract-priv")
+        val extractPub = allocateHandle("extract-pub")
+        val extractFailure = assertFailsWith<IllegalStateException> {
+            IosSelfOwnedSigningKey.completeKeyAcquisition(
+                privateKey = extractPriv,
+                derivePublicKey = { extractPub },
+                extractPublicPoint = { error("simulated export failure") },
+                expectedPublicPoint = null,
+                provePossession = { _, _ -> },
+                releaseHandle = { it.releaseOnce() },
+                buildOwner = { _, _, _ -> Unit },
+            )
+        }
+        assertEquals("simulated export failure", extractFailure.message)
+        assertEquals(1, extractPub.releases)
+        assertEquals(1, extractPriv.releases)
+
+        // 4. provePossession failure MUST release BOTH handles once and preserve suppressed cleanup failure.
+        val provePriv = allocateHandle("prove-priv")
+        val provePub = allocateHandle("prove-pub")
+        lateinit var extractedProvePoint: ByteArray
+        val cleanupUncertainty = IllegalStateException("simulated public-key release fault")
+        val proveFailure = assertFailsWith<IllegalStateException> {
+            IosSelfOwnedSigningKey.completeKeyAcquisition(
+                privateKey = provePriv,
+                derivePublicKey = { provePub },
+                extractPublicPoint = { validPoint.copyOf().also { extractedProvePoint = it } },
+                expectedPublicPoint = validPoint,
+                provePossession = { _, _ -> error("simulated possession failure") },
+                releaseHandle = { handle ->
+                    handle.releaseOnce()
+                    if (handle === provePub) throw cleanupUncertainty
+                },
+                buildOwner = { _, _, _ -> Unit },
+            )
+        }
+        assertEquals("simulated possession failure", proveFailure.message)
+        assertEquals(1, provePub.releases)
+        assertEquals(1, provePriv.releases, "Private handle must still be released even when public cleanup throws")
+        assertTrue(extractedProvePoint.all { it == 0.toByte() })
+        assertTrue(
+            proveFailure.suppressedExceptions.any { it === cleanupUncertainty },
+            "Original failure must preserve cleanup uncertainty as suppressed exception",
+        )
+    }
+
+    @Test
+    fun iosKeychainMissingEntitlementIsNeverSilentlyPassedAndClassifiedAsUnavailablePrerequisite() {
+        val entitlementError = assertFailsWith<AssertionError> {
+            requireKeychainPrerequisite("synthetic-keychain-op") {
+                error("SecItemAdd failed with OSStatus -34018")
+            }
+        }
+        assertTrue(
+            entitlementError.message?.contains("UNAVAILABLE_PREREQUISITE[errSecMissingEntitlement/-34018]") == true,
+            "Missing Keychain entitlement must fail with explicit UNAVAILABLE_PREREQUISITE classification",
+        )
+        val unexpected = assertFailsWith<IllegalStateException> {
+            requireKeychainPrerequisite("synthetic-keychain-op") {
+                error("SecItemAdd failed with OSStatus -25299")
+            }
+        }
+        assertTrue(unexpected.message?.contains("-25299") == true)
+    }
+
+    @Test
+    fun iosStorageKeyAndNamespacePreserve256KiBStateCapWhileSupportingLargerJournalPayloads() =
+        withDiagnosticMessage("journalSizing") {
+            val expected = syntheticAppIdentity()
+            val base = freshContainerBase()
+            val slot = trainingSlot1()
+            val keyId = DomainId.random()
+            val purpose = "journal-cap-${keyId.value.take(12)}"
+            val aad = "ukkera.ios.test.journal-cap/v1|${keyId.value}".encodeToByteArray()
+
+            val ns = IosSimulatorFixtureNamespace.createNew(expected, slot, base)
+            val key = requireKeychainPrerequisite("storageKey.createNew(journalCap)") {
+                IosSelfOwnedStorageKey.createNew(slot, purpose, keyId, appIdGroup = null)
+            }
+            val overStateCap = ByteArray(SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES + 1) { (it % 251).toByte() }
+            val largeJournalPlaintext = ByteArray(SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES + 64 * 1024) {
+                ((it * 7) % 251).toByte()
+            }
+            val journalScope = "intent-0123456789abcdef0123456789abcdef"
+            val maxJournalPlain = 512 * 1024
+            val maxJournalFile = maxJournalPlain + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+            try {
+                // Unrelated native state APIs MUST keep the strict 256 KiB cap (#438).
+                assertFailsWith<IllegalArgumentException> { key.seal(overStateCap, aad) }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.replaceFileAtomic("oversize.bin", overStateCap, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.replaceFileAtomic("oversize.bin", overStateCap, overStateCap.size)
+                }
+
+                // Journal APIs accept payloads > 256 KiB and account for the exact 28-byte AES-GCM overhead (#438).
+                val sealedJournal = key.sealJournal(largeJournalPlaintext, aad, maxJournalPlain)
+                assertEquals(
+                    largeJournalPlaintext.size + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES,
+                    sealedJournal.size,
+                )
+                assertContentEquals(largeJournalPlaintext, key.openJournal(sealedJournal, aad, maxJournalPlain))
+
+                ns.replaceJournalFileAtomic(journalScope, "manifest.enc", sealedJournal, maxJournalFile)
+                val readBack = assertNotNull(ns.readJournalFile(journalScope, "manifest.enc", maxJournalFile))
+                assertContentEquals(sealedJournal, readBack)
+
+                // Exact over-limit refusal on both CryptoKit journal sealing and namespace journal file writes
+                // MUST fail closed and leave the previously committed journal file intact.
+                val overJournalCap = ByteArray(maxJournalPlain + 1) { 0x3C.toByte() }
+                assertFailsWith<IllegalArgumentException> { key.sealJournal(overJournalCap, aad, maxJournalPlain) }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.replaceJournalFileAtomic(journalScope, "manifest.enc", ByteArray(maxJournalFile + 1) { 1 }, maxJournalFile)
+                }
+                assertContentEquals(
+                    sealedJournal,
+                    assertNotNull(ns.readJournalFile(journalScope, "manifest.enc", maxJournalFile)),
+                )
+            } finally {
+                key.close()
+                ns.close()
+            }
+
+            // Cold reopen of namespace + Keychain key preserves the > 256 KiB journal file byte-exact.
+            val ns2 = IosSimulatorFixtureNamespace.openExisting(expected, slot, base)
+            val key2 = requireKeychainPrerequisite("storageKey.reopenExistingOnly(journalCap)") {
+                IosSelfOwnedStorageKey.reopenExistingOnly(slot, purpose, keyId, appIdGroup = null)
+            }
+            try {
+                val reopenedSealed = assertNotNull(ns2.readJournalFile(journalScope, "manifest.enc", maxJournalFile))
+                assertContentEquals(largeJournalPlaintext, key2.openJournal(reopenedSealed, aad, maxJournalPlain))
+            } finally {
+                key2.close()
+                ns2.close()
+            }
+        }
+
+    @Test
     fun iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper() = runBlocking { withDiagnosticMessage("storageKey") {
         val keyId = DomainId.random()
         val storageRef = ProtectedStorageKeyReference(keyId)
@@ -159,11 +541,8 @@ class IosNativeCustodySupportingTest {
             IosSelfOwnedStorageKey.reopenExistingOnly(slot, purpose, keyId, appIdGroup = null)
         }
 
-        val created = try {
+        val created = requireKeychainPrerequisite("IosSelfOwnedStorageKey.createNew") {
             IosSelfOwnedStorageKey.createNew(slot, purpose, keyId, appIdGroup = null)
-        } catch (failure: IllegalStateException) {
-            if (isMissingKeychainEntitlement(failure)) return@runBlocking
-            throw failure
         }
         val envelope: ByteArray
         val aad = "ukkera.ios.test.aad/v1|${keyId.value}".encodeToByteArray()
@@ -239,11 +618,8 @@ class IosNativeCustodySupportingTest {
             IosSelfOwnedSigningKey.reopenExistingOnly(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
         }
 
-        val created = try {
+        val created = requireKeychainPrerequisite("IosSelfOwnedSigningKey.createAfterForcedIntent") {
             IosSelfOwnedSigningKey.createAfterForcedIntent(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
-        } catch (failure: IllegalStateException) {
-            if (isMissingKeychainEntitlement(failure)) return
-            throw failure
         }
         val payload = "ukkera-ios-signing-payload-v1".encodeToByteArray()
         val pubPoint: ByteArray
@@ -265,6 +641,16 @@ class IosNativeCustodySupportingTest {
             created.close()
         }
 
+        // Mismatched expectedPublicPoint MUST fail closed and cleanly release both native refs (#466).
+        val wrongPoint = pubPoint.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 0xFF).toByte() }
+        assertFailsWith<IllegalStateException> {
+            IosSelfOwnedSigningKey.reopenExistingOnly(
+                binding = binding,
+                protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+                expectedPublicPoint = wrongPoint,
+            )
+        }
+
         val reopened = IosSelfOwnedSigningKey.reopenExistingOnly(
             binding = binding,
             protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
@@ -284,19 +670,13 @@ class IosNativeCustodySupportingTest {
         val allocationId = DomainId.random()
         val store = IosKeychainSdkIdentityStore(slot, allocationId, appIdGroup = null)
 
-        val initial = try {
+        val initial = requireKeychainPrerequisite("IosKeychainSdkIdentityStore.readExistingIdentityBlob") {
             store.readExistingIdentityBlob()
-        } catch (failure: IllegalStateException) {
-            if (isMissingKeychainEntitlement(failure)) return
-            throw failure
         }
         assertNull(initial)
         val blob = "ukkera-ios-p2pkit-identity-blob-v1-${allocationId.value}".encodeToByteArray()
-        try {
+        requireKeychainPrerequisite("IosKeychainSdkIdentityStore.createIdentityBlobExclusive") {
             store.createIdentityBlobExclusive(blob)
-        } catch (failure: IllegalStateException) {
-            if (isMissingKeychainEntitlement(failure)) return
-            throw failure
         }
         assertContentEquals(blob, assertNotNull(store.readExistingIdentityBlob()))
 

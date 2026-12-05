@@ -200,3 +200,19 @@ providers.gradleProperty("ukkera.ios.simulator.udid").orNull?.takeIf { it.isNotB
         standalone.set(false)
     }
 }
+// Test-only iOS simulator friendship: allows iosTest to reuse core:security's simulator-only
+// namespace fixture without exposing any fixture constructor in production public API (#462).
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>("compileTestKotlinIosSimulatorArm64") {
+    val friendKlibs = listOf(project.path, ":core:security").map { path ->
+        val compileMain = project(path).tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>(
+            "compileKotlinIosSimulatorArm64",
+        )
+        dependsOn(compileMain)
+        compileMain.flatMap { it.outputFile }
+    }
+    compilerOptions.freeCompilerArgs.addAll(
+        providers.provider {
+            listOf("-friend-modules", friendKlibs.joinToString(File.pathSeparator) { it.get().absolutePath })
+        },
+    )
+}

@@ -193,11 +193,27 @@ public class IosSelfOwnedSigningKey private constructor(
     override fun close() {
         if (closed) return
         closed = true
-        publicKey?.let { CFRelease(it) }
+        val pub = publicKey
         publicKey = null
-        privateKey?.let { CFRelease(it) }
+        val priv = privateKey
         privateKey = null
+        var firstError: Throwable? = null
+        if (pub != null) {
+            try {
+                CFRelease(pub)
+            } catch (failure: Throwable) {
+                firstError = failure
+            }
+        }
+        if (priv != null) {
+            try {
+                CFRelease(priv)
+            } catch (failure: Throwable) {
+                if (firstError == null) firstError = failure else firstError.addSuppressed(failure)
+            }
+        }
         publicPoint.fill(0)
+        if (firstError != null) throw firstError
     }
 
     override fun toString(): String = "IosSelfOwnedSigningKey([REDACTED])"
@@ -218,22 +234,22 @@ public class IosSelfOwnedSigningKey private constructor(
             check(!keyExists(binding)) { "iOS signing key already exists for this binding" }
             val tag = binding.applicationTag()
             val privateKey = createKeyPair(binding, tag, protection)
-            return try {
-                val publicKey = checkNotNull(SecKeyCopyPublicKey(privateKey)) {
-                    "Failed to derive iOS P-256 public key"
-                }
-                val point = extractUncompressedPoint(publicKey)
-                val observedSecurity = if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
-                    SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE
-                } else {
-                    SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE
-                }
-                provePossession(privateKey, publicKey, tag)
-                IosSelfOwnedSigningKey(binding, protection, observedSecurity, privateKey, publicKey, point)
-            } catch (failure: Throwable) {
-                CFRelease(privateKey)
-                throw failure
+            val observedSecurity = if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
+                SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE
+            } else {
+                SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE
             }
+            return completeKeyAcquisition(
+                privateKey = privateKey,
+                derivePublicKey = { SecKeyCopyPublicKey(it) },
+                extractPublicPoint = { extractUncompressedPoint(it) },
+                expectedPublicPoint = null,
+                provePossession = { priv, pub -> provePossession(priv, pub, tag) },
+                releaseHandle = { CFRelease(it) },
+                buildOwner = { priv, pub, point ->
+                    IosSelfOwnedSigningKey(binding, protection, observedSecurity, priv, pub, point)
+                },
+            )
         }
 
         /**
@@ -251,20 +267,75 @@ public class IosSelfOwnedSigningKey private constructor(
             }
             val tag = binding.applicationTag()
             val (privateKey, observedSecurity) = lookupExistingPrivateKey(binding, tag, protection)
+            return completeKeyAcquisition(
+                privateKey = privateKey,
+                derivePublicKey = { SecKeyCopyPublicKey(it) },
+                extractPublicPoint = { extractUncompressedPoint(it) },
+                expectedPublicPoint = expectedPublicPoint,
+                provePossession = { priv, pub -> provePossession(priv, pub, tag) },
+                releaseHandle = { CFRelease(it) },
+                buildOwner = { priv, pub, point ->
+                    IosSelfOwnedSigningKey(binding, protection, observedSecurity, priv, pub, point)
+                },
+            )
+        }
+
+        /**
+         * Retains ownership of every acquired native key handle until [buildOwner] succeeds,
+         * releasing each acquired handle exactly once on any post-acquisition refusal while
+         * preserving both the original failure and any cleanup failure (#466).
+         */
+        internal fun <Handle, Owner> completeKeyAcquisition(
+            privateKey: Handle,
+            derivePublicKey: (Handle) -> Handle?,
+            extractPublicPoint: (Handle) -> ByteArray,
+            expectedPublicPoint: ByteArray? = null,
+            provePossession: (Handle, Handle) -> Unit,
+            releaseHandle: (Handle) -> Unit,
+            buildOwner: (Handle, Handle, ByteArray) -> Owner,
+        ): Owner {
+            var ownedPrivate: Handle? = privateKey
+            var ownedPublic: Handle? = null
+            var extractedPoint: ByteArray? = null
             return try {
-                val publicKey = checkNotNull(SecKeyCopyPublicKey(privateKey)) {
-                    "Failed to derive reopened iOS P-256 public key"
+                val publicKey = checkNotNull(derivePublicKey(privateKey)) {
+                    "Failed to derive iOS P-256 public key"
                 }
-                val point = extractUncompressedPoint(publicKey)
+                ownedPublic = publicKey
+                val point = extractPublicPoint(publicKey)
+                extractedPoint = point
                 if (expectedPublicPoint != null) {
                     check(point.contentEquals(expectedPublicPoint)) {
                         "Reopened iOS signing key public point does not match retained original"
                     }
                 }
-                provePossession(privateKey, publicKey, tag)
-                IosSelfOwnedSigningKey(binding, protection, observedSecurity, privateKey, publicKey, point)
+                provePossession(privateKey, publicKey)
+                val owner = buildOwner(privateKey, publicKey, point)
+                ownedPublic = null
+                ownedPrivate = null
+                extractedPoint = null
+                owner
             } catch (failure: Throwable) {
-                CFRelease(privateKey)
+                extractedPoint?.fill(0)
+                extractedPoint = null
+                val publicToRelease = ownedPublic
+                ownedPublic = null
+                if (publicToRelease != null) {
+                    try {
+                        releaseHandle(publicToRelease)
+                    } catch (cleanupFailure: Throwable) {
+                        failure.addSuppressed(cleanupFailure)
+                    }
+                }
+                val privateToRelease = ownedPrivate
+                ownedPrivate = null
+                if (privateToRelease != null) {
+                    try {
+                        releaseHandle(privateToRelease)
+                    } catch (cleanupFailure: Throwable) {
+                        failure.addSuppressed(cleanupFailure)
+                    }
+                }
                 throw failure
             }
         }
@@ -323,12 +394,18 @@ public class IosSelfOwnedSigningKey private constructor(
                     binding.appIdGroup?.let { privAttrs.setString(kSecAttrAccessGroup, it) }
                     if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
                         val acErr = alloc<CFErrorRefVar>()
+                        acErr.value = null
                         val accessControl = SecAccessControlCreateWithFlags(
                             kCFAllocatorDefault,
                             kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
                             kSecAccessControlPrivateKeyUsage,
                             acErr.ptr,
-                        ) ?: error("Failed to create Secure Enclave access control")
+                        )
+                        if (accessControl == null) {
+                            acErr.value?.let { CFRelease(it) }
+                            error("Failed to create Secure Enclave access control")
+                        }
+                        acErr.value?.let { CFRelease(it) }
                         privAttrs.own(accessControl)
                         privAttrs.set(kSecAttrAccessControl, accessControl)
                         attrs.set(kSecAttrTokenID, kSecAttrTokenIDSecureEnclave)
@@ -347,6 +424,7 @@ public class IosSelfOwnedSigningKey private constructor(
                         err.value?.let { CFRelease(it) }
                         error("iOS P-256 key generation failed for policy=$protection: status=$code")
                     }
+                    err.value?.let { CFRelease(it) }
                     created
                 }
             }
@@ -463,23 +541,26 @@ public class IosSelfOwnedSigningKey private constructor(
             val cfMsg = message.usePinned { pinned ->
                 checkNotNull(CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), message.size.toLong()))
             }
-            val cfSig = signatureDer.usePinned { pinned ->
-                checkNotNull(CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), signatureDer.size.toLong()))
-            }
             try {
-                val err = alloc<CFErrorRefVar>()
-                err.value = null
-                val ok = SecKeyVerifySignature(
-                    publicKey,
-                    kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
-                    cfMsg,
-                    cfSig,
-                    err.ptr,
-                )
-                err.value?.let { CFRelease(it) }
-                ok
+                val cfSig = signatureDer.usePinned { pinned ->
+                    checkNotNull(CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), signatureDer.size.toLong()))
+                }
+                try {
+                    val err = alloc<CFErrorRefVar>()
+                    err.value = null
+                    val ok = SecKeyVerifySignature(
+                        publicKey,
+                        kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
+                        cfMsg,
+                        cfSig,
+                        err.ptr,
+                    )
+                    err.value?.let { CFRelease(it) }
+                    ok
+                } finally {
+                    CFRelease(cfSig)
+                }
             } finally {
-                CFRelease(cfSig)
                 CFRelease(cfMsg)
             }
         }

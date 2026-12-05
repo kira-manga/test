@@ -1,7 +1,6 @@
 package com.ukkera.pos.security
 
 import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.addressOf
@@ -14,13 +13,14 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
 import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNumber
+import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSURL
-import platform.Foundation.NSData
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSURLVolumeIdentifierKey
 import platform.Foundation.NSURLVolumeIsLocalKey
@@ -40,7 +40,6 @@ import platform.posix.O_EXCL
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_RDONLY
 import platform.posix.O_RDWR
-import platform.posix.O_WRONLY
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
@@ -60,7 +59,14 @@ import platform.posix.stat
 import platform.posix.unlink
 
 /**
- * Concrete iPhone/iPad original-target namespace and private storage primitive (E3-028 / #248).
+ * Concrete production iPhone/iPad original-target namespace and private storage primitive
+ * (E3-028 / #248, #462).
+ *
+ * Production acquisition unconditionally requires OS-verified active-app target admission via
+ * [IosInstalledApplicationIdentity.acceptActiveAppTargetBinding] and binds exclusively to the
+ * genuine OS-selected `Application Support` container. Simulator-only testing fixtures live in
+ * the separate internal [IosSimulatorFixtureNamespace] type and cannot produce or substitute for
+ * an [IosSelfOwnedOriginalNamespace].
  *
  * Owns one private `Application Support` directory inside the app sandbox for LIVE or a training
  * slot, its fixed lock file, its fixed `database` directory, exclusive `flock` lease, verified
@@ -73,6 +79,154 @@ import platform.posix.unlink
  */
 @OptIn(ExperimentalForeignApi::class)
 public class IosSelfOwnedOriginalNamespace private constructor(
+    public val installedTargetBinding: SelfOwnedIosInstalledTargetBindingV1,
+    private val lease: IosPrivateNamespaceLease,
+) : AutoCloseable {
+    public val createdThisLifetime: Boolean
+        get() = lease.createdThisLifetime
+
+    /** Actual local iOS private-container namespace facts; grants no key, history, or Master authority. */
+    public fun identity(): SelfOwnedIosNamespaceV1 = lease.identity()
+
+    /** Freshly observed Darwin boot-session DATA; grants no original authority. */
+    public fun bootSession(): SelfOwnedIosBootSessionV1 = lease.bootSession()
+
+    /** The fixed database directory path owned by this active lease. */
+    public fun databaseDirectoryPath(): String = lease.databaseDirectoryPath()
+
+    /** The fixed root directory path owned by this active lease. */
+    public fun namespaceRootPath(): String = lease.namespaceRootPath()
+
+    /** Reads one named private file with O_NOFOLLOW + continuity bracketing, or null if absent. */
+    public fun readFile(name: String, maximumBytes: Int): ByteArray? =
+        lease.readFile(name, maximumBytes)
+
+    /**
+     * Atomically writes and verifies one private file: create exclusive temp -> write -> fsync ->
+     * readback compare -> rename -> fsync(dir) -> verify post-rename identity & backup exclusion.
+     */
+    public fun replaceFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.replaceFileAtomic(name, bytes, maximumBytes)
+    }
+
+    /** Deletes one named file if present and fsyncs the owning directory. */
+    public fun deleteFileIfPresent(name: String) {
+        lease.deleteFileIfPresent(name)
+    }
+
+    /** Lists regular filenames in this private namespace matching [prefix] (sorted ascending). */
+    public fun listFileNames(prefix: String = ""): List<String> = lease.listFileNames(prefix)
+
+    /** Creates one exclusive immutable file (O_CREAT|O_EXCL|O_NOFOLLOW), fsyncs file + directory, and verifies readback. */
+    public fun createExclusiveFile(name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.createExclusiveFile(name, bytes, maximumBytes)
+    }
+
+    /** Reads one per-owner encrypted Client journal file up to [SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES] (#438, #439). */
+    public fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray? =
+        lease.readJournalFile(journalScope, name, maximumBytes)
+
+    /** Atomically writes one per-owner encrypted Client journal file (#438, #439). */
+    public fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.replaceJournalFileAtomic(journalScope, name, bytes, maximumBytes)
+    }
+
+    /** Creates one exclusive immutable per-owner encrypted Client journal archive file (#438, #439). */
+    public fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.createExclusiveJournalFile(journalScope, name, bytes, maximumBytes)
+    }
+
+    /** Lists regular filenames in one per-owner Client journal scope matching [prefix] (sorted ascending) (#439). */
+    public fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> =
+        lease.listJournalFileNames(journalScope, prefix)
+
+    /** Reads a legacy slot-root encrypted Client journal file up to [SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES] (#438, #439). */
+    public fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
+        lease.readLegacyRootJournalFile(name, maximumBytes)
+
+    /** Atomically replaces an existing legacy slot-root encrypted Client journal file (#438, #439). */
+    public fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.replaceLegacyRootJournalFileAtomic(name, bytes, maximumBytes)
+    }
+
+    /** Creates one exclusive archive file in a legacy slot-root Client journal (#438, #439). */
+    public fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int) {
+        lease.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
+    }
+
+    /** Lists legacy slot-root Client journal filenames matching [prefix] (#439). */
+    public fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> =
+        lease.listLegacyRootJournalFileNames(prefix)
+
+    /** Brackets boot continuity, descriptor inodes, uid, volume, and backup exclusion. */
+    public fun assertContinuity() {
+        lease.assertContinuity()
+    }
+
+    override fun close() {
+        lease.close()
+    }
+
+    override fun toString(): String = "IosSelfOwnedOriginalNamespace([REDACTED])"
+
+    public companion object {
+        /**
+         * Explicit initial creation inside the genuine OS-selected `Application Support` container.
+         * Unconditionally verifies installed active-app identity via
+         * [IosInstalledApplicationIdentity.acceptActiveAppTargetBinding], creates private 0700
+         * directories, applies `NSURLIsExcludedFromBackupKey`, acquires exclusive `flock`, and
+         * fsyncs all created objects. Fails closed if identity observation is refused or any
+         * remnant already exists.
+         */
+        public fun createNew(
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            composition: SelfOwnedIosCompositionNamespaceV1,
+        ): IosSelfOwnedOriginalNamespace {
+            val accepted = IosInstalledApplicationIdentity.acceptActiveAppTargetBinding(expectedTarget)
+            check(accepted is SelfOwnedInstalledIdentityResultV2.Data) {
+                "iOS active-app identity refused before namespace creation: $accepted"
+            }
+            val lease = IosPrivateNamespaceLease.createNew(
+                expectedTarget = expectedTarget,
+                composition = composition,
+                containerBase = IosPrivateNamespaceLease.defaultApplicationSupportRoot(),
+            )
+            return IosSelfOwnedOriginalNamespace(accepted.value, lease)
+        }
+
+        /**
+         * Opens an already-established production iOS original namespace inside the genuine
+         * OS-selected `Application Support` container after unconditionally verifying installed
+         * active-app identity. Never creates, repairs, or replaces any missing directory, lock,
+         * or backup-exclusion flag.
+         */
+        public fun openExisting(
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            composition: SelfOwnedIosCompositionNamespaceV1,
+        ): IosSelfOwnedOriginalNamespace {
+            val accepted = IosInstalledApplicationIdentity.acceptActiveAppTargetBinding(expectedTarget)
+            check(accepted is SelfOwnedInstalledIdentityResultV2.Data) {
+                "iOS active-app identity refused before namespace open: $accepted"
+            }
+            val lease = IosPrivateNamespaceLease.openExisting(
+                expectedTarget = expectedTarget,
+                composition = composition,
+                containerBase = IosPrivateNamespaceLease.defaultApplicationSupportRoot(),
+            )
+            return IosSelfOwnedOriginalNamespace(accepted.value, lease)
+        }
+    }
+}
+
+/**
+ * Shared internal POSIX/APFS private-namespace lease implementation owned by either
+ * [IosSelfOwnedOriginalNamespace] (production) or [IosSimulatorFixtureNamespace] (simulator tests).
+ *
+ * Serializes lifecycle and continuity checks under [lifecycleLock] so concurrent Room and journal
+ * callers share one lease safely while preserving all fail-closed invariants (#465, #466).
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class IosPrivateNamespaceLease private constructor(
     private val expectedTarget: SelfOwnedIosActiveAppIdentityV2,
     private val composition: SelfOwnedIosCompositionNamespaceV1,
     private val boot: IosOriginalBootSession,
@@ -86,16 +240,25 @@ public class IosSelfOwnedOriginalNamespace private constructor(
     private var rootFd: Int,
     private var lockFd: Int,
     private var databaseFd: Int,
-    public val createdThisLifetime: Boolean,
+    val createdThisLifetime: Boolean,
 ) : AutoCloseable {
     private enum class Phase { OPEN, CLOSING, CLOSED, UNCERTAIN }
 
+    private val lifecycleLock: NSRecursiveLock = NSRecursiveLock()
     private var phase: Phase = Phase.OPEN
 
-    /** Actual local iOS private-container namespace facts; grants no key, history, or Master authority. */
-    public fun identity(): SelfOwnedIosNamespaceV1 {
+    private inline fun <T> withLifecycleLock(block: () -> T): T {
+        lifecycleLock.lock()
+        return try {
+            block()
+        } finally {
+            lifecycleLock.unlock()
+        }
+    }
+
+    fun identity(): SelfOwnedIosNamespaceV1 = withLifecycleLock {
         assertContinuity()
-        return SelfOwnedIosNamespaceV1(
+        SelfOwnedIosNamespaceV1(
             canonicalPath = rootPath,
             uid = rootStamp.uid,
             volumeId = volumeId,
@@ -106,30 +269,216 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         )
     }
 
-    /** Freshly observed Darwin boot-session DATA; grants no original authority. */
-    public fun bootSession(): SelfOwnedIosBootSessionV1 {
+    fun bootSession(): SelfOwnedIosBootSessionV1 = withLifecycleLock {
         assertContinuity()
-        return boot.identity
+        boot.identity
     }
 
-    /** The fixed database directory path owned by this active lease. */
-    public fun databaseDirectoryPath(): String {
+    fun databaseDirectoryPath(): String = withLifecycleLock {
         assertContinuity()
-        return databaseDirectoryPathValue
+        databaseDirectoryPathValue
     }
 
-    /** The fixed root directory path owned by this active lease. */
-    public fun namespaceRootPath(): String {
+    fun namespaceRootPath(): String = withLifecycleLock {
         assertContinuity()
-        return rootPath
+        rootPath
     }
 
-    /** Reads one named private file with O_NOFOLLOW + continuity bracketing, or null if absent. */
-    public fun readFile(name: String, maximumBytes: Int): ByteArray? {
-        requireSafeFileName(name)
+    fun readFile(name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
         require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        readFileFromDirectory(rootPath, name, maximumBytes)
+    }
+
+    fun replaceFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        replaceFileAtomicInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
+    }
+
+    fun deleteFileIfPresent(name: String) = withLifecycleLock {
+        requireSafeFileName(name)
         assertContinuity()
-        val path = "$rootPath/$name"
+        val destPath = "$rootPath/$name"
+        if (unlink(destPath) != 0) {
+            check(errno == ENOENT) { "iOS private file delete failed: errno=$errno" }
+        }
+        fsyncChecked(rootFd)
+        assertContinuity()
+    }
+
+    fun listFileNames(prefix: String = ""): List<String> = withLifecycleLock {
+        assertContinuity()
+        val entries = listRegularNamesInDirectory(rootPath, prefix)
+        assertContinuity()
+        entries
+    }
+
+    fun createExclusiveFile(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        createExclusiveFileInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
+    }
+
+    fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
+        requireSafeJournalScope(journalScope)
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        assertContinuity()
+        val scopeDirFd = openExistingJournalScopeDir(journalScope)
+        if (scopeDirFd < 0) {
+            assertContinuity()
+            return@withLifecycleLock null
+        }
+        try {
+            val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
+            readFileFromDirectory(scopePath, name, maximumBytes)
+        } finally {
+            closeChecked(scopeDirFd)
+        }
+    }
+
+    fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        requireSafeJournalScope(journalScope)
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        assertContinuity()
+        val scopeDirFd = ensureJournalScopeDir(journalScope)
+        try {
+            val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
+            replaceFileAtomicInDirectory(scopePath, scopeDirFd, name, bytes, maximumBytes)
+        } finally {
+            closeChecked(scopeDirFd)
+        }
+    }
+
+    fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        requireSafeJournalScope(journalScope)
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        assertContinuity()
+        val scopeDirFd = ensureJournalScopeDir(journalScope)
+        try {
+            val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
+            createExclusiveFileInDirectory(scopePath, scopeDirFd, name, bytes, maximumBytes)
+        } finally {
+            closeChecked(scopeDirFd)
+        }
+    }
+
+    fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> = withLifecycleLock {
+        requireSafeJournalScope(journalScope)
+        assertContinuity()
+        val scopeDirFd = openExistingJournalScopeDir(journalScope)
+        if (scopeDirFd < 0) {
+            assertContinuity()
+            return@withLifecycleLock emptyList()
+        }
+        try {
+            val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
+            val entries = listRegularNamesInDirectory(scopePath, prefix)
+            assertContinuity()
+            entries
+        } finally {
+            closeChecked(scopeDirFd)
+        }
+    }
+
+    fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        readFileFromDirectory(rootPath, name, maximumBytes)
+    }
+
+    fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        replaceFileAtomicInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
+    }
+
+    fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        createExclusiveFileInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
+    }
+
+    fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> = listFileNames(prefix)
+
+    private fun openExistingJournalScopeDir(journalScope: String): Int {
+        val journalsPath = "$rootPath/$JOURNALS_DIR"
+        val journalsFd = openNoFollow(journalsPath, O_RDONLY or O_DIRECTORY)
+        if (journalsFd < 0) {
+            check(errno == ENOENT) { "iOS journals root directory unavailable: errno=$errno" }
+            return -1
+        }
+        try {
+            verifyOwnedSubdirectory(journalsFd, journalsPath)
+            val scopePath = "$journalsPath/$journalScope"
+            val scopeFd = openNoFollow(scopePath, O_RDONLY or O_DIRECTORY)
+            if (scopeFd < 0) {
+                check(errno == ENOENT) { "iOS per-owner journal directory unavailable: errno=$errno" }
+                return -1
+            }
+            try {
+                verifyOwnedSubdirectory(scopeFd, scopePath)
+                return scopeFd
+            } catch (failure: Throwable) {
+                try { closeChecked(scopeFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+                throw failure
+            }
+        } finally {
+            closeChecked(journalsFd)
+        }
+    }
+
+    private fun ensureJournalScopeDir(journalScope: String): Int {
+        val journalsPath = "$rootPath/$JOURNALS_DIR"
+        var createdJournals = false
+        val journalsMkdirRc = mkdir(journalsPath, 0x1c0.convert())
+        if (journalsMkdirRc == 0) {
+            createdJournals = true
+            applyFileProtectionAndNoBackup(journalsPath)
+        } else {
+            check(errno == EEXIST) { "Failed to create iOS journals directory: errno=$errno" }
+        }
+        val journalsFd = openNoFollow(journalsPath, O_RDONLY or O_DIRECTORY)
+        check(journalsFd >= 0) { "Failed to open iOS journals directory: errno=$errno" }
+        try {
+            verifyOwnedSubdirectory(journalsFd, journalsPath)
+            if (createdJournals) {
+                fsyncChecked(journalsFd)
+                fsyncChecked(rootFd)
+            }
+            val scopePath = "$journalsPath/$journalScope"
+            var createdScope = false
+            val scopeMkdirRc = mkdir(scopePath, 0x1c0.convert())
+            if (scopeMkdirRc == 0) {
+                createdScope = true
+                applyFileProtectionAndNoBackup(scopePath)
+            } else {
+                check(errno == EEXIST) { "Failed to create iOS per-owner journal directory: errno=$errno" }
+            }
+            val scopeFd = openNoFollow(scopePath, O_RDONLY or O_DIRECTORY)
+            check(scopeFd >= 0) { "Failed to open iOS per-owner journal directory: errno=$errno" }
+            try {
+                verifyOwnedSubdirectory(scopeFd, scopePath)
+                if (createdScope) {
+                    fsyncChecked(scopeFd)
+                    fsyncChecked(journalsFd)
+                }
+                return scopeFd
+            } catch (failure: Throwable) {
+                try { closeChecked(scopeFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+                throw failure
+            }
+        } finally {
+            closeChecked(journalsFd)
+        }
+    }
+
+    private fun verifyOwnedSubdirectory(dirFd: Int, expectedPath: String) {
+        val st = fstatChecked(dirFd)
+        requireOwnedDirectory(st, rootStamp.uid)
+        check(st.device == rootStamp.device) { "iOS journal subdirectory crossed filesystem boundary" }
+        check(canonicalPathOfFd(dirFd) == expectedPath) { "iOS journal subdirectory canonical path moved" }
+        check(isBackupExcluded(expectedPath)) { "iOS journal subdirectory backup exclusion was cleared" }
+    }
+
+    private fun readFileFromDirectory(directoryPath: String, name: String, maximumBytes: Int): ByteArray? {
+        requireSafeFileName(name)
+        assertContinuity()
+        val path = "$directoryPath/$name"
         val fd = openNoFollow(path, O_RDONLY)
         if (fd < 0) {
             check(errno == ENOENT) { "iOS private file unavailable: errno=$errno" }
@@ -147,16 +496,18 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         }
     }
 
-    /**
-     * Atomically writes and verifies one private file: create exclusive temp -> write -> fsync ->
-     * readback compare -> rename -> fsync(dir) -> verify post-rename identity & backup exclusion.
-     */
-    public fun replaceFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) {
+    private fun replaceFileAtomicInDirectory(
+        directoryPath: String,
+        directoryFd: Int,
+        name: String,
+        bytes: ByteArray,
+        maximumBytes: Int,
+    ) {
         requireSafeFileName(name)
-        require(bytes.size in 1..maximumBytes && maximumBytes <= SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        require(bytes.size in 1..maximumBytes)
         assertContinuity()
-        val tempPath = "$rootPath/.$name.pending"
-        val destPath = "$rootPath/$name"
+        val tempPath = "$directoryPath/.$name.pending"
+        val destPath = "$directoryPath/$name"
         // Refuse stale temporary remnant instead of silently deleting unknown state.
         val existingTemp = openNoFollow(tempPath, O_RDONLY)
         if (existingTemp >= 0) {
@@ -181,13 +532,13 @@ public class IosSelfOwnedOriginalNamespace private constructor(
             }
             applyFileProtectionAndNoBackup(tempPath)
         } catch (failure: Throwable) {
-            runCatching { closeChecked(tempFd) }
-            runCatching { unlink(tempPath) }
+            try { closeChecked(tempFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+            try { unlink(tempPath) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
             throw failure
         }
         closeChecked(tempFd)
         check(rename(tempPath, destPath) == 0) { "iOS atomic rename failed: errno=$errno" }
-        fsyncChecked(rootFd)
+        fsyncChecked(directoryFd)
         // Re-verify post-rename file identity and content.
         val verifyFd = openNoFollow(destPath, O_RDONLY)
         check(verifyFd >= 0) { "iOS post-rename verification open failed" }
@@ -206,36 +557,17 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         assertContinuity()
     }
 
-    /** Deletes one named file if present and fsyncs the owning directory. */
-    public fun deleteFileIfPresent(name: String) {
+    private fun createExclusiveFileInDirectory(
+        directoryPath: String,
+        directoryFd: Int,
+        name: String,
+        bytes: ByteArray,
+        maximumBytes: Int,
+    ) {
         requireSafeFileName(name)
+        require(bytes.size in 1..maximumBytes)
         assertContinuity()
-        val destPath = "$rootPath/$name"
-        if (unlink(destPath) != 0) {
-            check(errno == ENOENT) { "iOS private file delete failed: errno=$errno" }
-        }
-        fsyncChecked(rootFd)
-        assertContinuity()
-    }
-
-    /** Lists regular filenames in this private namespace matching [prefix] (sorted ascending). */
-    public fun listFileNames(prefix: String = ""): List<String> {
-        assertContinuity()
-        val entries = NSFileManager.defaultManager.contentsOfDirectoryAtPath(rootPath, error = null)
-            ?.mapNotNull { it as? String }
-            ?.filter { it.startsWith(prefix) && !it.startsWith(".") }
-            ?.sorted()
-            ?: error("iOS private namespace directory listing unavailable")
-        assertContinuity()
-        return entries
-    }
-
-    /** Creates one exclusive immutable file (O_CREAT|O_EXCL|O_NOFOLLOW), fsyncs file + directory, and verifies readback. */
-    public fun createExclusiveFile(name: String, bytes: ByteArray, maximumBytes: Int) {
-        requireSafeFileName(name)
-        require(bytes.size in 1..maximumBytes && maximumBytes <= SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
-        assertContinuity()
-        val destPath = "$rootPath/$name"
+        val destPath = "$directoryPath/$name"
         val fd = openCreatePrivateExclusive(destPath)
         try {
             val created = fstatChecked(fd)
@@ -253,17 +585,23 @@ public class IosSelfOwnedOriginalNamespace private constructor(
             }
             applyFileProtectionAndNoBackup(destPath)
         } catch (failure: Throwable) {
-            runCatching { closeChecked(fd) }
-            runCatching { unlink(destPath) }
+            try { closeChecked(fd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+            try { unlink(destPath) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
             throw failure
         }
         closeChecked(fd)
-        fsyncChecked(rootFd)
+        fsyncChecked(directoryFd)
         assertContinuity()
     }
 
-    /** Brackets boot continuity, active-app identity, descriptor inodes, uid, volume, and backup exclusion. */
-    public fun assertContinuity() {
+    private fun listRegularNamesInDirectory(directoryPath: String, prefix: String): List<String> =
+        NSFileManager.defaultManager.contentsOfDirectoryAtPath(directoryPath, error = null)
+            ?.mapNotNull { it as? String }
+            ?.filter { it.startsWith(prefix) && !it.startsWith(".") }
+            ?.sorted()
+            ?: error("iOS private namespace directory listing unavailable")
+
+    fun assertContinuity() = withLifecycleLock {
         check(phase == Phase.OPEN) { "iOS original namespace is not open" }
         boot.elapsedMillis()
         val currentUid = geteuid().toInt()
@@ -280,13 +618,16 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         boot.elapsedMillis()
     }
 
-    override fun close() {
-        if (phase == Phase.CLOSED) return
+    override fun close() = withLifecycleLock {
+        if (phase == Phase.CLOSED) return@withLifecycleLock
         check(phase == Phase.OPEN) { "iOS original namespace closure is uncertain" }
         phase = Phase.CLOSING
         var firstError: Throwable? = null
         fun release(block: () -> Unit) {
-            try { block() } catch (t: Throwable) { if (firstError == null) firstError = t else firstError!!.addSuppressed(t) }
+            try { block() } catch (t: Throwable) {
+                val existing = firstError
+                if (existing == null) firstError = t else existing.addSuppressed(t)
+            }
         }
         release { if (databaseFd >= 0) { closeChecked(databaseFd); databaseFd = -1 } }
         release {
@@ -297,40 +638,29 @@ public class IosSelfOwnedOriginalNamespace private constructor(
             }
         }
         release { if (rootFd >= 0) { closeChecked(rootFd); rootFd = -1 } }
-        if (firstError != null) {
+        val failure = firstError
+        if (failure != null) {
             phase = Phase.UNCERTAIN
-            throw firstError!!
+            throw failure
         }
         phase = Phase.CLOSED
     }
 
-    override fun toString(): String = "IosSelfOwnedOriginalNamespace([REDACTED])"
+    override fun toString(): String = "IosPrivateNamespaceLease([REDACTED])"
 
-    public companion object {
+    companion object {
         private const val ROOT_FOLDER = "UkkeraPosCustodyV1"
         private const val LOCK_FILE = ".namespace.lock"
         private const val DATABASE_DIR = "database"
+        private const val JOURNALS_DIR = "journals"
 
-        /**
-         * Explicit initial creation inside the app's private `Application Support` container.
-         * Verifies active-app identity when [requirePhysicalDeviceIdentity] is true (production
-         * default), creates private 0700 directories, applies `NSURLIsExcludedFromBackupKey`,
-         * acquires exclusive `flock`, and fsyncs all created objects. Fails closed if already present.
-         */
-        public fun createNew(
+        fun createNew(
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
             composition: SelfOwnedIosCompositionNamespaceV1,
-            baseContainerPath: String? = null,
-            requirePhysicalDeviceIdentity: Boolean = true,
-        ): IosSelfOwnedOriginalNamespace {
-            if (requirePhysicalDeviceIdentity) {
-                val accepted = IosInstalledApplicationIdentity.acceptActiveAppTargetBinding(expectedTarget)
-                check(accepted is SelfOwnedInstalledIdentityResultV2.Data) {
-                    "iOS active-app identity refused before namespace creation: $accepted"
-                }
-            }
-            val boot = IosOriginalBootSession.observe()
-            val containerBase = baseContainerPath ?: defaultApplicationSupportRoot()
+            containerBase: String,
+            bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+        ): IosPrivateNamespaceLease {
+            val boot = bootObserver()
             val parentDir = "$containerBase/$ROOT_FOLDER"
             ensureDirectoryExistsPrivate(parentDir)
             applyFileProtectionAndNoBackup(parentDir)
@@ -371,7 +701,7 @@ public class IosSelfOwnedOriginalNamespace private constructor(
 
                 fsyncChecked(dbFd)
                 fsyncChecked(rootFd)
-                val ns = IosSelfOwnedOriginalNamespace(
+                val lease = IosPrivateNamespaceLease(
                     expectedTarget = expectedTarget,
                     composition = composition,
                     boot = boot,
@@ -387,34 +717,28 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                     databaseFd = dbFd,
                     createdThisLifetime = true,
                 )
-                ns.assertContinuity()
-                return ns
+                lease.assertContinuity()
+                return lease
             } catch (failure: Throwable) {
-                if (dbFd >= 0) runCatching { closeChecked(dbFd) }
-                if (lockFd >= 0) runCatching { flock(lockFd, LOCK_UN); closeChecked(lockFd) }
-                runCatching { closeChecked(rootFd) }
+                if (dbFd >= 0) try { closeChecked(dbFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+                if (lockFd >= 0) try {
+                    flock(lockFd, LOCK_UN)
+                    closeChecked(lockFd)
+                } catch (cleanupFailure: Throwable) {
+                    failure.addSuppressed(cleanupFailure)
+                }
+                try { closeChecked(rootFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
                 throw failure
             }
         }
 
-        /**
-         * Opens an already-established iOS original namespace without ever creating, repairing,
-         * or replacing any missing directory, lock, or backup-exclusion flag.
-         */
-        public fun openExisting(
+        fun openExisting(
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
             composition: SelfOwnedIosCompositionNamespaceV1,
-            baseContainerPath: String? = null,
-            requirePhysicalDeviceIdentity: Boolean = true,
-        ): IosSelfOwnedOriginalNamespace {
-            if (requirePhysicalDeviceIdentity) {
-                val accepted = IosInstalledApplicationIdentity.acceptActiveAppTargetBinding(expectedTarget)
-                check(accepted is SelfOwnedInstalledIdentityResultV2.Data) {
-                    "iOS active-app identity refused before namespace open: $accepted"
-                }
-            }
-            val boot = IosOriginalBootSession.observe()
-            val containerBase = baseContainerPath ?: defaultApplicationSupportRoot()
+            containerBase: String,
+            bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+        ): IosPrivateNamespaceLease {
+            val boot = bootObserver()
             val rootPathRaw = "$containerBase/$ROOT_FOLDER/${composition.directoryLabel}"
             val rootFd = openNoFollow(rootPathRaw, O_RDONLY or O_DIRECTORY)
             check(rootFd >= 0) { "Existing iOS original namespace is unavailable: errno=$errno" }
@@ -442,7 +766,7 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                 requireOwnedDirectory(dbStamp, uid)
                 check(dbStamp.device == rootStamp.device)
 
-                val ns = IosSelfOwnedOriginalNamespace(
+                val lease = IosPrivateNamespaceLease(
                     expectedTarget = expectedTarget,
                     composition = composition,
                     boot = boot,
@@ -458,17 +782,22 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                     databaseFd = dbFd,
                     createdThisLifetime = false,
                 )
-                ns.assertContinuity()
-                return ns
+                lease.assertContinuity()
+                return lease
             } catch (failure: Throwable) {
-                if (dbFd >= 0) runCatching { closeChecked(dbFd) }
-                if (lockFd >= 0) runCatching { flock(lockFd, LOCK_UN); closeChecked(lockFd) }
-                runCatching { closeChecked(rootFd) }
+                if (dbFd >= 0) try { closeChecked(dbFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
+                if (lockFd >= 0) try {
+                    flock(lockFd, LOCK_UN)
+                    closeChecked(lockFd)
+                } catch (cleanupFailure: Throwable) {
+                    failure.addSuppressed(cleanupFailure)
+                }
+                try { closeChecked(rootFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
                 throw failure
             }
         }
 
-        private fun defaultApplicationSupportRoot(): String = memScoped {
+        fun defaultApplicationSupportRoot(): String = memScoped {
             val error = alloc<ObjCObjectVar<NSError?>>()
             val url = NSFileManager.defaultManager.URLForDirectory(
                 directory = NSApplicationSupportDirectory,
@@ -509,6 +838,18 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         private fun requireSafeFileName(name: String) {
             require(name.length in 1..64 && !name.startsWith(".") && '/' !in name && '\\' !in name &&
                 name.all { it.code in 0x21..0x7e }) { "Invalid iOS private file name" }
+        }
+
+        private fun requireSafeJournalScope(journalScope: String) {
+            val prefix = when {
+                journalScope.startsWith("intent-") -> "intent-"
+                journalScope.startsWith("cred-") -> "cred-"
+                else -> throw IllegalArgumentException("Invalid iOS per-owner journal scope prefix")
+            }
+            val hex = journalScope.removePrefix(prefix)
+            require(hex.length == 32 && hex.all { it in '0'..'9' || it in 'a'..'f' }) {
+                "Invalid iOS per-owner journal scope token"
+            }
         }
 
         private fun openNoFollow(path: String, flags: Int): Int {

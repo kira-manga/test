@@ -13,10 +13,8 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
-import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
@@ -87,8 +85,9 @@ public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
                     error = null,
                 )
             }
-            val nsText = NSString.create(string = encoded)
-            val data = nsText.dataUsingEncoding(NSUTF8StringEncoding) ?: return
+            val data = bytes.usePinned { pinned ->
+                NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
+            }
             val options = NSDataWritingAtomic or NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication
             if (data.writeToFile(path, options = options, error = null)) {
                 NSURL.fileURLWithPath(path).setResourceValue(

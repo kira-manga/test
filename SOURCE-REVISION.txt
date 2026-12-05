@@ -1,1 +1,3 @@
-7a4a982584c36d059d0cea0387ac0fbef7fe3e8c
+source_repo=ukkera/kmp-apps
+source_branch=fix/ios-audit-462-465-466
+source_revision=84ac9c1419693c32d0ccd516acbe03403a274e96
