@@ -4,9 +4,6 @@ import java.util.*;
 
 /** Registry metadata only. Never calls a handler, authorizer, native factory or history join. */
 public final class RegistryMetadataProbe {
-    private static final String DATABASE = "com.ukkera.pos.database.";
-    private static final String RPC = "com.ukkera.pos.rpc.";
-
     private static Object call(Object owner, String method) throws ReflectiveOperationException {
         Method selected = owner.getClass().getMethod(method);
         selected.setAccessible(true);
@@ -46,70 +43,12 @@ public final class RegistryMetadataProbe {
         List<String> selectors = new ArrayList<>();
         for (String name : List.of("InvoiceMatching", "InvoiceCapture", "Report", "StockTransfer",
                 "Kitchen", "RetailOrder", "PaymentCorrection", "CustomerReceipt", "FoodCheck",
-                "FoodCashFinancial", "FoodTableAssignment", "LanBusiness")) {
+                "FoodCashFinancial", "FoodTableAssignment")) {
             Object selector = singleton("com.ukkera.pos.database.LocalMaster" + name + "RpcKeysV1");
             Method accepts = selector.getClass().getMethod("accepts", route.getClass());
             if ((Boolean)accepts.invoke(selector, route)) selectors.add(selector.getClass().getSimpleName());
         }
         return selectors;
-    }
-
-    private static Map<String,Object> procedure(Object value, String profile, String operation, String declaration)
-            throws ReflectiveOperationException {
-        Map<String,Object> result = new TreeMap<>();
-        result.put("key", key(value));
-        result.put("profile", profile);
-        result.put("operation", operation);
-        result.put("declaration", declaration);
-        result.put("request_limit_bytes", call(value, "getRequestLimitBytes"));
-        result.put("response_limit_bytes", call(value, "getResponseLimitBytes"));
-        result.put("error_limit_bytes", call(value, "getErrorLimitBytes"));
-        Object retry = call(value, "getRetrySafety");
-        result.put("retry_safety", retry instanceof Enum<?> entry ? entry.name() : retry.getClass().getSimpleName());
-        return result;
-    }
-
-    private static void addProcedure(List<Map<String,Object>> rows, String profile, String operation,
-            String className, String getter, boolean topLevel) throws ReflectiveOperationException {
-        Object owner = topLevel ? null : singleton(className);
-        Object value = Class.forName(className).getMethod(getter).invoke(owner);
-        rows.add(procedure(value, profile, operation, className.substring(className.lastIndexOf('.') + 1)
-                + "." + getter.substring(3)));
-    }
-
-    private static List<Map<String,Object>> rpcProcedures() throws ReflectiveOperationException {
-        Map<String,String> protocols = Map.ofEntries(
-                Map.entry("SUPPLIERS", "Client"), Map.entry("WAREHOUSES", "Warehouse"),
-                Map.entry("REPORTS", "Report"), Map.entry("STOCK_TRANSFERS", "StockTransfer"),
-                Map.entry("KITCHEN", "Kitchen"), Map.entry("RETAIL_ORDERS", "RetailOrder"),
-                Map.entry("PAYMENT_CORRECTIONS", "PaymentCorrection"), Map.entry("CUSTOMER_RECEIPTS", "CustomerReceipt"),
-                Map.entry("FOOD_CHECKS", "FoodCheck"), Map.entry("FOOD_CASH_FINANCIAL", "FoodCashFinancial"),
-                Map.entry("FOOD_TABLE_ASSIGNMENTS", "FoodTableAssignment"), Map.entry("INVOICE_CAPTURE", "InvoiceCapture"),
-                Map.entry("INVOICE_MATCHING", "InvoiceMatching"), Map.entry("LAN_BUSINESS", "LanBusiness"));
-        Class<?> profileClass = Class.forName(DATABASE + "LocalMasterRpcWorkflowProfile");
-        Object changes = singleton(DATABASE + "LocalMasterChangesRpcProtocolV1");
-        List<Map<String,Object>> rows = new ArrayList<>();
-        if (profileClass.getEnumConstants().length != protocols.size())
-            throw new IllegalStateException("Inspect registered workflow profile inventory");
-        for (Object profile : profileClass.getEnumConstants()) {
-            String name = ((Enum<?>)profile).name();
-            String protocol = "LocalMaster" + Objects.requireNonNull(protocols.get(name), name) + "RpcProtocolV1";
-            for (String operation : List.of("READ", "EXECUTE", "LOOKUP"))
-                addProcedure(rows, name, operation, DATABASE + protocol, "get" + operation, false);
-            Object procedures = changes.getClass().getMethod("procedures", profileClass).invoke(changes, profile);
-            for (String operation : List.of("SNAPSHOT", "PULL"))
-                rows.add(procedure(call(procedures, "get" + operation), name, operation,
-                        "LocalMasterChangesRpcProtocolV1." + operation));
-        }
-        addProcedure(rows, null, "CURRENT_IDENTITY", RPC + "LocalRpcMasterSessionIngressKt", "getCurrentIdentityProcedure", true);
-        addProcedure(rows, null, "AUTH_EXCHANGE", RPC + "LocalRpcAuthenticationWireKt", "getAuthenticationExchangeProcedure", true);
-        addProcedure(rows, null, "AUTH_CURRENT", RPC + "LocalRpcAuthenticationWireKt", "getAuthenticationCurrentProcedure", true);
-        addProcedure(rows, null, "PHYSICAL_ORIGINAL", DATABASE + "LocalMasterPhysicalRpcProtocolV1", "getORIGINAL", false);
-        addProcedure(rows, null, "PHYSICAL_INTERACTIVE", DATABASE + "LocalMasterPhysicalRpcProtocolV1", "getINTERACTIVE", false);
-        addProcedure(rows, "LAN_BUSINESS", "SNAPSHOT_BATCH", DATABASE + "LocalMasterChangesBatchRpcProtocolV1", "getSNAPSHOT", false);
-        addProcedure(rows, null, "EMPLOYEE_CREATION", DATABASE + "LocalMasterEmployeeCreationRpcProtocolV1", "getPROCEDURE", false);
-        rows.sort(Comparator.comparing(row -> row.get("key").toString()));
-        return rows;
     }
     private static String json(Object value) {
         if (value == null) return "null";
@@ -222,10 +161,9 @@ public final class RegistryMetadataProbe {
         }
         Map<String,Object> result = new TreeMap<>();
         result.put("schema", "pos-installed-registry-metadata/v1");
-        result.put("rpc_selector_limits", "Twelve closed key-selector objects. Supplier and warehouse selectors are source-bound separately. A selected key still needs typed classification and current Master authority.");
+        result.put("rpc_selector_limits", "Eleven closed key-selector objects only. Supplier/warehouse profile selectors remain source-bound separately. A selected key still needs typed payload classification and current Master authority; no RPC was invoked.");
         result.put("commands", commands);result.put("reads", reads);result.put("history_producers", history);
         result.put("native_original_imports", imports);
-        result.put("rpc_procedures", rpcProcedures());
         result.put("limits", "Real registry metadata instantiated with explicit unavailable collaborators; no handler, authorization, native factory, producer join, transaction or RPC invocation. Registration is not subtype support, security proof or runtime qualification. Private reflection reads registry metadata only.");
         Files.writeString(Path.of(args[0]), json(result) + "\n", StandardOpenOption.CREATE_NEW);
         System.out.println("Registry metadata captured: " + commands.size() + " commands, " + reads.size() + " reads, " + history.size() + " producer objects, " + imports.size() + " native import domains");

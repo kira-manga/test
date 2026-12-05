@@ -1,10 +1,10 @@
 # Inspect installed commerce route metadata
 
 This opt-in diagnostic captures the actual `LocalBranchCommerceRegistry` metadata
-with explicit unavailable collaborators. It also reads the compiled RPC
-descriptors from the local-RPC and database modules. Reflection is limited to
-the registry and procedure descriptors. Handler, authorizer and native runtime
-verification use their own tests.
+with explicit unavailable collaborators. It invokes no handler, authorizer,
+history join, native factory, transaction or RPC. Private reflection reads only
+the registry's installed producer list and the closed rejection-profile enums.
+The resulting data is an inventory, not a security or behavior test.
 
 From `apps/pos`, with JDK21 and the normal project build prerequisites, obtain a
 fresh JVM runtime classpath. Choose an output directory outside tracked sources;
@@ -38,14 +38,12 @@ relative source locations/hashes, commands, observed counts and limits. The
 renderer expects its report directory under `qa/pos/traceability/` so source links
 have the correct relative depth.
 
-The renderer binds command and read handler classes, producers, enum candidates
-and native-original interpreters to current source. It reconciles compiled
-procedure names, versions, size bounds and retry safety with the Host
-registration sites and the exact Client business selections. The inventory
-covers authentication, identity, business, synchronization, physical and
-delegated creation procedures. Key selection precedes typed payload validation.
-Writable kinds and claim namespaces describe bounds. Each registered producer
-still applies its own subtype and source requirements.
+The renderer binds all command/read handler classes, producers, enum candidates
+and five native-original interpreters to current source. It also parses literal
+business RPC procedure declarations and checks that their client profile mapping
+matches the actual Host registration call sites. Key selectors are not typed
+payload validation. Writable kinds/namespaces are limits, not observed effects;
+registered producers still have narrower subtype and source requirements.
 
 The task compiles the normal JVM dependencies without running tests. It is not a
 required build gate. Historical inventories remain source-specific evidence after
