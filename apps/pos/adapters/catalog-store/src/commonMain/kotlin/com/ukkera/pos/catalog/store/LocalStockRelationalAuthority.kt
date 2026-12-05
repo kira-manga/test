@@ -75,6 +75,7 @@ public class LocalStockRelationalAuthority(
         skuLots: Set<Pair<DomainId, DomainId>>,
         firstEntrySkuIds: Set<DomainId>,
         excludeBatchId: DomainId?,
+        allowHistoricalPr561TieConflict: Boolean,
     ): DomainId? = findBulkOpeningSliceConflictOwner(
         command = command,
         sourceIds = sourceIds,
@@ -84,6 +85,7 @@ public class LocalStockRelationalAuthority(
         skuLots = skuLots,
         firstEntrySkuIds = firstEntrySkuIds,
         excludeBatchId = excludeBatchId,
+        allowHistoricalPr561TieConflict = allowHistoricalPr561TieConflict,
     )
     override public suspend fun serialRegistration(view: CommandReadView, serialId: DomainId): LocalStockSerialRegistration? = serials?.current(view, serialId)
     override public suspend fun retainedItem(original: RetainedStreamedCommand, skuId: DomainId): LocalStockItemAuthority =

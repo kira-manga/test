@@ -324,7 +324,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 60 || 25 }}
     strategy:
       fail-fast: false
       matrix:

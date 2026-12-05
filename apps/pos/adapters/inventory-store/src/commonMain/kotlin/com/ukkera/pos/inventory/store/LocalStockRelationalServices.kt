@@ -101,6 +101,13 @@ public class LocalStockRelationalTransaction internal constructor(
             var allocations = 0L
             for ((lineOrdinal, line) in demand.lines.withIndex()) {
                 val approved = requireStockAllocationAuthority(read, authority, line)
+                if (repository.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                        view = read.view,
+                        firstEntrySkuIds = setOf(line.skuId),
+                    ) != null
+                ) {
+                    throw LocalStockRejected(LocalStockFailure.INSUFFICIENT_STOCK)
+                }
                 work.intent(StockIntentV2Wire.Line(demand.reservationId, lineOrdinal, line.lineId, line.skuId,
                     line.warehouseId, line.baseQuantity, approved))
                 var remaining = line.baseQuantity

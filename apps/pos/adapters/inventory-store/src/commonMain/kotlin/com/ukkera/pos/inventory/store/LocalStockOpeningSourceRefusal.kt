@@ -182,39 +182,57 @@ internal suspend fun joinBulkOpeningDocumentReservationRefusal(
     request: LocalStockRelationalCommand,
 ): Boolean {
     val docId = stockNewDocumentId(request) ?: return false
-    val evaluated = evaluateBulkOpeningDocumentReservationRefusal(
-        request = request,
-        claim = command::claim,
-        resolvePostCountSkuId = { countId ->
-            command.aggregateSource(AggregateKey(LocalStockStoreProfile.COUNT_DOCUMENT, countId))?.row?.let { row ->
-                stockBody(stockRecord(row, command.scope).body, StockCountWire.serializer()).position.skuId
-            }
-        },
-        resolveReservedBatchOwner = { id ->
-            stock.optionalReceivingAuthority()?.historicalBulkOpeningReceiptOwner(command, id)
-                ?: command.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(id))
-        },
-        resolveSliceConflictOwner = { ids, excludeBatchId ->
-            stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
-                command = command,
-                sourceIds = ids.sourceIds,
-                serialIds = ids.serialIds,
-                serialCodes = ids.serialCodes,
-                excludeBatchId = excludeBatchId,
-            )
-        },
-        resolveFirstEntryConflictOwner = { skuIds, excludeBatchId ->
-            stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
-                command = command,
-                firstEntrySkuIds = skuIds,
-                excludeBatchId = excludeBatchId,
-            )
-        },
-    ) ?: return false
+    val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence
+    suspend fun evaluateHistorical(allowHistoricalPr561TieConflict: Boolean): BulkOpeningReservationEvaluation? =
+        evaluateBulkOpeningDocumentReservationRefusal(
+            request = request,
+            claim = command::claim,
+            resolvePostCountSkuId = { countId ->
+                command.aggregateSource(AggregateKey(LocalStockStoreProfile.COUNT_DOCUMENT, countId))?.row?.let { row ->
+                    stockBody(stockRecord(row, command.scope).body, StockCountWire.serializer()).position.skuId
+                }
+            },
+            resolveReservedBatchOwner = { id ->
+                stock.optionalReceivingAuthority()?.historicalBulkOpeningReceiptOwner(command, id)
+                    ?: command.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(id))
+            },
+            resolveSliceConflictOwner = { ids, excludeBatchId ->
+                stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
+                    command = command,
+                    sourceIds = ids.sourceIds,
+                    serialIds = ids.serialIds,
+                    serialCodes = ids.serialCodes,
+                    excludeBatchId = excludeBatchId,
+                )
+            },
+            resolveFirstEntryConflictOwner = { skuIds, excludeBatchId ->
+                stock.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
+                    command = command,
+                    firstEntrySkuIds = skuIds,
+                    excludeBatchId = excludeBatchId,
+                    allowHistoricalPr561TieConflict = allowHistoricalPr561TieConflict,
+                )
+            },
+        )
+    // Preserve exact cold-upgrade replay for genuine #561 refusals where the canonically winning
+    // #560 plan tried to post while another competing #560 plan was still unposted, and #561
+    // recorded `stock.opening_already_established` before #563 introduced canonical tie-breaking.
+    val evaluated = evaluateHistorical(allowHistoricalPr561TieConflict = false)
+        ?: if (
+            request is LocalStockRelationalCommand.Receive &&
+            request.opening &&
+            retained != null &&
+            !retained.committed &&
+            retained.code == "stock.opening_already_established"
+        ) {
+            evaluateHistorical(allowHistoricalPr561TieConflict = true)
+        } else {
+            null
+        }
+        ?: return false
     // Preserve exact cold-upgrade replay for pre-#557 / pre-#560 refusals (such as a #556
     // competing-batch opening that recorded BASIS_UNAVAILABLE via bulkOpeningChunkRefusal
     // because legacy batch A lacked explicit receipt claims or slice reservations).
-    val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence
     if (!evaluated.fromExplicitReceiptClaim &&
         retained != null &&
         (retained.code != evaluated.refusal.code || retained.result != evaluated.refusal.result)

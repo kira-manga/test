@@ -15,8 +15,12 @@ public data class LocalStockHistoricalAllocationDefinition(
  * view, historical authorization or writable spool is manufactured. Every source is
  * paired to its real fully joined original and canonical index. Unknown evidence throws,
  * never becoming a stock refusal. Only the existing bounded256 logical demands are held. */
-public suspend fun requireNativeRetailInsufficiency(command: RuntimeHistoricalCommand,
-    demand: LocalStockReservationDemand, definitions: List<LocalStockHistoricalAllocationDefinition>): Boolean {
+public suspend fun requireNativeRetailInsufficiency(
+    command: RuntimeHistoricalCommand,
+    demand: LocalStockReservationDemand,
+    definitions: List<LocalStockHistoricalAllocationDefinition>,
+    stock: LocalStockRepository? = null,
+): Boolean {
     check(command.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND &&
         demand.lines.size in 1..256 && definitions.size == demand.lines.size &&
         demand.lines.map { it.lineId }.distinct().size == demand.lines.size)
@@ -34,6 +38,13 @@ public suspend fun requireNativeRetailInsufficiency(command: RuntimeHistoricalCo
         val item = before.record(LocalStockRelationalProfileV2.itemKey(line.skuId))?.body as? StockRelationalBody.Item
             ?: error("stock.native_refusal_item_missing")
         check(item.skuId == line.skuId && item.unitId == definition.unitId && item.scale == definition.scale && !item.serialized)
+        if (stock?.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
+                command = command,
+                firstEntrySkuIds = setOf(line.skuId),
+            ) != null
+        ) {
+            return true
+        }
         val group = line.skuId to line.warehouseId
         val zero = Quantity(line.baseQuantity.unitId, 0, line.baseQuantity.scale)
         val earlier = priorDemand[group] ?: zero

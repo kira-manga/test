@@ -4,6 +4,7 @@ import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.CollectionBinding
 import com.ukkera.pos.inventory.CollectionExposure
 import com.ukkera.pos.inventory.store.LocalStockAllocationRequest
+import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockReservationDemand
 import com.ukkera.pos.inventory.store.requireNativeRetailInsufficiency
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -16,6 +17,7 @@ import com.ukkera.pos.types.Revision
  * prior factual check is made against real native BEFORE sources. A familiar outer code
  * or an unexpected source/capacity failure cannot qualify a rejected transaction. */
 internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistoricalCommand,
+    stock: LocalStockRepository,
     quotes: HistoricalNormalizedCommerceSource): Boolean {
     if (command.command != StockStreamingCommandsV2.COLLECTION ||
         command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND) return false
@@ -115,7 +117,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
             val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
                 request.collectionId, command.actorId, CollectionExposure.UNKNOWN), order.id, order.quote.revision.next(),
                 lines, request.reservationExpiresAt)
-            if (requireNativeRetailInsufficiency(command, demand, definitions)) {
+            if (requireNativeRetailInsufficiency(command, demand, definitions, stock)) {
                 ProposedOutcome.Reject("sales.stock.unavailable",
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
             } else {

@@ -48,7 +48,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_max_heap" ]]; then
+if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_max_heap" ]] || [[ "${POS_LOG_SUITES:-true}" == "true" ]]; then
   forks_init="$(mktemp --suffix=.init.gradle)"
   {
     echo "gradle.projectsEvaluated {"
@@ -59,6 +59,21 @@ if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_
     fi
     if [[ -n "$test_max_heap" ]]; then
       echo "            maxHeapSize = '${test_max_heap}'"
+    fi
+    if [[ "${POS_LOG_SUITES:-true}" == "true" ]]; then
+      cat <<'EOFLOG'
+            beforeSuite { desc ->
+                if (desc.className != null) {
+                    println("POS_CI_SUITE_START ${desc.className}")
+                }
+            }
+            afterSuite { desc, result ->
+                if (desc.className != null) {
+                    def secs = ((result.endTime - result.startTime) / 1000.0)
+                    println(String.format("POS_CI_SUITE_END %.1fs %s %s (%d tests)", secs, result.resultType, desc.className, result.testCount))
+                }
+            }
+EOFLOG
     fi
     echo "        }"
     echo "    }"

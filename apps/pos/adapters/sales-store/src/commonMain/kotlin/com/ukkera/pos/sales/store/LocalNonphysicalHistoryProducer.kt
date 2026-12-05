@@ -129,7 +129,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
         if (command.original is RetainedOriginalV2.Legacy) return when (LocalCollectionStockCodecV2.decode(command.normalized)) {
             is LocalCollectionStockRequestV2.ReassignOrder -> joinOrderReassignmentRejectionHistory(command)
             is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder, is LocalCollectionStockRequestV2.Begin ->
-                joinNormalizedStockRejectionHistory(command, originalQuotes)
+                joinNormalizedStockRejectionHistory(command, stock, originalQuotes)
             else -> false
         }
         if (command.original !is RetainedOriginalV2.Streamed) return false

@@ -67,6 +67,12 @@ internal interface ProductionStockAccess : StockReceiptAccess {
     suspend fun companionAggregate(key: AggregateKey): LocalStockCompanionRow?
     suspend fun enforcesStrictReplacementSerialAndSkuScan(skuId: DomainId, serialCode: String?): Boolean = true
     suspend fun enforcesReplacementArrivalAbsence(): Boolean = true
+    suspend fun hasPendingBulkOpeningConflict(
+        sourceIds: Set<DomainId> = emptySet(),
+        serialIds: Set<DomainId> = emptySet(),
+        serialCodes: Set<String> = emptySet(),
+        skuIds: Set<DomainId> = emptySet(),
+    ): Boolean = false
 }
 
 /**
@@ -132,6 +138,9 @@ public class LocalStockProductionAccess internal constructor(
             sourceClaimKey !in claims && access.claim(sourceClaimKey) == null,
             LocalStockFailure.SOURCE_ALREADY_USED,
         )
+        if (access.hasPendingBulkOpeningConflict(sourceIds = setOf(sourceEventId), skuIds = setOf(skuId))) {
+            throw LocalStockRejected(LocalStockFailure.INSUFFICIENT_STOCK)
+        }
         val itemKey = LocalStockRelationalProfileV2.itemKey(skuId)
         val metadata = (currentBody(itemKey) as? StockRelationalBody.Item)
             ?: throw LocalStockRejected(LocalStockFailure.INSUFFICIENT_STOCK)
@@ -292,6 +301,9 @@ public class LocalStockProductionAccess internal constructor(
             sourceClaimKey !in claims && access.claim(sourceClaimKey) == null,
             LocalStockFailure.SOURCE_ALREADY_USED,
         )
+        if (access.hasPendingBulkOpeningConflict(sourceIds = setOf(sourceEventId), skuIds = setOf(skuId))) {
+            throw LocalStockRejected(LocalStockFailure.UNSAFE_STOCK)
+        }
         val itemKey = LocalStockRelationalProfileV2.itemKey(skuId)
         val itemClaimKey = LocalStockStoreProfile.itemClaim(skuId)
         val existingItem = currentBody(itemKey) as? StockRelationalBody.Item
@@ -462,6 +474,13 @@ public class LocalStockProductionAccess internal constructor(
             sourceClaimKey !in claims && access.claim(sourceClaimKey) == null,
             LocalStockFailure.SOURCE_ALREADY_USED,
         )
+        if (access.hasPendingBulkOpeningConflict(
+                sourceIds = setOf(sourceEventId),
+                skuIds = if (expectedOwnership == StockOwnership.CompanyOwned) setOf(skuId) else emptySet(),
+            )
+        ) {
+            throw LocalStockRejected(LocalStockFailure.INSUFFICIENT_STOCK)
+        }
         val itemKey = LocalStockRelationalProfileV2.itemKey(skuId)
         val metadata = (currentBody(itemKey) as? StockRelationalBody.Item)
             ?: throw LocalStockRejected(LocalStockFailure.INSUFFICIENT_STOCK)
@@ -634,6 +653,15 @@ public class LocalStockProductionAccess internal constructor(
             sourceClaimKey !in claims && access.claim(sourceClaimKey) == null,
             LocalStockFailure.SOURCE_ALREADY_USED,
         )
+        if (access.hasPendingBulkOpeningConflict(
+                sourceIds = setOf(sourceEventId),
+                serialIds = setOfNotNull(serialId),
+                serialCodes = setOfNotNull(serialCode),
+                skuIds = setOf(skuId),
+            )
+        ) {
+            throw LocalStockRejected(LocalStockFailure.UNSAFE_STOCK)
+        }
         val itemKey = LocalStockRelationalProfileV2.itemKey(skuId)
         val itemClaimKey = LocalStockStoreProfile.itemClaim(skuId)
         val existingItem = currentBody(itemKey) as? StockRelationalBody.Item
@@ -944,6 +972,18 @@ internal class CurrentProductionReceiptAccess(
     override suspend fun enforcesStrictReplacementSerialAndSkuScan(skuId: DomainId, serialCode: String?): Boolean =
         !legacyPre539ReplacementMode
     override suspend fun enforcesReplacementArrivalAbsence(): Boolean = !legacyPre539ReplacementMode
+    override suspend fun hasPendingBulkOpeningConflict(
+        sourceIds: Set<DomainId>,
+        serialIds: Set<DomainId>,
+        serialCodes: Set<String>,
+        skuIds: Set<DomainId>,
+    ): Boolean = repository.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+        view = read.view,
+        sourceIds = sourceIds,
+        serialIds = serialIds,
+        serialCodes = serialCodes,
+        firstEntrySkuIds = skuIds,
+    ) != null
     override suspend fun range(query: StockQueryV2, consume: suspend (StockRelationalRecordV2) -> Unit): Unit =
         delegate.range(query, consume)
 
@@ -1040,9 +1080,22 @@ internal class RetainedProductionReceiptAccess(
 }
 
 internal class HistoricalProductionReceiptAccess(
+    private val repository: LocalStockRepository,
     private val command: RuntimeHistoricalCommand,
     private val legacyPre539: Boolean = false,
 ) : ProductionStockAccess {
+    override suspend fun hasPendingBulkOpeningConflict(
+        sourceIds: Set<DomainId>,
+        serialIds: Set<DomainId>,
+        serialCodes: Set<String>,
+        skuIds: Set<DomainId>,
+    ): Boolean = repository.optionalReceivingAuthority()?.historicalBulkOpeningSliceConflictOwner(
+        command = command,
+        sourceIds = sourceIds,
+        serialIds = serialIds,
+        serialCodes = serialCodes,
+        firstEntrySkuIds = skuIds,
+    ) != null
     override val scope: BranchScope get() = command.scope
     override val operationId: OperationId get() = command.operationId
     override val actorId: DomainId get() = command.actorId
