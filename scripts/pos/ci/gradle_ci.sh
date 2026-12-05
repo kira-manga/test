@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Standardized POS CI Gradle runner with parallel execution, build cache,
-# tuned JVM heap/metaspace, and wall-clock timing reporting.
+# tuned JVM heap/metaspace, bounded Maven Central 429 mirror retry, and
+# wall-clock timing reporting.
 
 if [[ $# -lt 1 ]]; then
   echo "Usage: $0 <gradle-task-or-flag> [...]" >&2
@@ -30,9 +31,41 @@ declare -a cmd=(
   "-Pkotlin.incremental=$incremental"
 )
 
+log_file="$(mktemp)"
+mirror_init=""
+cleanup() {
+  rm -f "$log_file"
+  if [[ -n "$mirror_init" ]]; then rm -f "$mirror_init"; fi
+}
+trap cleanup EXIT
+
 start_ts="$(date +%s)"
-"${cmd[@]}" "$@"
-status=$?
+set +e
+"${cmd[@]}" "$@" 2>&1 | tee "$log_file"
+status=${PIPESTATUS[0]}
+set -e
+
+if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests" "$log_file"; then
+  echo "POS_CI_MAVEN_429_RETRY=1 (retrying once via Google Maven Central mirror)" >&2
+  mirror_init="$(mktemp --suffix=.init.gradle)"
+  cat > "$mirror_init" <<'EOFMIRROR'
+gradle.settingsEvaluated { settings ->
+    def central = ['https://repo.maven.apache.org/maven2', 'https://repo.maven.apache.org/maven2/']
+    [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repositories ->
+        repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).each { repository ->
+            if (repository.url.toString() in central) {
+                repository.url = java.net.URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+            }
+        }
+    }
+}
+EOFMIRROR
+  set +e
+  "${cmd[@]}" -I "$mirror_init" "$@"
+  status=$?
+  set -e
+fi
+
 elapsed=$(( $(date +%s) - start_ts ))
 
 echo "POS_CI_GRADLE_ELAPSED_SECONDS=$elapsed"

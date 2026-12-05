@@ -155,10 +155,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ${{ env.ANDROID_HOME }}/platforms/android-37.0
-            ${{ env.ANDROID_HOME }}/build-tools/37.0.0
-            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+            /usr/local/lib/android/sdk/ndk/27.2.12479018
+            /usr/local/lib/android/sdk/cmake/3.22.1
           key: pos-android-sdk-37-ndk27-${{ runner.os }}-${{ runner.arch }}
       - name: Install the declared Android tools
         shell: bash

@@ -464,9 +464,9 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
-            ${{ env.ANDROID_HOME }}/emulator
-            ${{ env.ANDROID_HOME }}/system-images/android-35/google_apis/x86_64
-          key: pos-android-emu365-api35-${{ runner.os }}-${{ runner.arch }}
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-35/google_apis/x86_64
+          key: pos-android-emu365-api35-v2-${{ runner.os }}-${{ runner.arch }}
       - name: Check the installed Android guests and selected UI stages
         shell: bash
         env:
