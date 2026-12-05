@@ -16,7 +16,7 @@ on:
       kotlin_incremental:
         description: Enable kotlin.incremental=true for benchmarking incremental compilation
         type: boolean
-        default: false
+        default: true
       gradle_workers:
         description: Gradle max workers (default 4 on 4-vCPU runners)
         type: choice
@@ -53,6 +53,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             apps/pos
+            docs/pos
             qa
             scripts/pos/ci
       - name: Verify impact resolver unit tests
@@ -113,6 +114,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             apps/pos
+            docs/pos
             qa
             scripts/pos/ci
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
@@ -170,6 +172,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             apps/pos
+            docs/pos
             qa
             scripts/pos/ci
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
@@ -225,6 +228,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             apps/pos
+            docs/pos
             qa
             scripts/pos/ci
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
@@ -290,6 +294,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             apps/pos
+            docs/pos
             qa
             scripts/pos/ci
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
