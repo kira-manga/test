@@ -16,7 +16,7 @@ pos_dir="$repo_root/apps/pos"
 workers="${POS_GRADLE_WORKERS:-4}"
 jvmargs="${POS_GRADLE_JVMARGS:--Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8}"
 daemon="${POS_GRADLE_DAEMON:-false}"
-incremental="${POS_KOTLIN_INCREMENTAL:-false}"
+incremental="${POS_KOTLIN_INCREMENTAL:-true}"
 
 cd "$pos_dir"
 
