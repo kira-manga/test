@@ -390,6 +390,20 @@ class InstalledUi:
             f"Expected accessible password control is missing: {label} (index={secret_index}/{secret_count})"
         )
 
+    def require_focused_editable(self, label):
+        deadline = time.monotonic() + 1.5
+        while True:
+            nodes = self.action("tree.snapshot")["nodes"]
+            focused = [node for node in nodes if node.get("visible")
+                       and (node.get("properties") or {}).get("package") == PACKAGE
+                       and (node.get("properties") or {}).get("focused")
+                       and (node.get("properties") or {}).get("editable")]
+            if len(focused) == 1:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.15)
+
     def enter(self, label, value, scroll=0, secret_index=0, secret_count=1):
         # Use the actual focused Android text field. Training inputs use only safe ASCII.
         assert value and all(c.isascii() and (c.isalnum() or c in "- ") for c in value)
@@ -399,10 +413,15 @@ class InstalledUi:
             self.require_focused_password(label)
         else:
             self.choose(label, scroll=scroll)
+            if not self.require_focused_editable(label):
+                self.choose(label, scroll=0)
+                assert self.require_focused_editable(label), f"Android text field did not focus: {label}"
         adb(self.device, "shell", "input", "text", value.replace(" ", "%s"))
+        time.sleep(0.15)
         if secret_field:
             self.require_focused_password(label)
         adb(self.device, "shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.2)
 
     def require_focused_password(self, label):
         # The driver redacts secure fields. Verify focus and field type without
