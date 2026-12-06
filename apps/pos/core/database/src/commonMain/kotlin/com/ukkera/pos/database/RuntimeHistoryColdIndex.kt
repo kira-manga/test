@@ -71,6 +71,7 @@ internal class RuntimeHistoryColdIndex(
         var receiptEvent: Boolean = false) {
         var receiptGroup: String? = null
         var aggregateKind: String? = null
+        var claimNamespace: String? = null
         var image = 0L
         var tip = false
         var current = false
@@ -89,6 +90,7 @@ internal class RuntimeHistoryColdIndex(
     // same snapshot and are released before semantic replay.
     private val commandVersions = mutableMapOf<Pair<RuntimeHistoryTableV2, OperationId>, CommandVersion>()
     private var completeAggregateKinds = true
+    private var completeClaimNamespaces = true
     private var event: Event? = null
     private var lineage: Lineage? = null
     private var command: Command? = null
@@ -273,9 +275,15 @@ internal class RuntimeHistoryColdIndex(
                         if (current.receiptEvent && current.row.version == 1L && receiptEventsGrouped)
                             current.receiptGroup = classifyReceiptEvent(row)
                     }
-                    RuntimeHistoryTableV2.CLAIM -> if (current.row.version == 1L && receiptClaimsGrouped) {
-                        current.receiptGroup = receiptClaimPrefix(row.text("namespace"), row.text("key"))
-                            ?.let { "receipt-claim/v1/$it" }
+                    RuntimeHistoryTableV2.CLAIM -> {
+                        val namespace = row.text("namespace")
+                        if (current.row.version == 1L) {
+                            current.claimNamespace = namespace
+                            if (receiptClaimsGrouped) {
+                                current.receiptGroup = receiptClaimPrefix(namespace, row.text("key"))
+                                    ?.let { "receipt-claim/v1/$it" }
+                            }
+                        }
                     }
                     RuntimeHistoryTableV2.JOURNAL -> transcript.recordJournalSequence(
                         OperationId(row.text("operationId")), current.row.sequence)
@@ -483,6 +491,16 @@ internal class RuntimeHistoryColdIndex(
                         finally { key.fill(0) }
                     }
                 }
+                if (table == RuntimeHistoryTableV2.CLAIM && completeClaimNamespaces) {
+                    val namespace = value.claimNamespace
+                    if (namespace == null) completeClaimNamespaces = false
+                    else {
+                        val key = claimNamespaceKey(namespace)
+                        try { receiptIndexData.append(SelfOwnedNativeHistoryDataPartition.MUTATION,
+                            key, row.sequence, row.ordinal, row.key) }
+                        finally { key.fill(0) }
+                    }
+                }
                 value.receiptGroup?.let { group ->
                     val key = group.encodeToByteArray()
                     try { receiptIndexData.append(SelfOwnedNativeHistoryDataPartition.MUTATION, key, row.sequence, row.ordinal, row.key) }
@@ -595,7 +613,7 @@ internal class RuntimeHistoryColdIndex(
         ready()
         val context = currentCoroutineContext()
         context.ensureActive()
-        historyShapeV2(sequence > 1L && keys.size <= RuntimeHistoryColdTranscript.PAGE_READ_BATCH)
+        historyShapeV2(sequence > 1L && keys.size <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
         if (keys.isEmpty()) return use()
         val versions = arrayOfNulls<SelectedVersion>(keys.size)
         val previous = beforeKeyCut
@@ -885,6 +903,19 @@ internal class RuntimeHistoryColdIndex(
     }
 
     private fun aggregateKindKey(kind: String): ByteArray = "aggregate-kind/v1/$kind".encodeToByteArray()
+
+    override suspend fun openClaimNamespaceBefore(namespace: String, beforeSequenceExclusive: Long):
+        RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>? {
+        ready()
+        if (!completeClaimNamespaces) return null
+        val key = claimNamespaceKey(namespace)
+        return try {
+            sortedRowsBefore(RuntimeHistoryTableV2.CLAIM, beforeSequenceExclusive,
+                RuntimeHistoryColdRowOrder.AFTER_ROW_ID, key)
+        } finally { key.fill(0) }
+    }
+
+    private fun claimNamespaceKey(namespace: String): ByteArray = "claim-namespace/v1/$namespace".encodeToByteArray()
 
     override suspend fun openReceiptEventsBefore(saleId: DomainId, beforeSequenceExclusive: Long):
         RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>? {

@@ -17,6 +17,15 @@ internal interface NativeBusinessPublicationCustody {
     fun rootFingerprint(): String
     fun readBusinessPublications(): NativeCompanyBusinessPublicationStateV1?
     fun retainBusinessPublications(next: NativeCompanyBusinessPublicationStateV1): NativeCompanyBusinessPublicationStateV1
+    fun readCatalogBatches(): NativeCatalogBatchStateV1? = null
+    fun retainCatalogBatches(next: NativeCatalogBatchStateV1): NativeCatalogBatchStateV1 =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    fun signCatalogBatchEndorsement(
+        record: NativeCatalogBatchRecordV1,
+        approval: NativeBusinessPublicationApproval,
+    ): ByteArray = selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    fun verifyCatalogBatch(record: NativeCatalogBatchRecordV1): Unit =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     fun readOriginalSerialCustody(): OriginalLocalSerialCustodyReferenceV1
     fun recoverOriginalSerialCustody(originalActionId: DomainId): OriginalLocalSerialCustodyReferenceV1
     fun actualSerialIssuerOrigin(original: OriginalNativeHistorySnapshot): LocalCompanySerialIssuerOriginV1

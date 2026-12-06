@@ -15,12 +15,12 @@ internal class RuntimeHistoryColdMemory {
     internal var reclaimReadCache: ((Long) -> Unit)? = null
     internal var reclaimIdleOriginal: (() -> Boolean)? = null
     fun reserve(bytes: Long) {
-        // Completed, unborrowed originals can be fully rejoined later. Retire
-        // the oldest of those before evicting the DATA that active scans need.
+        // Reclaim cheap transcript read-cache pages before retiring already-verified
+        // idle originals (which are much more expensive to replay if needed again).
+        if (bytes > MAX_BYTES - owned) reclaimReadCache?.invoke(bytes - (MAX_BYTES - owned))
         while (bytes > MAX_BYTES - owned && reclaimIdleOriginal?.invoke() == true) {
             // Retirement releases only settled owners and their reservations.
         }
-        if (bytes > MAX_BYTES - owned) reclaimReadCache?.invoke(bytes - (MAX_BYTES - owned))
         owned = historyAddV2(owned, bytes, MAX_BYTES)
     }
     fun release(bytes: Long) { historyShapeV2(bytes >= 0 && bytes <= owned); owned -= bytes }

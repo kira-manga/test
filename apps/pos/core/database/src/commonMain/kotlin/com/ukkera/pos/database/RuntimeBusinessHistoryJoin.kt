@@ -1963,6 +1963,7 @@ internal class RuntimeBusinessHistoryJoin(
     suspend fun settleColdLoanDependencies(command: RuntimeHistoricalCommand) {
         requireHeldColdLoan(command)
         closeColdOriginalLoans()
+        clearOwnedColdAggregates()
     }
 
     fun deactivateSettledColdLoan(command: RuntimeHistoricalCommand) {
@@ -2254,7 +2255,8 @@ internal class RuntimeBusinessHistoryJoin(
         val child = NativeHistoryRecordedHeadV2(header.sequence, captured.eventDigest, header.installationGenesisDigest,
             header.commandEpoch, header.commandSequence, header.commandDigest, header.roleCommitment, header.recoveryCommitment)
         val employee = captured.employee ?: malformed()
-        val publicationRequirement = (captured.producer.command == CommandKey("local.configuration.write", 1) &&
+        val publicationRequirement = ((captured.producer.command == CommandKey("local.configuration.write", 1) ||
+            captured.producer.command == CommandKey("local.configuration.batch.write", 1)) &&
             employee.requirement.action == SecurityAction.CATALOG_ACTIVATE) ||
             (RuntimeHistoricalConfigurationRejectionProfile.CATALOG_RELEASE.matchesCatalogReleaseActivationRequirement(employee) &&
                 source.originalAnchorDigest == employee.nativeRecordDigest) ||
@@ -3898,7 +3900,7 @@ internal class RuntimeBusinessHistoryJoin(
      * native images remain subject to the ordinary individual evidence checks. */
     private suspend fun <T> withLiteralPrefetchKeys(store: RuntimeHistoryColdBusinessStore, dependencies: ByteArray,
         use: suspend (List<ByteArray>) -> T): T {
-        val limit = RuntimeHistoryColdTranscript.PAGE_READ_BATCH
+        val limit = minOf(256, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
         val reserved = 256L + limit * (RuntimeHistoryProfileV2.MAX_KEY_BYTES + 256L) + 4L * dependencies.size
         try { store.reserveOwnedBytes(reserved) }
         catch (failure: RuntimeHistoryFormatRejectedV2) {
@@ -4264,41 +4266,66 @@ internal class RuntimeBusinessHistoryJoin(
             charge(COLD_CURRENT_FOOD_BASE_BYTES)
             val selected = ColdCurrentFoodCensus().also { census = it }
             val before = coldCurrentFoodBeforeSequence()
-            for (table in listOf(RuntimeHistoryTableV2.AGGREGATE, RuntimeHistoryTableV2.CLAIM)) {
-                var count = 0L
-                forEachBeforeRow(table, before) { mutation ->
-                    val included = withImage(mutation) { row ->
-                        historyShapeV2(row.table == table && row.text("scope") == scope.storageKey())
-                        if (table == RuntimeHistoryTableV2.AGGREGATE)
-                            row.text("kind") in RuntimeHistoricalFoodCurrentState.KINDS
-                        else row.text("namespace") in RuntimeHistoricalFoodCurrentState.CLAIM_NAMESPACES
+            suspend fun consumeCurrentFood(table: RuntimeHistoryTableV2, mutation: Mutation) {
+                val loan = pinnedCurrentFoodOriginalAt(mutation.descriptor.sequence)
+                requireCurrentFoodMutation(loan, mutation)
+                val original = currentFoodOriginal(loan)
+                val operationId = loan.capture.producer.operationId
+                if (table == RuntimeHistoryTableV2.AGGREGATE) {
+                    retainColdCurrentFoodCopy()
+                    val row = storedAggregate(mutation)
+                    historyShapeV2(mutation.token == aggregateToken(row.key) &&
+                        selected.writers.put(row.key, operationId) == null)
+                    selected.sources += RuntimeHistoricalAggregateSource(row, original)
+                    historyShapeV2(selected.rowsByWriter.getOrPut(operationId) { linkedMapOf() }.put(row.key, row) == null)
+                } else {
+                    withImage(mutation) { row ->
+                        retainColdCurrentFoodCopy(row.encodedByteCount())
+                        val claim = row.claim(); val key = ClaimKey(claim.namespace, claim.key); val owner = DomainId(claim.ownerId)
+                        historyShapeV2(claim.scope == scope.storageKey() && mutation.token == claimToken(key) &&
+                            selected.claims.put(key, owner) == null &&
+                            selected.claimsByWriter.getOrPut(operationId) { linkedMapOf() }.put(key, owner) == null)
                     }
-                    if (included) {
-                        val loan = pinnedCurrentFoodOriginalAt(mutation.descriptor.sequence)
-                        requireCurrentFoodMutation(loan, mutation)
-                        val original = currentFoodOriginal(loan)
-                        val operationId = loan.capture.producer.operationId
-                        if (table == RuntimeHistoryTableV2.AGGREGATE) {
-                            retainColdCurrentFoodCopy()
-                            val row = storedAggregate(mutation)
-                            historyShapeV2(mutation.token == aggregateToken(row.key) &&
-                                selected.writers.put(row.key, operationId) == null)
-                            selected.sources += RuntimeHistoricalAggregateSource(row, original)
-                            historyShapeV2(selected.rowsByWriter.getOrPut(operationId) { linkedMapOf() }.put(row.key, row) == null)
-                        } else {
+                }
+            }
+            for (table in listOf(RuntimeHistoryTableV2.AGGREGATE, RuntimeHistoryTableV2.CLAIM)) {
+                val indexedKeys = if (table == RuntimeHistoryTableV2.AGGREGATE)
+                    RuntimeHistoricalFoodCurrentState.KINDS else RuntimeHistoricalFoodCurrentState.CLAIM_NAMESPACES
+                var usedIndex = indexedKeys.isNotEmpty()
+                if (usedIndex) {
+                    for (indexKey in indexedKeys) {
+                        val cursor = if (table == RuntimeHistoryTableV2.AGGREGATE)
+                            store.openAggregateKindBefore(indexKey, before)
+                        else store.openClaimNamespaceBefore(indexKey, before)
+                        if (cursor == null) {
+                            historyShapeV2(indexKey == indexedKeys.first())
+                            usedIndex = false
+                            break
+                        }
+                        forEachBeforeRow(table, before, indexed = cursor) { mutation ->
                             withImage(mutation) { row ->
-                                retainColdCurrentFoodCopy(row.encodedByteCount())
-                                val claim = row.claim(); val key = ClaimKey(claim.namespace, claim.key); val owner = DomainId(claim.ownerId)
-                                historyShapeV2(claim.scope == scope.storageKey() && mutation.token == claimToken(key) &&
-                                    selected.claims.put(key, owner) == null &&
-                                    selected.claimsByWriter.getOrPut(operationId) { linkedMapOf() }.put(key, owner) == null)
+                                val actual = if (table == RuntimeHistoryTableV2.AGGREGATE) row.text("kind") else row.text("namespace")
+                                historyShapeV2(row.table == table && row.text("scope") == scope.storageKey() && actual == indexKey)
                             }
+                            consumeCurrentFood(table, mutation)
                         }
                     }
-                    count = historyAddV2(count, 1L, Long.MAX_VALUE)
                 }
-                // Never silently omit a current row at the numeric cursor boundary.
-                historyShapeV2(count == store.currentCount(table))
+                if (!usedIndex) {
+                    var count = 0L
+                    forEachBeforeRow(table, before) { mutation ->
+                        val included = withImage(mutation) { row ->
+                            historyShapeV2(row.table == table && row.text("scope") == scope.storageKey())
+                            if (table == RuntimeHistoryTableV2.AGGREGATE)
+                                row.text("kind") in RuntimeHistoricalFoodCurrentState.KINDS
+                            else row.text("namespace") in RuntimeHistoricalFoodCurrentState.CLAIM_NAMESPACES
+                        }
+                        if (included) consumeCurrentFood(table, mutation)
+                        count = historyAddV2(count, 1L, Long.MAX_VALUE)
+                    }
+                    // Never silently omit a current row at the numeric cursor boundary.
+                    historyShapeV2(count == store.currentCount(table))
+                }
             }
             for ((operationId, loan) in coldOriginalLoans) {
                 requireCurrentFoodLoan(loan)
@@ -4871,8 +4898,18 @@ internal class RuntimeBusinessHistoryJoin(
             supportedColdNativeOriginalDomain(evidence) != null
         private val RETAINED_RETAIL_LITERAL_ORIGINALS = setOf(
             CommandKey("local.configuration.write", 1),
+            CommandKey("local.configuration.batch.write", 1),
+            CommandKey("local.branch.activity.activate-initial", 1),
+            CommandKey("local.food.configuration", 1),
+            CommandKey("local.food.floor-configuration", 1),
             CommandKey("local.return-rights.activate", 1),
             CommandKey("sales.cash.control", 1),
+            CommandKey("sales.order.write", 1),
+            CommandKey("sales.food.write", 1),
+            CommandKey("sales.food.table.assignment", 1),
+            CommandKey("sales.food.payment", 1),
+            CommandKey("sales.food.financial", 1),
+            CommandKey("sales.food.refund", 1),
             CommandKey("sales.return.case.write", 1),
             RuntimeRetailCustomerReceiptMembershipProfile.COMMAND,
             NativeOriginalDomain.RETAIL_PAYMENT_V3.command,
@@ -4880,8 +4917,12 @@ internal class RuntimeBusinessHistoryJoin(
         )
         private val RETAINED_RETAIL_STREAMED_ORIGINALS = setOf(
             StockStreamingCommandsV2.STOCK,
+            StockStreamingCommandsV2.FOOD,
             StockStreamingCommandsV2.COLLECTION,
             StockStreamingCommandsV2.RETURN,
+            StockStreamingCommandsV2.PRODUCTION,
+            StockStreamingCommandsV2.FLOOR_TABLE_OPS,
+            StockStreamingCommandsV2.SUPPLIER_RETURN,
         )
         private fun clearLegacyOriginal(evidence: RetainedCommandEvidence) {
             evidence.normalized.bytes().fill(0)

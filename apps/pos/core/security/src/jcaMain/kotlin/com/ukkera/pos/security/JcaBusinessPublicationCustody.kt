@@ -29,6 +29,13 @@ internal class JcaBusinessPublicationCustody(
     }
     override fun readBusinessPublications() = custody.readBusinessPublications()
     override fun retainBusinessPublications(next: NativeCompanyBusinessPublicationStateV1) = custody.retainBusinessPublications(next)
+    override fun readCatalogBatches() = custody.readCatalogBatches()
+    override fun retainCatalogBatches(next: NativeCatalogBatchStateV1) = custody.retainCatalogBatches(next)
+    override fun signCatalogBatchEndorsement(
+        record: NativeCatalogBatchRecordV1,
+        approval: NativeBusinessPublicationApproval,
+    ) = custody.signCatalogBatchEndorsement(record, native(approval))
+    override fun verifyCatalogBatch(record: NativeCatalogBatchRecordV1) = custody.verifyCatalogBatch(record)
     override fun readOriginalSerialCustody() = custody.readOriginalSerialCustody()
     override fun recoverOriginalSerialCustody(originalActionId: DomainId) = custody.recoverOriginalSerialCustody(originalActionId)
     override fun devicePairingReservedIdentityIds() = custody.devicePairingReservedIdentityIds()

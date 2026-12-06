@@ -38,6 +38,9 @@ internal interface SelfOwnedProvisionerRegistryStoreV2 : SelfOwnedOriginalRegist
     /** Actual additive publication custody; absence is available only from a capable native store. */
     fun businessPublicationEnvelopeBytes(): ByteArray? = selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     fun replaceBusinessPublicationEnvelope(bytes: ByteArray): Unit = selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    /** Additive catalog batch ledger custody (up to 100,000 SKU digests). */
+    fun catalogBatchEnvelopeBytes(): ByteArray? = null
+    fun replaceCatalogBatchEnvelope(bytes: ByteArray): Unit = selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     override fun originalBootstrap(): SelfOwnedOriginalBootstrap? = bootstrapRecordV2()?.let { SelfOwnedOriginalBootstrap.V2(it) }
     override fun readOriginalRegistryState(keys: SelfOwnedOriginalProvisionerKeys): SelfOwnedOriginalRegistryState? {
         val desktopKeys = SelfOwnedProvisionerRegistryV2.requireDesktopKeys(keys)

@@ -182,7 +182,7 @@ public class LocalBranchCommerceRegistry(
     private val bulkOpeningBatches = LocalBulkOpeningServices(stock)
     private val retailCustomerReceiptHistory = LocalRetailCustomerReceiptHistoryProducer()
     private val normalizedPaymentHistory = LocalNormalizedPaymentHistoryProducer(tenderPolicies)
-    private val historyProducers = listOf(LocalConfigurationHistoryProducer(signatures), LocalSupplierHistoryProducerV2(), LocalPricingHistoryProducer(), LocalFoodConfigurationHistoryProducer(signatures),
+    private val historyProducers = listOf(LocalConfigurationHistoryProducer(signatures), LocalConfigurationBatchHistoryProducer(signatures), LocalSupplierHistoryProducerV2(), LocalPricingHistoryProducer(), LocalFoodConfigurationHistoryProducer(signatures),
         LocalFoodFloorHistoryProducer(), LocalFoodTableAssignmentHistoryProducer(foodTableDirectory),
         LocalStockHistoryProducer(stock), LocalLegacyStockReceiptHistoryProducer(stock, configuration),
         com.ukkera.pos.sales.store.LocalLegacyOrderHistoryProducer(LocalCatalogSalesQuoteSource(signatures, stock)),
@@ -252,7 +252,7 @@ public class LocalBranchCommerceRegistry(
     private val purchasing = LocalPurchasingServices(signatures, stock, nativePublications)
     private val quoteSource = LocalCatalogSalesQuoteSource(signatures, stock)
     private val commandHandlers: List<MasterCommandHandler> =
-        listOf(LocalConfigurationHandler(signatures, nativePublications), LocalSupplierHandlerV2(), LocalPricingHandler(signatures), LocalCountSurplusApprovalHandler(stock),
+        listOf(LocalConfigurationHandler(signatures, nativePublications), LocalConfigurationBatchHandler(signatures), LocalSupplierHandlerV2(), LocalPricingHandler(signatures), LocalCountSurplusApprovalHandler(stock),
             LocalFoodConfigurationHandler(signatures), LocalFoodFloorConfigurationHandler(), LocalFoodHandler(stock, foodSource),
             LocalFoodTableAssignmentHandler(stock, foodTableDirectory),
             LocalFoodFinancialHandler(stock, foodSource),

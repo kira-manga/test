@@ -39,6 +39,8 @@ internal interface RuntimeHistoryColdBusinessStore {
         RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>
     suspend fun openAggregateKindBefore(kind: String, beforeSequenceExclusive: Long):
         RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>?
+    suspend fun openClaimNamespaceBefore(namespace: String, beforeSequenceExclusive: Long):
+        RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>?
     suspend fun openReceiptEventsBefore(saleId: DomainId, beforeSequenceExclusive: Long):
         RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation>?
     suspend fun openReceiptMembershipBefore(namespace: String, prefix: String, beforeSequenceExclusive: Long):

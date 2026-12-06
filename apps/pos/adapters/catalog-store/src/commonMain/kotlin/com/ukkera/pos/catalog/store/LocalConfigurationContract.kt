@@ -37,9 +37,11 @@ import kotlinx.serialization.json.Json
 
 public object LocalConfigurationProfile {
     public val COMMAND: CommandKey = CommandKey("local.configuration.write", 1)
+    public val BATCH_COMMAND: CommandKey = CommandKey("local.configuration.batch.write", 1)
     public val QUERY: ReadKey = ReadKey("local.configuration.read", 1)
     public const val SKU: String = "local.catalog.sku"
     public const val PUBLICATION: String = "local.catalog.publication"
+    public const val UNIT_INDEX: String = "local.catalog.unit-index"
     public const val WAREHOUSE: String = "local.catalog.warehouse"
     public const val BASIS: String = "local.purchasing.basis"
     public const val TENDER: String = "local.payment.tender"

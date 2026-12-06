@@ -115,6 +115,13 @@ internal interface SelfOwnedCompanyCustody {
         id: DomainId, digest: PayloadDigest)
     fun signBusinessPublicationEndorsement(record: NativeCompanyBusinessPublicationRecordV1, approval: SelfOwnedCompanyHeadApproval): ByteArray
     fun verifyBusinessPublication(record: NativeCompanyBusinessPublicationRecordV1)
+    fun readCatalogBatches(): NativeCatalogBatchStateV1? = null
+    fun retainCatalogBatches(next: NativeCatalogBatchStateV1): NativeCatalogBatchStateV1 =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    fun signCatalogBatchEndorsement(record: NativeCatalogBatchRecordV1, approval: SelfOwnedCompanyHeadApproval): ByteArray =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    fun verifyCatalogBatch(record: NativeCatalogBatchRecordV1): Unit =
+        selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
 
     fun readEmployeeEnrollments(): NativeEmployeeEnrollmentStateV1?
     fun retainEmployeeEnrollments(next: NativeEmployeeEnrollmentStateV1): NativeEmployeeEnrollmentStateV1

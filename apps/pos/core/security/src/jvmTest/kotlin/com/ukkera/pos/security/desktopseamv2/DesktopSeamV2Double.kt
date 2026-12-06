@@ -132,6 +132,7 @@ internal class DesktopSeamV2Double(
     var envelopeBytes: ByteArray? = null
     /** Retained V2 company ledger envelopes (tests may tamper/swap them). */
     var businessPublicationBytes: ByteArray? = null
+    var catalogBatchBytes: ByteArray? = null
     val ledgerBytes = mutableMapOf<SelfOwnedCompanyLedgerKindV2, ByteArray>()
     var continuityBroken = false
 
@@ -163,6 +164,8 @@ internal class DesktopSeamV2Double(
         override fun replaceRegistryEnvelope(bytes: ByteArray) { envelopeBytes = bytes.copyOf() }
         override fun businessPublicationEnvelopeBytes(): ByteArray? = businessPublicationBytes?.copyOf()
         override fun replaceBusinessPublicationEnvelope(bytes: ByteArray) { businessPublicationBytes = bytes.copyOf() }
+        override fun catalogBatchEnvelopeBytes(): ByteArray? = catalogBatchBytes?.copyOf()
+        override fun replaceCatalogBatchEnvelope(bytes: ByteArray) { catalogBatchBytes = bytes.copyOf() }
         override fun companyLedgerEnvelopeBytes(kind: SelfOwnedCompanyLedgerKindV2): ByteArray? = ledgerBytes[kind]?.copyOf()
         override fun replaceCompanyLedgerEnvelope(kind: SelfOwnedCompanyLedgerKindV2, bytes: ByteArray) { ledgerBytes[kind] = bytes.copyOf() }
     }

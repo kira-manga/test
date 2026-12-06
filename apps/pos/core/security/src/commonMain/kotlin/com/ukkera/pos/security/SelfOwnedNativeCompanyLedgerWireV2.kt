@@ -135,6 +135,10 @@ internal object SelfOwnedNativeCompanyLedgerWireV2 {
                         NativeDevicePairingWireV1.requireReadmissionRootMessage(message, domain)
                         true
                     }
+                    CompanyCatalogBatchProfileV1.ROOT_ENDORSEMENT_DOMAIN -> {
+                        NativeCatalogBatchWireV1.requireRootEndorsementMessage(message)
+                        true
+                    }
                     else -> false
                 }
             }

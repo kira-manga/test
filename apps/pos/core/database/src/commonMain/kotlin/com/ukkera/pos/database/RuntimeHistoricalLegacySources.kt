@@ -97,7 +97,8 @@ public class RuntimeHistoricalLegacySources internal constructor(
             CommandKey("sales.return.write", 1), CommandKey("sales.return.write", 2),
             CommandKey("sales.exchange.write", 1), CommandKey("sales.return.case.write", 1),
             CommandKey("stock.opening.post", 1), CommandKey("purchasing.receipt.post", 1),
-            CommandKey("local.configuration.write", 1), CommandKey("local.catalog.pricing", 1),
+            CommandKey("local.configuration.write", 1), CommandKey("local.configuration.batch.write", 1),
+            CommandKey("local.catalog.pricing", 1),
             CommandKey("local.return-rights.activate", 1), CommandKey("sales.customer-receipt.write", 1),
         )
 

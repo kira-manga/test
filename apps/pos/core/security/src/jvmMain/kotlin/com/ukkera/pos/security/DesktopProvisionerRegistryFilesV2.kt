@@ -112,6 +112,16 @@ internal class DesktopProvisionerRegistryFilesV2(
         replaceVerified(BUSINESS_PUBLICATIONS, bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
     }
 
+    override fun catalogBatchEnvelopeBytes(): ByteArray? {
+        assertContinuity()
+        return requireOpen().read(CATALOG_BATCHES, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
+    }
+
+    override fun replaceCatalogBatchEnvelope(bytes: ByteArray) {
+        assertContinuity()
+        replaceVerified(CATALOG_BATCHES, bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
+    }
+
     override fun toString(): String = "DesktopProvisionerRegistryFilesV2([REDACTED])"
 
     /** (company, effective original): the company record's embedded original wins when present. */
@@ -148,10 +158,11 @@ internal class DesktopProvisionerRegistryFilesV2(
         const val COMPANY: String = "company.v2"
         const val ENVELOPE: String = "registry.v2"
         const val BUSINESS_PUBLICATIONS: String = "ledger-business-publications.v2"
+        const val CATALOG_BATCHES: String = "ledger-catalog-batches.v2"
         const val MAX_BOOTSTRAP: Int = 64 * 1024
         const val MAX_COMPANY: Int = 128 * 1024
         val MAX_ENVELOPE: Int = SelfOwnedInstallationProfileV1.MAXIMUM_REGISTRY_BYTES + 4_096
         fun ledgerName(kind: SelfOwnedCompanyLedgerKindV2): String = "ledger-${kind.name.lowercase()}.v2"
-        val NAMES: Set<String> = setOf(BOOTSTRAP, COMPANY, ENVELOPE, BUSINESS_PUBLICATIONS) + SelfOwnedCompanyLedgerKindV2.entries.map(::ledgerName)
+        val NAMES: Set<String> = setOf(BOOTSTRAP, COMPANY, ENVELOPE, BUSINESS_PUBLICATIONS, CATALOG_BATCHES) + SelfOwnedCompanyLedgerKindV2.entries.map(::ledgerName)
     }
 }

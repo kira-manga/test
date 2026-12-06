@@ -74,9 +74,12 @@ internal sealed class LocalPricingSourceReader(val scope: BranchScope) {
         return result
     }
 
-    suspend fun append(skuId: DomainId, identity: LocalPricingIdentity): PreparedPriceHistoryAppend {
+    suspend fun append(
+        skuId: DomainId,
+        identity: LocalPricingIdentity,
+        eventId: DomainId = DomainId(identity.operationId.value),
+    ): PreparedPriceHistoryAppend {
         check(identity.scope == scope)
-        val eventId = DomainId(identity.operationId.value)
         check(aggregate(LocalPricingProfile.key(LocalPricingProfile.HISTORY_EVENT, eventId)) == null) {
             "Unrecorded operation already owns pricing history"
         }
@@ -188,10 +191,19 @@ private class OriginalPricingSources(private val command: BusinessOriginalProgra
 
     override fun requireSkuSource(selected: Selected, record: ConfigurationRecord) {
         val retained = original(selected)
-        check(retained.command == LocalConfigurationProfile.COMMAND)
-        val request = LocalConfigurationCodec.decode(retained.normalized)
-        check(LocalConfigurationCodec.encode(request) == retained.normalized &&
-            request is LocalConfigurationRequestV1.InstallCompanySku && request.publication == record.signedSku())
+        when (retained.command) {
+            LocalConfigurationProfile.COMMAND -> {
+                val request = LocalConfigurationCodec.decode(retained.normalized)
+                check(LocalConfigurationCodec.encode(request) == retained.normalized &&
+                    request is LocalConfigurationRequestV1.InstallCompanySku && request.publication == record.signedSku())
+            }
+            LocalConfigurationProfile.BATCH_COMMAND -> {
+                val request = LocalConfigurationBatchCodec.decode(retained.normalized)
+                check(LocalConfigurationBatchCodec.encode(request) == retained.normalized &&
+                    request.publications.any { it == record.signedSku() })
+            }
+            else -> error("Unsupported SKU source command")
+        }
         check(record.authorizedBy == retained.originalActorId && record.policyRevision == retained.policyRevision &&
             record.recordedAt == retained.recordedAt && record.signedSku().definition.company == scope.company())
     }

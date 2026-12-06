@@ -197,6 +197,133 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         finally { point.fill(0); content.fill(0); signature.fill(0) }
     }
 
+    private class VerifiedCatalogBatchIdentity(
+        val envelope: SelfOwnedOctetsV1,
+        val bootstrap: LocalCompanyAuthorityBootstrapV2,
+        val company: LocalCompanyAuthorityStateV2,
+        val state: NativeCatalogBatchStateV1,
+    )
+
+    private var catalogBatchIdentity: VerifiedCatalogBatchIdentity? = null
+
+    override fun readCatalogBatches(): NativeCatalogBatchStateV1? {
+        val company = head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+        val previous = catalogBatchIdentity
+        if (previous != null) {
+            assertContinuity()
+            val bootstrap = requireCompany()
+            val stored = registry.catalogBatchEnvelopeBytes()
+            if (stored == null) {
+                catalogBatchIdentity = null
+                return null
+            }
+            val matched = try {
+                previous.envelope.same(stored) && previous.bootstrap == bootstrap && previous.company == company
+            } finally {
+                stored.fill(0)
+            }
+            if (matched) {
+                assertContinuity()
+                return previous.state
+            }
+        }
+        val state = readLedger(
+            SelfOwnedCatalogBatchLedgerV2,
+            NativeCatalogBatchWireV1::decode,
+            NativeCatalogBatchWireV1::encode,
+            { value, original -> validateCatalogBatches(value, original, company) },
+            preReadCompany = company,
+        ) { bytes, value ->
+            val prior = catalogBatchIdentity
+            val bootstrap = requireCompany()
+            if (prior != null && prior.envelope.same(bytes)) {
+                known(prior.state == value)
+                prior.state.also { catalogBatchIdentity = VerifiedCatalogBatchIdentity(prior.envelope, bootstrap, company, it) }
+            } else {
+                value.also {
+                    catalogBatchIdentity = VerifiedCatalogBatchIdentity(
+                        SelfOwnedOctetsV1(bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES),
+                        bootstrap,
+                        company,
+                        it,
+                    )
+                }
+            }
+        }
+        if (state == null) catalogBatchIdentity = null
+        return state
+    }
+
+    override fun retainCatalogBatches(next: NativeCatalogBatchStateV1): NativeCatalogBatchStateV1 {
+        val company = head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+        val previous = readCatalogBatches()
+        NativeCatalogBatchWireV1.validateTransition(previous, next)
+        validateCatalogBatches(next, requireCompany(), company)
+        val beforeIds = previous?.records.orEmpty().flatMap { listOf(it.originalActionId, it.batchId, it.keyId) }.toSet()
+        val newIds = next.records.flatMap { listOf(it.originalActionId, it.batchId, it.keyId) }.filterNot { it in beforeIds }
+        requireNoNewPairingIdentityCollisions(newIds)
+        requireNoNewPolicyIdentityCollisions(newIds)
+        requireNoNewDeviceAdmissionIdentityCollisions(newIds)
+        val employees = readEmployeeEnrollments()?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+        if (newIds.any { it in employees }) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val v1Ids = readBusinessPublications()?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() }.toSet()
+        if (newIds.any { it in v1Ids }) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val plaintext = NativeCatalogBatchWireV1.encode(next)
+        try {
+            replaceLedger(SelfOwnedCatalogBatchLedgerV2, plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+        return (readCatalogBatches() ?: uncertain()).also { known(it == next) }
+    }
+
+    override fun signCatalogBatchEndorsement(
+        record: NativeCatalogBatchRecordV1,
+        approval: SelfOwnedCompanyHeadApproval,
+    ): ByteArray {
+        val original = requireOriginalForKey()
+        val approved = record.head
+        if (approved.accountRevision != approval.accountRevision ||
+            approved.credentialRevision != approval.credentialRevision ||
+            approved.boot != approval.boot ||
+            approved.expiresElapsedMillis != approval.expires) keyFailure()
+        val action = NativeCatalogBatchWireV1.actionMessage(
+            record.originalActionId, record.company, record.batchId, record.keyId,
+            record.itemCount, record.itemsCommitmentDigest, original,
+        )
+        val digest = try { sha256(action) } finally { action.fill(0) }
+        val current = {
+            requireBusinessPublicationStillCurrent(approval, companyState() ?: keyFailure(), record.originalActionId, digest)
+        }
+        current()
+        return signRoot(NativeCatalogBatchWireV1.endorsementMessage(record, original), current)
+    }
+
+    override fun verifyCatalogBatch(record: NativeCatalogBatchRecordV1) {
+        if (record.rootEndorsement.size != 64 || record.publicKey.size != 32) keyFailure()
+        val original = requireOriginalForKey()
+        if (record.company != CompanyScope(original.original.organizationId, original.original.companyId)) keyFailure()
+        verifyRoot(NativeCatalogBatchWireV1.endorsementMessage(record, original), record.rootEndorsement)
+    }
+
+    private fun validateCatalogBatches(
+        value: NativeCatalogBatchStateV1,
+        original: LocalCompanyAuthorityBootstrapV2,
+        preReadCompany: LocalCompanyAuthorityStateV2? = null,
+    ) {
+        val company = CompanyScope(original.original.organizationId, original.original.companyId)
+        val state = preReadCompany ?: head.readState() ?: uncertain()
+        val reserved = SelfOwnedDesktopCompanyPolicyPublicationV2.reservedIds(original, state)
+        known(value.records.all {
+            it.company == company &&
+                it.originalActionId !in reserved && it.batchId !in reserved && it.keyId !in reserved &&
+                it.originalActionId != it.keyId && it.originalActionId != it.batchId && it.keyId != it.batchId
+        })
+        val ids = value.records.flatMap { listOf(it.originalActionId, it.batchId, it.keyId) }
+        known(ids.distinct().size == ids.size)
+        value.records.forEach(::verifyCatalogBatch)
+    }
+
     // ---- Ledger custody -------------------------------------------------------------------------
 
     private fun requireCompany(): LocalCompanyAuthorityBootstrapV2 =
@@ -212,6 +339,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         val stored = when (kind) {
             is SelfOwnedCompanyLedgerKindV2 -> registry.companyLedgerEnvelopeBytes(kind)
             SelfOwnedBusinessPublicationLedgerV2 -> registry.businessPublicationEnvelopeBytes()
+            SelfOwnedCatalogBatchLedgerV2 -> registry.catalogBatchEnvelopeBytes()
         } ?: return null
         try {
             val envelope = when (val decoded = SelfOwnedNativeCompanyLedgerWireV2.decodeEnvelope(stored)) {
@@ -250,6 +378,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             when (kind) {
                 is SelfOwnedCompanyLedgerKindV2 -> registry.replaceCompanyLedgerEnvelope(kind, bytes)
                 SelfOwnedBusinessPublicationLedgerV2 -> registry.replaceBusinessPublicationEnvelope(bytes)
+                SelfOwnedCatalogBatchLedgerV2 -> registry.replaceCatalogBatchEnvelope(bytes)
             }
         } finally { bytes.fill(0) }
     }

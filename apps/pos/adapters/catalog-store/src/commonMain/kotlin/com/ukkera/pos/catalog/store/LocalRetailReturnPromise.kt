@@ -97,19 +97,32 @@ internal const val MAX_RETURN_PROMISE_HISTORY_STEPS: Int = 256
 internal fun requireRetailPublicationProducer(producer: RetainedCommandEvidence, scope: BranchScope,
     key: AggregateKey, generation: Revision, schema: String, payload: StoredBytes, digest: PayloadDigest,
     eventPayload: StoredBytes, eventDigest: PayloadDigest) {
-    check(producer.committed && producer.scope == scope && producer.command == LocalConfigurationProfile.COMMAND && producer.jobs.isEmpty() &&
-        producer.nativeOriginalProvenance == null && semanticDigest(scope, producer.originalActorId, producer.command, producer.normalized) == producer.semanticDigest &&
-        LocalConfigurationCodec.encode(LocalConfigurationCodec.decode(producer.normalized)) == producer.normalized)
-    val request = LocalConfigurationCodec.decode(producer.normalized) as? LocalConfigurationRequestV1.InstallCompanySku
-        ?: error("Return promise publication producer is not an installation")
-    val signed = request.publication; val sku = signed.definition
+    check(producer.committed && producer.scope == scope &&
+        (producer.command == LocalConfigurationProfile.COMMAND || producer.command == LocalConfigurationProfile.BATCH_COMMAND) &&
+        producer.jobs.isEmpty() && producer.nativeOriginalProvenance == null &&
+        semanticDigest(scope, producer.originalActorId, producer.command, producer.normalized) == producer.semanticDigest)
+    val signed = if (producer.command == LocalConfigurationProfile.COMMAND) {
+        check(LocalConfigurationCodec.encode(LocalConfigurationCodec.decode(producer.normalized)) == producer.normalized)
+        val request = LocalConfigurationCodec.decode(producer.normalized) as? LocalConfigurationRequestV1.InstallCompanySku
+            ?: error("Return promise publication producer is not an installation")
+        request.publication
+    } else {
+        check(LocalConfigurationBatchCodec.encode(LocalConfigurationBatchCodec.decode(producer.normalized)) == producer.normalized)
+        val request = LocalConfigurationBatchCodec.decode(producer.normalized)
+        request.publications.singleOrNull { it.definition.publicationId == key.id }
+            ?: error("Return promise batch producer lacks publication")
+    }
+    val sku = signed.definition
     check(sku.company == scope.company() && key == LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId) &&
         generation == Revision(1) && schema == LocalConfigurationProfile.schema(key.kind) && sha256(payload.copyBytes()) == digest)
     val record = decodeValue(payload, ConfigurationRecord.serializer())
     check(record == ConfigurationRecord(scope, key.kind, key.id, Revision(0), ConfigurationBody.Sku(signed),
         producer.originalActorId, producer.policyRevision, producer.recordedAt) && encodeValue(record, ConfigurationRecord.serializer()) == payload)
     val event = decodeValue(eventPayload, PriceHistoryEventV1.serializer())
-    val eventKey = LocalPricingProfile.key(LocalPricingProfile.HISTORY_EVENT, DomainId(producer.operationId.value))
+    val eventKey = LocalPricingProfile.key(
+        LocalPricingProfile.HISTORY_EVENT,
+        if (producer.command == LocalConfigurationProfile.BATCH_COMMAND) sku.publicationId else DomainId(producer.operationId.value),
+    )
     check(encodeValue(event, PriceHistoryEventV1.serializer()) == eventPayload && sha256(eventPayload.copyBytes()) == eventDigest &&
         event.scope == scope && event.skuId == sku.skuId && event.eventId == eventKey.id && event.operationId == producer.operationId &&
         event.number.value >= 1 && (event.priorEventId == null) == (event.priorEventDigest == null) &&

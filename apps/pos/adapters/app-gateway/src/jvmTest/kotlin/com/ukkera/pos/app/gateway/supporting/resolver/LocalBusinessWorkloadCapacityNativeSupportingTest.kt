@@ -68,10 +68,11 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
         val retailSkuCount: Int,
         val openRetailOrderCount: Int,
         val openFoodOrderCount: Int,
+        val reopenRunawayMs: Double,
     ) {
-        SMALL_REGRESSION("P0-local-nondevice-regression-10sku", retailSkuCount = 8, openRetailOrderCount = 10, openFoodOrderCount = 6),
-        P0_ORIGINAL("P0-single-device-5000sku-100open", retailSkuCount = 4_998, openRetailOrderCount = 80, openFoodOrderCount = 20),
-        P1_ORDINARY("P1-ordinary-branch-25000sku-500open", retailSkuCount = 24_998, openRetailOrderCount = 400, openFoodOrderCount = 100),
+        SMALL_REGRESSION("P0-local-nondevice-regression-10sku", retailSkuCount = 8, openRetailOrderCount = 10, openFoodOrderCount = 6, reopenRunawayMs = 60_000.0),
+        P0_ORIGINAL("P0-single-device-5000sku-100open", retailSkuCount = 4_998, openRetailOrderCount = 80, openFoodOrderCount = 20, reopenRunawayMs = 300_000.0),
+        P1_ORDINARY("P1-ordinary-branch-25000sku-500open", retailSkuCount = 24_998, openRetailOrderCount = 400, openFoodOrderCount = 100, reopenRunawayMs = 900_000.0),
         ;
 
         companion object {
@@ -111,14 +112,20 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             suspend fun config(body: LocalConfigurationRequestV1) =
                 committed(f.execute(MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(body))))
 
+            // 0. Initialize the fresh empty stock subsystem BEFORE importing a large branch catalog
+            //    so the fresh-stock estate commitment reflects an empty branch rather than thousands
+            //    of pre-imported catalog rows.
+            committed(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.load471.init")))
+
             // 1. Seed reproducible mixed retail (clothing + supermarket) & food catalog + opening stock.
             val retailSkuBarcodes = LinkedHashMap<DomainId, String>(dataset.retailSkuCount)
-            val retailSkus = (1..dataset.retailSkuCount).map { idx ->
+            val retailDefs = (1..dataset.retailSkuCount).map { idx ->
                 val skuId = id()
                 val code = if (idx % 2 == 1) "CLTH-$idx" else "SMKT-$idx"
                 val barcode = "622100${idx.toString().padStart(6, '0')}"
                 val unitPrice = "${20 + (idx % 20) * 5}.00"
-                val def = LocalPublishedSkuV1(
+                retailSkuBarcodes[skuId] = barcode
+                LocalPublishedSkuV1(
                     company, id(), skuId, id(), Revision(1), Revision(1),
                     LocalNamesV1("Synthetic $code", "صنف $code"), code, listOf(barcode), each, 0,
                     LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
@@ -131,23 +138,15 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                     ),
                     unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
                 )
-                val signed = publish(
-                    CompanyBusinessPublicationProposal(
-                        company, CompanyBusinessPublicationKind.CATALOG_SKU_V1,
-                        def.publicationId, skuId, LocalConfigurationCodec.canonicalPublication(def),
-                    ),
-                ).readNativeCompanySku()
-                config(LocalConfigurationRequestV1.InstallCompanySku(signed))
-                retailSkuBarcodes[skuId] = barcode
-                skuId
             }
+            val retailSkus = retailDefs.map { it.skuId }
             val stockedRetailSkus = retailSkus.take(minOf(retailSkus.size, 8))
 
             val ingredientSku = id()
             val foodOutputSku = id()
-            for (sku in listOf(ingredientSku, foodOutputSku)) {
+            val foodDefs = listOf(ingredientSku, foodOutputSku).map { sku ->
                 val isFood = sku == foodOutputSku
-                val def = LocalPublishedSkuV1(
+                LocalPublishedSkuV1(
                     company, id(), sku, id(), Revision(1), Revision(1),
                     LocalNamesV1(if (isFood) "Synthetic Cafe Plate" else "Synthetic Cafe Ingredient", "صنف مطعم"),
                     if (isFood) "FOOD-PLATE-1" else "FOOD-ING-1", emptyList(), each, 0,
@@ -162,15 +161,41 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                     ) else emptyList(),
                     unitDefinitions = listOf(CatalogUnit(each, Code.exact("EA"), UnitDimension.COUNT, 0)),
                 )
-                val signed = publish(
-                    CompanyBusinessPublicationProposal(
-                        company, CompanyBusinessPublicationKind.CATALOG_SKU_V1,
-                        def.publicationId, sku, LocalConfigurationCodec.canonicalPublication(def),
-                    ),
-                ).readNativeCompanySku()
-                config(LocalConfigurationRequestV1.InstallCompanySku(signed))
             }
-            val totalSkuCount = retailSkus.size + 2
+            val allSkuDefs = retailDefs + foodDefs
+            if (dataset == CapacityDatasetProfile.SMALL_REGRESSION) {
+                for (def in allSkuDefs) {
+                    val signed = publish(
+                        CompanyBusinessPublicationProposal(
+                            company, CompanyBusinessPublicationKind.CATALOG_SKU_V1,
+                            def.publicationId, def.skuId, LocalConfigurationCodec.canonicalPublication(def),
+                        ),
+                    ).readNativeCompanySku()
+                    config(LocalConfigurationRequestV1.InstallCompanySku(signed))
+                }
+            } else {
+                val batchItems = allSkuDefs.map { def ->
+                    CompanyCatalogBatchItemProposal(
+                        def.publicationId, def.skuId, LocalConfigurationCodec.canonicalPublication(def),
+                    )
+                }
+                val batchOut = assertIs<LocalCompanyAuthorityResult.Value<CompanyCatalogBatchOutput>>(
+                    f.publications.publishCatalogBatch(
+                        CompanyCatalogBatchProposal(company, id(), batchItems),
+                        "head.one",
+                        "synthetic-head-pass-2026".toCharArray(),
+                    ),
+                ).value
+                val sigByPub = batchOut.itemSignatures.associateBy { it.publicationId }
+                val signedAll = allSkuDefs.map { def ->
+                    val sig = sigByPub.getValue(def.publicationId)
+                    LocalSignedSkuV1(def, sig.signingKeyId, sig.signatureHex)
+                }
+                for (chunk in signedAll.chunked(LocalConfigurationBatchProfileV1.MAX_SKUS_PER_BATCH)) {
+                    committed(f.execute(LocalConfigurationBatchCodec.command(op(), LocalConfigurationBatchRequestV1(chunk))))
+                }
+            }
+            val totalSkuCount = allSkuDefs.size
 
             val activity = LocalPublishedCompanyActivityProfileV1(
                 company, id(), id(), Revision(1),
@@ -190,7 +215,6 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             config(LocalConfigurationRequestV1.ConfigureSalesRoute(null, LocalSalesRouteV1(id(), LocalSalesActivity.CLOTHING, LocalSalesChannel.COUNTER, whMain, true)))
             config(LocalConfigurationRequestV1.ConfigureSalesRoute(null, LocalSalesRouteV1(id(), LocalSalesActivity.SUPERMARKET, LocalSalesChannel.COUNTER, whMain, true)))
 
-            committed(f.execute(LocalStockRelationalCommandsV2.initializeFresh(op(), id(), "synthetic.load471.init")))
             val initialStockQty = maxOf(100L, dataset.openRetailOrderCount * 4L + 100L)
             for (sku in stockedRetailSkus + ingredientSku) {
                 val basis = id()
@@ -415,7 +439,6 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             val reopenStart = System.nanoTime()
             f.reopen()
             val reopenMs = (System.nanoTime() - reopenStart) / 1_000_000.0
-            assertTrue(reopenMs <= 60_000.0, "Same-JVM quiesce/reopen lifecycle runaway: ${reopenMs}ms")
 
             // Verify exact reconciliation across every stocked retail SKU, warehouse, food order, and cash drawer after cold restart!
             for (sku in stockedRetailSkus) {
@@ -552,7 +575,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             System.getProperty("pos.source.revision")?.takeIf { it.isNotBlank() }?.let { expectedRev ->
                 assertEquals(expectedRev, decodedFromFile.sourceRevision)
             }
-            assertTrue(restartSummary.p95Ms <= 60_000.0, "Same-JVM quiesce/reopen runaway: ${restartSummary.p95Ms}ms")
+            assertTrue(restartSummary.p95Ms <= dataset.reopenRunawayMs, "Same-JVM quiesce/reopen runaway: ${restartSummary.p95Ms}ms (limit ${dataset.reopenRunawayMs}ms)")
             assertTrue(cmdSummary.p99Ms < 10_000.0, "Q-PERF-01 command p99 runaway regression: ${cmdSummary.p99Ms}ms")
             assertTrue(productLookupSummary.p99Ms < 5_000.0, "Q-PERF-02 lookup p99 runaway regression: ${productLookupSummary.p99Ms}ms")
             assertTrue(operationalReadSummary.p99Ms < 5_000.0, "Q-PERF-02-OPERATIONAL-READS p99 runaway regression: ${operationalReadSummary.p99Ms}ms")

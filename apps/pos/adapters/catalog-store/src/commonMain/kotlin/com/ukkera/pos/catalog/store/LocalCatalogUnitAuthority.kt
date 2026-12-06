@@ -68,12 +68,50 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
         // Old literal conversions remain historical evidence, never new dimensional authority.
         if (sku.unitDefinitions == null) return LocalCatalogUnitResolution(null, null)
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
+        val owner = publications
+        if (owner != null && owner.trust.isCatalogBatchKey(view.scope.company(), signed.signingKeyId)) {
+            return verifyIndexedBatchUnits(view, owner, signed)
+        }
         val history = readCurrentHistory(view, signed, observed) ?: return unavailable()
         if (history.activated[sku.publicationId] != signed) return unavailable()
         localCatalogUnitHistoryRejection(history.native.values.toList())?.let {
             return LocalCatalogUnitResolution(null, it)
         }
         return LocalCatalogUnitResolution(sku.unitDefinitions.toList(), null)
+    }
+
+    /**
+     * O(1) unit verification for SKUs signed under a root-endorsed catalog batch and installed
+     * with [LocalConfigurationProfile.UNIT_INDEX]. Preserves exact Ed25519 + root-endorsed digest
+     * membership, retained publication match, and immutable unit-definition index checks without
+     * O(N) full-table scans on barcode lookups or order execution.
+     */
+    private suspend fun verifyIndexedBatchUnits(
+        view: CommandReadView,
+        owner: LocalCompanyBusinessPublications,
+        signed: LocalSignedSkuV1,
+    ): LocalCatalogUnitResolution {
+        val sku = signed.definition
+        if (sku.company != view.scope.company()) return unavailable()
+        val bytes = LocalConfigurationCodec.canonicalPublication(sku)
+        val verified = try {
+            owner.trust.verify(view.scope.company(), signed.signingKeyId, bytes, signed.signatureHex)
+        } finally {
+            bytes.fill(0)
+        }
+        if (!verified) return unavailable()
+        val pubRow = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId))
+            ?: return unavailable()
+        val pubRecord = decodeRecord(view.scope, pubRow)
+        if (pubRecord.revision != Revision(0) || pubRecord.signedSku() != signed) return unavailable()
+        for (unit in sku.unitDefinitions.orEmpty()) {
+            val unitRow = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id))
+                ?: return unavailable()
+            val indexRec = decodeCatalogUnitIndex(view.scope, unitRow)
+            if (indexRec.isLegacy) return LocalCatalogUnitResolution(null, "catalog.legacy_unit_identity")
+            if (indexRec.definition != unit) return LocalCatalogUnitResolution(null, "catalog.unit_definition_conflict")
+        }
+        return LocalCatalogUnitResolution(sku.unitDefinitions.orEmpty().toList(), null)
     }
 
     /** A goods claim may use a genuine company unit absent from this SKU's configured rates. */

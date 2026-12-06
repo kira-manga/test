@@ -199,7 +199,10 @@ internal class PreparedPriceHistoryAppend(
 
     fun changes(kind: PriceHistoryEventKind, companyPublicationId: DomainId?, policyPublicationId: DomainId?,
         branch: PriceBranchChangeV1?, identity: LocalPricingIdentity, actor: LocalPricingActorAudit, at: UtcInstant): List<AggregateChange> {
-        check(hasCapacity && identity.scope == scope && identity.operationId.value == eventId.value && actor.actorId == identity.actorId)
+        check(hasCapacity && identity.scope == scope &&
+            (identity.operationId.value == eventId.value ||
+                (kind == PriceHistoryEventKind.COMPANY_PUBLICATION && eventId == companyPublicationId)) &&
+            actor.actorId == identity.actorId)
         val number = previous?.second?.count?.next() ?: Revision(1)
         val event = PriceHistoryEventV1(scope, skuId, eventId, number, previous?.second?.eventId, previous?.second?.eventDigest,
             kind, companyPublicationId, policyPublicationId, branch, identity.operationId,
@@ -215,8 +218,12 @@ internal class PreparedPriceHistoryAppend(
     }
 }
 
-internal suspend fun preparePriceHistoryAppend(view: CommandReadView, skuId: DomainId, context: CommandContext): PreparedPriceHistoryAppend {
-    val eventId = DomainId(context.operationId.value)
+internal suspend fun preparePriceHistoryAppend(
+    view: CommandReadView,
+    skuId: DomainId,
+    context: CommandContext,
+    eventId: DomainId = DomainId(context.operationId.value),
+): PreparedPriceHistoryAppend {
     check(view.aggregate(LocalPricingProfile.key(LocalPricingProfile.HISTORY_EVENT, eventId)) == null) { "Unrecorded operation already owns pricing history" }
     return PreparedPriceHistoryAppend(view.scope, skuId, eventId, readPriceHistoryHead(view, skuId))
 }
@@ -319,7 +326,8 @@ internal suspend fun prepareCompanyPriceHistory(
 
 /** One complete decision for live preparation and the exact original BEFORE comparison. */
 internal fun prepareCompanyPriceHistory(scope: BranchScope, signed: LocalSignedSkuV1,
-    previous: LocalPublishedSkuV1?, inputs: CompanyPriceHistoryInputs): PreparedCompanyPriceHistory {
+    previous: LocalPublishedSkuV1?, inputs: CompanyPriceHistoryInputs,
+    skipIndexInit: Boolean = false): PreparedCompanyPriceHistory {
     val sku = signed.definition
     val index = inputs.index
     index?.let { requirePriceHistoryIndex(scope, it.second) }
@@ -331,7 +339,7 @@ internal fun prepareCompanyPriceHistory(scope: BranchScope, signed: LocalSignedS
     var rejection: String? = null
     if (index == null) {
         if (previous != null || inputs.hasRetainedPublications) rejection = "catalog.price_history_index_required"
-        else changes += AggregateChange(LocalPricingProfile.key(LocalPricingProfile.HISTORY_INDEX, scope.branchId), null,
+        else if (!skipIndexInit) changes += AggregateChange(LocalPricingProfile.key(LocalPricingProfile.HISTORY_INDEX, scope.branchId), null,
             LocalPricingProfile.schema(LocalPricingProfile.HISTORY_INDEX), encodeValue(
                 PriceHistoryIndexV1(scope, PriceHistoryIndexState.COMPLETE, null, null, null, Revision(0)), PriceHistoryIndexV1.serializer()))
     } else if (index.second.state != PriceHistoryIndexState.COMPLETE) rejection = "catalog.price_history_index_in_progress"

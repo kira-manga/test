@@ -972,7 +972,8 @@ internal class RoomClosedRejectedOriginalSources(
         retained: RetainedCommandEvidence): NativeHistoryBusinessPublicationObservationProof? {
         return native.businessPublicationObservationAt(event.header.sequence)?.also { proof ->
             val header = event.header
-            historyShapeV2((retained.command == CommandKey("local.configuration.write", 1) &&
+            historyShapeV2(((retained.command == CommandKey("local.configuration.write", 1) ||
+                retained.command == CommandKey("local.configuration.batch.write", 1)) &&
                 capture.requirement.action == SecurityAction.CATALOG_ACTIVATE ||
                 RuntimeHistoricalConfigurationRejectionProfile.PRICING.matchesPricingReceiptRequirement(capture) &&
                     proof.originalAnchorDigest == capture.nativeRecordDigest) &&

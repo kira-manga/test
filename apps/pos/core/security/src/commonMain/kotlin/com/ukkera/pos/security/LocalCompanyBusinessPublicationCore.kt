@@ -11,6 +11,8 @@ internal class LocalCompanyBusinessPublicationCore(
     private val actionOwner = Any()
     private var trust: NativeCompanyPublicationTrust? = null
     private var issuerHistoryCut: OriginalNativeHistorySnapshot? = null
+    private var cachedBatchState: NativeCatalogBatchStateV1? = null
+    private var cachedVerifiedBatches: List<VerifiedNativeCatalogBatch> = emptyList()
 
     /** Only the native private bridge supplies its already authenticated cut, while holding
      * the original owner's exclusion. It reobserves that full cut before effects and after
@@ -38,6 +40,22 @@ internal class LocalCompanyBusinessPublicationCore(
         result.retainVerified(state?.records.orEmpty().filter { it.phase == CompanyBusinessPublicationPhase.COMPLETED }.map {
             VerifiedNativeCompanyPublication(it.keyId, it.kind, it.digest, it.publicKey)
         })
+        val batches = custody.readCatalogBatches()
+        val verifiedBatches = if (batches == null) {
+            cachedBatchState = null
+            cachedVerifiedBatches = emptyList()
+            emptyList()
+        } else if (batches === cachedBatchState) {
+            cachedVerifiedBatches
+        } else {
+            batches.records.map {
+                VerifiedNativeCatalogBatch(it.keyId, it.batchId, it.publicKey, it.unpackDigestSet())
+            }.also {
+                cachedBatchState = batches
+                cachedVerifiedBatches = it
+            }
+        }
+        result.retainVerifiedBatches(verifiedBatches)
         if (state?.records.orEmpty().none { it.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT }) {
             val completed = state?.records.orEmpty().filter { it.phase == CompanyBusinessPublicationPhase.COMPLETED }
                 .map { completedOutput(it, fingerprint) }
@@ -478,6 +496,115 @@ internal class LocalCompanyBusinessPublicationCore(
         val signature = record.contentSignature.copyBytes()
         return try { CompanyBusinessPublicationOutput(id, record.proposal(), record.keyId, selfOwnedHex(signature), readTrust().rootFingerprint) }
         finally { signature.fill(0) }
+    }
+
+    /**
+     * Single head-authenticated ceremony endorsing a large catalog SKU batch (up to 100,000 SKUs)
+     * with one fresh ephemeral Ed25519 key destroyed immediately in finally and one P-256 original
+     * root endorsement over the exact sorted SKU SHA-256 digest set.
+     */
+    fun publishCatalogBatch(
+        proposal: CompanyCatalogBatchProposal,
+        login: String,
+        secret: CharArray,
+    ): CompanyCatalogBatchOutput {
+        requireNewIssuance()
+        val original = original()
+        val company = CompanyScope(original.original.organizationId, original.original.companyId)
+        if (proposal.company != company) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val headState = state().head
+        if (!headState.enabled) selfOwnedFail(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
+        val v1Ledger = custody.readBusinessPublications()
+        if (v1Ledger?.records?.any { it.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT } == true) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        val existingBatches = custody.readCatalogBatches()
+        if (existingBatches != null) {
+            if (existingBatches.records.any { it.batchId == proposal.batchId }) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            }
+            if (existingBatches.records.size >= CompanyCatalogBatchProfileV1.MAXIMUM_BATCHES ||
+                existingBatches.records.sumOf { it.itemCount } + proposal.itemCount > CompanyCatalogBatchProfileV1.MAXIMUM_TOTAL_ITEMS) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED)
+            }
+        }
+        val reserved = original.allIds().toSet() +
+            v1Ledger?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() } +
+            existingBatches?.records.orEmpty().flatMap { listOf(it.originalActionId, it.batchId, it.keyId) } +
+            custody.devicePairingReservedIdentityIds() +
+            custody.readEmployeeEnrollments()?.records.orEmpty().flatMap { it.nativeIds() }
+        if (proposal.batchId in reserved) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+        val actionId = custody.newId()
+        val keyId = custody.newId()
+        if (actionId == keyId || actionId in reserved || keyId in reserved ||
+            actionId == proposal.batchId || keyId == proposal.batchId) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        val now = custody.clock()
+        if (now > Long.MAX_VALUE - SelfOwnedInstallationProfileV1.PENDING_ACTION_MILLIS) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        val deadline = now + SelfOwnedInstallationProfileV1.PENDING_ACTION_MILLIS
+        val actionMessage = NativeCatalogBatchWireV1.actionMessage(
+            actionId, company, proposal.batchId, keyId, proposal.itemCount, proposal.itemsCommitmentDigest, original,
+        )
+        val actionDigest = try { sha256(actionMessage) } finally { actionMessage.fill(0) }
+        val approval = publicationPhase("catalog-batch-head-authentication") {
+            custody.authenticatePublication(actionId, actionDigest, login, secret, deadline)
+        }
+        custody.requirePublicationStillCurrent(approval, actionId, actionDigest)
+        requireNewIssuance()
+
+        var point = ByteArray(0)
+        var endorsement: ByteArray? = null
+        val contentKey = custody.newContentKey()
+        try {
+            point = publicationPhase("catalog-batch-key-generation") { contentKey.publicPoint() }
+            val items = proposal.items
+            val packedDigests = NativeCatalogBatchWireV1.packSortedDigests(items.map { it.contentDigest })
+            val headRecord = NativeCompanyBusinessPublicationHeadV1(
+                approval.accountRevision, approval.credentialRevision, approval.boot, approval.expires,
+            )
+            val placeholderEndorsement = SelfOwnedOctetsV1(ByteArray(64))
+            val preEndorsed = NativeCatalogBatchRecordV1(
+                actionId, company, proposal.batchId, keyId, headRecord,
+                SelfOwnedOctetsV1(point), placeholderEndorsement, proposal.itemsCommitmentDigest, packedDigests,
+            )
+            val itemSignatures = publicationPhase("catalog-batch-signing") {
+                ArrayList<CompanyCatalogBatchItemSignature>(items.size).also { out ->
+                    for (item in items) {
+                        val content = item.copyCanonicalContent()
+                        val sig = try { contentKey.sign(content) } finally { content.fill(0) }
+                        try {
+                            out += CompanyCatalogBatchItemSignature(
+                                item.publicationId, item.entityId, item.contentDigest, keyId, selfOwnedHex(sig),
+                            )
+                        } finally { sig.fill(0) }
+                    }
+                }
+            }
+            custody.requirePublicationStillCurrent(approval, actionId, actionDigest)
+            requireNewIssuance()
+            endorsement = publicationPhase("catalog-batch-root-endorsement") {
+                custody.signCatalogBatchEndorsement(preEndorsed, approval)
+            }
+            val completed = preEndorsed.copy(rootEndorsement = SelfOwnedOctetsV1(requireNotNull(endorsement)))
+            val nextState = existingBatches?.next(completed) ?: NativeCatalogBatchStateV1(0L, listOf(completed))
+            custody.requirePublicationStillCurrent(approval, actionId, actionDigest)
+            requireNewIssuance()
+            publicationPhase("catalog-batch-retention") { custody.retainCatalogBatches(nextState) }
+            val currentTrust = readTrust()
+            custody.requirePublicationStillCurrent(approval, actionId, actionDigest)
+            requireNewIssuance()
+            return CompanyCatalogBatchOutput(
+                actionId, proposal.batchId, company, keyId, currentTrust.rootFingerprint,
+                proposal.itemsCommitmentDigest, itemSignatures,
+            )
+        } finally {
+            contentKey.clear()
+            point.fill(0)
+            endorsement?.fill(0)
+        }
     }
 
     private fun requireAction(action: CompanyBusinessPublicationAction, record: NativeCompanyBusinessPublicationRecordV1, current: Boolean) {

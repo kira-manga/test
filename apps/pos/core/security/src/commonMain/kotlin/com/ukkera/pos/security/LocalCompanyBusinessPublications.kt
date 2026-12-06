@@ -126,7 +126,12 @@ public class NativeCompanyPublicationTrust internal constructor(
     public val rootFingerprint: String,
 ) {
     private val completed = MutableStateFlow<List<VerifiedNativeCompanyPublication>>(emptyList())
+    private val completedBatches = MutableStateFlow<Map<DomainId, VerifiedNativeCatalogBatch>>(emptyMap())
     private val completedSnapshot = MutableStateFlow<NativeCompanyBusinessPublicationSnapshot?>(null)
+
+    /** True iff [keyId] belongs to a root-endorsed catalog batch for [company]. */
+    public fun isCatalogBatchKey(company: CompanyScope, keyId: DomainId): Boolean =
+        company == this.company && keyId in completedBatches.value
 
     /** No native IO or accepting completeness fallback; refreshed by the actual owner. */
     public fun currentCompletedSnapshot(): NativeCompanyBusinessPublicationSnapshot? = completedSnapshot.value
@@ -146,15 +151,28 @@ public class NativeCompanyPublicationTrust internal constructor(
     public fun verify(company: CompanyScope, keyId: DomainId, canonicalContent: ByteArray, signatureHex: String): Boolean {
         if (company != this.company || canonicalContent.size !in 1..CompanyBusinessPublicationProfileV1.MAXIMUM_CONTENT_BYTES ||
             signatureHex.length != 128 || signatureHex.any { it !in '0'..'9' && it !in 'a'..'f' }) return false
-        val entry = completed.value.singleOrNull { it.keyId == keyId } ?: return false
-        val prefix = entry.kind.domain.encodeToByteArray()
+        val entry = completed.value.singleOrNull { it.keyId == keyId }
+        if (entry != null) {
+            val prefix = entry.kind.domain.encodeToByteArray()
+            val domainMatches = try { canonicalContent.size > prefix.size && prefix.indices.all { canonicalContent[it] == prefix[it] } }
+            finally { prefix.fill(0) }
+            if (!domainMatches || sha256(canonicalContent) != entry.digest) return false
+            val signature = ByteArray(64) { index ->
+                ((signatureHex[index * 2].digitToInt(16) shl 4) or signatureHex[index * 2 + 1].digitToInt(16)).toByte()
+            }
+            val point = entry.publicKey.copyBytes()
+            return try { nativeBusinessPublicationVerifyEd25519(point, canonicalContent, signature) }
+            finally { point.fill(0); signature.fill(0) }
+        }
+        val batch = completedBatches.value[keyId] ?: return false
+        val prefix = CompanyBusinessPublicationKind.CATALOG_SKU_V1.domain.encodeToByteArray()
         val domainMatches = try { canonicalContent.size > prefix.size && prefix.indices.all { canonicalContent[it] == prefix[it] } }
         finally { prefix.fill(0) }
-        if (!domainMatches || sha256(canonicalContent) != entry.digest) return false
+        if (!domainMatches || sha256(canonicalContent) !in batch.itemDigests) return false
         val signature = ByteArray(64) { index ->
             ((signatureHex[index * 2].digitToInt(16) shl 4) or signatureHex[index * 2 + 1].digitToInt(16)).toByte()
         }
-        val point = entry.publicKey.copyBytes()
+        val point = batch.publicKey.copyBytes()
         return try { nativeBusinessPublicationVerifyEd25519(point, canonicalContent, signature) }
         finally { point.fill(0); signature.fill(0) }
     }
@@ -164,6 +182,15 @@ public class NativeCompanyPublicationTrust internal constructor(
         val previous = completed.value
         check(previous.all { old -> entries.any { it == old } })
         completed.value = entries.toList()
+    }
+
+    internal fun retainVerifiedBatches(batches: List<VerifiedNativeCatalogBatch>) {
+        check(batches.size <= CompanyCatalogBatchProfileV1.MAXIMUM_BATCHES &&
+            batches.map { it.keyId }.distinct().size == batches.size)
+        val previous = completedBatches.value
+        val next = batches.associateBy { it.keyId }
+        check(previous.all { (keyId, old) -> next[keyId] == old })
+        completedBatches.value = next
     }
     override fun toString(): String = "NativeCompanyPublicationTrust([REDACTED])"
 }
@@ -234,6 +261,14 @@ public class LocalCompanyBusinessPublications internal constructor(
     public suspend fun review(originalActionId: DomainId): LocalCompanyAuthorityResult<CompanyBusinessPublicationAction> =
         controller.review(originalActionId)
     public suspend fun retained(): LocalCompanyAuthorityResult<List<CompanyBusinessPublicationReference>> = controller.retained()
+    /** Single explicit head ceremony endorsing a catalog batch (up to 100,000 SKUs). */
+    public suspend fun publishCatalogBatch(
+        proposal: CompanyCatalogBatchProposal,
+        headLogin: String,
+        headSecret: CharArray,
+    ): LocalCompanyAuthorityResult<CompanyCatalogBatchOutput> =
+        (controller as? LocalCompanyCatalogBatchController)?.publishCatalogBatch(proposal, headLogin, headSecret)
+            ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
     override fun toString(): String = "LocalCompanyBusinessPublications([REDACTED])"
 }
 

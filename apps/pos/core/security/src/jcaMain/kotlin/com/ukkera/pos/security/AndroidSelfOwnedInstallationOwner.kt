@@ -103,7 +103,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
 ) : SelfOwnedNativeContextController, SelfOwnedNativeHistoryController,
     SelfOwnedCompanyBusinessPublicationsOwner, SelfOwnedOriginalSerialCustodyOwnerV1,
     SelfOwnedSerialPrivatePublicationController,
-    LocalCompanyBusinessPublicationController, LocalCompanySerialRegistrationController,
+    LocalCompanyBusinessPublicationController, LocalCompanySerialRegistrationController, LocalCompanyCatalogBatchController,
     SelfOwnedPurchasingPoliciesOwner, SelfOwnedOriginalRoomCloseOwner,
     SelfOwnedEmployeeEnrollmentsOwner, NativeLocalEmployeeEnrollmentController, SelfOwnedEmployeeProvisioningOwner,
     SelfOwnedEmployeePolicyActivationsOwner, NativeLocalEmployeePolicyActivationController, SelfOwnedEmployeePolicyActivationFrameOwner,
@@ -2246,6 +2246,21 @@ internal class AndroidSelfOwnedInstallationLifetime(
         businessOperation(operational = true) {
             sameBusinessPublicationsNative().retained().filterNot { it.kind.isOriginalSerialKindV1() }
         }
+
+    override suspend fun publishCatalogBatch(
+        proposal: CompanyCatalogBatchProposal,
+        headLogin: String,
+        headSecret: CharArray,
+    ): LocalCompanyAuthorityResult<CompanyCatalogBatchOutput> {
+        try {
+            return businessOperation(operational = true, newIssuance = true, secret = headSecret,
+                tracePublicationDelivery = true) { owned ->
+                sameBusinessPublicationsNative().publishCatalogBatch(proposal, headLogin, requireNotNull(owned))
+            }
+        } finally {
+            headSecret.fill('\u0000')
+        }
+    }
 
     override suspend fun originalSerialRegistrationAllocation(): LocalCompanyAuthorityResult<NativeLocalSerialRegistrationAllocation> =
         businessOperation(operational = true) { sameBusinessPublicationsNative().originalSerialRegistrationAllocation() }

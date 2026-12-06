@@ -29,12 +29,12 @@ internal class RuntimeHistoryColdReplay(
     // The enclosing scanner supplies these positions only after consuming each
     // complete table and its boundary from this same sealed native transcript.
     // Earlier-original replays share only the checked, unprotected census
-    // ranges. A FOOD row still needs its own census interpreter in the fork.
+    // ranges (full startup still enforces food/stock census writer closure).
     fun recordCensus(table: RuntimeHistoryTableV2, first: Long, passEnd: Long, rows: Long, encodedBytes: Long,
         receiptEvents: Long, foodCensusHeld: Boolean) {
         val aggregate = table == RuntimeHistoryTableV2.AGGREGATE
         val businessRows = aggregate || table == RuntimeHistoryTableV2.CLAIM
-        if (!reusesFixedCensus(table) && (!businessRows || foodCensusHeld)) return
+        if (!reusesFixedCensus(table) && !businessRows) return
         historyShapeV2(first in 1..passEnd && passEnd <= transcript.itemCount && rows == passEnd - first &&
             encodedBytes >= 0L && (!aggregate || receiptEvents in 0L..rows) && table !in checkedCensus)
         checkedCensus[table] = CheckedCensus(first, passEnd, rows, encodedBytes, if (aggregate) receiptEvents else 0L)
@@ -185,6 +185,10 @@ internal class RuntimeHistoryColdReplay(
             val shared = SharedOriginal(owner, context)
             activeOriginals[sequence] = shared
             idleOriginals[sequence] = shared
+            while (idleOriginals.size > MAX_IDLE_ORIGINALS && retireOldestIdleOriginal()) {
+                // Keep a bounded sliding window of newest verified originals so read cache
+                // is never starved while recent food/stock owners survive traversal passes.
+            }
             retained = true
         } catch (caught: Throwable) { failure = caught; throw caught }
         finally { if (!retained) closeAfter(failure) { owner.close() } }
@@ -295,6 +299,7 @@ internal class RuntimeHistoryColdReplay(
     private fun unavailable(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.UNRESOLVED_PROTOCOL)
 
     internal companion object {
+        private const val MAX_IDLE_ORIGINALS = 128
         private val REUSABLE_CENSUS = setOf(RuntimeHistoryTableV2.OPERATION, RuntimeHistoryTableV2.JOURNAL, RuntimeHistoryTableV2.AUDIT,
             RuntimeHistoryTableV2.OUTBOX, RuntimeHistoryTableV2.JOURNAL_FRAGMENT, RuntimeHistoryTableV2.EVENT,
             RuntimeHistoryTableV2.ROW_VERSION, RuntimeHistoryTableV2.ROW_TIP, RuntimeHistoryTableV2.CHUNK,

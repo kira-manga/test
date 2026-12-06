@@ -373,7 +373,7 @@ internal class RuntimeHistoryColdIndexStore(
 
     private companion object {
         const val MAX_INDEX_BYTES = 8L * 1024 * 1024
-        const val MEMORY_HEADROOM_BYTES = 26L * 1024 * 1024
+        const val MEMORY_HEADROOM_BYTES = 32L * 1024 * 1024
         const val NEW_KEY_OVERHEAD = 256L
         const val ENTRY_OVERHEAD = 64L
         const val INDEX_RECORD_OVERHEAD = NEW_KEY_OVERHEAD + ENTRY_OVERHEAD

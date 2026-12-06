@@ -15,6 +15,7 @@ internal class LocalCatalogFinancialOriginalProof(private val stock: LocalStockR
     returnPolicy: FactualSalesReturnPolicySourceV1? = null,
 ) : LocalFinancialOriginalCatalogProof {
     private val configurationHistory = signatures?.let(::LocalConfigurationHistoryProducer)
+    private val configurationBatchHistory = signatures?.let(::LocalConfigurationBatchHistoryProducer)
     private val pricingHistory = LocalPricingHistoryProducer()
     private val collectionHistory = LocalLegacyCollectionHistoryProducer(stock)
     private val returnHistory = LocalLegacyReturnHistoryProducer(returnPolicy)
@@ -31,6 +32,7 @@ internal class LocalCatalogFinancialOriginalProof(private val stock: LocalStockR
     override suspend fun requireLegacyBusinessOriginal(program: BusinessOriginalProgram) {
         when (program.command) {
             LocalConfigurationProfile.COMMAND -> check(checkNotNull(configurationHistory) { "Original configuration services required" }.joinCommitted(program))
+            LocalConfigurationProfile.BATCH_COMMAND -> check(checkNotNull(configurationBatchHistory) { "Original batch configuration services required" }.joinCommitted(program))
             LocalPricingProfile.COMMAND -> check(pricingHistory.joinCommitted(program))
             LocalReturnCaseProfileV1.COMMAND -> caseHistory.requireOriginal(program)
             LocalRetailCustomerReceiptCodec.COMMAND -> receiptEventHistory.requireOriginal(program)
