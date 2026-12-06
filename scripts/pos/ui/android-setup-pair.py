@@ -1437,6 +1437,10 @@ def execute_lan_warehouse_transaction(master, client, employee_password, observa
     client.choose("Configure warehouse", scroll=20)
     client.enter("English name", warehouse_en, scroll=14)
     client.enter("Arabic name", warehouse_ar, scroll=10)
+    client.choose(
+        "I reviewed the exact identifiers, amounts and evidence. Save this immutable intent for separate submission.",
+        scroll=14,
+    )
     client.choose("Save operation for review", scroll=10)
     client.find("Submit this saved operation", scroll=12, wait=20000)
     observation["client_ui_warehouse_staged"] = True
