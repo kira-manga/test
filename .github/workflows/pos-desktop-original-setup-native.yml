@@ -1,0 +1,185 @@
+name: POS desktop original setup and reopen native fixtures (E3-020 / E3-027, auxiliary)
+on:
+  workflow_dispatch:
+    inputs:
+      source_revision:
+        description: Exact primary source revision of the snapshot
+        type: string
+        required: true
+      platforms:
+        description: Native target(s) to execute
+        type: choice
+        required: true
+        default: all
+        options: [all, windows, macos]
+permissions:
+  contents: read
+jobs:
+  windows-e3-020:
+    if: github.repository == 'kira-manga/test' && inputs.platforms != 'macos'
+    name: Windows E3-020 native setup/reopen (SCM + CNG + DPAPI + Room)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: pos-windows-e3-020-${{ runner.os }}-${{ hashFiles('apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          restore-keys: |
+            pos-windows-service-${{ runner.os }}-
+            pos-desktop-${{ runner.os }}-x64-
+      - name: Record exact source and harness
+        shell: bash
+        env:
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          mkdir -p native-setup-output
+          [[ "$(tr -d '\r\n' < SOURCE-REVISION.txt)" == "$EXPECTED_SOURCE_REVISION" ]]
+          cp SOURCE-REVISION.txt native-setup-output/
+          git rev-parse HEAD > native-setup-output/HARNESS-REVISION.txt
+          printf 'run=%s\nattempt=%s\nrepository=%s\ntarget_row=E3-020\nevidence_class=native-target-custody\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REPOSITORY" > native-setup-output/workflow.txt
+      - name: Compile gateway test fixture and export runtime classpath
+        working-directory: apps/pos
+        shell: bash
+        run: |
+          ./gradlew --no-daemon --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m' \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            --init-script ../../scripts/pos/desktop/export-setup-reopen-classpath.init.gradle \
+            :adapters:app-gateway:exportDesktopSetupProbeClasspath --console=plain
+      - name: Run Windows E3-020 fixture inside genuine SCM service
+        shell: pwsh
+        run: scripts/pos/windows/run-service-setup-reopen-probe.ps1 -OutputDirectory native-setup-output
+      - name: Validate public native diagnostics
+        id: public_safe
+        if: always()
+        shell: bash
+        env:
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          PYTHON="$(command -v python3 || command -v python)"
+          "$PYTHON" scripts/pos/stage_native_diagnostics.py \
+            --source-revision "$EXPECTED_SOURCE_REVISION" \
+            --label "windows-e3-020-original-setup-reopen" \
+            --diagnostic-file "native-setup-output/*.txt" \
+            --diagnostic-file "native-setup-output/*.json" \
+            --diagnostic-file "native-setup-output/*.cs" \
+            --output "build/pos-public-artifacts/windows-e3-020"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.public_safe.outcome == 'success'
+        with:
+          name: pos-windows-e3-020-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/pos-public-artifacts/windows-e3-020
+          retention-days: 14
+
+  macos-e3-027:
+    if: github.repository == 'kira-manga/test' && inputs.platforms != 'windows'
+    name: macOS E3-027 native setup/reopen (Developer ID .app + Keychain + APFS + Room)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: pos-macos-e3-027-${{ runner.os }}-${{ hashFiles('apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          restore-keys: |
+            pos-macos-security-${{ runner.os }}-
+            pos-desktop-${{ runner.os }}-arm64-
+      - name: Record exact source and harness
+        shell: bash
+        env:
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          mkdir -p native-setup-output
+          [[ "$(tr -d '\r\n' < SOURCE-REVISION.txt)" == "$EXPECTED_SOURCE_REVISION" ]]
+          cp SOURCE-REVISION.txt native-setup-output/
+          git rev-parse HEAD > native-setup-output/HARNESS-REVISION.txt
+          sw_vers > native-setup-output/macos.txt
+          printf 'run=%s\nattempt=%s\nrepository=%s\ntarget_row=E3-027\nevidence_class=native-target-custody\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REPOSITORY" > native-setup-output/workflow.txt
+      - name: Import Developer ID signing certificate
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MACOS_CERTIFICATE_P12:-}" ]]; then
+            echo "::error::MACOS_CERTIFICATE_P12 is required for genuine macOS signed-bundle identity"
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/pos-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          P12="$RUNNER_TEMP/pos-signing.p12"
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$P12"
+          security import "$P12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security > /dev/null
+          rm -f "$P12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          LINE="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -E '"(Developer ID Application|Apple Development): ' | head -n 1 || true)"
+          if [[ -z "$LINE" ]]; then echo "::error::No Developer ID/Apple Development signing identity in certificate"; exit 1; fi
+          NAME="$(echo "$LINE" | sed -E 's/.*"(Developer ID Application|Apple Development): (.*)"$/\2/')"
+          echo "::add-mask::$NAME"
+          {
+            echo "POS_MAC_SIGNING_IDENTITY=$NAME"
+            echo "POS_MAC_KEYCHAIN=$KEYCHAIN"
+          } >> "$GITHUB_ENV"
+      - name: Compile gateway test fixture and export runtime classpath
+        working-directory: apps/pos
+        shell: bash
+        run: |
+          ./gradlew --no-daemon --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m' \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            --init-script ../../scripts/pos/desktop/export-setup-reopen-classpath.init.gradle \
+            :adapters:app-gateway:exportDesktopSetupProbeClasspath --console=plain
+      - name: Run macOS E3-027 fixture inside Developer-ID-signed .app bundle
+        shell: bash
+        run: bash scripts/pos/macos/run-signed-setup-reopen-probe.sh native-setup-output com.ukkera.pos.local.desktop
+      - name: Validate public native diagnostics
+        id: public_safe
+        if: always()
+        shell: bash
+        env:
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          PYTHON="$(command -v python3 || command -v python)"
+          "$PYTHON" scripts/pos/stage_native_diagnostics.py \
+            --source-revision "$EXPECTED_SOURCE_REVISION" \
+            --label "macos-e3-027-original-setup-reopen" \
+            --diagnostic-file "native-setup-output/*.txt" \
+            --diagnostic-file "native-setup-output/*.json" \
+            --output "build/pos-public-artifacts/macos-e3-027"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.public_safe.outcome == 'success'
+        with:
+          name: pos-macos-e3-027-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/pos-public-artifacts/macos-e3-027
+          retention-days: 14

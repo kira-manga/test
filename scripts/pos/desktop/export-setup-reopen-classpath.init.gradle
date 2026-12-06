@@ -1,0 +1,18 @@
+// Supporting native desktop setup/reopen diagnostic only; does not change production source sets.
+import org.gradle.api.tasks.testing.Test
+
+gradle.projectsEvaluated {
+    def project = gradle.rootProject.project(':adapters:app-gateway')
+    def output = gradle.startParameter.projectProperties['posDesktopSetupProbeOutput']
+    project.tasks.register('exportDesktopSetupProbeClasspath') {
+        dependsOn project.tasks.named('jvmTestClasses')
+        doLast {
+            def test = project.tasks.named('jvmTest', Test).get()
+            def destination = output == null
+                ? new File(gradle.rootProject.projectDir, '../../native-setup-output/probe-classpath.txt')
+                : new File(output)
+            destination.parentFile.mkdirs()
+            destination.setText(test.classpath.asPath, 'UTF-8')
+        }
+    }
+}
