@@ -51,7 +51,7 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
             val after = custody.reobserveCheckpointReadAfterActualClose(closed)
             check(after.recordDigest == session.original.recordDigest &&
                 after.lifetimeId == session.original.lifetimeId &&
-                after.record.database == session.original.record.database)
+                after.record.nativeDatabase == session.original.record.nativeDatabase)
             verified
         } catch (failure: Throwable) {
             withContext(NonCancellable) {
@@ -116,7 +116,7 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
             val after = delivery.original
             check(after.recordDigest == session.original.recordDigest &&
                 after.lifetimeId == session.original.lifetimeId &&
-                after.record.database == session.original.record.database)
+                after.record.nativeDatabase == session.original.record.nativeDatabase)
             val admission = when (lane) {
                 CheckpointAdmissionLane.HELD -> RoomOriginalHistoryAdmission.afterSettledCheckpointVerification(verified, delivery)
                     .also { custody.admitOriginalRoomAfterSettledCheckpointRead(delivery) }
@@ -170,7 +170,7 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
         val firstChild = requireNotNull(native.firstChild)
         val authorityEpoch = definition.definition.authorityEpoch.value
 
-        historyShapeV2(native.database != null && native.pending == null &&
+        historyShapeV2(native.nativeDatabase != null && native.pending == null &&
             native.issuerAcknowledgement != null &&
             native.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
             firstChild.originalAllocationDigest == allocation.digest &&

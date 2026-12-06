@@ -64,13 +64,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Self-authored (NOT independent) macOS-profile minimal genuine setup & cold-reopen fixture
- * (E3-027 / #247).
+ * Linux-profile simulation fixture (classified separately from genuine macOS target custody;
+ * see [MacOriginalSetupReopenNativeProbe] for E3-027 / #247 / #446 genuine macOS native custody).
  *
- * Verifies missing-target refusal -> full shared [LocalSetupCoordinator] setup with genuine Room
- * v10 database and cohost Client enrollment -> explicit retirement -> OS reboot (`os.nextBoot()`) ->
- * cold `reopenRetainedMaster()` -> presentation resume -> real password sign-in -> authorized
- * administration read and wrong-password rejection.
+ * Uses `LinuxTestOs` with a macOS identity to exercise shared [LocalSetupCoordinator], Room v10,
+ * simulated `os.nextBoot()`, cold reopen, and password sign-in on Linux CI hosts. This is NOT
+ * macOS native target custody evidence (`MacDesktopOriginalOs`).
  */
 class MacMinimalSetupReopenFixtureTest {
     private val ownerOnly = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))

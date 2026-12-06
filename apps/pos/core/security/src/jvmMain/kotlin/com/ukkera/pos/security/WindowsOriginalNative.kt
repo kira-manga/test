@@ -974,6 +974,26 @@ internal object WindowsOriginalNative {
     // ---- Desktop Master generic file custody (service account owner, service-SID-only DACL) ----
 
     /** Existing entry handle; null only for a genuinely absent entry. Reparse points are never followed. */
+    fun desktopObserve(path: String): WindowsOriginalHandle? {
+        requireSupported()
+        val handle = kernel.CreateFileW(
+            WString(nativePath(path)),
+            GENERIC_READ or READ_CONTROL,
+            SHARE_READ or SHARE_WRITE or SHARE_DELETE,
+            null,
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS or FILE_FLAG_OPEN_REPARSE_POINT,
+            null,
+        )
+        if (!invalidHandle(handle)) return WindowsOriginalHandle(handle)
+        return when (Native.getLastError()) {
+            ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND -> null
+            ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION -> selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+            else -> selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+    }
+
+    /** Existing entry handle; null only for a genuinely absent entry. Reparse points are never followed. */
     fun desktopOpen(path: String, write: Boolean, directory: Boolean): WindowsOriginalHandle? {
         requireSupported()
         if (directory) return openDirectoryHandle(path)

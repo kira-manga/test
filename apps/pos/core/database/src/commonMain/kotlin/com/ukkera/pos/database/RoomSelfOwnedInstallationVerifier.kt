@@ -32,7 +32,7 @@ internal class RoomSelfOwnedInstallationVerifier private constructor(
             try {
                 val original=custody.snapshotOriginal()
                 check(original.record.allocation.digest==snapshot.allocationDigest && original.record.parent==null &&
-                    original.record.pending==null && original.record.database==null && original.record.attempt==null)
+                    original.record.pending==null && original.record.nativeDatabase==null && original.record.attempt==null)
                 val c=snapshot.definition.allocation.coordinates
                 val security=custody.runtimeSecurity
                 check(security.storageKey.keyId==c.storageKeyId && security.pepper.keyId==c.pepperKeyId)

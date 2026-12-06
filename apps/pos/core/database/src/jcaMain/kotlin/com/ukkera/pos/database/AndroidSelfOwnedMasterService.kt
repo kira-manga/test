@@ -1655,7 +1655,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             check(life.value==LocalMasterLifecycleMode.ALLOCATION_ONLY)
             val original=custody.snapshotOriginal()
             val record=original.record
-            check(record.definition==null && record.database==null && record.parent==null &&
+            check(record.definition==null && record.nativeDatabase==null && record.parent==null &&
                 record.pending==null && record.attempt==null && record.retiredAttempts.isEmpty())
             val c=record.allocation.coordinates
             val human=custody.readOriginalInstallationHumanReference()
@@ -1684,7 +1684,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             check(life.value == LocalMasterLifecycleMode.ALLOCATION_ONLY)
             val original = custody.snapshotOriginal()
             val record = original.record
-            check(record.definition == null && record.database == null && record.parent == null &&
+            check(record.definition == null && record.nativeDatabase == null && record.parent == null &&
                 record.pending == null && record.attempt == null && record.retiredAttempts.isEmpty())
             val c = record.allocation.coordinates
             val admission = LocalDeviceAdmission(

@@ -28,6 +28,7 @@ internal class MacDesktopOriginalOs private constructor(
     override fun elapsedRealtimeNanos(): Long = boot.elapsedMillis() * 1_000_000L
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore =
         MacKeychainSecureIdentityStore.open()
+    override fun warn(message: String) { System.err.println("UkkeraNativeOwner W $message") }
     override fun toString(): String = "MacDesktopOriginalOs([REDACTED])"
 
     companion object {

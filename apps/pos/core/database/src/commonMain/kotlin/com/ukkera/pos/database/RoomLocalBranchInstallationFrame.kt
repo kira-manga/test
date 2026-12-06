@@ -172,7 +172,7 @@ internal class RoomSelfOwnedBranchInstallationFrame(
     suspend fun initialize(actual: RoomLocalSecurityTransaction) {
         context.ensureActive(); check(transaction==null && !closed && actual.belongsTo(owner.database))
         check(actual.originalInstallationFootprint(initial=false))
-        check(owner.originalRecord.record.database!=null && owner.originalRecord.record.parent==null &&
+        check(owner.originalRecord.record.nativeDatabase!=null && owner.originalRecord.record.parent==null &&
             owner.originalRecord.record.attempt?.facts==prepared.attempt.facts && receipt.core.definitionDigest==prepared.snapshot.definitionDigest)
         requireCurrent()
         transaction=actual

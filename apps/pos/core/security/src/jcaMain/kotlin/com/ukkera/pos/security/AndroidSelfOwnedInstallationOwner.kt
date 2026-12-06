@@ -679,7 +679,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                     val ownedAnchor = requireNotNull(historyAnchor)
                     val original = ownedAnchor.snapshotOriginal()
                     val record = original.record
-                    if (record.database == null || record.parent == null || record.pending != null ||
+                    if (record.nativeDatabase == null || record.parent == null || record.pending != null ||
                         record.firstChild == null || record.receipt == null || record.issuerAcknowledgement == null ||
                         record.attempt?.phase != NativeHistoryAttemptPhaseV2.COMPLETED ||
                         record.retiredAttempts.any { it.issuerRetirementDigest == null }) {
@@ -2616,7 +2616,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 historyDelivery == null && admittedRoomRead == null && admittedCheckpointRoomRead == null &&
                 roomDriver == null && roomFrame == null && historyStorage == null && historyClose == null &&
                 checkpointHistoryClose == null && historyPager == null && receiptMembershipData == null &&
-                record.database != null && record.pending == null && record.parent != null &&
+                record.nativeDatabase != null && record.pending == null && record.parent != null &&
                 record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
                 record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
                 record.retiredAttempts.all { it.issuerRetirementDigest != null })

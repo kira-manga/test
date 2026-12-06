@@ -934,7 +934,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal companion object {
         fun installation(database: MasterRoomDatabase,custody: SelfOwnedNativeHistoryCustody,
             original: OriginalNativeHistorySnapshot): RoomRuntimeHistoryOwner {
-            check(original.record.parent==null && original.record.pending==null && original.record.database!=null &&
+            check(original.record.parent==null && original.record.pending==null && original.record.nativeDatabase!=null &&
                 original.record.attempt?.phase==NativeHistoryAttemptPhaseV2.DATABASE_BOUND)
             return RoomRuntimeHistoryOwner(database,custody,original,Mode.INSTALLING)
         }
@@ -979,7 +979,7 @@ internal class RoomOriginalHistoryAdmission private constructor(
         check(opened.lifetimeId == original.lifetimeId && opened.recordDigest == original.recordDigest &&
             opened.record.allocation.digest == original.record.allocation.digest &&
             opened.record.allocation.coordinates.scope == original.record.allocation.coordinates.scope &&
-            opened.record.database == original.record.database && opened.record.parent == original.record.parent &&
+            opened.record.nativeDatabase == original.record.nativeDatabase && opened.record.parent == original.record.parent &&
             opened.record.pending == null)
         when (val authority = retailCustomerReceiptAuthority) {
             is RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch ->
@@ -1037,7 +1037,7 @@ internal class RoomOriginalHistoryAdmission private constructor(
             val record = original.record
             check(verified.originalRecordDigest == original.recordDigest &&
                 verified.settledHead == record.parent &&
-                record.database != null && record.pending == null && record.parent != null &&
+                record.nativeDatabase != null && record.pending == null && record.parent != null &&
                 record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
                 record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
                 record.retiredAttempts.all { it.issuerRetirementDigest != null })
@@ -1064,7 +1064,7 @@ internal class RoomOriginalHistoryAdmission private constructor(
             val record = original.record
             check(verified.originalRecordDigest == original.recordDigest &&
                 verified.settledHead == record.parent &&
-                record.database != null && record.pending == null && record.parent != null &&
+                record.nativeDatabase != null && record.pending == null && record.parent != null &&
                 record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
                 record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
                 record.retiredAttempts.all { it.issuerRetirementDigest != null } &&

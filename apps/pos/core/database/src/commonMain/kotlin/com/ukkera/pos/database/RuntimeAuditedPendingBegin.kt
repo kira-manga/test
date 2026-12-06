@@ -46,7 +46,7 @@ internal class RuntimeAuditedPendingBegin private constructor(
                 val closed = withContext(NonCancellable) { session.closeOriginalRead() }
                 val after = custody.reobserveAfterActualClose(closed)
                 historyShapeV2(after.recordDigest == original.recordDigest && after.lifetimeId == original.lifetimeId &&
-                    after.record.database == original.record.database)
+                    after.record.nativeDatabase == original.record.nativeDatabase)
                 custody.completeOriginalReadDelivery(after)
                 val expectedHold = RuntimeHistoryReadHold.ORIGINAL_INSTALLATION_NATIVE_COMPLETION_UNRESOLVED
                 if (audit.holds != setOf(expectedHold) || audit.recordDigest != after.recordDigest ||

@@ -326,7 +326,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private suspend fun scan(): RuntimeHistoryReadSelection {
         historyShapeV2(earlierTarget == null && cold == null)
         historyShapeV2(!session.hasChronologicalProtectedSeedTraversal || session.hasChronologicalAccountImageTraversal)
-        historyShapeV2(native.database != null && attempt.approvals != null)
+        historyShapeV2(native.nativeDatabase != null && attempt.approvals != null)
         if (!pendingOriginalRecovery) historyShapeV2(firstChild.originalAllocationDigest == allocation.digest &&
             firstChild.definitionDigest == definition.definitionDigest)
         val schema = RuntimeHistorySchemaCensusV2()

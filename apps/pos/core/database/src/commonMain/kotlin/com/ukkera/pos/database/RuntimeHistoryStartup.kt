@@ -33,14 +33,14 @@ internal object RuntimeHistoryStartup {
         // Recover an eligible pending order before taking the normal authoritative audit.
         val original = if (record.pending?.ordinarySubmission in setOf(NativeOrdinaryRoomSubmission.RESERVED,
                 NativeOrdinaryRoomSubmission.SUBMISSION_ALLOWED) &&
-            record.database != null && record.parent != null && record.firstChild != null &&
+            record.nativeDatabase != null && record.parent != null && record.firstChild != null &&
             record.receipt != null && record.issuerAcknowledgement != null &&
             record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
             record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN &&
             record.retiredAttempts.all { it.issuerRetirementDigest != null }) {
             recoverNormalPendingOrder(custody, observed, producer, stockCodec) ?: return unresolvedOriginal()
         } else observed
-        if(original.record.database==null) {
+        if(original.record.nativeDatabase==null) {
             check(original.record.parent==null && original.record.pending==null && original.record.attempt==null)
             return Selection.Allocation(original)
         }
@@ -101,7 +101,7 @@ internal object RuntimeHistoryStartup {
             if (initialAndroidReopen) {
                 check(session.original.lifetimeId == original.lifetimeId &&
                     session.original.recordDigest == original.recordDigest &&
-                    session.original.record.database == original.record.database)
+                    session.original.record.nativeDatabase == original.record.nativeDatabase)
             }
             val classifier = producer?.retailCustomerReceiptEventClassifier
             // A scan before issuer ACK can recover C1 but cannot admit Room. The native
@@ -147,7 +147,7 @@ internal object RuntimeHistoryStartup {
             val selected = audit.selection
             val after=custody.reobserveAfterActualClose(audit.close)
             check(after.recordDigest==audit.original.recordDigest && after.lifetimeId==audit.original.lifetimeId &&
-                after.record.database==audit.original.record.database)
+                after.record.nativeDatabase==audit.original.record.nativeDatabase)
             return if(pendingOriginal && selected.holds == setOf(
                     RuntimeHistoryReadHold.ORIGINAL_INSTALLATION_NATIVE_COMPLETION_UNRESOLVED,
                     RuntimeHistoryReadHold.ORIGINAL_INSTALLATION_ISSUER_TERMINAL_JOIN_UNRESOLVED)) {
@@ -230,7 +230,7 @@ internal object RuntimeHistoryStartup {
         producer: RuntimeHistoryBusinessProducer?, stockCodec: StockCanonicalProjectionV2?): Selection {
         val original = custody.snapshotOriginal()
         val record = original.record
-        if (record.database == null || record.parent == null || record.firstChild == null ||
+        if (record.nativeDatabase == null || record.parent == null || record.firstChild == null ||
             record.receipt == null || record.attempt?.phase != NativeHistoryAttemptPhaseV2.COMPLETED ||
             !record.retiredAttempts.all { it.issuerRetirementDigest != null })
             return Selection.Held(setOf(RuntimeHistoryReadHold.ORIGINAL_INSTALLATION_NATIVE_COMPLETION_UNRESOLVED))
@@ -292,7 +292,7 @@ internal object RuntimeHistoryStartup {
 
     suspend fun requireFirstRoomOpen(custody: SelfOwnedNativeHistoryCustody) {
         val original=custody.snapshotOriginal()
-        check(original.record.database==null && original.record.parent==null && original.record.pending==null &&
+        check(original.record.nativeDatabase==null && original.record.parent==null && original.record.pending==null &&
             original.record.attempt?.phase==NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED)
     }
 

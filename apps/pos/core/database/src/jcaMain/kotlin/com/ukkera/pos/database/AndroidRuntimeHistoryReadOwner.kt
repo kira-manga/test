@@ -109,7 +109,7 @@ internal class AndroidRuntimeHistoryReadOwner private constructor(
     private fun requireSameOriginal(before: OriginalNativeHistorySnapshot, after: OriginalNativeHistorySnapshot) {
         check(after.lifetimeId == before.lifetimeId && after.recordDigest == before.recordDigest &&
             after.record.generation == before.record.generation && after.record.denialGeneration == before.record.denialGeneration &&
-            after.record.allocation.digest == before.record.allocation.digest && after.record.database == before.record.database)
+            after.record.allocation.digest == before.record.allocation.digest && after.record.nativeDatabase == before.record.nativeDatabase)
         val expected = before.originalBinding.copyWireBytes()
         try {
             val observed = after.originalBinding.copyWireBytes()

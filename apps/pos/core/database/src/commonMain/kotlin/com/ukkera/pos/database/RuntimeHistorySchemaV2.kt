@@ -6,6 +6,9 @@ import androidx.sqlite.SQLiteConnection
 import com.ukkera.pos.security.NativeHistoryOwnedSqlV2
 import com.ukkera.pos.security.NativeHistoryPhysicalReadProfileV2
 import com.ukkera.pos.security.NativeHistorySchemaItemV2
+import com.ukkera.pos.security.NativeHistoryDatabaseBindingWindowsV1
+import com.ukkera.pos.security.NativeHistoryDatabaseIdentityV2
+import com.ukkera.pos.security.NativeHistoryDatabaseIdentityWindowsV1
 import com.ukkera.pos.security.OriginalNativeHistorySnapshot
 
 /** Observed original-history limitations, not a static list of unrelated future features. */
@@ -82,8 +85,12 @@ internal object RuntimeHistorySchemaV2 {
         // The completed FULL structure establishes raw-reader support; native equality binds
         // the observed bookkeeping to the original allocated DB. This never blesses a Room
         // builder or publishes a generated schema identity that has not actually been built.
-        historyShapeV2(value.length == 32 && value.all { it in "0123456789abcdef" } &&
-            value == requireNotNull(original.record.database).roomIdentityHash)
+        val boundHash = when (val db = requireNotNull(original.record.nativeDatabase)) {
+            is NativeHistoryDatabaseIdentityV2 -> db.roomIdentityHash
+            is NativeHistoryDatabaseBindingWindowsV1 -> db.roomIdentityHash
+            is NativeHistoryDatabaseIdentityWindowsV1 -> throw IllegalStateException("native.history.database.unbound")
+        }
+        historyShapeV2(value.length == 32 && value.all { it in "0123456789abcdef" } && value == boundHash)
     }
 }
 

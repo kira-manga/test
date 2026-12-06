@@ -51,14 +51,13 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
 /**
- * Self-authored (NOT independent) Windows-profile minimal setup & cold-reopen fixture (E3-020 / #240).
+ * Linux-profile simulation fixture (classified separately from genuine Windows target custody;
+ * see `WindowsOriginalSetupReopenNativeProbe` in `:adapters:app-gateway` for E3-020 / #240 / #446
+ * genuine Windows SCM + DPAPI + CNG + NTFS DACL + Room + `LocalSetupCoordinator` custody).
  *
- * Drives the real [DesktopSelfOwnedOriginalPlatform], [SelfOwnedDesktopProvisionerV2], and
- * [DesktopSelfOwnedInstallationOwner] under [SelfOwnedNativePlatformV2.WINDOWS] target identity,
- * Windows SID principal, Windows 128-bit file IDs, and Windows boot session transitions:
- * missing-target refusal -> V2 company/head + branch grant -> prepare -> close -> cold reopen ->
- * OS reboot (`nextBoot()`) -> cold reopen -> concurrent BUSY refusal -> single history custody claim.
- * Genuine Windows DPAPI + CNG AES-256-GCM native custody is verified separately on `windows-2025`.
+ * Exercises [DesktopSelfOwnedOriginalPlatform], [SelfOwnedDesktopProvisionerV2], and
+ * [DesktopSelfOwnedInstallationOwner] against an in-memory `WindowsProfileTestOs` on Linux CI
+ * hosts. This is profile/simulation coverage only, NOT genuine Windows native target custody.
  */
 class WindowsMinimalSetupReopenPlatformFixtureTest {
     private val base: Path = Files.createTempDirectory(

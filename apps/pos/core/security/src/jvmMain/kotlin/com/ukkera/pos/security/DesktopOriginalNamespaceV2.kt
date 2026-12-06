@@ -106,6 +106,7 @@ internal class DesktopOriginalNamespaceV2(
         if (binding != null) {
             requireDatabaseIdentity(files.observe(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN), binding)
             ensureRoomCoordinationLock()
+            ensureRoomRollbackJournal()
             return path
         }
         desktopKnown(original.attempt?.phase == NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED &&
@@ -115,6 +116,7 @@ internal class DesktopOriginalNamespaceV2(
         val observed = handle.stamp()
         desktopKnown(observed.sameIdentity(files.observe(path) ?: observed.copy(fileId = "")))
         ensureRoomCoordinationLock()
+        ensureRoomRollbackJournal()
         handle.sync(); requireNotNull(databaseHandle).sync()
         // The create handle is retained until native close; restart never adopts a missing bind.
         return path
@@ -129,6 +131,20 @@ internal class DesktopOriginalNamespaceV2(
             requireNotNull(directory).requireOwnedFile(existing, 0L, allowEmpty = true); return
         }
         files.createFile(lock).use { it.sync() }
+    }
+
+    /** SQLite on Windows creates a missing `master.db-journal` with a NULL security descriptor
+     * (inherited ACE flags and the token's default owner rather than an explicit protected service
+     * ACL), while the owner-only namespace requires explicit owner-only custody on every file in
+     * `database/`. Pre-creating an absent 0-byte journal preserves explicit custody under Room's
+     * TRUNCATE journal mode without altering any existing (possibly hot) rollback journal. */
+    private fun ensureRoomRollbackJournal() {
+        val journal = files.child(databasePath, ROOM_ROLLBACK_JOURNAL)
+        val existing = files.observe(journal)
+        if (existing != null) {
+            requireNotNull(directory).requireOwnedFile(existing, Long.MAX_VALUE, allowEmpty = true); return
+        }
+        files.createFile(journal).use { it.sync() }
     }
 
     override fun observeRoomDatabaseIdentity(path: String, roomIdentity: String): NativeHistoryDatabaseIdentity {
@@ -328,6 +344,7 @@ internal class DesktopOriginalNamespaceV2(
         const val HISTORY_V2 = "native-history.v2"
         const val HISTORY_ORIGIN = "native-history-origin.v2"
         const val ROOM_COORDINATION_LOCK = "master.db.lck"
-        val DATABASE_NAMES = setOf("master.db", "master.db-wal", "master.db-shm", "master.db-journal", ROOM_COORDINATION_LOCK)
+        const val ROOM_ROLLBACK_JOURNAL = "master.db-journal"
+        val DATABASE_NAMES = setOf("master.db", "master.db-wal", "master.db-shm", ROOM_ROLLBACK_JOURNAL, ROOM_COORDINATION_LOCK)
     }
 }
