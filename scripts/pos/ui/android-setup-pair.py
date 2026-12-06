@@ -121,7 +121,15 @@ class InstalledUi:
         self.token_file.unlink(missing_ok=True)
 
     def action(self, command, **params):
-        reply = self.session.command(command, params)
+        for attempt in range(4):
+            try:
+                reply = self.session.command(command, params)
+                break
+            except ClientError as error:
+                if command in ("tree.snapshot", "element.wait") and error.status in (502, 503) and attempt < 3:
+                    time.sleep(0.6)
+                    continue
+                raise
         if not reply["ok"]:
             raise AssertionError(f"Android UI command failed: {command}")
         return reply["result"]
