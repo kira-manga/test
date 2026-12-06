@@ -4,11 +4,13 @@ import cnames.structs.__CFDictionary
 import cnames.structs.__SecKey
 import com.ukkera.pos.types.DomainId
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
@@ -23,14 +25,20 @@ import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryGetTypeID
 import platform.CoreFoundation.CFDictionaryGetValue
 import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFErrorGetCode
 import platform.CoreFoundation.CFErrorRefVar
 import platform.CoreFoundation.CFGetTypeID
 import platform.CoreFoundation.CFMutableDictionaryRef
 import platform.CoreFoundation.CFNumberCreate
-import platform.CoreFoundation.CFNumberType
+import platform.CoreFoundation.CFNumberGetTypeID
+import platform.CoreFoundation.CFNumberGetValue
 import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFRetain
 import platform.CoreFoundation.CFStringCompare
 import platform.CoreFoundation.CFStringCreateWithCString
+import platform.CoreFoundation.CFStringGetCString
+import platform.CoreFoundation.CFStringGetIntValue
+import platform.CoreFoundation.CFStringGetLength
 import platform.CoreFoundation.CFStringGetTypeID
 import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.CFTypeRef
@@ -42,14 +50,22 @@ import platform.CoreFoundation.kCFNumberSInt32Type
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.NSBundle
+import platform.Foundation.NSLock
+import platform.Foundation.NSProcessInfo
 import platform.Security.SecAccessControlCreateWithFlags
+import platform.Security.SecAccessControlGetTypeID
 import platform.Security.SecItemCopyMatching
+import platform.Security.SecKeyCopyAttributes
 import platform.Security.SecKeyCopyExternalRepresentation
 import platform.Security.SecKeyCopyPublicKey
 import platform.Security.SecKeyCreateRandomKey
 import platform.Security.SecKeyCreateSignature
+import platform.Security.SecKeyGetTypeID
+import platform.Security.SecKeyIsAlgorithmSupported
 import platform.Security.SecKeyRef
 import platform.Security.SecKeyVerifySignature
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAccessControlPrivateKeyUsage
 import platform.Security.kSecAttrAccessControl
@@ -57,9 +73,12 @@ import platform.Security.kSecAttrAccessGroup
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleWhenUnlockedThisDeviceOnly
 import platform.Security.kSecAttrApplicationTag
+import platform.Security.kSecAttrCanSign
+import platform.Security.kSecAttrCanVerify
 import platform.Security.kSecAttrIsPermanent
 import platform.Security.kSecAttrKeyClass
 import platform.Security.kSecAttrKeyClassPrivate
+import platform.Security.kSecAttrKeyClassPublic
 import platform.Security.kSecAttrKeySizeInBits
 import platform.Security.kSecAttrKeyType
 import platform.Security.kSecAttrKeyTypeECSECPrimeRandom
@@ -69,6 +88,8 @@ import platform.Security.kSecAttrTokenIDSecureEnclave
 import platform.Security.kSecClass
 import platform.Security.kSecClassKey
 import platform.Security.kSecKeyAlgorithmECDSASignatureMessageX962SHA256
+import platform.Security.kSecKeyOperationTypeSign
+import platform.Security.kSecKeyOperationTypeVerify
 import platform.Security.kSecMatchLimit
 import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecPrivateKeyAttrs
@@ -76,8 +97,83 @@ import platform.Security.kSecReturnAttributes
 import platform.Security.kSecReturnRef
 import platform.Security.kSecUseAuthenticationUI
 import platform.Security.kSecUseAuthenticationUIFail
+import platform.Security.kSecValueRef
 import platform.posix.int32_tVar
-import kotlinx.cinterop.readBytes
+
+/**
+ * Documented fail-closed refusal for iOS signing-key custody creation/reopen (#444).
+ * Carries the exact shared [SelfOwnedInstallationFailureV1] classification (for example
+ * `UNSUPPORTED_PLATFORM`, `ALREADY_ENROLLED`, or `KEY_STATE_UNCERTAIN`) while remaining an
+ * [IllegalStateException] so fail-closed callers and tests observe exact refusal semantics.
+ */
+public class IosSelfOwnedSigningKeyRefusalException(
+    public val reason: SelfOwnedInstallationFailureV1,
+    message: String,
+    cause: Throwable? = null,
+) : IllegalStateException("ios.signing_key.${reason.name.lowercase()}: $message", cause)
+
+/**
+ * Observed native Apple Keychain / `SecKeyCopyAttributes` facts for one iOS P-256 signing key (#444).
+ * Extracted directly from `SecItemCopyMatching` and `SecKeyCopyAttributes` on BOTH creation and
+ * reopen so custody assurance is always derived from observed OS facts rather than requested policy.
+ */
+internal data class IosObservedSigningKeyAttributes(
+    val applicationTag: ByteArray?,
+    val itemIsPermanent: Boolean?,
+    val itemSynchronizable: Boolean?,
+    val itemAccessibleMatchesWhenUnlockedThisDeviceOnly: Boolean?,
+    val itemAccessGroup: String?,
+    val itemHasValidAccessControl: Boolean,
+    val itemHasAccessControlAttribute: Boolean,
+    val itemTokenIsSecureEnclave: Boolean,
+    val itemHasTokenIdAttribute: Boolean,
+    val privateKeyClassIsPrivate: Boolean,
+    val privateKeyTypeIsEcSecPrimeRandom: Boolean,
+    val privateKeySizeBits: Int?,
+    val privateKeyIsPermanent: Boolean?,
+    val privateKeyCanSign: Boolean?,
+    val privateKeyTokenIsSecureEnclave: Boolean,
+    val privateKeyHasTokenIdAttribute: Boolean,
+    val privateKeySignAlgorithmSupported: Boolean,
+    /** Observed non-extractability for hardware Secure Enclave keys; null when not probed (software). */
+    val privateKeyExportable: Boolean?,
+    val publicKeyClassIsPublic: Boolean,
+    val publicKeyTypeIsEcSecPrimeRandom: Boolean,
+    val publicKeySizeBits: Int?,
+    val publicKeyCanVerify: Boolean?,
+    val publicKeyVerifyAlgorithmSupported: Boolean,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is IosObservedSigningKeyAttributes) return false
+        return applicationTag.contentEquals(other.applicationTag) &&
+            itemIsPermanent == other.itemIsPermanent &&
+            itemSynchronizable == other.itemSynchronizable &&
+            itemAccessibleMatchesWhenUnlockedThisDeviceOnly == other.itemAccessibleMatchesWhenUnlockedThisDeviceOnly &&
+            itemAccessGroup == other.itemAccessGroup &&
+            itemHasValidAccessControl == other.itemHasValidAccessControl &&
+            itemHasAccessControlAttribute == other.itemHasAccessControlAttribute &&
+            itemTokenIsSecureEnclave == other.itemTokenIsSecureEnclave &&
+            itemHasTokenIdAttribute == other.itemHasTokenIdAttribute &&
+            privateKeyClassIsPrivate == other.privateKeyClassIsPrivate &&
+            privateKeyTypeIsEcSecPrimeRandom == other.privateKeyTypeIsEcSecPrimeRandom &&
+            privateKeySizeBits == other.privateKeySizeBits &&
+            privateKeyIsPermanent == other.privateKeyIsPermanent &&
+            privateKeyCanSign == other.privateKeyCanSign &&
+            privateKeyTokenIsSecureEnclave == other.privateKeyTokenIsSecureEnclave &&
+            privateKeyHasTokenIdAttribute == other.privateKeyHasTokenIdAttribute &&
+            privateKeySignAlgorithmSupported == other.privateKeySignAlgorithmSupported &&
+            privateKeyExportable == other.privateKeyExportable &&
+            publicKeyClassIsPublic == other.publicKeyClassIsPublic &&
+            publicKeyTypeIsEcSecPrimeRandom == other.publicKeyTypeIsEcSecPrimeRandom &&
+            publicKeySizeBits == other.publicKeySizeBits &&
+            publicKeyCanVerify == other.publicKeyCanVerify &&
+            publicKeyVerifyAlgorithmSupported == other.publicKeyVerifyAlgorithmSupported
+    }
+
+    override fun hashCode(): Int = (applicationTag?.contentHashCode() ?: 0) * 31 + (privateKeySizeBits ?: 0)
+    override fun toString(): String = "IosObservedSigningKeyAttributes([REDACTED])"
+}
 
 /**
  * Exact Keychain tag binding for one iOS original-context P-256 signing key (E3-029 / #249).
@@ -116,16 +212,19 @@ public data class IosSelfOwnedSigningKeyBinding(
 
 /**
  * Genuine iPhone/iPad P-256 signing-key custody in the Apple Data Protection Keychain /
- * Secure Enclave (E3-029 / #249).
+ * Secure Enclave (E3-029 / #249, #444).
  *
- * Enforces strict policy fidelity:
+ * Enforces strict observed policy fidelity on BOTH creation and reopen:
  * - `SECURE_HARDWARE` creates/reopens a Secure Enclave key (`kSecAttrTokenIDSecureEnclave` +
- *   `kSecAccessControlPrivateKeyUsage`) and FAILS CLOSED instead of downgrading to software.
- * - `OS_ISOLATED` creates/reopens a permanent non-extractable Data Protection Keychain P-256 key
- *   bound to `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and `kSecAttrSynchronizable = false`.
- * - `STRONGBOX` is refused as unsupported on iOS.
- * - [reopenExistingOnly] never mints a replacement; it verifies key attributes, public point,
- *   and live sign/verify possession before returning.
+ *   `kSecAccessControlPrivateKeyUsage`), observes the stored Keychain and `SecKeyCopyAttributes`
+ *   protection attributes + non-extractability, and FAILS CLOSED with `UNSUPPORTED_PLATFORM` or
+ *   `KEY_STATE_UNCERTAIN` instead of downgrading to software.
+ * - `OS_ISOLATED` creates/reopens a permanent OS-isolated software Data Protection Keychain P-256
+ *   key bound to observed `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `kSecAttrSynchronizable = false`,
+ *   and absent `kSecAttrTokenID` / `kSecAttrAccessControl` (no hardware or non-extractability claim).
+ * - `STRONGBOX` is refused with `UNSUPPORTED_PLATFORM`.
+ * - [reopenExistingOnly] never mints, replaces, or deletes a key; it observes Keychain and SecKey
+ *   attributes, expected public point (when supplied), and live sign/verify possession before returning.
  * - Exposes ONLY fixed domain-separated signing methods; there is no arbitrary `sign(message)` API.
  */
 @OptIn(ExperimentalForeignApi::class)
@@ -137,18 +236,36 @@ public class IosSelfOwnedSigningKey private constructor(
     private var publicKey: SecKeyRef?,
     private val publicPoint: ByteArray,
 ) : AutoCloseable {
-    private var closed: Boolean = false
+    private enum class Phase { OPEN, CLOSING, CLOSED, UNCERTAIN }
+
+    private val lifecycleLock: NSLock = NSLock()
+    private var phase: Phase = Phase.OPEN
 
     init {
         require(publicPoint.size == 65 && publicPoint[0] == 4.toByte()) {
             "Expected 65-byte uncompressed P-256 public point"
         }
+        require(
+            (protection == SelfOwnedKeyProtectionV1.OS_ISOLATED &&
+                security == SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE) ||
+                (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE &&
+                    security == SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE),
+        ) { "Observed iOS signing-key security level does not match requested protection" }
+    }
+
+    private inline fun <T> withLock(block: () -> T): T {
+        lifecycleLock.lock()
+        return try {
+            block()
+        } finally {
+            lifecycleLock.unlock()
+        }
     }
 
     /** Copy of the 65-byte uncompressed X9.63 P-256 public key point (0x04 || X || Y). */
-    public fun uncompressedPublicPoint(): ByteArray {
-        check(!closed) { "iOS signing key is closed" }
-        return publicPoint.copyOf()
+    public fun uncompressedPublicPoint(): ByteArray = withLock {
+        check(phase == Phase.OPEN) { "iOS signing key is closed" }
+        publicPoint.copyOf()
     }
 
     /** Signs a canonical iOS original-binding body under its fixed domain separator. */
@@ -164,24 +281,24 @@ public class IosSelfOwnedSigningKey private constructor(
         signDomainSeparated(SelfOwnedIosNativeProfileV1.SDK_ASSOCIATION_DOMAIN, canonicalAssociationBody)
 
     /** Verifies a DER-encoded ECDSA-SHA256 signature for a fixed domain-separated payload. */
-    public fun verifyDomainSeparated(domain: String, payload: ByteArray, signatureDer: ByteArray): Boolean {
-        check(!closed) { "iOS signing key is closed" }
+    public fun verifyDomainSeparated(domain: String, payload: ByteArray, signatureDer: ByteArray): Boolean = withLock {
+        check(phase == Phase.OPEN) { "iOS signing key is closed" }
         val pub = checkNotNull(publicKey) { "iOS public key unavailable" }
         val framed = frameDomainPayload(domain, payload)
-        return try {
+        try {
             verifyRaw(pub, framed, signatureDer)
         } finally {
             framed.fill(0)
         }
     }
 
-    private fun signDomainSeparated(domain: String, payload: ByteArray): ByteArray {
-        check(!closed) { "iOS signing key is closed" }
+    private fun signDomainSeparated(domain: String, payload: ByteArray): ByteArray = withLock {
+        check(phase == Phase.OPEN) { "iOS signing key is closed" }
         require(payload.isNotEmpty() && payload.size <= SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
         val priv = checkNotNull(privateKey) { "iOS private key unavailable" }
         val pub = checkNotNull(publicKey) { "iOS public key unavailable" }
         val framed = frameDomainPayload(domain, payload)
-        return try {
+        try {
             val sig = signRaw(priv, framed)
             check(verifyRaw(pub, framed, sig)) { "iOS signing key self-verification failed" }
             sig
@@ -190,9 +307,10 @@ public class IosSelfOwnedSigningKey private constructor(
         }
     }
 
-    override fun close() {
-        if (closed) return
-        closed = true
+    override fun close(): Unit = withLock {
+        if (phase == Phase.CLOSED) return@withLock
+        check(phase == Phase.OPEN) { "iOS signing key closure is uncertain" }
+        phase = Phase.CLOSING
         val pub = publicKey
         publicKey = null
         val priv = privateKey
@@ -213,72 +331,282 @@ public class IosSelfOwnedSigningKey private constructor(
             }
         }
         publicPoint.fill(0)
-        if (firstError != null) throw firstError
+        if (firstError != null) {
+            phase = Phase.UNCERTAIN
+            throw firstError
+        }
+        phase = Phase.CLOSED
     }
 
     override fun toString(): String = "IosSelfOwnedSigningKey([REDACTED])"
 
     public companion object {
+        private enum class KeyPresence { ABSENT, PRESENT }
+
         /**
          * Creates one permanent P-256 signing key after the owning namespace has durably recorded
-         * its forced intent. Refuses `STRONGBOX`, refuses if a key already exists for [binding],
-         * and never downgrades `SECURE_HARDWARE` to software.
+         * its forced intent. Refuses `STRONGBOX` (`UNSUPPORTED_PLATFORM`), refuses if a key already
+         * exists for [binding] (`ALREADY_ENROLLED`), never downgrades `SECURE_HARDWARE` to software,
+         * and immediately re-observes the stored Keychain & `SecKey` attributes before qualifying
+         * the returned custody level (#444). Never deletes an unknown creation result.
          */
         public fun createAfterForcedIntent(
             binding: IosSelfOwnedSigningKeyBinding,
             protection: SelfOwnedKeyProtectionV1,
         ): IosSelfOwnedSigningKey {
-            require(protection != SelfOwnedKeyProtectionV1.STRONGBOX) {
-                "STRONGBOX is not an iOS key facility"
-            }
-            check(!keyExists(binding)) { "iOS signing key already exists for this binding" }
+            requireSupportedProtection(protection)
             val tag = binding.applicationTag()
-            val privateKey = createKeyPair(binding, tag, protection)
-            val observedSecurity = if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
-                SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE
-            } else {
-                SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE
+            try {
+                when (probeKeyPresence(binding, tag)) {
+                    KeyPresence.PRESENT -> throw IosSelfOwnedSigningKeyRefusalException(
+                        SelfOwnedInstallationFailureV1.ALREADY_ENROLLED,
+                        "iOS signing key already exists for this binding",
+                    )
+                    KeyPresence.ABSENT -> Unit
+                }
+                val generated = createKeyPair(binding, tag, protection)
+                val generatedPoint = try {
+                    val generatedPublic = checkNotNull(SecKeyCopyPublicKey(generated)) {
+                        "Failed to derive generated iOS P-256 public key"
+                    }
+                    try {
+                        extractUncompressedPoint(generatedPublic)
+                    } finally {
+                        CFRelease(generatedPublic)
+                    }
+                } finally {
+                    CFRelease(generated)
+                }
+                return try {
+                    // Re-query the persisted Keychain item and qualify from observed native attributes
+                    // rather than trusting the requested protection enum (#444).
+                    openAndVerifyExistingInternal(
+                        binding = binding,
+                        tag = tag,
+                        protection = protection,
+                        expectedPublicPoint = generatedPoint,
+                    )
+                } finally {
+                    generatedPoint.fill(0)
+                }
+            } finally {
+                tag.fill(0)
             }
-            return completeKeyAcquisition(
-                privateKey = privateKey,
-                derivePublicKey = { SecKeyCopyPublicKey(it) },
-                extractPublicPoint = { extractUncompressedPoint(it) },
-                expectedPublicPoint = null,
-                provePossession = { priv, pub -> provePossession(priv, pub, tag) },
-                releaseHandle = { CFRelease(it) },
-                buildOwner = { priv, pub, point ->
-                    IosSelfOwnedSigningKey(binding, protection, observedSecurity, priv, pub, point)
-                },
-            )
         }
 
         /**
-         * Reopens an already-created permanent iOS P-256 signing key without ever creating a
-         * replacement. Verifies exact Keychain attributes, expected public point (when supplied),
-         * and live sign/verify possession.
+         * Reopens an already-created permanent iOS P-256 signing key without ever creating,
+         * replacing, or deleting a key. Observes exact Keychain & `SecKey` attributes, expected
+         * public point (when supplied), and live sign/verify possession before qualifying (#444).
          */
         public fun reopenExistingOnly(
             binding: IosSelfOwnedSigningKeyBinding,
             protection: SelfOwnedKeyProtectionV1,
             expectedPublicPoint: ByteArray? = null,
         ): IosSelfOwnedSigningKey {
-            require(protection != SelfOwnedKeyProtectionV1.STRONGBOX) {
-                "STRONGBOX is not an iOS key facility"
-            }
+            requireSupportedProtection(protection)
             val tag = binding.applicationTag()
-            val (privateKey, observedSecurity) = lookupExistingPrivateKey(binding, tag, protection)
+            return try {
+                openAndVerifyExistingInternal(
+                    binding = binding,
+                    tag = tag,
+                    protection = protection,
+                    expectedPublicPoint = expectedPublicPoint,
+                )
+            } finally {
+                tag.fill(0)
+            }
+        }
+
+        /**
+         * Pure fail-closed qualification of observed Apple Keychain & `SecKey` attributes (#444).
+         * Shared by both creation and reopen; derives [SelfOwnedIosSigningKeySecurityV1] strictly
+         * from observed attributes and refuses any missing, downgraded, or mismatched attribute
+         * with [SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN].
+         */
+        internal fun qualifyObservedProtection(
+            requested: SelfOwnedKeyProtectionV1,
+            expectedTag: ByteArray,
+            expectedAppIdGroup: String?,
+            observed: IosObservedSigningKeyAttributes,
+        ): SelfOwnedIosSigningKeySecurityV1 {
+            requireSupportedProtection(requested)
+            fun uncertain(detail: String): Nothing = throw IosSelfOwnedSigningKeyRefusalException(
+                SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                detail,
+            )
+
+            if (observed.applicationTag == null || !observed.applicationTag.contentEquals(expectedTag)) {
+                uncertain("Observed iOS signing-key application tag missing or mismatched")
+            }
+            if (observed.itemIsPermanent == false ||
+                observed.privateKeyIsPermanent == false ||
+                (observed.itemIsPermanent != true && observed.privateKeyIsPermanent != true)
+            ) {
+                uncertain("Observed iOS signing-key permanence attribute missing or false")
+            }
+            if (observed.itemSynchronizable != false) {
+                uncertain("Observed iOS signing-key synchronizable attribute must be explicitly false")
+            }
+            if (expectedAppIdGroup != null && observed.itemAccessGroup != expectedAppIdGroup) {
+                uncertain("Observed iOS signing-key access group missing or mismatched")
+            }
+            if (!observed.privateKeyClassIsPrivate || !observed.privateKeyTypeIsEcSecPrimeRandom || observed.privateKeySizeBits != 256) {
+                uncertain("Observed iOS private signing-key class/type/size mismatch")
+            }
+            if (observed.privateKeyCanSign != null && !observed.privateKeyCanSign) {
+                uncertain("Observed iOS private signing-key cannot sign")
+            }
+            if (!observed.privateKeySignAlgorithmSupported) {
+                uncertain("Observed iOS private signing-key does not support ECDSA-SHA256")
+            }
+            if (!observed.publicKeyClassIsPublic || !observed.publicKeyTypeIsEcSecPrimeRandom || observed.publicKeySizeBits != 256) {
+                uncertain("Observed iOS public signing-key class/type/size mismatch")
+            }
+            if (observed.publicKeyCanVerify != null && !observed.publicKeyCanVerify) {
+                uncertain("Observed iOS public signing-key cannot verify")
+            }
+            if (!observed.publicKeyVerifyAlgorithmSupported) {
+                uncertain("Observed iOS public signing-key does not support ECDSA-SHA256 verification")
+            }
+
+            // Determine observed security level strictly from observed native attributes.
+            val observedSecurity: SelfOwnedIosSigningKeySecurityV1 = when {
+                observed.itemTokenIsSecureEnclave && observed.privateKeyTokenIsSecureEnclave -> {
+                    if (!observed.itemHasValidAccessControl) {
+                        uncertain("Observed Secure Enclave key is missing valid SecAccessControl")
+                    }
+                    if (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly != true) {
+                        uncertain("Observed Secure Enclave key missing or downgraded kSecAttrAccessibleWhenUnlockedThisDeviceOnly")
+                    }
+                    if (observed.privateKeyExportable != false) {
+                        uncertain("Observed Secure Enclave private key failed non-extractability verification")
+                    }
+                    SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE
+                }
+                !observed.itemHasTokenIdAttribute && !observed.privateKeyHasTokenIdAttribute -> {
+                    if (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly != true) {
+                        uncertain("Observed OS_ISOLATED key missing or downgraded kSecAttrAccessibleWhenUnlockedThisDeviceOnly")
+                    }
+                    // Apple iOS Data Protection Keychain synthesizes a valid SecAccessControlRef matching
+                    // the item's kSecAttrAccessible protection class; refuse only malformed values.
+                    if (observed.itemHasAccessControlAttribute && !observed.itemHasValidAccessControl) {
+                        uncertain("Observed OS_ISOLATED key carries a malformed access-control attribute")
+                    }
+                    SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE
+                }
+                else -> uncertain("Observed iOS signing-key token attributes are inconsistent or unsupported")
+            }
+
+            // Enforce exact requested policy with zero silent downgrade or upgrade.
+            when (requested) {
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE -> if (observedSecurity != SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE) {
+                    uncertain("Requested SECURE_HARDWARE but observed key is $observedSecurity")
+                }
+                SelfOwnedKeyProtectionV1.OS_ISOLATED -> if (observedSecurity != SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE) {
+                    uncertain("Requested OS_ISOLATED but observed key is $observedSecurity")
+                }
+                SelfOwnedKeyProtectionV1.STRONGBOX -> throw IosSelfOwnedSigningKeyRefusalException(
+                    SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                    "STRONGBOX is not an iOS key facility",
+                )
+            }
+            return observedSecurity
+        }
+
+        private fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1) {
+            if (protection == SelfOwnedKeyProtectionV1.STRONGBOX) {
+                throw IosSelfOwnedSigningKeyRefusalException(
+                    SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                    "STRONGBOX is not an iOS key facility",
+                )
+            }
+        }
+
+        private fun isIosSimulatorTarget(): Boolean {
+            if (!iosInstalledIdentityPhysicalDeviceTarget) return true
+            val environment = NSProcessInfo.processInfo.environment
+            if (environment.keys.any {
+                    when (it.toString()) {
+                        "SIMULATOR_DEVICE_NAME",
+                        "SIMULATOR_UDID",
+                        "SIMULATOR_MODEL_IDENTIFIER",
+                        "SIMULATOR_ROOT",
+                        "SIMULATOR_HOST_HOME",
+                        "SIMULATOR_SHARED_RESOURCES_DIRECTORY",
+                        -> true
+                        else -> false
+                    }
+                }
+            ) {
+                return true
+            }
+            val path = NSBundle.mainBundle.bundlePath
+            return "/CoreSimulator/" in path || "/Simulator/" in path
+        }
+
+        private fun openAndVerifyExistingInternal(
+            binding: IosSelfOwnedSigningKeyBinding,
+            tag: ByteArray,
+            protection: SelfOwnedKeyProtectionV1,
+            expectedPublicPoint: ByteArray?,
+        ): IosSelfOwnedSigningKey {
+            val loaded = lookupExistingPrivateKeyWithItemAttrs(binding, tag)
             return completeKeyAcquisition(
-                privateKey = privateKey,
+                privateKey = loaded.privateKey,
                 derivePublicKey = { SecKeyCopyPublicKey(it) },
                 extractPublicPoint = { extractUncompressedPoint(it) },
                 expectedPublicPoint = expectedPublicPoint,
-                provePossession = { priv, pub -> provePossession(priv, pub, tag) },
+                provePossession = { priv, pub ->
+                    val observed = observeAllKeyAttributes(
+                        itemAttrs = loaded.itemAttrs,
+                        privateKey = priv,
+                        publicKey = pub,
+                        probeHardwareNonExtractable = protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE,
+                    )
+                    // Verify attributes BEFORE live signing so downgraded/wrong-profile keys are refused cleanly.
+                    val qualified = qualifyObservedProtection(
+                        requested = protection,
+                        expectedTag = tag,
+                        expectedAppIdGroup = binding.appIdGroup,
+                        observed = observed,
+                    )
+                    if (qualified == SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE && isIosSimulatorTarget()) {
+                        throw IosSelfOwnedSigningKeyRefusalException(
+                            SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                            "Observed Secure Enclave token cannot be qualified as hardware custody on iOS Simulator",
+                        )
+                    }
+                    loaded.observedSecurity = qualified
+                    provePossession(priv, pub, tag)
+                },
                 releaseHandle = { CFRelease(it) },
                 buildOwner = { priv, pub, point ->
-                    IosSelfOwnedSigningKey(binding, protection, observedSecurity, priv, pub, point)
+                    val qualifiedSecurity = checkNotNull(loaded.observedSecurity) {
+                        "Observed iOS signing-key security level was not qualified"
+                    }
+                    IosSelfOwnedSigningKey(binding, protection, qualifiedSecurity, priv, pub, point)
                 },
             )
         }
+
+        private class LoadedKeyItem(
+            val privateKey: SecKeyRef,
+            val itemAttrs: ObservedItemAttrs,
+            var observedSecurity: SelfOwnedIosSigningKeySecurityV1? = null,
+        )
+
+        private data class ObservedItemAttrs(
+            val applicationTag: ByteArray?,
+            val isPermanent: Boolean?,
+            val synchronizable: Boolean?,
+            val accessibleMatchesWhenUnlockedThisDeviceOnly: Boolean?,
+            val accessGroup: String?,
+            val hasValidAccessControl: Boolean,
+            val hasAccessControlAttribute: Boolean,
+            val tokenIsSecureEnclave: Boolean,
+            val hasTokenIdAttribute: Boolean,
+        )
 
         /**
          * Retains ownership of every acquired native key handle until [buildOwner] succeeds,
@@ -361,8 +689,10 @@ public class IosSelfOwnedSigningKey private constructor(
             }
         }
 
-        private fun keyExists(binding: IosSelfOwnedSigningKeyBinding): Boolean = memScoped {
-            val tag = binding.applicationTag()
+        private fun probeKeyPresence(
+            binding: IosSelfOwnedSigningKeyBinding,
+            tag: ByteArray,
+        ): KeyPresence = memScoped {
             CfDict().use { q ->
                 q.set(kSecClass, kSecClassKey)
                 q.set(kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom)
@@ -377,7 +707,15 @@ public class IosSelfOwnedSigningKey private constructor(
                 out.value = null
                 val status = SecItemCopyMatching(q.dict, out.ptr)
                 out.value?.let { CFRelease(it) }
-                status == errSecSuccess
+                throwIfMissingKeychainEntitlement("iOS P-256 signing key presence probe", status)
+                when (status) {
+                    errSecItemNotFound -> KeyPresence.ABSENT
+                    errSecSuccess -> KeyPresence.PRESENT
+                    else -> throw IosSelfOwnedSigningKeyRefusalException(
+                        SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                        "iOS P-256 signing key presence probe failed: status=$status",
+                    )
+                }
             }
         }
 
@@ -386,6 +724,12 @@ public class IosSelfOwnedSigningKey private constructor(
             tag: ByteArray,
             protection: SelfOwnedKeyProtectionV1,
         ): SecKeyRef = memScoped {
+            if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE && isIosSimulatorTarget()) {
+                throw IosSelfOwnedSigningKeyRefusalException(
+                    SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                    "Secure Enclave hardware signing keys are unavailable on iOS Simulator",
+                )
+            }
             CfDict().use { attrs ->
                 CfDict().use { privAttrs ->
                     privAttrs.set(kSecAttrIsPermanent, kCFBooleanTrue)
@@ -403,7 +747,10 @@ public class IosSelfOwnedSigningKey private constructor(
                         )
                         if (accessControl == null) {
                             acErr.value?.let { CFRelease(it) }
-                            error("Failed to create Secure Enclave access control")
+                            throw IosSelfOwnedSigningKeyRefusalException(
+                                SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                                "Failed to create Secure Enclave access control",
+                            )
                         }
                         acErr.value?.let { CFRelease(it) }
                         privAttrs.own(accessControl)
@@ -420,10 +767,30 @@ public class IosSelfOwnedSigningKey private constructor(
                     err.value = null
                     val created = SecKeyCreateRandomKey(attrs.dict, err.ptr)
                     if (created == null) {
-                        val code = err.value?.let { platform.CoreFoundation.CFErrorGetCode(it) }
+                        val code = err.value?.let { CFErrorGetCode(it) }
                         err.value?.let { CFRelease(it) }
                         code?.let { throwIfMissingKeychainEntitlement("iOS P-256 key generation ($protection)", it.toInt()) }
-                        error("iOS P-256 key generation failed for policy=$protection: status=$code")
+                        if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
+                            // Confirm no partial/existing key exists before reporting UNSUPPORTED_PLATFORM;
+                            // preserve any unknown creation result as KEY_STATE_UNCERTAIN (#444).
+                            val stillAbsent = try {
+                                probeKeyPresence(binding, tag) == KeyPresence.ABSENT
+                            } catch (entitlement: IosKeychainEntitlementUnavailableException) {
+                                throw entitlement
+                            } catch (_: Throwable) {
+                                false
+                            }
+                            if (stillAbsent) {
+                                throw IosSelfOwnedSigningKeyRefusalException(
+                                    SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                                    "Secure Enclave key generation unavailable on this iOS target: status=$code",
+                                )
+                            }
+                        }
+                        throw IosSelfOwnedSigningKeyRefusalException(
+                            SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                            "iOS P-256 key generation failed with uncertain state for policy=$protection: status=$code",
+                        )
                     }
                     err.value?.let { CFRelease(it) }
                     created
@@ -431,11 +798,10 @@ public class IosSelfOwnedSigningKey private constructor(
             }
         }
 
-        private fun lookupExistingPrivateKey(
+        private fun lookupExistingPrivateKeyWithItemAttrs(
             binding: IosSelfOwnedSigningKeyBinding,
             tag: ByteArray,
-            protection: SelfOwnedKeyProtectionV1,
-        ): Pair<SecKeyRef, SelfOwnedIosSigningKeySecurityV1> = memScoped {
+        ): LoadedKeyItem = memScoped {
             CfDict().use { q ->
                 q.set(kSecClass, kSecClassKey)
                 q.set(kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom)
@@ -447,48 +813,257 @@ public class IosSelfOwnedSigningKey private constructor(
                 q.set(kSecReturnRef, kCFBooleanTrue)
                 q.set(kSecReturnAttributes, kCFBooleanTrue)
                 binding.appIdGroup?.let { q.setString(kSecAttrAccessGroup, it) }
-                if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
-                    q.set(kSecAttrTokenID, kSecAttrTokenIDSecureEnclave)
-                }
                 val out = alloc<CFTypeRefVar>()
                 out.value = null
                 val status = SecItemCopyMatching(q.dict, out.ptr)
                 val result = out.value
                 throwIfMissingKeychainEntitlement("Existing iOS P-256 signing key lookup", status)
-                check(status == errSecSuccess && result != null && CFGetTypeID(result) == CFDictionaryGetTypeID()) {
-                    "Existing iOS P-256 signing key unavailable: status=$status"
+                if (status != errSecSuccess || result == null || CFGetTypeID(result) != CFDictionaryGetTypeID()) {
+                    result?.let { CFRelease(it) }
+                    throw IosSelfOwnedSigningKeyRefusalException(
+                        SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                        "Existing iOS P-256 signing key unavailable: status=$status",
+                    )
                 }
                 try {
                     val map = result.reinterpret<__CFDictionary>()
-                    val sync = CFDictionaryGetValue(map, kSecAttrSynchronizable)
-                    if (sync != null) {
-                        check(isCfFalseKeychainAttr(sync)) {
-                            "iOS signing key must not be synchronizable"
-                        }
+                    val itemAttrs = extractItemAttrs(map)
+                    val refVal = CFDictionaryGetValue(map, kSecValueRef)
+                        ?: throw IosSelfOwnedSigningKeyRefusalException(
+                            SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                            "Reopened iOS signing key missing kSecValueRef",
+                        )
+                    if (CFGetTypeID(refVal) != SecKeyGetTypeID()) {
+                        throw IosSelfOwnedSigningKeyRefusalException(
+                            SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                            "Reopened iOS signing key kSecValueRef is not a SecKey",
+                        )
                     }
-                    val tokenVal = CFDictionaryGetValue(map, kSecAttrTokenID)
-                    val isSecureEnclave = tokenVal != null &&
-                        CFGetTypeID(tokenVal) == CFStringGetTypeID() &&
-                        CFStringCompare(tokenVal.reinterpret(), checkNotNull(kSecAttrTokenIDSecureEnclave), 0uL) == 0L
-                    if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
-                        check(isSecureEnclave) { "Requested SECURE_HARDWARE but reopened key is not in Secure Enclave" }
-                    }
-                    val refVal = checkNotNull(CFDictionaryGetValue(map, platform.Security.kSecValueRef)) {
-                        "Reopened iOS signing key missing kSecValueRef"
-                    }
-                    // Retain ref beyond dictionary release.
-                    platform.CoreFoundation.CFRetain(refVal)
+                    CFRetain(refVal)
                     val secKey: SecKeyRef = refVal.reinterpret()
-                    val observed = if (isSecureEnclave) {
-                        SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE
-                    } else {
-                        SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE
-                    }
-                    secKey to observed
+                    LoadedKeyItem(privateKey = secKey, itemAttrs = itemAttrs)
                 } finally {
                     CFRelease(result)
                 }
             }
+        }
+
+        private fun extractItemAttrs(map: platform.CoreFoundation.CFDictionaryRef): ObservedItemAttrs {
+            val tagVal = CFDictionaryGetValue(map, kSecAttrApplicationTag)
+            val observedTag = if (tagVal != null && CFGetTypeID(tagVal) == CFDataGetTypeID()) {
+                val cfData: CFDataRef = tagVal.reinterpret()
+                val len = CFDataGetLength(cfData).toInt()
+                if (len > 0) CFDataGetBytePtr(cfData)?.readBytes(len) else ByteArray(0)
+            } else {
+                null
+            }
+            val permVal = CFDictionaryGetValue(map, kSecAttrIsPermanent)
+            val isPermanent = permVal?.let { parseCfBooleanOrNull(it) }
+            val syncVal = CFDictionaryGetValue(map, kSecAttrSynchronizable)
+            val synchronizable = syncVal?.let { parseCfBooleanOrNull(it) }
+            val accessibleVal = CFDictionaryGetValue(map, kSecAttrAccessible)
+            val accessibleMatches = if (accessibleVal == null) {
+                null
+            } else {
+                CFGetTypeID(accessibleVal) == CFStringGetTypeID() &&
+                    CFStringCompare(
+                        accessibleVal.reinterpret(),
+                        checkNotNull(kSecAttrAccessibleWhenUnlockedThisDeviceOnly),
+                        0uL,
+                    ) == 0L
+            }
+            val groupVal = CFDictionaryGetValue(map, kSecAttrAccessGroup)
+            val accessGroup = groupVal?.let { cfStringToKotlinOrNull(it) }
+            val acVal = CFDictionaryGetValue(map, kSecAttrAccessControl)
+            val hasAcAttr = acVal != null
+            val hasValidAc = acVal != null && CFGetTypeID(acVal) == SecAccessControlGetTypeID()
+            val tokenVal = CFDictionaryGetValue(map, kSecAttrTokenID)
+            val hasTokenAttr = tokenVal != null
+            val tokenIsSecureEnclave = tokenVal != null &&
+                CFGetTypeID(tokenVal) == CFStringGetTypeID() &&
+                CFStringCompare(tokenVal.reinterpret(), checkNotNull(kSecAttrTokenIDSecureEnclave), 0uL) == 0L
+            return ObservedItemAttrs(
+                applicationTag = observedTag,
+                isPermanent = isPermanent,
+                synchronizable = synchronizable,
+                accessibleMatchesWhenUnlockedThisDeviceOnly = accessibleMatches,
+                accessGroup = accessGroup,
+                hasValidAccessControl = hasValidAc,
+                hasAccessControlAttribute = hasAcAttr,
+                tokenIsSecureEnclave = tokenIsSecureEnclave,
+                hasTokenIdAttribute = hasTokenAttr,
+            )
+        }
+
+        private fun observeAllKeyAttributes(
+            itemAttrs: ObservedItemAttrs,
+            privateKey: SecKeyRef,
+            publicKey: SecKeyRef,
+            probeHardwareNonExtractable: Boolean,
+        ): IosObservedSigningKeyAttributes {
+            val privDict = SecKeyCopyAttributes(privateKey)
+                ?: throw IosSelfOwnedSigningKeyRefusalException(
+                    SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                    "iOS private signing-key SecKeyCopyAttributes unavailable",
+                )
+            val privClassOk: Boolean
+            val privTypeOk: Boolean
+            val privSizeBits: Int?
+            val privPermanent: Boolean?
+            val privCanSign: Boolean?
+            val privHasToken: Boolean
+            val privTokenIsSe: Boolean
+            try {
+                privClassOk = matchesKeychainClassOrType(
+                    CFDictionaryGetValue(privDict, kSecAttrKeyClass),
+                    checkNotNull(kSecAttrKeyClassPrivate),
+                )
+                privTypeOk = matchesKeychainClassOrType(
+                    CFDictionaryGetValue(privDict, kSecAttrKeyType),
+                    checkNotNull(kSecAttrKeyTypeECSECPrimeRandom),
+                )
+                privSizeBits = CFDictionaryGetValue(privDict, kSecAttrKeySizeInBits)?.let { cfIntOrNull(it) }
+                privPermanent = CFDictionaryGetValue(privDict, kSecAttrIsPermanent)?.let { parseCfBooleanOrNull(it) }
+                privCanSign = CFDictionaryGetValue(privDict, kSecAttrCanSign)?.let { parseCfBooleanOrNull(it) }
+                val privTokenVal = CFDictionaryGetValue(privDict, kSecAttrTokenID)
+                privHasToken = privTokenVal != null
+                privTokenIsSe = privTokenVal != null &&
+                    CFGetTypeID(privTokenVal) == CFStringGetTypeID() &&
+                    CFStringCompare(privTokenVal.reinterpret(), checkNotNull(kSecAttrTokenIDSecureEnclave), 0uL) == 0L
+            } finally {
+                CFRelease(privDict)
+            }
+
+            val signSupported = SecKeyIsAlgorithmSupported(
+                privateKey,
+                kSecKeyOperationTypeSign,
+                kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
+            )
+
+            // Only probe SecKeyCopyExternalRepresentation for SECURE_HARDWARE where Secure Enclave
+            // must refuse export; never export software private key bytes into process memory (#444).
+            val privateKeyExportable: Boolean? = if (probeHardwareNonExtractable) {
+                memScoped {
+                    val err = alloc<CFErrorRefVar>()
+                    err.value = null
+                    val exported = SecKeyCopyExternalRepresentation(privateKey, err.ptr)
+                    err.value?.let { CFRelease(it) }
+                    if (exported != null) {
+                        CFRelease(exported)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            } else {
+                null
+            }
+
+            val pubDict = SecKeyCopyAttributes(publicKey)
+                ?: throw IosSelfOwnedSigningKeyRefusalException(
+                    SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                    "iOS public signing-key SecKeyCopyAttributes unavailable",
+                )
+            val pubClassOk: Boolean
+            val pubTypeOk: Boolean
+            val pubSizeBits: Int?
+            val pubCanVerify: Boolean?
+            try {
+                pubClassOk = matchesKeychainClassOrType(
+                    CFDictionaryGetValue(pubDict, kSecAttrKeyClass),
+                    checkNotNull(kSecAttrKeyClassPublic),
+                )
+                pubTypeOk = matchesKeychainClassOrType(
+                    CFDictionaryGetValue(pubDict, kSecAttrKeyType),
+                    checkNotNull(kSecAttrKeyTypeECSECPrimeRandom),
+                )
+                pubSizeBits = CFDictionaryGetValue(pubDict, kSecAttrKeySizeInBits)?.let { cfIntOrNull(it) }
+                pubCanVerify = CFDictionaryGetValue(pubDict, kSecAttrCanVerify)?.let { parseCfBooleanOrNull(it) }
+            } finally {
+                CFRelease(pubDict)
+            }
+
+            val verifySupported = SecKeyIsAlgorithmSupported(
+                publicKey,
+                kSecKeyOperationTypeVerify,
+                kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
+            )
+
+            return IosObservedSigningKeyAttributes(
+                applicationTag = itemAttrs.applicationTag,
+                itemIsPermanent = itemAttrs.isPermanent,
+                itemSynchronizable = itemAttrs.synchronizable,
+                itemAccessibleMatchesWhenUnlockedThisDeviceOnly = itemAttrs.accessibleMatchesWhenUnlockedThisDeviceOnly,
+                itemAccessGroup = itemAttrs.accessGroup,
+                itemHasValidAccessControl = itemAttrs.hasValidAccessControl,
+                itemHasAccessControlAttribute = itemAttrs.hasAccessControlAttribute,
+                itemTokenIsSecureEnclave = itemAttrs.tokenIsSecureEnclave,
+                itemHasTokenIdAttribute = itemAttrs.hasTokenIdAttribute,
+                privateKeyClassIsPrivate = privClassOk,
+                privateKeyTypeIsEcSecPrimeRandom = privTypeOk,
+                privateKeySizeBits = privSizeBits,
+                privateKeyIsPermanent = privPermanent,
+                privateKeyCanSign = privCanSign,
+                privateKeyTokenIsSecureEnclave = privTokenIsSe,
+                privateKeyHasTokenIdAttribute = privHasToken,
+                privateKeySignAlgorithmSupported = signSupported,
+                privateKeyExportable = privateKeyExportable,
+                publicKeyClassIsPublic = pubClassOk,
+                publicKeyTypeIsEcSecPrimeRandom = pubTypeOk,
+                publicKeySizeBits = pubSizeBits,
+                publicKeyCanVerify = pubCanVerify,
+                publicKeyVerifyAlgorithmSupported = verifySupported,
+            )
+        }
+
+        private fun parseCfBooleanOrNull(value: CFTypeRef): Boolean? {
+            val typeId = CFGetTypeID(value)
+            if (typeId == CFBooleanGetTypeID()) return CFBooleanGetValue(value.reinterpret())
+            if (typeId == CFNumberGetTypeID()) {
+                val n = cfIntOrNull(value) ?: return null
+                return when (n) {
+                    0 -> false
+                    1 -> true
+                    else -> null
+                }
+            }
+            return null
+        }
+
+        private fun cfIntOrNull(value: CFTypeRef): Int? {
+            if (CFGetTypeID(value) != CFNumberGetTypeID()) return null
+            return memScoped {
+                val number = alloc<IntVar>()
+                if (CFNumberGetValue(value.reinterpret(), kCFNumberSInt32Type, number.ptr)) number.value else null
+            }
+        }
+
+        private fun cfStringToKotlinOrNull(value: CFTypeRef): String? {
+            if (CFGetTypeID(value) != CFStringGetTypeID()) return null
+            val cfStr: CFStringRef = value.reinterpret()
+            val len = CFStringGetLength(cfStr).toInt()
+            if (len < 0 || len > 512) return null
+            val buf = ByteArray(len * 4 + 1)
+            val ok = buf.usePinned { pinned ->
+                CFStringGetCString(cfStr, pinned.addressOf(0), buf.size.toLong(), kCFStringEncodingUTF8)
+            }
+            if (!ok) return null
+            val end = buf.indexOf(0.toByte())
+            return if (end >= 0) buf.decodeToString(0, end) else null
+        }
+
+        private fun matchesKeychainClassOrType(value: CFTypeRef?, expected: CFStringRef): Boolean {
+            if (value == null) return false
+            val typeId = CFGetTypeID(value)
+            if (typeId == CFStringGetTypeID()) {
+                return CFStringCompare(value.reinterpret(), expected, 0uL) == 0L
+            }
+            if (typeId == CFNumberGetTypeID()) {
+                val observedInt = cfIntOrNull(value) ?: return false
+                val expectedInt = CFStringGetIntValue(expected)
+                return observedInt == expectedInt
+            }
+            return false
         }
 
         private fun extractUncompressedPoint(publicKey: SecKeyRef): ByteArray = memScoped {

@@ -158,9 +158,19 @@ public class IosSelfOwnedOriginalNamespace private constructor(
     public fun listLegacyRootJournalFileNames(prefix: String = IosPrivateNamespaceLease.LEGACY_INTENT_ARCHIVE_PREFIX): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
 
-    /** Brackets boot continuity, descriptor inodes, uid, volume, and backup exclusion. */
+    /** Brackets boot continuity, descriptor inodes, uid, volume, backup exclusion, and observed Data Protection (#443). */
     public fun assertContinuity() {
         lease.assertContinuity()
+    }
+
+    /** Applies and verifies backup exclusion + iOS Data Protection on an owned database file inside [databaseDirectoryPath] (#443). */
+    public fun applyAndVerifyDatabaseFileProtection(path: String) {
+        lease.applyAndVerifyDatabaseFileProtection(path)
+    }
+
+    /** Verifies backup exclusion + observed iOS Data Protection on an existing database file without modifying it (#443). */
+    public fun verifyExistingDatabaseFileProtection(path: String) {
+        lease.verifyExistingDatabaseFileProtection(path)
     }
 
     override fun close() {
@@ -174,9 +184,10 @@ public class IosSelfOwnedOriginalNamespace private constructor(
          * Explicit initial creation inside the genuine OS-selected `Application Support` container.
          * Unconditionally verifies installed active-app identity via
          * [IosInstalledApplicationIdentity.acceptActiveAppTargetBinding], creates private 0700
-         * directories, applies `NSURLIsExcludedFromBackupKey`, acquires exclusive `flock`, and
-         * fsyncs all created objects. Fails closed if identity observation is refused or any
-         * remnant already exists.
+         * directories, applies `NSURLIsExcludedFromBackupKey`, assigns and verifies observed
+         * `NSFileProtectionCompleteUntilFirstUserAuthentication` (#443), acquires exclusive `flock`,
+         * and fsyncs all created objects. Fails closed if identity observation is refused,
+         * file protection cannot be assigned/observed, or any remnant already exists.
          */
         public fun createNew(
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
@@ -190,6 +201,7 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                 expectedTarget = expectedTarget,
                 composition = composition,
                 containerBase = IosPrivateNamespaceLease.defaultApplicationSupportRoot(),
+                requireObservedFileProtection = true,
             )
             return IosSelfOwnedOriginalNamespace(accepted.value, lease)
         }
@@ -198,7 +210,8 @@ public class IosSelfOwnedOriginalNamespace private constructor(
          * Opens an already-established production iOS original namespace inside the genuine
          * OS-selected `Application Support` container after unconditionally verifying installed
          * active-app identity. Never creates, repairs, or replaces any missing directory, lock,
-         * or backup-exclusion flag.
+         * backup-exclusion flag, or Data Protection attribute; refuses missing or mismatched
+         * `NSFileProtectionCompleteUntilFirstUserAuthentication` without claiming custody (#443).
          */
         public fun openExisting(
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
@@ -212,9 +225,44 @@ public class IosSelfOwnedOriginalNamespace private constructor(
                 expectedTarget = expectedTarget,
                 composition = composition,
                 containerBase = IosPrivateNamespaceLease.defaultApplicationSupportRoot(),
+                requireObservedFileProtection = true,
             )
             return IosSelfOwnedOriginalNamespace(accepted.value, lease)
         }
+    }
+}
+
+/**
+ * Native boundary for assigning and reading back iOS Data Protection file attributes (#443).
+ * Production always uses [NsFileManagerFileProtectionAdapter]; tests may supply a native-boundary
+ * adapter to exercise refused assignment, missing attributes, or mismatched protection classes.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal interface IosFileProtectionAdapter {
+    fun setProtection(path: String, protectionClass: String): Pair<Boolean, String?>
+    fun observeProtection(path: String): String?
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal object NsFileManagerFileProtectionAdapter : IosFileProtectionAdapter {
+    override fun setProtection(path: String, protectionClass: String): Pair<Boolean, String?> = memScoped {
+        val protectionKey = checkNotNull(NSFileProtectionKey) { "NSFileProtectionKey unavailable" }
+        val err = alloc<ObjCObjectVar<NSError?>>()
+        err.value = null
+        val ok = NSFileManager.defaultManager.setAttributes(
+            attributes = mapOf<Any?, Any>(protectionKey to protectionClass),
+            ofItemAtPath = path,
+            error = err.ptr,
+        )
+        ok to err.value?.localizedDescription
+    }
+
+    override fun observeProtection(path: String): String? = memScoped {
+        val protectionKey = checkNotNull(NSFileProtectionKey) { "NSFileProtectionKey unavailable" }
+        val err = alloc<ObjCObjectVar<NSError?>>()
+        err.value = null
+        val attrs = NSFileManager.defaultManager.attributesOfItemAtPath(path, error = err.ptr) ?: return null
+        attrs[protectionKey] as? String
     }
 }
 
@@ -223,7 +271,7 @@ public class IosSelfOwnedOriginalNamespace private constructor(
  * [IosSelfOwnedOriginalNamespace] (production) or [IosSimulatorFixtureNamespace] (simulator tests).
  *
  * Serializes lifecycle and continuity checks under [lifecycleLock] so concurrent Room and journal
- * callers share one lease safely while preserving all fail-closed invariants (#465, #466).
+ * callers share one lease safely while preserving all fail-closed invariants (#443, #465, #466).
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class IosPrivateNamespaceLease private constructor(
@@ -241,6 +289,8 @@ internal class IosPrivateNamespaceLease private constructor(
     private var lockFd: Int,
     private var databaseFd: Int,
     val createdThisLifetime: Boolean,
+    private val requireObservedFileProtection: Boolean,
+    private val fileProtectionAdapter: IosFileProtectionAdapter,
 ) : AutoCloseable {
     private enum class Phase { OPEN, CLOSING, CLOSED, UNCERTAIN }
 
@@ -266,6 +316,11 @@ internal class IosPrivateNamespaceLease private constructor(
             lockInode = lockStamp.inode,
             databaseDirectoryInode = databaseStamp.inode,
             backupExcluded = true,
+            fileProtection = if (requireObservedFileProtection) {
+                SelfOwnedIosFileProtectionStatusV1.OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION
+            } else {
+                SelfOwnedIosFileProtectionStatusV1.SIMULATOR_UNENFORCED_HOST_FILESYSTEM
+            },
         )
     }
 
@@ -442,7 +497,7 @@ internal class IosPrivateNamespaceLease private constructor(
         val journalsMkdirRc = mkdir(journalsPath, 0x1c0.convert())
         if (journalsMkdirRc == 0) {
             createdJournals = true
-            applyFileProtectionAndNoBackup(journalsPath)
+            applyFileProtectionAndNoBackup(journalsPath, requireObservedFileProtection, fileProtectionAdapter)
         } else {
             check(errno == EEXIST) { "Failed to create iOS journals directory: errno=$errno" }
         }
@@ -459,7 +514,7 @@ internal class IosPrivateNamespaceLease private constructor(
             val scopeMkdirRc = mkdir(scopePath, 0x1c0.convert())
             if (scopeMkdirRc == 0) {
                 createdScope = true
-                applyFileProtectionAndNoBackup(scopePath)
+                applyFileProtectionAndNoBackup(scopePath, requireObservedFileProtection, fileProtectionAdapter)
             } else {
                 check(errno == EEXIST) { "Failed to create iOS per-owner journal directory: errno=$errno" }
             }
@@ -487,6 +542,7 @@ internal class IosPrivateNamespaceLease private constructor(
         check(st.device == rootStamp.device) { "iOS journal subdirectory crossed filesystem boundary" }
         check(canonicalPathOfFd(dirFd) == expectedPath) { "iOS journal subdirectory canonical path moved" }
         check(isBackupExcluded(expectedPath)) { "iOS journal subdirectory backup exclusion was cleared" }
+        verifyObservedFileProtection(expectedPath, requireObservedFileProtection, fileProtectionAdapter)
     }
 
     private fun readFileFromDirectory(directoryPath: String, name: String, maximumBytes: Int): ByteArray? {
@@ -502,6 +558,8 @@ internal class IosPrivateNamespaceLease private constructor(
         return try {
             val st = fstatChecked(fd)
             requireOwnedRegularFile(st, rootStamp.uid, rootStamp.device, maximumBytes)
+            check(isBackupExcluded(path)) { "iOS private file backup exclusion was cleared" }
+            verifyObservedFileProtection(path, requireObservedFileProtection, fileProtectionAdapter)
             val bytes = readExact(fd, st.size.toInt())
             assertContinuity()
             bytes
@@ -544,7 +602,7 @@ internal class IosPrivateNamespaceLease private constructor(
             } finally {
                 readback.fill(0)
             }
-            applyFileProtectionAndNoBackup(tempPath)
+            applyFileProtectionAndNoBackup(tempPath, requireObservedFileProtection, fileProtectionAdapter)
         } catch (failure: Throwable) {
             try { closeChecked(tempFd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
             try { unlink(tempPath) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
@@ -553,12 +611,14 @@ internal class IosPrivateNamespaceLease private constructor(
         closeChecked(tempFd)
         check(rename(tempPath, destPath) == 0) { "iOS atomic rename failed: errno=$errno" }
         fsyncChecked(directoryFd)
-        // Re-verify post-rename file identity and content.
+        // Re-verify post-rename file identity, content, backup exclusion, and Data Protection class (#443).
         val verifyFd = openNoFollow(destPath, O_RDONLY)
         check(verifyFd >= 0) { "iOS post-rename verification open failed" }
         try {
             val after = fstatChecked(verifyFd)
             check(after.device == writtenStamp.device && after.inode == writtenStamp.inode && after.size == bytes.size.toLong())
+            check(isBackupExcluded(destPath)) { "iOS post-rename backup exclusion was cleared" }
+            verifyObservedFileProtection(destPath, requireObservedFileProtection, fileProtectionAdapter)
             val readback = readExact(verifyFd, bytes.size)
             try {
                 check(readback.contentEquals(bytes)) { "iOS post-rename readback mismatch" }
@@ -597,7 +657,7 @@ internal class IosPrivateNamespaceLease private constructor(
             } finally {
                 readback.fill(0)
             }
-            applyFileProtectionAndNoBackup(destPath)
+            applyFileProtectionAndNoBackup(destPath, requireObservedFileProtection, fileProtectionAdapter)
         } catch (failure: Throwable) {
             try { closeChecked(fd) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
             try { unlink(destPath) } catch (cleanupFailure: Throwable) { failure.addSuppressed(cleanupFailure) }
@@ -605,6 +665,8 @@ internal class IosPrivateNamespaceLease private constructor(
         }
         closeChecked(fd)
         fsyncChecked(directoryFd)
+        check(isBackupExcluded(destPath)) { "iOS exclusive file backup exclusion was cleared" }
+        verifyObservedFileProtection(destPath, requireObservedFileProtection, fileProtectionAdapter)
         assertContinuity()
     }
 
@@ -614,6 +676,23 @@ internal class IosPrivateNamespaceLease private constructor(
             ?.filter { it.startsWith(prefix) && !it.startsWith(".") }
             ?.sorted()
             ?: error("iOS private namespace directory listing unavailable")
+
+    fun applyAndVerifyDatabaseFileProtection(path: String) = withLifecycleLock {
+        assertContinuity()
+        check(path.startsWith("$databaseDirectoryPathValue/") && '/' !in path.removePrefix("$databaseDirectoryPathValue/")) {
+            "Refusing database file protection outside owned iOS database directory"
+        }
+        applyFileProtectionAndNoBackup(path, requireObservedFileProtection, fileProtectionAdapter)
+    }
+
+    fun verifyExistingDatabaseFileProtection(path: String) = withLifecycleLock {
+        assertContinuity()
+        check(path.startsWith("$databaseDirectoryPathValue/") && '/' !in path.removePrefix("$databaseDirectoryPathValue/")) {
+            "Refusing database file protection check outside owned iOS database directory"
+        }
+        check(isBackupExcluded(path)) { "Existing iOS database file backup exclusion was cleared" }
+        verifyObservedFileProtection(path, requireObservedFileProtection, fileProtectionAdapter)
+    }
 
     fun assertContinuity() = withLifecycleLock {
         check(phase == Phase.OPEN) { "iOS original namespace is not open" }
@@ -625,9 +704,12 @@ internal class IosPrivateNamespaceLease private constructor(
         check(sameDirectoryIdentity(fstatChecked(databaseFd), databaseStamp)) { "iOS database directory identity changed" }
         check(canonicalPathOfFd(rootFd) == rootPath) { "iOS root directory path moved" }
         check(canonicalPathOfFd(databaseFd) == databaseDirectoryPathValue) { "iOS database directory path moved" }
-        check(isBackupExcluded(rootPath) && isBackupExcluded(databaseDirectoryPathValue)) {
+        check(isBackupExcluded(rootPath) && isBackupExcluded(lockFilePath) && isBackupExcluded(databaseDirectoryPathValue)) {
             "iOS private namespace backup exclusion was cleared"
         }
+        verifyObservedFileProtection(rootPath, requireObservedFileProtection, fileProtectionAdapter)
+        verifyObservedFileProtection(lockFilePath, requireObservedFileProtection, fileProtectionAdapter)
+        verifyObservedFileProtection(databaseDirectoryPathValue, requireObservedFileProtection, fileProtectionAdapter)
         check(observeLocalVolumeId(rootFd) == volumeId) { "iOS local volume changed" }
         boot.elapsedMillis()
     }
@@ -673,23 +755,32 @@ internal class IosPrivateNamespaceLease private constructor(
             composition: SelfOwnedIosCompositionNamespaceV1,
             containerBase: String,
             bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+            requireObservedFileProtection: Boolean = iosInstalledIdentityPhysicalDeviceTarget,
+            fileProtectionAdapter: IosFileProtectionAdapter = NsFileManagerFileProtectionAdapter,
         ): IosPrivateNamespaceLease {
             val boot = bootObserver()
             val parentDir = "$containerBase/$ROOT_FOLDER"
             ensureDirectoryExistsPrivate(parentDir)
-            applyFileProtectionAndNoBackup(parentDir)
+            val parentFd = openNoFollow(parentDir, O_RDONLY or O_DIRECTORY)
+            check(parentFd >= 0) { "Failed to open private parent directory: errno=$errno" }
+            val canonicalParent = try {
+                canonicalPathOfFd(parentFd)
+            } finally {
+                closeChecked(parentFd)
+            }
+            applyFileProtectionAndNoBackup(canonicalParent, requireObservedFileProtection, fileProtectionAdapter)
 
-            val rootPathRaw = "$parentDir/${composition.directoryLabel}"
+            val rootPathRaw = "$canonicalParent/${composition.directoryLabel}"
             check(mkdir(rootPathRaw, 0x1c0.convert()) == 0) {
                 if (errno == EEXIST) "iOS original namespace already exists" else "Failed to create iOS namespace: errno=$errno"
             }
-            applyFileProtectionAndNoBackup(rootPathRaw)
             val rootFd = openNoFollow(rootPathRaw, O_RDONLY or O_DIRECTORY)
             check(rootFd >= 0) { "Failed to open newly created iOS namespace: errno=$errno" }
             var lockFd = -1
             var dbFd = -1
             try {
                 val canonicalRoot = canonicalPathOfFd(rootFd)
+                applyFileProtectionAndNoBackup(canonicalRoot, requireObservedFileProtection, fileProtectionAdapter)
                 val uid = geteuid().toInt()
                 val rootStamp = fstatChecked(rootFd)
                 requireOwnedDirectory(rootStamp, uid)
@@ -697,7 +788,7 @@ internal class IosPrivateNamespaceLease private constructor(
 
                 val lockPath = "$canonicalRoot/$LOCK_FILE"
                 lockFd = openCreatePrivateExclusive(lockPath)
-                applyFileProtectionAndNoBackup(lockPath)
+                applyFileProtectionAndNoBackup(lockPath, requireObservedFileProtection, fileProtectionAdapter)
                 check(flock(lockFd, LOCK_EX or LOCK_NB) == 0) { "iOS namespace lock busy" }
                 fsyncChecked(lockFd)
                 val lockStamp = fstatChecked(lockFd)
@@ -705,10 +796,10 @@ internal class IosPrivateNamespaceLease private constructor(
 
                 val dbPathRaw = "$canonicalRoot/$DATABASE_DIR"
                 check(mkdir(dbPathRaw, 0x1c0.convert()) == 0) { "Failed to create iOS database directory: errno=$errno" }
-                applyFileProtectionAndNoBackup(dbPathRaw)
                 dbFd = openNoFollow(dbPathRaw, O_RDONLY or O_DIRECTORY)
                 check(dbFd >= 0) { "Failed to open iOS database directory: errno=$errno" }
                 val canonicalDb = canonicalPathOfFd(dbFd)
+                applyFileProtectionAndNoBackup(canonicalDb, requireObservedFileProtection, fileProtectionAdapter)
                 val dbStamp = fstatChecked(dbFd)
                 requireOwnedDirectory(dbStamp, uid)
                 check(dbStamp.device == rootStamp.device)
@@ -730,6 +821,8 @@ internal class IosPrivateNamespaceLease private constructor(
                     lockFd = lockFd,
                     databaseFd = dbFd,
                     createdThisLifetime = true,
+                    requireObservedFileProtection = requireObservedFileProtection,
+                    fileProtectionAdapter = fileProtectionAdapter,
                 )
                 lease.assertContinuity()
                 return lease
@@ -751,6 +844,8 @@ internal class IosPrivateNamespaceLease private constructor(
             composition: SelfOwnedIosCompositionNamespaceV1,
             containerBase: String,
             bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+            requireObservedFileProtection: Boolean = iosInstalledIdentityPhysicalDeviceTarget,
+            fileProtectionAdapter: IosFileProtectionAdapter = NsFileManagerFileProtectionAdapter,
         ): IosPrivateNamespaceLease {
             val boot = bootObserver()
             val rootPathRaw = "$containerBase/$ROOT_FOLDER/${composition.directoryLabel}"
@@ -795,6 +890,8 @@ internal class IosPrivateNamespaceLease private constructor(
                     lockFd = lockFd,
                     databaseFd = dbFd,
                     createdThisLifetime = false,
+                    requireObservedFileProtection = requireObservedFileProtection,
+                    fileProtectionAdapter = fileProtectionAdapter,
                 )
                 lease.assertContinuity()
                 return lease
@@ -828,17 +925,42 @@ internal class IosPrivateNamespaceLease private constructor(
             if (rc != 0) check(errno == EEXIST) { "Failed to prepare private parent directory: errno=$errno" }
         }
 
-        private fun applyFileProtectionAndNoBackup(path: String) = memScoped {
+        internal fun requiredFileProtectionClass(): String =
+            checkNotNull(NSFileProtectionCompleteUntilFirstUserAuthentication) {
+                "NSFileProtectionCompleteUntilFirstUserAuthentication unavailable"
+            }
+
+        private fun applyFileProtectionAndNoBackup(
+            path: String,
+            requireObservedFileProtection: Boolean,
+            adapter: IosFileProtectionAdapter,
+        ) = memScoped {
             val url = NSURL.fileURLWithPath(path)
             val err = alloc<ObjCObjectVar<NSError?>>()
             check(url.setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = err.ptr)) {
                 "Failed to set NSURLIsExcludedFromBackupKey: ${err.value?.localizedDescription}"
             }
-            val protectionKey = checkNotNull(NSFileProtectionKey)
-            val protectionValue = checkNotNull(NSFileProtectionCompleteUntilFirstUserAuthentication)
-            val attrs = mapOf<Any?, Any>(protectionKey to protectionValue)
-            // Best-effort on simulator where Data Protection class attributes may be ignored by host macOS FS.
-            NSFileManager.defaultManager.setAttributes(attrs, ofItemAtPath = path, error = null)
+            val expectedProtection = requiredFileProtectionClass()
+            val (assigned, assignError) = adapter.setProtection(path, expectedProtection)
+            if (requireObservedFileProtection) {
+                check(assigned) {
+                    "Failed to assign iOS file protection $expectedProtection: ${assignError ?: "unknown error"}"
+                }
+                verifyObservedFileProtection(path, true, adapter)
+            }
+        }
+
+        private fun verifyObservedFileProtection(
+            path: String,
+            requireObservedFileProtection: Boolean,
+            adapter: IosFileProtectionAdapter,
+        ) {
+            if (!requireObservedFileProtection) return
+            val expectedProtection = requiredFileProtectionClass()
+            val observed = adapter.observeProtection(path)
+            check(observed == expectedProtection) {
+                "iOS file protection missing or mismatched: expected=$expectedProtection observed=${observed ?: "absent"}"
+            }
         }
 
         private fun isBackupExcluded(path: String): Boolean = memScoped {

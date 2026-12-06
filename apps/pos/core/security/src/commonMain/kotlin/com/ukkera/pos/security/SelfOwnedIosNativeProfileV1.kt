@@ -50,9 +50,27 @@ public data class SelfOwnedIosBootSessionV1(
 }
 
 /**
- * Exact private-container storage namespace identity observed on iPhone/iPad (E3-028).
+ * Observed iOS Data Protection file-class state for a private custody namespace (#443).
+ *
+ * Physical iOS targets (`iosArm64` / production [IosSelfOwnedOriginalNamespace]) unconditionally
+ * require [OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION] on every created, reopened, and
+ * atomically replaced custody object. Simulator fixtures explicitly record
+ * [SIMULATOR_UNENFORCED_HOST_FILESYSTEM] because macOS host filesystems do not enforce iOS
+ * Data Protection file classes.
+ */
+public enum class SelfOwnedIosFileProtectionStatusV1 {
+    /** Intended `NSFileProtectionCompleteUntilFirstUserAuthentication` assigned and read back from OS. */
+    OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION,
+
+    /** iOS Simulator host-filesystem limitation: Data Protection class is not enforced by host macOS FS. */
+    SIMULATOR_UNENFORCED_HOST_FILESYSTEM,
+}
+
+/**
+ * Exact private-container storage namespace identity observed on iPhone/iPad (E3-028, #443).
  * Carries POSIX uid, local filesystem identifier/UUID, distinct inodes for the root, exclusive
- * lock, and database directory, and verified backup-exclusion state (`NSURLIsExcludedFromBackupKey`).
+ * lock, and database directory, verified backup-exclusion state (`NSURLIsExcludedFromBackupKey`),
+ * and observed iOS Data Protection file-class status.
  */
 public data class SelfOwnedIosNamespaceV1(
     public val canonicalPath: String,
@@ -62,6 +80,8 @@ public data class SelfOwnedIosNamespaceV1(
     public val lockInode: Long,
     public val databaseDirectoryInode: Long,
     public val backupExcluded: Boolean,
+    public val fileProtection: SelfOwnedIosFileProtectionStatusV1 =
+        SelfOwnedIosFileProtectionStatusV1.OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION,
 ) {
     init {
         require(canonicalPath.startsWith("/") && canonicalPath.length in 2..SelfOwnedIosNativeProfileV1.MAXIMUM_PATH_BYTES)
@@ -76,12 +96,23 @@ public data class SelfOwnedIosNamespaceV1(
     override fun toString(): String = "SelfOwnedIosNamespaceV1([REDACTED])"
 }
 
-/** Actual observed Apple Keychain signing-key custody level; never inferred from requested policy. */
+/** Actual observed Apple Keychain signing-key custody level; never inferred from requested policy (#444). */
 public enum class SelfOwnedIosSigningKeySecurityV1 {
-    /** Permanent non-extractable P-256 key in the Data Protection Keychain. No hardware claim. */
+    /**
+     * Permanent OS-isolated software P-256 key in the Apple Data Protection Keychain with
+     * verified `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `kSecAttrSynchronizable = false`,
+     * and absent `kSecAttrTokenID`. iOS `Security.framework` does not expose `kSecAttrIsExtractable`
+     * for software keys; hardware isolation and non-extractability require [SECURE_ENCLAVE].
+     * No hardware or non-extractability claim is made here.
+     */
     DATA_PROTECTION_KEYCHAIN_SOFTWARE,
 
-    /** Permanent P-256 key whose private operations remain inside the Secure Enclave. */
+    /**
+     * Permanent hardware-bound P-256 key whose private operations remain inside the Apple
+     * Secure Enclave (`kSecAttrTokenIDSecureEnclave`, `kSecAccessControlPrivateKeyUsage`,
+     * `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `kSecAttrSynchronizable = false`, and
+     * verified non-extractable private representation).
+     */
     SECURE_ENCLAVE,
 }
 

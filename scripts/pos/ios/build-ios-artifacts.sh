@@ -377,11 +377,15 @@ required_cases = {
         "iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper",
         "iosKeychainSigningKeySignsVerifiesAndSurvivesReopen",
         "iosKeychainSdkIdentityStoreCreatesReopensAndFailsClosedWhenMissing",
+        "iosNamespaceEnforcesObservedFileProtectionOnCreateReopenAndReplaceAndRecordsSimulatorLimitation",
+        "iosSigningKeyQualifiesObservedSoftwareAndHardwareProfilesSeparatelyAndRefusesMismatchedAttributes",
     ],
     "core/database": [
         "iosMasterRoomCreateAndColdReopenRefusesMissingDb",
         "iosProductionNamespaceRefusalPreventsProductionMasterRoomAcquisition",
         "iosOwnedRoomDriverClosesConnectionOnPostOpenContinuityFailureAndPreservesCleanupUncertainty",
+        "iosMasterRoomEnforcesSingleWriterZeroLengthReplacedAndHistoryBindingWithoutModifyingDatabase",
+        "iosMasterRoomRetainsFailedAndCancelledCloseAsUnconfirmedAndBlocksCompetingWriter",
     ],
     "adapters/app-gateway": [
         "iosEncryptedClientJournalsCreatePersistAndColdReopen",
@@ -390,6 +394,8 @@ required_cases = {
         "iosLocalClientBranchRuntimeComposesWithoutMasterRoom",
         "iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing",
         "iosConcurrentRoomAndJournalContinuityChecksStayHealthyAndRetireOnChangedBoot",
+        "iosMasterRuntimeDrainsInFlightEndpointHandlesInterruptedAndFailingCloseAndRefusesLateAttach",
+        "iosLocalClientBranchRuntimeSerializesAttachAndPreservesUncertainRetirementUntilResolved",
     ],
 }
 

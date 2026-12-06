@@ -32,23 +32,34 @@ import com.ukkera.pos.security.NativePurchasingPolicyTrust
 import com.ukkera.pos.security.ProtectedPepperReference
 import com.ukkera.pos.security.ProtectedStorageKeyReference
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSLock
 
 /**
- * Genuine iPhone/iPad co-hosted Master + Client composition (E3-032 / #252).
+ * Genuine iPhone/iPad co-hosted Master + Client composition (E3-032 / #252, #442).
  *
- * Binds one real owned [IosSelfOwnedMasterRoom] (current schema v10 Room database), one shared
+ * Binds one real owned [IosSelfOwnedMasterRoom] (current schema Room database), one shared
  * [LocalBranchCommerceRegistry], one Keychain-backed [IosKeychainSdkIdentityStore], one
  * Keychain+CryptoKit [IosEncryptedClientCredentialJournal], and actor-scoped
  * [IosEncryptedClientIntentJournal] instances into [LocalEndpointBranchGateway] and
  * [AppDependencies]. Never synthesizes accounts, sessions, grants, or placeholder services.
+ *
+ * Retirement ([close]) is serialized with [attachActorIntentJournal], stops endpoint ingress
+ * ([LocalMasterEndpoint.stopAccepting]), awaits client gateway & Master worker quiescence
+ * ([LocalEndpointBranchGateway.closeAndAwait] + [LocalMasterEndpoint.awaitQuiescence]) BEFORE
+ * closing journals and [masterRoom], shares the exact outcome across concurrent [close] callers,
+ * and retains unclosed children in an uncertain state until resolved (#442).
  */
 public class IosLocalMasterBranchRuntime private constructor(
     public val scope: BranchScope,
@@ -60,11 +71,25 @@ public class IosLocalMasterBranchRuntime private constructor(
     private val connectionFlow: MutableStateFlow<LocalMasterClientConnection?>,
     public val branchGateway: LocalEndpointBranchGateway,
     private val actorJournals: MutableMap<DomainId, IosEncryptedClientIntentJournal>,
-    private val actorJournalsMutex: Mutex,
+    private val lifecycleMutex: Mutex,
+    private val stateLock: NSLock,
+    private val activeGuard: () -> Boolean,
+    private val markPhase: (RetirementPhase) -> Unit,
+    private val readPhase: () -> RetirementPhase,
+    private val readPhaseLocked: () -> RetirementPhase,
     public val compositionMode: LocalSetupCompositionMode,
     internal val isSimulatorFixture: Boolean,
+    private val closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+    private val closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
+    private val closeMasterRoomStep: (IosSelfOwnedMasterRoom) -> Unit = { it.close() },
 ) {
-    private var closed: Boolean = false
+    private enum class RetirementPhase { ACTIVE, RETIRING, RETIRED, UNCERTAIN }
+
+    private var inFlightRetirement: CompletableDeferred<Result<Unit>>? = null
+    private var gatewayClosed: Boolean = false
+    private var endpointQuiesced: Boolean = false
+    private var credentialJournalClosed: Boolean = false
+    private var masterRoomClosed: Boolean = false
 
     /**
      * Composes real [AppDependencies] for [com.ukkera.pos.app.IosAppHost]. Platform file
@@ -87,18 +112,18 @@ public class IosLocalMasterBranchRuntime private constructor(
 
     /**
      * Registers an already-enrolled or explicitly reopened actor intent journal for this device
-     * and branch scope. Fails closed if the journal owner does not match this runtime or crosses
-     * the production/simulator-fixture custody boundary (#462).
+     * and branch scope. Serialized under [lifecycleMutex] with [close] so late attachments cannot
+     * race retirement; fails closed on mismatched owner or production/fixture boundary (#442, #462).
      */
     public suspend fun attachActorIntentJournal(journal: IosEncryptedClientIntentJournal) {
-        check(!closed) { "iOS local Master runtime is closed" }
         check(journal.isSimulatorFixture == isSimulatorFixture) {
             "Refusing actor intent journal with mismatched production/fixture custody boundary"
         }
         require(journal.owner.scope == scope && journal.owner.deviceId == deviceId) {
             "Actor intent journal owner does not match iOS branch runtime"
         }
-        actorJournalsMutex.withLock {
+        lifecycleMutex.withLock {
+            check(activeGuard()) { "iOS local Master runtime is retiring or closed (phase=${readPhase()})" }
             check(journal.owner.actorId !in actorJournals) {
                 "Actor intent journal already attached for ${journal.owner.actorId.value}"
             }
@@ -106,36 +131,161 @@ public class IosLocalMasterBranchRuntime private constructor(
         }
     }
 
+    /** Number of actor intent journals currently retained by this runtime (for lifecycle verification). */
+    internal suspend fun retainedActorJournalCount(): Int = lifecycleMutex.withLock { actorJournals.size }
+
     /**
-     * Retires client access, closes all attached actor journals and the credential journal,
-     * withdraws the active Master connection, and closes the owned Room v10 database.
+     * Retires client access, stops Master endpoint ingress, awaits worker quiescence, closes all
+     * retained actor journals and the credential journal, and finally closes the owned Room database.
+     *
+     * Concurrent callers observe the exact same outcome. Any failure or cancellation retains
+     * unclosed children and reports uncertainty on subsequent calls until resolved (#442).
      */
     public suspend fun close() {
-        if (closed) return
-        closed = true
-        connectionFlow.value = null
+        val waiter: CompletableDeferred<Result<Unit>>?
+        val ownedDeferred: CompletableDeferred<Result<Unit>>?
+        lifecycleMutex.withLock {
+            when (readPhase()) {
+                RetirementPhase.RETIRED -> return
+                RetirementPhase.RETIRING -> {
+                    waiter = checkNotNull(inFlightRetirement)
+                    ownedDeferred = null
+                }
+                RetirementPhase.ACTIVE, RetirementPhase.UNCERTAIN -> {
+                    val created = CompletableDeferred<Result<Unit>>()
+                    stateLock.lock()
+                    try {
+                        markPhase(RetirementPhase.RETIRING)
+                        connectionFlow.value = null
+                    } finally {
+                        stateLock.unlock()
+                    }
+                    inFlightRetirement = created
+                    waiter = null
+                    ownedDeferred = created
+                }
+            }
+        }
+        if (waiter != null) {
+            waiter.await().getOrThrow()
+            return
+        }
+
+        val deferred = checkNotNull(ownedDeferred)
         var firstError: Throwable? = null
-        fun step(block: () -> Unit) {
-            try { block() } catch (t: Throwable) {
-                if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
+        fun recordError(error: Throwable) {
+            val existing = firstError
+            if (existing == null) firstError = error
+            else if (existing !== error) existing.addSuppressed(error)
+        }
+
+        try {
+            // Stop Master endpoint ingress immediately (synchronous) before any suspension point.
+            if (!endpointQuiesced) {
+                try {
+                    endpoint.stopAccepting()
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            if (!gatewayClosed) {
+                try {
+                    branchGateway.closeAndAwait()
+                    gatewayClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            // Drain all Master endpoint workers BEFORE closing journals or Room (#442).
+            if (!endpointQuiesced) {
+                try {
+                    endpoint.awaitQuiescence()
+                    endpointQuiesced = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            // Close each retained actor journal; remove from registry ONLY after its close confirms.
+            val remainingActors = lifecycleMutex.withLock {
+                actorJournals.entries.map { it.key to it.value }
+            }
+            for ((actorId, journal) in remainingActors) {
+                try {
+                    closeActorJournalStep(journal)
+                    lifecycleMutex.withLock { actorJournals.remove(actorId) }
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            if (!credentialJournalClosed) {
+                try {
+                    closeCredentialJournalStep(credentialJournal)
+                    credentialJournalClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            // Never close Room unless endpoint workers have genuinely reached quiescence (#442).
+            if (endpointQuiesced && !masterRoomClosed) {
+                try {
+                    closeMasterRoomStep(masterRoom)
+                    masterRoomClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+        } catch (unexpected: Throwable) {
+            recordError(unexpected)
+            throw unexpected
+        } finally {
+            withContext(NonCancellable) {
+                val finalError = firstError
+                lifecycleMutex.withLock {
+                    val fullyRetired = finalError == null &&
+                        gatewayClosed &&
+                        endpointQuiesced &&
+                        credentialJournalClosed &&
+                        masterRoomClosed &&
+                        actorJournals.isEmpty()
+                    stateLock.lock()
+                    try {
+                        markPhase(if (fullyRetired) RetirementPhase.RETIRED else RetirementPhase.UNCERTAIN)
+                    } finally {
+                        stateLock.unlock()
+                    }
+                    inFlightRetirement = null
+                    val outcome = if (fullyRetired) {
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(
+                            finalError ?: IllegalStateException("iOS local Master runtime retirement is unconfirmed"),
+                        )
+                    }
+                    deferred.complete(outcome)
+                }
             }
         }
-        try { branchGateway.close() } catch (t: Throwable) {
-            if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
-        }
-        val journals = actorJournalsMutex.withLock {
-            actorJournals.values.toList().also { actorJournals.clear() }
-        }
-        for (journal in journals) {
-            try { journal.close() } catch (t: Throwable) {
-                if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
-            }
-        }
-        try { credentialJournal.close() } catch (t: Throwable) {
-            if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
-        }
-        step { masterRoom.close() }
-        if (firstError != null) throw firstError!!
+        firstError?.let { throw it }
     }
 
     override fun toString(): String = "IosLocalMasterBranchRuntime([REDACTED])"
@@ -226,6 +376,9 @@ public class IosLocalMasterBranchRuntime private constructor(
             nativePublications: LocalCompanyBusinessPublications? = null,
             compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
             dispatcher: CoroutineDispatcher = Dispatchers.IO,
+            closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+            closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
+            closeMasterRoomStep: (IosSelfOwnedMasterRoom) -> Unit = { it.close() },
             endpointFactory: (
                 handlers: List<MasterCommandHandler>,
                 readHandlers: List<MasterReadHandler>,
@@ -249,6 +402,9 @@ public class IosLocalMasterBranchRuntime private constructor(
                 compositionMode = compositionMode,
                 dispatcher = dispatcher,
                 isSimulatorFixture = true,
+                closeActorJournalStep = closeActorJournalStep,
+                closeCredentialJournalStep = closeCredentialJournalStep,
+                closeMasterRoomStep = closeMasterRoomStep,
                 endpointFactory = endpointFactory,
             )
         }
@@ -267,6 +423,9 @@ public class IosLocalMasterBranchRuntime private constructor(
             compositionMode: LocalSetupCompositionMode,
             dispatcher: CoroutineDispatcher,
             isSimulatorFixture: Boolean,
+            closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+            closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
+            closeMasterRoomStep: (IosSelfOwnedMasterRoom) -> Unit = { it.close() },
             endpointFactory: (
                 handlers: List<MasterCommandHandler>,
                 readHandlers: List<MasterReadHandler>,
@@ -304,10 +463,18 @@ public class IosLocalMasterBranchRuntime private constructor(
             )
             val connectionFlow = MutableStateFlow<LocalMasterClientConnection?>(connection)
             val actorJournals = mutableMapOf<DomainId, IosEncryptedClientIntentJournal>()
-            val actorJournalsMutex = Mutex()
+            val lifecycleMutex = Mutex()
+            val stateLock = NSLock()
+            var phase = RetirementPhase.ACTIVE
+            fun readPhase(): RetirementPhase {
+                stateLock.lock()
+                return try { phase } finally { stateLock.unlock() }
+            }
             val intentSource = LocalClientIntentJournalSource { owner ->
                 if (owner.scope != scope || owner.deviceId != localPeer.deviceId) null
-                else actorJournalsMutex.withLock { actorJournals[owner.actorId] }
+                else lifecycleMutex.withLock {
+                    if (readPhase() != RetirementPhase.ACTIVE) null else actorJournals[owner.actorId]
+                }
             }
             val branchGateway = LocalEndpointBranchGateway(
                 connections = connectionFlow.asStateFlow(),
@@ -325,16 +492,24 @@ public class IosLocalMasterBranchRuntime private constructor(
                 connectionFlow = connectionFlow,
                 branchGateway = branchGateway,
                 actorJournals = actorJournals,
-                actorJournalsMutex = actorJournalsMutex,
+                lifecycleMutex = lifecycleMutex,
+                stateLock = stateLock,
+                activeGuard = { readPhase() == RetirementPhase.ACTIVE },
+                markPhase = { next -> phase = next },
+                readPhase = { readPhase() },
+                readPhaseLocked = { phase },
                 compositionMode = compositionMode,
                 isSimulatorFixture = isSimulatorFixture,
+                closeActorJournalStep = closeActorJournalStep,
+                closeCredentialJournalStep = closeCredentialJournalStep,
+                closeMasterRoomStep = closeMasterRoomStep,
             )
         }
     }
 }
 
 /**
- * Genuine iPhone/iPad Client-only LAN composition (E3-033 / #253).
+ * Genuine iPhone/iPad Client-only LAN composition (E3-033 / #253, #442).
  *
  * Keeps Client-only installations completely separated from Master database/service custody:
  * holds ONLY the device's [IosSelfOwnedOriginalNamespace] (for encrypted client journals),
@@ -342,6 +517,10 @@ public class IosLocalMasterBranchRuntime private constructor(
  * [IosEncryptedClientCredentialJournal], and actor-scoped [IosEncryptedClientIntentJournal]
  * instances, wired to a live [StateFlow] of authenticated Master connections.
  * Never opens a Master Room database or grants local authority.
+ *
+ * Serializes [attachActorIntentJournal], [updateConnection], and [close], shares concurrent
+ * [close] outcomes, and retains ownership of unclosed children on failed/cancelled retirement
+ * until resolved (#442).
  */
 public class IosLocalClientBranchRuntime private constructor(
     public val scope: BranchScope,
@@ -353,11 +532,23 @@ public class IosLocalClientBranchRuntime private constructor(
     private val connectionFlow: MutableStateFlow<LocalMasterClientConnection?>,
     public val branchGateway: LocalEndpointBranchGateway,
     private val actorJournals: MutableMap<DomainId, IosEncryptedClientIntentJournal>,
-    private val actorJournalsMutex: Mutex,
+    private val lifecycleMutex: Mutex,
+    private val stateLock: NSLock,
+    private val activeGuard: () -> Boolean,
+    private val markPhase: (RetirementPhase) -> Unit,
+    private val readPhase: () -> RetirementPhase,
+    private val readPhaseLocked: () -> RetirementPhase,
     public val compositionMode: LocalSetupCompositionMode,
     internal val isSimulatorFixture: Boolean,
+    private val closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+    private val closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
 ) {
-    private var closed: Boolean = false
+    private enum class RetirementPhase { ACTIVE, RETIRING, RETIRED, UNCERTAIN }
+
+    private var inFlightRetirement: CompletableDeferred<Result<Unit>>? = null
+    private var gatewayClosed: Boolean = false
+    private var credentialJournalClosed: Boolean = false
+    private var namespaceClosed: Boolean = false
 
     /** Production OS-verified namespace owned by this Client runtime; fails closed for simulator fixtures. */
     public val clientNamespace: IosSelfOwnedOriginalNamespace
@@ -367,34 +558,46 @@ public class IosLocalClientBranchRuntime private constructor(
 
     /** Publishes or withdraws the currently authenticated LAN Master connection. */
     public fun updateConnection(connection: LocalMasterClientConnection?) {
-        check(!closed) { "iOS Client runtime is closed" }
         if (connection != null) {
             require(connection.identity.scope == scope && connection.identity.deviceId == deviceId) {
                 "Remote Master connection does not match iOS Client device identity"
             }
         }
-        connectionFlow.value = connection
+        stateLock.lock()
+        try {
+            val currentPhase = readPhaseLocked()
+            check(currentPhase == RetirementPhase.ACTIVE) {
+                "iOS Client runtime is retiring or closed (phase=$currentPhase)"
+            }
+            connectionFlow.value = connection
+        } finally {
+            stateLock.unlock()
+        }
     }
 
     /**
      * Registers an already-enrolled or explicitly reopened actor intent journal for this Client.
-     * Fails closed if the journal owner does not match or crosses the production/fixture boundary (#462).
+     * Serialized under [lifecycleMutex] with [close]; fails closed on mismatched owner or
+     * production/fixture boundary (#442, #462).
      */
     public suspend fun attachActorIntentJournal(journal: IosEncryptedClientIntentJournal) {
-        check(!closed) { "iOS Client runtime is closed" }
         check(journal.isSimulatorFixture == isSimulatorFixture) {
             "Refusing actor intent journal with mismatched production/fixture custody boundary"
         }
         require(journal.owner.scope == scope && journal.owner.deviceId == deviceId) {
             "Actor intent journal owner does not match iOS Client runtime"
         }
-        actorJournalsMutex.withLock {
+        lifecycleMutex.withLock {
+            check(activeGuard()) { "iOS Client runtime is retiring or closed (phase=${readPhase()})" }
             check(journal.owner.actorId !in actorJournals) {
                 "Actor intent journal already attached for ${journal.owner.actorId.value}"
             }
             actorJournals[journal.owner.actorId] = journal
         }
     }
+
+    /** Number of actor intent journals currently retained by this runtime (for lifecycle verification). */
+    internal suspend fun retainedActorJournalCount(): Int = lifecycleMutex.withLock { actorJournals.size }
 
     /**
      * Composes real Client-only [AppDependencies] for [com.ukkera.pos.app.IosAppHost] with
@@ -411,30 +614,131 @@ public class IosLocalClientBranchRuntime private constructor(
         compositionMode = compositionMode,
     )
 
-    /** Withdraws the remote Master connection and closes client journals and private namespace. */
+    /**
+     * Withdraws the remote Master connection, drains client gateway work, closes retained actor
+     * and credential journals, and closes the private namespace. Concurrent callers observe the
+     * exact same outcome; failed/cancelled cleanup retains ownership until resolved (#442).
+     */
     public suspend fun close() {
-        if (closed) return
-        closed = true
-        connectionFlow.value = null
-        var firstError: Throwable? = null
-        try { branchGateway.close() } catch (t: Throwable) {
-            if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
-        }
-        val journals = actorJournalsMutex.withLock {
-            actorJournals.values.toList().also { actorJournals.clear() }
-        }
-        for (journal in journals) {
-            try { journal.close() } catch (t: Throwable) {
-                if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
+        val waiter: CompletableDeferred<Result<Unit>>?
+        val ownedDeferred: CompletableDeferred<Result<Unit>>?
+        lifecycleMutex.withLock {
+            when (readPhase()) {
+                RetirementPhase.RETIRED -> return
+                RetirementPhase.RETIRING -> {
+                    waiter = checkNotNull(inFlightRetirement)
+                    ownedDeferred = null
+                }
+                RetirementPhase.ACTIVE, RetirementPhase.UNCERTAIN -> {
+                    val created = CompletableDeferred<Result<Unit>>()
+                    stateLock.lock()
+                    try {
+                        markPhase(RetirementPhase.RETIRING)
+                        connectionFlow.value = null
+                    } finally {
+                        stateLock.unlock()
+                    }
+                    inFlightRetirement = created
+                    waiter = null
+                    ownedDeferred = created
+                }
             }
         }
-        try { credentialJournal.close() } catch (t: Throwable) {
-            if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
+        if (waiter != null) {
+            waiter.await().getOrThrow()
+            return
         }
-        try { closeClientNamespace() } catch (t: Throwable) {
-            if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
+
+        val deferred = checkNotNull(ownedDeferred)
+        var firstError: Throwable? = null
+        fun recordError(error: Throwable) {
+            val existing = firstError
+            if (existing == null) firstError = error
+            else if (existing !== error) existing.addSuppressed(error)
         }
-        if (firstError != null) throw firstError!!
+
+        try {
+            if (!gatewayClosed) {
+                try {
+                    branchGateway.closeAndAwait()
+                    gatewayClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            val remainingActors = lifecycleMutex.withLock {
+                actorJournals.entries.map { it.key to it.value }
+            }
+            for ((actorId, journal) in remainingActors) {
+                try {
+                    closeActorJournalStep(journal)
+                    lifecycleMutex.withLock { actorJournals.remove(actorId) }
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            if (!credentialJournalClosed) {
+                try {
+                    closeCredentialJournalStep(credentialJournal)
+                    credentialJournalClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+
+            if (!namespaceClosed) {
+                try {
+                    closeClientNamespace()
+                    namespaceClosed = true
+                } catch (cancelled: CancellationException) {
+                    recordError(cancelled)
+                    throw cancelled
+                } catch (t: Throwable) {
+                    recordError(t)
+                }
+            }
+        } catch (unexpected: Throwable) {
+            recordError(unexpected)
+            throw unexpected
+        } finally {
+            withContext(NonCancellable) {
+                val finalError = firstError
+                lifecycleMutex.withLock {
+                    val fullyRetired = finalError == null &&
+                        gatewayClosed &&
+                        credentialJournalClosed &&
+                        namespaceClosed &&
+                        actorJournals.isEmpty()
+                    stateLock.lock()
+                    try {
+                        markPhase(if (fullyRetired) RetirementPhase.RETIRED else RetirementPhase.UNCERTAIN)
+                    } finally {
+                        stateLock.unlock()
+                    }
+                    inFlightRetirement = null
+                    val outcome = if (fullyRetired) {
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(
+                            finalError ?: IllegalStateException("iOS Client runtime retirement is unconfirmed"),
+                        )
+                    }
+                    deferred.complete(outcome)
+                }
+            }
+        }
+        firstError?.let { throw it }
     }
 
     override fun toString(): String = "IosLocalClientBranchRuntime([REDACTED])"
@@ -480,6 +784,8 @@ public class IosLocalClientBranchRuntime private constructor(
             initialConnection: LocalMasterClientConnection? = null,
             compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
             dispatcher: CoroutineDispatcher = Dispatchers.IO,
+            closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+            closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
         ): IosLocalClientBranchRuntime {
             check(credentialJournal.isSimulatorFixture) {
                 "Simulator-fixture Client composition requires a simulator-fixture credential journal"
@@ -496,6 +802,8 @@ public class IosLocalClientBranchRuntime private constructor(
                 compositionMode = compositionMode,
                 dispatcher = dispatcher,
                 isSimulatorFixture = true,
+                closeActorJournalStep = closeActorJournalStep,
+                closeCredentialJournalStep = closeCredentialJournalStep,
             )
         }
 
@@ -510,6 +818,8 @@ public class IosLocalClientBranchRuntime private constructor(
             compositionMode: LocalSetupCompositionMode,
             dispatcher: CoroutineDispatcher,
             isSimulatorFixture: Boolean,
+            closeActorJournalStep: suspend (IosEncryptedClientIntentJournal) -> Unit = { it.close() },
+            closeCredentialJournalStep: suspend (IosEncryptedClientCredentialJournal) -> Unit = { it.close() },
         ): IosLocalClientBranchRuntime {
             require(credentialJournal.owner.scope == scope && credentialJournal.owner.deviceId == deviceId) {
                 "iOS Client credential journal owner mismatch"
@@ -521,10 +831,18 @@ public class IosLocalClientBranchRuntime private constructor(
             }
             val connectionFlow = MutableStateFlow(initialConnection)
             val actorJournals = mutableMapOf<DomainId, IosEncryptedClientIntentJournal>()
-            val actorJournalsMutex = Mutex()
+            val lifecycleMutex = Mutex()
+            val stateLock = NSLock()
+            var phase = RetirementPhase.ACTIVE
+            fun readPhase(): RetirementPhase {
+                stateLock.lock()
+                return try { phase } finally { stateLock.unlock() }
+            }
             val intentSource = LocalClientIntentJournalSource { owner ->
                 if (owner.scope != scope || owner.deviceId != deviceId) null
-                else actorJournalsMutex.withLock { actorJournals[owner.actorId] }
+                else lifecycleMutex.withLock {
+                    if (readPhase() != RetirementPhase.ACTIVE) null else actorJournals[owner.actorId]
+                }
             }
             val branchGateway = LocalEndpointBranchGateway(
                 connections = connectionFlow.asStateFlow(),
@@ -542,9 +860,16 @@ public class IosLocalClientBranchRuntime private constructor(
                 connectionFlow = connectionFlow,
                 branchGateway = branchGateway,
                 actorJournals = actorJournals,
-                actorJournalsMutex = actorJournalsMutex,
+                lifecycleMutex = lifecycleMutex,
+                stateLock = stateLock,
+                activeGuard = { readPhase() == RetirementPhase.ACTIVE },
+                markPhase = { next -> phase = next },
+                readPhase = { readPhase() },
+                readPhaseLocked = { phase },
                 compositionMode = compositionMode,
                 isSimulatorFixture = isSimulatorFixture,
+                closeActorJournalStep = closeActorJournalStep,
+                closeCredentialJournalStep = closeCredentialJournalStep,
             )
         }
     }

@@ -72,6 +72,14 @@ internal class IosSimulatorFixtureNamespace private constructor(
         lease.assertContinuity()
     }
 
+    fun applyAndVerifyDatabaseFileProtection(path: String) {
+        lease.applyAndVerifyDatabaseFileProtection(path)
+    }
+
+    fun verifyExistingDatabaseFileProtection(path: String) {
+        lease.verifyExistingDatabaseFileProtection(path)
+    }
+
     override fun close() {
         lease.close()
     }
@@ -84,6 +92,8 @@ internal class IosSimulatorFixtureNamespace private constructor(
             composition: SelfOwnedIosCompositionNamespaceV1,
             baseContainerPath: String,
             bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+            requireObservedFileProtection: Boolean = false,
+            fileProtectionAdapter: IosFileProtectionAdapter = NsFileManagerFileProtectionAdapter,
         ): IosSimulatorFixtureNamespace {
             check(!iosInstalledIdentityPhysicalDeviceTarget) {
                 "iOS simulator namespace fixture is refused on physical iOS targets"
@@ -95,6 +105,8 @@ internal class IosSimulatorFixtureNamespace private constructor(
                     composition = composition,
                     containerBase = baseContainerPath,
                     bootObserver = bootObserver,
+                    requireObservedFileProtection = requireObservedFileProtection,
+                    fileProtectionAdapter = fileProtectionAdapter,
                 ),
             )
         }
@@ -104,6 +116,8 @@ internal class IosSimulatorFixtureNamespace private constructor(
             composition: SelfOwnedIosCompositionNamespaceV1,
             baseContainerPath: String,
             bootObserver: () -> IosOriginalBootSession = IosOriginalBootSession::observe,
+            requireObservedFileProtection: Boolean = false,
+            fileProtectionAdapter: IosFileProtectionAdapter = NsFileManagerFileProtectionAdapter,
         ): IosSimulatorFixtureNamespace {
             check(!iosInstalledIdentityPhysicalDeviceTarget) {
                 "iOS simulator namespace fixture is refused on physical iOS targets"
@@ -115,6 +129,8 @@ internal class IosSimulatorFixtureNamespace private constructor(
                     composition = composition,
                     containerBase = baseContainerPath,
                     bootObserver = bootObserver,
+                    requireObservedFileProtection = requireObservedFileProtection,
+                    fileProtectionAdapter = fileProtectionAdapter,
                 ),
             )
         }

@@ -17,7 +17,9 @@ import com.ukkera.pos.catalog.store.LocalCompletePurchasingDocumentV1
 import com.ukkera.pos.catalog.store.LocalPurchasingDocumentProfileV1
 import com.ukkera.pos.catalog.store.LocalSerialRegistrationCodecV1
 import com.ukkera.pos.catalog.store.UnavailableCompanyPublicationSignatureVerifier
+import com.ukkera.pos.database.IosMasterOriginalKeyCustody
 import com.ukkera.pos.database.IosSelfOwnedMasterRoom
+import com.ukkera.pos.database.LocalMasterEndpointHealth
 import com.ukkera.pos.database.UnqualifiedMasterRuntime
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.ActivatedLocalPolicy
@@ -26,6 +28,8 @@ import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.IosKeychainSdkIdentityStore
 import com.ukkera.pos.security.IosOriginalBootSession
 import com.ukkera.pos.security.IosSelfOwnedOriginalNamespace
+import com.ukkera.pos.security.IosSelfOwnedSigningKey
+import com.ukkera.pos.security.IosSelfOwnedSigningKeyBinding
 import com.ukkera.pos.security.IosSelfOwnedStorageKey
 import com.ukkera.pos.security.IosSimulatorFixtureNamespace
 import com.ukkera.pos.security.LocalAccountProvisioning
@@ -55,6 +59,7 @@ import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosBootSessionV1
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
 import com.ukkera.pos.security.SelfOwnedIosNativeProfileV1
+import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.security.sha256
@@ -64,13 +69,19 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeout
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLock
 import platform.Foundation.NSTemporaryDirectory
+import platform.posix.usleep
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -1155,6 +1166,389 @@ class IosMasterClientCompositionNativeSupportingTest {
         } finally {
             key2.close()
             ns2.close()
+        }
+    }
+
+    @Test
+    fun iosMasterRuntimeDrainsInFlightEndpointHandlesInterruptedAndFailingCloseAndRefusesLateAttach() = runBlocking {
+        withTimeout(60_000L) {
+        val expected = syntheticAppIdentity()
+        val base = freshContainerBase()
+        val slot = trainingSlot1()
+        val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
+        val deviceId = DomainId.random()
+        val actor1 = DomainId.random()
+        val actor2 = DomainId.random()
+        val storageKeyId = DomainId.random()
+        val pepperKeyId = DomainId.random()
+        val signingKeyId = DomainId.random()
+        val wrongSigningKeyId = DomainId.random()
+        val bootId = DomainId.random()
+        val issuerContextId = DomainId.random()
+
+        val ns = IosSimulatorFixtureNamespace.createNew(expected, slot, base)
+        val storageKey = IosSelfOwnedStorageKey.createNew(slot, "m442-s-${storageKeyId.value.take(8)}", storageKeyId, null)
+        val pepperKey = IosSelfOwnedStorageKey.createNew(slot, "m442-p-${pepperKeyId.value.take(8)}", pepperKeyId, null)
+        val signingKey = IosSelfOwnedSigningKey.createAfterForcedIntent(
+            IosSelfOwnedSigningKeyBinding(slot, DomainId.random(), signingKeyId, null),
+            SelfOwnedKeyProtectionV1.OS_ISOLATED,
+        )
+        val wrongSigningKey = IosSelfOwnedSigningKey.createAfterForcedIntent(
+            IosSelfOwnedSigningKeyBinding(slot, DomainId.random(), wrongSigningKeyId, null),
+            SelfOwnedKeyProtectionV1.OS_ISOLATED,
+        )
+        val originalCustody = IosMasterOriginalKeyCustody(signingKey, storageKeyId)
+        val wrongCustody = IosMasterOriginalKeyCustody(wrongSigningKey, storageKeyId)
+        val boundRoom: com.ukkera.pos.database.IosMasterOriginalDatabaseBindingV1
+        try {
+            val access = ns.asJournalAccess()
+            val room = IosSelfOwnedMasterRoom.createNewForSimulatorFixture(
+                databaseDirectoryPath = ns::databaseDirectoryPath,
+                verifyContinuity = ns::assertContinuity,
+                originalKeyCustody = originalCustody,
+            )
+            boundRoom = room.originalBinding()
+            val credJournal = IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(
+                owner = LocalClientDeviceIdentity(scope, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val intentJournal1 = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                owner = LocalClientIdentity(scope, actor1, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val lateIntentJournal = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                owner = LocalClientIdentity(scope, actor2, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val sdkIdentity = IosKeychainSdkIdentityStore(slot, DomainId.random(), null)
+            val peer = LocalAuthenticatedPeer(
+                connectionId = DomainId.random(),
+                scope = scope,
+                deviceId = deviceId,
+                publicKeyIdentifier = "ios-sim-master-442-${deviceId.value.take(8)}",
+                publicFingerprint = null,
+                currentLifetime = { true },
+            )
+            val boot = IosOriginalBootSession.observe()
+            val inFlightEntered = CompletableDeferred<Unit>()
+            val allowInFlightFinish = CompletableDeferred<Unit>()
+            val testStateLock = NSLock()
+            var blockFirstObservation = true
+            var failActorClose = true
+            var actorCloseAttempts = 0
+            var roomCloseObservedOrder = 0
+            var eventSeq = 0
+            var workerFinishedOrder = 0
+            fun <T> withTestLock(block: () -> T): T {
+                testStateLock.lock()
+                return try { block() } finally { testStateLock.unlock() }
+            }
+
+            val runtime = IosLocalMasterBranchRuntime.composeForSimulatorFixture(
+                scope = scope,
+                serviceIncarnationId = DomainId.random(),
+                masterRoom = room,
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credJournal,
+                signatures = UnavailableCompanyPublicationSignatureVerifier,
+                labels = LocalBranchDisplayLabels(scope, "Synthetic iOS Company", "Synthetic iOS Branch"),
+                localPeer = peer,
+                compositionMode = LocalSetupCompositionMode.TRAINING,
+                closeActorJournalStep = { j ->
+                    val shouldFail = withTestLock {
+                        actorCloseAttempts += 1
+                        failActorClose
+                    }
+                    if (shouldFail) {
+                        error("simulated actor journal close fault")
+                    }
+                    j.close()
+                },
+                closeMasterRoomStep = { r ->
+                    withTestLock { roomCloseObservedOrder = ++eventSeq }
+                    r.close()
+                },
+                endpointFactory = { handlers, readHandlers, stockProjection ->
+                    room.composeMasterEndpointForSimulatorFixture(
+                        scope = scope,
+                        authority = AuthorityIdentity(DomainId.random(), deviceId, Revision(1L)),
+                        storageKey = storageKey,
+                        storageKeyReference = ProtectedStorageKeyReference(storageKeyId),
+                        pepperKey = pepperKey,
+                        pepperReference = ProtectedPepperReference(pepperKeyId),
+                        handlers = handlers,
+                        readHandlers = readHandlers,
+                        environment = {
+                            LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis()))
+                        },
+                        peers = { id ->
+                            val shouldBlock = withTestLock {
+                                if (blockFirstObservation && id == peer.connectionId) {
+                                    blockFirstObservation = false
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            if (shouldBlock) {
+                                inFlightEntered.complete(Unit)
+                                var spins = 0
+                                while (!allowInFlightFinish.isCompleted && spins < 2_000) {
+                                    usleep(5_000u)
+                                    spins += 1
+                                }
+                                withTestLock { workerFinishedOrder = ++eventSeq }
+                            }
+                            if (id == peer.connectionId) peer else null
+                        },
+                        runtime = UnqualifiedMasterRuntime,
+                        clock = { UtcInstant(Instant.fromEpochMilliseconds(1_760_000_000_000L)) },
+                        retirement = { _ -> },
+                        stockProjection = stockProjection,
+                    )
+                },
+            )
+
+            try {
+                runtime.attachActorIntentJournal(intentJournal1)
+                assertEquals(1, runtime.retainedActorJournalCount())
+
+                // 1. Start a genuine in-flight Master endpoint worker request.
+                val inFlightCall = async(Dispatchers.Default) {
+                    runtime.endpoint.signIn(
+                        connectionId = peer.connectionId,
+                        login = LocalLoginIdentifier("in-flight-ios-cashier"),
+                        password = "SyntheticPassword123!".toCharArray(),
+                        explicitDeviceMove = false,
+                    )
+                }
+                withTimeout(15_000L) { inFlightEntered.await() }
+
+                // 2-3. Run TWO concurrent close() callers inside supervisorScope so cancelling close1
+                // and failing close2 never cancels the outer test scope (#442).
+                supervisorScope {
+                    val close1 = async(Dispatchers.Default) { runtime.close() }
+                    var waited = 0
+                    while (runtime.endpoint.health.value == LocalMasterEndpointHealth.ACTIVE && waited < 200) {
+                        delay(10)
+                        waited += 1
+                    }
+                    assertEquals(
+                        LocalMasterEndpointHealth.STOPPING,
+                        runtime.endpoint.health.value,
+                        "Master runtime close must call endpoint.stopAccepting() immediately",
+                    )
+                    val close2 = async(Dispatchers.Default) { runtime.close() }
+                    delay(40)
+
+                    // Room MUST stay open while in-flight worker is still draining; late attach MUST fail closed.
+                    room.assertActive()
+                    assertFailsWith<IllegalStateException> {
+                        runtime.attachActorIntentJournal(lateIntentJournal)
+                    }
+
+                    // Interrupt close1 while worker is still running -> BOTH concurrent callers observe
+                    // the same cancellation failure, Room stays open, and actor journal stays retained (#442).
+                    close1.cancel(CancellationException("simulated interrupted close"))
+                    assertFailsWith<CancellationException> { close1.await() }
+                    assertFailsWith<CancellationException> { close2.await() }
+                }
+                room.assertActive()
+                assertEquals(0, withTestLock { roomCloseObservedOrder }, "Room must never close before endpoint quiescence")
+                assertEquals(1, runtime.retainedActorJournalCount(), "Interrupted close must retain actor journals")
+                assertFailsWith<IllegalStateException> {
+                    runtime.attachActorIntentJournal(lateIntentJournal)
+                }
+
+                // 4. Release the in-flight worker; now close() drains endpoint, closes Room AFTER worker
+                // completes, and fails on the failing actor journal while retaining it (#442).
+                allowInFlightFinish.complete(Unit)
+                withTimeout(15_000L) { inFlightCall.await() }
+
+                val failingClose1 = assertFailsWith<IllegalStateException> { runtime.close() }
+                assertTrue(failingClose1.message?.contains("simulated actor journal close fault") == true)
+                val observedWorker = withTestLock { workerFinishedOrder }
+                val observedRoom = withTestLock { roomCloseObservedOrder }
+                assertTrue(
+                    observedWorker in 1 until observedRoom,
+                    "Master endpoint worker must finish quiescence BEFORE masterRoom.close() (worker=$observedWorker room=$observedRoom)",
+                )
+                assertEquals(1, runtime.retainedActorJournalCount(), "Failed child journal must remain retained")
+
+                // 5. Second close() while child is still failing MUST report failure, never return normally (#442).
+                val failingClose2 = assertFailsWith<IllegalStateException> { runtime.close() }
+                assertTrue(failingClose2.message?.contains("simulated actor journal close fault") == true)
+                assertEquals(2, withTestLock { actorCloseAttempts })
+                assertEquals(1, runtime.retainedActorJournalCount())
+
+                // 6. Once the retained failing child resolves, subsequent close() completes cleanly and is idempotent.
+                withTestLock { failActorClose = false }
+                runtime.close()
+                assertEquals(3, withTestLock { actorCloseAttempts })
+                assertEquals(0, runtime.retainedActorJournalCount())
+                runtime.close()
+                assertEquals(3, withTestLock { actorCloseAttempts })
+            } finally {
+                allowInFlightFinish.complete(Unit)
+                lateIntentJournal.close()
+            }
+        } finally {
+            wrongSigningKey.close()
+            signingKey.close()
+            pepperKey.close()
+            storageKey.close()
+            ns.close()
+        }
+
+        // Verify real Keychain signing-key binding on cold reopen (#441): wrong signing key refuses untouched,
+        // original signing key succeeds.
+        val ns2 = IosSimulatorFixtureNamespace.openExisting(expected, slot, base)
+        val signingKey2 = IosSelfOwnedSigningKey.reopenExistingOnly(
+            IosSelfOwnedSigningKeyBinding(slot, signingKey.binding.rootId, signingKeyId, null),
+            SelfOwnedKeyProtectionV1.OS_ISOLATED,
+        )
+        val wrongSigningKey2 = IosSelfOwnedSigningKey.reopenExistingOnly(
+            IosSelfOwnedSigningKeyBinding(slot, wrongSigningKey.binding.rootId, wrongSigningKeyId, null),
+            SelfOwnedKeyProtectionV1.OS_ISOLATED,
+        )
+        try {
+            assertFailsWith<IllegalStateException> {
+                IosSelfOwnedMasterRoom.openExistingForSimulatorFixture(
+                    databaseDirectoryPath = ns2::databaseDirectoryPath,
+                    verifyContinuity = ns2::assertContinuity,
+                    expectedBinding = boundRoom,
+                    originalKeyCustody = IosMasterOriginalKeyCustody(wrongSigningKey2, storageKeyId),
+                )
+            }
+            val reopenedRoom = IosSelfOwnedMasterRoom.openExistingForSimulatorFixture(
+                databaseDirectoryPath = ns2::databaseDirectoryPath,
+                verifyContinuity = ns2::assertContinuity,
+                expectedBinding = boundRoom,
+                originalKeyCustody = IosMasterOriginalKeyCustody(signingKey2, storageKeyId),
+            )
+            reopenedRoom.close()
+        } finally {
+            wrongSigningKey2.close()
+            signingKey2.close()
+            ns2.close()
+        }
+        }
+    }
+
+    @Test
+    fun iosLocalClientBranchRuntimeSerializesAttachAndPreservesUncertainRetirementUntilResolved() = runBlocking {
+        withTimeout(60_000L) {
+        val expected = syntheticAppIdentity()
+        val base = freshContainerBase()
+        val slot = trainingSlot1()
+        val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
+        val deviceId = DomainId.random()
+        val actor1 = DomainId.random()
+        val actor2 = DomainId.random()
+        val keyId = DomainId.random()
+
+        val ns = IosSimulatorFixtureNamespace.createNew(expected, slot, base)
+        val storageKey = IosSelfOwnedStorageKey.createNew(slot, "c442-${keyId.value.take(10)}", keyId, null)
+        try {
+            val access = ns.asJournalAccess()
+            val credJournal = IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(
+                owner = LocalClientDeviceIdentity(scope, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val intentJournal1 = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                owner = LocalClientIdentity(scope, actor1, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val lateIntentJournal = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                owner = LocalClientIdentity(scope, actor2, deviceId),
+                namespace = access,
+                storageKey = storageKey,
+                journalId = DomainId.random(),
+            )
+            val sdkIdentity = IosKeychainSdkIdentityStore(slot, DomainId.random(), null)
+
+            val closeEntered = CompletableDeferred<Unit>()
+            val allowActorCloseProceed = CompletableDeferred<Unit>()
+            var failActorClose = true
+            var failNamespaceClose = true
+            var nsCloseCalls = 0
+
+            val runtime = IosLocalClientBranchRuntime.composeForSimulatorFixture(
+                scope = scope,
+                deviceId = deviceId,
+                assertNamespaceContinuity = ns::assertContinuity,
+                closeClientNamespace = {
+                    nsCloseCalls += 1
+                    if (failNamespaceClose) error("simulated client namespace close fault")
+                    ns.close()
+                },
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credJournal,
+                compositionMode = LocalSetupCompositionMode.TRAINING,
+                closeActorJournalStep = { j ->
+                    closeEntered.complete(Unit)
+                    allowActorCloseProceed.await()
+                    if (failActorClose) error("simulated client actor journal close fault")
+                    j.close()
+                },
+            )
+            try {
+                runtime.attachActorIntentJournal(intentJournal1)
+                assertEquals(1, runtime.retainedActorJournalCount())
+
+                // Start two concurrent close() callers inside supervisorScope so closeA's simulated
+                // IllegalStateException never cancels closeB or the outer test scope (#442).
+                supervisorScope {
+                    val closeA = async(Dispatchers.Default) { runtime.close() }
+                    withTimeout(15_000L) { closeEntered.await() }
+                    val closeB = async(Dispatchers.Default) { runtime.close() }
+                    delay(30)
+
+                    // Late attachment and connection updates MUST be refused while retiring (#442).
+                    assertFailsWith<IllegalStateException> { runtime.updateConnection(null) }
+                    assertFailsWith<IllegalStateException> { runtime.attachActorIntentJournal(lateIntentJournal) }
+
+                    // Release actor close so it fails -> BOTH concurrent callers observe the same failure!
+                    allowActorCloseProceed.complete(Unit)
+                    val errA = assertFailsWith<IllegalStateException> { closeA.await() }
+                    val errB = assertFailsWith<IllegalStateException> { closeB.await() }
+                    assertTrue(errA.message?.contains("simulated client actor journal close fault") == true)
+                    assertTrue(errB.message?.contains("simulated client actor journal close fault") == true)
+                }
+                assertEquals(1, runtime.retainedActorJournalCount(), "Failing actor journal must stay retained")
+                assertEquals(1, nsCloseCalls)
+
+                // Second close() when actor journal succeeds but namespace still fails MUST still throw (#442).
+                failActorClose = false
+                val errSecond = assertFailsWith<IllegalStateException> { runtime.close() }
+                assertTrue(errSecond.message?.contains("simulated client namespace close fault") == true)
+                assertEquals(0, runtime.retainedActorJournalCount())
+                assertEquals(2, nsCloseCalls)
+
+                // Third close() once namespace resolves completes cleanly and becomes idempotent.
+                failNamespaceClose = false
+                runtime.close()
+                assertEquals(3, nsCloseCalls)
+                runtime.close()
+                assertEquals(3, nsCloseCalls)
+            } finally {
+                allowActorCloseProceed.complete(Unit)
+                lateIntentJournal.close()
+            }
+        } finally {
+            storageKey.close()
+            runCatching { ns.close() }
+        }
         }
     }
 }

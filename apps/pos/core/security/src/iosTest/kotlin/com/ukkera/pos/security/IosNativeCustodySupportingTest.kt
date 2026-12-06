@@ -4,6 +4,9 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CompletableDeferred
@@ -16,8 +19,11 @@ import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.kCFAllocatorDefault
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileProtectionNone
 import platform.Foundation.NSLock
 import platform.Foundation.NSTemporaryDirectory
+import platform.posix.lstat
+import platform.posix.stat
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -734,4 +740,361 @@ class IosNativeCustodySupportingTest {
         val reopened = IosKeychainSdkIdentityStore(slot, allocationId, appIdGroup = null)
         assertContentEquals(blob, assertNotNull(reopened.readExistingIdentityBlob()))
     }
+
+    @Test
+    fun iosNamespaceEnforcesObservedFileProtectionOnCreateReopenAndReplaceAndRecordsSimulatorLimitation() =
+        withDiagnosticMessage("fileProtection443") {
+            val expected = syntheticAppIdentity()
+            val slot = trainingSlot1()
+            val requiredClass = IosPrivateNamespaceLease.requiredFileProtectionClass()
+            val downgradedClass = checkNotNull(NSFileProtectionNone)
+
+            fun inodeKey(path: String): Pair<Long, Long>? = memScoped {
+                val st = alloc<stat>()
+                if (lstat(path, st.ptr) != 0) null else (st.st_dev.toLong() to st.st_ino.toLong())
+            }
+
+            // 1. Default simulator fixture explicitly records the simulator host-FS limitation (#443).
+            val simBase = freshContainerBase()
+            val simNs = IosSimulatorFixtureNamespace.createNew(expected, slot, simBase)
+            try {
+                assertEquals(
+                    SelfOwnedIosFileProtectionStatusV1.SIMULATOR_UNENFORCED_HOST_FILESYSTEM,
+                    simNs.identity().fileProtection,
+                )
+            } finally {
+                simNs.close()
+            }
+
+            // 2. Refused setProtection on createNew MUST fail closed without claiming custody.
+            val refuseSetBase = freshContainerBase()
+            val refuseSetAdapter = object : IosFileProtectionAdapter {
+                override fun setProtection(path: String, protectionClass: String): Pair<Boolean, String?> =
+                    false to "simulated NSFileProtection assignment refused"
+                override fun observeProtection(path: String): String? = null
+            }
+            val assignRefusal = assertFailsWith<IllegalStateException> {
+                IosSimulatorFixtureNamespace.createNew(
+                    expectedTarget = expected,
+                    composition = slot,
+                    baseContainerPath = refuseSetBase,
+                    requireObservedFileProtection = true,
+                    fileProtectionAdapter = refuseSetAdapter,
+                )
+            }
+            assertTrue(assignRefusal.message?.contains("Failed to assign iOS file protection") == true)
+
+            // 3. Assignment succeeds but readback returns mismatched class -> createNew MUST fail closed.
+            val mismatchCreateBase = freshContainerBase()
+            val mismatchCreateAdapter = object : IosFileProtectionAdapter {
+                override fun setProtection(path: String, protectionClass: String): Pair<Boolean, String?> = true to null
+                override fun observeProtection(path: String): String? = downgradedClass
+            }
+            val mismatchCreateRefusal = assertFailsWith<IllegalStateException> {
+                IosSimulatorFixtureNamespace.createNew(
+                    expectedTarget = expected,
+                    composition = slot,
+                    baseContainerPath = mismatchCreateBase,
+                    requireObservedFileProtection = true,
+                    fileProtectionAdapter = mismatchCreateAdapter,
+                )
+            }
+            assertTrue(mismatchCreateRefusal.message?.contains("missing or mismatched") == true)
+
+            // 4. Full physical-enforcement lifecycle through an inode-tracked native-boundary adapter:
+            // create -> write/replace/read -> refuse failed replace & post-rename mismatch -> cold reopen
+            // -> refuse missing/downgraded protection on reopen without claiming custody.
+            val enforcedBase = freshContainerBase()
+            val inodeProtection = mutableMapOf<Pair<Long, Long>, String?>()
+            var failSetOnSuffix: String? = null
+            var overrideObservedOnPath: Pair<String, String?>? = null
+            val trackedAdapter = object : IosFileProtectionAdapter {
+                override fun setProtection(path: String, protectionClass: String): Pair<Boolean, String?> {
+                    if (failSetOnSuffix != null && path.endsWith(failSetOnSuffix!!)) {
+                        return false to "simulated setProtection refusal for $failSetOnSuffix"
+                    }
+                    val key = inodeKey(path) ?: return false to "missing target"
+                    inodeProtection[key] = protectionClass
+                    return true to null
+                }
+
+                override fun observeProtection(path: String): String? {
+                    val override = overrideObservedOnPath
+                    if (override != null && path == override.first) return override.second
+                    val key = inodeKey(path) ?: return null
+                    return inodeProtection[key]
+                }
+            }
+
+            val ns = IosSimulatorFixtureNamespace.createNew(
+                expectedTarget = expected,
+                composition = slot,
+                baseContainerPath = enforcedBase,
+                requireObservedFileProtection = true,
+                fileProtectionAdapter = trackedAdapter,
+            )
+            val rootPath: String
+            val dbDirPath: String
+            try {
+                assertEquals(
+                    SelfOwnedIosFileProtectionStatusV1.OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION,
+                    ns.identity().fileProtection,
+                )
+                rootPath = ns.namespaceRootPath()
+                dbDirPath = ns.databaseDirectoryPath()
+
+                val v1 = "protected-payload-v1".encodeToByteArray()
+                ns.replaceFileAtomic("state.bin", v1, 4096)
+                assertContentEquals(v1, ns.readFile("state.bin", 4096))
+
+                // Refused setProtection during atomic replace MUST fail closed and preserve v1 untouched.
+                failSetOnSuffix = ".state.bin.pending"
+                assertFailsWith<IllegalStateException> {
+                    ns.replaceFileAtomic("state.bin", "unprotected-v2".encodeToByteArray(), 4096)
+                }
+                failSetOnSuffix = null
+                assertContentEquals(v1, ns.readFile("state.bin", 4096))
+
+                // Mismatched protection observed on replaced file after rename MUST fail closed.
+                val statePath = "$rootPath/state.bin"
+                overrideObservedOnPath = statePath to downgradedClass
+                assertFailsWith<IllegalStateException> {
+                    ns.replaceFileAtomic("state.bin", "replaced-v2".encodeToByteArray(), 4096)
+                }
+                // Reading a file whose protection was downgraded MUST fail closed.
+                assertFailsWith<IllegalStateException> {
+                    ns.readFile("state.bin", 4096)
+                }
+                overrideObservedOnPath = null
+                assertContentEquals("replaced-v2".encodeToByteArray(), ns.readFile("state.bin", 4096))
+
+                // Post-open downgrade of database directory MUST fail assertContinuity().
+                overrideObservedOnPath = dbDirPath to null
+                assertFailsWith<IllegalStateException> { ns.assertContinuity() }
+                overrideObservedOnPath = null
+                ns.assertContinuity()
+            } finally {
+                ns.close()
+            }
+
+            // Existing-only reopen with missing/mismatched protection on lock or database dir MUST fail closed.
+            val dbKey = checkNotNull(inodeKey(dbDirPath))
+            inodeProtection[dbKey] = downgradedClass
+            assertFailsWith<IllegalStateException> {
+                IosSimulatorFixtureNamespace.openExisting(
+                    expectedTarget = expected,
+                    composition = slot,
+                    baseContainerPath = enforcedBase,
+                    requireObservedFileProtection = true,
+                    fileProtectionAdapter = trackedAdapter,
+                )
+            }
+            inodeProtection.remove(dbKey)
+            assertFailsWith<IllegalStateException> {
+                IosSimulatorFixtureNamespace.openExisting(
+                    expectedTarget = expected,
+                    composition = slot,
+                    baseContainerPath = enforcedBase,
+                    requireObservedFileProtection = true,
+                    fileProtectionAdapter = trackedAdapter,
+                )
+            }
+
+            // Restoring valid protection allows existing-only reopen and preserves observed status.
+            inodeProtection[dbKey] = requiredClass
+            val reopened = IosSimulatorFixtureNamespace.openExisting(
+                expectedTarget = expected,
+                composition = slot,
+                baseContainerPath = enforcedBase,
+                requireObservedFileProtection = true,
+                fileProtectionAdapter = trackedAdapter,
+            )
+            try {
+                assertEquals(
+                    SelfOwnedIosFileProtectionStatusV1.OBSERVED_COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION,
+                    reopened.identity().fileProtection,
+                )
+                assertContentEquals("replaced-v2".encodeToByteArray(), reopened.readFile("state.bin", 4096))
+            } finally {
+                reopened.close()
+            }
+        }
+
+    @Test
+    fun iosSigningKeyQualifiesObservedSoftwareAndHardwareProfilesSeparatelyAndRefusesMismatchedAttributes() =
+        withDiagnosticMessage("signingKeyProtection444") {
+            val slot = trainingSlot1()
+            val binding = IosSelfOwnedSigningKeyBinding(
+                composition = slot,
+                rootId = DomainId.random(),
+                signingKeyId = DomainId.random(),
+                appIdGroup = null,
+            )
+
+            // 1. STRONGBOX is refused with documented UNSUPPORTED_PLATFORM on both create and reopen.
+            val strongBoxCreate = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                IosSelfOwnedSigningKey.createAfterForcedIntent(binding, SelfOwnedKeyProtectionV1.STRONGBOX)
+            }
+            assertEquals(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM, strongBoxCreate.reason)
+            val strongBoxReopen = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                IosSelfOwnedSigningKey.reopenExistingOnly(binding, SelfOwnedKeyProtectionV1.STRONGBOX)
+            }
+            assertEquals(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM, strongBoxReopen.reason)
+
+            // 2. SECURE_HARDWARE on iOS Simulator (no Secure Enclave) MUST refuse with UNSUPPORTED_PLATFORM
+            // and never silently downgrade to software or create a software key under the binding.
+            val hwBinding = IosSelfOwnedSigningKeyBinding(
+                composition = slot,
+                rootId = DomainId.random(),
+                signingKeyId = DomainId.random(),
+                appIdGroup = null,
+            )
+            val hwRefusal = requireKeychainPrerequisite("IosSelfOwnedSigningKey.createAfterForcedIntent(SECURE_HARDWARE)") {
+                assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                    IosSelfOwnedSigningKey.createAfterForcedIntent(hwBinding, SelfOwnedKeyProtectionV1.SECURE_HARDWARE)
+                }
+            }
+            assertEquals(
+                SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM,
+                hwRefusal.reason,
+                "Unexpected refusal for SECURE_HARDWARE on iOS Simulator: ${hwRefusal.message}",
+            )
+            val hwAfterAbsent = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                IosSelfOwnedSigningKey.reopenExistingOnly(hwBinding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
+            }
+            assertEquals(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN, hwAfterAbsent.reason)
+
+            // 3. OS_ISOLATED create observes real stored Keychain + SecKey attributes, refuses duplicate create,
+            // and refuses SECURE_HARDWARE reopen while preserving the existing OS_ISOLATED identity intact.
+            val created = requireKeychainPrerequisite("IosSelfOwnedSigningKey.createAfterForcedIntent(OS_ISOLATED)") {
+                IosSelfOwnedSigningKey.createAfterForcedIntent(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
+            }
+            val originalPoint: ByteArray
+            val originalPayload = "ukkera-ios-key-444-v1".encodeToByteArray()
+            val originalSig: ByteArray
+            try {
+                assertEquals(SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE, created.security)
+                originalPoint = created.uncompressedPublicPoint()
+                originalSig = created.signBindingBody(originalPayload)
+            } finally {
+                created.close()
+            }
+
+            val duplicateRefusal = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                IosSelfOwnedSigningKey.createAfterForcedIntent(binding, SelfOwnedKeyProtectionV1.OS_ISOLATED)
+            }
+            assertEquals(SelfOwnedInstallationFailureV1.ALREADY_ENROLLED, duplicateRefusal.reason)
+
+            val wrongProfileReopen = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                IosSelfOwnedSigningKey.reopenExistingOnly(binding, SelfOwnedKeyProtectionV1.SECURE_HARDWARE)
+            }
+            assertEquals(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN, wrongProfileReopen.reason)
+
+            // Existing identity MUST survive the refused SECURE_HARDWARE reopen completely unchanged.
+            val reopened = IosSelfOwnedSigningKey.reopenExistingOnly(
+                binding = binding,
+                protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+                expectedPublicPoint = originalPoint,
+            )
+            try {
+                assertEquals(SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE, reopened.security)
+                assertContentEquals(originalPoint, reopened.uncompressedPublicPoint())
+                assertTrue(reopened.verifyDomainSeparated(SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN, originalPayload, originalSig))
+            } finally {
+                reopened.close()
+            }
+
+            // 4. Separate qualification verification of software and hardware observed native attributes
+            // including unavailable/mismatched attributes (#444).
+            val tag = binding.applicationTag()
+            val validSoftwareAttrs = IosObservedSigningKeyAttributes(
+                applicationTag = tag,
+                itemIsPermanent = true,
+                itemSynchronizable = false,
+                itemAccessibleMatchesWhenUnlockedThisDeviceOnly = true,
+                itemAccessGroup = "TEAM123456.com.ukkera.pos.local",
+                itemHasValidAccessControl = false,
+                itemHasAccessControlAttribute = false,
+                itemTokenIsSecureEnclave = false,
+                itemHasTokenIdAttribute = false,
+                privateKeyClassIsPrivate = true,
+                privateKeyTypeIsEcSecPrimeRandom = true,
+                privateKeySizeBits = 256,
+                privateKeyIsPermanent = true,
+                privateKeyCanSign = true,
+                privateKeyTokenIsSecureEnclave = false,
+                privateKeyHasTokenIdAttribute = false,
+                privateKeySignAlgorithmSupported = true,
+                privateKeyExportable = null,
+                publicKeyClassIsPublic = true,
+                publicKeyTypeIsEcSecPrimeRandom = true,
+                publicKeySizeBits = 256,
+                publicKeyCanVerify = true,
+                publicKeyVerifyAlgorithmSupported = true,
+            )
+            val validHardwareAttrs = validSoftwareAttrs.copy(
+                itemHasValidAccessControl = true,
+                itemHasAccessControlAttribute = true,
+                itemTokenIsSecureEnclave = true,
+                itemHasTokenIdAttribute = true,
+                privateKeyTokenIsSecureEnclave = true,
+                privateKeyHasTokenIdAttribute = true,
+                privateKeyExportable = false,
+            )
+
+            assertEquals(
+                SelfOwnedIosSigningKeySecurityV1.DATA_PROTECTION_KEYCHAIN_SOFTWARE,
+                IosSelfOwnedSigningKey.qualifyObservedProtection(
+                    requested = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+                    expectedTag = tag,
+                    expectedAppIdGroup = "TEAM123456.com.ukkera.pos.local",
+                    observed = validSoftwareAttrs,
+                ),
+            )
+            assertEquals(
+                SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE,
+                IosSelfOwnedSigningKey.qualifyObservedProtection(
+                    requested = SelfOwnedKeyProtectionV1.SECURE_HARDWARE,
+                    expectedTag = tag,
+                    expectedAppIdGroup = "TEAM123456.com.ukkera.pos.local",
+                    observed = validHardwareAttrs,
+                ),
+            )
+
+            val invalidCases = listOf(
+                // Software profile mismatches
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = null),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemSynchronizable = true),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemSynchronizable = null),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemIsPermanent = false),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemIsPermanent = null, privateKeyIsPermanent = null),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(applicationTag = "wrong-tag".encodeToByteArray()),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemAccessGroup = "FOREIGN999.com.example"),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(itemHasAccessControlAttribute = true, itemHasValidAccessControl = false),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(privateKeySizeBits = 384),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validSoftwareAttrs.copy(privateKeySignAlgorithmSupported = false),
+                SelfOwnedKeyProtectionV1.OS_ISOLATED to validHardwareAttrs,
+                // Hardware profile mismatches
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validSoftwareAttrs,
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemHasValidAccessControl = false),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = null),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyTokenIsSecureEnclave = false),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = true),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = null),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(publicKeyVerifyAlgorithmSupported = false),
+            )
+            for ((policy, attrs) in invalidCases) {
+                val refusal = assertFailsWith<IosSelfOwnedSigningKeyRefusalException> {
+                    IosSelfOwnedSigningKey.qualifyObservedProtection(
+                        requested = policy,
+                        expectedTag = tag,
+                        expectedAppIdGroup = "TEAM123456.com.ukkera.pos.local",
+                        observed = attrs,
+                    )
+                }
+                assertEquals(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN, refusal.reason)
+            }
+        }
 }
