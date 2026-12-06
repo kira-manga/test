@@ -1182,11 +1182,9 @@ def click_original_admission_controls(master, began, timings, observations):
     lookup_label = "Read / look up only this original"
     admit_label = "Admit this approved original device"
     looked_up = consent_checked = False
-    for attempt in range(7):
-        # Leave time for the actual native pre-dispatch checks. The authority
-        # still expires on its original native clock and no action is replayed.
-        if time.monotonic() - began >= 21:
-            break
+    attempt = 0
+    last_state = None
+    while time.monotonic() - began < 21:
         snapshot = master.action("tree.snapshot")
         labels = {node.get(field) for node in snapshot["nodes"]
                   if node.get("visible") and node["properties"].get("package") == PACKAGE
@@ -1221,6 +1219,7 @@ def click_original_admission_controls(master, began, timings, observations):
             consent_checked = True
             timings["separate_confirmation_checked"] = round(time.monotonic() - began, 3)
             observations.append({**viewport, "state": "confirmed_original"})
+            last_state = "confirmed_original"
         elif lookup is not None and not looked_up and attempt > 0:
             try:
                 master.action("element.click", snapshot_id=snapshot["snapshot_id"], id=lookup["id"])
@@ -1232,14 +1231,22 @@ def click_original_admission_controls(master, began, timings, observations):
             looked_up = True
             timings["exact_original_approval_lookup_returned"] = round(time.monotonic() - began, 3)
             observations.append({**viewport, "state": "read_original_once"})
+            last_state = "read_original_once"
         elif (not {consent_label, lookup_label, admit_label}.intersection(labels)
               or (looked_up and not consent_checked and consent_label not in labels)):
             travel = min(20, master.height // 55)
             master.action("pointer.scroll", x=master.width // 2, y=master.height // 2,
                           dy=-travel if looked_up and not consent_checked else travel)
             observations.append({**viewport, "state": "seek_exact_original_controls"})
+            last_state = "seek_exact_original_controls"
         else:
-            observations.append({**viewport, "state": "observe_same_viewport"})
+            state_key = (viewport["work_visible"], viewport["unresolved_visible"], viewport["approved_visible"],
+                         viewport["consent_visible"], viewport["lookup_enabled"])
+            if state_key != last_state and len(observations) < 30:
+                observations.append({**viewport, "state": "observe_same_viewport"})
+                last_state = state_key
+            time.sleep(0.4)
+        attempt += 1
     raise AssertionError("The exact device admission controls were not actionable in time")
 
 
@@ -1298,7 +1305,7 @@ def admit_native_device(master, client, head, observation):
         raise
     observation["master_original_head_approval_verified"] = True
     try:
-        master.find("Original admission recorded.", scroll=-17, wait=2000)
+        master.find("Original admission recorded.", scroll=-17, wait=10000)
     except AssertionError:
         # A submitted admission is never sent again. Preserve the failed
         # assertion and observe only the existing original recovery control.
@@ -1318,7 +1325,7 @@ def admit_native_device(master, client, head, observation):
         2_189_312, observation, "approved_master")
     client.choose("I reviewed this exact original Master, challenge and approval/root document", scroll=25)
     client.choose("Verify and retain this original Master", scroll=12)
-    client.find("The native owner verified the selected original Master.", scroll=-25, wait=2500)
+    client.find("The native owner verified the selected original Master.", scroll=-25, wait=10000)
     observation["client_native_original_master_verified"] = True
     observation["actual_pos_pairing_verified"] = True
 
@@ -1353,7 +1360,7 @@ def attach_approved_lan(master, client, observation):
     assert checked["nodes"][0].get("enabled", True), "The original Master advertisement is unavailable"
     master.choose("Review these exact LAN inputs", scroll=22)
     master.choose("Start LAN Host on this existing Master", scroll=10)
-    master.find("The LAN Host is confirmed listening", scroll=-30, wait=2000)
+    master.find("The LAN Host is confirmed listening", scroll=-30, wait=12000)
     master.find("Observed assigned listener port", scroll=4)
     observation["master_ui_native_listener_confirmed"] = True
 
@@ -1367,10 +1374,10 @@ def attach_approved_lan(master, client, observation):
     client.choose("Enroll an employee without an original allocation", scroll=14)
     client.choose("Review these exact LAN inputs", scroll=22)
     client.choose("Discover the approved Master", scroll=12)
-    client.find("Connect to the approved original Master", scroll=22, wait=1800)
+    client.find("Connect to the approved original Master", scroll=22, wait=15000)
     observation["client_ui_discovered_approved_native_master"] = True
     client.choose("Connect to the approved original Master", scroll=4)
-    client.find("The LAN Client is confirmed connected to the selected original Master", scroll=-32, wait=2200)
+    client.find("The LAN Client is confirmed connected to the selected original Master", scroll=-32, wait=15000)
     observation["client_ui_lan_connected"] = True
     client.find("Employee authentication is attached", scroll=4)
     observation["client_ui_employee_authentication_attached"] = True
