@@ -172,10 +172,23 @@ class InstalledUi:
         for attempt in range(3):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
             if attempt == 0 and scroll != 0:
-                # Let Compose verticalScroll fling settle before tapping so the tap triggers onClick
-                # instead of merely stopping scroll inertia on a stale coordinate.
-                time.sleep(0.35)
-                found = self.find(label, scroll=0, wait=1500)
+                # Wait until Compose verticalScroll/LazyColumn fling reaches velocity 0 (identical
+                # bounds across two consecutive snapshots 0.25s apart, up to 1.5s) so element.click
+                # always triggers onClick instead of being consumed to halt scroll inertia.
+                prev_bounds = found["nodes"][0].get("bounds")
+                settle_deadline = time.monotonic() + 1.5
+                while time.monotonic() < settle_deadline:
+                    time.sleep(0.25)
+                    try:
+                        refreshed = self.find(label, scroll=0, wait=800)
+                    except AssertionError:
+                        # Target coasted just past the viewport edge; nudge gently back.
+                        refreshed = self.find(label, scroll=(-4 if scroll > 0 else 4), wait=1000)
+                    found = refreshed
+                    cur_bounds = found["nodes"][0].get("bounds")
+                    if cur_bounds == prev_bounds:
+                        break
+                    prev_bounds = cur_bounds
             node = found["nodes"][0]
             assert node.get("enabled", True), f"Expected enabled control: {label}"
             try:
