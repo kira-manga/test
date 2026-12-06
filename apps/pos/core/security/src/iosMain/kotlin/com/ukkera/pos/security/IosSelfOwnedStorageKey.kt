@@ -86,33 +86,83 @@ public class IosSelfOwnedStorageKey private constructor(
     private var closed: Boolean = false
 
     /** Seals [plaintext] under this Keychain-resident AES-256-GCM key with explicit [aad]. */
-    public fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray {
+    public fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray =
+        sealBounded(plaintext, aad, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+
+    /** Opens and authenticates [envelope] under this Keychain-resident AES-256-GCM key with [aad]. */
+    public fun open(envelope: ByteArray, aad: ByteArray): ByteArray =
+        openBounded(envelope, aad, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+
+    /**
+     * Seals an encrypted iOS Client journal payload bounded by [maximumPlaintextBytes] (up to
+     * [SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES]) while keeping [seal]
+     * capped at [SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES] for unrelated native state (#438).
+     */
+    public fun sealJournal(
+        plaintext: ByteArray,
+        aad: ByteArray,
+        maximumPlaintextBytes: Int,
+    ): ByteArray {
+        require(maximumPlaintextBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES) {
+            "iOS journal plaintext limit out of bounds: $maximumPlaintextBytes"
+        }
+        return sealBounded(plaintext, aad, maximumPlaintextBytes)
+    }
+
+    /**
+     * Opens and authenticates an encrypted iOS Client journal [envelope] bounded by
+     * [maximumPlaintextBytes] (#438).
+     */
+    public fun openJournal(
+        envelope: ByteArray,
+        aad: ByteArray,
+        maximumPlaintextBytes: Int,
+    ): ByteArray {
+        require(maximumPlaintextBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES) {
+            "iOS journal plaintext limit out of bounds: $maximumPlaintextBytes"
+        }
+        return openBounded(envelope, aad, maximumPlaintextBytes)
+    }
+
+    private fun sealBounded(plaintext: ByteArray, aad: ByteArray, maximumPlaintextBytes: Int): ByteArray {
         check(!closed) { "iOS storage key is closed" }
-        require(plaintext.isNotEmpty() && plaintext.size <= SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        require(plaintext.isNotEmpty() && plaintext.size <= maximumPlaintextBytes) {
+            "iOS storage plaintext size out of bounds: ${plaintext.size} (max=$maximumPlaintextBytes)"
+        }
         val rawKey = loadKeyBytes(service, account, appIdGroup)
         return try {
             val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
                 .keyDecoder()
                 .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
                 .cipher()
-            // CryptoKit AES.GCM.encryptWithIv / encrypt prepends a fresh 12-byte IV + ciphertext + 16-byte tag.
-            cipher.encryptBlocking(plaintext, associatedData = aad)
+            // CryptoKit AES.GCM.encrypt prepends a fresh 12-byte IV + ciphertext + 16-byte tag.
+            val sealed = cipher.encryptBlocking(plaintext, associatedData = aad)
+            check(sealed.size == plaintext.size + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES) {
+                "Unexpected iOS AES-GCM envelope size"
+            }
+            sealed
         } finally {
             rawKey.fill(0)
         }
     }
 
-    /** Opens and authenticates [envelope] under this Keychain-resident AES-256-GCM key with [aad]. */
-    public fun open(envelope: ByteArray, aad: ByteArray): ByteArray {
+    private fun openBounded(envelope: ByteArray, aad: ByteArray, maximumPlaintextBytes: Int): ByteArray {
         check(!closed) { "iOS storage key is closed" }
-        require(envelope.size > 28 && envelope.size <= SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES + 64)
+        val overhead = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+        require(envelope.size in (overhead + 1)..(maximumPlaintextBytes + overhead)) {
+            "iOS storage envelope size out of bounds: ${envelope.size} (max=${maximumPlaintextBytes + overhead})"
+        }
         val rawKey = loadKeyBytes(service, account, appIdGroup)
         return try {
             val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
                 .keyDecoder()
                 .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
                 .cipher()
-            cipher.decryptBlocking(envelope, associatedData = aad)
+            val plain = cipher.decryptBlocking(envelope, associatedData = aad)
+            check(plain.size in 1..maximumPlaintextBytes) {
+                "Decrypted iOS payload exceeds declared maximum: ${plain.size} (max=$maximumPlaintextBytes)"
+            }
+            plain
         } finally {
             rawKey.fill(0)
         }

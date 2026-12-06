@@ -9,7 +9,9 @@ import com.ukkera.pos.security.IosSelfOwnedStorageKey
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.MonotonicMoment
 import com.ukkera.pos.security.OpaqueCredential
+import com.ukkera.pos.security.SelfOwnedIosNativeProfileV1
 import com.ukkera.pos.security.SessionGeneration
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.sync.Mutex
@@ -18,29 +20,94 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
-private const val IOS_INTENT_MANIFEST_FILE = "ios-client-intents.manifest.enc"
-private const val IOS_INTENT_ARCHIVE_PREFIX = "ios-client-intent-archive-"
+private const val IOS_LEGACY_INTENT_MANIFEST_FILE = "ios-client-intents.manifest.enc"
+private const val IOS_LEGACY_INTENT_ARCHIVE_PREFIX = "ios-client-intent-archive-"
+private const val IOS_SCOPED_MANIFEST_FILE = "manifest.enc"
+private const val IOS_SCOPED_ARCHIVE_PREFIX = "archive-"
 private const val IOS_INTENT_ARCHIVE_SUFFIX = ".enc"
-private const val IOS_CREDENTIAL_MANIFEST_FILE = "ios-client-credentials.manifest.enc"
+private const val IOS_LEGACY_CREDENTIAL_MANIFEST_FILE = "ios-client-credentials.manifest.enc"
 private const val IOS_CLIENT_MAX_ARCHIVES_V1 = 4096
+private const val IOS_ENVELOPE_OVERHEAD_BYTES = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_INTENT_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_INTENT_MANIFEST_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_INTENT_ENTRY_MAX_FILE_BYTES = MAX_CLIENT_ENTRY_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_CREDENTIAL_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+
+private enum class IosJournalStorageLocation { PER_OWNER_SCOPE, LEGACY_ROOT }
+
+internal fun iosIntentJournalScope(owner: LocalClientIdentity): String {
+    val digest = sha256(
+        "ukkera.ios.client-intent-owner/v1|${owner.scope.canonicalKey()}|${owner.deviceId.value}|${owner.actorId.value}"
+            .encodeToByteArray(),
+    ).value
+    return "intent-${digest.take(32)}"
+}
+
+internal fun iosCredentialJournalScope(owner: LocalClientDeviceIdentity): String {
+    val digest = sha256(
+        "ukkera.ios.client-credential-owner/v1|${owner.scope.canonicalKey()}|${owner.deviceId.value}"
+            .encodeToByteArray(),
+    ).value
+    return "cred-${digest.take(32)}"
+}
+
+internal interface IosJournalNamespaceAccess {
+    fun assertContinuity()
+    fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray?
+    fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int)
+    fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int)
+    fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String>
+    fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray?
+    fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int)
+    fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int)
+    fun listLegacyRootJournalFileNames(prefix: String = ""): List<String>
+}
+
+private fun IosSelfOwnedOriginalNamespace.asJournalNamespaceAccess(): IosJournalNamespaceAccess =
+    object : IosJournalNamespaceAccess {
+        override fun assertContinuity() = this@asJournalNamespaceAccess.assertContinuity()
+        override fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray? =
+            this@asJournalNamespaceAccess.readJournalFile(journalScope, name, maximumBytes)
+        override fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) =
+            this@asJournalNamespaceAccess.replaceJournalFileAtomic(journalScope, name, bytes, maximumBytes)
+        override fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) =
+            this@asJournalNamespaceAccess.createExclusiveJournalFile(journalScope, name, bytes, maximumBytes)
+        override fun listJournalFileNames(journalScope: String, prefix: String): List<String> =
+            this@asJournalNamespaceAccess.listJournalFileNames(journalScope, prefix)
+        override fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
+            this@asJournalNamespaceAccess.readLegacyRootJournalFile(name, maximumBytes)
+        override fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) =
+            this@asJournalNamespaceAccess.replaceLegacyRootJournalFileAtomic(name, bytes, maximumBytes)
+        override fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int) =
+            this@asJournalNamespaceAccess.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
+        override fun listLegacyRootJournalFileNames(prefix: String): List<String> =
+            this@asJournalNamespaceAccess.listLegacyRootJournalFileNames(prefix)
+    }
 
 /**
  * Genuine iPhone/iPad encrypted client pending-intent journal backed by
  * [IosSelfOwnedOriginalNamespace] (private Application Support container, `O_NOFOLLOW`,
  * backup-excluded, `NSFileProtectionCompleteUntilFirstUserAuthentication`, `fsync` + readback +
  * atomic rename + dir `fsync`) and [IosSelfOwnedStorageKey] (iOS Data Protection Keychain
- * `WhenUnlockedThisDeviceOnly` AES-256-GCM via CryptoKit) (E3-031 / #251).
+ * `WhenUnlockedThisDeviceOnly` AES-256-GCM via CryptoKit) (E3-031 / #251, #438, #439).
+ *
+ * Each actor/device/branch owner uses an isolated per-owner directory under the admitted slot
+ * (`journals/intent-<sha256-32hex>/`) for both its manifest and archives (#439), while preserving
+ * read/reopen compatibility with any existing owner-bound legacy slot-root journal. Plaintext,
+ * AES-GCM envelope, and filesystem limits agree exactly (#438).
  *
  * [openExisting] refuses a missing manifest instead of silently creating an empty journal;
- * [createNew] requires an absent manifest. Acknowledgement durably writes and verifies the
- * exclusive archive record BEFORE removing the active pending entry.
+ * [createNew] requires an absent manifest for this owner. Acknowledgement durably writes and
+ * verifies the exclusive archive record BEFORE removing the active pending entry.
  */
 public class IosEncryptedClientIntentJournal private constructor(
     owner: LocalClientIdentity,
-    private val namespace: IosSelfOwnedOriginalNamespace,
+    private val namespace: IosJournalNamespaceAccess,
     private val storageKey: IosSelfOwnedStorageKey,
     private val journalId: DomainId,
+    internal val isSimulatorFixture: Boolean,
+    private val storageLocation: IosJournalStorageLocation,
 ) : LocalClientIntentJournal(owner) {
+    internal val ownerScope: String = iosIntentJournalScope(owner)
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
 
@@ -240,12 +307,8 @@ public class IosEncryptedClientIntentJournal private constructor(
                         check(archived == retained)
                     } else {
                         encodeEntry(retained).useWiped { plain ->
-                            val sealed = storageKey.seal(plain, archiveAad(operationId))
-                            namespace.createExclusiveFile(
-                                archiveFilename(operationId),
-                                sealed,
-                                MAX_CLIENT_ENTRY_BYTES + 128,
-                            )
+                            val sealed = storageKey.sealJournal(plain, archiveAad(operationId), MAX_CLIENT_ENTRY_BYTES)
+                            createExclusiveArchive(operationId, sealed)
                         }
                     }
                     writeManifest(state.manifest.next(
@@ -290,9 +353,9 @@ public class IosEncryptedClientIntentJournal private constructor(
     )
 
     private fun readState(selectedId: OperationId? = null, checkOperations: Set<OperationId> = emptySet()): ReadState {
-        val sealedManifest = namespace.readFile(IOS_INTENT_MANIFEST_FILE, MAX_CLIENT_INTENT_MANIFEST_BYTES + 128)
+        val sealedManifest = readManifestBytes()
             ?: error("iOS client intent manifest missing")
-        val manifest = storageKey.open(sealedManifest, manifestAad()).useWiped { bytes ->
+        val manifest = storageKey.openJournal(sealedManifest, manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES).useWiped { bytes ->
             journalJson.decodeFromString(
                 IosClientIntentManifestV1.serializer(),
                 bytes.decodeToString(throwOnInvalidSequence = true),
@@ -314,15 +377,16 @@ public class IosEncryptedClientIntentJournal private constructor(
                 observedCompletions += entry.operationId
             }
         }
-        val archiveFiles = namespace.listFileNames(IOS_INTENT_ARCHIVE_PREFIX)
+        val archivePrefix = archivePrefix()
+        val archiveFiles = listArchiveNames()
         var count = 0L
         for (name in archiveFiles) {
             check(name.endsWith(IOS_INTENT_ARCHIVE_SUFFIX))
-            val rawOp = name.removePrefix(IOS_INTENT_ARCHIVE_PREFIX).removeSuffix(IOS_INTENT_ARCHIVE_SUFFIX)
+            val rawOp = name.removePrefix(archivePrefix).removeSuffix(IOS_INTENT_ARCHIVE_SUFFIX)
             val operationId = OperationId(rawOp)
-            val sealed = namespace.readFile(name, MAX_CLIENT_ENTRY_BYTES + 128)
+            val sealed = readArchiveBytes(name)
                 ?: error("iOS client intent archive missing during scan")
-            val entry = storageKey.open(sealed, archiveAad(operationId)).useWiped(::decodeEntry)
+            val entry = storageKey.openJournal(sealed, archiveAad(operationId), MAX_CLIENT_ENTRY_BYTES).useWiped(::decodeEntry)
             check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
             val source = manifest.sourceFor(operationId)
             check(!entry.iosDocumentaryCommand() || source != null)
@@ -350,9 +414,49 @@ public class IosEncryptedClientIntentJournal private constructor(
 
     private fun writeManifest(manifest: IosClientIntentManifestV1) {
         encodeManifest(manifest).useWiped { plain ->
-            val sealed = storageKey.seal(plain, manifestAad())
-            namespace.replaceFileAtomic(IOS_INTENT_MANIFEST_FILE, sealed, MAX_CLIENT_INTENT_MANIFEST_BYTES + 128)
+            val sealed = storageKey.sealJournal(plain, manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES)
+            replaceManifestBytes(sealed)
         }
+    }
+
+    private fun readManifestBytes(): ByteArray? = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.readLegacyRootJournalFile(IOS_LEGACY_INTENT_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES)
+    }
+
+    private fun replaceManifestBytes(sealed: ByteArray) = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.replaceJournalFileAtomic(ownerScope, IOS_SCOPED_MANIFEST_FILE, sealed, IOS_INTENT_MANIFEST_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.replaceLegacyRootJournalFileAtomic(IOS_LEGACY_INTENT_MANIFEST_FILE, sealed, IOS_INTENT_MANIFEST_MAX_FILE_BYTES)
+    }
+
+    private fun createExclusiveArchive(operationId: OperationId, sealed: ByteArray) = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.createExclusiveJournalFile(ownerScope, archiveFilename(operationId), sealed, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.createExclusiveLegacyRootJournalFile(archiveFilename(operationId), sealed, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
+    }
+
+    private fun readArchiveBytes(name: String): ByteArray? = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.readJournalFile(ownerScope, name, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.readLegacyRootJournalFile(name, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
+    }
+
+    private fun listArchiveNames(): List<String> = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.listJournalFileNames(ownerScope, IOS_SCOPED_ARCHIVE_PREFIX)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_ARCHIVE_PREFIX)
+    }
+
+    private fun archivePrefix(): String = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE -> IOS_SCOPED_ARCHIVE_PREFIX
+        IosJournalStorageLocation.LEGACY_ROOT -> IOS_LEGACY_INTENT_ARCHIVE_PREFIX
     }
 
     private fun manifestAad(): ByteArray =
@@ -364,7 +468,7 @@ public class IosEncryptedClientIntentJournal private constructor(
             .encodeToByteArray()
 
     private fun archiveFilename(operationId: OperationId): String =
-        "$IOS_INTENT_ARCHIVE_PREFIX${operationId.value}$IOS_INTENT_ARCHIVE_SUFFIX"
+        "${archivePrefix()}${operationId.value}$IOS_INTENT_ARCHIVE_SUFFIX"
 
     private fun encodeManifest(manifest: IosClientIntentManifestV1): ByteArray {
         manifest.validate(owner, journalId, storageKey.keyId)
@@ -437,15 +541,112 @@ public class IosEncryptedClientIntentJournal private constructor(
             namespace: IosSelfOwnedOriginalNamespace,
             storageKey: IosSelfOwnedStorageKey,
             journalId: DomainId,
+        ): IosEncryptedClientIntentJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace.asJournalNamespaceAccess(),
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = false,
+            )
+
+        /** Opens and completely verifies one existing encrypted iOS client intent journal; fails closed if missing. */
+        public fun openExisting(
+            owner: LocalClientIdentity,
+            namespace: IosSelfOwnedOriginalNamespace,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+        ): IosEncryptedClientIntentJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace.asJournalNamespaceAccess(),
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = false,
+            )
+
+        /** Simulator-test-only fixture creation; never accepted by production composition APIs (#462). */
+        internal fun createNewForSimulatorFixture(
+            owner: LocalClientIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+        ): IosEncryptedClientIntentJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = true,
+            )
+
+        /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
+        internal fun openExistingForSimulatorFixture(
+            owner: LocalClientIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+        ): IosEncryptedClientIntentJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = true,
+            )
+
+        private fun createNewInternal(
+            owner: LocalClientIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
         ): IosEncryptedClientIntentJournal {
             namespace.assertContinuity()
-            check(namespace.readFile(IOS_INTENT_MANIFEST_FILE, MAX_CLIENT_INTENT_MANIFEST_BYTES + 128) == null) {
-                "iOS client intent journal already exists"
+            val ownerScope = iosIntentJournalScope(owner)
+            check(namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES) == null) {
+                "iOS client intent journal already exists for this owner"
             }
-            check(namespace.listFileNames(IOS_INTENT_ARCHIVE_PREFIX).isEmpty()) {
-                "iOS client intent archive remnants exist before creation"
+            check(namespace.listJournalFileNames(ownerScope, IOS_SCOPED_ARCHIVE_PREFIX).isEmpty()) {
+                "iOS client intent archive remnants exist before creation for this owner"
             }
-            val journal = IosEncryptedClientIntentJournal(owner, namespace, storageKey, journalId)
+            // Preserve existing owner-bound legacy slot-root journals: refuse duplicate creation
+            // if a legacy root manifest already authenticates for this exact owner.
+            val legacyCandidate = namespace.readLegacyRootJournalFile(
+                IOS_LEGACY_INTENT_MANIFEST_FILE,
+                IOS_INTENT_MANIFEST_MAX_FILE_BYTES,
+            )
+            if (legacyCandidate != null) {
+                val legacyProbe = IosEncryptedClientIntentJournal(
+                    owner = owner,
+                    namespace = namespace,
+                    storageKey = storageKey,
+                    journalId = journalId,
+                    isSimulatorFixture = isSimulatorFixture,
+                    storageLocation = IosJournalStorageLocation.LEGACY_ROOT,
+                )
+                val belongsToThisOwner = runCatching {
+                    storageKey.openJournal(legacyCandidate, legacyProbe.manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES)
+                        .useWiped { bytes ->
+                            journalJson.decodeFromString(
+                                IosClientIntentManifestV1.serializer(),
+                                bytes.decodeToString(throwOnInvalidSequence = true),
+                            ).validate(owner, journalId, storageKey.keyId)
+                        }
+                    true
+                }.getOrDefault(false)
+                check(!belongsToThisOwner) {
+                    "iOS client intent journal already exists in legacy slot root for this owner"
+                }
+            }
+            val journal = IosEncryptedClientIntentJournal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
+                storageLocation = IosJournalStorageLocation.PER_OWNER_SCOPE,
+            )
             val empty = IosClientIntentManifestV1(
                 owner = owner,
                 journalId = journalId,
@@ -459,15 +660,30 @@ public class IosEncryptedClientIntentJournal private constructor(
             return journal
         }
 
-        /** Opens and completely verifies one existing encrypted iOS client intent journal; fails closed if missing. */
-        public fun openExisting(
+        private fun openExistingInternal(
             owner: LocalClientIdentity,
-            namespace: IosSelfOwnedOriginalNamespace,
+            namespace: IosJournalNamespaceAccess,
             storageKey: IosSelfOwnedStorageKey,
             journalId: DomainId,
+            isSimulatorFixture: Boolean,
         ): IosEncryptedClientIntentJournal {
             namespace.assertContinuity()
-            val journal = IosEncryptedClientIntentJournal(owner, namespace, storageKey, journalId)
+            val ownerScope = iosIntentJournalScope(owner)
+            val location = when {
+                namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES) != null ->
+                    IosJournalStorageLocation.PER_OWNER_SCOPE
+                namespace.readLegacyRootJournalFile(IOS_LEGACY_INTENT_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES) != null ->
+                    IosJournalStorageLocation.LEGACY_ROOT
+                else -> error("iOS client intent manifest missing")
+            }
+            val journal = IosEncryptedClientIntentJournal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
+                storageLocation = location,
+            )
             journal.readState()
             return journal
         }
@@ -553,10 +769,13 @@ private fun StoredClientIntentV1.iosDocumentaryCommand(): Boolean =
  */
 public class IosEncryptedClientCredentialJournal private constructor(
     owner: LocalClientDeviceIdentity,
-    private val namespace: IosSelfOwnedOriginalNamespace,
+    private val namespace: IosJournalNamespaceAccess,
     private val storageKey: IosSelfOwnedStorageKey,
     private val journalId: DomainId,
+    internal val isSimulatorFixture: Boolean,
+    private val storageLocation: IosJournalStorageLocation,
 ) : LocalClientCredentialJournal(owner) {
+    internal val ownerScope: String = iosCredentialJournalScope(owner)
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
 
@@ -585,12 +804,8 @@ public class IosEncryptedClientCredentialJournal private constructor(
                     val actual = readState()
                     try {
                         if (actual.revision != expectedRevision) return@withLock JournalWrite.IDENTITY_CONFLICT
-                        val sealed = storageKey.seal(encoded, credentialAad())
-                        namespace.replaceFileAtomic(
-                            IOS_CREDENTIAL_MANIFEST_FILE,
-                            sealed,
-                            MAX_CLIENT_CREDENTIAL_BYTES + 128,
-                        )
+                        val sealed = storageKey.sealJournal(encoded, credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
+                        replaceManifestBytes(sealed)
                         JournalWrite.DURABLE
                     } finally {
                         actual.destroy()
@@ -613,11 +828,25 @@ public class IosEncryptedClientCredentialJournal private constructor(
     override fun toString(): String = "IosEncryptedClientCredentialJournalV1([REDACTED])"
 
     private fun readState(): StoredClientCredentials {
-        val sealed = namespace.readFile(IOS_CREDENTIAL_MANIFEST_FILE, MAX_CLIENT_CREDENTIAL_BYTES + 128)
+        val sealed = readManifestBytes()
             ?: error("iOS client credential manifest missing")
-        return storageKey.open(sealed, credentialAad()).useWiped { plain ->
+        return storageKey.openJournal(sealed, credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES).useWiped { plain ->
             decodeIosCredentials(plain, owner, journalId, storageKey.keyId)
         }
+    }
+
+    private fun readManifestBytes(): ByteArray? = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.readLegacyRootJournalFile(IOS_LEGACY_CREDENTIAL_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES)
+    }
+
+    private fun replaceManifestBytes(sealed: ByteArray) = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.replaceJournalFileAtomic(ownerScope, IOS_SCOPED_MANIFEST_FILE, sealed, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.replaceLegacyRootJournalFileAtomic(IOS_LEGACY_CREDENTIAL_MANIFEST_FILE, sealed, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES)
     }
 
     private fun credentialAad(): ByteArray =
@@ -632,21 +861,15 @@ public class IosEncryptedClientCredentialJournal private constructor(
             storageKey: IosSelfOwnedStorageKey,
             journalId: DomainId,
             formatVersion: Int = 3,
-        ): IosEncryptedClientCredentialJournal {
-            require(formatVersion in 1..4)
-            namespace.assertContinuity()
-            check(namespace.readFile(IOS_CREDENTIAL_MANIFEST_FILE, MAX_CLIENT_CREDENTIAL_BYTES + 128) == null) {
-                "iOS client credential journal already exists"
-            }
-            val journal = IosEncryptedClientCredentialJournal(owner, namespace, storageKey, journalId)
-            val initial = StoredClientCredentials(formatVersion = formatVersion)
-            encodeIosCredentials(initial, owner, journalId, storageKey.keyId).useWiped { plain ->
-                val sealed = storageKey.seal(plain, journal.credentialAad())
-                namespace.replaceFileAtomic(IOS_CREDENTIAL_MANIFEST_FILE, sealed, MAX_CLIENT_CREDENTIAL_BYTES + 128)
-            }
-            journal.readState().destroy()
-            return journal
-        }
+        ): IosEncryptedClientCredentialJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace.asJournalNamespaceAccess(),
+                storageKey = storageKey,
+                journalId = journalId,
+                formatVersion = formatVersion,
+                isSimulatorFixture = false,
+            )
 
         /** Opens and completely verifies one existing encrypted iOS client credential journal; fails closed if missing. */
         public fun openExisting(
@@ -654,9 +877,126 @@ public class IosEncryptedClientCredentialJournal private constructor(
             namespace: IosSelfOwnedOriginalNamespace,
             storageKey: IosSelfOwnedStorageKey,
             journalId: DomainId,
+        ): IosEncryptedClientCredentialJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace.asJournalNamespaceAccess(),
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = false,
+            )
+
+        /** Simulator-test-only fixture creation; never accepted by production composition APIs (#462). */
+        internal fun createNewForSimulatorFixture(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            formatVersion: Int = 3,
+        ): IosEncryptedClientCredentialJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                formatVersion = formatVersion,
+                isSimulatorFixture = true,
+            )
+
+        /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
+        internal fun openExistingForSimulatorFixture(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+        ): IosEncryptedClientCredentialJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = true,
+            )
+
+        private fun createNewInternal(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            formatVersion: Int,
+            isSimulatorFixture: Boolean,
+        ): IosEncryptedClientCredentialJournal {
+            require(formatVersion in 1..4)
+            namespace.assertContinuity()
+            val ownerScope = iosCredentialJournalScope(owner)
+            check(namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES) == null) {
+                "iOS client credential journal already exists for this owner"
+            }
+            val legacyCandidate = namespace.readLegacyRootJournalFile(
+                IOS_LEGACY_CREDENTIAL_MANIFEST_FILE,
+                IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES,
+            )
+            if (legacyCandidate != null) {
+                val legacyProbe = IosEncryptedClientCredentialJournal(
+                    owner = owner,
+                    namespace = namespace,
+                    storageKey = storageKey,
+                    journalId = journalId,
+                    isSimulatorFixture = isSimulatorFixture,
+                    storageLocation = IosJournalStorageLocation.LEGACY_ROOT,
+                )
+                val belongsToThisOwner = runCatching {
+                    storageKey.openJournal(legacyCandidate, legacyProbe.credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
+                        .useWiped { plain ->
+                            decodeIosCredentials(plain, owner, journalId, storageKey.keyId).destroy()
+                        }
+                    true
+                }.getOrDefault(false)
+                check(!belongsToThisOwner) {
+                    "iOS client credential journal already exists in legacy slot root for this owner"
+                }
+            }
+            val journal = IosEncryptedClientCredentialJournal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
+                storageLocation = IosJournalStorageLocation.PER_OWNER_SCOPE,
+            )
+            val initial = StoredClientCredentials(formatVersion = formatVersion)
+            encodeIosCredentials(initial, owner, journalId, storageKey.keyId).useWiped { plain ->
+                val sealed = storageKey.sealJournal(plain, journal.credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
+                journal.replaceManifestBytes(sealed)
+            }
+            journal.readState().destroy()
+            return journal
+        }
+
+        private fun openExistingInternal(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
         ): IosEncryptedClientCredentialJournal {
             namespace.assertContinuity()
-            val journal = IosEncryptedClientCredentialJournal(owner, namespace, storageKey, journalId)
+            val ownerScope = iosCredentialJournalScope(owner)
+            val location = when {
+                namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES) != null ->
+                    IosJournalStorageLocation.PER_OWNER_SCOPE
+                namespace.readLegacyRootJournalFile(IOS_LEGACY_CREDENTIAL_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES) != null ->
+                    IosJournalStorageLocation.LEGACY_ROOT
+                else -> error("iOS client credential manifest missing")
+            }
+            val journal = IosEncryptedClientCredentialJournal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
+                storageLocation = location,
+            )
             journal.readState().destroy()
             return journal
         }

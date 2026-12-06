@@ -10,8 +10,11 @@ import com.ukkera.pos.database.IosSelfOwnedMasterRoom
 import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterRetirement
 import com.ukkera.pos.database.MasterClock
+import com.ukkera.pos.database.MasterCommandHandler
+import com.ukkera.pos.database.MasterReadHandler
 import com.ukkera.pos.database.MasterRuntimeVerifier
 import com.ukkera.pos.database.PhysicalRecordingExecutionGate
+import com.ukkera.pos.database.StockCanonicalProjectionV2
 import com.ukkera.pos.database.UnavailablePhysicalRecordingExecutionGate
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.sales.store.UnavailableSalesPhysicalRecordingCapacityV2
@@ -59,6 +62,7 @@ public class IosLocalMasterBranchRuntime private constructor(
     private val actorJournals: MutableMap<DomainId, IosEncryptedClientIntentJournal>,
     private val actorJournalsMutex: Mutex,
     public val compositionMode: LocalSetupCompositionMode,
+    internal val isSimulatorFixture: Boolean,
 ) {
     private var closed: Boolean = false
 
@@ -83,10 +87,14 @@ public class IosLocalMasterBranchRuntime private constructor(
 
     /**
      * Registers an already-enrolled or explicitly reopened actor intent journal for this device
-     * and branch scope. Fails closed if the journal owner does not match this runtime.
+     * and branch scope. Fails closed if the journal owner does not match this runtime or crosses
+     * the production/simulator-fixture custody boundary (#462).
      */
     public suspend fun attachActorIntentJournal(journal: IosEncryptedClientIntentJournal) {
         check(!closed) { "iOS local Master runtime is closed" }
+        check(journal.isSimulatorFixture == isSimulatorFixture) {
+            "Refusing actor intent journal with mismatched production/fixture custody boundary"
+        }
         require(journal.owner.scope == scope && journal.owner.deviceId == deviceId) {
             "Actor intent journal owner does not match iOS branch runtime"
         }
@@ -135,7 +143,8 @@ public class IosLocalMasterBranchRuntime private constructor(
     public companion object {
         /**
          * Composes one genuine iPhone/iPad Master + co-hosted Client runtime from owned native
-         * Room v10, Keychain storage/pepper keys, and encrypted client journals.
+         * Room v10, Keychain storage/pepper keys, and encrypted client journals. Refuses any
+         * simulator-fixture database or journal on the production entry point (#462).
          */
         public fun compose(
             scope: BranchScope,
@@ -162,6 +171,108 @@ public class IosLocalMasterBranchRuntime private constructor(
             compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
             dispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): IosLocalMasterBranchRuntime {
+            check(!credentialJournal.isSimulatorFixture) {
+                "Refusing simulator-fixture iOS credential journal in production composition"
+            }
+            return composeInternal(
+                scope = scope,
+                serviceIncarnationId = serviceIncarnationId,
+                masterRoom = masterRoom,
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credentialJournal,
+                signatures = signatures,
+                labels = labels,
+                localPeer = localPeer,
+                purchasingPolicyTrust = purchasingPolicyTrust,
+                nativePublications = nativePublications,
+                compositionMode = compositionMode,
+                dispatcher = dispatcher,
+                isSimulatorFixture = false,
+                endpointFactory = { handlers, readHandlers, stockProjection ->
+                    // Production composeMasterEndpoint refuses any simulator-fixture Room inside :core:database (#462).
+                    masterRoom.composeMasterEndpoint(
+                        scope = scope,
+                        authority = authority,
+                        storageKey = storageKey,
+                        storageKeyReference = storageKeyReference,
+                        pepperKey = pepperKey,
+                        pepperReference = pepperReference,
+                        handlers = handlers,
+                        readHandlers = readHandlers,
+                        environment = environment,
+                        peers = peers,
+                        runtime = runtimeVerifier,
+                        clock = clock,
+                        retirement = retirement,
+                        physicalRecordingGate = physicalRecordingGate,
+                        stockProjection = stockProjection,
+                        dispatcher = dispatcher,
+                    )
+                },
+            )
+        }
+
+        /** Simulator-test-only composition helper; never part of production admission (#462). */
+        internal fun composeForSimulatorFixture(
+            scope: BranchScope,
+            serviceIncarnationId: DomainId,
+            masterRoom: IosSelfOwnedMasterRoom,
+            sdkIdentity: IosKeychainSdkIdentityStore,
+            credentialJournal: IosEncryptedClientCredentialJournal,
+            signatures: CompanyPublicationSignatureVerifier,
+            labels: LocalBranchDisplayLabels,
+            localPeer: LocalAuthenticatedPeer,
+            purchasingPolicyTrust: NativePurchasingPolicyTrust? = null,
+            nativePublications: LocalCompanyBusinessPublications? = null,
+            compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
+            dispatcher: CoroutineDispatcher = Dispatchers.IO,
+            endpointFactory: (
+                handlers: List<MasterCommandHandler>,
+                readHandlers: List<MasterReadHandler>,
+                stockProjection: StockCanonicalProjectionV2?,
+            ) -> LocalMasterEndpoint,
+        ): IosLocalMasterBranchRuntime {
+            check(credentialJournal.isSimulatorFixture) {
+                "Simulator-fixture Master composition requires simulator-fixture journal"
+            }
+            return composeInternal(
+                scope = scope,
+                serviceIncarnationId = serviceIncarnationId,
+                masterRoom = masterRoom,
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credentialJournal,
+                signatures = signatures,
+                labels = labels,
+                localPeer = localPeer,
+                purchasingPolicyTrust = purchasingPolicyTrust,
+                nativePublications = nativePublications,
+                compositionMode = compositionMode,
+                dispatcher = dispatcher,
+                isSimulatorFixture = true,
+                endpointFactory = endpointFactory,
+            )
+        }
+
+        private fun composeInternal(
+            scope: BranchScope,
+            serviceIncarnationId: DomainId,
+            masterRoom: IosSelfOwnedMasterRoom,
+            sdkIdentity: IosKeychainSdkIdentityStore,
+            credentialJournal: IosEncryptedClientCredentialJournal,
+            signatures: CompanyPublicationSignatureVerifier,
+            labels: LocalBranchDisplayLabels,
+            localPeer: LocalAuthenticatedPeer,
+            purchasingPolicyTrust: NativePurchasingPolicyTrust?,
+            nativePublications: LocalCompanyBusinessPublications?,
+            compositionMode: LocalSetupCompositionMode,
+            dispatcher: CoroutineDispatcher,
+            isSimulatorFixture: Boolean,
+            endpointFactory: (
+                handlers: List<MasterCommandHandler>,
+                readHandlers: List<MasterReadHandler>,
+                stockProjection: StockCanonicalProjectionV2?,
+            ) -> LocalMasterEndpoint,
+        ): IosLocalMasterBranchRuntime {
             masterRoom.assertActive()
             require(labels.scope == scope && localPeer.scope == scope &&
                 credentialJournal.owner.scope == scope && credentialJournal.owner.deviceId == localPeer.deviceId) {
@@ -175,24 +286,7 @@ public class IosLocalMasterBranchRuntime private constructor(
                 purchasingPolicyTrust = purchasingPolicyTrust,
                 nativePublications = nativePublications,
             )
-            val endpoint = masterRoom.composeMasterEndpoint(
-                scope = scope,
-                authority = authority,
-                storageKey = storageKey,
-                storageKeyReference = storageKeyReference,
-                pepperKey = pepperKey,
-                pepperReference = pepperReference,
-                handlers = registry.commands,
-                readHandlers = registry.reads,
-                environment = environment,
-                peers = peers,
-                runtime = runtimeVerifier,
-                clock = clock,
-                retirement = retirement,
-                physicalRecordingGate = physicalRecordingGate,
-                stockProjection = registry.stockProjection,
-                dispatcher = dispatcher,
-            )
+            val endpoint = endpointFactory(registry.commands, registry.reads, registry.stockProjection)
             val installed = LocalWorkflowInstallation(
                 commands = registry.commands.map { it.key }.toSet(),
                 reads = registry.reads.map { it.key }.toSet(),
@@ -233,6 +327,7 @@ public class IosLocalMasterBranchRuntime private constructor(
                 actorJournals = actorJournals,
                 actorJournalsMutex = actorJournalsMutex,
                 compositionMode = compositionMode,
+                isSimulatorFixture = isSimulatorFixture,
             )
         }
     }
@@ -251,7 +346,8 @@ public class IosLocalMasterBranchRuntime private constructor(
 public class IosLocalClientBranchRuntime private constructor(
     public val scope: BranchScope,
     public val deviceId: DomainId,
-    public val clientNamespace: IosSelfOwnedOriginalNamespace,
+    private val ownedClientNamespace: IosSelfOwnedOriginalNamespace?,
+    private val closeClientNamespace: () -> Unit,
     public val sdkIdentity: IosKeychainSdkIdentityStore,
     public val credentialJournal: IosEncryptedClientCredentialJournal,
     private val connectionFlow: MutableStateFlow<LocalMasterClientConnection?>,
@@ -259,8 +355,15 @@ public class IosLocalClientBranchRuntime private constructor(
     private val actorJournals: MutableMap<DomainId, IosEncryptedClientIntentJournal>,
     private val actorJournalsMutex: Mutex,
     public val compositionMode: LocalSetupCompositionMode,
+    internal val isSimulatorFixture: Boolean,
 ) {
     private var closed: Boolean = false
+
+    /** Production OS-verified namespace owned by this Client runtime; fails closed for simulator fixtures. */
+    public val clientNamespace: IosSelfOwnedOriginalNamespace
+        get() = checkNotNull(ownedClientNamespace) {
+            "Simulator-fixture iOS Client runtime does not own a production IosSelfOwnedOriginalNamespace"
+        }
 
     /** Publishes or withdraws the currently authenticated LAN Master connection. */
     public fun updateConnection(connection: LocalMasterClientConnection?) {
@@ -273,9 +376,15 @@ public class IosLocalClientBranchRuntime private constructor(
         connectionFlow.value = connection
     }
 
-    /** Registers an already-enrolled or explicitly reopened actor intent journal for this Client. */
+    /**
+     * Registers an already-enrolled or explicitly reopened actor intent journal for this Client.
+     * Fails closed if the journal owner does not match or crosses the production/fixture boundary (#462).
+     */
     public suspend fun attachActorIntentJournal(journal: IosEncryptedClientIntentJournal) {
         check(!closed) { "iOS Client runtime is closed" }
+        check(journal.isSimulatorFixture == isSimulatorFixture) {
+            "Refusing actor intent journal with mismatched production/fixture custody boundary"
+        }
         require(journal.owner.scope == scope && journal.owner.deviceId == deviceId) {
             "Actor intent journal owner does not match iOS Client runtime"
         }
@@ -322,7 +431,7 @@ public class IosLocalClientBranchRuntime private constructor(
         try { credentialJournal.close() } catch (t: Throwable) {
             if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
         }
-        try { clientNamespace.close() } catch (t: Throwable) {
+        try { closeClientNamespace() } catch (t: Throwable) {
             if (firstError == null) firstError = t else firstError!!.addSuppressed(t)
         }
         if (firstError != null) throw firstError!!
@@ -342,7 +451,66 @@ public class IosLocalClientBranchRuntime private constructor(
             compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
             dispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): IosLocalClientBranchRuntime {
+            check(!credentialJournal.isSimulatorFixture) {
+                "Refusing simulator-fixture iOS credential journal in production Client composition"
+            }
             clientNamespace.assertContinuity()
+            return composeInternal(
+                scope = scope,
+                deviceId = deviceId,
+                ownedClientNamespace = clientNamespace,
+                closeClientNamespace = clientNamespace::close,
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credentialJournal,
+                initialConnection = initialConnection,
+                compositionMode = compositionMode,
+                dispatcher = dispatcher,
+                isSimulatorFixture = false,
+            )
+        }
+
+        /** Simulator-test-only Client composition helper; never part of production admission (#462). */
+        internal fun composeForSimulatorFixture(
+            scope: BranchScope,
+            deviceId: DomainId,
+            assertNamespaceContinuity: () -> Unit,
+            closeClientNamespace: () -> Unit,
+            sdkIdentity: IosKeychainSdkIdentityStore,
+            credentialJournal: IosEncryptedClientCredentialJournal,
+            initialConnection: LocalMasterClientConnection? = null,
+            compositionMode: LocalSetupCompositionMode = LocalSetupCompositionMode.LIVE,
+            dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ): IosLocalClientBranchRuntime {
+            check(credentialJournal.isSimulatorFixture) {
+                "Simulator-fixture Client composition requires a simulator-fixture credential journal"
+            }
+            assertNamespaceContinuity()
+            return composeInternal(
+                scope = scope,
+                deviceId = deviceId,
+                ownedClientNamespace = null,
+                closeClientNamespace = closeClientNamespace,
+                sdkIdentity = sdkIdentity,
+                credentialJournal = credentialJournal,
+                initialConnection = initialConnection,
+                compositionMode = compositionMode,
+                dispatcher = dispatcher,
+                isSimulatorFixture = true,
+            )
+        }
+
+        private fun composeInternal(
+            scope: BranchScope,
+            deviceId: DomainId,
+            ownedClientNamespace: IosSelfOwnedOriginalNamespace?,
+            closeClientNamespace: () -> Unit,
+            sdkIdentity: IosKeychainSdkIdentityStore,
+            credentialJournal: IosEncryptedClientCredentialJournal,
+            initialConnection: LocalMasterClientConnection?,
+            compositionMode: LocalSetupCompositionMode,
+            dispatcher: CoroutineDispatcher,
+            isSimulatorFixture: Boolean,
+        ): IosLocalClientBranchRuntime {
             require(credentialJournal.owner.scope == scope && credentialJournal.owner.deviceId == deviceId) {
                 "iOS Client credential journal owner mismatch"
             }
@@ -367,7 +535,8 @@ public class IosLocalClientBranchRuntime private constructor(
             return IosLocalClientBranchRuntime(
                 scope = scope,
                 deviceId = deviceId,
-                clientNamespace = clientNamespace,
+                ownedClientNamespace = ownedClientNamespace,
+                closeClientNamespace = closeClientNamespace,
                 sdkIdentity = sdkIdentity,
                 credentialJournal = credentialJournal,
                 connectionFlow = connectionFlow,
@@ -375,6 +544,7 @@ public class IosLocalClientBranchRuntime private constructor(
                 actorJournals = actorJournals,
                 actorJournalsMutex = actorJournalsMutex,
                 compositionMode = compositionMode,
+                isSimulatorFixture = isSimulatorFixture,
             )
         }
     }

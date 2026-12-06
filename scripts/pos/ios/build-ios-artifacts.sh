@@ -145,6 +145,8 @@ mkdir -p "$DIAG" "$WORK_DIR/result-bundles"
 
 SMOKE_STATUS="skipped"
 SMOKE_FAILED=0
+KOTLIN_TESTS_STATUS="skipped"
+KOTLIN_TESTS_SUMMARY_LINE="not requested"
 BUILD_STATUS="running"
 FINALIZED=0
 SIM_UDID=""
@@ -194,6 +196,7 @@ xcode: $XCODE_VERSION ($XCODE_BUILD)
 iphonesimulator_sdk: $SDK_SIMULATOR
 iphoneos_sdk: $SDK_DEVICE
 simulator: ${SIM_DEVICE:-none} / ${SIM_RUNTIME:-none}
+kotlin_native_tests: $KOTLIN_TESTS_STATUS ($KOTLIN_TESTS_SUMMARY_LINE)
 simulator_smoke: $SMOKE_STATUS
 build_simulator: $BUILD_SIMULATOR
 device_archive_configuration: $DEVICE_ARCHIVE_CONFIGURATION
@@ -219,6 +222,7 @@ EOF
     "--metadata" "xcode_build=$XCODE_BUILD"
     "--metadata" "iphonesimulator_sdk=$SDK_SIMULATOR"
     "--metadata" "iphoneos_sdk=$SDK_DEVICE"
+    "--metadata" "kotlin_native_tests=$KOTLIN_TESTS_STATUS"
     "--metadata" "simulator_smoke=$SMOKE_STATUS"
     "--metadata" "simulator_device=$SIM_DEVICE"
     "--metadata" "simulator_runtime=$SIM_RUNTIME"
@@ -255,32 +259,7 @@ xcodebuild -project "$PROJECT" -scheme UkkeraPos -configuration Debug -sdk iphon
 plutil -lint "$IOS_DIR/Info.plist" > "$DIAG/plutil-info-plist.txt" 2>&1
 ( cd "$POS_ROOT" && bash ./gradlew --version ) > "$DIAG/gradle-version.txt" 2>&1 || true
 
-if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
-  echo "Running focused Kotlin/Native simulator tests..."
-  mkdir -p "$DIAG/kotlin-tests"
-  (
-    cd "$POS_ROOT"
-    bash ./gradlew \
-      :core:types:iosSimulatorArm64Test \
-      :core:security:iosSimulatorArm64Test \
-      :domain:pricing:iosSimulatorArm64Test \
-      --console=plain \
-      --stacktrace \
-      --no-daemon \
-      --max-workers=2 \
-      -Pkotlin.compiler.execution.strategy=in-process
-  ) 2>&1 | tee "$DIAG/kotlin-tests.log"
-  for module in core/types core/security domain/pricing; do
-    if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
-      mkdir -p "$DIAG/kotlin-tests/$module"
-      cp "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml \
-        "$DIAG/kotlin-tests/$module/" 2>/dev/null || true
-    fi
-  done
-fi
-
-if [[ "$BUILD_SIMULATOR" == "1" ]]; then
-if [[ "$SIMULATOR_SMOKE" == "1" ]]; then
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" || ( "$BUILD_SIMULATOR" == "1" && "$SIMULATOR_SMOKE" == "1" ) ]]; then
   echo "Creating disposable iPhone simulator..."
   SIM_JSON="$DIAG/simulator-selection.json"
   "$PYTHON" "$SELECT_SIMULATOR" > "$SIM_JSON"
@@ -294,6 +273,201 @@ if [[ "$SIMULATOR_SMOKE" == "1" ]]; then
   echo "Booting simulator $SIM_UDID ($SIM_DEVICE, $SIM_RUNTIME)..."
   xcrun simctl boot "$SIM_UDID" > "$DIAG/simulator-boot.txt" 2>&1 || true
   xcrun simctl bootstatus "$SIM_UDID" -b >> "$DIAG/simulator-boot.txt" 2>&1
+fi
+
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
+  echo "Running unfiltered Kotlin/Native simulator tests across all 5 modules on booted simulator $SIM_UDID..."
+  mkdir -p "$DIAG/kotlin-tests"
+  for module in core/types core/security domain/pricing core/database adapters/app-gateway; do
+    rm -rf "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test"
+  done
+  test_rc=0
+  (
+    cd "$POS_ROOT"
+    bash ./gradlew \
+      :core:types:iosSimulatorArm64Test \
+      :core:security:iosSimulatorArm64Test \
+      :domain:pricing:iosSimulatorArm64Test \
+      :core:database:iosSimulatorArm64Test \
+      :adapters:app-gateway:iosSimulatorArm64Test \
+      "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+      --continue \
+      --console=plain \
+      --stacktrace \
+      --no-daemon \
+      --max-workers=2 \
+      -Pkotlin.compiler.execution.strategy=in-process \
+      "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
+      "-Pkotlin.native.jvmArgs=-Xmx6g"
+  ) 2>&1 | tee "$DIAG/kotlin-tests.log" || test_rc=$?
+  for module in core/types core/security domain/pricing core/database adapters/app-gateway; do
+    if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
+      mkdir -p "$DIAG/kotlin-tests/$module"
+      cp "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml \
+        "$DIAG/kotlin-tests/$module/" 2>/dev/null || true
+      for xf in "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml; do
+        if grep -qE 'failures="[1-9]|errors="[1-9]' "$xf" 2>/dev/null; then
+          echo "=== FAILED XML: $xf ==="
+          cat "$xf"
+        fi
+      done
+    fi
+  done
+
+  verify_rc=0
+  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" <<'PYEOF' || verify_rc=$?
+import glob
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+gradle_rc = int(sys.argv[2])
+
+modules = [
+    "core/types",
+    "core/security",
+    "domain/pricing",
+    "core/database",
+    "adapters/app-gateway",
+]
+
+required_cases = {
+    "core/security": [
+        "iosOriginalBootSessionIsMonotonicAndConsistent",
+        "iosBootSessionSerializesOverlappingObservationsAndRetiresOnBackwardOrBootChange",
+        "iosProductionNamespaceRefusesMissingObservationAndWrongTarget",
+        "iosPrivateNamespaceCreateReopenAtomicReplaceAndFailClosedOnMissing",
+        "iosSigningKeyAcquisitionReleasesAllHandlesOnceOnEveryRefusalAndTransfersOnSuccess",
+        "iosKeychainMissingEntitlementIsNeverSilentlyPassedAndClassifiedAsUnavailablePrerequisite",
+        "iosStorageKeyAndNamespacePreserve256KiBStateCapWhileSupportingLargerJournalPayloads",
+        "iosKeychainStorageKeyAndDeviceProtectedLocalStorageSealOpenAndRejectTamper",
+        "iosKeychainSigningKeySignsVerifiesAndSurvivesReopen",
+        "iosKeychainSdkIdentityStoreCreatesReopensAndFailsClosedWhenMissing",
+    ],
+    "core/database": [
+        "iosMasterRoomCreateAndColdReopenRefusesMissingDb",
+        "iosProductionNamespaceRefusalPreventsProductionMasterRoomAcquisition",
+        "iosOwnedRoomDriverClosesConnectionOnPostOpenContinuityFailureAndPreservesCleanupUncertainty",
+    ],
+    "adapters/app-gateway": [
+        "iosEncryptedClientJournalsCreatePersistAndColdReopen",
+        "iosEncryptedClientJournalsPersistRecordsAbove256KiBAndRefuseOverLimitLeavingPriorIntact",
+        "iosTwoActorsOnSameDeviceBranchSlotHaveIsolatedIntentJournalsAndPreserveLegacyCompatibility",
+        "iosLocalClientBranchRuntimeComposesWithoutMasterRoom",
+        "iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing",
+        "iosConcurrentRoomAndJournalContinuityChecksStayHealthyAndRetireOnChangedBoot",
+    ],
+}
+
+summary = {
+    "gradle_exit_code": gradle_rc,
+    "modules": {},
+    "required_cases": {},
+    "totals": {"xml_files": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0},
+    "gate_errors": [],
+}
+
+for module in modules:
+    xml_files = sorted(glob.glob(os.path.join(root, module, "*.xml")))
+    mod_tests = 0
+    mod_failures = 0
+    mod_errors = 0
+    mod_skipped = 0
+    seen_cases = {}
+    for xf in xml_files:
+        tree = ET.parse(xf)
+        suite = tree.getroot()
+        mod_tests += int(suite.attrib.get("tests", "0"))
+        mod_failures += int(suite.attrib.get("failures", "0"))
+        mod_errors += int(suite.attrib.get("errors", "0"))
+        mod_skipped += int(suite.attrib.get("skipped", "0"))
+        for tc in suite.findall("testcase"):
+            raw_name = tc.attrib.get("name", "")
+            base_name = raw_name.split("[", 1)[0]
+            failed = tc.find("failure") is not None
+            errored = tc.find("error") is not None
+            skipped = tc.find("skipped") is not None
+            status = "failed" if failed else ("error" if errored else ("skipped" if skipped else "passed"))
+            seen_cases[base_name] = status
+
+    mod_status = "passed"
+    if not xml_files:
+        mod_status = "missing_xml"
+        summary["gate_errors"].append(f"{module}: missing fresh JUnit XML reports")
+    elif mod_tests <= 0:
+        mod_status = "zero_tests"
+        summary["gate_errors"].append(f"{module}: 0 tests executed in JUnit XML")
+    if mod_failures > 0 or mod_errors > 0:
+        mod_status = "failed"
+        summary["gate_errors"].append(f"{module}: failures={mod_failures} errors={mod_errors}")
+    if mod_skipped > 0:
+        mod_status = "skipped_tests"
+        summary["gate_errors"].append(f"{module}: skipped={mod_skipped} (expected 0)")
+
+    summary["modules"][module] = {
+        "xml_files": len(xml_files),
+        "tests": mod_tests,
+        "failures": mod_failures,
+        "errors": mod_errors,
+        "skipped": mod_skipped,
+        "status": mod_status,
+    }
+    summary["totals"]["xml_files"] += len(xml_files)
+    summary["totals"]["tests"] += mod_tests
+    summary["totals"]["failures"] += mod_failures
+    summary["totals"]["errors"] += mod_errors
+    summary["totals"]["skipped"] += mod_skipped
+
+    if module in required_cases:
+        mod_req = {}
+        for case_name in required_cases[module]:
+            case_status = seen_cases.get(case_name, "missing")
+            mod_req[case_name] = case_status
+            if case_status != "passed":
+                summary["gate_errors"].append(f"{module}.{case_name}: status={case_status}")
+        summary["required_cases"][module] = mod_req
+
+if gradle_rc != 0:
+    summary["gate_errors"].append(f"gradle_exit_code={gradle_rc}")
+
+summary["status"] = "passed" if not summary["gate_errors"] else "failed"
+out_json = os.path.join(root, "ios-kotlin-test-summary.json")
+with open(out_json, "w", encoding="utf-8") as fh:
+    json.dump(summary, fh, indent=2, sort_keys=True)
+    fh.write("\n")
+
+t = summary["totals"]
+print(
+    f"POS_IOS_KOTLIN_TEST_SUMMARY status={summary['status']} "
+    f"modules={len(modules)} xml_files={t['xml_files']} tests={t['tests']} "
+    f"failures={t['failures']} errors={t['errors']} skipped={t['skipped']}"
+)
+for module in modules:
+    m = summary["modules"][module]
+    print(
+        f"  module={module} status={m['status']} xml_files={m['xml_files']} "
+        f"tests={m['tests']} failures={m['failures']} errors={m['errors']} skipped={m['skipped']}"
+    )
+if summary["gate_errors"]:
+    print("POS_IOS_KOTLIN_TEST_GATE_ERRORS:")
+    for err in summary["gate_errors"]:
+        print(f"  - {err}")
+    sys.exit(1)
+PYEOF
+
+  if [[ "$verify_rc" -ne 0 || "$test_rc" -ne 0 ]]; then
+    KOTLIN_TESTS_STATUS="failed"
+    KOTLIN_TESTS_SUMMARY_LINE="failed (see diagnostics/kotlin-tests/ios-kotlin-test-summary.json)"
+    exit 1
+  fi
+  KOTLIN_TESTS_STATUS="passed"
+  KOTLIN_TESTS_SUMMARY_LINE="$("$PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d["totals"]; print("modules={} xml_files={} tests={} failures={} errors={} skipped={}".format(len(d["modules"]), t["xml_files"], t["tests"], t["failures"], t["errors"], t["skipped"]))' "$DIAG/kotlin-tests/ios-kotlin-test-summary.json")"
+fi
+
+if [[ "$BUILD_SIMULATOR" == "1" ]]; then
+if [[ "$SIMULATOR_SMOKE" == "1" ]]; then
   DESTINATION="id=$SIM_UDID"
 else
   DESTINATION="generic/platform=iOS Simulator"
@@ -439,6 +613,7 @@ cat > "$DIAG/summary.txt" <<EOF
 ### Ukkera POS iOS artifacts
 
 - Xcode: $XCODE_VERSION ($XCODE_BUILD), iOS simulator SDK $SDK_SIMULATOR, device SDK $SDK_DEVICE
+- Kotlin/Native simulator tests: $KOTLIN_TESTS_STATUS ($KOTLIN_TESTS_SUMMARY_LINE); report: \`diagnostics/kotlin-tests/ios-kotlin-test-summary.json\`
 - Simulator smoke: $SMOKE_STATUS
 - Unsigned device archive: packaged ($DEVICE_ARCHIVE_CONFIGURATION); not installable
 - Source revision: $SOURCE_REVISION

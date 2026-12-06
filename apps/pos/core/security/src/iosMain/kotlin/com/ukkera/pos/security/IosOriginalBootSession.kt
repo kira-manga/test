@@ -8,6 +8,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import platform.Foundation.NSLock
 import platform.darwin.sysctlbyname
 import platform.posix.CLOCK_MONOTONIC_RAW
 import platform.posix.clock_gettime_nsec_np
@@ -19,45 +20,65 @@ import platform.posix.size_tVar
  *
  * The full Darwin kernel boot UUID (`kern.bootsessionuuid`) binds prior key intents;
  * `clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)` is monotonic and used only for invocation-local
- * elapsed-time checks. Any failed observation, changed boot UUID, or backward tick permanently
- * retires this observer. Retained identity is DATA only and grants no namespace, key, history,
- * or Master authority.
+ * elapsed-time checks. All observation, monotonic comparison, update, and permanent retirement
+ * steps are serialized under one per-observer [NSLock] so concurrent Room and journal callers
+ * cannot interleave readings and falsely retire a healthy clock (#465). Any failed observation,
+ * changed boot UUID, or genuine backward tick permanently retires this observer. Retained identity
+ * is DATA only and grants no namespace, key, history, or Master authority.
  */
 @OptIn(ExperimentalForeignApi::class)
 public class IosOriginalBootSession private constructor(
     private val session: SelfOwnedIosBootSessionV1,
     private var lastNanos: ULong,
+    private val bootIdReader: () -> SelfOwnedIosBootSessionV1,
+    private val monotonicNanosReader: () -> ULong,
 ) {
+    private val observationLock: NSLock = NSLock()
     private var retired: Boolean = false
 
     /** Retained original DATA only; currentness requires a fresh [elapsedMillis] observation. */
     public val identity: SelfOwnedIosBootSessionV1 get() = session
 
     public fun elapsedMillis(): Long {
-        check(!retired) { "The iOS boot observer is retired" }
-        return try {
-            check(readBootId() == session) { "The original iOS boot session changed" }
-            val nanos = readMonotonicNanos()
-            check(nanos >= lastNanos) { "Native continuous time moved backwards" }
-            val millis = nanos / 1_000_000uL
-            check(millis <= Long.MAX_VALUE.toULong()) { "Native elapsed time exceeds capacity" }
-            check(readBootId() == session) { "The original iOS boot session changed during observation" }
-            lastNanos = nanos
-            millis.toLong()
-        } catch (failure: Throwable) {
-            retired = true
-            throw failure
+        observationLock.lock()
+        try {
+            check(!retired) { "The iOS boot observer is retired" }
+            return try {
+                check(bootIdReader() == session) { "The original iOS boot session changed" }
+                val nanos = monotonicNanosReader()
+                check(nanos > 0uL) { "Native monotonic clock observation failed" }
+                check(nanos >= lastNanos) { "Native continuous time moved backwards" }
+                val millis = nanos / 1_000_000uL
+                check(millis <= Long.MAX_VALUE.toULong()) { "Native elapsed time exceeds capacity" }
+                check(bootIdReader() == session) { "The original iOS boot session changed during observation" }
+                lastNanos = nanos
+                millis.toLong()
+            } catch (failure: Throwable) {
+                retired = true
+                throw failure
+            }
+        } finally {
+            observationLock.unlock()
         }
     }
 
     override fun toString(): String = "IosOriginalBootSession([REDACTED])"
 
     public companion object {
-        public fun observe(): IosOriginalBootSession {
-            val boot = readBootId()
-            val nanos = readMonotonicNanos()
-            check(readBootId() == boot) { "Native boot identity changed during observation" }
-            return IosOriginalBootSession(boot, nanos).also { it.elapsedMillis() }
+        public fun observe(): IosOriginalBootSession =
+            observeWith(::readBootId, ::readMonotonicNanos)
+
+        internal fun observeWith(
+            bootIdReader: () -> SelfOwnedIosBootSessionV1,
+            monotonicNanosReader: () -> ULong,
+        ): IosOriginalBootSession {
+            val boot = bootIdReader()
+            val nanos = monotonicNanosReader()
+            check(nanos > 0uL) { "Native monotonic clock observation failed" }
+            check(bootIdReader() == boot) { "Native boot identity changed during observation" }
+            return IosOriginalBootSession(boot, nanos, bootIdReader, monotonicNanosReader).also {
+                it.elapsedMillis()
+            }
         }
 
         private fun readMonotonicNanos(): ULong {

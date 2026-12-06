@@ -16,6 +16,7 @@ import com.ukkera.pos.security.LocalAuthenticatedPeerSource
 import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.ProtectedPepperReference
 import com.ukkera.pos.security.ProtectedStorageKeyReference
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -26,7 +27,6 @@ import platform.posix.O_RDONLY
 import platform.posix.close
 import platform.posix.errno
 import platform.posix.open
-import kotlinx.cinterop.ExperimentalForeignApi
 
 /**
  * Genuine iPhone/iPad owned current-schema Room v10 database acquisition (E3-030 / #250).
@@ -38,27 +38,30 @@ import kotlinx.cinterop.ExperimentalForeignApi
  *
  * [openExisting] refuses a missing `master.db` instead of silently creating an empty database;
  * [createNew] requires an empty `database` directory. Every SQLite connection open re-verifies
- * exact path identity and [IosSelfOwnedOriginalNamespace.assertContinuity].
+ * exact path identity and namespace continuity, closing any newly opened connection before
+ * throwing if the post-open check fails (#466).
  */
 @OptIn(ExperimentalForeignApi::class)
 public class IosSelfOwnedMasterRoom private constructor(
-    private val namespace: IosSelfOwnedOriginalNamespace,
+    private val verifyNamespaceContinuity: () -> Unit,
     internal val database: MasterRoomDatabase,
     public val databasePath: String,
     public val createdThisLifetime: Boolean,
+    internal val isSimulatorFixture: Boolean,
 ) : AutoCloseable {
     private var closed: Boolean = false
 
     /** Re-verifies native namespace/boot continuity before allowing downstream Master composition. */
     public fun assertActive() {
         check(!closed) { "iOS owned MasterRoomDatabase is closed" }
-        namespace.assertContinuity()
+        verifyNamespaceContinuity()
     }
 
     /**
      * Composes one genuine [LocalMasterEndpoint] over this exact owned Room v10 database and
      * Keychain-backed [IosDeviceProtectedLocalStorage] + [IosLocalPasswordHasher] (E3-032 / #252).
-     * Never invents accounts, sessions, permissions, or synthetic providers.
+     * Never invents accounts, sessions, permissions, or synthetic providers, and refuses
+     * simulator-fixture databases on the production API (#462).
      */
     public fun composeMasterEndpoint(
         scope: BranchScope,
@@ -78,11 +81,93 @@ public class IosSelfOwnedMasterRoom private constructor(
         stockProjection: StockCanonicalProjectionV2? = null,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): LocalMasterEndpoint {
+        check(!isSimulatorFixture) {
+            "Refusing simulator-fixture iOS MasterRoomDatabase in production composeMasterEndpoint"
+        }
+        return composeMasterEndpointInternal(
+            scope = scope,
+            authority = authority,
+            storageKey = storageKey,
+            storageKeyReference = storageKeyReference,
+            pepperKey = pepperKey,
+            pepperReference = pepperReference,
+            handlers = handlers,
+            readHandlers = readHandlers,
+            environment = environment,
+            peers = peers,
+            runtime = runtime,
+            clock = clock,
+            retirement = retirement,
+            physicalRecordingGate = physicalRecordingGate,
+            stockProjection = stockProjection,
+            dispatcher = dispatcher,
+        )
+    }
+
+    internal fun composeMasterEndpointForSimulatorFixture(
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        storageKey: IosSelfOwnedStorageKey,
+        storageKeyReference: ProtectedStorageKeyReference,
+        pepperKey: IosSelfOwnedStorageKey,
+        pepperReference: ProtectedPepperReference,
+        handlers: List<MasterCommandHandler>,
+        readHandlers: List<MasterReadHandler>,
+        environment: LocalAuthenticationEnvironment,
+        peers: LocalAuthenticatedPeerSource,
+        runtime: MasterRuntimeVerifier,
+        clock: MasterClock,
+        retirement: LocalMasterRetirement,
+        physicalRecordingGate: PhysicalRecordingExecutionGate = UnavailablePhysicalRecordingExecutionGate,
+        stockProjection: StockCanonicalProjectionV2? = null,
+        dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ): LocalMasterEndpoint {
+        check(isSimulatorFixture) {
+            "Simulator-fixture Master endpoint helper requires a simulator-fixture room"
+        }
+        return composeMasterEndpointInternal(
+            scope = scope,
+            authority = authority,
+            storageKey = storageKey,
+            storageKeyReference = storageKeyReference,
+            pepperKey = pepperKey,
+            pepperReference = pepperReference,
+            handlers = handlers,
+            readHandlers = readHandlers,
+            environment = environment,
+            peers = peers,
+            runtime = runtime,
+            clock = clock,
+            retirement = retirement,
+            physicalRecordingGate = physicalRecordingGate,
+            stockProjection = stockProjection,
+            dispatcher = dispatcher,
+        )
+    }
+
+    private fun composeMasterEndpointInternal(
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        storageKey: IosSelfOwnedStorageKey,
+        storageKeyReference: ProtectedStorageKeyReference,
+        pepperKey: IosSelfOwnedStorageKey,
+        pepperReference: ProtectedPepperReference,
+        handlers: List<MasterCommandHandler>,
+        readHandlers: List<MasterReadHandler>,
+        environment: LocalAuthenticationEnvironment,
+        peers: LocalAuthenticatedPeerSource,
+        runtime: MasterRuntimeVerifier,
+        clock: MasterClock,
+        retirement: LocalMasterRetirement,
+        physicalRecordingGate: PhysicalRecordingExecutionGate,
+        stockProjection: StockCanonicalProjectionV2?,
+        dispatcher: CoroutineDispatcher,
+    ): LocalMasterEndpoint {
         assertActive()
         val protection = IosDeviceProtectedLocalStorage(
             expectedReference = storageKeyReference,
             storageKey = storageKey,
-            requireCurrentLifetime = { !closed && runCatching { namespace.assertContinuity() }.isSuccess },
+            requireCurrentLifetime = { !closed && runCatching { verifyNamespaceContinuity() }.isSuccess },
         )
         val passwords = IosLocalPasswordHasher(
             pepper = pepperKey.asDeviceProtectedPepper(pepperReference),
@@ -130,30 +215,95 @@ public class IosSelfOwnedMasterRoom private constructor(
     public companion object {
         private const val DATABASE_FILE_NAME = "master.db"
 
-        /** Creates one brand-new owned current-schema v10 Room database inside an empty namespace. */
-        public fun createNew(namespace: IosSelfOwnedOriginalNamespace): IosSelfOwnedMasterRoom {
-            namespace.assertContinuity()
-            val dbPath = "${namespace.databaseDirectoryPath()}/$DATABASE_FILE_NAME"
+        /** Creates one brand-new owned current-schema v10 Room database inside an OS-verified production namespace. */
+        public fun createNew(namespace: IosSelfOwnedOriginalNamespace): IosSelfOwnedMasterRoom =
+            createNewInternal(
+                databaseDirectoryPath = namespace::databaseDirectoryPath,
+                verifyContinuity = namespace::assertContinuity,
+                isSimulatorFixture = false,
+            )
+
+        /** Opens an existing owned current-schema v10 Room database inside an OS-verified production namespace. */
+        public fun openExisting(namespace: IosSelfOwnedOriginalNamespace): IosSelfOwnedMasterRoom =
+            openExistingInternal(
+                databaseDirectoryPath = namespace::databaseDirectoryPath,
+                verifyContinuity = namespace::assertContinuity,
+                isSimulatorFixture = false,
+            )
+
+        /** Simulator-test-only fixture creation; never accepted by production composition APIs (#462). */
+        internal fun createNewForSimulatorFixture(
+            databaseDirectoryPath: () -> String,
+            verifyContinuity: () -> Unit,
+        ): IosSelfOwnedMasterRoom =
+            createNewInternal(
+                databaseDirectoryPath = databaseDirectoryPath,
+                verifyContinuity = verifyContinuity,
+                isSimulatorFixture = true,
+            )
+
+        /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
+        internal fun openExistingForSimulatorFixture(
+            databaseDirectoryPath: () -> String,
+            verifyContinuity: () -> Unit,
+        ): IosSelfOwnedMasterRoom =
+            openExistingInternal(
+                databaseDirectoryPath = databaseDirectoryPath,
+                verifyContinuity = verifyContinuity,
+                isSimulatorFixture = true,
+            )
+
+        private fun createNewInternal(
+            databaseDirectoryPath: () -> String,
+            verifyContinuity: () -> Unit,
+            isSimulatorFixture: Boolean,
+        ): IosSelfOwnedMasterRoom {
+            verifyContinuity()
+            val dbPath = "${databaseDirectoryPath()}/$DATABASE_FILE_NAME"
             check(!fileExists(dbPath)) { "iOS master.db already exists; use openExisting" }
-            val database = openAndVerifyRoom(namespace, dbPath)
-            check(fileExists(dbPath)) { "iOS master.db was not created on disk during initialization" }
-            return IosSelfOwnedMasterRoom(namespace, database, dbPath, createdThisLifetime = true)
+            val database = openAndVerifyRoom(dbPath, verifyContinuity)
+            return try {
+                check(fileExists(dbPath)) { "iOS master.db was not created on disk during initialization" }
+                IosSelfOwnedMasterRoom(
+                    verifyNamespaceContinuity = verifyContinuity,
+                    database = database,
+                    databasePath = dbPath,
+                    createdThisLifetime = true,
+                    isSimulatorFixture = isSimulatorFixture,
+                )
+            } catch (failure: Throwable) {
+                try {
+                    database.close()
+                } catch (cleanupFailure: Throwable) {
+                    failure.addSuppressed(cleanupFailure)
+                }
+                throw failure
+            }
         }
 
-        /** Opens an existing owned current-schema v10 Room database without ever creating a replacement. */
-        public fun openExisting(namespace: IosSelfOwnedOriginalNamespace): IosSelfOwnedMasterRoom {
-            namespace.assertContinuity()
-            val dbPath = "${namespace.databaseDirectoryPath()}/$DATABASE_FILE_NAME"
+        private fun openExistingInternal(
+            databaseDirectoryPath: () -> String,
+            verifyContinuity: () -> Unit,
+            isSimulatorFixture: Boolean,
+        ): IosSelfOwnedMasterRoom {
+            verifyContinuity()
+            val dbPath = "${databaseDirectoryPath()}/$DATABASE_FILE_NAME"
             check(fileExists(dbPath)) { "Existing iOS master.db is unavailable; refusing empty creation" }
-            val database = openAndVerifyRoom(namespace, dbPath)
-            return IosSelfOwnedMasterRoom(namespace, database, dbPath, createdThisLifetime = false)
+            val database = openAndVerifyRoom(dbPath, verifyContinuity)
+            return IosSelfOwnedMasterRoom(
+                verifyNamespaceContinuity = verifyContinuity,
+                database = database,
+                databasePath = dbPath,
+                createdThisLifetime = false,
+                isSimulatorFixture = isSimulatorFixture,
+            )
         }
 
         private fun openAndVerifyRoom(
-            namespace: IosSelfOwnedOriginalNamespace,
             dbPath: String,
+            verifyContinuity: () -> Unit,
         ): MasterRoomDatabase {
-            val driver = IosOwnedRoomDriver(namespace, dbPath)
+            val driver = IosOwnedRoomDriver(dbPath, verifyContinuity)
             val builder = Room.databaseBuilder<MasterRoomDatabase>(
                 name = dbPath,
                 factory = MasterRoomConstructor::initialize,
@@ -172,7 +322,11 @@ public class IosSelfOwnedMasterRoom private constructor(
                 }
                 return database
             } catch (failure: Throwable) {
-                runCatching { database.close() }
+                try {
+                    database.close()
+                } catch (cleanupFailure: Throwable) {
+                    failure.addSuppressed(cleanupFailure)
+                }
                 throw failure
             }
         }
@@ -188,18 +342,30 @@ public class IosSelfOwnedMasterRoom private constructor(
         }
     }
 
-    private class IosOwnedRoomDriver(
-        private val namespace: IosSelfOwnedOriginalNamespace,
+    internal class IosOwnedRoomDriver(
         private val expectedPath: String,
+        private val verifyContinuity: () -> Unit,
+        private val delegate: SQLiteDriver = BundledSQLiteDriver(),
     ) : SQLiteDriver {
-        private val delegate = BundledSQLiteDriver()
-
         override fun open(fileName: String): SQLiteConnection {
             check(fileName == expectedPath) { "Refusing foreign SQLite path outside owned iOS namespace" }
-            namespace.assertContinuity()
+            verifyContinuity()
             val connection = delegate.open(fileName)
-            namespace.assertContinuity()
-            return connection
+            var handoffComplete = false
+            return try {
+                verifyContinuity()
+                handoffComplete = true
+                connection
+            } catch (failure: Throwable) {
+                if (!handoffComplete) {
+                    try {
+                        connection.close()
+                    } catch (cleanupFailure: Throwable) {
+                        failure.addSuppressed(cleanupFailure)
+                    }
+                }
+                throw failure
+            }
         }
     }
 }

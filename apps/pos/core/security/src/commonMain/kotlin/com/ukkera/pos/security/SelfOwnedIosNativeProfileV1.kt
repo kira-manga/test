@@ -24,6 +24,13 @@ public object SelfOwnedIosNativeProfileV1 {
     public const val MAXIMUM_PATH_BYTES: Int = 1_024
     public const val MAXIMUM_INTENT_BYTES: Int = 4 * 65_536
     public const val MAXIMUM_STATE_BYTES: Int = 256 * 1024
+    /** Apple CryptoKit AES-256-GCM envelope overhead (12-byte nonce + 16-byte authentication tag). */
+    public const val AES_GCM_ENVELOPE_OVERHEAD_BYTES: Int = 28
+    /** Maximum plaintext size permitted for iOS encrypted Client journal manifests/entries (#438). */
+    public const val MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES: Int = 24 * 1024 * 1024
+    /** Maximum sealed file size permitted for iOS encrypted Client journal files (#438). */
+    public const val MAXIMUM_CLIENT_JOURNAL_FILE_BYTES: Int =
+        MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES + AES_GCM_ENVELOPE_OVERHEAD_BYTES
 }
 
 /**
