@@ -232,8 +232,14 @@ class InstalledUi:
             if not transitions or transitions[-1]["state"] != state:
                 transitions.append({"state": state, "elapsed_seconds": round(time.monotonic() - started, 2)})
             if save and enabled_save:
-                self.action("element.click", snapshot_id=snapshot["snapshot_id"], id=saves[0]["id"])
-                return
+                try:
+                    self.action("element.click", snapshot_id=snapshot["snapshot_id"], id=saves[0]["id"])
+                    return
+                except ClientError as error:
+                    if error.status == 409:
+                        time.sleep(0.15)
+                        continue
+                    raise
             if not save and picker:
                 return
             time.sleep(0.4)
@@ -952,9 +958,15 @@ def choose_original_document(ui, filename, observation, purpose):
             snapshot = ui.action("tree.snapshot")
             control = documents_file_control(snapshot, filename)
             if control is not None:
-                ui.action("element.click", snapshot_id=snapshot["snapshot_id"], id=control["id"])
-                observation[f"{purpose}_system_exact_import_row_selected"] = True
-                return True
+                try:
+                    ui.action("element.click", snapshot_id=snapshot["snapshot_id"], id=control["id"])
+                    observation[f"{purpose}_system_exact_import_row_selected"] = True
+                    return True
+                except ClientError as error:
+                    if error.status == 409 and attempt + 1 < attempts:
+                        time.sleep(0.2)
+                        continue
+                    raise
             if attempt + 1 < attempts:
                 time.sleep(0.4)
         return False
@@ -1140,7 +1152,13 @@ def click_original_admission_controls(master, began, timings, observations):
         if node is not None:
             if not consent_checked:
                 timings["separate_approved_confirmation_visible"] = elapsed
-            master.action("element.click", snapshot_id=snapshot["snapshot_id"], id=node["id"])
+            try:
+                master.action("element.click", snapshot_id=snapshot["snapshot_id"], id=node["id"])
+            except ClientError as error:
+                if error.status == 409:
+                    time.sleep(0.15)
+                    continue
+                raise
             if consent_checked:
                 timings["admit_action_returned"] = round(time.monotonic() - began, 3)
                 return
@@ -1148,7 +1166,13 @@ def click_original_admission_controls(master, began, timings, observations):
             timings["separate_confirmation_checked"] = round(time.monotonic() - began, 3)
             observations.append({**viewport, "state": "confirmed_original"})
         elif lookup is not None and not looked_up and attempt > 0:
-            master.action("element.click", snapshot_id=snapshot["snapshot_id"], id=lookup["id"])
+            try:
+                master.action("element.click", snapshot_id=snapshot["snapshot_id"], id=lookup["id"])
+            except ClientError as error:
+                if error.status == 409:
+                    time.sleep(0.15)
+                    continue
+                raise
             looked_up = True
             timings["exact_original_approval_lookup_returned"] = round(time.monotonic() - began, 3)
             observations.append({**viewport, "state": "read_original_once"})
