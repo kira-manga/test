@@ -439,9 +439,17 @@ class IosNativeCustodySupportingTest {
 
     @Test
     fun iosKeychainMissingEntitlementIsNeverSilentlyPassedAndClassifiedAsUnavailablePrerequisite() {
+        val typed = assertFailsWith<IosKeychainEntitlementUnavailableException> {
+            throwIfMissingKeychainEntitlement("synthetic-keychain-op", -34018)
+        }
+        assertEquals(-34018, typed.osStatus)
+        assertTrue(
+            typed.message?.contains("UNAVAILABLE_PREREQUISITE[errSecMissingEntitlement/-34018]") == true,
+            "Typed missing-entitlement exception must carry explicit UNAVAILABLE_PREREQUISITE classification",
+        )
         val entitlementError = assertFailsWith<AssertionError> {
             requireKeychainPrerequisite("synthetic-keychain-op") {
-                error("SecItemAdd failed with OSStatus -34018")
+                throw typed
             }
         }
         assertTrue(
@@ -478,7 +486,10 @@ class IosNativeCustodySupportingTest {
             val maxJournalPlain = 512 * 1024
             val maxJournalFile = maxJournalPlain + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
             try {
-                // Unrelated native state APIs MUST keep the strict 256 KiB cap (#438).
+                // Unrelated native state APIs MUST keep the strict 256 KiB cap (#438), and the
+                // legacy root journal API MUST refuse unrelated filenames leaving prior state intact.
+                val priorStateBytes = "prior-state-bytes-v1".encodeToByteArray()
+                ns.replaceFileAtomic("state.bin", priorStateBytes, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
                 assertFailsWith<IllegalArgumentException> { key.seal(overStateCap, aad) }
                 assertFailsWith<IllegalArgumentException> {
                     ns.replaceFileAtomic("oversize.bin", overStateCap, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
@@ -486,6 +497,41 @@ class IosNativeCustodySupportingTest {
                 assertFailsWith<IllegalArgumentException> {
                     ns.replaceFileAtomic("oversize.bin", overStateCap, overStateCap.size)
                 }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.replaceLegacyRootJournalFileAtomic("state.bin", overStateCap, overStateCap.size)
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.createExclusiveLegacyRootJournalFile("other-state.bin", overStateCap, overStateCap.size)
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.readLegacyRootJournalFile("state.bin", overStateCap.size)
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.listLegacyRootJournalFileNames("")
+                }
+                // Legacy root journal filenames enforce their exact per-kind ceilings (#438).
+                assertFailsWith<IllegalArgumentException> {
+                    ns.readLegacyRootJournalFile(
+                        "ios-client-credentials.manifest.enc",
+                        4 * 1024 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES + 1,
+                    )
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.readLegacyRootJournalFile(
+                        "ios-client-intent-archive-op1.enc",
+                        256 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES + 1,
+                    )
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns.readLegacyRootJournalFile(
+                        "ios-client-intents.manifest.enc",
+                        21_237_760 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES + 1,
+                    )
+                }
+                assertContentEquals(
+                    priorStateBytes,
+                    assertNotNull(ns.readFile("state.bin", SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)),
+                )
 
                 // Journal APIs accept payloads > 256 KiB and account for the exact 28-byte AES-GCM overhead (#438).
                 val sealedJournal = key.sealJournal(largeJournalPlaintext, aad, maxJournalPlain)

@@ -154,8 +154,8 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         lease.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
     }
 
-    /** Lists legacy slot-root Client journal filenames matching [prefix] (#439). */
-    public fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> =
+    /** Lists legacy slot-root Client journal archive filenames matching [prefix] (#438, #439). */
+    public fun listLegacyRootJournalFileNames(prefix: String = IosPrivateNamespaceLease.LEGACY_INTENT_ARCHIVE_PREFIX): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
 
     /** Brackets boot continuity, descriptor inodes, uid, volume, and backup exclusion. */
@@ -379,21 +379,35 @@ internal class IosPrivateNamespaceLease private constructor(
     }
 
     fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
-        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        val allowedMax = legacyRootJournalMaximumBytes(name)
+        require(maximumBytes in 1..allowedMax) {
+            "Legacy iOS root journal read limit $maximumBytes exceeds allowed ceiling $allowedMax for $name"
+        }
         readFileFromDirectory(rootPath, name, maximumBytes)
     }
 
     fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
-        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        val allowedMax = legacyRootJournalMaximumBytes(name)
+        require(maximumBytes in 1..allowedMax) {
+            "Legacy iOS root journal write limit $maximumBytes exceeds allowed ceiling $allowedMax for $name"
+        }
         replaceFileAtomicInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
     }
 
     fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
-        require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
+        val allowedMax = legacyRootJournalMaximumBytes(name)
+        require(maximumBytes in 1..allowedMax) {
+            "Legacy iOS root journal exclusive-create limit $maximumBytes exceeds allowed ceiling $allowedMax for $name"
+        }
         createExclusiveFileInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
     }
 
-    fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> = listFileNames(prefix)
+    fun listLegacyRootJournalFileNames(prefix: String = LEGACY_INTENT_ARCHIVE_PREFIX): List<String> {
+        require(prefix == LEGACY_INTENT_ARCHIVE_PREFIX) {
+            "Legacy iOS root journal listing is restricted to canonical intent archive prefix"
+        }
+        return listFileNames(prefix)
+    }
 
     private fun openExistingJournalScopeDir(journalScope: String): Int {
         val journalsPath = "$rootPath/$JOURNALS_DIR"
@@ -833,6 +847,42 @@ internal class IosPrivateNamespaceLease private constructor(
             val err = alloc<ObjCObjectVar<NSError?>>()
             if (!url.getResourceValue(value.ptr, forKey = NSURLIsExcludedFromBackupKey, error = err.ptr)) return false
             (value.value as? NSNumber)?.boolValue == true
+        }
+
+        internal const val LEGACY_INTENT_MANIFEST_FILE: String = "ios-client-intents.manifest.enc"
+        internal const val LEGACY_INTENT_OWNER_MARKER_FILE: String = "ios-client-intents.legacy-owner.enc"
+        internal const val LEGACY_INTENT_ARCHIVE_PREFIX: String = "ios-client-intent-archive-"
+        internal const val LEGACY_INTENT_ARCHIVE_SUFFIX: String = ".enc"
+        internal const val LEGACY_CREDENTIAL_MANIFEST_FILE: String = "ios-client-credentials.manifest.enc"
+        internal const val LEGACY_CREDENTIAL_OWNER_MARKER_FILE: String = "ios-client-credentials.legacy-owner.enc"
+
+        private const val LEGACY_INTENT_MANIFEST_MAX_FILE_BYTES: Int =
+            21_237_760 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+        private const val LEGACY_INTENT_ARCHIVE_MAX_FILE_BYTES: Int =
+            256 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+        private const val LEGACY_CREDENTIAL_MANIFEST_MAX_FILE_BYTES: Int =
+            4 * 1024 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+        private const val LEGACY_OWNER_MARKER_MAX_FILE_BYTES: Int =
+            4 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+
+        internal fun legacyRootJournalMaximumBytes(name: String): Int {
+            requireSafeFileName(name)
+            return when {
+                name == LEGACY_INTENT_MANIFEST_FILE -> LEGACY_INTENT_MANIFEST_MAX_FILE_BYTES
+                name == LEGACY_CREDENTIAL_MANIFEST_FILE -> LEGACY_CREDENTIAL_MANIFEST_MAX_FILE_BYTES
+                name == LEGACY_INTENT_OWNER_MARKER_FILE || name == LEGACY_CREDENTIAL_OWNER_MARKER_FILE ->
+                    LEGACY_OWNER_MARKER_MAX_FILE_BYTES
+                name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX) -> {
+                    val token = name.removePrefix(LEGACY_INTENT_ARCHIVE_PREFIX).removeSuffix(LEGACY_INTENT_ARCHIVE_SUFFIX)
+                    require(token.length in 1..64 && token.all {
+                        it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' || it == '-' || it == '_'
+                    }) { "Invalid legacy iOS client intent archive filename" }
+                    LEGACY_INTENT_ARCHIVE_MAX_FILE_BYTES
+                }
+                else -> throw IllegalArgumentException(
+                    "Unrecognized iOS legacy slot-root journal filename; unrelated state files are capped at 256 KiB",
+                )
+            }
         }
 
         private fun requireSafeFileName(name: String) {

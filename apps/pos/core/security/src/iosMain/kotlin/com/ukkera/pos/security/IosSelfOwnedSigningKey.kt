@@ -422,6 +422,7 @@ public class IosSelfOwnedSigningKey private constructor(
                     if (created == null) {
                         val code = err.value?.let { platform.CoreFoundation.CFErrorGetCode(it) }
                         err.value?.let { CFRelease(it) }
+                        code?.let { throwIfMissingKeychainEntitlement("iOS P-256 key generation ($protection)", it.toInt()) }
                         error("iOS P-256 key generation failed for policy=$protection: status=$code")
                     }
                     err.value?.let { CFRelease(it) }
@@ -453,6 +454,7 @@ public class IosSelfOwnedSigningKey private constructor(
                 out.value = null
                 val status = SecItemCopyMatching(q.dict, out.ptr)
                 val result = out.value
+                throwIfMissingKeychainEntitlement("Existing iOS P-256 signing key lookup", status)
                 check(status == errSecSuccess && result != null && CFGetTypeID(result) == CFDictionaryGetTypeID()) {
                     "Existing iOS P-256 signing key unavailable: status=$status"
                 }

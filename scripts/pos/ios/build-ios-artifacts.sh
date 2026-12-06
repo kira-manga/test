@@ -314,8 +314,38 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
     fi
   done
 
+  # Negative prerequisite qualification probe (#440): relink ONLY the gateway simulator test
+  # binary without Keychain entitlements and verify it fails closed with explicit
+  # UNAVAILABLE_PREREQUISITE classification (never silently passing or generic failure).
+  neg_rc=-1
+  neg_case="iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing"
+  neg_diag="$DIAG/kotlin-tests/negative-unentitled-gateway"
+  mkdir -p "$neg_diag"
+  if [[ "$test_rc" -eq 0 ]]; then
+    rm -rf "$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
+    neg_rc=0
+    (cd "$POS_ROOT" && /bin/bash ./gradlew \
+      -Ppos.ios.omitGatewaySimulatorEntitlements=true \
+      "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+      :adapters:app-gateway:linkDebugTestIosSimulatorArm64 --rerun \
+      :adapters:app-gateway:iosSimulatorArm64Test --rerun \
+      --tests "*IosMasterClientCompositionNativeSupportingTest.$neg_case" \
+      --console=plain \
+      --stacktrace \
+      --no-daemon \
+      --max-workers=2 \
+      -Pkotlin.compiler.execution.strategy=in-process \
+      "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
+      "-Pkotlin.native.jvmArgs=-Xmx6g" \
+      2>&1) >"$DIAG/kotlin-tests/negative-unentitled-gateway.log" || neg_rc=$?
+    neg_xml_dir="$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
+    if [[ -d "$neg_xml_dir" ]]; then
+      cp "$neg_xml_dir/"*.xml "$neg_diag/" 2>/dev/null || true
+    fi
+  fi
+
   verify_rc=0
-  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" <<'PYEOF' || verify_rc=$?
+  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" "$neg_rc" "$neg_case" <<'PYEOF' || verify_rc=$?
 import glob
 import json
 import os
@@ -324,6 +354,8 @@ import xml.etree.ElementTree as ET
 
 root = sys.argv[1]
 gradle_rc = int(sys.argv[2])
+neg_gradle_rc = int(sys.argv[3])
+neg_case = sys.argv[4]
 
 modules = [
     "core/types",
@@ -361,11 +393,47 @@ required_cases = {
     ],
 }
 
+def classify_testcase(tc):
+    failure = tc.find("failure")
+    error = tc.find("error")
+    skipped = tc.find("skipped")
+    for elem in (failure, error):
+        if elem is not None:
+            blob = " ".join([
+                elem.attrib.get("type", ""),
+                elem.attrib.get("message", ""),
+                elem.text or "",
+            ])
+            if (
+                "IosKeychainEntitlementUnavailableException" in blob
+                or "UNAVAILABLE_PREREQUISITE[errSecMissingEntitlement/-34018]" in blob
+            ):
+                return "unavailable_prerequisite"
+    if failure is not None:
+        return "failed"
+    if error is not None:
+        return "error"
+    if skipped is not None:
+        return "skipped"
+    return "passed"
+
 summary = {
     "gradle_exit_code": gradle_rc,
     "modules": {},
     "required_cases": {},
-    "totals": {"xml_files": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0},
+    "totals": {
+        "xml_files": 0,
+        "tests": 0,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unavailable_prerequisites": 0,
+    },
+    "negative_unentitled_gateway_probe": {
+        "case": neg_case,
+        "gradle_exit_code": neg_gradle_rc,
+        "status": "not_run",
+    },
     "gate_errors": [],
 }
 
@@ -375,6 +443,7 @@ for module in modules:
     mod_failures = 0
     mod_errors = 0
     mod_skipped = 0
+    mod_unavail = 0
     seen_cases = {}
     for xf in xml_files:
         tree = ET.parse(xf)
@@ -386,10 +455,9 @@ for module in modules:
         for tc in suite.findall("testcase"):
             raw_name = tc.attrib.get("name", "")
             base_name = raw_name.split("[", 1)[0]
-            failed = tc.find("failure") is not None
-            errored = tc.find("error") is not None
-            skipped = tc.find("skipped") is not None
-            status = "failed" if failed else ("error" if errored else ("skipped" if skipped else "passed"))
+            status = classify_testcase(tc)
+            if status == "unavailable_prerequisite":
+                mod_unavail += 1
             seen_cases[base_name] = status
 
     mod_status = "passed"
@@ -399,8 +467,12 @@ for module in modules:
     elif mod_tests <= 0:
         mod_status = "zero_tests"
         summary["gate_errors"].append(f"{module}: 0 tests executed in JUnit XML")
+    if mod_unavail > 0:
+        mod_status = "unavailable_prerequisite"
+        summary["gate_errors"].append(f"{module}: unavailable_prerequisites={mod_unavail}")
     if mod_failures > 0 or mod_errors > 0:
-        mod_status = "failed"
+        if mod_status == "passed":
+            mod_status = "failed"
         summary["gate_errors"].append(f"{module}: failures={mod_failures} errors={mod_errors}")
     if mod_skipped > 0:
         mod_status = "skipped_tests"
@@ -412,6 +484,7 @@ for module in modules:
         "failures": mod_failures,
         "errors": mod_errors,
         "skipped": mod_skipped,
+        "unavailable_prerequisites": mod_unavail,
         "status": mod_status,
     }
     summary["totals"]["xml_files"] += len(xml_files)
@@ -419,6 +492,7 @@ for module in modules:
     summary["totals"]["failures"] += mod_failures
     summary["totals"]["errors"] += mod_errors
     summary["totals"]["skipped"] += mod_skipped
+    summary["totals"]["unavailable_prerequisites"] += mod_unavail
 
     if module in required_cases:
         mod_req = {}
@@ -431,6 +505,37 @@ for module in modules:
 
 if gradle_rc != 0:
     summary["gate_errors"].append(f"gradle_exit_code={gradle_rc}")
+else:
+    neg_xmls = sorted(glob.glob(os.path.join(root, "negative-unentitled-gateway", "*.xml")))
+    neg_seen = {}
+    neg_unavail = 0
+    for xf in neg_xmls:
+        suite = ET.parse(xf).getroot()
+        for tc in suite.findall("testcase"):
+            base_name = tc.attrib.get("name", "").split("[", 1)[0]
+            st = classify_testcase(tc)
+            if st == "unavailable_prerequisite":
+                neg_unavail += 1
+            neg_seen[base_name] = st
+    observed_neg_status = neg_seen.get(neg_case, "missing")
+    neg_ok = (
+        neg_gradle_rc != 0
+        and len(neg_xmls) > 0
+        and observed_neg_status == "unavailable_prerequisite"
+        and neg_unavail >= 1
+    )
+    summary["negative_unentitled_gateway_probe"] = {
+        "case": neg_case,
+        "gradle_exit_code": neg_gradle_rc,
+        "xml_files": len(neg_xmls),
+        "observed_case_status": observed_neg_status,
+        "unavailable_prerequisites": neg_unavail,
+        "status": "verified" if neg_ok else "failed",
+    }
+    if not neg_ok:
+        summary["gate_errors"].append(
+            f"negative_unentitled_gateway_probe: gradle_rc={neg_gradle_rc} xmls={len(neg_xmls)} observed={observed_neg_status}"
+        )
 
 summary["status"] = "passed" if not summary["gate_errors"] else "failed"
 out_json = os.path.join(root, "ios-kotlin-test-summary.json")
@@ -439,16 +544,20 @@ with open(out_json, "w", encoding="utf-8") as fh:
     fh.write("\n")
 
 t = summary["totals"]
+neg = summary["negative_unentitled_gateway_probe"]
 print(
     f"POS_IOS_KOTLIN_TEST_SUMMARY status={summary['status']} "
     f"modules={len(modules)} xml_files={t['xml_files']} tests={t['tests']} "
-    f"failures={t['failures']} errors={t['errors']} skipped={t['skipped']}"
+    f"failures={t['failures']} errors={t['errors']} skipped={t['skipped']} "
+    f"unavailable_prerequisites={t['unavailable_prerequisites']} "
+    f"negative_gateway_probe={neg.get('status')}({neg.get('observed_case_status', 'n/a')})"
 )
 for module in modules:
     m = summary["modules"][module]
     print(
         f"  module={module} status={m['status']} xml_files={m['xml_files']} "
-        f"tests={m['tests']} failures={m['failures']} errors={m['errors']} skipped={m['skipped']}"
+        f"tests={m['tests']} failures={m['failures']} errors={m['errors']} "
+        f"skipped={m['skipped']} unavailable_prerequisites={m['unavailable_prerequisites']}"
     )
 if summary["gate_errors"]:
     print("POS_IOS_KOTLIN_TEST_GATE_ERRORS:")
@@ -463,7 +572,7 @@ PYEOF
     exit 1
   fi
   KOTLIN_TESTS_STATUS="passed"
-  KOTLIN_TESTS_SUMMARY_LINE="$("$PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d["totals"]; print("modules={} xml_files={} tests={} failures={} errors={} skipped={}".format(len(d["modules"]), t["xml_files"], t["tests"], t["failures"], t["errors"], t["skipped"]))' "$DIAG/kotlin-tests/ios-kotlin-test-summary.json")"
+  KOTLIN_TESTS_SUMMARY_LINE="$("$PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d["totals"]; n=d.get("negative_unentitled_gateway_probe",{}); print("modules={} xml_files={} tests={} failures={} errors={} skipped={} unavailable_prerequisites={} negative_gateway_probe={}".format(len(d["modules"]), t["xml_files"], t["tests"], t["failures"], t["errors"], t["skipped"], t.get("unavailable_prerequisites",0), n.get("status","n/a")))' "$DIAG/kotlin-tests/ios-kotlin-test-summary.json")"
 fi
 
 if [[ "$BUILD_SIMULATOR" == "1" ]]; then

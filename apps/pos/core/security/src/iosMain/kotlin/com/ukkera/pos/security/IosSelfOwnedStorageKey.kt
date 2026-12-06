@@ -293,6 +293,7 @@ public class IosSelfOwnedStorageKey private constructor(
                 CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
                 CFDictionarySetValue(dict, checkNotNull(kSecValueData), cfData)
                 val status = SecItemAdd(dict, null)
+                throwIfMissingKeychainEntitlement("iOS Keychain storage key creation", status)
                 check(status == errSecSuccess) { "iOS Keychain storage key creation failed: status=$status" }
             } finally {
                 CFRelease(dict)
@@ -334,6 +335,7 @@ public class IosSelfOwnedStorageKey private constructor(
                 out.value = null
                 val status = SecItemCopyMatching(dict, out.ptr)
                 val result = out.value
+                throwIfMissingKeychainEntitlement("iOS Keychain storage key lookup", status)
                 check(status == errSecSuccess && result != null && CFGetTypeID(result) == CFDictionaryGetTypeID()) {
                     "iOS Keychain storage key unavailable: status=$status"
                 }

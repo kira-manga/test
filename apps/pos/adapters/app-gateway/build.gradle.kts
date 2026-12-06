@@ -22,12 +22,17 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64 {
-        binaries.getTest("DEBUG").linkerOpts(
-            "-sectcreate",
-            "__TEXT",
-            "__entitlements",
-            rootProject.file("core/security/src/iosTest/resources/simulator-test.entitlements").absolutePath,
-        )
+        val omitGatewayEntitlements = providers.gradleProperty("pos.ios.omitGatewaySimulatorEntitlements")
+            .map { it.equals("true", ignoreCase = true) }
+            .getOrElse(false)
+        if (!omitGatewayEntitlements) {
+            binaries.getTest("DEBUG").linkerOpts(
+                "-sectcreate",
+                "__TEXT",
+                "__entitlements",
+                rootProject.file("core/security/src/iosTest/resources/simulator-test.entitlements").absolutePath,
+            )
+        }
     }
     applyDefaultHierarchyTemplate()
     sourceSets {

@@ -720,12 +720,19 @@ class IosMasterClientCompositionNativeSupportingTest {
             binding = LocalClientAuthenticationBinding.MasterServiceIncarnation(incarnationId),
             explicitDeviceMove = false,
         )
-        val largeEnrollments = listOf(
-            syntheticLargeEnrollment(scope, deviceId, grantCount = 650, loginLabel = "ios-enroll-a"),
-            syntheticLargeEnrollment(scope, deviceId, grantCount = 650, loginLabel = "ios-enroll-b"),
+        val largeEnrollments = List(11) { idx ->
+            syntheticLargeEnrollment(scope, deviceId, grantCount = 1000, loginLabel = "ios-enroll-$idx")
+        }
+        val maxDocBytesList = List(MAX_CLIENT_DOCUMENTARY_SOURCES) { idx ->
+            ByteArray(LocalPurchasingDocumentProfileV1.MAX_ORIGINAL_BYTES) { b ->
+                (((b * 13 + idx * 31 + 7) and 0xFF)).toByte()
+            }
+        }
+        val largeDocSources = maxDocBytesList.map { syntheticLargeDocumentarySource(intentOwner, it) }
+        val fifthDocSource = syntheticLargeDocumentarySource(
+            intentOwner,
+            ByteArray(1024) { 0x5A.toByte() },
         )
-        val largeDocBytes = ByteArray(200 * 1024) { idx -> ((idx * 13 + 7) and 0xFF).toByte() }
-        val largeDocSource = syntheticLargeDocumentarySource(intentOwner, largeDocBytes)
         val opArchived = OperationId.random()
         val opPending = OperationId.random()
         val stagedArchived = syntheticStagedIntent(intentOwner, opArchived, "ARCH-01")
@@ -774,12 +781,16 @@ class IosMasterClientCompositionNativeSupportingTest {
                     ),
                 )
                 assertTrue(
-                    sealedCredBytes.size > SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES,
-                    "Credential journal test must exceed the 256 KiB unrelated-state cap (actual=${sealedCredBytes.size})",
+                    sealedCredBytes.size > 2 * 1024 * 1024,
+                    "Credential journal near-limit test must exceed 2 MiB toward 4 MiB ceiling (actual=${sealedCredBytes.size})",
+                )
+                assertTrue(
+                    sealedCredBytes.size <= MAX_CLIENT_CREDENTIAL_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES,
+                    "Credential journal size must stay within exact 4 MiB + 28 ceiling",
                 )
 
                 // Over-limit credential write (> 4 MiB) MUST fail closed and leave prior durable journal intact.
-                val overLimitEnrollments = List(16) { idx ->
+                val overLimitEnrollments = List(18) { idx ->
                     syntheticLargeEnrollment(scope, deviceId, grantCount = 1000, loginLabel = "ios-over-$idx")
                 }
                 val currentCreds = assertIs<JournalRead.Value<StoredClientCredentials>>(cred1.read()).value
@@ -790,9 +801,13 @@ class IosMasterClientCompositionNativeSupportingTest {
                     currentCreds.destroy()
                 }
 
-                // 2. Persist a > 256 KiB intent manifest (200 KiB hex-encoded documentary source = ~400 KiB JSON)
+                // 2. Persist 4 full-size 512 KiB documentary sources (~4.2 MiB hex-encoded JSON manifest)
                 // plus an archived intent and an active pending intent (#438).
-                assertEquals(JournalWrite.DURABLE, intent1.saveDocumentarySource(largeDocSource))
+                for (source in largeDocSources) {
+                    assertEquals(JournalWrite.DURABLE, intent1.saveDocumentarySource(source))
+                }
+                // Exceeding the bounded documentary capacity MUST fail closed leaving prior sources intact.
+                assertEquals(JournalWrite.NO_CAPACITY, intent1.saveDocumentarySource(fifthDocSource))
                 assertEquals(JournalWrite.DURABLE, intent1.stage(stagedArchived))
                 assertEquals(JournalWrite.DURABLE, intent1.markDispatched(opArchived))
                 assertEquals(JournalWrite.DURABLE, intent1.remember(opArchived, recordedArchived))
@@ -807,9 +822,33 @@ class IosMasterClientCompositionNativeSupportingTest {
                     ),
                 )
                 assertTrue(
-                    sealedIntentBytes.size > SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES,
-                    "Intent journal test must exceed the 256 KiB unrelated-state cap (actual=${sealedIntentBytes.size})",
+                    sealedIntentBytes.size > 4 * 1024 * 1024,
+                    "Intent journal near-limit test must exceed 4 MiB (actual=${sealedIntentBytes.size})",
                 )
+                assertTrue(
+                    sealedIntentBytes.size <= MAX_CLIENT_INTENT_MANIFEST_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES,
+                    "Intent journal size must stay within exact manifest ceiling + 28",
+                )
+                // Direct over-limit writes (> MAX_CLIENT_INTENT_MANIFEST_BYTES + 28 payload and
+                // > MAXIMUM_CLIENT_JOURNAL_FILE_BYTES ceiling) MUST be refused leaving prior intact.
+                val manifestCeiling =
+                    MAX_CLIENT_INTENT_MANIFEST_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+                assertFailsWith<IllegalArgumentException> {
+                    ns1.replaceJournalFileAtomic(
+                        iosIntentJournalScope(intentOwner),
+                        "manifest.enc",
+                        ByteArray(manifestCeiling + 1),
+                        manifestCeiling,
+                    )
+                }
+                assertFailsWith<IllegalArgumentException> {
+                    ns1.replaceJournalFileAtomic(
+                        iosIntentJournalScope(intentOwner),
+                        "manifest.enc",
+                        ByteArray(16) { 1 },
+                        SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES + 1,
+                    )
+                }
             } finally {
                 intent1.close()
                 cred1.close()
@@ -832,7 +871,7 @@ class IosMasterClientCompositionNativeSupportingTest {
                     assertEquals(1L, reopenedCreds.revision)
                     assertEquals(1, reopenedCreds.attempts.size)
                     assertEquals(attempt.id, reopenedCreds.attempts.single().id)
-                    assertEquals(2, reopenedCreds.enrollments.size)
+                    assertEquals(largeEnrollments.size, reopenedCreds.enrollments.size)
                     val reopenedSession = reopenedCreds.sessions.single()
                     assertEquals(sessionId, reopenedSession.sessionId)
                     reopenedSession.access.useBytes { assertContentEquals(accessTokenBytes, it) }
@@ -841,17 +880,25 @@ class IosMasterClientCompositionNativeSupportingTest {
                     reopenedCreds.destroy()
                 }
 
-                val reopenedSource = assertNotNull(
+                largeDocSources.forEachIndexed { idx, expectedSource ->
+                    val reopenedSource = assertNotNull(
+                        assertIs<JournalRead.Value<StoredClientDocumentarySourceV1?>>(
+                            intent2.documentarySource(expectedSource.documentId),
+                        ).value,
+                    )
+                    val restoredBytes = reopenedSource.copyOriginalBytes()
+                    try {
+                        assertContentEquals(maxDocBytesList[idx], restoredBytes)
+                    } finally {
+                        restoredBytes.fill(0)
+                    }
+                }
+                assertEquals(
+                    null,
                     assertIs<JournalRead.Value<StoredClientDocumentarySourceV1?>>(
-                        intent2.documentarySource(largeDocSource.documentId),
+                        intent2.documentarySource(fifthDocSource.documentId),
                     ).value,
                 )
-                val restoredBytes = reopenedSource.copyOriginalBytes()
-                try {
-                    assertContentEquals(largeDocBytes, restoredBytes)
-                } finally {
-                    restoredBytes.fill(0)
-                }
                 val reopenedPending = assertIs<JournalRead.Value<List<StoredClientIntentV1>>>(intent2.pending()).value
                 assertEquals(listOf(opPending), reopenedPending.map { it.operationId })
                 val reopenedArchived = assertNotNull(
@@ -972,15 +1019,31 @@ class IosMasterClientCompositionNativeSupportingTest {
                 )
 
                 val legacyAccess = legacyNs.asJournalAccess()
-                // Duplicate createNew for legacy Actor A MUST still fail closed.
+                val differentJournalIdA = DomainId.random()
+                // Before legacy ownership is positively verified, createNew MUST fail closed for
+                // both same-owner (same or different journalId) and another actor — never treating
+                // failed authentication as evidence of a different owner (#439).
                 assertFailsWith<IllegalStateException> {
                     IosEncryptedClientIntentJournal.createNewForSimulatorFixture(ownerA, legacyAccess, key2, journalIdA)
                 }
-                // Actor A opens its existing legacy slot-root journal cleanly.
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientIntentJournal.createNewForSimulatorFixture(ownerA, legacyAccess, key2, differentJournalIdA)
+                }
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientIntentJournal.createNewForSimulatorFixture(ownerB, legacyAccess, key2, journalIdB)
+                }
+                // Actor A opens its existing legacy slot-root journal cleanly and records positive ownership.
                 val legacyJournalA = IosEncryptedClientIntentJournal.openExistingForSimulatorFixture(
                     ownerA, legacyAccess, key2, journalIdA,
                 )
-                // Actor B enrolls on the SAME slot in its isolated per-owner scope without colliding!
+                // Even AFTER positive ownership verification, same-owner createNew with a CHANGED journalId
+                // MUST still fail closed and never write an empty scoped manifest hiding legacy history (#439).
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientIntentJournal.createNewForSimulatorFixture(ownerA, legacyAccess, key2, differentJournalIdA)
+                }
+                assertEquals(null, legacyNs.readJournalFile(scopeA, "manifest.enc", maxManifest))
+                // Actor B now has positive ownership evidence (ownerA != ownerB) and enrolls in its
+                // isolated per-owner scope without colliding with Actor A's legacy root journal!
                 val scopedJournalB = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
                     ownerB, legacyAccess, key2, journalIdB,
                 )
@@ -996,6 +1059,95 @@ class IosMasterClientCompositionNativeSupportingTest {
                 } finally {
                     scopedJournalB.close()
                     legacyJournalA.close()
+                }
+                // Cold reopen of Actor A with its original journalId MUST still reach both pending & archived records.
+                val reopenedLegacyA = IosEncryptedClientIntentJournal.openExistingForSimulatorFixture(
+                    ownerA, legacyAccess, key2, journalIdA,
+                )
+                try {
+                    assertEquals(
+                        listOf(opA2),
+                        assertIs<JournalRead.Value<List<StoredClientIntentV1>>>(reopenedLegacyA.pending()).value.map { it.operationId },
+                    )
+                    assertTrue(
+                        assertNotNull(
+                            assertIs<JournalRead.Value<StoredClientIntentV1?>>(reopenedLegacyA.find(opA1)).value,
+                        ).acknowledged,
+                    )
+                } finally {
+                    reopenedLegacyA.close()
+                }
+
+                // 4. Same-owner changed-journal-ID regression on the legacy Credential journal fallback (#439).
+                val credOwnerA = LocalClientDeviceIdentity(scope, deviceId)
+                val credOwnerB = LocalClientDeviceIdentity(scope, DomainId.random())
+                val credJournalIdA = DomainId.random()
+                val credJournalIdADifferent = DomainId.random()
+                val credJournalIdB = DomainId.random()
+                val credSeedNs = IosSimulatorFixtureNamespace.createNew(expected, slot, freshContainerBase())
+                val seedCredBytes: ByteArray
+                try {
+                    val seedCredJournal = IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(
+                        credOwnerA, credSeedNs.asJournalAccess(), key2, credJournalIdA,
+                    )
+                    try {
+                        val init = assertIs<JournalRead.Value<StoredClientCredentials>>(seedCredJournal.read()).value
+                        try {
+                            val attemptA = StoredLoginAttemptV1(
+                                id = DomainId.random(),
+                                login = LocalLoginIdentifier("legacy-cred-owner"),
+                                binding = LocalClientAuthenticationBinding.MasterServiceIncarnation(DomainId.random()),
+                                explicitDeviceMove = false,
+                            )
+                            assertEquals(JournalWrite.DURABLE, seedCredJournal.replace(init.revision, init.next(attempts = listOf(attemptA))))
+                        } finally {
+                            init.destroy()
+                        }
+                    } finally {
+                        seedCredJournal.close()
+                    }
+                    val maxCred = MAX_CLIENT_CREDENTIAL_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+                    seedCredBytes = assertNotNull(
+                        credSeedNs.readJournalFile(iosCredentialJournalScope(credOwnerA), "manifest.enc", maxCred),
+                    )
+                } finally {
+                    credSeedNs.close()
+                }
+                val maxCred = MAX_CLIENT_CREDENTIAL_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+                legacyNs.replaceLegacyRootJournalFileAtomic("ios-client-credentials.manifest.enc", seedCredBytes, maxCred)
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(credOwnerA, legacyAccess, key2, credJournalIdADifferent)
+                }
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(credOwnerB, legacyAccess, key2, credJournalIdB)
+                }
+                val legacyCredA = IosEncryptedClientCredentialJournal.openExistingForSimulatorFixture(
+                    credOwnerA, legacyAccess, key2, credJournalIdA,
+                )
+                try {
+                    val credsA = assertIs<JournalRead.Value<StoredClientCredentials>>(legacyCredA.read()).value
+                    try { assertEquals(1L, credsA.revision); assertEquals(1, credsA.attempts.size) } finally { credsA.destroy() }
+                } finally {
+                    legacyCredA.close()
+                }
+                // Changed journalId for same legacy owner MUST still fail closed and never shadow original history.
+                assertFailsWith<IllegalStateException> {
+                    IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(credOwnerA, legacyAccess, key2, credJournalIdADifferent)
+                }
+                assertEquals(null, legacyNs.readJournalFile(iosCredentialJournalScope(credOwnerA), "manifest.enc", maxCred))
+                // Distinct device/owner on the same slot can enroll after positive legacy ownership verification.
+                val scopedCredB = IosEncryptedClientCredentialJournal.createNewForSimulatorFixture(
+                    credOwnerB, legacyAccess, key2, credJournalIdB,
+                )
+                scopedCredB.close()
+                val reopenedLegacyCredA = IosEncryptedClientCredentialJournal.openExistingForSimulatorFixture(
+                    credOwnerA, legacyAccess, key2, credJournalIdA,
+                )
+                try {
+                    val credsA2 = assertIs<JournalRead.Value<StoredClientCredentials>>(reopenedLegacyCredA.read()).value
+                    try { assertEquals(1L, credsA2.revision); assertEquals(1, credsA2.attempts.size) } finally { credsA2.destroy() }
+                } finally {
+                    reopenedLegacyCredA.close()
                 }
             } finally {
                 legacyNs.close()

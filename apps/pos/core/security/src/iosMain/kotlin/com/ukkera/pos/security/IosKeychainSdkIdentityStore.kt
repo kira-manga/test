@@ -109,6 +109,7 @@ public class IosKeychainSdkIdentityStore(
             val status = SecItemCopyMatching(dict, out.ptr)
             val result = out.value
             if (status == errSecItemNotFound) return@memScoped null
+            throwIfMissingKeychainEntitlement("iOS Keychain SDK identity read", status)
             check(status == errSecSuccess && result != null && CFGetTypeID(result) == CFDictionaryGetTypeID()) {
                 "iOS Keychain SDK identity read failed: status=$status"
             }
@@ -177,6 +178,7 @@ public class IosKeychainSdkIdentityStore(
             CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
             CFDictionarySetValue(dict, checkNotNull(kSecValueData), cfData)
             val status = SecItemAdd(dict, null)
+            throwIfMissingKeychainEntitlement("iOS Keychain SDK identity creation", status)
             check(status == errSecSuccess) { "iOS Keychain SDK identity creation failed: status=$status" }
         } finally {
             CFRelease(dict)

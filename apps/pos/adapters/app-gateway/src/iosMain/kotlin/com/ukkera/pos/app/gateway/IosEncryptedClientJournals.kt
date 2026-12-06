@@ -21,16 +21,20 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 private const val IOS_LEGACY_INTENT_MANIFEST_FILE = "ios-client-intents.manifest.enc"
+private const val IOS_LEGACY_INTENT_OWNER_MARKER_FILE = "ios-client-intents.legacy-owner.enc"
 private const val IOS_LEGACY_INTENT_ARCHIVE_PREFIX = "ios-client-intent-archive-"
 private const val IOS_SCOPED_MANIFEST_FILE = "manifest.enc"
 private const val IOS_SCOPED_ARCHIVE_PREFIX = "archive-"
 private const val IOS_INTENT_ARCHIVE_SUFFIX = ".enc"
 private const val IOS_LEGACY_CREDENTIAL_MANIFEST_FILE = "ios-client-credentials.manifest.enc"
+private const val IOS_LEGACY_CREDENTIAL_OWNER_MARKER_FILE = "ios-client-credentials.legacy-owner.enc"
+private const val IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES = 4 * 1024
 private const val IOS_CLIENT_MAX_ARCHIVES_V1 = 4096
 private const val IOS_ENVELOPE_OVERHEAD_BYTES = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_INTENT_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_INTENT_MANIFEST_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_INTENT_ENTRY_MAX_FILE_BYTES = MAX_CLIENT_ENTRY_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_CREDENTIAL_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES = IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 
 private enum class IosJournalStorageLocation { PER_OWNER_SCOPE, LEGACY_ROOT }
 
@@ -610,32 +614,21 @@ public class IosEncryptedClientIntentJournal private constructor(
             check(namespace.listJournalFileNames(ownerScope, IOS_SCOPED_ARCHIVE_PREFIX).isEmpty()) {
                 "iOS client intent archive remnants exist before creation for this owner"
             }
-            // Preserve existing owner-bound legacy slot-root journals: refuse duplicate creation
-            // if a legacy root manifest already authenticates for this exact owner.
-            val legacyCandidate = namespace.readLegacyRootJournalFile(
+            // Preserve existing owner-bound legacy slot-root journals (#439): never treat failed
+            // AES-GCM authentication as proof of a different owner. Allow coexisting per-owner
+            // enrollment on a slot that holds a legacy root journal ONLY when an authenticated
+            // legacy-owner marker positively proves a different owner owns the legacy root.
+            val legacyPresent = namespace.readLegacyRootJournalFile(
                 IOS_LEGACY_INTENT_MANIFEST_FILE,
                 IOS_INTENT_MANIFEST_MAX_FILE_BYTES,
-            )
-            if (legacyCandidate != null) {
-                val legacyProbe = IosEncryptedClientIntentJournal(
-                    owner = owner,
-                    namespace = namespace,
-                    storageKey = storageKey,
-                    journalId = journalId,
-                    isSimulatorFixture = isSimulatorFixture,
-                    storageLocation = IosJournalStorageLocation.LEGACY_ROOT,
-                )
-                val belongsToThisOwner = runCatching {
-                    storageKey.openJournal(legacyCandidate, legacyProbe.manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES)
-                        .useWiped { bytes ->
-                            journalJson.decodeFromString(
-                                IosClientIntentManifestV1.serializer(),
-                                bytes.decodeToString(throwOnInvalidSequence = true),
-                            ).validate(owner, journalId, storageKey.keyId)
-                        }
-                    true
-                }.getOrDefault(false)
-                check(!belongsToThisOwner) {
+            ) != null || namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_ARCHIVE_PREFIX).isNotEmpty()
+            if (legacyPresent) {
+                val verifiedLegacyOwner = readLegacyIntentOwnerMarker(owner.scope, owner.deviceId, namespace, storageKey)
+                    ?: error(
+                        "Legacy iOS client intent journal exists on slot root without verified ownership; " +
+                            "reopen the legacy owner before creating another journal",
+                    )
+                check(verifiedLegacyOwner.owner != owner) {
                     "iOS client intent journal already exists in legacy slot root for this owner"
                 }
             }
@@ -669,11 +662,26 @@ public class IosEncryptedClientIntentJournal private constructor(
         ): IosEncryptedClientIntentJournal {
             namespace.assertContinuity()
             val ownerScope = iosIntentJournalScope(owner)
+            val legacyMarker = readLegacyIntentOwnerMarker(owner.scope, owner.deviceId, namespace, storageKey)
             val location = when {
+                legacyMarker != null && legacyMarker.owner == owner -> {
+                    check(legacyMarker.journalId == journalId) {
+                        "Legacy iOS client intent journal owner marker mismatch on journalId"
+                    }
+                    check(
+                        namespace.readLegacyRootJournalFile(
+                            IOS_LEGACY_INTENT_MANIFEST_FILE,
+                            IOS_INTENT_MANIFEST_MAX_FILE_BYTES,
+                        ) != null,
+                    ) { "Legacy iOS client intent manifest missing" }
+                    IosJournalStorageLocation.LEGACY_ROOT
+                }
                 namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES) != null ->
                     IosJournalStorageLocation.PER_OWNER_SCOPE
-                namespace.readLegacyRootJournalFile(IOS_LEGACY_INTENT_MANIFEST_FILE, IOS_INTENT_MANIFEST_MAX_FILE_BYTES) != null ->
-                    IosJournalStorageLocation.LEGACY_ROOT
+                legacyMarker == null && namespace.readLegacyRootJournalFile(
+                    IOS_LEGACY_INTENT_MANIFEST_FILE,
+                    IOS_INTENT_MANIFEST_MAX_FILE_BYTES,
+                ) != null -> IosJournalStorageLocation.LEGACY_ROOT
                 else -> error("iOS client intent manifest missing")
             }
             val journal = IosEncryptedClientIntentJournal(
@@ -685,8 +693,75 @@ public class IosEncryptedClientIntentJournal private constructor(
                 storageLocation = location,
             )
             journal.readState()
+            if (location == IosJournalStorageLocation.LEGACY_ROOT && legacyMarker == null) {
+                writeLegacyIntentOwnerMarker(owner, journalId, namespace, storageKey)
+            }
             return journal
         }
+
+        private fun legacyIntentOwnerMarkerAad(scope: BranchScope, deviceId: DomainId, keyId: DomainId): ByteArray =
+            "ukkera.ios.client-intents/v1|legacy-owner|${scope.canonicalKey()}|${deviceId.value}|${keyId.value}"
+                .encodeToByteArray()
+
+        private fun readLegacyIntentOwnerMarker(
+            scope: BranchScope,
+            deviceId: DomainId,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+        ): IosLegacyIntentOwnerMarkerV1? {
+            val sealed = namespace.readLegacyRootJournalFile(
+                IOS_LEGACY_INTENT_OWNER_MARKER_FILE,
+                IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES,
+            ) ?: return null
+            val aad = legacyIntentOwnerMarkerAad(scope, deviceId, storageKey.keyId)
+            return storageKey.openJournal(sealed, aad, IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES).useWiped { plain ->
+                val marker = journalJson.decodeFromString(
+                    IosLegacyIntentOwnerMarkerV1.serializer(),
+                    plain.decodeToString(throwOnInvalidSequence = true),
+                )
+                marker.validate(scope, deviceId, storageKey.keyId)
+                marker
+            }
+        }
+
+        private fun writeLegacyIntentOwnerMarker(
+            owner: LocalClientIdentity,
+            journalId: DomainId,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+        ) {
+            val marker = IosLegacyIntentOwnerMarkerV1(owner = owner, journalId = journalId, keyId = storageKey.keyId)
+            marker.validate(owner.scope, owner.deviceId, storageKey.keyId)
+            val plain = journalJson.encodeToString(IosLegacyIntentOwnerMarkerV1.serializer(), marker)
+                .encodeToByteArray(throwOnInvalidSequence = true)
+            plain.useWiped { bytes ->
+                check(bytes.size in 1..IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES)
+                val sealed = storageKey.sealJournal(
+                    bytes,
+                    legacyIntentOwnerMarkerAad(owner.scope, owner.deviceId, storageKey.keyId),
+                    IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES,
+                )
+                namespace.replaceLegacyRootJournalFileAtomic(
+                    IOS_LEGACY_INTENT_OWNER_MARKER_FILE,
+                    sealed,
+                    IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES,
+                )
+            }
+        }
+    }
+}
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+private data class IosLegacyIntentOwnerMarkerV1(
+    @EncodeDefault val profile: String = "ukkera.ios.client-intents.legacy-owner/v1",
+    val owner: LocalClientIdentity,
+    val journalId: DomainId,
+    val keyId: DomainId,
+) {
+    fun validate(scope: BranchScope, deviceId: DomainId, expectedKeyId: DomainId) {
+        check(profile == "ukkera.ios.client-intents.legacy-owner/v1")
+        check(owner.scope == scope && owner.deviceId == deviceId && keyId == expectedKeyId)
     }
 }
 
@@ -937,22 +1012,12 @@ public class IosEncryptedClientCredentialJournal private constructor(
                 IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES,
             )
             if (legacyCandidate != null) {
-                val legacyProbe = IosEncryptedClientCredentialJournal(
-                    owner = owner,
-                    namespace = namespace,
-                    storageKey = storageKey,
-                    journalId = journalId,
-                    isSimulatorFixture = isSimulatorFixture,
-                    storageLocation = IosJournalStorageLocation.LEGACY_ROOT,
-                )
-                val belongsToThisOwner = runCatching {
-                    storageKey.openJournal(legacyCandidate, legacyProbe.credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
-                        .useWiped { plain ->
-                            decodeIosCredentials(plain, owner, journalId, storageKey.keyId).destroy()
-                        }
-                    true
-                }.getOrDefault(false)
-                check(!belongsToThisOwner) {
+                val verifiedLegacyOwner = readLegacyCredentialOwnerMarker(owner.scope, namespace, storageKey)
+                    ?: error(
+                        "Legacy iOS client credential journal exists on slot root without verified ownership; " +
+                            "reopen the legacy owner before creating another journal",
+                    )
+                check(verifiedLegacyOwner.toOwner() != owner) {
                     "iOS client credential journal already exists in legacy slot root for this owner"
                 }
             }
@@ -982,11 +1047,26 @@ public class IosEncryptedClientCredentialJournal private constructor(
         ): IosEncryptedClientCredentialJournal {
             namespace.assertContinuity()
             val ownerScope = iosCredentialJournalScope(owner)
+            val legacyMarker = readLegacyCredentialOwnerMarker(owner.scope, namespace, storageKey)
             val location = when {
+                legacyMarker != null && legacyMarker.toOwner() == owner -> {
+                    check(legacyMarker.journalId == journalId) {
+                        "Legacy iOS client credential journal owner marker mismatch on journalId"
+                    }
+                    check(
+                        namespace.readLegacyRootJournalFile(
+                            IOS_LEGACY_CREDENTIAL_MANIFEST_FILE,
+                            IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES,
+                        ) != null,
+                    ) { "Legacy iOS client credential manifest missing" }
+                    IosJournalStorageLocation.LEGACY_ROOT
+                }
                 namespace.readJournalFile(ownerScope, IOS_SCOPED_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES) != null ->
                     IosJournalStorageLocation.PER_OWNER_SCOPE
-                namespace.readLegacyRootJournalFile(IOS_LEGACY_CREDENTIAL_MANIFEST_FILE, IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES) != null ->
-                    IosJournalStorageLocation.LEGACY_ROOT
+                legacyMarker == null && namespace.readLegacyRootJournalFile(
+                    IOS_LEGACY_CREDENTIAL_MANIFEST_FILE,
+                    IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES,
+                ) != null -> IosJournalStorageLocation.LEGACY_ROOT
                 else -> error("iOS client credential manifest missing")
             }
             val journal = IosEncryptedClientCredentialJournal(
@@ -998,8 +1078,82 @@ public class IosEncryptedClientCredentialJournal private constructor(
                 storageLocation = location,
             )
             journal.readState().destroy()
+            if (location == IosJournalStorageLocation.LEGACY_ROOT && legacyMarker == null) {
+                writeLegacyCredentialOwnerMarker(owner, journalId, namespace, storageKey)
+            }
             return journal
         }
+
+        private fun legacyCredentialOwnerMarkerAad(scope: BranchScope, keyId: DomainId): ByteArray =
+            "ukkera.ios.client-credentials/v1|legacy-owner|${scope.canonicalKey()}|${keyId.value}"
+                .encodeToByteArray()
+
+        private fun readLegacyCredentialOwnerMarker(
+            scope: BranchScope,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+        ): IosLegacyCredentialOwnerMarkerV1? {
+            val sealed = namespace.readLegacyRootJournalFile(
+                IOS_LEGACY_CREDENTIAL_OWNER_MARKER_FILE,
+                IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES,
+            ) ?: return null
+            val aad = legacyCredentialOwnerMarkerAad(scope, storageKey.keyId)
+            return storageKey.openJournal(sealed, aad, IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES).useWiped { plain ->
+                val marker = journalJson.decodeFromString(
+                    IosLegacyCredentialOwnerMarkerV1.serializer(),
+                    plain.decodeToString(throwOnInvalidSequence = true),
+                )
+                marker.validate(scope, storageKey.keyId)
+                marker
+            }
+        }
+
+        private fun writeLegacyCredentialOwnerMarker(
+            owner: LocalClientDeviceIdentity,
+            journalId: DomainId,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+        ) {
+            val marker = IosLegacyCredentialOwnerMarkerV1(
+                scope = owner.scope,
+                deviceId = owner.deviceId,
+                journalId = journalId,
+                keyId = storageKey.keyId,
+            )
+            marker.validate(owner.scope, storageKey.keyId)
+            val plain = journalJson.encodeToString(IosLegacyCredentialOwnerMarkerV1.serializer(), marker)
+                .encodeToByteArray(throwOnInvalidSequence = true)
+            plain.useWiped { bytes ->
+                check(bytes.size in 1..IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES)
+                val sealed = storageKey.sealJournal(
+                    bytes,
+                    legacyCredentialOwnerMarkerAad(owner.scope, storageKey.keyId),
+                    IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES,
+                )
+                namespace.replaceLegacyRootJournalFileAtomic(
+                    IOS_LEGACY_CREDENTIAL_OWNER_MARKER_FILE,
+                    sealed,
+                    IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES,
+                )
+            }
+        }
+    }
+}
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+private data class IosLegacyCredentialOwnerMarkerV1(
+    @EncodeDefault val profile: String = "ukkera.ios.client-credentials.legacy-owner/v1",
+    val scope: BranchScope,
+    val deviceId: DomainId,
+    val journalId: DomainId,
+    val keyId: DomainId,
+) {
+    fun toOwner(): LocalClientDeviceIdentity = LocalClientDeviceIdentity(scope = scope, deviceId = deviceId)
+
+    fun validate(expectedScope: BranchScope, expectedKeyId: DomainId) {
+        check(profile == "ukkera.ios.client-credentials.legacy-owner/v1")
+        check(scope == expectedScope && keyId == expectedKeyId)
     }
 }
 

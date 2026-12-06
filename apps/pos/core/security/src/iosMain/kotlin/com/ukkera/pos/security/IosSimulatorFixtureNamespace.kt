@@ -65,7 +65,7 @@ internal class IosSimulatorFixtureNamespace private constructor(
         lease.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
     }
 
-    fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> =
+    fun listLegacyRootJournalFileNames(prefix: String = IosPrivateNamespaceLease.LEGACY_INTENT_ARCHIVE_PREFIX): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
 
     fun assertContinuity() {
