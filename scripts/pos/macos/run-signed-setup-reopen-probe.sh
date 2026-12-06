@@ -101,8 +101,17 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-codesign --force --sign "$POS_MAC_SIGNING_IDENTITY" --keychain "$POS_MAC_KEYCHAIN" \
-  --identifier "$SIGNING_ID" --timestamp=none "$APP"
+CODESIGN_ARGS=(--force --sign "$POS_MAC_SIGNING_IDENTITY" --keychain "$POS_MAC_KEYCHAIN" --identifier "$SIGNING_ID" --timestamp=none)
+if [[ -n "${MACOS_PROVISIONING_PROFILE_BASE64:-}" ]]; then
+  printf '%s' "$MACOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$APP/Contents/embedded.provisionprofile"
+  security cms -D -i "$APP/Contents/embedded.provisionprofile" > "$WORK_TMP/profile.plist"
+  /usr/libexec/PlistBuddy -x -c "Print :Entitlements" "$WORK_TMP/profile.plist" > "$WORK_TMP/entitlements.plist"
+  CODESIGN_ARGS+=(--entitlements "$WORK_TMP/entitlements.plist")
+  printf 'provisioning_profile_present=true\n' > "$OUT_ABS/macos-provisioning.txt"
+else
+  printf 'provisioning_profile_present=false\nnote=macOS Data Protection Keychain requires an Apple-signed macOS provisioning profile authorizing keychain-access-groups\n' > "$OUT_ABS/macos-provisioning.txt"
+fi
+codesign "${CODESIGN_ARGS[@]}" "$APP"
 codesign --verify --strict --verbose=2 "$APP" > "$OUT_ABS/codesign-verify.txt" 2>&1
 codesign -dv --verbose=4 "$APP" > "$OUT_ABS/codesign-info.txt" 2>&1
 

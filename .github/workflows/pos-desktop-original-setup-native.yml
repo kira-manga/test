@@ -161,6 +161,8 @@ jobs:
             :adapters:app-gateway:exportDesktopSetupProbeClasspath --console=plain
       - name: Run macOS E3-027 fixture inside Developer-ID-signed .app bundle
         shell: bash
+        env:
+          MACOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.MACOS_PROVISIONING_PROFILE_BASE64 }}
         run: bash scripts/pos/macos/run-signed-setup-reopen-probe.sh native-setup-output com.ukkera.pos.local.desktop
       - name: Validate public native diagnostics
         id: public_safe
