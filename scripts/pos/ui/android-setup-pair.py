@@ -121,6 +121,25 @@ class InstalledUi:
         self.token_file.unlink(missing_ok=True)
 
     def action(self, command, **params):
+        if command == "element.click" and "hold_ms" not in params:
+            # DaemonInstrumentation defaults to hold_ms=0 (downTime == upTime); a 50ms touch hold
+            # ensures Compose PointerInputEventProcessor reliably observes DOWN before UP.
+            params["hold_ms"] = 50
+        elif command == "pointer.scroll":
+            # Translate scroll to a zero-fling pointer.drag (end_hold_ms=120 zeroes Compose
+            # VelocityTracker before finger-up and avoids mobile_driver._scroll's per-scroll PNG).
+            x = int(params["x"])
+            y = int(params["y"])
+            dx = int(params.get("dx", 0))
+            dy = int(params.get("dy", 0))
+            end_x = min(self.width - 40, max(40, x - dx * 28))
+            end_y = min(self.height - 120, max(120, y - dy * 28))
+            if (x, y) != (end_x, end_y):
+                command = "pointer.drag"
+                params = {
+                    "x": x, "y": y, "end_x": end_x, "end_y": end_y,
+                    "duration_ms": 240, "steps": 14, "end_hold_ms": 120,
+                }
         for attempt in range(4):
             try:
                 reply = self.session.command(command, params)
@@ -171,24 +190,6 @@ class InstalledUi:
     def choose(self, label, scroll=0, wait=0):
         for attempt in range(3):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
-            if attempt == 0 and scroll != 0:
-                # Wait until Compose verticalScroll/LazyColumn fling reaches velocity 0 (identical
-                # bounds across two consecutive snapshots 0.25s apart, up to 1.5s) so element.click
-                # always triggers onClick instead of being consumed to halt scroll inertia.
-                prev_bounds = found["nodes"][0].get("bounds")
-                settle_deadline = time.monotonic() + 1.5
-                while time.monotonic() < settle_deadline:
-                    time.sleep(0.25)
-                    try:
-                        refreshed = self.find(label, scroll=0, wait=800)
-                    except AssertionError:
-                        # Target coasted just past the viewport edge; nudge gently back.
-                        refreshed = self.find(label, scroll=(-4 if scroll > 0 else 4), wait=1000)
-                    found = refreshed
-                    cur_bounds = found["nodes"][0].get("bounds")
-                    if cur_bounds == prev_bounds:
-                        break
-                    prev_bounds = cur_bounds
             node = found["nodes"][0]
             assert node.get("enabled", True), f"Expected enabled control: {label}"
             try:
@@ -203,7 +204,7 @@ class InstalledUi:
                     nudge = min(10, self.height // 90)
                     self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
                                 dy=(nudge if scroll >= 0 else -nudge))
-                    time.sleep(0.35)
+                    time.sleep(0.2)
                     continue
                 raise
 
