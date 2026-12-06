@@ -1392,7 +1392,7 @@ def attach_approved_lan(master, client, observation):
     observation["client_lan_status_png_sha256"] = client.screenshot("client-native-lan-status")
 
 
-def sign_in_training_employee(client, employee_password):
+def sign_in_training_employee(client, employee_password, replace_sessions=False):
     client.find("Sign in to your branch", scroll=8, wait=15000)
     # Match exact "Sign in" button on the welcome card (distinct from the "Sign in to your branch" heading).
     for attempt in range(3):
@@ -1408,6 +1408,8 @@ def sign_in_training_employee(client, employee_password):
             raise
     client.enter("Account", "trainingemployee", scroll=8)
     client.enter("Password", employee_password, scroll=8)
+    if replace_sessions:
+        client.choose("Replace this account", scroll=6)
     for attempt in range(3):
         found = client.action("element.wait", selector={"text": "Sign in"}, state="present", timeout_ms=5000)
         assert found["matched"] == 1, f"Ambiguous branch Sign in button: {found['matched']}"
@@ -1458,8 +1460,13 @@ def execute_lan_warehouse_transaction(master, client, employee_password, observa
     # Background lock + foreground re-sign-in durability check over LAN.
     adb(client.device, "shell", "input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)
-    adb(client.device, "shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    sign_in_training_employee(client, employee_password)
+    adb(client.device, "shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.ukkera.pos.android.MainActivity")
+    # Re-entering MainActivity may land on LocalEntryScreen (Training composition sign-in) or the locked Welcome screen.
+    try:
+        client.choose("Training composition sign-in", scroll=4, wait=4000)
+    except AssertionError:
+        pass
+    sign_in_training_employee(client, employee_password, replace_sessions=True)
     client.find(warehouse_en, scroll=12, wait=20000)
     observation["client_ui_background_lock_and_resignin_verified"] = True
     observation["actual_pos_transaction_verified"] = True
