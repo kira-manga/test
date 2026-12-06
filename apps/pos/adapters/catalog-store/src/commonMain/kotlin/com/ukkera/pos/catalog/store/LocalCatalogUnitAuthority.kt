@@ -38,6 +38,9 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
     suspend fun activation(view: CommandReadView, signed: LocalSignedSkuV1,
         previous: LocalSignedSkuV1?): LocalCatalogUnitResolution {
         val sku = signed.definition
+        // Once a branch has activated batch unit-index mode, V1 SKU activation (including
+        // legacy unit-less SKUs) must fail closed so unindexed V1 rows cannot mix with UNIT_INDEX.
+        if (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != null) return unavailable()
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
         if (sku.unitDefinitions == null) {
             return if (previous?.definition?.unitDefinitions != null)
@@ -93,6 +96,7 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
     ): LocalCatalogUnitResolution {
         val sku = signed.definition
         if (sku.company != view.scope.company()) return unavailable()
+        if (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != view.scope.branchId) return unavailable()
         val bytes = LocalConfigurationCodec.canonicalPublication(sku)
         val verified = try {
             owner.trust.verify(view.scope.company(), signed.signingKeyId, bytes, signed.signatureHex)

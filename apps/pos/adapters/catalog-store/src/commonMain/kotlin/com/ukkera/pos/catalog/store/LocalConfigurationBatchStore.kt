@@ -79,6 +79,15 @@ internal fun unitCodeClaim(unit: CatalogUnit): ClaimKey =
     ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "unit-code/${unit.code.normalizedKey}")
 
 /**
+ * Branch-level sentinel claim proving that every catalog publication on this branch was
+ * installed through the O(1) indexed batch path from the first publication onward. Prevents
+ * mixed V1 <-> batch catalog sequences from bypassing unit immutability, code uniqueness,
+ * or legacy raw-unit identity checks.
+ */
+internal val BATCH_UNIT_INDEX_MODE_CLAIM: ClaimKey =
+    ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "unit-index/batch-mode")
+
+/**
  * Genuine Master command handler for bounded batch SKU activation. Enforces current Master
  * `CATALOG_ACTIVATE` authorization, Ed25519 signature verification via [signatures], O(1) unit
  * consistency via [LocalConfigurationProfile.UNIT_INDEX], identifier uniqueness, and company
@@ -86,6 +95,7 @@ internal fun unitCodeClaim(unit: CatalogUnit): ClaimKey =
  */
 public class LocalConfigurationBatchHandler(
     private val signatures: CompanyPublicationSignatureVerifier,
+    private val publications: LocalCompanyBusinessPublications? = null,
 ) : MasterCommandHandler {
     override val key: CommandKey = LocalConfigurationProfile.BATCH_COMMAND
     override val writableKinds: Set<String> = setOf(
@@ -130,18 +140,31 @@ public class LocalConfigurationBatchHandler(
             LimitUse.NotApplicable,
         )
 
-        var rejection: String? = null
         val sharedPriceIndex = readPriceHistoryIndex(view)
-        val hasRetainedPublications = if (sharedPriceIndex == null) {
+        val batchModeOwner = view.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
+        val hasRetainedPublications = if (sharedPriceIndex == null || batchModeOwner == null) {
             val page = view.aggregateKeys(LocalConfigurationProfile.PUBLICATION, limit = 1)
             page.keys.isNotEmpty() || page.nextAfter != null
         } else false
+        val hasExistingUnitIndex = if (batchModeOwner == null) {
+            val page = view.aggregateKeys(LocalConfigurationProfile.UNIT_INDEX, limit = 1)
+            page.keys.isNotEmpty() || page.nextAfter != null
+        } else false
+        var rejection: String? = when {
+            batchModeOwner != null && batchModeOwner != view.scope.branchId -> "catalog.unit_index_required"
+            batchModeOwner == null && (oldCursor != null || hasRetainedPublications || hasExistingUnitIndex) -> "catalog.unit_index_required"
+            else -> null
+        }
 
         val inBatchUnits = mutableMapOf<DomainId, CatalogUnitIndexRecordV1>()
         val inBatchUnitCodes = mutableMapOf<String, DomainId>()
         val inBatchClaims = mutableMapOf<ClaimKey, DomainId>()
         val newUnitChanges = mutableListOf<AggregateChange>()
         val newClaims = mutableListOf<ClaimChange>()
+        if (batchModeOwner == null && rejection == null) {
+            inBatchClaims[BATCH_UNIT_INDEX_MODE_CLAIM] = view.scope.branchId
+            newClaims += ClaimChange.Acquire(BATCH_UNIT_INDEX_MODE_CLAIM, view.scope.branchId)
+        }
 
         data class PreparedSkuItem(
             val signed: LocalSignedSkuV1,
@@ -169,12 +192,17 @@ public class LocalConfigurationBatchHandler(
             val bytes = LocalConfigurationCodec.canonicalPublication(sku)
             val publicationAuthenticated = try {
                 sku.company == view.scope.company() &&
+                    (publications == null || publications.trust.isCatalogBatchKey(sku.company, signed.signingKeyId)) &&
                     signatures.verify(sku.company, signed.signingKeyId, bytes, signed.signatureHex)
             } finally {
                 bytes.fill(0)
             }
 
             var unitRejection = localCatalogUnitShapeRejection(sku)
+            // Dimensional unit conversions require the V1 conversion authority path (no O(1) conversion index yet).
+            if (unitRejection == null && (sku.conversions.isNotEmpty() || oldSku?.conversions.orEmpty().isNotEmpty())) {
+                unitRejection = "catalog.conversion_definition_required"
+            }
             if (unitRejection == null) {
                 if (sku.unitDefinitions == null) {
                     if (oldSku?.unitDefinitions != null) {
@@ -400,6 +428,7 @@ private fun batchReject(code: String): ProposedOutcome.Reject = ProposedOutcome.
  */
 internal class LocalConfigurationBatchHistoryProducer(
     private val signatures: CompanyPublicationSignatureVerifier,
+    private val publications: LocalCompanyBusinessPublications? = null,
 ) : RuntimeHistoryBusinessProducer {
     private val priceHistory = LocalCompanyPriceHistory()
     override val commands: Set<CommandKey> = setOf(LocalConfigurationProfile.BATCH_COMMAND)
@@ -455,13 +484,26 @@ internal class LocalConfigurationBatchHistoryProducer(
                 requirePriceHistoryIndex(command.scope, it.second)
             }
         }
-        val hasRetainedPublications = sharedPriceIndex == null && sources.publicationPage(null).key != null
+        val batchModeOwner = command.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
+        val hasRetainedPublications = (sharedPriceIndex == null || batchModeOwner == null) &&
+            sources.publicationPage(null).key != null
+        if (batchModeOwner == null) {
+            var hasExistingUnitIndex = false
+            command.forEachAggregate(LocalConfigurationProfile.UNIT_INDEX) { hasExistingUnitIndex = true }
+            check(oldCursor == null && !hasRetainedPublications && !hasExistingUnitIndex)
+        } else {
+            check(batchModeOwner == command.scope.branchId)
+        }
 
         val inBatchUnits = mutableMapOf<DomainId, CatalogUnitIndexRecordV1>()
         val inBatchUnitCodes = mutableMapOf<String, DomainId>()
         val inBatchClaims = mutableMapOf<ClaimKey, DomainId>()
         val changes = mutableListOf<AggregateChange>()
         val claims = mutableListOf<ClaimChange>()
+        if (batchModeOwner == null) {
+            inBatchClaims[BATCH_UNIT_INDEX_MODE_CLAIM] = command.scope.branchId
+            claims += ClaimChange.Acquire(BATCH_UNIT_INDEX_MODE_CLAIM, command.scope.branchId)
+        }
         val skuChanges = mutableListOf<AggregateChange>()
         var emittedPriceIndexInit = false
         var maxCompanyRevision = (oldCursor?.body as? ConfigurationBody.CatalogCursor)?.latestObservedCompanyRevision
@@ -471,6 +513,7 @@ internal class LocalConfigurationBatchHistoryProducer(
             val bytes = LocalConfigurationCodec.canonicalPublication(sku)
             try {
                 check(sku.company == command.scope.company() &&
+                    (publications == null || publications.trust.isCatalogBatchKey(sku.company, signed.signingKeyId)) &&
                     signatures.verify(sku.company, signed.signingKeyId, bytes, signed.signatureHex))
             } finally {
                 bytes.fill(0)
@@ -490,6 +533,7 @@ internal class LocalConfigurationBatchHistoryProducer(
             check(!incompatibleLocalPriceRules(sku.prices))
             check(command.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId)) == null)
             check(localCatalogUnitShapeRejection(sku) == null)
+            check(sku.conversions.isEmpty() && prior?.conversions.orEmpty().isEmpty())
             check(sku.productDefinition == null && sku.variantValues == null &&
                 prior?.productDefinition == null && prior?.variantValues == null)
 

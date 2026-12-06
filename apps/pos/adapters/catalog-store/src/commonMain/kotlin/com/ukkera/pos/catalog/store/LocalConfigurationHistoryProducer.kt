@@ -80,6 +80,7 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
         check(oldCursor == null || oldCursor.body is ConfigurationBody.CatalogCursor)
         val body: ConfigurationBody = when (request) {
             is LocalConfigurationRequestV1.InstallCompanySku -> {
+                check(command.claim(BATCH_UNIT_INDEX_MODE_CLAIM) == null)
                 val signed = request.publication; val sku = signed.definition
                 verify(signed, command.scope)
                 val priorSigned = (previous?.body as? ConfigurationBody.Sku)?.value
@@ -360,12 +361,13 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
 
     private suspend fun originalUnits(command: BusinessOriginalProgram, signed: LocalSignedSkuV1,
         previous: LocalSignedSkuV1?, completed: List<CompanyBusinessPublicationOutput>): LocalCatalogUnitResolution {
+        fun unavailable(): LocalCatalogUnitResolution =
+            LocalCatalogUnitResolution(null, "catalog.unit_history_required", sourceUnavailable = true)
+        if (command.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != null) return unavailable()
         val sku = signed.definition
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
         if (sku.unitDefinitions == null) return LocalCatalogUnitResolution(null,
             if (previous?.definition?.unitDefinitions != null) "catalog.unit_definitions_required" else null)
-        fun unavailable(): LocalCatalogUnitResolution =
-            LocalCatalogUnitResolution(null, "catalog.unit_history_required", sourceUnavailable = true)
         val native = mutableMapOf<DomainId, LocalSignedSkuV1>()
         for (output in completed) {
             if (output.proposal.kind != CompanyBusinessPublicationKind.CATALOG_SKU_V1) continue

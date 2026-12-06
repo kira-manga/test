@@ -15,7 +15,7 @@ internal class LocalCatalogFinancialOriginalProof(private val stock: LocalStockR
     returnPolicy: FactualSalesReturnPolicySourceV1? = null,
 ) : LocalFinancialOriginalCatalogProof {
     private val configurationHistory = signatures?.let(::LocalConfigurationHistoryProducer)
-    private val configurationBatchHistory = signatures?.let(::LocalConfigurationBatchHistoryProducer)
+    private val configurationBatchHistory = signatures?.let { LocalConfigurationBatchHistoryProducer(it, publications) }
     private val pricingHistory = LocalPricingHistoryProducer()
     private val collectionHistory = LocalLegacyCollectionHistoryProducer(stock)
     private val returnHistory = LocalLegacyReturnHistoryProducer(returnPolicy)
