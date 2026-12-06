@@ -172,36 +172,15 @@ class InstalledUi:
         for attempt in range(3):
             found = self.find(label, scroll=scroll if attempt == 0 else 0, wait=wait if attempt == 0 else 1500)
             if attempt == 0 and scroll != 0:
-                # Let Compose verticalScroll/LazyColumn fling settle before tapping so the tap triggers
-                # onClick instead of merely stopping scroll inertia on a stale coordinate.
+                # Let Compose verticalScroll fling settle before tapping so the tap triggers onClick
+                # instead of merely stopping scroll inertia on a stale coordinate.
                 time.sleep(0.35)
                 found = self.find(label, scroll=0, wait=1500)
             node = found["nodes"][0]
-            bounds = node.get("bounds")
-            if scroll != 0 and isinstance(bounds, dict):
-                top = bounds.get("y", 0)
-                height = bounds.get("height", 0)
-                bottom = top + height
-                nudge_dy = 0
-                if bottom > self.height - 110 or (height < 36 and top > self.height // 2):
-                    nudge_dy = min(10, self.height // 90)
-                elif top < 96 or (height < 36 and top <= self.height // 2):
-                    nudge_dy = -min(10, self.height // 90)
-                if nudge_dy != 0:
-                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2, dy=nudge_dy)
-                    time.sleep(0.35)
-                    try:
-                        found = self.find(label, scroll=0, wait=1500)
-                    except AssertionError:
-                        self.action("pointer.scroll", x=self.width // 2, y=self.height // 2, dy=-nudge_dy)
-                        time.sleep(0.35)
-                        found = self.find(label, scroll=0, wait=1500)
-                    node = found["nodes"][0]
             assert node.get("enabled", True), f"Expected enabled control: {label}"
-            props = node.get("properties") or {}
-            expect_toggle = bool(props.get("checkable")) and not bool(props.get("checked"))
             try:
                 self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
+                return
             except ClientError as error:
                 # HTTP 409 (stale_snapshot) and 422 (element_not_actionable) reject before injecting any tap.
                 if error.status == 409 and attempt < 2:
@@ -214,21 +193,6 @@ class InstalledUi:
                     time.sleep(0.35)
                     continue
                 raise
-            if expect_toggle:
-                time.sleep(0.25)
-                try:
-                    verify = self.find(label, scroll=0, wait=1000)
-                    verified_props = (verify["nodes"][0].get("properties") or {})
-                    if not verified_props.get("checked") and attempt < 2:
-                        if scroll != 0:
-                            nudge = min(8, self.height // 110)
-                            self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
-                                        dy=(nudge if scroll > 0 else -nudge))
-                            time.sleep(0.35)
-                        continue
-                except (AssertionError, ClientError):
-                    pass
-            return
 
     def await_document_picker(self, observation, key, save=False):
         # The installed application first re-reads the native original. Its
@@ -1120,8 +1084,21 @@ def verify_pairing_proof(master, client, observation):
     observation["master_original_pairing_context_verified"] = True
     transfer_document(client, master, "Re-read and export original identity (I)", "Import the target identity document (I)",
         "ukkera-device-sdk-identity-v2.bin", 16_384, observation, "identity")
-    master.choose("I reviewed this complete native/SDK identity", scroll=20)
-    master.choose("Retain original request and prepare challenge", scroll=10)
+    # Scroll the consent row and challenge button cleanly into the central viewport before clicking.
+    master.action("pointer.scroll", x=master.width // 2, y=master.height // 2, dy=12)
+    time.sleep(0.35)
+    consent_before = master.find("I reviewed this complete native/SDK identity", scroll=20)
+    master.choose("I reviewed this complete native/SDK identity", scroll=0)
+    time.sleep(0.25)
+    consent_after = master.find("I reviewed this complete native/SDK identity", scroll=0, wait=1500)
+    button_before = master.find("Retain original request and prepare challenge", scroll=10)
+    observation["master_challenge_controls"] = {
+        "height": master.height,
+        "consent_before": {k: v for k, v in consent_before["nodes"][0].items() if k not in ("text", "name", "label")},
+        "consent_after": {k: v for k, v in consent_after["nodes"][0].items() if k not in ("text", "name", "label")},
+        "button_before": {k: v for k, v in button_before["nodes"][0].items() if k not in ("text", "name", "label")},
+    }
+    master.choose("Retain original request and prepare challenge", scroll=0)
     try:
         master.find("Re-read and export original challenge (C)", scroll=18, wait=15000)
     except (AssertionError, ClientError):
