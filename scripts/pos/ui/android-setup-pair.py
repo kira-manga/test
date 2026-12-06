@@ -1009,8 +1009,15 @@ def choose_original_document(ui, filename, observation, purpose):
         return
     ui.choose("Show roots")
     ui.choose("Downloads")
+    # Let DocumentsUI's DrawerLayout animation finish closing before tapping the file tile on the left.
+    time.sleep(0.7)
     observation[f"{purpose}_system_downloads_opened"] = True
-    assert selected(5), "The exact exported document is unavailable in the Android picker"
+    assert selected(8), "The exact exported document is unavailable in the Android picker"
+    # If the drawer scrim still absorbed the first tap while DocumentsUI remains in front, click the file row once more.
+    time.sleep(1.0)
+    resumed = adb(ui.device, "shell", "dumpsys", "activity", "activities")
+    if any(f" {pkg}/" in line for pkg in DOCUMENT_PICKERS for line in resumed.splitlines() if "ResumedActivity" in line):
+        selected(3)
 
 
 def transfer_document(source, destination, export_action, import_action, filename, limit, observation, purpose):
