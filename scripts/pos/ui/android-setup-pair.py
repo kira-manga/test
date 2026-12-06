@@ -182,9 +182,15 @@ class InstalledUi:
                 self.action("element.click", snapshot_id=found["snapshot_id"], id=node["id"])
                 return
             except ClientError as error:
-                # HTTP 409 (stale_snapshot) rejects before injecting any tap; refresh snapshot safely.
+                # HTTP 409 (stale_snapshot) and 422 (element_not_actionable) reject before injecting any tap.
                 if error.status == 409 and attempt < 2:
                     time.sleep(0.15)
+                    continue
+                if error.status == 422 and attempt < 2:
+                    nudge = min(10, self.height // 90)
+                    self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
+                                dy=(nudge if scroll >= 0 else -nudge))
+                    time.sleep(0.35)
                     continue
                 raise
 
