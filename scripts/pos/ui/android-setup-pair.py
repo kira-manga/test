@@ -1393,10 +1393,32 @@ def attach_approved_lan(master, client, observation):
 
 
 def sign_in_training_employee(client, employee_password):
-    client.choose("Sign in to your branch", scroll=8, wait=15000)
+    client.find("Sign in to your branch", scroll=8, wait=15000)
+    # Match exact "Sign in" button on the welcome card (distinct from the "Sign in to your branch" heading).
+    for attempt in range(3):
+        found = client.action("element.wait", selector={"text": "Sign in"}, state="present", timeout_ms=5000)
+        assert found["matched"] == 1, f"Ambiguous welcome Sign in button: {found['matched']}"
+        try:
+            client.action("element.click", snapshot_id=found["snapshot_id"], id=found["nodes"][0]["id"])
+            break
+        except ClientError as error:
+            if error.status == 409 and attempt < 2:
+                time.sleep(0.15)
+                continue
+            raise
     client.enter("Account", "trainingemployee", scroll=8)
     client.enter("Password", employee_password, scroll=8)
-    client.choose("Sign in", scroll=8)
+    for attempt in range(3):
+        found = client.action("element.wait", selector={"text": "Sign in"}, state="present", timeout_ms=5000)
+        assert found["matched"] == 1, f"Ambiguous branch Sign in button: {found['matched']}"
+        try:
+            client.action("element.click", snapshot_id=found["snapshot_id"], id=found["nodes"][0]["id"])
+            break
+        except ClientError as error:
+            if error.status == 409 and attempt < 2:
+                time.sleep(0.15)
+                continue
+            raise
     client.find("Warehouses", scroll=-10, wait=30000)
 
 
@@ -1415,14 +1437,11 @@ def execute_lan_warehouse_transaction(master, client, employee_password, observa
     client.choose("Configure warehouse", scroll=20)
     client.enter("English name", warehouse_en, scroll=14)
     client.enter("Arabic name", warehouse_ar, scroll=10)
-    client.choose(
-        "I reviewed the exact identifiers, amounts and evidence. Save this immutable intent for separate submission.",
-        scroll=14,
-    )
     client.choose("Save operation for review", scroll=10)
     client.find("Submit this saved operation", scroll=12, wait=20000)
     observation["client_ui_warehouse_staged"] = True
     client.choose("Submit this saved operation", scroll=6)
+    client.choose("Send exactly this saved operation", scroll=4, wait=10000)
     client.find("Durable result recorded", scroll=-14, wait=30000)
     observation["client_ui_warehouse_committed_over_lan"] = True
     client.choose("Acknowledge result and continue", scroll=16)
