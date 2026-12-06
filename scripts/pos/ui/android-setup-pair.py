@@ -408,6 +408,10 @@ class InstalledUi:
                     target = pw_nodes[secret_index]
                 if target is None:
                     break
+                if attempt > 0 and retry == 0:
+                    # Let Compose verticalScroll fling settle before tapping the password EditText.
+                    time.sleep(0.35)
+                    continue
                 try:
                     self.action("element.click", snapshot_id=snapshot["snapshot_id"], id=target["id"])
                     return
@@ -443,6 +447,8 @@ class InstalledUi:
         secret_field = "password" in label.lower()
         if secret_field:
             self.choose_password(label, scroll=scroll, secret_index=secret_index, secret_count=secret_count)
+            if not self.has_focused_password():
+                self.choose_password(label, scroll=0, secret_index=secret_index, secret_count=secret_count)
             self.require_focused_password(label)
         else:
             self.choose(label, scroll=scroll)
@@ -455,6 +461,18 @@ class InstalledUi:
             self.require_focused_password(label)
         adb(self.device, "shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(0.2)
+
+    def has_focused_password(self):
+        deadline = time.monotonic() + 1.5
+        while True:
+            nodes = self.action("tree.snapshot")["nodes"]
+            focused = [node for node in nodes if node.get("visible") and node["properties"].get("package") == PACKAGE
+                       and node["properties"].get("focused") and node["properties"].get("password")]
+            if len(focused) == 1:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.15)
 
     def require_focused_password(self, label):
         # The driver redacts secure fields. Verify focus and field type without
