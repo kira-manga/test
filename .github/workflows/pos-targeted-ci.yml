@@ -42,7 +42,7 @@ permissions:
 
 jobs:
   plan:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
     name: Compute POS impact plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
