@@ -147,6 +147,17 @@ public interface LocalProvisioner {
     /** Recovery of the same additive native original preparation; default is a refusal. */
     public suspend fun recoverOriginalNativePreparationV2(): SelfOwnedNativePreparationResultV2 =
         SelfOwnedNativePreparationResultV2.Unavailable(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    /** True only for a native iOS producer whose original grant is the additive iOS V1 preparation. */
+    public val issuesNativePreparationIosV1: Boolean get() = false
+    /** Additive original preparation for a native iOS producer; default is a bounded refusal. */
+    public suspend fun issueOriginalNativePreparationIosV1(action: LocalProvisionerPendingAction,
+        installerLogin: String, secret: CharArray): SelfOwnedIosPreparationResultV1 {
+        secret.fill('\u0000')
+        return SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+    }
+    /** Recovery of the same additive native iOS original preparation; default is a refusal. */
+    public suspend fun recoverOriginalNativePreparationIosV1(): SelfOwnedIosPreparationResultV1 =
+        SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     /** Denial-only and durable. It neither deletes old grants/data nor authorizes an installation. */
     public suspend fun withdrawNewIssuance(): LocalProvisionerWithdrawal
     /** Immediate bounded denial only; not durable withdrawal or proof that native handles closed. */

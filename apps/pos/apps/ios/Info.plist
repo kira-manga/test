@@ -17,5 +17,9 @@
     <key>UISupportedInterfaceOrientations~ipad</key>
     <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
     <key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>
+    <key>NSLocalNetworkUsageDescription</key><string>Ukkera POS connects to the approved local branch Master and paired POS devices on your local network.</string>
+    <key>NSBonjourServices</key>
+    <array><string>_p2pkit2._tcp</string></array>
+    <key>UkkeraAppIdentifierPrefix</key><string>$(AppIdentifierPrefix)</string>
 </dict>
 </plist>

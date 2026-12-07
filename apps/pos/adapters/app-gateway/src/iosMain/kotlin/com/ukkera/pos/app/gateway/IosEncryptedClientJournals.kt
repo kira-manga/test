@@ -584,6 +584,22 @@ public class IosEncryptedClientIntentJournal private constructor(
                 isSimulatorFixture = true,
             )
 
+        /** Internal creation from a verified [IosJournalNamespaceAccess] wrapper. */
+        internal fun createNewFromAccess(
+            owner: LocalClientIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
+        ): IosEncryptedClientIntentJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
+            )
+
         /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
         internal fun openExistingForSimulatorFixture(
             owner: LocalClientIdentity,
@@ -597,6 +613,22 @@ public class IosEncryptedClientIntentJournal private constructor(
                 storageKey = storageKey,
                 journalId = journalId,
                 isSimulatorFixture = true,
+            )
+
+        /** Internal reopen from a verified [IosJournalNamespaceAccess] wrapper. */
+        internal fun openExistingFromAccess(
+            owner: LocalClientIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
+        ): IosEncryptedClientIntentJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
             )
 
         private fun createNewInternal(
@@ -978,6 +1010,24 @@ public class IosEncryptedClientCredentialJournal private constructor(
                 isSimulatorFixture = true,
             )
 
+        /** Internal creation from a verified [IosJournalNamespaceAccess] wrapper. */
+        internal fun createNewFromAccess(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
+            formatVersion: Int = 3,
+        ): IosEncryptedClientCredentialJournal =
+            createNewInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                formatVersion = formatVersion,
+                isSimulatorFixture = isSimulatorFixture,
+            )
+
         /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
         internal fun openExistingForSimulatorFixture(
             owner: LocalClientDeviceIdentity,
@@ -991,6 +1041,22 @@ public class IosEncryptedClientCredentialJournal private constructor(
                 storageKey = storageKey,
                 journalId = journalId,
                 isSimulatorFixture = true,
+            )
+
+        /** Internal reopen from a verified [IosJournalNamespaceAccess] wrapper. */
+        internal fun openExistingFromAccess(
+            owner: LocalClientDeviceIdentity,
+            namespace: IosJournalNamespaceAccess,
+            storageKey: IosSelfOwnedStorageKey,
+            journalId: DomainId,
+            isSimulatorFixture: Boolean,
+        ): IosEncryptedClientCredentialJournal =
+            openExistingInternal(
+                owner = owner,
+                namespace = namespace,
+                storageKey = storageKey,
+                journalId = journalId,
+                isSimulatorFixture = isSimulatorFixture,
             )
 
         private fun createNewInternal(

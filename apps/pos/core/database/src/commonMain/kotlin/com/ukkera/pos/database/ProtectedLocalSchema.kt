@@ -31,6 +31,18 @@ internal fun buildOwnedMasterRoom(builder: RoomDatabase.Builder<MasterRoomDataba
         .addCallback(MasterReplacementGuardsCallback).addCallback(LocalAuthenticationSchemaCallback)
         .addCallback(LocalActionApprovalSchemaCallback).addCallback(RuntimeHistoryOwnedSchemaCallbackV2),driver)
 
+/**
+ * Current-schema v10 durable Room profile for iOS native Master custody (#441, #447, #436).
+ * Installs all schema v10 tables, durability PRAGMAs (`TRUNCATE`, `synchronous=FULL`,
+ * `foreign_keys=ON`), and all six immutable/protected-security/replacement/authentication/
+ * approval trigger callbacks without the JCA [RoomRuntimeHistoryOwner] write-frame triggers
+ * (`RuntimeHistoryOwnedSchemaCallbackV2`).
+ */
+internal fun buildIosOwnedMasterRoom(builder: RoomDatabase.Builder<MasterRoomDatabase>, driver: SQLiteDriver): MasterRoomDatabase =
+    buildDurableRoom(builder.addCallback(ProtectedLocalSchemaCallback).addCallback(LocalAccessIssuanceSchemaCallback)
+        .addCallback(MasterReplacementGuardsCallback).addCallback(LocalAuthenticationSchemaCallback)
+        .addCallback(LocalActionApprovalSchemaCallback), driver)
+
 /** No version6 -> version7 migration or public supplier-created schema7 database exists.
  * Kept at legacy callsites BEFORE Room.databaseBuilder, not after opening the owned file. */
 internal fun requireLegacyMasterRoomProfile() {

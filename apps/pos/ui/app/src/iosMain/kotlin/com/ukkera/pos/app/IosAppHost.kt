@@ -1,5 +1,6 @@
 package com.ukkera.pos.app
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.ComposeUIViewController
 import com.ukkera.pos.app.files.IosLocalBranchReportFiles
 import com.ukkera.pos.app.files.IosLocalBranchReportStorageV1
@@ -27,10 +28,14 @@ class IosAppHost private constructor(
     constructor(dependencies: AppDependencies) : this(compose(dependencies))
     private constructor(composition: Composition) : this(composition.runtime, composition.documents, composition.reports)
 
-    fun makeViewController(): UIViewController {
+    val sharedRuntime: UkkeraRuntime get() = runtime
+
+    fun makeViewController(): UIViewController = makeViewController { UkkeraApp(it) }
+
+    fun makeViewController(content: @Composable (UkkeraRuntime) -> Unit): UIViewController {
         check(NSThread.isMainThread && !closed)
         if (controller != null) lockForBackground()
-        return ComposeUIViewController { UkkeraApp(runtime) }.also {
+        return ComposeUIViewController { content(runtime) }.also {
             controller = it
             resumeForForeground()
         }

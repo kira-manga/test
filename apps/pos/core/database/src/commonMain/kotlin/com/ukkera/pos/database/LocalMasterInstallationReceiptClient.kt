@@ -40,13 +40,22 @@ public sealed interface OriginalInstallationReceiptResult {
 public sealed interface LocalMasterInstallationReceiptOpenResult {
     public class Opened internal constructor(
         public val client: LocalMasterInstallationReceiptClient,
-        private val custody: SelfOwnedNativeHistoryCustody,
+        private val denyReadsFn: () -> Unit,
+        private val closeOwnerFn: suspend () -> Unit,
     ) : LocalMasterInstallationReceiptOpenResult {
-        /** Host-only lifetime controls. The read client deliberately cannot close its owner. */
-        public fun denyNewReads(): Unit = custody.denyDataUse()
-        public suspend fun close() {
+        internal constructor(
+            client: LocalMasterInstallationReceiptClient,
+            custody: SelfOwnedNativeHistoryCustody,
+        ) : this(client, custody::denyDataUse, {
             custody.denyDataUse()
             custody.close()
+        })
+
+        /** Host-only lifetime controls. The read client deliberately cannot close its owner. */
+        public fun denyNewReads(): Unit = denyReadsFn()
+        public suspend fun close() {
+            denyReadsFn()
+            closeOwnerFn()
         }
         override fun toString(): String = "LocalMasterInstallationReceiptOpenResultV1.Opened([REDACTED])"
     }

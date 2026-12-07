@@ -4780,25 +4780,35 @@ public class LocalSetupCoordinator(
 
     private suspend fun issueOriginalGrant(provisioner: LocalProvisioner, action: LocalProvisionerPendingAction,
         secret: CharArray): OriginalGrant =
-        if (provisioner.issuesNativePreparationV2) {
-            when (val result = provisioner.issueOriginalNativePreparationV2(action, action.installerLogin, secret)) {
+        when {
+            provisioner.issuesNativePreparationV2 -> when (val result = provisioner.issueOriginalNativePreparationV2(action, action.installerLogin, secret)) {
                 is SelfOwnedNativePreparationResultV2.Retained -> OriginalGrant.Retained(result.packet.coordinates)
                 is SelfOwnedNativePreparationResultV2.Unavailable -> OriginalGrant.Unresolved(result.reason)
             }
-        } else when (val result = provisioner.issueOriginalPreparation(action, action.installerLogin, secret)) {
-            is LocalProvisionerGrant.Retained -> OriginalGrant.Retained(result.packet.coordinates)
-            is LocalProvisionerGrant.Unresolved -> OriginalGrant.Unresolved(result.reason)
+            provisioner.issuesNativePreparationIosV1 -> when (val result = provisioner.issueOriginalNativePreparationIosV1(action, action.installerLogin, secret)) {
+                is com.ukkera.pos.security.SelfOwnedIosPreparationResultV1.Retained -> OriginalGrant.Retained(result.packet.coordinates)
+                is com.ukkera.pos.security.SelfOwnedIosPreparationResultV1.Unavailable -> OriginalGrant.Unresolved(result.reason)
+            }
+            else -> when (val result = provisioner.issueOriginalPreparation(action, action.installerLogin, secret)) {
+                is LocalProvisionerGrant.Retained -> OriginalGrant.Retained(result.packet.coordinates)
+                is LocalProvisionerGrant.Unresolved -> OriginalGrant.Unresolved(result.reason)
+            }
         }
 
     private suspend fun recoverOriginalGrant(provisioner: LocalProvisioner): OriginalGrant =
-        if (provisioner.issuesNativePreparationV2) {
-            when (val result = provisioner.recoverOriginalNativePreparationV2()) {
+        when {
+            provisioner.issuesNativePreparationV2 -> when (val result = provisioner.recoverOriginalNativePreparationV2()) {
                 is SelfOwnedNativePreparationResultV2.Retained -> OriginalGrant.Retained(result.packet.coordinates)
                 is SelfOwnedNativePreparationResultV2.Unavailable -> OriginalGrant.Unresolved(result.reason)
             }
-        } else when (val result = provisioner.recoverOriginalPreparation()) {
-            is LocalProvisionerGrant.Retained -> OriginalGrant.Retained(result.packet.coordinates)
-            is LocalProvisionerGrant.Unresolved -> OriginalGrant.Unresolved(result.reason)
+            provisioner.issuesNativePreparationIosV1 -> when (val result = provisioner.recoverOriginalNativePreparationIosV1()) {
+                is com.ukkera.pos.security.SelfOwnedIosPreparationResultV1.Retained -> OriginalGrant.Retained(result.packet.coordinates)
+                is com.ukkera.pos.security.SelfOwnedIosPreparationResultV1.Unavailable -> OriginalGrant.Unresolved(result.reason)
+            }
+            else -> when (val result = provisioner.recoverOriginalPreparation()) {
+                is LocalProvisionerGrant.Retained -> OriginalGrant.Retained(result.packet.coordinates)
+                is LocalProvisionerGrant.Unresolved -> OriginalGrant.Unresolved(result.reason)
+            }
         }
 
     private fun presentPreparation(action: LocalProvisionerPendingAction, coordinates: SelfOwnedAllocationCoordinatesV1) {
@@ -4843,22 +4853,32 @@ public class LocalSetupCoordinator(
     private suspend fun readNative(owner: Target, expected: SelfOwnedAllocationCoordinatesV1? = null,
         expectedBranch: String? = null, verifyOriginalBinding: Boolean = false,
         master: LocalSetupMaster? = null): Boolean {
-        // Windows/macOS originals retain a V2 binding; the Android V1 read refuses them and vice versa.
-        val desktop = owner.context.materialAtOpen.installedTarget is
-            com.ukkera.pos.security.SelfOwnedNativeInstalledTargetBindingV1
-        val (material, binding) = if (desktop) {
-            when (val read = if (master == null) owner.context.readOriginalNativeBindingV2()
-                else master.readOwnedOriginalNativeBindingV2()) {
-                is com.ukkera.pos.security.SelfOwnedNativeReadResultV2.Retained ->
-                    read.material to (read.binding as com.ukkera.pos.security.SelfOwnedNativeOriginalBinding)
-                is com.ukkera.pos.security.SelfOwnedNativeReadResultV2.Unresolved -> { nativeFailure(read.reason); return false }
+        // Windows/macOS retain V2 bindings, iOS retains additive V1 bindings, Android retains legacy V1 bindings.
+        val installedTarget = owner.context.materialAtOpen.installedTarget
+        val (material, binding) = when (installedTarget) {
+            is com.ukkera.pos.security.SelfOwnedNativeInstalledTargetBindingV1 -> {
+                when (val read = if (master == null) owner.context.readOriginalNativeBindingV2()
+                    else master.readOwnedOriginalNativeBindingV2()) {
+                    is com.ukkera.pos.security.SelfOwnedNativeReadResultV2.Retained ->
+                        read.material to (read.binding as com.ukkera.pos.security.SelfOwnedNativeOriginalBinding)
+                    is com.ukkera.pos.security.SelfOwnedNativeReadResultV2.Unresolved -> { nativeFailure(read.reason); return false }
+                }
             }
-        } else {
-            when (val read = if (master == null) owner.context.readOriginalNativeBinding()
-                else master.readOwnedOriginalNativeBinding()) {
-                is SelfOwnedNativeReadResult.Retained ->
-                    read.material to (read.binding as com.ukkera.pos.security.SelfOwnedNativeOriginalBinding)
-                is SelfOwnedNativeReadResult.Unresolved -> { nativeFailure(read.reason); return false }
+            is com.ukkera.pos.security.SelfOwnedIosInstalledTargetBindingV1 -> {
+                when (val read = if (master == null) owner.context.readOriginalNativeBindingIosV1()
+                    else master.readOwnedOriginalNativeBindingIosV1()) {
+                    is com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1.Retained ->
+                        read.material to (read.binding as com.ukkera.pos.security.SelfOwnedNativeOriginalBinding)
+                    is com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1.Unresolved -> { nativeFailure(read.reason); return false }
+                }
+            }
+            else -> {
+                when (val read = if (master == null) owner.context.readOriginalNativeBinding()
+                    else master.readOwnedOriginalNativeBinding()) {
+                    is SelfOwnedNativeReadResult.Retained ->
+                        read.material to (read.binding as com.ukkera.pos.security.SelfOwnedNativeOriginalBinding)
+                    is SelfOwnedNativeReadResult.Unresolved -> { nativeFailure(read.reason); return false }
+                }
             }
         }
         requireOriginal(sameCoordinates(material.coordinates, owner.context.materialAtOpen.coordinates))

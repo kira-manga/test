@@ -53,6 +53,7 @@ internal class RoomLocalMasterComposition(
     }
 
     private val sameSecurity = LocalMasterSecurity(database, scope, security)
+    internal val masterSecurity: LocalMasterSecurity get() = sameSecurity
     private val store = AtomicMasterStore(database, scope, authority, handlers,
         sameSecurity.authorization, runtime, clock, readHandlers = readHandlers,
         approvalSource = sameSecurity.transactionApprovals, physicalRecordingGate = physicalRecordingGate,

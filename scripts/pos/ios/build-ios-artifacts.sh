@@ -15,7 +15,10 @@ SIMULATOR_SMOKE="${SIMULATOR_SMOKE:-1}"
 RUN_IOS_KOTLIN_TESTS="${RUN_IOS_KOTLIN_TESTS:-0}"
 SOURCE_REVISION="${SOURCE_REVISION:-}"
 BUILD_SIMULATOR="${BUILD_SIMULATOR:-1}"
+BUILD_DEVICE_ARCHIVE="${BUILD_DEVICE_ARCHIVE:-1}"
 DEVICE_ARCHIVE_CONFIGURATION="${DEVICE_ARCHIVE_CONFIGURATION:-Release}"
+DIAGNOSTIC_TEST_MODULES="${DIAGNOSTIC_TEST_MODULES:-}"
+DIAGNOSTIC_TEST_FILTER="${DIAGNOSTIC_TEST_FILTER:-}"
 
 usage() {
   cat <<'EOF'
@@ -48,8 +51,19 @@ done
 fail() { echo "error: $*" >&2; exit 2; }
 
 [[ "$BUILD_SIMULATOR" == "0" || "$BUILD_SIMULATOR" == "1" ]] || fail "BUILD_SIMULATOR must be 0 or 1."
+[[ "$BUILD_DEVICE_ARCHIVE" == "0" || "$BUILD_DEVICE_ARCHIVE" == "1" ]] || fail "BUILD_DEVICE_ARCHIVE must be 0 or 1."
 [[ "$DEVICE_ARCHIVE_CONFIGURATION" == "Release" || "$DEVICE_ARCHIVE_CONFIGURATION" == "Debug" ]] || fail "Device configuration must be Release or Debug."
 [[ "$BUILD_SIMULATOR" != "0" || "$SIMULATOR_SMOKE" == "0" ]] || fail "A device-only archive cannot request simulator smoke."
+if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" ]]; then
+  [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]] || fail "DIAGNOSTIC_TEST_MODULES / DIAGNOSTIC_TEST_FILTER require RUN_IOS_KOTLIN_TESTS=1."
+fi
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "0" && "$BUILD_SIMULATOR" == "0" && "$BUILD_DEVICE_ARCHIVE" == "0" ]]; then
+  fail "At least one of RUN_IOS_KOTLIN_TESTS, BUILD_SIMULATOR, or BUILD_DEVICE_ARCHIVE must be enabled."
+fi
+QUALIFICATION_MODE="full_unfiltered_qualification"
+if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" || "$BUILD_DEVICE_ARCHIVE" == "0" || "$DEVICE_ARCHIVE_CONFIGURATION" != "Release" ]]; then
+  QUALIFICATION_MODE="diagnostic_targeted_not_for_closure"
+fi
 [[ "$(uname -s)" == "Darwin" ]] || fail "iOS builds require macOS with Xcode."
 [[ -d "$POS_ROOT" ]] || fail "POS root does not exist: $POS_ROOT"
 [[ -f "$POS_ROOT/gradlew" ]] || fail "POS Gradle wrapper not found: $POS_ROOT/gradlew"
@@ -190,6 +204,7 @@ EOF
 Ukkera POS iOS native artifacts (private/local qualification)
 
 build_status: $BUILD_STATUS
+qualification_mode: $QUALIFICATION_MODE
 source_revision: $SOURCE_REVISION
 aux_snapshot_revision: $AUX_SNAPSHOT_REVISION
 xcode: $XCODE_VERSION ($XCODE_BUILD)
@@ -197,8 +212,11 @@ iphonesimulator_sdk: $SDK_SIMULATOR
 iphoneos_sdk: $SDK_DEVICE
 simulator: ${SIM_DEVICE:-none} / ${SIM_RUNTIME:-none}
 kotlin_native_tests: $KOTLIN_TESTS_STATUS ($KOTLIN_TESTS_SUMMARY_LINE)
+diagnostic_test_modules: ${DIAGNOSTIC_TEST_MODULES:-none}
+diagnostic_test_filter: ${DIAGNOSTIC_TEST_FILTER:-none}
 simulator_smoke: $SMOKE_STATUS
 build_simulator: $BUILD_SIMULATOR
+build_device_archive: $BUILD_DEVICE_ARCHIVE
 device_archive_configuration: $DEVICE_ARCHIVE_CONFIGURATION
 
 Contents when produced (see manifest.json for the actual inventory):
@@ -218,17 +236,21 @@ EOF
     "--metadata" "source_revision=$SOURCE_REVISION"
     "--metadata" "aux_snapshot_revision=$AUX_SNAPSHOT_REVISION"
     "--metadata" "build_status=$BUILD_STATUS"
+    "--metadata" "qualification_mode=$QUALIFICATION_MODE"
     "--metadata" "xcode_version=$XCODE_VERSION"
     "--metadata" "xcode_build=$XCODE_BUILD"
     "--metadata" "iphonesimulator_sdk=$SDK_SIMULATOR"
     "--metadata" "iphoneos_sdk=$SDK_DEVICE"
     "--metadata" "kotlin_native_tests=$KOTLIN_TESTS_STATUS"
+    "--metadata" "diagnostic_test_modules=${DIAGNOSTIC_TEST_MODULES:-none}"
+    "--metadata" "diagnostic_test_filter=${DIAGNOSTIC_TEST_FILTER:-none}"
     "--metadata" "simulator_smoke=$SMOKE_STATUS"
     "--metadata" "simulator_device=$SIM_DEVICE"
     "--metadata" "simulator_runtime=$SIM_RUNTIME"
-    "--metadata" "device_archive=unsigned-not-installable"
+    "--metadata" "device_archive=$( [[ "$BUILD_DEVICE_ARCHIVE" == "1" ]] && echo 'unsigned-not-installable' || echo 'skipped-diagnostic' )"
     "--metadata" "device_archive_configuration=$DEVICE_ARCHIVE_CONFIGURATION"
     "--metadata" "build_simulator=$BUILD_SIMULATOR"
+    "--metadata" "build_device_archive=$BUILD_DEVICE_ARCHIVE"
     "--metadata" "workflow=${GITHUB_WORKFLOW:-local}"
     "--metadata" "run_id=${GITHUB_RUN_ID:-local}"
     "--metadata" "run_attempt=${GITHUB_RUN_ATTEMPT:-local}"
@@ -276,31 +298,65 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" || ( "$BUILD_SIMULATOR" == "1" && "$SIMULAT
 fi
 
 if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
-  echo "Running unfiltered Kotlin/Native simulator tests across all 5 modules on booted simulator $SIM_UDID..."
-  mkdir -p "$DIAG/kotlin-tests"
-  for module in core/types core/security domain/pricing core/database adapters/app-gateway; do
+  ALL_IOS_MODULES=(core/types core/security domain/pricing core/database adapters/app-gateway apps/ios)
+  TARGET_IOS_MODULES=()
+  IS_DIAGNOSTIC_TARGETED=0
+  if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" ]]; then
+    IS_DIAGNOSTIC_TARGETED=1
+  fi
+  if [[ -n "$DIAGNOSTIC_TEST_MODULES" ]]; then
+    IFS=',' read -r -a raw_modules <<< "$DIAGNOSTIC_TEST_MODULES"
+    for raw in "${raw_modules[@]}"; do
+      cleaned="$(printf '%s' "$raw" | tr -d '[:space:]' | sed 's/^://; s/:/\//g')"
+      [[ -n "$cleaned" ]] || continue
+      matched=0
+      for allowed in "${ALL_IOS_MODULES[@]}"; do
+        if [[ "$cleaned" == "$allowed" ]]; then
+          matched=1
+          break
+        fi
+      done
+      [[ "$matched" == "1" ]] || fail "Unsupported diagnostic iOS test module '$raw' (allowed: ${ALL_IOS_MODULES[*]})."
+      TARGET_IOS_MODULES+=("$cleaned")
+    done
+    [[ "${#TARGET_IOS_MODULES[@]}" -gt 0 ]] || fail "DIAGNOSTIC_TEST_MODULES resolved to zero modules."
+  else
+    TARGET_IOS_MODULES=("${ALL_IOS_MODULES[@]}")
+  fi
+
+  GRADLE_TEST_TASKS=()
+  for module in "${TARGET_IOS_MODULES[@]}"; do
     rm -rf "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test"
+    gradle_path=":${module//\//:}"
+    GRADLE_TEST_TASKS+=("${gradle_path}:iosSimulatorArm64Test")
+    if [[ -n "$DIAGNOSTIC_TEST_FILTER" ]]; then
+      GRADLE_TEST_TASKS+=(--tests "$DIAGNOSTIC_TEST_FILTER")
+    fi
   done
+
+  if [[ "$IS_DIAGNOSTIC_TARGETED" == "1" ]]; then
+    echo "Running DIAGNOSTIC-ONLY targeted Kotlin/Native simulator tests (NOT valid for PR closure): modules=(${TARGET_IOS_MODULES[*]}) filter='${DIAGNOSTIC_TEST_FILTER:-none}' on booted simulator $SIM_UDID..."
+  else
+    echo "Running unfiltered Kotlin/Native simulator tests across all 6 modules on booted simulator $SIM_UDID..."
+  fi
+  mkdir -p "$DIAG/kotlin-tests"
   test_rc=0
   (
     cd "$POS_ROOT"
     bash ./gradlew \
-      :core:types:iosSimulatorArm64Test \
-      :core:security:iosSimulatorArm64Test \
-      :domain:pricing:iosSimulatorArm64Test \
-      :core:database:iosSimulatorArm64Test \
-      :adapters:app-gateway:iosSimulatorArm64Test \
+      "${GRADLE_TEST_TASKS[@]}" \
       "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+      --build-cache \
       --continue \
       --console=plain \
       --stacktrace \
       --no-daemon \
       --max-workers=2 \
       -Pkotlin.compiler.execution.strategy=in-process \
-      "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
-      "-Pkotlin.native.jvmArgs=-Xmx6g"
+      "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" \
+      "-Pkotlin.native.jvmArgs=-Xmx5g"
   ) 2>&1 | tee "$DIAG/kotlin-tests.log" || test_rc=$?
-  for module in core/types core/security domain/pricing core/database adapters/app-gateway; do
+  for module in "${TARGET_IOS_MODULES[@]}"; do
     if [[ -d "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test" ]]; then
       mkdir -p "$DIAG/kotlin-tests/$module"
       cp "$POS_ROOT/$module/build/test-results/iosSimulatorArm64Test/"*.xml \
@@ -317,16 +373,18 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
   # Negative prerequisite qualification probe (#440): relink ONLY the gateway simulator test
   # binary without Keychain entitlements and verify it fails closed with explicit
   # UNAVAILABLE_PREREQUISITE classification (never silently passing or generic failure).
+  # Skipped in diagnostic-only targeted mode (which is never valid for PR closure).
   neg_rc=-1
   neg_case="iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing"
   neg_diag="$DIAG/kotlin-tests/negative-unentitled-gateway"
   mkdir -p "$neg_diag"
-  if [[ "$test_rc" -eq 0 ]]; then
+  if [[ "$IS_DIAGNOSTIC_TARGETED" == "0" && "$test_rc" -eq 0 ]]; then
     rm -rf "$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
     neg_rc=0
     (cd "$POS_ROOT" && /bin/bash ./gradlew \
       -Ppos.ios.omitGatewaySimulatorEntitlements=true \
       "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+      --build-cache \
       :adapters:app-gateway:linkDebugTestIosSimulatorArm64 --rerun \
       :adapters:app-gateway:iosSimulatorArm64Test --rerun \
       --tests "*IosMasterClientCompositionNativeSupportingTest.$neg_case" \
@@ -335,8 +393,8 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
       --no-daemon \
       --max-workers=2 \
       -Pkotlin.compiler.execution.strategy=in-process \
-      "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" \
-      "-Pkotlin.native.jvmArgs=-Xmx6g" \
+      "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" \
+      "-Pkotlin.native.jvmArgs=-Xmx5g" \
       2>&1) >"$DIAG/kotlin-tests/negative-unentitled-gateway.log" || neg_rc=$?
     neg_xml_dir="$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
     if [[ -d "$neg_xml_dir" ]]; then
@@ -344,8 +402,9 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
     fi
   fi
 
+  target_modules_csv="$(IFS=,; echo "${TARGET_IOS_MODULES[*]}")"
   verify_rc=0
-  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" "$neg_rc" "$neg_case" <<'PYEOF' || verify_rc=$?
+  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" "$neg_rc" "$neg_case" "$IS_DIAGNOSTIC_TARGETED" "$target_modules_csv" "$DIAGNOSTIC_TEST_FILTER" <<'PYEOF' || verify_rc=$?
 import glob
 import json
 import os
@@ -356,14 +415,15 @@ root = sys.argv[1]
 gradle_rc = int(sys.argv[2])
 neg_gradle_rc = int(sys.argv[3])
 neg_case = sys.argv[4]
+is_diagnostic_targeted = sys.argv[5] == "1"
+modules = [m for m in sys.argv[6].split(",") if m]
+diagnostic_filter = sys.argv[7]
 
-modules = [
-    "core/types",
-    "core/security",
-    "domain/pricing",
-    "core/database",
-    "adapters/app-gateway",
-]
+qualification_mode = (
+    "diagnostic_targeted_not_for_closure"
+    if is_diagnostic_targeted
+    else "full_unfiltered_qualification"
+)
 
 required_cases = {
     "core/security": [
@@ -396,6 +456,12 @@ required_cases = {
         "iosConcurrentRoomAndJournalContinuityChecksStayHealthyAndRetireOnChangedBoot",
         "iosMasterRuntimeDrainsInFlightEndpointHandlesInterruptedAndFailingCloseAndRefusesLateAttach",
         "iosLocalClientBranchRuntimeSerializesAttachAndPreservesUncertainRetirementUntilResolved",
+        "iosOriginalSetupRecordsReceiptAndExplicitNativeAckAndReopensCleanly",
+        "iosOriginalSetupInterruptBeforeExplicitAckRecoversAndVerifiesAcrossReopen",
+    ],
+    "apps/ios": [
+        "iosShippedSceneMasterForegroundHostingAndAuthenticatedStopRunSurviveReopen",
+        "iosShippedScenePairedClientAuthenticatesAndEnforcesLeastPrivilegeWithoutMasterRoom",
     ],
 }
 
@@ -424,6 +490,8 @@ def classify_testcase(tc):
     return "passed"
 
 summary = {
+    "qualification_mode": qualification_mode,
+    "diagnostic_test_filter": diagnostic_filter or None,
     "gradle_exit_code": gradle_rc,
     "modules": {},
     "required_cases": {},
@@ -438,7 +506,7 @@ summary = {
     "negative_unentitled_gateway_probe": {
         "case": neg_case,
         "gradle_exit_code": neg_gradle_rc,
-        "status": "not_run",
+        "status": "skipped_diagnostic_targeted" if is_diagnostic_targeted else "not_run",
     },
     "gate_errors": [],
 }
@@ -500,7 +568,7 @@ for module in modules:
     summary["totals"]["skipped"] += mod_skipped
     summary["totals"]["unavailable_prerequisites"] += mod_unavail
 
-    if module in required_cases:
+    if not is_diagnostic_targeted and module in required_cases:
         mod_req = {}
         for case_name in required_cases[module]:
             case_status = seen_cases.get(case_name, "missing")
@@ -511,7 +579,7 @@ for module in modules:
 
 if gradle_rc != 0:
     summary["gate_errors"].append(f"gradle_exit_code={gradle_rc}")
-else:
+elif not is_diagnostic_targeted:
     neg_xmls = sorted(glob.glob(os.path.join(root, "negative-unentitled-gateway", "*.xml")))
     neg_seen = {}
     neg_unavail = 0
@@ -617,6 +685,15 @@ plutil -lint "$SIM_APP/Info.plist" > "$DIAG/plutil-simulator-app.txt" 2>&1
 plutil -p "$SIM_APP/Info.plist" > "$DIAG/simulator-app-info-plist.txt" 2>&1
 ACTUAL_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$SIM_APP/Info.plist")"
 [[ "$ACTUAL_BUNDLE_ID" == "$BUNDLE_ID" ]] || fail "unexpected simulator bundle id: $ACTUAL_BUNDLE_ID"
+"$PYTHON" - "$SIM_APP/Info.plist" <<'PYPLIST'
+import plistlib, sys
+with open(sys.argv[1], "rb") as fh:
+    info = plistlib.load(fh)
+usage = info.get("NSLocalNetworkUsageDescription", "")
+services = info.get("NSBonjourServices", [])
+assert isinstance(usage, str) and usage.strip(), "Missing NSLocalNetworkUsageDescription in simulator Info.plist"
+assert isinstance(services, list) and "_p2pkit2._tcp" in services, f"Missing _p2pkit2._tcp in simulator NSBonjourServices: {services}"
+PYPLIST
 file "$SIM_APP/UkkeraPos" > "$DIAG/simulator-executable-file.txt" 2>&1
 lipo -info "$SIM_APP/UkkeraPos" > "$DIAG/simulator-executable-lipo.txt" 2>&1 || true
 lipo -info "$SIM_APP/UkkeraPos" 2>&1 | grep -q 'arm64' || fail "simulator executable is not arm64"
@@ -672,6 +749,7 @@ fi
 
 fi # BUILD_SIMULATOR
 
+if [[ "$BUILD_DEVICE_ARCHIVE" == "1" ]]; then
 DEVICE_RESULT="$WORK_DIR/result-bundles/device-archive.xcresult"
 ARCHIVE="$WORK_DIR/UkkeraPos-unsigned.xcarchive"
 rm -rf "$DEVICE_RESULT" "$ARCHIVE"
@@ -705,6 +783,15 @@ plutil -p "$ARCHIVE/Info.plist" > "$DIAG/device-archive-info-plist.txt" 2>&1
 plutil -p "$ARCHIVE_APP/Info.plist" > "$DIAG/device-app-info-plist.txt" 2>&1
 ARCHIVE_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$ARCHIVE_APP/Info.plist")"
 [[ "$ARCHIVE_BUNDLE_ID" == "$BUNDLE_ID" ]] || fail "unexpected device bundle id: $ARCHIVE_BUNDLE_ID"
+"$PYTHON" - "$ARCHIVE_APP/Info.plist" <<'PYPLIST'
+import plistlib, sys
+with open(sys.argv[1], "rb") as fh:
+    info = plistlib.load(fh)
+usage = info.get("NSLocalNetworkUsageDescription", "")
+services = info.get("NSBonjourServices", [])
+assert isinstance(usage, str) and usage.strip(), "Missing NSLocalNetworkUsageDescription in device archive Info.plist"
+assert isinstance(services, list) and "_p2pkit2._tcp" in services, f"Missing _p2pkit2._tcp in device archive NSBonjourServices: {services}"
+PYPLIST
 if [[ -e "$ARCHIVE_APP/embedded.mobileprovision" ]]; then
   fail "unsigned device archive unexpectedly contains embedded.mobileprovision"
 fi
@@ -722,17 +809,24 @@ ls -la "$ARCHIVE" > "$DIAG/device-archive-contents.txt" 2>&1 || true
 echo "Packaging artifacts..."
 mkdir -p "$OUT_DIR/diagnostics"
 ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE" "$OUT_DIR/UkkeraPos-unsigned-device.xcarchive.zip"
+else
+echo "Skipping unsigned device archive (BUILD_DEVICE_ARCHIVE=0; diagnostic-only mode)..."
+mkdir -p "$OUT_DIR/diagnostics"
+fi # BUILD_DEVICE_ARCHIVE
 cp -R "$DIAG/." "$OUT_DIR/diagnostics/"
 
 cat > "$DIAG/summary.txt" <<EOF
 ### Ukkera POS iOS artifacts
 
+- Qualification mode: $QUALIFICATION_MODE
 - Xcode: $XCODE_VERSION ($XCODE_BUILD), iOS simulator SDK $SDK_SIMULATOR, device SDK $SDK_DEVICE
 - Kotlin/Native simulator tests: $KOTLIN_TESTS_STATUS ($KOTLIN_TESTS_SUMMARY_LINE); report: \`diagnostics/kotlin-tests/ios-kotlin-test-summary.json\`
+- Diagnostic test scope: modules=${DIAGNOSTIC_TEST_MODULES:-all-6-unfiltered}, filter=${DIAGNOSTIC_TEST_FILTER:-none}
 - Simulator smoke: $SMOKE_STATUS
-- Unsigned device archive: packaged ($DEVICE_ARCHIVE_CONFIGURATION); not installable
+- Unsigned device archive: $( [[ "$BUILD_DEVICE_ARCHIVE" == "1" ]] && echo "packaged ($DEVICE_ARCHIVE_CONFIGURATION); not installable" || echo "skipped (diagnostic-only)" )
 - Source revision: $SOURCE_REVISION
 - Simulator build requested: $BUILD_SIMULATOR
+- Device archive requested: $BUILD_DEVICE_ARCHIVE
 - Artifacts: see \`manifest.json\` for the exact produced file inventory
 - Hashes: \`SHA256SUMS\`, metadata: \`manifest.json\`
 EOF

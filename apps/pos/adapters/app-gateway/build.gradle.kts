@@ -56,6 +56,9 @@ kotlin {
         androidMain.dependencies {
             api(project(":adapters:local-rpc"))
         }
+        iosMain.dependencies {
+            api(project(":adapters:local-rpc"))
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)

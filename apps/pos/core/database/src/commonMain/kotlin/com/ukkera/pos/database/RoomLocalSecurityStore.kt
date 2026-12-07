@@ -364,6 +364,26 @@ internal class RoomLocalSecurityTransaction internal constructor(
         operation { database.localAuthentication().insertEvent(ProtectedLocalAuthEventRow(c.scope.storageKey(),c.installationId.value,
             binding.schemaVersion,sealed.formatVersion,sealed.algorithm,0,keyReference.keyId.value,sealed.copyNonce(),sealed.copyCiphertextAndTag())) }; writes++
     }
+    internal suspend fun insertIosOriginalInstallationBranchAndReceipt(
+        receipt: com.ukkera.pos.security.LocalBranchInstallationReceiptV2,
+    ) {
+        ensureCurrent()
+        val c = receipt.core.allocation.coordinates
+        physicalRegistry?.denyScope(c.scope)
+        fenceRpcSessionsBeforeWrite(LocalMasterRpcSessionInvalidation.All)
+        operation { database.facts().insertBranch(RoomBranchInstallationStorage.originalBranch(receipt)) }; writes++
+        val binding = ProtectedLocalBinding(ProtectedLocalRecordKey.AuthEvent(c.scope, c.installationId), Revision(0))
+        val sealed = sealOwned(binding, validated { LocalBranchInstallationCodecV2.encodeEvent(receipt) }, invalidation = LocalMasterRpcSessionInvalidation.None)
+        operation {
+            database.localAuthentication().insertEvent(
+                ProtectedLocalAuthEventRow(
+                    c.scope.storageKey(), c.installationId.value,
+                    binding.schemaVersion, sealed.formatVersion, sealed.algorithm, 0,
+                    keyReference.keyId.value, sealed.copyNonce(), sealed.copyCiphertextAndTag(),
+                ),
+            )
+        }; writes++
+    }
     internal suspend fun readOriginalInstallationReceipt(scope: BranchScope,installationId: DomainId): com.ukkera.pos.security.LocalBranchInstallationReceiptV2? =
         read(ProtectedLocalRecordKey.AuthEvent(scope,installationId),LocalBranchInstallationCodecV2::decodeEvent)
 

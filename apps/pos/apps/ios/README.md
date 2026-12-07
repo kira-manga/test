@@ -1,11 +1,7 @@
 # iPhone/iPad native host and packaging handoff
 
-**Status: source/package preparation only.** The shared `:ui:app` module declares
-`iosArm64` and `iosSimulatorArm64`, producing static framework `UkkeraPos`. The
-SwiftUI app retains one `IosAppHost` per scene and embeds
-`ComposeUIViewController`; it adds no UIKit or SwiftUI navigation history. The
-Swift launcher module is `UkkeraPosLauncher`, distinct from its imported Kotlin
-`UkkeraPos` framework. This native host is not a complete iOS Master or Client.
+**Status: wired iPhone/iPad scene host with Master & Client composition (unsigned simulator + unsigned device archive CI; physical signed device acceptance remains separate in #61).**
+The `:apps:ios` module declares `iosArm64` and `iosSimulatorArm64`, links `:ui:app` and `:adapters:app-gateway` into static framework `UkkeraPos` (exposing `IosPosSceneHost` to Swift), and produces an unsigned device `.xcarchive` and simulator `.app`. The SwiftUI app retains one `IosPosSceneHost` per scene, embeds `ComposeUIViewController`, renders the shared local entry/setup/employee screens, binds `UIApplication.shared.isIdleTimerDisabled` to actual foreground Master hosting state, and adds no UIKit or SwiftUI navigation history. `Info.plist` declares `NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_p2pkit2._tcp`), and `UkkeraAppIdentifierPrefix` (`$(AppIdentifierPrefix)`). The Swift launcher module is `UkkeraPosLauncher`, distinct from its imported Kotlin `UkkeraPos` framework.
 
 The Xcode project has a **shared** `UkkeraPos` scheme so `xcodebuild` works on a
 fresh checkout without opening Xcode first. The framework build phase invokes
@@ -14,12 +10,12 @@ shell), keeps the POS Gradle wrapper, and applies the shared resource limits. Th
 phase task is exactly:
 
 ```text
-:ui:app:embedAndSignAppleFrameworkForXcode
+:apps:ios:embedAndSignAppleFrameworkForXcode
 ```
 
 The underlying direct framework tasks are
-`:ui:app:linkDebugFrameworkIosSimulatorArm64` and
-`:ui:app:linkReleaseFrameworkIosArm64`. `adapters:local-master-host` is JVM-only
+`:apps:ios:linkDebugFrameworkIosSimulatorArm64` and
+`:apps:ios:linkReleaseFrameworkIosArm64`. `adapters:local-master-host` is JVM-only
 and has no iOS compilation task; do not add it to an Apple target list.
 
 ## Signing configuration prepared for the owner

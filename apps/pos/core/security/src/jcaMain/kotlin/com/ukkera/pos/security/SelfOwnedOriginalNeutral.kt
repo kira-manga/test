@@ -293,6 +293,7 @@ internal sealed interface SelfOwnedOriginalJournalState {
         fun initial(binding: SelfOwnedNativeOriginalBinding): SelfOwnedOriginalJournalState = when (binding) {
             is SelfOwnedNativeBindingV1 -> V1(SelfOwnedNativeJournalStateV1(0L, binding, true))
             is SelfOwnedNativeBindingV2 -> V2(SelfOwnedNativeJournalStateV2(0L, binding, true))
+            is SelfOwnedIosNativeBindingV1 -> error("iOS bindings do not use JCA SelfOwnedOriginalJournalState")
         }
 
         fun decode(format: SelfOwnedOriginalFormat, bytes: ByteArray): SelfOwnedOriginalJournalState = when (format) {

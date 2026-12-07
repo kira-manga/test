@@ -180,6 +180,9 @@ public interface LocalSetupMaster {
     /** Desktop (Windows/macOS) V2 counterpart; Android Masters keep the unavailable default. */
     public suspend fun readOwnedOriginalNativeBindingV2(): com.ukkera.pos.security.SelfOwnedNativeReadResultV2 =
         com.ukkera.pos.security.SelfOwnedNativeReadResultV2.Unresolved(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+    /** iPhone/iPad additive V1 counterpart; non-iOS Masters keep the unavailable default. */
+    public suspend fun readOwnedOriginalNativeBindingIosV1(): com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1 =
+        com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
     public val mode: StateFlow<LocalMasterLifecycleMode>
     public suspend fun permitsFirstClientEnrollment(): Boolean
     public suspend fun prepareOriginalDefinition(account: LocalAccountProvisioning, authorityEpoch: Revision): LocalBranchInstallationSnapshotV2

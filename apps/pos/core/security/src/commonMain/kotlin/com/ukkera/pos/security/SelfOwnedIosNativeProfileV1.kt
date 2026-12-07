@@ -178,3 +178,127 @@ public data class SelfOwnedNativeSdkTargetAssociationV1(
 
     override fun toString(): String = "SelfOwnedNativeSdkTargetAssociationV1([REDACTED])"
 }
+
+/**
+ * Additive iPhone/iPad original preparation packet (E3-034 / #447).
+ *
+ * Joins the unchanged platform-neutral V1 root/delegation documents with the V2 signed
+ * installed-identity preparation bound to an approved [SelfOwnedIosInstalledTargetBindingV1].
+ * Preserves Android V1 and desktop V2 contracts completely untouched; DATA only until verified
+ * by the concrete iOS native owner.
+ */
+public class SelfOwnedIosPreparationPacketV1 internal constructor(
+    public val coordinates: SelfOwnedAllocationCoordinatesV1,
+    public val installedTarget: SelfOwnedIosInstalledTargetBindingV1,
+    public val root: SelfOwnedSignedDocumentV1,
+    public val delegation: SelfOwnedSignedDocumentV1,
+    public val preparation: SelfOwnedInstalledIdentitySignedDocumentV2,
+) {
+    init {
+        require(
+            root.role == SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT &&
+                delegation.role == SelfOwnedDocumentRoleV1.ISSUER_DELEGATION,
+        )
+        val grant = preparation.preparation
+        require(SelfOwnedInstalledIdentityV2.matches(installedTarget.target, grant.target))
+        require(selfOwnedSameCoordinatesV1(coordinates, grant.coordinates))
+
+        val rootDigest = selfOwnedPreparationDocumentDigest(root)
+        val delegationDigest = selfOwnedPreparationDocumentDigest(delegation)
+        val rootBytes = root.body()
+        val rootBody = try { SelfOwnedInstallationWireV1.decodeRoot(rootBytes) } finally { rootBytes.fill(0) }
+        val delegationBytes = delegation.body()
+        val delegated = try { SelfOwnedInstallationWireV1.decodeDelegation(delegationBytes) } finally {
+            delegationBytes.fill(0)
+        }
+
+        require(rootDigest == grant.rootDocumentDigest && delegated.rootDocumentDigest == grant.rootDocumentDigest)
+        require(delegationDigest == grant.delegationDigest)
+        require(rootBody.rootId == delegated.rootId && delegated.rootId == grant.rootId)
+        require(
+            rootBody.organizationId == delegated.organizationId &&
+                delegated.organizationId == grant.coordinates.scope.organizationId,
+        )
+        require(
+            rootBody.companyId == delegated.companyId &&
+                delegated.companyId == grant.coordinates.scope.companyId,
+        )
+        require(rootBody.installerId == delegated.installerId && delegated.installerId == grant.installerId)
+        require(delegated.issuerId == grant.issuerId)
+        require(
+            delegated.installerRevision == grant.installerRevision &&
+                delegated.delegationRevision == grant.delegationRevision,
+        )
+        require(rootBody.protection == delegated.protection)
+    }
+
+    override fun toString(): String = "SelfOwnedIosPreparationPacketV1([REDACTED])"
+}
+
+/** Additive iOS original preparation result; DATA only. */
+public sealed interface SelfOwnedIosPreparationResultV1 {
+    public class Retained(public val packet: SelfOwnedIosPreparationPacketV1) : SelfOwnedIosPreparationResultV1
+    public data class Unavailable(public val reason: SelfOwnedInstallationFailureV1) : SelfOwnedIosPreparationResultV1
+}
+
+/**
+ * Retained original iOS target-signed binding bytes (E3-034 / #447).
+ * Distinct from Android V1 and desktop V2 bindings; DATA only until verified by the iOS owner.
+ */
+public class SelfOwnedIosNativeBindingV1 internal constructor(
+    body: ByteArray,
+    signature: ByteArray,
+) : SelfOwnedNativeOriginalBinding {
+    private val bodyValue: SelfOwnedOctetsV1
+    private val signatureValue: SelfOwnedOctetsV1
+
+    init {
+        require(body.size in 1..(SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES - 512))
+        require(signature.size == 64)
+        bodyValue = SelfOwnedOctetsV1(body, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+        signatureValue = SelfOwnedOctetsV1(signature, 64)
+    }
+
+    override fun copyWireBytes(): ByteArray = SelfOwnedInstalledIdentityWireV2.frame(
+        SelfOwnedIosNativeProfileV1.ID,
+        SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN,
+        SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES,
+    ) {
+        int(SelfOwnedIosNativeProfileV1.FORMAT_VERSION)
+        val b = bodyValue.copyBytes()
+        val s = signatureValue.copyBytes()
+        try {
+            field(b)
+            field(s)
+        } finally {
+            b.fill(0)
+            s.fill(0)
+        }
+    }
+
+    public fun wireDigest(): PayloadDigest {
+        val bytes = copyWireBytes()
+        return try { sha256(bytes) } finally { bytes.fill(0) }
+    }
+
+    internal fun body(): ByteArray = bodyValue.copyBytes()
+    internal fun signature(): ByteArray = signatureValue.copyBytes()
+    override fun toString(): String = "SelfOwnedIosNativeBindingV1([REDACTED])"
+}
+
+/** Additive retained iOS native binding read result; DATA only. */
+public sealed interface SelfOwnedIosNativeReadResultV1 {
+    public class Retained(
+        public val material: SelfOwnedNativeMaterialView,
+        public val binding: SelfOwnedIosNativeBindingV1,
+    ) : SelfOwnedIosNativeReadResultV1 {
+        init {
+            require(material.installedTarget is SelfOwnedIosInstalledTargetBindingV1) {
+                "iOS native binding requires an approved iOS installed target"
+            }
+        }
+        public val installedTarget: SelfOwnedIosInstalledTargetBindingV1
+            get() = material.installedTarget as SelfOwnedIosInstalledTargetBindingV1
+    }
+    public data class Unresolved(public val reason: SelfOwnedInstallationFailureV1) : SelfOwnedIosNativeReadResultV1
+}

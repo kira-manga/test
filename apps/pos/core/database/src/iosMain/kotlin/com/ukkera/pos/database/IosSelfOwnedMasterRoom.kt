@@ -109,7 +109,7 @@ public class IosMasterOriginalKeyCustody(
  *
  * Binds one exclusive single-writer [MasterRoomDatabase] instance strictly to an open,
  * continuity-verified [IosSelfOwnedOriginalNamespace] using [BundledSQLiteDriver] and the exact
- * shared [buildOwnedMasterRoom] schema v10 profile (including all protected-table triggers,
+ * shared [buildIosOwnedMasterRoom] schema v10 profile (including all protected-table triggers,
  * immutable-facts guards, foreign keys, and durability PRAGMAs).
  *
  * Enforces:
@@ -488,6 +488,34 @@ public class IosSelfOwnedMasterRoom private constructor(
                 closeDatabaseOverride = closeDatabaseOverride,
             )
 
+        /** Opens an existing owned Room database or creates a new one bound to [custody] (#447, #436). */
+        internal fun openOrCreateForCustody(
+            custody: com.ukkera.pos.security.IosOriginalTargetCustody,
+            allowCreate: Boolean,
+        ): IosSelfOwnedMasterRoom {
+            val dbPath = "${custody.databaseDirectoryPath()}/$DATABASE_FILE_NAME"
+            val keyCustody = IosMasterOriginalKeyCustody(custody.targetSigningKey, custody.coordinates.storageKeyId)
+            return if (fileExists(dbPath)) {
+                openExistingInternal(
+                    databaseDirectoryPath = custody::databaseDirectoryPath,
+                    verifyContinuity = custody::assertContinuity,
+                    verifyDatabaseProtection = custody::verifyExistingDatabaseFileProtection,
+                    expectedBinding = null,
+                    originalKeyCustody = keyCustody,
+                    isSimulatorFixture = custody.isSimulatorFixture,
+                )
+            } else {
+                check(allowCreate) { "Existing iOS master.db is absent; refusing creation on existing-only open" }
+                createNewInternal(
+                    databaseDirectoryPath = custody::databaseDirectoryPath,
+                    verifyContinuity = custody::assertContinuity,
+                    applyDatabaseProtection = custody::applyAndVerifyDatabaseFileProtection,
+                    originalKeyCustody = keyCustody,
+                    isSimulatorFixture = custody.isSimulatorFixture,
+                )
+            }
+        }
+
         private fun createNewInternal(
             databaseDirectoryPath: () -> String,
             verifyContinuity: () -> Unit,
@@ -673,7 +701,7 @@ public class IosSelfOwnedMasterRoom private constructor(
                 name = dbPath,
                 factory = MasterRoomConstructor::initialize,
             )
-            val database = buildOwnedMasterRoom(builder, driver)
+            val database = buildIosOwnedMasterRoom(builder, driver)
             try {
                 // Force lazy Room 3 initialization, schema v10 creation/verification, and
                 // durability PRAGMAs (TRUNCATE + synchronous=FULL + foreign_keys=ON) immediately.

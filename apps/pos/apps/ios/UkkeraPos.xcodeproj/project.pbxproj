@@ -70,7 +70,7 @@
                 CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = UkkeraPos.entitlements;
                 ENABLE_USER_SCRIPT_SANDBOXING = NO;
-                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../../ui/app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
+                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = Info.plist;
                 IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -91,7 +91,7 @@
                 CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = UkkeraPos.entitlements;
                 ENABLE_USER_SCRIPT_SANDBOXING = NO;
-                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../../ui/app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
+                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)");
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = Info.plist;
                 IPHONEOS_DEPLOYMENT_TARGET = 15.0;

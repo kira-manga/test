@@ -80,6 +80,8 @@ public class SelfOwnedLocalSecurityContext internal constructor(
     public suspend fun readOriginalNativeBinding(): SelfOwnedNativeReadResult = controller.readOriginalNativeBinding()
     /** Additive Windows/macOS retained V2 binding; the default controller path is a bounded refusal. */
     public suspend fun readOriginalNativeBindingV2(): SelfOwnedNativeReadResultV2 = controller.readOriginalNativeBindingV2()
+    /** Additive iPhone/iPad retained V1 binding; the default controller path is a bounded refusal. */
+    public suspend fun readOriginalNativeBindingIosV1(): SelfOwnedIosNativeReadResultV1 = controller.readOriginalNativeBindingIosV1()
     /** Retained original company root identity observed from this Master's own verified preparation packet. */
     public suspend fun readOriginalCompanyRootIdentity(): OriginalCompanyRootIdentityV1 = controller.readOriginalCompanyRootIdentity()
     public suspend fun withdrawNewCeremonies(): SelfOwnedNativeWithdrawal = controller.withdrawNewCeremonies()
@@ -101,6 +103,9 @@ internal interface SelfOwnedNativeContextController {
     /** Existing Android/macOS/Windows owners that do not implement V2 keep a bounded refusal. */
     suspend fun readOriginalNativeBindingV2(): SelfOwnedNativeReadResultV2 =
         SelfOwnedNativeReadResultV2.Unresolved(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+    /** Existing non-iOS owners keep a bounded refusal for the additive iOS native binding read. */
+    suspend fun readOriginalNativeBindingIosV1(): SelfOwnedIosNativeReadResultV1 =
+        SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     suspend fun readOriginalCompanyRootIdentity(): OriginalCompanyRootIdentityV1 =
         selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     suspend fun withdrawNewCeremonies(): SelfOwnedNativeWithdrawal

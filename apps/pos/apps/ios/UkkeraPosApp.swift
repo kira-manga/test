@@ -3,10 +3,34 @@ import SwiftUI
 import UIKit
 import UkkeraPos
 
-// Each scene retains its own presentation/runtime. UIKit contributes no navigation history.
+// Each scene retains its own IosPosSceneHost wired to the real local setup/Master and paired
+// Client publication (E3-032 / E3-033, #436). UIKit/SwiftUI contribute no navigation history.
 final class AppBridge: ObservableObject {
-    let host = IosAppHost()
-    deinit { host.close() }
+    let host = IosPosSceneHost()
+    @Published var isHostingForeground: Bool = false
+    @Published var hostingStateName: String = "INACTIVE"
+
+    init() {
+        self.isHostingForeground = host.isHostingForeground
+        self.hostingStateName = host.hostingStateName
+        host.onHostingStateChanged = { [weak self] stateName in
+            let hosting = (stateName == "HOSTING_FOREGROUND")
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isHostingForeground = hosting
+                self.hostingStateName = stateName
+                UIApplication.shared.isIdleTimerDisabled = hosting
+            }
+        }
+    }
+
+    deinit {
+        host.onHostingStateChanged = nil
+        DispatchQueue.main.async {
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+        host.close()
+    }
 }
 
 struct NativePosView: UIViewControllerRepresentable {
@@ -34,12 +58,27 @@ private struct PosSceneView: View {
             NativePosView(bridge: bridge).ignoresSafeArea()
             if scenePhase != .active {
                 Color(red: 0.08, green: 0.24, blue: 0.20).ignoresSafeArea()
-                Text("Ukkera POS").foregroundStyle(.white).font(.title2)
+                VStack(spacing: 8) {
+                    Text("Ukkera POS").foregroundStyle(.white).font(.title2)
+                    if bridge.hostingStateName == "LOCKED_BACKGROUND" {
+                        Text("Master hosting paused in background")
+                            .foregroundStyle(.white.opacity(0.85))
+                            .font(.footnote)
+                    }
+                }
             }
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { bridge.host.resumeForForeground() }
-            else { bridge.host.lockForBackground() }
+            if phase == .active {
+                bridge.host.resumeForForeground()
+                UIApplication.shared.isIdleTimerDisabled = bridge.isHostingForeground
+            } else {
+                UIApplication.shared.isIdleTimerDisabled = false
+                bridge.host.lockForBackground()
+            }
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
         }
     }
 }
