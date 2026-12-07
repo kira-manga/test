@@ -204,11 +204,13 @@ internal suspend fun countStock(repository: LocalStockRepository, authority: Loc
     val basis = (request as? LocalStockRelationalCommand.PostCount)?.request?.surplusBasisId?.let {
         repository.receivingAuthority(authority).countSurplusBasis(view, it) ?: throw LocalStockRejected(LocalStockFailure.BASIS_UNAVAILABLE)
     }
-    val work = StockPostingBuilder(read, context, sink)
-    val plan = countPlan(request, CurrentReceiptAccess(repository, read, context, now), basis, CountOutput.Current(context, work, sink))
-    sink.effect(StreamedEffectV2(STOCK_COUNT_EFFECT_V2, plan.id, LocalStockRelationalCommandsV2.encode(request)))
-    for (resource in plan.resources) sink.resource(resource)
-    return work.finish(plan.result, plan.deadline)
+    return read.withCompletedProducerProof {
+        val work = StockPostingBuilder(read, context, sink)
+        val plan = countPlan(request, CurrentReceiptAccess(repository, read, context, now), basis, CountOutput.Current(context, work, sink))
+        sink.effect(StreamedEffectV2(STOCK_COUNT_EFFECT_V2, plan.id, LocalStockRelationalCommandsV2.encode(request)))
+        for (resource in plan.resources) sink.resource(resource)
+        work.finish(plan.result, plan.deadline)
+    }
 }
 
 internal suspend fun requireCountStockProducer(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection,

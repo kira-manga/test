@@ -876,53 +876,55 @@ internal suspend fun executeInterBranchStock(
     request: LocalStockRelationalCommand,
 ): StreamedMutationDecision {
     val read = repository.receivingRelationalRead(view, context, sink)
-    val plan = try {
-        val interBranch = repository.interBranchAuthority()
-        val access = CurrentReceiptAccess(repository, read, context, now)
-        when (request) {
-            is LocalStockRelationalCommand.ActivateInterBranchRoute ->
-                activateInterBranchRoutePlan(request, access, interBranch)
-            is LocalStockRelationalCommand.DispatchInterBranch -> {
-                val installed = repository.receivingAuthority(authority)
-                val sourceWarehouse = installed.warehouse(view, request.request.source.warehouseId)
-                    ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
-                dispatchInterBranchPlan(request, access, interBranch, sourceWarehouse)
+    return try {
+        read.withCompletedProducerProof {
+            val interBranch = repository.interBranchAuthority()
+            val access = CurrentReceiptAccess(repository, read, context, now)
+            val plan = when (request) {
+                is LocalStockRelationalCommand.ActivateInterBranchRoute ->
+                    activateInterBranchRoutePlan(request, access, interBranch)
+                is LocalStockRelationalCommand.DispatchInterBranch -> {
+                    val installed = repository.receivingAuthority(authority)
+                    val sourceWarehouse = installed.warehouse(view, request.request.source.warehouseId)
+                        ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
+                    dispatchInterBranchPlan(request, access, interBranch, sourceWarehouse)
+                }
+                is LocalStockRelationalCommand.ReceiveInterBranch -> {
+                    val installed = repository.receivingAuthority(authority)
+                    val dispatch = request.request.dispatchEvidence.commit.fact.dispatch
+                    val warehouse = installed.warehouse(view, dispatch.destinationWarehouseId)
+                        ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
+                    receiveInterBranchPlan(request, access, interBranch, warehouse)
+                }
+                is LocalStockRelationalCommand.RecordInterBranchReceipt ->
+                    recordInterBranchReceiptPlan(request, access, interBranch)
+                is LocalStockRelationalCommand.SettleInterBranchShortage ->
+                    settleInterBranchShortagePlan(request, access, interBranch)
+                else -> inconsistentStock()
             }
-            is LocalStockRelationalCommand.ReceiveInterBranch -> {
-                val installed = repository.receivingAuthority(authority)
-                val dispatch = request.request.dispatchEvidence.commit.fact.dispatch
-                val warehouse = installed.warehouse(view, dispatch.destinationWarehouseId)
-                    ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
-                receiveInterBranchPlan(request, access, interBranch, warehouse)
+            val work = StockPostingBuilder(read, context, sink)
+            for (body in plan.records.values) work.put(body)
+            for ((key, owner) in plan.claims) work.acquire(key, owner)
+            for (document in plan.documents) {
+                sink.change(
+                    AggregateChange(
+                        document.key,
+                        document.before?.revision,
+                        stockSchema(document.key.kind, document.body),
+                        stockRecord(context.scope, document.key, document.before?.revision, StockProducerWire.from(context), document.body, document.before),
+                    ),
+                )
             }
-            is LocalStockRelationalCommand.RecordInterBranchReceipt ->
-                recordInterBranchReceiptPlan(request, access, interBranch)
-            is LocalStockRelationalCommand.SettleInterBranchShortage ->
-                settleInterBranchShortagePlan(request, access, interBranch)
-            else -> inconsistentStock()
+            sink.effect(StreamedEffectV2(STOCK_INTER_BRANCH_EFFECT_V2, interBranchEffectId(request), LocalStockRelationalCommandsV2.encode(request)))
+            for (resource in plan.companionResources) sink.resource(resource)
+            work.finish(plan.result, plan.deadline)
         }
     } catch (rejected: LocalStockRejected) {
-        return StreamedMutationDecision.Reject(
+        StreamedMutationDecision.Reject(
             "stock.${rejected.failure.name.lowercase()}",
             StoredBytes(rejected.failure.name.encodeToByteArray()),
         )
     }
-    val work = StockPostingBuilder(read, context, sink)
-    for (body in plan.records.values) work.put(body)
-    for ((key, owner) in plan.claims) work.acquire(key, owner)
-    for (document in plan.documents) {
-        sink.change(
-            AggregateChange(
-                document.key,
-                document.before?.revision,
-                stockSchema(document.key.kind, document.body),
-                stockRecord(context.scope, document.key, document.before?.revision, StockProducerWire.from(context), document.body, document.before),
-            ),
-        )
-    }
-    sink.effect(StreamedEffectV2(STOCK_INTER_BRANCH_EFFECT_V2, interBranchEffectId(request), LocalStockRelationalCommandsV2.encode(request)))
-    for (resource in plan.companionResources) sink.resource(resource)
-    return work.finish(plan.result, plan.deadline)
 }
 
 internal suspend fun requireInterBranchStockProducer(

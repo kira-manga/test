@@ -118,18 +118,20 @@ private suspend fun inspectionPlan(command: LocalStockRelationalCommand.Inspect,
 internal suspend fun inspectStock(repository: LocalStockRepository, authority: LocalStockAuthorityReader, view: CommandReadView,
     context: CommandContext, sink: StreamedCommandSink, now: UtcInstant, request: LocalStockRelationalCommand.Inspect): StreamedMutationDecision.Apply {
     val read = repository.receivingRelationalRead(view, context, sink)
-    val access = CurrentReceiptAccess(repository, read, context, now)
-    val serial = inspectionSerial(access, request.request)
-    val registration = serial?.takeIf { it.registration == null }?.let { repository.receivingAuthority(authority).serialRegistration(view, it.serialId) }
-    val plan = inspectionPlan(request, access, registration)
-    val work = StockPostingBuilder(read, context, sink)
-    for (body in plan.records.values) work.put(body)
-    for ((key, owner) in plan.claims) work.acquire(key, owner)
-    for (document in plan.documents) sink.change(AggregateChange(document.key, document.before?.revision, stockSchema(document.key.kind, document.body),
-        stockRecord(context.scope, document.key, document.before?.revision, StockProducerWire.from(context), document.body, document.before)))
-    sink.effect(StreamedEffectV2(STOCK_INSPECTION_EFFECT_V2, request.request.inspectionId, LocalStockRelationalCommandsV2.encode(request)))
-    for (resource in plan.companionResources) sink.resource(resource)
-    return work.finish(plan.result, plan.deadline)
+    return read.withCompletedProducerProof {
+        val access = CurrentReceiptAccess(repository, read, context, now)
+        val serial = inspectionSerial(access, request.request)
+        val registration = serial?.takeIf { it.registration == null }?.let { repository.receivingAuthority(authority).serialRegistration(view, it.serialId) }
+        val plan = inspectionPlan(request, access, registration)
+        val work = StockPostingBuilder(read, context, sink)
+        for (body in plan.records.values) work.put(body)
+        for ((key, owner) in plan.claims) work.acquire(key, owner)
+        for (document in plan.documents) sink.change(AggregateChange(document.key, document.before?.revision, stockSchema(document.key.kind, document.body),
+            stockRecord(context.scope, document.key, document.before?.revision, StockProducerWire.from(context), document.body, document.before)))
+        sink.effect(StreamedEffectV2(STOCK_INSPECTION_EFFECT_V2, request.request.inspectionId, LocalStockRelationalCommandsV2.encode(request)))
+        for (resource in plan.companionResources) sink.resource(resource)
+        work.finish(plan.result, plan.deadline)
+    }
 }
 
 internal suspend fun requireInspectionStockProducer(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection,

@@ -156,15 +156,17 @@ internal suspend fun transferStock(repository: LocalStockRepository, authority: 
     val installed = repository.receivingAuthority(authority)
     val source = installed.warehouse(view, request.request.source.warehouseId) ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
     val destination = installed.warehouse(view, request.request.destinationWarehouseId) ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
-    val plan = transferPlan(request, CurrentReceiptAccess(repository, read, context, now), source, destination)
-    val work = StockPostingBuilder(read, context, sink)
-    for (body in plan.records.values) work.put(body)
-    for ((key, owner) in plan.claims) work.acquire(key, owner)
-    for (document in plan.documents) sink.change(AggregateChange(document.key, null, stockSchema(document.key.kind, document.body),
-        stockRecord(context.scope, document.key, null, StockProducerWire.from(context), document.body)))
-    sink.effect(StreamedEffectV2(STOCK_TRANSFER_EFFECT_V2, request.request.transferId, LocalStockRelationalCommandsV2.encode(request)))
-    for (resource in plan.companionResources) sink.resource(resource)
-    return work.finish(plan.result, plan.deadline)
+    return read.withCompletedProducerProof {
+        val plan = transferPlan(request, CurrentReceiptAccess(repository, read, context, now), source, destination)
+        val work = StockPostingBuilder(read, context, sink)
+        for (body in plan.records.values) work.put(body)
+        for ((key, owner) in plan.claims) work.acquire(key, owner)
+        for (document in plan.documents) sink.change(AggregateChange(document.key, null, stockSchema(document.key.kind, document.body),
+            stockRecord(context.scope, document.key, null, StockProducerWire.from(context), document.body)))
+        sink.effect(StreamedEffectV2(STOCK_TRANSFER_EFFECT_V2, request.request.transferId, LocalStockRelationalCommandsV2.encode(request)))
+        for (resource in plan.companionResources) sink.resource(resource)
+        work.finish(plan.result, plan.deadline)
+    }
 }
 
 internal suspend fun requireTransferStockProducer(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection,

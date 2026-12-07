@@ -846,18 +846,20 @@ internal suspend fun receiveStock(repository: LocalStockRepository, authority: L
     request: LocalStockRelationalCommand): StreamedMutationDecision.Apply {
     localStockCheck(context.key == LocalStockRelationalProfileV2.COMMAND && context.operationId == stockReceivingOperation(request))
     val read = repository.receivingRelationalRead(view, context, sink)
-    val inputs = currentReceivingInputs(repository, authority, read, request)
-    val selectSettledPools = request.isDirectReceivingCut() && sink.canSelectSettledPoolPredecessor()
-    val plan = receiptPlan(inputs, CurrentReceiptAccess(repository, read, context, now, selectSettledPools))
-    val work = StockPostingBuilder(read, context, sink)
-    for (dependency in plan.poolPredecessors.values) work.intent(dependency)
-    for ((_, body) in plan.records) work.put(body)
-    for ((key, owner) in plan.claims) work.acquire(key, owner)
-    for (draft in plan.documents) sink.change(AggregateChange(draft.key, draft.before?.revision, stockSchema(draft.key.kind, draft.body),
-        stockRecord(context.scope, draft.key, draft.before?.revision, StockProducerWire.from(context), draft.body, draft.before)))
-    sink.effect(StreamedEffectV2(STOCK_RECEIVING_EFFECT_V2, inputs.input.receiptId, LocalStockRelationalCommandsV2.encode(request)))
-    for (resource in plan.companionResources) sink.resource(resource)
-    return work.finish(plan.result, plan.deadline)
+    return read.withCompletedProducerProof {
+        val inputs = currentReceivingInputs(repository, authority, read, request)
+        val selectSettledPools = request.isDirectReceivingCut() && sink.canSelectSettledPoolPredecessor()
+        val plan = receiptPlan(inputs, CurrentReceiptAccess(repository, read, context, now, selectSettledPools))
+        val work = StockPostingBuilder(read, context, sink)
+        for (dependency in plan.poolPredecessors.values) work.intent(dependency)
+        for ((_, body) in plan.records) work.put(body)
+        for ((key, owner) in plan.claims) work.acquire(key, owner)
+        for (draft in plan.documents) sink.change(AggregateChange(draft.key, draft.before?.revision, stockSchema(draft.key.kind, draft.body),
+            stockRecord(context.scope, draft.key, draft.before?.revision, StockProducerWire.from(context), draft.body, draft.before)))
+        sink.effect(StreamedEffectV2(STOCK_RECEIVING_EFFECT_V2, inputs.input.receiptId, LocalStockRelationalCommandsV2.encode(request)))
+        for (resource in plan.companionResources) sink.resource(resource)
+        work.finish(plan.result, plan.deadline)
+    }
 }
 
 /** Only distinguishes the real all-refused receipt from an empty administrative sweep. The
