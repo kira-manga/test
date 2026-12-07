@@ -1,0 +1,212 @@
+name: POS checkout-reopen depth matrix (manual, auxiliary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prior_paid_sales:
+        description: Prior paid retail sales to seed before measuring warm/same/fresh reopen checkout
+        type: string
+        required: true
+        default: '10'
+      prior_settled_refunds:
+        description: Prior settled cash refunds to seed alongside paid sales
+        type: string
+        required: false
+        default: '0'
+      modes:
+        description: Comma-separated probe modes (subset of warm,same,fresh)
+        type: string
+        required: false
+        default: 'same,warm,fresh'
+      enforce_sla:
+        description: Fail job if any measured checkout_ms exceeds 3000 ms
+        type: boolean
+        required: false
+        default: true
+      scope:
+        description: Optional custom scope label for reopen-checkout.json
+        type: string
+        required: false
+        default: ''
+      free_disk_space:
+        description: Reclaim unused runner toolchains before large depth runs (10,000+ transactions)
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checkout-reopen-depth:
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Checkout-reopen depth (${{ inputs.prior_paid_sales }} paid / ${{ inputs.prior_settled_refunds }} refunds)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Reclaim unused disk space (optional, for large depths)
+        if: ${{ inputs.free_disk_space }}
+        run: |
+          set -euo pipefail
+          echo "=== Disk before cleanup ==="
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk || true
+          echo "=== Disk after cleanup ==="
+          df -h
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            docs/pos
+            scripts/pos/ci
+            SOURCE-REVISION.txt
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Compute dependency cache fingerprint
+        id: fp
+        run: |
+          set -euo pipefail
+          cd apps/pos
+          fp="$(sha256sum gradle/wrapper/gradle-wrapper.properties gradle/libs.versions.toml settings.gradle.kts | sha256sum | awk '{print $1}')"
+          echo "dep_fingerprint=$fp" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-depth-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-core-database-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-
+
+      - name: Cache Android compile SDK 37 metadata
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+
+      - name: Execute open Room v10 checkout-reopen depth matrix
+        id: depth
+        env:
+          POS_CHECKOUT_DEPTH_RUN: 'true'
+          POS_CHECKOUT_DEPTH_PRIOR_PAID_SALES: ${{ inputs.prior_paid_sales }}
+          POS_CHECKOUT_DEPTH_PRIOR_SETTLED_REFUNDS: ${{ inputs.prior_settled_refunds }}
+          POS_CHECKOUT_DEPTH_MODES: ${{ inputs.modes }}
+          POS_CHECKOUT_DEPTH_ENFORCE_SLA: ${{ inputs.enforce_sla }}
+          POS_CHECKOUT_DEPTH_SCOPE: ${{ inputs.scope }}
+        run: |
+          set -euo pipefail
+          mkdir -p checkout-depth-output
+          SOURCE_REV="$(tr -d '\r\n' < SOURCE-REVISION.txt)"
+          SOURCE_TREE="$(git rev-parse HEAD:apps/pos)"
+          export POS_CHECKOUT_DEPTH_SOURCE_REVISION="$SOURCE_REV"
+          export POS_CHECKOUT_DEPTH_SOURCE_TREE="$SOURCE_TREE"
+          export POS_CHECKOUT_DEPTH_REPORT_PATH="${GITHUB_WORKSPACE}/checkout-depth-output/reopen-checkout.json"
+
+          # Choose partition with largest free space for Room v10 store directory (owner-only 0700).
+          df -h
+          ROOT_AVAIL=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
+          MNT_AVAIL=0
+          if [[ -d /mnt ]]; then
+            MNT_AVAIL=$(df -Pk /mnt | awk 'NR==2 {print $4}' || echo 0)
+          fi
+          if [[ "$MNT_AVAIL" -gt "$ROOT_AVAIL" ]]; then
+            sudo mkdir -p /mnt/pos-depth-work
+            sudo chown "$(id -u):$(id -g)" /mnt/pos-depth-work
+            chmod 700 /mnt/pos-depth-work
+            STORE_BASE="/mnt/pos-depth-work/store-${GITHUB_RUN_ID}"
+          else
+            STORE_BASE="${RUNNER_TEMP}/pos-depth-store-${GITHUB_RUN_ID}"
+          fi
+          mkdir -p "$STORE_BASE"
+          chmod 700 "$STORE_BASE"
+          export POS_CHECKOUT_DEPTH_STORE_DIR="$STORE_BASE"
+          echo "Using store dir: $STORE_BASE (source_rev=$SOURCE_REV, apps/pos_tree=$SOURCE_TREE)"
+
+          cat > "${RUNNER_TEMP}/depth-log.init.gradle" <<'EOF'
+          allprojects {
+            tasks.withType(Test).configureEach {
+              testLogging {
+                showStandardStreams = true
+                events "passed", "failed", "skipped"
+              }
+            }
+          }
+          EOF
+
+          cd apps/pos
+          set +e
+          ./gradlew --no-daemon --max-workers=4 \
+            -I "${RUNNER_TEMP}/depth-log.init.gradle" \
+            '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
+            :core:database:jvmTest --rerun \
+            --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
+            --console=plain 2>&1 | tee ../../checkout-depth-output/gradle.log
+          status="${PIPESTATUS[0]}"
+          set -e
+          printf '%s\n' "$status" > ../../checkout-depth-output/gradle-exit-status.txt
+          df -h
+          rm -rf "$STORE_BASE" || true
+          exit "$status"
+
+      - name: Collect JUnit XML and publish summary
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p checkout-depth-output/results
+          if [[ -d apps/pos/core/database/build/test-results/jvmTest ]]; then
+            find apps/pos/core/database/build/test-results/jvmTest -maxdepth 1 -type f -name '*.xml' \
+              -exec cp {} checkout-depth-output/results/ \;
+          fi
+          if [[ -f checkout-depth-output/reopen-checkout.json ]]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          with open("checkout-depth-output/reopen-checkout.json") as f:
+              data = json.load(f)
+          print("### Checkout-Reopen Depth Matrix Report")
+          print(f"- **Classification**: {data['classification']}")
+          print(f"- **Scope**: `{data['scope']}`")
+          print(f"- **Source revision**: `{data['source_revision']}`")
+          print(f"- **apps/pos tree**: `{data['source_tree']}`")
+          print(f"- **All within 3s**: `{data['all_within_3_seconds']}`")
+          print()
+          print("| Mode | Prior Paid | Prior Refunds | Prior Cmds | `checkout_ms` | `open_and_sign_in_ms` | <=3s | Processes | `database_bytes` | `closed_wal_bytes` | Replay | Receipt | Cash | Stock |")
+          print("|---|---:|---:|---:|---:|---:|:---:|---:|---:|---:|:---:|:---:|:---:|:---:|")
+          for r in data["matrix"]:
+              o = "null" if r["open_and_sign_in_ms"] is None else f"{r['open_and_sign_in_ms']:.3f}"
+              print(f"| `{r['mode']}` | {r['prior_paid_sales']} | {r['prior_settled_refunds']} | {r['prior_durable_commands']} | {r['checkout_ms']:.3f} | {o} | {r['within_1_to_3_seconds']} | {r['distinct_processes']} | {r['database_bytes']} | {r['closed_wal_bytes']} | {r['exact_finalization_replay_verified']} | {r['receipt_verified']} | {r['cash_session_totals_verified']} | {r['stock_totals_verified']} |")
+          print()
+          print("```json")
+          print(json.dumps(data, indent=2))
+          print("```")
+          PY
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pos-checkout-reopen-depth-${{ inputs.prior_paid_sales }}paid-${{ inputs.prior_settled_refunds }}refund-${{ github.run_id }}
+          path: checkout-depth-output
+          retention-days: 14
