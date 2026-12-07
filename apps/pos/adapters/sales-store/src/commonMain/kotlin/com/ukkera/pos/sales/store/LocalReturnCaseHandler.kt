@@ -47,10 +47,13 @@ public class LocalReturnCaseHandler(
         return when (val request = LocalReturnCaseCommandCodecV1.decode(normalized)) {
             is LocalReturnCaseRequestV1.Record -> record(request, view, context)
             is LocalReturnCaseRequestV1.AppendReceiptEvidence -> append(request, view, context)
-            is LocalReturnCaseRequestV1.Qualify -> qualify(request, view, context)
-            is LocalReturnCaseRequestV1.Accept -> accept(request, view, context)
+            is LocalReturnCaseRequestV1.Qualify -> withSharedReturnProofs(view) { qualify(request, view, context) }
+            is LocalReturnCaseRequestV1.Accept -> withSharedReturnProofs(view) { accept(request, view, context) }
         }
     }
+
+    private suspend fun <T> withSharedReturnProofs(view: CommandReadView, read: suspend () -> T): T =
+        if (view is CommerceLoan) view.withReturnStockOriginals { read() } else read()
 
     private suspend fun record(request: LocalReturnCaseRequestV1.Record, view: CommandReadView, context: CommandContext): PreparedMutation {
         val dependencies = LocalReturnCaseDependencies()

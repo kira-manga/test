@@ -29,33 +29,40 @@ public class LocalReturnStockReadHandler(private val stock: LocalStockRepository
                     it.acceptanceOperationId == cut.acceptance.operationId && it.acceptanceDigest == cut.acceptance.semanticDigest)
             }
             revision = state?.value?.revision ?: Revision(0)
-            val read = stock.observeRelational(loan)
-            val issue = read.issue(cut.sale.sale.value.stockIssueId) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
-            val first = read.issueOriginal(issue.id) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
-            requireReturnStockIssue(cut, issue, first)
+            val stockView = (loan as? CommerceLoan)?.returnPaymentOriginals ?: loan
+            val read = stock.observeRelational(stockView)
             val page = mutableListOf<LocalReturnStockAllocationViewV1>()
             var available = 0L
             var cursorPresent = query.afterAllocationId == null
             var portionQuantity = Quantity(accepted.quantity.unitId, 0, accepted.quantity.scale)
             var serial = false
-            read.issueAllocations(issue.id) { slice ->
-                val allocation = slice.allocation
-                if (allocation.lineId != accepted.portionId) return@issueAllocations
-                requireLocalSalesSource(allocation.quantity.unitId == accepted.quantity.unitId &&
-                    allocation.quantity.scale == accepted.quantity.scale)
-                portionQuantity += allocation.quantity
-                if (allocation.position.serialId != null) serial = true
-                if (allocation.allocationId == query.afterAllocationId) cursorPresent = true
-                if (query.afterAllocationId == null || allocation.allocationId.value > query.afterAllocationId.value) {
-                    check(available < Long.MAX_VALUE); available++
-                    val position = read.position(allocation.position) ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
-                    page += LocalReturnStockAllocationViewV1(allocation.allocationId, allocation.position.pool.skuId,
-                        allocation.position.pool.warehouseId, allocation.position.lotId, allocation.quantity, slice.restoredQuantity,
-                        allocation.quantity - slice.restoredQuantity, position.safety.name,
-                        position.expiresAtEpochMillis?.let { UtcInstant(kotlin.time.Instant.fromEpochMilliseconds(it)) })
-                    page.sortBy { it.allocationId.value }
-                    if (page.size > query.limit) page.removeAt(page.lastIndex)
+            val issue = read.withCompletedProducerProof {
+                val foundIssue = read.issue(cut.sale.sale.value.stockIssueId)
+                    ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+                val first = read.issueOriginal(foundIssue.id)
+                    ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+                requireReturnStockIssue(cut, foundIssue, first)
+                read.issueAllocations(foundIssue.id) { slice ->
+                    val allocation = slice.allocation
+                    if (allocation.lineId != accepted.portionId) return@issueAllocations
+                    requireLocalSalesSource(allocation.quantity.unitId == accepted.quantity.unitId &&
+                        allocation.quantity.scale == accepted.quantity.scale)
+                    portionQuantity += allocation.quantity
+                    if (allocation.position.serialId != null) serial = true
+                    if (allocation.allocationId == query.afterAllocationId) cursorPresent = true
+                    if (query.afterAllocationId == null || allocation.allocationId.value > query.afterAllocationId.value) {
+                        check(available < Long.MAX_VALUE); available++
+                        val position = read.position(allocation.position)
+                            ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
+                        page += LocalReturnStockAllocationViewV1(allocation.allocationId, allocation.position.pool.skuId,
+                            allocation.position.pool.warehouseId, allocation.position.lotId, allocation.quantity, slice.restoredQuantity,
+                            allocation.quantity - slice.restoredQuantity, position.safety.name,
+                            position.expiresAtEpochMillis?.let { UtcInstant(kotlin.time.Instant.fromEpochMilliseconds(it)) })
+                        page.sortBy { it.allocationId.value }
+                        if (page.size > query.limit) page.removeAt(page.lastIndex)
+                    }
                 }
+                foundIssue
             }
             requireLocalSalesSource(cursorPresent && portionQuantity >= accepted.quantity)
             val posted = state?.value?.postedQuantity ?: Quantity(accepted.quantity.unitId, 0, accepted.quantity.scale)

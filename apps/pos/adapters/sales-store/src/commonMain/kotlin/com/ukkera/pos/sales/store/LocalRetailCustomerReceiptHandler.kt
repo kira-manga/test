@@ -49,7 +49,8 @@ public class LocalRetailCustomerReceiptHandler : MasterCommandHandler, LocalMast
         }
         val request = LocalRetailCustomerReceiptCodec.decode(normalized)
         val original = try {
-            readRetailCustomerReceiptOriginalSource(view, request.saleId)
+            if (view is CommerceLoan) view.withReturnStockOriginals { readRetailCustomerReceiptOriginalSource(view, request.saleId) }
+            else readRetailCustomerReceiptOriginalSource(view, request.saleId)
         } catch (_: LocalRetailCustomerReceiptOriginalUnsupported) {
             return null
         } catch (_: LocalSalesSourceUnavailable) {
@@ -70,7 +71,8 @@ public class LocalRetailCustomerReceiptHandler : MasterCommandHandler, LocalMast
         val identity = LocalRetailCustomerReceiptProductionIdentity(context.scope, context.originalActorId,
             context.operationId, context.semanticDigest)
         val original = try {
-            readRetailCustomerReceiptOriginalSource(view, request.saleId)
+            if (view is CommerceLoan) view.withReturnStockOriginals { readRetailCustomerReceiptOriginalSource(view, request.saleId) }
+            else readRetailCustomerReceiptOriginalSource(view, request.saleId)
         } catch (_: LocalRetailCustomerReceiptOriginalUnsupported) {
             return RetailCustomerReceiptUnavailablePrepared(identity, request, LocalRetailCustomerReceiptRefusalV1.ORIGINAL_UNSUPPORTED)
         } catch (_: LocalSalesSourceUnavailable) {
