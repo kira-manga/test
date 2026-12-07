@@ -851,14 +851,24 @@ internal suspend fun planFloorTableOps(
                     // Whole batch moves intact to targetOrderId (zero repricing!).
                     writes += foodWritePlan(
                         scope, operationId, LocalFoodProfileV1.PRICE_BATCH, bid,
-                        batchBody.copy(orderId = request.targetOrderId, floorSplitQuotedOrigin = hasQuotations),
+                        batchBody.copy(
+                            orderId = request.targetOrderId,
+                            floorSplitQuotedOrigin = hasQuotations,
+                            floorReassignmentCount = (batchBody.floorReassignmentCount ?: 0) + 1,
+                        ),
                         batchRow,
                     )
                     for (pid in movedIds) {
                         val pRow = portionsById.getValue(pid)
                         val updatedPortion = when (val b = pRow.envelope.body) {
-                            is FoodBodyV1.Portion -> b.copy(orderId = request.targetOrderId)
-                            is FoodBodyV1.QuotedPortion -> b.copy(orderId = request.targetOrderId)
+                            is FoodBodyV1.Portion -> b.copy(
+                                orderId = request.targetOrderId,
+                                floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                            )
+                            is FoodBodyV1.QuotedPortion -> b.copy(
+                                orderId = request.targetOrderId,
+                                floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                            )
                             else -> return refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                         }
                         writes += foodWritePlan(scope, operationId, LocalFoodProfileV1.PORTION, pid, updatedPortion, pRow, pRow.schema)
@@ -867,7 +877,11 @@ internal suspend fun planFloorTableOps(
                             val qBody = qRow.envelope.body as FoodBodyV1.RecipeQuotation
                             writes += foodWritePlan(
                                 scope, operationId, FoodQuotationStorageV1.RECIPE_QUOTATION, qRow.envelope.id,
-                                qBody.copy(orderId = request.targetOrderId), qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
+                                qBody.copy(
+                                    orderId = request.targetOrderId,
+                                    floorReassignmentCount = (qBody.floorReassignmentCount ?: 0) + 1,
+                                ),
+                                qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
                             )
                         }
                     }
@@ -898,7 +912,13 @@ internal suspend fun planFloorTableOps(
 
                     writes += foodWritePlan(
                         scope, operationId, LocalFoodProfileV1.PRICE_BATCH, bid,
-                        FoodBodyV1.PriceBatch(request.sourceOrderId, StoredPricingSnapshotCodec.encode(keptQuote), keptSources, hasQuotations),
+                        FoodBodyV1.PriceBatch(
+                            request.sourceOrderId,
+                            StoredPricingSnapshotCodec.encode(keptQuote),
+                            keptSources,
+                            hasQuotations,
+                            floorReassignmentCount = (batchBody.floorReassignmentCount ?: 0) + 1,
+                        ),
                         batchRow,
                     )
                     writes += foodWritePlan(
@@ -917,12 +937,22 @@ internal suspend fun planFloorTableOps(
                                 val qBody = qRow.envelope.body as FoodBodyV1.RecipeQuotation
                                 writes += foodWritePlan(
                                     scope, operationId, FoodQuotationStorageV1.RECIPE_QUOTATION, qRow.envelope.id,
-                                    qBody.copy(orderId = request.sourceOrderId, priceBatchId = bid),
+                                    qBody.copy(
+                                        orderId = request.sourceOrderId,
+                                        priceBatchId = bid,
+                                        floorReassignmentCount = (qBody.floorReassignmentCount ?: 0) + 1,
+                                    ),
                                     qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
                                 )
                             }
                             if (pRow.envelope.body is FoodBodyV1.QuotedPortion) {
-                                writes += foodWritePlan(scope, operationId, LocalFoodProfileV1.PORTION, pid, pRow.envelope.body, pRow, pRow.schema)
+                                writes += foodWritePlan(
+                                    scope, operationId, LocalFoodProfileV1.PORTION, pid,
+                                    pRow.envelope.body.copy(
+                                        floorReassignmentCount = (pRow.envelope.body.floorReassignmentCount ?: 0) + 1,
+                                    ),
+                                    pRow, pRow.schema,
+                                )
                                 resources += orderResource(pid)
                             }
                         }
@@ -930,8 +960,16 @@ internal suspend fun planFloorTableOps(
                     for (pid in movedIds) {
                         val pRow = portionsById.getValue(pid)
                         val updatedPortion = when (val b = pRow.envelope.body) {
-                            is FoodBodyV1.Portion -> b.copy(orderId = request.targetOrderId, priceBatchId = movedBatchId)
-                            is FoodBodyV1.QuotedPortion -> b.copy(orderId = request.targetOrderId, priceBatchId = movedBatchId)
+                            is FoodBodyV1.Portion -> b.copy(
+                                orderId = request.targetOrderId,
+                                priceBatchId = movedBatchId,
+                                floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                            )
+                            is FoodBodyV1.QuotedPortion -> b.copy(
+                                orderId = request.targetOrderId,
+                                priceBatchId = movedBatchId,
+                                floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                            )
                             else -> return refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                         }
                         writes += foodWritePlan(scope, operationId, LocalFoodProfileV1.PORTION, pid, updatedPortion, pRow, pRow.schema)
@@ -940,7 +978,11 @@ internal suspend fun planFloorTableOps(
                             val qBody = qRow.envelope.body as FoodBodyV1.RecipeQuotation
                             writes += foodWritePlan(
                                 scope, operationId, FoodQuotationStorageV1.RECIPE_QUOTATION, qRow.envelope.id,
-                                qBody.copy(orderId = request.targetOrderId, priceBatchId = movedBatchId),
+                                qBody.copy(
+                                    orderId = request.targetOrderId,
+                                    priceBatchId = movedBatchId,
+                                    floorReassignmentCount = (qBody.floorReassignmentCount ?: 0) + 1,
+                                ),
                                 qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
                             )
                         }
@@ -1115,15 +1157,25 @@ internal suspend fun planFloorTableOps(
                 }
                 writes += foodWritePlan(
                     scope, operationId, LocalFoodProfileV1.PRICE_BATCH, bid,
-                    batchBody.copy(orderId = request.targetOrderId, floorSplitQuotedOrigin = hasQuotations),
+                    batchBody.copy(
+                        orderId = request.targetOrderId,
+                        floorSplitQuotedOrigin = hasQuotations,
+                        floorReassignmentCount = (batchBody.floorReassignmentCount ?: 0) + 1,
+                    ),
                     batchRow,
                 )
                 resources += orderResource(bid)
                 for (pid in memberIds) {
                     val pRow = sourcePortions.getValue(pid)
                     val updatedPortion = when (val b = pRow.envelope.body) {
-                        is FoodBodyV1.Portion -> b.copy(orderId = request.targetOrderId)
-                        is FoodBodyV1.QuotedPortion -> b.copy(orderId = request.targetOrderId)
+                        is FoodBodyV1.Portion -> b.copy(
+                            orderId = request.targetOrderId,
+                            floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                        )
+                        is FoodBodyV1.QuotedPortion -> b.copy(
+                            orderId = request.targetOrderId,
+                            floorReassignmentCount = (b.floorReassignmentCount ?: 0) + 1,
+                        )
                         else -> return refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                     }
                     writes += foodWritePlan(scope, operationId, LocalFoodProfileV1.PORTION, pid, updatedPortion, pRow, pRow.schema)
@@ -1132,7 +1184,11 @@ internal suspend fun planFloorTableOps(
                         val qBody = qRow.envelope.body as FoodBodyV1.RecipeQuotation
                         writes += foodWritePlan(
                             scope, operationId, FoodQuotationStorageV1.RECIPE_QUOTATION, qRow.envelope.id,
-                            qBody.copy(orderId = request.targetOrderId), qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
+                            qBody.copy(
+                                orderId = request.targetOrderId,
+                                floorReassignmentCount = (qBody.floorReassignmentCount ?: 0) + 1,
+                            ),
+                            qRow, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
                         )
                     }
                 }

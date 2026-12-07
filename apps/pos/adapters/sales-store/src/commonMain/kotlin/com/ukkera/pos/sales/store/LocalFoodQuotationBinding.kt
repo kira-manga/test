@@ -30,7 +30,8 @@ internal fun foodQuotationBindingPortion(before: FoodEnvelopeV1, quotation: Loca
     check(portion.quotationId == quotation.quotationId && before.id == quotation.portionId &&
         portion.preparation.status == FoodPreparationStatus.NOT_SENT)
     return FoodBodyV1.Portion(portion.orderId, portion.selection, portion.priceBatchId,
-        FoodRecipeRouting.requireOriginalFacts(quotation, snapshot), portion.preparation)
+        FoodRecipeRouting.requireOriginalFacts(quotation, snapshot), portion.preparation,
+        floorReassignmentCount = portion.floorReassignmentCount)
 }
 
 /** Real borrowed original handles stay in this cut, confined to the current source loan. */

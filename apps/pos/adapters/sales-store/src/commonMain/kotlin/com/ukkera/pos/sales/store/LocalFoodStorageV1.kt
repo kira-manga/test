@@ -38,18 +38,27 @@ import kotlinx.serialization.Serializable
         val financialCollectionId: DomainId? = null,
         /** Scalar link to the exact first-issued normalized producer, NEVER an embedded lot list. */
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val normalizedIssue: FoodStockIssueReferenceV2? = null) : FoodBodyV1
+        val normalizedIssue: FoodStockIssueReferenceV2? = null,
+        /** Explicit count of atomic floor split/merge reassignments accounting for revision advances beyond preparation. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val floorReassignmentCount: Int? = null) : FoodBodyV1
     @Serializable @SerialName("RECIPE_QUOTATION")
     data class RecipeQuotation(val orderId: DomainId, val priceBatchId: DomainId,
-        val quotation: LocalFoodRecipeQuotationV1) : FoodBodyV1
+        val quotation: LocalFoodRecipeQuotationV1,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val floorReassignmentCount: Int? = null) : FoodBodyV1
     @Serializable @SerialName("QUOTED_PORTION")
     data class QuotedPortion(val orderId: DomainId, val selection: LocalFoodPortionSelectionV1,
         val priceBatchId: DomainId, val quotationId: DomainId,
-        val preparation: FoodPreparationState) : FoodBodyV1
+        val preparation: FoodPreparationState,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val floorReassignmentCount: Int? = null) : FoodBodyV1
     @Serializable @SerialName("PRICE_BATCH")
     data class PriceBatch(val orderId: DomainId, val quote: String, val sources: List<LocalSalesPriceSourceV2>,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val floorSplitQuotedOrigin: Boolean? = null) : FoodBodyV1
+        val floorSplitQuotedOrigin: Boolean? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val floorReassignmentCount: Int? = null) : FoodBodyV1
     @Serializable @SerialName("OWNER_INDEX")
     data class OwnerIndex(val orderIds: List<DomainId>) : FoodBodyV1
     @Serializable @SerialName("STATION_INDEX")
@@ -95,9 +104,10 @@ internal fun requireFoodEnvelope(value: FoodEnvelopeV1) {
             (body.handoff == null || body.handoff.from == body.ownerId && body.handoff.to != body.ownerId) &&
             (body.closedByOperationId == null || body.financialCollectionId != null && body.handoff == null))
         is FoodBodyV1.Portion -> {
+            val floorOffset = body.floorReassignmentCount?.also { check(it > 0) } ?: 0
             check(value.kind == LocalFoodProfileV1.PORTION && value.id == body.selection.portionId && value.id == body.preparation.portionId &&
                 value.id == body.recipe.portionId &&
-                value.revision.value >= body.preparation.revision.value + 1 && body.selection.itemId == body.recipe.outputSkuId &&
+                value.revision.value == body.preparation.revision.value + 1 + floorOffset && body.selection.itemId == body.recipe.outputSkuId &&
                 body.selection.recipeId == body.recipe.recipeId && body.selection.expectedRecipeRevision == body.recipe.recipeRevision &&
                 body.selection.choiceId == body.recipe.choiceId && body.selection.modifierIds.toSet() == body.recipe.modifierIds.toSet() &&
                 body.selection.quantity == body.recipe.portionQuantity &&
@@ -119,8 +129,9 @@ internal fun requireFoodEnvelope(value: FoodEnvelopeV1) {
             }
         }
         is FoodBodyV1.PriceBatch -> {
+            val floorOffset = body.floorReassignmentCount?.also { check(it > 0) } ?: 0
             val quote = StoredPricingSnapshotCodec.decode(body.quote)
-            check(value.kind == LocalFoodProfileV1.PRICE_BATCH && value.revision.value >= 1 && quote.snapshotId == value.id && quote.revision == Revision(0) &&
+            check(value.kind == LocalFoodProfileV1.PRICE_BATCH && value.revision.value == 1L + floorOffset && quote.snapshotId == value.id && quote.revision == Revision(0) &&
                 quote.currency == Currency.EGP && quote.payable.minor >= 0 && quote.charges.isEmpty() && quote.discounts.isEmpty() &&
                 quote.lines.size in 1..LocalFoodProfileV1.MAX_PORTIONS_PER_COMMAND && body.sources.size == quote.lines.size &&
                 body.sources.map { it.portionId }.toSet() == quote.lines.map { it.portionId }.toSet())

@@ -34,9 +34,10 @@ internal fun foodQuotationEnvelope(schema: String, bytes: StoredBytes): FoodEnve
 internal fun requireFoodQuotationEnvelope(value: FoodEnvelopeV1, schema: String) {
     when (val body = value.body) {
         is FoodBodyV1.RecipeQuotation -> {
+            val floorOffset = body.floorReassignmentCount?.also { check(it > 0) } ?: 0
             val quotation = body.quotation
             check(schema == FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA &&
-                value.kind == FoodQuotationStorageV1.RECIPE_QUOTATION && value.revision.value >= 1 &&
+                value.kind == FoodQuotationStorageV1.RECIPE_QUOTATION && value.revision.value == 1L + floorOffset &&
                 value.id == quotation.quotationId && quotation.quotationId ==
                     LocalFoodQuotationProfileV1.quotationId(quotation.portionId, quotation.publicationId))
             requireFoodQuotationUnicode(quotation.description)
@@ -63,7 +64,8 @@ internal fun requireFoodQuotationEnvelope(value: FoodEnvelopeV1, schema: String)
                     preparation.cancellationReasonId != null && preparation.cancellationRequestedAt != null)
                 else -> error("food.quotation.bound_preparation")
             }
-            check(value.revision.value >= preparation.revision.value + 1)
+            val floorOffset = body.floorReassignmentCount?.also { check(it > 0) } ?: 0
+            check(value.revision.value == preparation.revision.value + 1 + floorOffset)
         }
         else -> error("food.quotation.body_required")
     }
