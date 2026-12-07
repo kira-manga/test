@@ -23,12 +23,27 @@ on:
         required: true
         default: true
         type: boolean
+      build_device_archive:
+        description: Build unsigned device archive (disable only for diagnostic-only runs; required for closure)
+        required: true
+        default: true
+        type: boolean
       device_archive_configuration:
         description: Native device archive configuration (Debug is a test build)
         required: true
         default: Release
         type: choice
         options: [Release, Debug]
+      diagnostic_test_modules:
+        description: Diagnostic-only comma-separated iOS modules (e.g. :adapters:app-gateway); empty runs all 6 unfiltered (required for closure)
+        required: false
+        default: ""
+        type: string
+      diagnostic_test_filter:
+        description: Diagnostic-only Gradle --tests pattern when diagnostic_test_modules is set (never valid for closure)
+        required: false
+        default: ""
+        type: string
       xcode_developer_dir:
         description: Optional Xcode developer directory; empty uses xcode-select
         required: false
@@ -39,13 +54,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: pos-ios-native-${{ github.ref }}
+  group: pos-ios-native-${{ github.ref }}-${{ inputs.diagnostic_test_modules != '' && 'diag' || 'full' }}
   cancel-in-progress: false
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
   GRADLE_OPTS: >-
-    -Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+    -Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
 
 jobs:
   ios:
@@ -121,16 +136,28 @@ jobs:
             exit 1
           fi
 
-      - name: Cache Gradle and Kotlin/Native
+      - name: Cache Gradle dependencies and Kotlin/Native toolchain
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-9
+            ~/.gradle/caches/9.*
+            ~/.gradle/caches/transforms-*
             ~/.gradle/wrapper
             ~/.konan
-          key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          key: pos-ios-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
           restore-keys: |
+            pos-ios-deps-${{ runner.os }}-${{ runner.arch }}-
             pos-ios-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Restore rolling Gradle build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build framework, Xcode app, simulator smoke and device archive
         shell: bash
@@ -139,7 +166,10 @@ jobs:
           SIMULATOR_SMOKE: ${{ inputs.simulator_smoke && '1' || '0' }}
           RUN_IOS_KOTLIN_TESTS: ${{ inputs.run_ios_kotlin_tests && '1' || '0' }}
           BUILD_SIMULATOR: ${{ inputs.build_simulator && '1' || '0' }}
+          BUILD_DEVICE_ARCHIVE: ${{ inputs.build_device_archive && '1' || '0' }}
           DEVICE_ARCHIVE_CONFIGURATION: ${{ inputs.device_archive_configuration }}
+          DIAGNOSTIC_TEST_MODULES: ${{ inputs.diagnostic_test_modules }}
+          DIAGNOSTIC_TEST_FILTER: ${{ inputs.diagnostic_test_filter }}
           SOURCE_REVISION: ${{ inputs.source_revision }}
           XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
         run: |
@@ -147,6 +177,14 @@ jobs:
           bash "$PWD/scripts/pos/ios/build-ios-artifacts.sh" \
             --pos-root "$POS_ROOT" \
             --source-revision "${SOURCE_REVISION:-}"
+
+      - name: Save rolling Gradle build cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Validate public artifact staging
         id: public_safe
