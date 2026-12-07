@@ -1319,11 +1319,17 @@ internal class RuntimeHistoryColdIndex(
                     if (cached != null) {
                         val cost = cached.size.toLong() + 64L
                         records.memory.reserve(cost)
-                        val copy = try { cached.copyOf() } catch (failure: Throwable) {
-                            records.memory.release(cost); throw failure
+                        val stillCached = lookupMatchedPayloadCache(selection.sequence, selection.ordinal)
+                        if (stillCached != null && stillCached === cached) {
+                            val copy = try { stillCached.copyOf() } catch (failure: Throwable) {
+                                records.memory.release(cost); throw failure
+                            }
+                            row.payload = copy
+                            row.reservedBytes += cost
+                        } else {
+                            records.memory.release(cost)
+                            missingIndices += index
                         }
-                        row.payload = copy
-                        row.reservedBytes += cost
                     } else {
                         missingIndices += index
                     }

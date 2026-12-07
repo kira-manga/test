@@ -412,8 +412,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
         val actorB: DomainId,
         val procC1: Process,
         val procC2: Process,
-        val host: DesktopOriginalRpcHostOwner,
-        val tcpPort: Int,
+        val startHost: suspend () -> DesktopOriginalRpcHostOwner,
     )
 
     private var activeLogRoot: Path? = null
@@ -537,26 +536,29 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
             }
         }
 
-        val lan = frozenActivePrivateLan()
-        val host = DesktopOriginalRpcHostOwner.retainExistingOnPlatform(
-            master.factory.owner,
-            appScope,
-            masterClient,
-            lan,
-            false,
-        ) {
-            ControllableLoopbackTcpRpcPlatform.create(
-                master.os.openSdkIdentityStore(master.profile),
-                serverFaultGate = masterFaultGate,
-            )
+        val startHost: suspend () -> DesktopOriginalRpcHostOwner = {
+            val lan = frozenActivePrivateLan()
+            val startedHost = DesktopOriginalRpcHostOwner.retainExistingOnPlatform(
+                master.factory.owner,
+                appScope,
+                masterClient,
+                lan,
+                false,
+            ) {
+                ControllableLoopbackTcpRpcPlatform.create(
+                    master.os.openSdkIdentityStore(master.profile),
+                    serverFaultGate = masterFaultGate,
+                )
+            }
+            startedHost.acquire()
+            startedHost.start()
+            val tcpPort = startedHost.endpoint().port
+            assertTrue(tcpPort > 0)
+            exchange.putText("master.port", tcpPort.toString())
+            startedHost
         }
-        host.acquire()
-        host.start()
-        val tcpPort = host.endpoint().port
-        assertTrue(tcpPort > 0)
-        exchange.putText("master.port", tcpPort.toString())
 
-        return ClusterContext(actorM, actorA, actorB, procC1, procC2, host, tcpPort)
+        return ClusterContext(actorM, actorA, actorB, procC1, procC2, startHost)
     }
 
     /**
@@ -595,7 +597,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
                     extraCashierAActions = setOf(SecurityAction.INVENTORY_ADJUST),
                     masterFaultGate = masterReplyDropper,
                 )
-                host = c.host; procC1 = c.procC1; procC2 = c.procC2
+                procC1 = c.procC1; procC2 = c.procC2
 
                 val unit = id()
                 val whSrc = id()
@@ -698,6 +700,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
                     actorB = c.actorB.value,
                     extraId = srcLotId.value,
                 )
+                host = c.startHost()
                 exchange.putText("fixtures.plan", Json.encodeToString(FrozenLanB05B06B07Plan.serializer(), plan))
 
                 // Wait for C2 live inventory viewer to lock onto pre-transfer (whSrc=10, whDst=2) before C1 transfers 3.
@@ -736,7 +739,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
 
                 exchange.putText("clients.release", "release")
                 finishClusterProcesses(root, c.procC1, c.procC2) { keepLogs = true }
-                c.host.close()
+                checkNotNull(host).close()
 
                 suspend fun verifyB05Ledger(phase: String) {
                     master.withOwnerClient { ep, creds ->
@@ -815,7 +818,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
         try {
             withTimeout(240_000L) {
                 val c = startThreeProcessCluster("LAN-B06", "LAN-B06", root, exchange, master, appScope)
-                host = c.host; procC1 = c.procC1; procC2 = c.procC2
+                procC1 = c.procC1; procC2 = c.procC2
 
                 val unit = id()
                 val warehouse = id()
@@ -933,6 +936,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
                     actorB = c.actorB.value,
                     extraId = supplierId.value,
                 )
+                host = c.startHost()
                 exchange.putText("fixtures.plan", Json.encodeToString(FrozenLanB05B06B07Plan.serializer(), plan))
 
                 // Wait for BOTH C1 and C2 to hold active live SKU-A="12" subscriptions!
@@ -993,7 +997,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
 
                 exchange.putText("clients.release", "release")
                 finishClusterProcesses(root, c.procC1, c.procC2) { keepLogs = true }
-                c.host.close()
+                checkNotNull(host).close()
 
                 suspend fun verifyB06Ledger(phase: String) {
                     master.withOwnerClient { ep, creds ->
@@ -1085,7 +1089,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
                         SecurityAction.RETURN_RECEIPT_LOOKUP,
                     ),
                 )
-                host = c.host; procC1 = c.procC1; procC2 = c.procC2
+                procC1 = c.procC1; procC2 = c.procC2
 
                 val unit = id()
                 val warehouse = id()
@@ -1236,6 +1240,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
                     actorA = c.actorA.value,
                     actorB = c.actorB.value,
                 )
+                host = c.startHost()
                 exchange.putText("fixtures.plan", Json.encodeToString(FrozenLanB05B06B07Plan.serializer(), plan))
 
                 // 1. Wait for C1 to execute the settled F-RETAIL sale (A: 12->11, B: 10->9, D-A: 122,800)
@@ -1443,7 +1448,7 @@ class FrozenLanB05B06B07ThreeProcessNativeSupportingTest {
 
                 exchange.putText("clients.release", "release")
                 finishClusterProcesses(root, c.procC1, c.procC2) { keepLogs = true }
-                c.host.close()
+                checkNotNull(host).close()
 
                 suspend fun verifyB07Ledger(phase: String) {
                     master.withOwnerClient { ep, creds ->
