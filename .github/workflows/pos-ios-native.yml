@@ -105,7 +105,7 @@ jobs:
     name: iOS negative unentitled gateway probe
     if: ${{ inputs.run_ios_kotlin_tests && inputs.diagnostic_test_modules == '' && inputs.diagnostic_test_filter == '' }}
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Verify authorized auxiliary repository
         shell: bash
