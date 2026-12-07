@@ -1805,6 +1805,7 @@ internal object FrozenLanA06R03ClientProcess {
  */
 internal class TcpFaultGate {
     val dropNextOutbound = AtomicBoolean(false)
+    val blockAllOutbound = AtomicBoolean(false)
     @Volatile private var outboundPredicate: (() -> Boolean)? = null
 
     fun armDropOutboundWhen(predicate: () -> Boolean) {
@@ -1813,10 +1814,12 @@ internal class TcpFaultGate {
 
     fun disarm() {
         dropNextOutbound.set(false)
+        blockAllOutbound.set(false)
         outboundPredicate = null
     }
 
     fun shouldDropOutbound(): Boolean {
+        if (blockAllOutbound.get()) return true
         if (dropNextOutbound.compareAndSet(true, false)) return true
         val pred = outboundPredicate ?: return false
         return synchronized(this) {
