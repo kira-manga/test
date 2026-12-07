@@ -136,19 +136,16 @@ jobs:
             exit 1
           fi
 
-      - name: Cache Gradle dependencies and Kotlin/Native toolchain
-        uses: actions/cache@v4
+      - name: Restore Gradle dependencies and Kotlin/Native toolchain
+        id: deps_cache
+        uses: actions/cache/restore@v4
         with:
           path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/caches/jars-9
-            ~/.gradle/caches/9.*
-            ~/.gradle/caches/transforms-*
+            ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.konan
-          key: pos-ios-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
           restore-keys: |
-            pos-ios-deps-${{ runner.os }}-${{ runner.arch }}-
             pos-ios-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore rolling Gradle build cache
@@ -185,6 +182,17 @@ jobs:
         with:
           path: ~/.gradle/caches/build-cache-1
           key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save Gradle dependencies and Kotlin/Native toolchain
+        if: always() && steps.deps_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
 
       - name: Validate public artifact staging
         id: public_safe
