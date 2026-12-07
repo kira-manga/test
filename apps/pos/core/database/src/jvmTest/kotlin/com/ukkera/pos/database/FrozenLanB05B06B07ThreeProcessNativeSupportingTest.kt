@@ -17,6 +17,10 @@ import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import dev.p2pkit.rpc.RpcEndpoint
+import dev.p2pkit.rpc.RpcExecutionEvidence
+import dev.p2pkit.rpc.RpcFailure
+import dev.p2pkit.rpc.RpcFailureKind
+import dev.p2pkit.rpc.RpcFailurePhase
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.resetMain
@@ -1688,7 +1692,45 @@ internal object FrozenLanB05B06B07ClientProcess {
                         requireNetwork = {},
                     )
                     heldRpc.acquire()
-                    heldRpc.connect(RpcEndpoint(lan.localAddress, port))
+                    val endpoint = RpcEndpoint(lan.localAddress, port)
+                    var connectAttempt = 0
+                    var connectWait = 500L
+                    val connectErrors = mutableListOf<String>()
+                    while (true) {
+                        if (connectAttempt > 0) {
+                            val before = checkNotNull(heldRpc.original.value)
+                            heldRpc.recoverTransport()
+                            val recovered = checkNotNull(heldRpc.original.value)
+                            check(
+                                recovered.identity.copyWireBytes().contentEquals(before.identity.copyWireBytes()) &&
+                                    recovered.exactDeviceName == before.exactDeviceName,
+                            ) { "Recovered Client identity differs" }
+                        }
+                        try {
+                            heldRpc.connect(endpoint)
+                            break
+                        } catch (failure: RpcFailure) {
+                            connectErrors += "try#${connectAttempt + 1}(kind=${failure.kind},phase=${failure.phase},ev=${failure.executionEvidence},cause=${failure.cause})"
+                            if (failure.kind != RpcFailureKind.NotConnected ||
+                                failure.phase != RpcFailurePhase.Negotiation ||
+                                failure.executionEvidence != RpcExecutionEvidence.NotSent ||
+                                ++connectAttempt >= 7
+                            ) {
+                                val probe = runCatching {
+                                    java.net.Socket().use { s ->
+                                        s.connect(java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), port), 2_000)
+                                        "tcp-ok"
+                                    }
+                                }.getOrElse { "tcp-err:${it.javaClass.simpleName}:${it.message}" }
+                                throw IllegalStateException(
+                                    "$caseId/$role connect failed endpoint=$endpoint lan=${lan.interfaceName}/${lan.localAddress} probe=$probe attempts=$connectErrors",
+                                    failure,
+                                )
+                            }
+                            delay(connectWait)
+                            connectWait = minOf(8_000L, connectWait * 2L)
+                        }
+                    }
                     val directory = heldRpc.directoryClient(LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
                     val intents = checkNotNull(heldJournals.actorIntentSource(heldRpc)) { "$role actor intent source unavailable" }
                     val connection = localPairedClientConnection(
@@ -1982,8 +2024,10 @@ internal object FrozenLanB05B06B07ClientProcess {
                             val refundOp = assertIs<LocalRetailPhysicalReply.Staged>(ui2.retailPhysical.stage(refundPrep)).value.operationId
                             val lifetime = LocalRetailPhysicalLifetime()
                             try {
+                                val startReply = ui2.retailPhysical.start(refundOp, lifetime)
                                 val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(
-                                    ui2.retailPhysical.start(refundOp, lifetime),
+                                    startReply,
+                                    "Expected Instruction for LAN-B07 refund start, got: $startReply",
                                 ).value
                                 val recOp = instruction.display.recordingOperationId
                                 assertIs<LocalRetailPhysicalCapture.CapturedInMemory>(

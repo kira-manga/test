@@ -2077,8 +2077,19 @@ internal class RoomClosedRejectedOriginalSources(
     private fun release(bytes: Long) { historyShapeV2(bytes >= 0L && bytes <= retainedBytes); retainedBytes -= bytes }
     private fun Event.one(table: RuntimeHistoryTableV2): RuntimeHistoryRowVersionRowV2 =
         mutations.singleOrNull { it.tableTag == table.tag } ?: unavailable()
-    private fun token(table: RuntimeHistoryTableV2, key: ByteArray): String = table.tag.toString() + ":" +
-        key.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+    private fun token(table: RuntimeHistoryTableV2, key: ByteArray): String {
+        val prefix = table.tag.toString()
+        val chars = CharArray(prefix.length + 1 + key.size * 2)
+        for (i in prefix.indices) chars[i] = prefix[i]
+        var out = prefix.length
+        chars[out++] = ':'
+        for (b in key) {
+            val value = b.toInt() and 0xff
+            chars[out++] = HEX_DIGITS[value ushr 4]
+            chars[out++] = HEX_DIGITS[value and 0x0f]
+        }
+        return chars.concatToString()
+    }
     private fun physicalKey(table: RuntimeHistoryTableV2, vararg values: String): ByteArray {
         val cells = values.map { value -> val bytes = value.encodeToByteArray(throwOnInvalidSequence = true)
             try { NativeHistoryPhysicalCellV2.Text(bytes) } finally { bytes.fill(0) } }
@@ -2090,6 +2101,7 @@ internal class RoomClosedRejectedOriginalSources(
     }
     private fun unavailable(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.UNRESOLVED_PROTOCOL)
     private companion object {
+        val HEX_DIGITS = "0123456789abcdef".toCharArray()
         const val PAGE_BATCH = 64
         const val ORDER_KIND = "sales.food.order"
         const val FOOD_IDENTITY = "sales.food.identity"

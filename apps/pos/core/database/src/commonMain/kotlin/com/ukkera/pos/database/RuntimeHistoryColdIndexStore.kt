@@ -13,8 +13,12 @@ import kotlinx.coroutines.ensureActive
 internal class RuntimeHistoryColdIndexStore(
     private val records: RuntimeHistoryColdRecords,
     private val maxIndexBytes: Long = MAX_INDEX_BYTES,
+    private val memoryHeadroomBytes: Long = MEMORY_HEADROOM_BYTES,
 ) {
-    init { historyShapeV2(maxIndexBytes in 1L..RuntimeHistoryColdMemory.MAX_BYTES) }
+    init {
+        historyShapeV2(maxIndexBytes in 1L..RuntimeHistoryColdMemory.MAX_BYTES &&
+            memoryHeadroomBytes in 0L..RuntimeHistoryColdMemory.MAX_BYTES)
+    }
     private class Key(val partition: SelfOwnedNativeHistoryDataPartition, val bytes: ByteArray) {
         override fun equals(other: Any?): Boolean =
             other is Key && partition == other.partition && bytes.contentEquals(other.bytes)
@@ -39,6 +43,7 @@ internal class RuntimeHistoryColdIndexStore(
     private var sealed = false
     private var closed = false
     val isClosed: Boolean get() = closed
+    val isSpilled: Boolean get() = spilled
 
     internal class Record private constructor(
         val sequence: Long,
@@ -68,7 +73,7 @@ internal class RuntimeHistoryColdIndexStore(
         if (!spilled) {
             // Account for collection entries and a retained copy of the key and payload,
             // while preserving mandatory capture/write-batch headroom inside MAX_BYTES.
-            if (cost <= maxIndexBytes - reservation && records.memory.tryMakeRoom(cost, MEMORY_HEADROOM_BYTES)) {
+            if (cost <= maxIndexBytes - reservation && records.memory.tryMakeRoom(cost, memoryHeadroomBytes)) {
                 remember(partition, key, sequence, ordinal, bytes, cost)
                 return
             }
@@ -80,7 +85,7 @@ internal class RuntimeHistoryColdIndexStore(
         val spilledCost = (if (Key(partition, key) !in entries) NEW_KEY_OVERHEAD + key.size else 0L) + ENTRY_OVERHEAD + bytes.size
         if (pendingRecords == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             pendingBytes + byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            !records.memory.tryMakeRoom(spilledCost, MEMORY_HEADROOM_BYTES)) flushEntries()
+            !records.memory.tryMakeRoom(spilledCost, SPILL_BUFFER_HEADROOM_BYTES)) flushEntries()
         if (byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES) {
             records.append(partition, key, sequence, ordinal, bytes)
             return
@@ -161,7 +166,7 @@ internal class RuntimeHistoryColdIndexStore(
         val cost = bytes + INDEX_RECORD_OVERHEAD
         if (comparisons.size == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             comparisonBytes + bytes > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            !records.memory.tryMakeRoom(cost, MEMORY_HEADROOM_BYTES)) verifyComparisons()
+            !records.memory.tryMakeRoom(cost, SPILL_BUFFER_HEADROOM_BYTES)) verifyComparisons()
         records.memory.reserve(cost)
         try {
             val ownedKey = key.copyOf()
@@ -238,6 +243,26 @@ internal class RuntimeHistoryColdIndexStore(
         return withPayload(record, use)
     }
 
+    suspend fun visitExactPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequences: LongArray, ordinals: IntArray, maximumBytes: Int, use: suspend (Int, ByteArray?) -> Unit) {
+        active()
+        historyShapeV2(sealed && sequences.size == ordinals.size)
+        if (sequences.isEmpty()) return
+        if (spilled) {
+            records.visitExactPayloads(partition, key, sequences, ordinals, maximumBytes, use)
+        } else {
+            for (index in sequences.indices) {
+                val record = exact(partition, key, sequences[index], ordinals[index])
+                if (record == null) {
+                    use(index, null)
+                } else {
+                    historyCapacityV2(record.payloadBytes in 1..maximumBytes)
+                    withPayload(record) { use(index, it) }
+                }
+            }
+        }
+    }
+
     suspend fun <T> withFixedFloorPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         before: Long, bytes: Int, use: (Long, Int, ByteArray) -> T): T? {
         active()
@@ -286,6 +311,30 @@ internal class RuntimeHistoryColdIndexStore(
                 withSmallPayload(partition, key, sequence, ordinal, bytes) { use(ordinal, checkNotNull(it)) }
             }
         }
+    }
+
+    suspend fun visitOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, expectedBytes: IntArray, use: suspend (Int, ByteArray) -> Unit) {
+        active()
+        historyShapeV2(sealed)
+        if (spilled) {
+            records.visitOrderedSmallPayloads(partition, key, sequence, firstOrdinal, expectedBytes, use)
+        } else {
+            for (index in expectedBytes.indices) {
+                val ordinal = firstOrdinal + index
+                withSmallPayload(partition, key, sequence, ordinal, expectedBytes[index]) { use(ordinal, checkNotNull(it)) }
+            }
+        }
+    }
+
+    suspend fun visitOrderedRangePayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        fromSequence: Long, fromOrdinal: Int, maximumRecords: Int, maximumRecordBytes: Int,
+        maximumTotalBytes: Int, use: suspend (Long, Int, ByteArray) -> Unit) {
+        active()
+        historyShapeV2(sealed)
+        if (!spilled) return
+        records.visitOrderedRangePayloads(partition, key, fromSequence, fromOrdinal,
+            maximumRecords, maximumRecordBytes, maximumTotalBytes, use)
     }
 
     /** An optional read-ahead from the sealed in-memory index. Spilled data
@@ -374,6 +423,7 @@ internal class RuntimeHistoryColdIndexStore(
     private companion object {
         const val MAX_INDEX_BYTES = 8L * 1024 * 1024
         const val MEMORY_HEADROOM_BYTES = 32L * 1024 * 1024
+        const val SPILL_BUFFER_HEADROOM_BYTES = 16L * 1024 * 1024
         const val NEW_KEY_OVERHEAD = 256L
         const val ENTRY_OVERHEAD = 64L
         const val INDEX_RECORD_OVERHEAD = NEW_KEY_OVERHEAD + ENTRY_OVERHEAD

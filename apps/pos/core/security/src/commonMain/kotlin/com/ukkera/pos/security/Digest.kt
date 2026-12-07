@@ -18,10 +18,31 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable(with = PayloadDigestSerializer::class)
 public data class PayloadDigest(public val value: String) {
     init {
-        require(value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }) {
+        require(isCanonicalSha256Hex(value)) {
             "SHA-256 must be 64 canonical lowercase hexadecimal characters"
         }
     }
+}
+
+private val LOWERCASE_HEX_TABLE = ByteArray(128).apply {
+    for (c in '0'..'9') this[c.code] = 1
+    for (c in 'a'..'f') this[c.code] = 1
+}
+
+private fun isCanonicalSha256Hex(value: String): Boolean {
+    if (value.length != 64) return false
+    val table = LOWERCASE_HEX_TABLE
+    var index = 0
+    while (index < 64) {
+        val c0 = value[index].code
+        val c1 = value[index + 1].code
+        val c2 = value[index + 2].code
+        val c3 = value[index + 3].code
+        if (((c0 or c1 or c2 or c3) and -128) != 0) return false
+        if ((table[c0].toInt() and table[c1].toInt() and table[c2].toInt() and table[c3].toInt()) == 0) return false
+        index += 4
+    }
+    return true
 }
 
 public object PayloadDigestSerializer : KSerializer<PayloadDigest> {
@@ -50,12 +71,15 @@ public typealias Sha256Digest = PayloadDigest
 /** Platform-reviewed digest primitive, not password hashing, encryption, signing, or key storage. */
 public expect fun sha256(bytes: ByteArray): PayloadDigest
 
-private const val LOWERCASE_HEXADECIMAL = "0123456789abcdef"
+private val LOWERCASE_HEXADECIMAL_CHARS = "0123456789abcdef".toCharArray()
 
-internal fun ByteArray.hexDigest(): PayloadDigest = PayloadDigest(buildString {
-    for (byte in this@hexDigest) {
+internal fun ByteArray.hexDigest(): PayloadDigest {
+    val chars = CharArray(size * 2)
+    var out = 0
+    for (byte in this) {
         val value = byte.toInt() and 0xff
-        append(LOWERCASE_HEXADECIMAL[value ushr 4])
-        append(LOWERCASE_HEXADECIMAL[value and 0x0f])
+        chars[out++] = LOWERCASE_HEXADECIMAL_CHARS[value ushr 4]
+        chars[out++] = LOWERCASE_HEXADECIMAL_CHARS[value and 0x0f]
     }
-})
+    return PayloadDigest(chars.concatToString())
+}

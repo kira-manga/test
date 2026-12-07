@@ -402,15 +402,45 @@ internal class HistoryBinaryWriterV2(private val maximum: Int) {
         }
     }
     fun byte(value: Int) { historyShapeV2(value in 0..255); reserve(1); buffer[size++] = value.toByte() }
-    fun int(value: Int) { reserve(4); for (shift in 24 downTo 0 step 8) buffer[size++] = (value ushr shift).toByte() }
-    fun long(value: Long) { reserve(8); for (shift in 56 downTo 0 step 8) buffer[size++] = (value ushr shift).toByte() }
+    fun int(value: Int) {
+        reserve(4)
+        buffer[size++] = (value ushr 24).toByte()
+        buffer[size++] = (value ushr 16).toByte()
+        buffer[size++] = (value ushr 8).toByte()
+        buffer[size++] = value.toByte()
+    }
+    fun long(value: Long) {
+        reserve(8)
+        buffer[size++] = (value ushr 56).toByte()
+        buffer[size++] = (value ushr 48).toByte()
+        buffer[size++] = (value ushr 40).toByte()
+        buffer[size++] = (value ushr 32).toByte()
+        buffer[size++] = (value ushr 24).toByte()
+        buffer[size++] = (value ushr 16).toByte()
+        buffer[size++] = (value ushr 8).toByte()
+        buffer[size++] = value.toByte()
+    }
     fun bytes(value: ByteArray, limit: Int) {
         historyShapeV2(limit >= 0); historyCapacityV2(value.size <= limit && value.size <= maximum - size)
         historyCapacityV2(value.size <= maximum - size - 4)
         int(value.size); reserve(value.size); value.copyInto(buffer, size); size += value.size
     }
     fun text(value: String, limit: Int) {
-        historyShapeV2(limit >= 0 && '\u0000' !in value); historyCapacityV2(value.length <= limit)
+        historyShapeV2(limit >= 0); historyCapacityV2(value.length <= limit)
+        val len = value.length
+        var ascii = true
+        for (index in 0 until len) {
+            val code = value[index].code
+            historyShapeV2(code != 0)
+            if (code > 0x7f) { ascii = false; break }
+        }
+        if (ascii) {
+            historyCapacityV2(len <= maximum - size && len <= maximum - size - 4)
+            int(len); reserve(len)
+            for (index in 0 until len) buffer[size++] = value[index].code.toByte()
+            return
+        }
+        historyShapeV2('\u0000' !in value)
         val encoded = try { value.encodeToByteArray(throwOnInvalidSequence = true) } catch (_: Exception) {
             throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
         }
@@ -419,13 +449,26 @@ internal class HistoryBinaryWriterV2(private val maximum: Int) {
     fun id(value: DomainId) { text(value.value, 36) }
     fun digest(value: PayloadDigest) {
         reserve(32)
-        for (index in 0 until 32) buffer[size++] = ((value.value[index * 2].digitToInt(16) shl 4) or value.value[index * 2 + 1].digitToInt(16)).toByte()
+        val raw = value.value
+        val nibbles = HEX_NIBBLES
+        for (index in 0 until 32) {
+            val hi = nibbles[raw[index * 2].code]
+            val lo = nibbles[raw[index * 2 + 1].code]
+            buffer[size++] = ((hi shl 4) or lo).toByte()
+        }
     }
     fun optionalInt(value: Int?) { byte(if (value == null) 0 else 1); value?.let { int(it) } }
     fun optionalLong(value: Long?) { byte(if (value == null) 0 else 1); value?.let { long(it) } }
     fun optionalDigest(value: String?) { byte(if (value == null) 0 else 1); value?.let { digest(PayloadDigest(it)) } }
     fun finish(): ByteArray = buffer.copyOf(size).also { clear() }
     fun clear() { buffer.fill(0); size = 0 }
+
+    private companion object {
+        val HEX_NIBBLES = IntArray(128).apply {
+            for (c in '0'..'9') this[c.code] = c - '0'
+            for (c in 'a'..'f') this[c.code] = 10 + (c - 'a')
+        }
+    }
 }
 
 internal class HistoryBinaryReaderV2(input: ByteArray, maximum: Int) {
@@ -434,22 +477,64 @@ internal class HistoryBinaryReaderV2(input: ByteArray, maximum: Int) {
     private var at = 0
     private fun need(count: Int) { historyShapeV2(count >= 0 && count <= buffer.size - at) }
     fun byte(): Int { need(1); return buffer[at++].toInt() and 255 }
-    fun int(): Int { need(4); var value = 0; repeat(4) { value = (value shl 8) or byte() }; return value }
-    fun long(): Long { need(8); var value = 0L; repeat(8) { value = (value shl 8) or byte().toLong() }; return value }
+    fun int(): Int {
+        need(4)
+        val value = ((buffer[at].toInt() and 0xff) shl 24) or
+            ((buffer[at + 1].toInt() and 0xff) shl 16) or
+            ((buffer[at + 2].toInt() and 0xff) shl 8) or
+            (buffer[at + 3].toInt() and 0xff)
+        at += 4
+        return value
+    }
+    fun long(): Long {
+        need(8)
+        val value = ((buffer[at].toLong() and 0xffL) shl 56) or
+            ((buffer[at + 1].toLong() and 0xffL) shl 48) or
+            ((buffer[at + 2].toLong() and 0xffL) shl 40) or
+            ((buffer[at + 3].toLong() and 0xffL) shl 32) or
+            ((buffer[at + 4].toLong() and 0xffL) shl 24) or
+            ((buffer[at + 5].toLong() and 0xffL) shl 16) or
+            ((buffer[at + 6].toLong() and 0xffL) shl 8) or
+            (buffer[at + 7].toLong() and 0xffL)
+        at += 8
+        return value
+    }
     fun bytes(limit: Int): ByteArray {
         historyShapeV2(limit >= 0)
         val count = int(); historyShapeV2(count >= 0); historyCapacityV2(count <= limit); need(count)
         return buffer.copyOfRange(at, at + count).also { at += count }
     }
+    fun skipBytes(limit: Int) {
+        historyShapeV2(limit >= 0)
+        val count = int(); historyShapeV2(count >= 0); historyCapacityV2(count <= limit); need(count)
+        at += count
+    }
     fun text(limit: Int): String {
-        val raw = bytes(limit)
+        historyShapeV2(limit >= 0)
+        val count = int(); historyShapeV2(count >= 0); historyCapacityV2(count <= limit); need(count)
+        val start = at
+        var ascii = true
+        for (index in 0 until count) {
+            val b = buffer[start + index].toInt()
+            historyShapeV2(b != 0)
+            if (b < 0) { ascii = false; break }
+        }
+        at += count
+        if (ascii) return CharArray(count) { buffer[start + it].toInt().toChar() }.concatToString()
+        val raw = buffer.copyOfRange(start, start + count)
         return try { historyUtf8V2(raw) } finally { raw.fill(0) }
     }
     fun id(): DomainId { val value = text(36); historyIdV2(value); return DomainId(value) }
     fun digest(): PayloadDigest {
         need(32)
-        val text = buildString(64) { repeat(32) { val value = byte(); append("0123456789abcdef"[value ushr 4]); append("0123456789abcdef"[value and 15]) } }
-        return PayloadDigest(text)
+        val chars = CharArray(64)
+        var out = 0
+        repeat(32) {
+            val value = buffer[at++].toInt() and 0xff
+            chars[out++] = HEX_CHARS[value ushr 4]
+            chars[out++] = HEX_CHARS[value and 0x0f]
+        }
+        return PayloadDigest(chars.concatToString())
     }
     private fun present(): Boolean = when (byte()) { 0 -> false; 1 -> true; else -> throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED) }
     fun optionalInt(): Int? = if (present()) int() else null
@@ -457,4 +542,8 @@ internal class HistoryBinaryReaderV2(input: ByteArray, maximum: Int) {
     fun optionalDigest(): String? = if (present()) digest().value else null
     fun end() { historyShapeV2(at == buffer.size) }
     fun clear() { buffer.fill(0); at = buffer.size }
+
+    private companion object {
+        val HEX_CHARS = "0123456789abcdef".toCharArray()
+    }
 }

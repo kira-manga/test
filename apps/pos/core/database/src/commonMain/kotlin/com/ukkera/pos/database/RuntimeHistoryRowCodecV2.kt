@@ -57,6 +57,10 @@ internal class RuntimeHistoryRowViewV2 private constructor(
     fun encodedByteCount(): Long = checkNotNull(encodedSize).toLong()
 
     companion object {
+        private val columnIndexesByTable: List<Map<String, Int>> = RuntimeHistoryTableV2.entries.map { table ->
+            historyColumnsV2(table).withIndex().associate { (index, column) -> column.name to index }
+        }
+
         fun fromEncoded(bytes: ByteArray, hashCanonicalImage: Boolean = false): RuntimeHistoryRowViewV2 {
             val physical = RuntimeHistoryRowCodecV2.decode(bytes)
             return try {
@@ -68,32 +72,39 @@ internal class RuntimeHistoryRowViewV2 private constructor(
     }
     val table: RuntimeHistoryTableV2 get() = physical.table
     val rowId: Long get() = physical.rowId
-    private val columns = historyColumnsV2(table)
+    private val columnIndexes = columnIndexesByTable[table.ordinal]
     private val cells = physical.cells
     private var decodedText: Array<String?>? = null
 
     private fun column(name: String): Int {
-        val index = columns.indexOfFirst { it.name == name }
-        historyShapeV2(index >= 0)
-        return index
+        val index = columnIndexes[name]
+        historyShapeV2(index != null)
+        return checkNotNull(index)
     }
     private fun cell(name: String): NativeHistoryPhysicalCellV2 = cells[column(name)]
     fun number(name: String): Long = (cell(name) as? NativeHistoryPhysicalCellV2.Integer)?.value
         ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
     fun int(name: String): Int = number(name).also { historyShapeV2(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) }.toInt()
-    fun optionalNumber(name: String): Long? = if (cell(name) == NativeHistoryPhysicalCellV2.Null) null else number(name)
+    fun optionalNumber(name: String): Long? = when (val value = cell(name)) {
+        NativeHistoryPhysicalCellV2.Null -> null
+        is NativeHistoryPhysicalCellV2.Integer -> value.value
+        else -> throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
+    }
     fun optionalInt(name: String): Int? = optionalNumber(name)?.also {
         historyShapeV2(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
     }?.toInt()
-    fun text(name: String): String {
-        val index = column(name)
+    fun text(name: String): String = textAt(column(name))
+    private fun textAt(index: Int): String {
         val text = decodedText ?: arrayOfNulls<String>(cells.size).also { decodedText = it }
         text[index]?.let { return it }
         val bytes = (cells[index] as? NativeHistoryPhysicalCellV2.Text)?.bytes()
             ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
         return try { historyUtf8V2(bytes).also { text[index] = it } } finally { bytes.fill(0) }
     }
-    fun optionalText(name: String): String? = if (cell(name) == NativeHistoryPhysicalCellV2.Null) null else text(name)
+    fun optionalText(name: String): String? {
+        val index = column(name)
+        return if (cells[index] == NativeHistoryPhysicalCellV2.Null) null else textAt(index)
+    }
     fun bytes(name: String): ByteArray = (cell(name) as? NativeHistoryPhysicalCellV2.Blob)?.bytes()
         ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
     private inline fun <T> ownedBytes(name: String, construct: (ByteArray) -> T): T {

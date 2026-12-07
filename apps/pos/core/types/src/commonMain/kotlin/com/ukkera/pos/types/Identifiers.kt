@@ -11,18 +11,36 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** Exact ASCII UUID spelling only; version/variant semantics remain unchanged. */
-private fun isCanonicalUuid(value: String): Boolean {
-    if (value.length != 36) return false
-    for (index in value.indices) {
-        val character = value[index]
-        when (index) {
-            8, 13, 18, 23 -> if (character != '-') return false
-            else -> if (character !in '0'..'9' && character !in 'a'..'f') return false
-        }
+private val LOWERCASE_HEX_TABLE = ByteArray(128).apply {
+    for (c in '0'..'9') this[c.code] = 1
+    for (c in 'a'..'f') this[c.code] = 1
+}
+
+private fun isLowercaseHexRun(value: String, start: Int, count: Int): Boolean {
+    val table = LOWERCASE_HEX_TABLE
+    var index = start
+    val end = start + count
+    while (index < end) {
+        val c0 = value[index].code
+        val c1 = value[index + 1].code
+        val c2 = value[index + 2].code
+        val c3 = value[index + 3].code
+        if (((c0 or c1 or c2 or c3) and -128) != 0) return false
+        if ((table[c0].toInt() and table[c1].toInt() and table[c2].toInt() and table[c3].toInt()) == 0) return false
+        index += 4
     }
     return true
 }
+
+/** Exact ASCII UUID spelling only; version/variant semantics remain unchanged. */
+private fun isCanonicalUuid(value: String): Boolean =
+    value.length == 36 &&
+        value[8] == '-' && value[13] == '-' && value[18] == '-' && value[23] == '-' &&
+        isLowercaseHexRun(value, 0, 8) &&
+        isLowercaseHexRun(value, 9, 4) &&
+        isLowercaseHexRun(value, 14, 4) &&
+        isLowercaseHexRun(value, 19, 4) &&
+        isLowercaseHexRun(value, 24, 12)
 
 @Serializable(with = DomainIdSerializer::class)
 @JvmInline

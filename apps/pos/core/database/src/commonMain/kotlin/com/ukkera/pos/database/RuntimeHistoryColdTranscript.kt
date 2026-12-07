@@ -22,7 +22,11 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     internal val indexData = RuntimeHistoryColdIndexStore(records)
     // Keep AGGREGATE/CLAIM version locators separate from journal/operation/audit
     // locators so large business lineages do not force unrelated tables to spill.
-    internal val aggregateIndexData = RuntimeHistoryColdIndexStore(records)
+    internal val aggregateIndexData = RuntimeHistoryColdIndexStore(
+        records,
+        AGGREGATE_INDEX_MAX_BYTES,
+        AGGREGATE_INDEX_HEADROOM_BYTES,
+    )
     // The independently matched command and event locators are small and hot.
     // A large version/stock census must not force those locators to disk.
     internal val directoryData = RuntimeHistoryColdIndexStore(records)
@@ -38,6 +42,9 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     private val pages = linkedMapOf<Long, PackedPage>()
     private var cachedBytes = 0L
     private var readingPage: PackedPage? = null
+    private var loadingBatch: Set<Long>? = null
+    internal var reclaimMatchedCache: ((Long) -> Long)? = null
+    internal var matchedCacheBytes: (() -> Long)? = null
     // A long sequential traversal may evict large pages that contain rows
     // repeatedly selected by exact BEFORE/original references. Keep their small
     // canonical encodings separately inside the same read-cache budget.
@@ -53,14 +60,22 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
 
     init {
         records.memory.reclaimReadCache = { needed ->
-            var released = clearJoinedStreamedWriters()
+            // Reclaim stale sequential pages first, then hot individual points and
+            // matched-version payloads, before dropping optional lookup caches.
+            var released = evictPagesOnly(needed)
+            if (needed > released) {
+                released += evictPointsOnly(needed - released)
+            }
+            if (needed > released) {
+                reclaimMatchedCache?.let { released += it(needed - released) }
+            }
+            if (needed > released) released += clearJoinedStreamedWriters()
             if (needed > released && firstJournalSequences.isNotEmpty()) {
                 val journalBytes = firstJournalSequences.size * JOURNAL_SEQUENCE_BYTES
                 completeJournalSequences = false
                 clearJournalSequences()
                 released += journalBytes
             }
-            if (needed > released) evictPages(needed - released)
         }
     }
 
@@ -76,7 +91,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             return
         }
         if (firstJournalSequences.size == MAX_JOURNAL_OPERATIONS ||
-            JOURNAL_SEQUENCE_BYTES + OPTIONAL_CACHE_HEADROOM_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) {
+            !records.memory.tryMakeRoom(JOURNAL_SEQUENCE_BYTES, OPTIONAL_CACHE_HEADROOM_BYTES)) {
             completeJournalSequences = false
             clearJournalSequences()
             return
@@ -234,7 +249,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 })
                 for (page in pending) {
                     if (pageHints.size == MAX_PAGE_HINTS ||
-                        PAGE_HINT_BYTES + OPTIONAL_CACHE_HEADROOM_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) continue
+                        !records.memory.tryMakeRoom(PAGE_HINT_BYTES, PAGE_HINT_HEADROOM_BYTES)) continue
                     historyShapeV2((pageHints.lastOrNull()?.afterLast ?: 0) <= page.first)
                     records.memory.reserve(PAGE_HINT_BYTES)
                     try { pageHints += PageHint(page.first, page.count, page.bytes.size) }
@@ -316,7 +331,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     fun retainJoinedStreamedWriter(sequence: Long, identity: RetainedCommandIdentityV2) {
         historyShapeV2(captured && !disposed && sequence > 1L)
         if (joinedStreamedWriters.size == MAX_JOINED_STREAMED_WRITERS ||
-            JOINED_STREAMED_WRITER_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) return
+            !records.memory.tryMakeRoom(JOINED_STREAMED_WRITER_BYTES, 2L * 1024 * 1024)) return
         historyShapeV2(sequence !in joinedStreamedWriters)
         records.memory.reserve(JOINED_STREAMED_WRITER_BYTES)
         try { joinedStreamedWriters[sequence] = identity }
@@ -448,19 +463,28 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         fun clear() { entries.forEach(PackedEntry::clear) }
     }
 
-    private fun evictPages(requiredBytes: Long = Long.MAX_VALUE) {
+    private fun evictPagesOnly(requiredBytes: Long): Long {
         var remaining = requiredBytes
+        var released = 0L
+        val protected = loadingBatch
         val iterator = pages.values.iterator()
         while (remaining > 0L && iterator.hasNext()) {
             val page = iterator.next()
-            if (page !== readingPage) {
+            if (page !== readingPage && (protected == null || page.first !in protected)) {
                 iterator.remove()
                 page.clear()
                 cachedBytes -= page.bytes
                 remaining -= page.bytes
+                released += page.bytes
                 records.memory.release(page.bytes)
             }
         }
+        return released
+    }
+
+    private fun evictPointsOnly(requiredBytes: Long): Long {
+        var remaining = requiredBytes
+        var released = 0L
         val indexed = points.values.iterator()
         while (remaining > 0L && indexed.hasNext()) {
             val point = indexed.next()
@@ -468,8 +492,18 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 indexed.remove()
                 retirePoint(point)
                 remaining -= point.bytes
+                released += point.bytes
             }
         }
+        return released
+    }
+
+    private fun evictPages(requiredBytes: Long = Long.MAX_VALUE): Long {
+        var remaining = requiredBytes
+        var released = evictPagesOnly(remaining)
+        remaining -= released
+        if (remaining > 0L) released += evictPointsOnly(remaining)
+        return released
     }
 
     private fun retirePoint(point: PackedPoint) {
@@ -480,7 +514,12 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
 
     private fun rememberPoint(position: Long, entry: PackedEntry) {
         val bytes = entry.metadata.size.toLong() + (entry.payload?.size ?: 0) + 256L
-        if (bytes > MAX_POINT_ENTRY_BYTES || bytes > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) return
+        if (bytes > MAX_POINT_ENTRY_BYTES) return
+        val freeBytes = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
+        if (bytes > freeBytes) {
+            evictPagesOnly(bytes - freeBytes)
+            if (bytes > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) return
+        }
         while (bytes > MAX_POINT_CACHE_BYTES - pointBytes) {
             val oldest = points.entries.first()
             points.remove(oldest.key)
@@ -506,7 +545,12 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     }
 
     private fun cachedPage(position: Long): PackedPage? {
-        val cached = pages.values.firstOrNull { it.contains(position) }
+        val hintIdx = pageHintAt(position)
+        val cached = if (hintIdx >= 0) {
+            pages[pageHints[hintIdx].first]?.takeIf { it.contains(position) }
+        } else {
+            pages.values.firstOrNull { it.contains(position) }
+        }
         if (cached != null) {
             pages.remove(cached.first)
             pages[cached.first] = cached
@@ -519,7 +563,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     suspend fun prefetchItems(positions: LongArray, size: Int) {
         currentCoroutineContext().ensureActive()
         historyShapeV2(captured && !disposed && readingPage == null && decodingPoint == null &&
-            size in 1..minOf(positions.size, PAGE_READ_BATCH))
+            size in 1..minOf(positions.size, PAGE_PREFETCH_POSITIONS))
         val misses = LongArray(size)
         var missingCount = 0
         for (index in 0 until size) {
@@ -533,6 +577,15 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         warmPages(misses, missingCount)
     }
 
+    /** Read ahead contiguous pages for sequential random-access callers (such as
+     * event-ordered journal/operation reads) when the target position is not yet cached. */
+    suspend fun warmSequential(position: Long) {
+        currentCoroutineContext().ensureActive()
+        historyShapeV2(captured && !disposed && readingPage == null && decodingPoint == null && position in 1..count)
+        if (position in points || cachedPage(position) != null) return
+        warmCursor(position, count + 1L)
+    }
+
     private fun pageHintAt(position: Long): Int {
         val index = pageHints.binarySearch { it.first.compareTo(position) }
         val floor = if (index < 0) -index - 2 else index
@@ -544,17 +597,25 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         if (start < 0) return // Large standalone records and uncached hints use exact reads.
         // Bound read-ahead batch by actual remaining cold-memory headroom so visitFloorPayloads
         // + pageAt never over-commits RuntimeHistoryColdMemory.MAX_BYTES under large catalogs.
-        val nonCacheBytes = maxOf(0L, records.memory.retainedBytes - cachedBytes - pointBytes)
-        val memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - (3L * PAGE_BYTES + 1024L * 1024L)
+        val reserveGuard = 3L * PAGE_BYTES + 1024L * 1024L
+        var reclaimable = cachedBytes + pointBytes + (matchedCacheBytes?.invoke() ?: 0L)
+        var nonCacheBytes = maxOf(0L, records.memory.retainedBytes - reclaimable)
+        var memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - reserveGuard
+        if (memoryHeadroom < 8L * PAGE_BYTES) {
+            records.memory.tryReclaimIdleOriginals(8L * PAGE_BYTES + reserveGuard)
+            reclaimable = cachedBytes + pointBytes + (matchedCacheBytes?.invoke() ?: 0L)
+            nonCacheBytes = maxOf(0L, records.memory.retainedBytes - reclaimable)
+            memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - reserveGuard
+        }
         if (memoryHeadroom < 2L * PAGE_BYTES) return
         val limit = SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT
         val hints = ArrayList<PageHint>()
         var nextPage = pageHints[start].first
         var availableBytes = minOf(SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES.toLong(), memoryHeadroom / 2L).toInt()
-        var availableCache = minOf(MAX_READ_CACHE_BYTES - pointBytes, memoryHeadroom / 2L)
+        var availableCache = minOf(MAX_PAGE_CACHE_BYTES, memoryHeadroom / 2L)
         for (index in start until minOf(start + limit, pageHints.size)) {
             val hint = pageHints[index]
-            if (hint.first != nextPage || hint.first >= end) break
+            if (hint.first != nextPage) break
             if (hint.first !in pages) {
                 val retained = retainedPageBytes(hint.bytes, hint.count)
                 if (hint.bytes > availableBytes || retained > availableCache) break
@@ -567,12 +628,17 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         if (hints.size < 2) return
         val cuts = LongArray(hints.size) { hints[it].first + 1 }
         val sizes = IntArray(hints.size) { hints[it].bytes }
-        records.visitFloorPayloads(PARTITION, PAGE_KEY, cuts, sizes) { index, record ->
-            val hint = hints[index]
-            historyShapeV2(record != null && record.sequence == hint.first && record.ordinal == hint.count &&
-                record.bytes.size == hint.bytes)
-            historyShapeV2(pageAt(hint.first, record) != null)
-        }
+        val batchSet = HashSet<Long>(hints.size * 2)
+        for (hint in hints) batchSet += hint.first
+        loadingBatch = batchSet
+        try {
+            records.visitFloorPayloads(PARTITION, PAGE_KEY, cuts, sizes) { index, record ->
+                val hint = hints[index]
+                historyShapeV2(record != null && record.sequence == hint.first && record.ordinal == hint.count &&
+                    record.bytes.size == hint.bytes)
+                historyShapeV2(pageAt(hint.first, record) != null)
+            }
+        } finally { loadingBatch = null }
     }
 
     private suspend fun warmPages(positions: LongArray, size: Int) {
@@ -590,8 +656,16 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         val hints = pageStarts.map { pageHints.getOrNull(pageHintAt(it)) }
         var offset = 0
         while (offset < pageStarts.size) {
-            val nonCacheBytes = maxOf(0L, records.memory.retainedBytes - cachedBytes - pointBytes)
-            val memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - (3L * PAGE_BYTES + 1024L * 1024L)
+            val reserveGuard = 3L * PAGE_BYTES + 1024L * 1024L
+            var reclaimable = cachedBytes + pointBytes + (matchedCacheBytes?.invoke() ?: 0L)
+            var nonCacheBytes = maxOf(0L, records.memory.retainedBytes - reclaimable)
+            var memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - reserveGuard
+            if (memoryHeadroom < 8L * PAGE_BYTES) {
+                records.memory.tryReclaimIdleOriginals(8L * PAGE_BYTES + reserveGuard)
+                reclaimable = cachedBytes + pointBytes + (matchedCacheBytes?.invoke() ?: 0L)
+                nonCacheBytes = maxOf(0L, records.memory.retainedBytes - reclaimable)
+                memoryHeadroom = RuntimeHistoryColdMemory.MAX_BYTES - nonCacheBytes - reserveGuard
+            }
             val batchBudget = minOf(
                 SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES.toLong(),
                 maxOf(PAGE_BYTES.toLong(), memoryHeadroom / 2L),
@@ -609,18 +683,24 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             historyCapacityV2(end > offset)
             val cuts = LongArray(end - offset) { pageStarts[offset + it] + 1 }
             val sizes = IntArray(end - offset) { hints[offset + it]?.bytes ?: PAGE_BYTES }
-            records.visitFloorPayloads(PARTITION, PAGE_KEY, cuts, sizes) { index, record ->
-                val first = cuts[index] - 1
-                hints[offset + index]?.let { hint ->
-                    historyShapeV2(record != null && record.sequence == hint.first && record.ordinal == hint.count &&
-                        record.bytes.size == hint.bytes)
+            val batchSet = HashSet<Long>((end - offset) * 2)
+            for (i in offset until end) batchSet += pageStarts[i]
+            loadingBatch = batchSet
+            try {
+                records.visitFloorPayloads(PARTITION, PAGE_KEY, cuts, sizes) { index, record ->
+                    val first = cuts[index] - 1
+                    hints[offset + index]?.let { hint ->
+                        historyShapeV2(record != null && record.sequence == hint.first && record.ordinal == hint.count &&
+                            record.bytes.size == hint.bytes)
+                    }
+                    pageAt(first, record)?.let { page ->
+                        for (position in groups.getValue(first)) {
+                            historyShapeV2(page.contains(position))
+                            if (position !in points) retainPagePoint(position, page)
+                        }
+                    }
                 }
-                val page = pageAt(first, record)
-                if (page != null) for (position in groups.getValue(first)) {
-                    historyShapeV2(page.contains(position))
-                    if (position !in points) retainPagePoint(position, page)
-                }
-            }
+            } finally { loadingBatch = null }
             offset = end
         }
     }
@@ -646,6 +726,8 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         }
         historyCapacityV2(record.bytes.size in 1..PAGE_BYTES)
         val retained = retainedPageBytes(record.bytes.size, record.ordinal)
+        val pageExcess = cachedBytes + retained - MAX_PAGE_CACHE_BYTES
+        if (pageExcess > 0L) evictPagesOnly(pageExcess)
         val excess = cachedBytes + pointBytes + retained - MAX_READ_CACHE_BYTES
         if (excess > 0L) evictPages(excess)
         // Stored payload + entry overhead and the reader's temporary copy.
@@ -783,6 +865,10 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
         }
         records.memory.reclaimReadCache = null
+        reclaimMatchedCache?.invoke(Long.MAX_VALUE)
+        reclaimMatchedCache = null
+        matchedCacheBytes = null
+        loadingBatch = null
         reservationTimeline.clear()
         clearJoinedStreamedWriters()
         records.memory.release(pageHints.size * PAGE_HINT_BYTES)
@@ -812,6 +898,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private const val PAGE_BYTES = 512 * 1024
         private const val LINEAGE_PAGE_BYTES = SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES
         const val PAGE_READ_BATCH = SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES / LINEAGE_PAGE_BYTES
+        const val PAGE_PREFETCH_POSITIONS = SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT
         private const val MAX_PAGE_HINTS = 32_768
         private const val PAGE_HINT_BYTES = 64L
         private const val MAX_JOURNAL_OPERATIONS = 16_384
@@ -819,8 +906,8 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private const val JOINED_STREAMED_WRITER_BYTES = 768L
         private const val JOURNAL_SEQUENCE_BYTES = 256L
         private const val PAGE_ENTRY_RESERVATION = 256L
-        private const val PAGE_WRITE_BATCH_BYTES = 2L * 1024 * 1024
-        private const val PAGE_WRITE_BATCH_RECORDS = 128
+        private const val PAGE_WRITE_BATCH_BYTES = 3L * 1024 * 1024
+        private const val PAGE_WRITE_BATCH_RECORDS = 256
         private val LINEAGE_PASSES = setOf(NativeHistoryReadPassV2.LINEAGE, NativeHistoryReadPassV2.LINEAGE_EVENT,
             NativeHistoryReadPassV2.LINEAGE_EVENT_CHUNKS, NativeHistoryReadPassV2.LINEAGE_IMAGE,
             NativeHistoryReadPassV2.LINEAGE_TIP, NativeHistoryReadPassV2.LINEAGE_CURRENT)
@@ -831,10 +918,14 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private const val JOINED_ENTRY_RESERVATION = 256L + JOINED_RECORD_BYTES * 2L
         private val JOINED = "joined/v2".encodeToByteArray()
         private const val CAPTURE_PAGE_RESERVATION = 3L * PAGE_BYTES
+        private const val AGGREGATE_INDEX_MAX_BYTES = 14L * 1024 * 1024
+        private const val AGGREGATE_INDEX_HEADROOM_BYTES = 24L * 1024 * 1024
         private const val MATCHED_VERSIONS_MAX_INDEX_BYTES = 8L * 1024 * 1024
         private const val OPTIONAL_CACHE_HEADROOM_BYTES = 8L * 1024 * 1024
-        private const val MAX_READ_CACHE_BYTES = 28L * 1024 * 1024
-        private const val MAX_POINT_CACHE_BYTES = 24L * 1024 * 1024
+        private const val PAGE_HINT_HEADROOM_BYTES = 1L * 1024 * 1024
+        private const val MAX_READ_CACHE_BYTES = 36L * 1024 * 1024
+        private const val MAX_PAGE_CACHE_BYTES = 16L * 1024 * 1024
+        private const val MAX_POINT_CACHE_BYTES = 20L * 1024 * 1024
         // Include the 48 KiB journal fragment and its physical row framing.
         // The total budget above still bounds how many points can be retained.
         private const val MAX_POINT_ENTRY_BYTES = 64L * 1024

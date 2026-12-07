@@ -57,11 +57,85 @@ internal class RuntimeHistoryColdIndex(
 
     private data class Location(val version: Long, val image: Long)
     private data class SelectedVersion(val sequence: Long, val ordinal: Int, val location: Location)
+    private class ByteKey(val bytes: ByteArray) {
+        private val hash = bytes.contentHashCode()
+        override fun hashCode(): Int = hash
+        override fun equals(other: Any?): Boolean = other is ByteKey && bytes.contentEquals(other.bytes)
+    }
+
     // Keys are borrowed from the enclosing, memory-charged literal dependency scope.
-    private class BeforeKeyCut(val sequence: Long, val context: CoroutineContext, val keys: List<ByteArray>,
-        val versions: Array<SelectedVersion?>)
+    private class BeforeKeyCut(
+        val sequence: Long,
+        val context: CoroutineContext,
+        val keys: List<ByteArray>,
+        val versions: Array<SelectedVersion?>,
+        val parent: BeforeKeyCut? = null,
+        private val lookup: Map<ByteKey, Int> = HashMap<ByteKey, Int>(keys.size * 2).apply {
+            for (index in keys.indices) {
+                val bk = ByteKey(keys[index])
+                if (bk !in this) this[bk] = index
+            }
+        },
+    ) {
+        fun indexOf(key: ByteArray): Int = lookup[ByteKey(key)] ?: -1
+    }
     private var beforeKeyCut: BeforeKeyCut? = null
     private var matchedBeforeKeyCut: BeforeKeyCut? = null
+
+    // Bounded LRU cache of verified, immutable matchedVersions payloads when spilled.
+    // Reclaimable on cold-memory pressure and wiped on eviction / transcript close.
+    private class CachedMatchedPayload(val bytes: ByteArray, val cost: Long)
+    private val matchedPayloadCache = linkedMapOf<Pair<Long, Int>, CachedMatchedPayload>()
+    private var matchedPayloadCacheBytes = 0L
+
+    init {
+        transcript.reclaimMatchedCache = ::evictMatchedPayloadCache
+        transcript.matchedCacheBytes = { matchedPayloadCacheBytes }
+    }
+
+    private fun evictMatchedPayloadCache(requiredBytes: Long): Long {
+        var remaining = requiredBytes
+        var released = 0L
+        val iterator = matchedPayloadCache.values.iterator()
+        while (remaining > 0L && iterator.hasNext()) {
+            val entry = iterator.next()
+            iterator.remove()
+            entry.bytes.fill(0)
+            matchedPayloadCacheBytes -= entry.cost
+            remaining -= entry.cost
+            released += entry.cost
+            records.memory.release(entry.cost)
+        }
+        return released
+    }
+
+    private fun lookupMatchedPayloadCache(sequence: Long, ordinal: Int): ByteArray? {
+        val key = sequence to ordinal
+        val entry = matchedPayloadCache.remove(key) ?: return null
+        matchedPayloadCache[key] = entry
+        return entry.bytes
+    }
+
+    private fun rememberMatchedPayload(sequence: Long, ordinal: Int, bytes: ByteArray) {
+        if (!matchedVersions.isSpilled) return
+        val key = sequence to ordinal
+        val existing = matchedPayloadCache.remove(key)
+        if (existing != null) {
+            matchedPayloadCache[key] = existing
+            return
+        }
+        val cost = bytes.size.toLong() + 128L
+        if (cost > MAX_MATCHED_PAYLOAD_CACHE_BYTES) return
+        val excess = matchedPayloadCacheBytes + cost - MAX_MATCHED_PAYLOAD_CACHE_BYTES
+        if (excess > 0L) evictMatchedPayloadCache(excess)
+        if (!records.memory.tryMakeRoom(cost, 4L * 1024 * 1024)) return
+        records.memory.reserve(cost)
+        val copy = try { bytes.copyOf() } catch (failure: Throwable) {
+            records.memory.release(cost); throw failure
+        }
+        matchedPayloadCache[key] = CachedMatchedPayload(copy, cost)
+        matchedPayloadCacheBytes += cost
+    }
     internal data class EventRange(val first: Long, val afterLast: Long)
     private class Event(val sequence: Long, val start: Long, val changes: Int) {
         var mutations = 0
@@ -250,7 +324,10 @@ internal class RuntimeHistoryColdIndex(
                 matchAfter(current.row, row, rowDigest)
                 if (item.metadata.kind == NativeHistoryRowKindV2.PHYSICAL) matchCensus(row, rowDigest)
                 when (row.table) {
-                    RuntimeHistoryTableV2.STOCK_ALLOCATION, RuntimeHistoryTableV2.STOCK_VALUE -> {
+                    RuntimeHistoryTableV2.STOCK_POSITION,
+                    RuntimeHistoryTableV2.STOCK_ALLOCATION,
+                    RuntimeHistoryTableV2.STOCK_RESERVATION,
+                    RuntimeHistoryTableV2.STOCK_VALUE -> {
                         val stock = row.runtimeStockIndex()
                         val selectors = stockCandidateSelectors(stock)
                         if (current.row.version == 1L) current.firstStockSelectors = selectors
@@ -259,14 +336,12 @@ internal class RuntimeHistoryColdIndex(
                             if (row.text("scope") != scopeKey || movedStockSelector[row.table.ordinal]) reservationTimeline.clear()
                             else if (current.row.version == 1L && stock.positionId != null)
                                 reservationTimeline.observeAllocation(stock.reservationId, current.row.sequence)
+                        } else if (stock is StockIndexRecordV2.Reservation) {
+                            if (row.text("scope") != scopeKey || stock.identity.key.kind != StockRelationalKindsV2.RESERVATION)
+                                reservationTimeline.clear()
+                            else reservationTimeline.observeReservation(stock.identity.key.id, current.row.sequence,
+                                current.row.version, stock.retainsStockClaim)
                         }
-                    }
-                    RuntimeHistoryTableV2.STOCK_RESERVATION -> {
-                        val owner = row.runtimeStockIndex() as? StockIndexRecordV2.Reservation ?: malformed()
-                        if (row.text("scope") != scopeKey || owner.identity.key.kind != StockRelationalKindsV2.RESERVATION)
-                            reservationTimeline.clear()
-                        else reservationTimeline.observeReservation(owner.identity.key.id, current.row.sequence,
-                            current.row.version, owner.retainsStockClaim)
                     }
                     RuntimeHistoryTableV2.AGGREGATE -> {
                         val kind = row.text("kind")
@@ -336,7 +411,7 @@ internal class RuntimeHistoryColdIndex(
     private fun rememberCommandVersion(version: RuntimeHistoryRowVersionRowV2, row: RuntimeHistoryRowViewV2) {
         if (row.table != RuntimeHistoryTableV2.JOURNAL && row.table != RuntimeHistoryTableV2.OPERATION) return
         if (commandVersions.size >= MAX_COMMAND_LOCATORS ||
-            COMMAND_LOCATOR_BYTES > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) return
+            !records.memory.tryMakeRoom(COMMAND_LOCATOR_BYTES, 4L * 1024 * 1024)) return
         historyShapeV2(version.version == 1L && version.afterRowId == row.rowId)
         val key = row.table to OperationId(row.text("operationId"))
         historyShapeV2(key !in commandVersions)
@@ -436,6 +511,8 @@ internal class RuntimeHistoryColdIndex(
         historyShapeV2((value.image == 0L) == (row.afterKind == RuntimeHistoryAfterKindV2.TOMBSTONE.tag) &&
             (!value.keyClosed || value.tip && value.current == (value.image != 0L)))
         val table = RuntimeHistoryTableV2.fromTag(row.tableTag)
+        if (row.version == 1L && value.image == 0L && table in STOCK_SELECTOR_TABLES)
+            movedStockSelector[table.ordinal] = true
         if (value.image == 0L && (table == RuntimeHistoryTableV2.STOCK_ALLOCATION || table == RuntimeHistoryTableV2.STOCK_RESERVATION))
             reservationTimeline.clear()
         // Classification can narrow a read only when it covered the first key
@@ -615,15 +692,18 @@ internal class RuntimeHistoryColdIndex(
         context.ensureActive()
         historyShapeV2(sequence > 1L && keys.size <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
         if (keys.isEmpty()) return use()
+        if (matchedVersions.isSpilled && lookupMatchedPayloadCache(sequence, 0) == null) {
+            warmSpilledUpcomingMatched(sequence, 0)
+        }
         val versions = arrayOfNulls<SelectedVersion>(keys.size)
         val previous = beforeKeyCut
         val missing = ArrayList<Int>(keys.size)
         for ((index, key) in keys.withIndex()) {
             val earlier = if (previous?.sequence == sequence && previous.context == context)
-                previous.keys.indexOfFirst { it.contentEquals(key) } else -1
+                previous.indexOf(key) else -1
             val matched = matchedBeforeKeyCut
             val matchedIndex = if (matched?.sequence == sequence && matched.context == context)
-                matched.keys.indexOfFirst { it.contentEquals(key) } else -1
+                matched.indexOf(key) else -1
             when {
                 earlier >= 0 -> {
                     val selected = checkNotNull(previous).versions[earlier]
@@ -645,7 +725,16 @@ internal class RuntimeHistoryColdIndex(
                 versions[requested] = SelectedVersion(foundSequence, ordinal, location)
             }
         }
-        beforeKeyCut = BeforeKeyCut(sequence, context, keys, versions)
+        preloadMatchedPayloads(versions, versions.size)
+        val imagePositions = LongArray(versions.size)
+        var imageCount = 0
+        for (version in versions) {
+            val image = version?.location?.image ?: 0L
+            if (image != 0L) imagePositions[imageCount++] = image
+        }
+        if (imageCount > 0) transcript.prefetchItems(imagePositions, imageCount)
+        val cut = BeforeKeyCut(sequence, context, keys, versions, previous)
+        beforeKeyCut = cut
         try { return use() } finally { beforeKeyCut = previous }
     }
 
@@ -660,26 +749,129 @@ internal class RuntimeHistoryColdIndex(
         records.memory.reserve(bytes)
         try {
             val keys = ArrayList<ByteArray>(count)
+            val keyLookup = HashMap<ByteKey, Int>(count * 2)
             val priors = arrayOfNulls<SelectedVersion>(count)
             visitMatchedVersionImages(sequence, count, mutationWire) { ordinal, image, receipt, before ->
                 val key = mutationKey(ordinal)
-                val previous = keys.indexOfFirst { it.contentEquals(key) }
-                if (previous < 0) {
-                    priors[keys.size] = before
+                val bk = ByteKey(key)
+                val previous = keyLookup[bk]
+                if (previous == null) {
+                    val idx = keys.size
+                    priors[idx] = before
                     keys.add(key)
+                    keyLookup[bk] = idx
                 } else historyShapeV2(priors[previous] == before)
                 observe(ordinal, image, receipt)
             }
+            preloadMatchedPayloads(priors, keys.size)
             val previousCut = matchedBeforeKeyCut
-            matchedBeforeKeyCut = BeforeKeyCut(sequence, context, keys, priors)
+            val cut = BeforeKeyCut(sequence, context, keys, priors, previousCut, keyLookup)
+            matchedBeforeKeyCut = cut
             try { return use() } finally { matchedBeforeKeyCut = previousCut }
         } finally { records.memory.release(bytes) }
+    }
+
+    private suspend fun preloadMatchedPayloads(
+        versions: Array<SelectedVersion?>,
+        count: Int,
+    ) {
+        if (!matchedVersions.isSpilled || count == 0) return
+        val pending = LinkedHashSet<Pair<Long, Int>>()
+        for (index in 0 until count) {
+            val version = versions[index] ?: continue
+            if (lookupMatchedPayloadCache(version.sequence, version.ordinal) != null) continue
+            pending += version.sequence to version.ordinal
+        }
+        if (pending.isEmpty()) return
+        val coordinates = pending.toList()
+        val maxPerBatch = minOf(
+            SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT,
+            SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES / MATCHED_RECORD_MAX_BYTES,
+        )
+        var offset = 0
+        while (offset < coordinates.size) {
+            val batchSize = minOf(maxPerBatch, coordinates.size - offset)
+            val seqs = LongArray(batchSize) { coordinates[offset + it].first }
+            val ords = IntArray(batchSize) { coordinates[offset + it].second }
+            matchedVersions.visitExactPayloads(
+                SelfOwnedNativeHistoryDataPartition.MUTATION,
+                MATCHED_VERSIONS,
+                seqs,
+                ords,
+                MATCHED_RECORD_MAX_BYTES,
+            ) { index, payload ->
+                if (payload != null) rememberMatchedPayload(seqs[index], ords[index], payload)
+            }
+            offset += batchSize
+        }
+    }
+
+    private suspend fun warmSpilledUpcomingMatched(fromSequence: Long, fromOrdinal: Int) {
+        if (!matchedVersions.isSpilled) return
+        val upcomingImages = LongArray(RuntimeHistoryColdTranscript.PAGE_PREFETCH_POSITIONS)
+        var upcomingImageCount = 0
+        val upcomingPriors = LinkedHashSet<Pair<Long, Int>>()
+        val maxTotalBytes = minOf(2 * 1024 * 1024, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        matchedVersions.visitOrderedRangePayloads(
+            SelfOwnedNativeHistoryDataPartition.MUTATION,
+            MATCHED_VERSIONS,
+            fromSequence,
+            fromOrdinal,
+            maximumRecords = 1024,
+            maximumRecordBytes = MATCHED_RECORD_MAX_BYTES,
+            maximumTotalBytes = maxTotalBytes,
+        ) { seq, ord, bytes ->
+            historyShapeV2(bytes.size > MATCHED_HEADER_BYTES)
+            rememberMatchedPayload(seq, ord, bytes)
+            val reader = HistoryBinaryReaderV2(bytes, MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES)
+            try {
+                val version = reader.long()
+                val image = reader.long()
+                val tag = reader.byte()
+                val earlierSequence = reader.long()
+                val earlierOrdinal = reader.int()
+                val earlierVersion = reader.long()
+                val earlierImage = reader.long()
+                historyShapeV2(version in 1L..transcript.itemCount && image in 0L..transcript.itemCount &&
+                    tag in 0..1 && earlierSequence in 0L until seq && earlierOrdinal >= 0 &&
+                    earlierVersion in 0L..transcript.itemCount && earlierImage in 0L..transcript.itemCount)
+                if (image != 0L && upcomingImageCount < upcomingImages.size) upcomingImages[upcomingImageCount++] = image
+                if (earlierImage != 0L && upcomingImageCount < upcomingImages.size) upcomingImages[upcomingImageCount++] = earlierImage
+                if (earlierSequence > 0L && lookupMatchedPayloadCache(earlierSequence, earlierOrdinal) == null) {
+                    upcomingPriors += earlierSequence to earlierOrdinal
+                }
+            } finally { reader.clear() }
+        }
+        if (upcomingImageCount > 0) transcript.prefetchItems(upcomingImages, upcomingImageCount)
+        if (upcomingPriors.isNotEmpty()) {
+            val coords = upcomingPriors.toList()
+            val maxPerBatch = minOf(
+                SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT,
+                SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES / MATCHED_RECORD_MAX_BYTES,
+            )
+            var offset = 0
+            while (offset < coords.size) {
+                val batchSize = minOf(maxPerBatch, coords.size - offset)
+                val seqs = LongArray(batchSize) { coords[offset + it].first }
+                val ords = IntArray(batchSize) { coords[offset + it].second }
+                matchedVersions.visitExactPayloads(
+                    SelfOwnedNativeHistoryDataPartition.MUTATION,
+                    MATCHED_VERSIONS,
+                    seqs,
+                    ords,
+                    MATCHED_RECORD_MAX_BYTES,
+                ) { index, payload ->
+                    if (payload != null) rememberMatchedPayload(seqs[index], ords[index], payload)
+                }
+                offset += batchSize
+            }
+        }
     }
 
     private suspend fun visitMatchedVersionImages(sequence: Long, count: Int, mutationWire: (Int) -> ByteArray,
         observe: (Int, Long, Boolean, SelectedVersion?) -> Unit) {
         warmUpcomingImages(sequence)
-        val images = LongArray(RuntimeHistoryColdTranscript.PAGE_READ_BATCH)
+        val images = LongArray(RuntimeHistoryColdTranscript.PAGE_PREFETCH_POSITIONS)
         var imagesUsed = 0
         suspend fun addPosition(image: Long) {
             if (image == 0L) return
@@ -689,44 +881,67 @@ internal class RuntimeHistoryColdIndex(
                 imagesUsed = 0
             }
         }
+        suspend fun consumeMatchedRecord(ordinal: Int, bytes: ByteArray, alreadyCached: Boolean) {
+            val wire = mutationWire(ordinal)
+            historyShapeV2(bytes.size == MATCHED_HEADER_BYTES + wire.size)
+            val reader = HistoryBinaryReaderV2(bytes, MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES)
+            val (location, receiptEvent, strictBefore) = try {
+                val location = Location(reader.long(), reader.long())
+                val tag = reader.byte()
+                val earlierSequence = reader.long()
+                val earlierOrdinal = reader.int()
+                val earlierLocation = Location(reader.long(), reader.long())
+                historyShapeV2(tag in 0..1 && earlierSequence in 0L until sequence &&
+                    earlierOrdinal >= 0 && earlierLocation.image in 0L..transcript.itemCount &&
+                    if (earlierSequence == 0L) earlierOrdinal == 0 && earlierLocation == Location(0L, 0L)
+                    else earlierLocation.version in 1L..transcript.itemCount)
+                for (expected in wire) historyShapeV2(reader.byte() == (expected.toInt() and 0xff))
+                reader.end()
+                Triple(location, tag == 1, if (earlierSequence == 0L) null
+                    else SelectedVersion(earlierSequence, earlierOrdinal, earlierLocation))
+            } finally { reader.clear() }
+            historyShapeV2(location.version in 1L..transcript.itemCount && location.image in 0L..transcript.itemCount)
+            if (!alreadyCached) rememberMatchedPayload(sequence, ordinal, bytes)
+            val image = location.image
+            observe(ordinal, image, receiptEvent, strictBefore)
+            addPosition(image)
+            if (strictBefore != null) addPosition(strictBefore.location.image)
+        }
         val cut = beforeKeyCut
         if (cut?.sequence == sequence && cut.context == currentCoroutineContext()) {
             for (version in cut.versions) if (version != null) addPosition(version.location.image)
         }
         var first = 0
         while (first < count) {
-            val wireSize = mutationWire(first).size
-            historyCapacityV2(wireSize in 1..MAX_MATCHED_MUTATION_BYTES)
-            val bytesPerRecord = MATCHED_HEADER_BYTES + wireSize
-            val limit = minOf(count - first, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT,
-                SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES / bytesPerRecord)
-            var size = 1
-            while (size < limit && mutationWire(first + size).size == wireSize) size++
+            if (matchedVersions.isSpilled) {
+                var cached = lookupMatchedPayloadCache(sequence, first)
+                if (cached == null) {
+                    warmSpilledUpcomingMatched(sequence, first)
+                    cached = lookupMatchedPayloadCache(sequence, first)
+                }
+                if (cached != null) {
+                    consumeMatchedRecord(first, cached, alreadyCached = true)
+                    first++
+                    continue
+                }
+            }
+            val limit = minOf(count - first, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
+            val sizes = IntArray(limit)
+            var size = 0
+            var totalBytes = 0L
+            while (size < limit) {
+                if (matchedVersions.isSpilled && size > 0 && lookupMatchedPayloadCache(sequence, first + size) != null) break
+                val wireSize = mutationWire(first + size).size
+                historyCapacityV2(wireSize in 1..MAX_MATCHED_MUTATION_BYTES)
+                val bytesPerRecord = MATCHED_HEADER_BYTES + wireSize
+                if (size > 0 && totalBytes + bytesPerRecord > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES) break
+                sizes[size++] = bytesPerRecord
+                totalBytes += bytesPerRecord
+            }
+            val expectedBytes = if (size == sizes.size) sizes else sizes.copyOf(size)
             matchedVersions.visitOrderedSmallPayloads(SelfOwnedNativeHistoryDataPartition.MUTATION, MATCHED_VERSIONS,
-                sequence, first, size, bytesPerRecord) { ordinal, bytes ->
-                val wire = mutationWire(ordinal)
-                historyShapeV2(wire.size == wireSize && bytes.size == bytesPerRecord)
-                val reader = HistoryBinaryReaderV2(bytes, MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES)
-                val (location, receiptEvent, strictBefore) = try {
-                    val location = Location(reader.long(), reader.long())
-                    val tag = reader.byte()
-                    val earlierSequence = reader.long()
-                    val earlierOrdinal = reader.int()
-                    val earlierLocation = Location(reader.long(), reader.long())
-                    historyShapeV2(tag in 0..1 && earlierSequence in 0L until sequence &&
-                        earlierOrdinal >= 0 && earlierLocation.image in 0L..transcript.itemCount &&
-                        if (earlierSequence == 0L) earlierOrdinal == 0 && earlierLocation == Location(0L, 0L)
-                        else earlierLocation.version in 1L..transcript.itemCount)
-                    for (expected in wire) historyShapeV2(reader.byte() == (expected.toInt() and 0xff))
-                    reader.end()
-                    Triple(location, tag == 1, if (earlierSequence == 0L) null
-                        else SelectedVersion(earlierSequence, earlierOrdinal, earlierLocation))
-                } finally { reader.clear() }
-                historyShapeV2(location.version in 1L..transcript.itemCount && location.image in 0L..transcript.itemCount)
-                val image = location.image
-                observe(ordinal, image, receiptEvent, strictBefore)
-                addPosition(image)
-                if (strictBefore != null) addPosition(strictBefore.location.image)
+                sequence, first, expectedBytes) { ordinal, bytes ->
+                consumeMatchedRecord(ordinal, bytes, alreadyCached = false)
             }
             first += size
         }
@@ -737,21 +952,29 @@ internal class RuntimeHistoryColdIndex(
 
     private suspend fun warmUpcomingImages(sequence: Long) {
         if (sequence <= imagesWarmedThrough) return
-        val positions = LongArray(RuntimeHistoryColdTranscript.PAGE_READ_BATCH)
+        val positions = LongArray(RuntimeHistoryColdTranscript.PAGE_PREFETCH_POSITIONS)
         var size = 0
         var last = sequence
         // Plan from confirmed locations in this read only. Every later command
         // still compares the independent mutation wire and opens its own image.
         matchedVersions.visitMemoryPrefix(SelfOwnedNativeHistoryDataPartition.MUTATION, MATCHED_VERSIONS,
-            sequence, sequence + 8L, positions.size) { record ->
+            sequence, sequence + 64L, positions.size / 2) { record ->
             matchedVersions.withPayload(record) { bytes ->
                 historyShapeV2(bytes.size > MATCHED_HEADER_BYTES)
                 val reader = HistoryBinaryReaderV2(bytes, MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES)
                 try {
                     val version = reader.long()
                     val image = reader.long()
-                    historyShapeV2(version in 1L..transcript.itemCount && image in 0L..transcript.itemCount)
-                    if (image != 0L) positions[size++] = image
+                    val tag = reader.byte()
+                    val earlierSequence = reader.long()
+                    val earlierOrdinal = reader.int()
+                    val earlierVersion = reader.long()
+                    val earlierImage = reader.long()
+                    historyShapeV2(version in 1L..transcript.itemCount && image in 0L..transcript.itemCount &&
+                        tag in 0..1 && earlierSequence >= 0L && earlierOrdinal >= 0 &&
+                        earlierVersion in 0L..transcript.itemCount && earlierImage in 0L..transcript.itemCount)
+                    if (image != 0L && size < positions.size) positions[size++] = image
+                    if (earlierImage != 0L && size < positions.size) positions[size++] = earlierImage
                     last = record.sequence
                 } finally { reader.clear() }
             }
@@ -778,15 +1001,21 @@ internal class RuntimeHistoryColdIndex(
     private suspend fun selectBefore(table: RuntimeHistoryTableV2, key: ByteArray, before: Long): SelectedVersion? {
         val context = currentCoroutineContext()
         context.ensureActive()
-        val cut = beforeKeyCut
-        if (cut?.sequence == before && cut.context == context) {
-            val index = cut.keys.indexOfFirst { it.contentEquals(key) }
-            if (index >= 0) return cut.versions[index]
+        var cut = beforeKeyCut
+        while (cut != null) {
+            if (cut.sequence == before && cut.context == context) {
+                val index = cut.indexOf(key)
+                if (index >= 0) return cut.versions[index]
+            }
+            cut = cut.parent
         }
-        val matched = matchedBeforeKeyCut
-        if (matched?.sequence == before && matched.context == context) {
-            val index = matched.keys.indexOfFirst { it.contentEquals(key) }
-            if (index >= 0) return matched.versions[index]
+        var matched = matchedBeforeKeyCut
+        while (matched != null) {
+            if (matched.sequence == before && matched.context == context) {
+                val index = matched.indexOf(key)
+                if (index >= 0) return matched.versions[index]
+            }
+            matched = matched.parent
         }
         return keyIndex(table).withFixedFloorPayload(SelfOwnedNativeHistoryDataPartition.VERSION, key, before,
             LOCATION_BYTES) { sequence, ordinal, bytes ->
@@ -799,22 +1028,34 @@ internal class RuntimeHistoryColdIndex(
         // The exact row-version wire has already been read and crossmatched in both
         // native passes. Bind it back to this key's independently selected floor,
         // then hydrate the actual AFTER image through the usual row checks.
+        lookupMatchedPayloadCache(selection.sequence, selection.ordinal)?.let { cached ->
+            return decodeMatchedBeforePayload(cached, selection, key)
+        }
         return matchedVersions.withExactPayload(SelfOwnedNativeHistoryDataPartition.MUTATION, MATCHED_VERSIONS,
-            selection.sequence, selection.ordinal, MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES) { bytes ->
-            historyShapeV2(bytes.size > MATCHED_HEADER_BYTES)
-            val prefix = bytes.copyOfRange(0, LOCATION_BYTES)
-            try { historyShapeV2(readLocation(prefix) == selection.location) } finally { prefix.fill(0) }
-            historyShapeV2(bytes[LOCATION_BYTES].toInt() in 0..1)
-            val wire = bytes.copyOfRange(MATCHED_HEADER_BYTES, bytes.size)
-            try {
-                val descriptor = RuntimeHistoryCodecV2.decodeMutation(wire)
-                try {
-                    historyShapeV2(descriptor.sequence == selection.sequence && descriptor.ordinal == selection.ordinal &&
-                        (key == null || descriptor.key.contentEquals(key)))
-                    RuntimeBusinessHistoryJoin.Mutation(descriptor, wire)
-                } catch (failure: Throwable) { descriptor.key.fill(0); throw failure }
-            } catch (failure: Throwable) { wire.fill(0); throw failure }
+            selection.sequence, selection.ordinal, MATCHED_RECORD_MAX_BYTES) { bytes ->
+            rememberMatchedPayload(selection.sequence, selection.ordinal, bytes)
+            decodeMatchedBeforePayload(bytes, selection, key)
         } ?: malformed()
+    }
+
+    private fun decodeMatchedBeforePayload(
+        bytes: ByteArray,
+        selection: SelectedVersion,
+        key: ByteArray?,
+    ): RuntimeBusinessHistoryJoin.Mutation {
+        historyShapeV2(bytes.size > MATCHED_HEADER_BYTES)
+        val prefix = bytes.copyOfRange(0, LOCATION_BYTES)
+        try { historyShapeV2(readLocation(prefix) == selection.location) } finally { prefix.fill(0) }
+        historyShapeV2(bytes[LOCATION_BYTES].toInt() in 0..1)
+        val wire = bytes.copyOfRange(MATCHED_HEADER_BYTES, bytes.size)
+        try {
+            val descriptor = RuntimeHistoryCodecV2.decodeMutation(wire)
+            try {
+                historyShapeV2(descriptor.sequence == selection.sequence && descriptor.ordinal == selection.ordinal &&
+                    (key == null || descriptor.key.contentEquals(key)))
+                return RuntimeBusinessHistoryJoin.Mutation(descriptor, wire)
+            } catch (failure: Throwable) { descriptor.key.fill(0); throw failure }
+        } catch (failure: Throwable) { wire.fill(0); throw failure }
     }
 
     private inner class MutationLoan(val value: RuntimeBusinessHistoryJoin.Mutation, val bytes: Long) {
@@ -974,10 +1215,21 @@ internal class RuntimeHistoryColdIndex(
         } }
 
     private fun stockCandidateSelectors(row: StockIndexRecordV2): List<StockQueryV2> = when (row) {
-        is StockIndexRecordV2.Allocation -> listOfNotNull(StockQueryV2.ReservationMembers(row.reservationId),
-            row.positionId?.let { StockQueryV2.PositionMembers(it) })
-        is StockIndexRecordV2.Value -> listOfNotNull(row.issueId?.let { StockQueryV2.IssueValues(it) })
-        else -> malformed()
+        is StockIndexRecordV2.Position -> listOf(StockQueryV2.SkuPositions(row.skuId))
+        is StockIndexRecordV2.Reservation -> listOf(
+            StockQueryV2.OrderReservations(row.orderId),
+            StockQueryV2.CollectionReservations(row.collectionId),
+        )
+        is StockIndexRecordV2.Allocation -> listOfNotNull(
+            StockQueryV2.ReservationMembers(row.reservationId),
+            row.positionId?.let { StockQueryV2.PositionMembers(it) },
+        )
+        is StockIndexRecordV2.Value -> listOfNotNull(
+            StockQueryV2.PoolValues(row.poolId),
+            StockQueryV2.SourceValues(row.sourceId),
+            row.issueId?.let { StockQueryV2.IssueValues(it) },
+            row.linkedPoolId?.let { StockQueryV2.LinkedValues(it) },
+        )
     }
 
     private fun keyIndex(table: RuntimeHistoryTableV2): RuntimeHistoryColdIndexStore = when (table) {
@@ -1007,43 +1259,182 @@ internal class RuntimeHistoryColdIndex(
             try { keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, key) }
             finally { key.fill(0) }
         }
-        val sorted = try {
-            RuntimeHistoryColdOrder.open(records, increment(nextSort).also { nextSort = it }) {
-                var entry: RuntimeHistoryColdOrder.Entry? = null
-                while (entry == null) {
+        val versionStore = keyIndex(table)
+        val batchInput = versionStore.isSpilled || matchedVersions.isSpilled
+        class PendingSortRow(
+            val firstSequence: Long,
+            val firstOrdinal: Int,
+            val key: ByteArray,
+            var selection: SelectedVersion? = null,
+            var payload: ByteArray? = null,
+            var reservedBytes: Long = 0L,
+        ) {
+            fun clear() {
+                key.fill(0)
+                payload?.fill(0)
+                payload = null
+                if (reservedBytes > 0L) {
+                    records.memory.release(reservedBytes)
+                    reservedBytes = 0L
+                }
+            }
+        }
+        val pendingInput = ArrayDeque<PendingSortRow>()
+        var inputExhausted = false
+        fun clearPendingInput() {
+            while (pendingInput.isNotEmpty()) pendingInput.removeFirst().clear()
+        }
+        suspend fun refillPendingInput() {
+            val batch = ArrayList<PendingSortRow>(SORTED_BATCH_SIZE)
+            try {
+                while (batch.size < SORTED_BATCH_SIZE) {
                     currentCoroutineContext().ensureActive()
-                    val first = keys.next() ?: break
-                    if (first.sequence >= before) { first.clear(); break }
+                    val first = keys.next()
+                    if (first == null) { inputExhausted = true; break }
+                    if (first.sequence >= before) { first.clear(); inputExhausted = true; break }
                     keyData.withPayload(first) { key ->
                         RuntimeHistoryRowCodecV2.requireKey(table, key)
-                        val selection = selectBefore(table, key, before) ?: malformed()
-                        val sameVersion = selection.sequence == first.sequence && selection.ordinal == first.ordinal
-                        historyShapeV2(selection.sequence > first.sequence ||
-                            (selection.sequence == first.sequence && selection.ordinal >= first.ordinal))
-                        val latest = selection.location
-                        withMutation(latest, { readMatchedBefore(selection, key) }) { value ->
-                            historyShapeV2(value.table == table && (value.descriptor.version == 1L) == sameVersion)
-                            if (value.descriptor.afterKind != RuntimeHistoryAfterKindV2.TOMBSTONE.tag) {
-                                val tuple = order(value)
-                                if (tuple != null) entry = RuntimeHistoryColdOrder.Entry(tuple, data {
-                                    long(latest.version); long(latest.image); long(selection.sequence); int(selection.ordinal)
-                                })
-                            }
+                        val cost = key.size.toLong() + 128L
+                        records.memory.reserve(cost)
+                        val copy = try { key.copyOf() } catch (failure: Throwable) {
+                            records.memory.release(cost); throw failure
+                        }
+                        batch += PendingSortRow(first.sequence, first.ordinal, copy, reservedBytes = cost)
+                    }
+                }
+                if (batch.isEmpty()) return
+                val batchKeys = batch.map { it.key }
+                versionStore.visitFixedKeyFloors(SelfOwnedNativeHistoryDataPartition.VERSION, batchKeys, before, LOCATION_BYTES) {
+                        index, foundSequence, ordinal, bytes ->
+                    batch[index].selection = SelectedVersion(foundSequence, ordinal, readLocation(bytes))
+                }
+                val missingIndices = ArrayList<Int>(batch.size)
+                val images = LongArray(RuntimeHistoryColdTranscript.PAGE_PREFETCH_POSITIONS)
+                var imagesUsed = 0
+                for ((index, row) in batch.withIndex()) {
+                    val selection = row.selection ?: malformed()
+                    historyShapeV2(selection.sequence > row.firstSequence ||
+                        (selection.sequence == row.firstSequence && selection.ordinal >= row.firstOrdinal))
+                    val cached = lookupMatchedPayloadCache(selection.sequence, selection.ordinal)
+                    if (cached != null) {
+                        val cost = cached.size.toLong() + 64L
+                        records.memory.reserve(cost)
+                        val copy = try { cached.copyOf() } catch (failure: Throwable) {
+                            records.memory.release(cost); throw failure
+                        }
+                        row.payload = copy
+                        row.reservedBytes += cost
+                    } else {
+                        missingIndices += index
+                    }
+                    val img = selection.location.image
+                    if (img != 0L) {
+                        images[imagesUsed++] = img
+                        if (imagesUsed == images.size) {
+                            transcript.prefetchItems(images, imagesUsed)
+                            imagesUsed = 0
                         }
                     }
                 }
-                entry
+                if (imagesUsed > 0) transcript.prefetchItems(images, imagesUsed)
+                if (missingIndices.isNotEmpty()) {
+                    val seqs = LongArray(missingIndices.size) { checkNotNull(batch[missingIndices[it]].selection).sequence }
+                    val ords = IntArray(missingIndices.size) { checkNotNull(batch[missingIndices[it]].selection).ordinal }
+                    matchedVersions.visitExactPayloads(SelfOwnedNativeHistoryDataPartition.MUTATION, MATCHED_VERSIONS,
+                        seqs, ords, MATCHED_RECORD_MAX_BYTES) { missIdx, payload ->
+                        val actual = payload ?: malformed()
+                        rememberMatchedPayload(seqs[missIdx], ords[missIdx], actual)
+                        val cost = actual.size.toLong() + 64L
+                        records.memory.reserve(cost)
+                        val copy = try { actual.copyOf() } catch (failure: Throwable) {
+                            records.memory.release(cost); throw failure
+                        }
+                        val target = batch[missingIndices[missIdx]]
+                        target.payload = copy
+                        target.reservedBytes += cost
+                    }
+                }
+                for (row in batch) pendingInput.addLast(row)
+                batch.clear()
+            } finally {
+                for (row in batch) row.clear()
             }
+        }
+        val sorted = try {
+            try {
+                RuntimeHistoryColdOrder.open(records, increment(nextSort).also { nextSort = it }) {
+                    var entry: RuntimeHistoryColdOrder.Entry? = null
+                    while (entry == null) {
+                        currentCoroutineContext().ensureActive()
+                        if (!batchInput) {
+                            val first = keys.next() ?: break
+                            if (first.sequence >= before) { first.clear(); break }
+                            keyData.withPayload(first) { key ->
+                                RuntimeHistoryRowCodecV2.requireKey(table, key)
+                                val selection = selectBefore(table, key, before) ?: malformed()
+                                val sameVersion = selection.sequence == first.sequence && selection.ordinal == first.ordinal
+                                historyShapeV2(selection.sequence > first.sequence ||
+                                    (selection.sequence == first.sequence && selection.ordinal >= first.ordinal))
+                                val latest = selection.location
+                                withMutation(latest, { readMatchedBefore(selection, key) }) { value ->
+                                    historyShapeV2(value.table == table && (value.descriptor.version == 1L) == sameVersion)
+                                    if (value.descriptor.afterKind != RuntimeHistoryAfterKindV2.TOMBSTONE.tag) {
+                                        val tuple = order(value)
+                                        if (tuple != null) entry = RuntimeHistoryColdOrder.Entry(tuple, data {
+                                            long(latest.version); long(latest.image); long(selection.sequence); int(selection.ordinal)
+                                        })
+                                    }
+                                }
+                            }
+                        } else {
+                            if (pendingInput.isEmpty()) {
+                                if (inputExhausted) break
+                                refillPendingInput()
+                                if (pendingInput.isEmpty()) break
+                            }
+                            val row = pendingInput.removeFirst()
+                            try {
+                                val selection = checkNotNull(row.selection)
+                                val sameVersion = selection.sequence == row.firstSequence && selection.ordinal == row.firstOrdinal
+                                val latest = selection.location
+                                val payloadBytes = checkNotNull(row.payload)
+                                withMutation(latest, { decodeMatchedBeforePayload(payloadBytes, selection, row.key) }) { value ->
+                                    historyShapeV2(value.table == table && (value.descriptor.version == 1L) == sameVersion)
+                                    if (value.descriptor.afterKind != RuntimeHistoryAfterKindV2.TOMBSTONE.tag) {
+                                        val tuple = order(value)
+                                        if (tuple != null) entry = RuntimeHistoryColdOrder.Entry(tuple, data {
+                                            long(latest.version); long(latest.image); long(selection.sequence); int(selection.ordinal)
+                                        })
+                                    }
+                                }
+                            } finally { row.clear() }
+                        }
+                    }
+                    entry
+                }
+            } finally { clearPendingInput() }
         } catch (failure: Throwable) { closeAfterFailure(failure) { keys.close() }; throw failure }
         try { keys.close() }
         catch (failure: Throwable) { closeAfterFailure(failure) { sorted.close() }; throw failure }
         val orderReservation = 64L * 1024
         try { records.memory.reserve(orderReservation) }
         catch (failure: Throwable) { closeAfterFailure(failure) { sorted.close() }; throw failure }
-        return mutationCursor(object : RuntimeHistoryColdCursor<SelectedVersion> {
+        class PreparedSelected(val selection: SelectedVersion, val payload: ByteArray?, var reservedBytes: Long) {
+            fun clear() {
+                payload?.fill(0)
+                if (reservedBytes > 0L) {
+                    records.memory.release(reservedBytes)
+                    reservedBytes = 0L
+                }
+            }
+        }
+        return mutationCursor(object : RuntimeHistoryColdCursor<PreparedSelected> {
             private var previous: List<StockSqlScalar>? = null
             private var closed = false
-            override suspend fun next(): SelectedVersion? {
+            private var exhausted = false
+            private val buffered = ArrayDeque<PreparedSelected>()
+
+            private suspend fun nextSelection(): SelectedVersion? {
                 val entry = sorted.next() ?: return null
                 previous?.let { historyShapeV2(RuntimeHistoryColdOrder.compare(it, entry.order) < 0) }
                 previous = entry.order.toList()
@@ -1056,22 +1447,86 @@ internal class RuntimeHistoryColdIndex(
                     SelectedVersion(sequence, ordinal, location)
                 }
             }
+
+            override suspend fun next(): PreparedSelected? {
+                if (!matchedVersions.isSpilled) {
+                    val selection = nextSelection() ?: return null
+                    return PreparedSelected(selection, null, 0L)
+                }
+                if (buffered.isEmpty() && !exhausted) {
+                    val selections = ArrayList<SelectedVersion>(SORTED_OUTPUT_BATCH_SIZE)
+                    while (selections.size < SORTED_OUTPUT_BATCH_SIZE) {
+                        val next = nextSelection()
+                        if (next == null) { exhausted = true; break }
+                        selections += next
+                    }
+                    if (selections.isNotEmpty()) {
+                        val images = LongArray(selections.size) { selections[it].location.image }
+                        transcript.prefetchItems(images, images.size)
+                        val missingIndices = ArrayList<Int>(selections.size)
+                        for ((index, selection) in selections.withIndex()) {
+                            if (lookupMatchedPayloadCache(selection.sequence, selection.ordinal) == null) {
+                                missingIndices += index
+                            }
+                        }
+                        if (missingIndices.isEmpty()) {
+                            for (selection in selections) buffered.addLast(PreparedSelected(selection, null, 0L))
+                        } else {
+                            val fetched = arrayOfNulls<ByteArray>(selections.size)
+                            val fetchedCosts = LongArray(selections.size)
+                            val seqs = LongArray(missingIndices.size) { selections[missingIndices[it]].sequence }
+                            val ords = IntArray(missingIndices.size) { selections[missingIndices[it]].ordinal }
+                            try {
+                                matchedVersions.visitExactPayloads(SelfOwnedNativeHistoryDataPartition.MUTATION, MATCHED_VERSIONS,
+                                    seqs, ords, MATCHED_RECORD_MAX_BYTES) { missIdx, payload ->
+                                    val actual = payload ?: malformed()
+                                    rememberMatchedPayload(seqs[missIdx], ords[missIdx], actual)
+                                    val cost = actual.size.toLong() + 64L
+                                    records.memory.reserve(cost)
+                                    val copy = try { actual.copyOf() } catch (failure: Throwable) {
+                                        records.memory.release(cost); throw failure
+                                    }
+                                    val targetIdx = missingIndices[missIdx]
+                                    fetched[targetIdx] = copy
+                                    fetchedCosts[targetIdx] = cost
+                                }
+                                for (index in selections.indices) {
+                                    buffered.addLast(PreparedSelected(selections[index], fetched[index], fetchedCosts[index]))
+                                    fetched[index] = null
+                                    fetchedCosts[index] = 0L
+                                }
+                            } finally {
+                                for (index in fetched.indices) {
+                                    fetched[index]?.fill(0)
+                                    if (fetchedCosts[index] > 0L) records.memory.release(fetchedCosts[index])
+                                }
+                            }
+                        }
+                    }
+                }
+                return if (buffered.isEmpty()) null else buffered.removeFirst()
+            }
+
             override suspend fun close() {
                 if (closed) return
                 closed = true
+                while (buffered.isNotEmpty()) buffered.removeFirst().clear()
                 try { sorted.close() } finally { previous = null; records.memory.release(orderReservation) }
             }
-        }) { selection ->
+        }) { prepared ->
             // The sorter only admitted the exact already-matched native version.
             // Reopen the same independently matched wire, rather than reloading
             // its transcript page. The output also reopens the physical image.
-            mutation(selection.location) {
-                val value = readMatchedBefore(selection)
-                try {
-                    historyShapeV2(value.table == table)
-                    value
-                } catch (failure: Throwable) { value.clear(); throw failure }
-            }
+            try {
+                mutation(prepared.selection.location) {
+                    val value = prepared.payload?.let { decodeMatchedBeforePayload(it, prepared.selection, null) }
+                        ?: readMatchedBefore(prepared.selection)
+                    try {
+                        historyShapeV2(value.table == table)
+                        value
+                    } catch (failure: Throwable) { value.clear(); throw failure }
+                }
+            } finally { prepared.clear() }
         }
     }
 
@@ -1144,7 +1599,16 @@ internal class RuntimeHistoryColdIndex(
         // Every non-tombstone image of a key contributed to this check during capture.
         // A key that changed selector uses the original full table traversal for its table.
         val candidates = when (query) {
-            is StockQueryV2.PositionMembers, is StockQueryV2.ReservationMembers, is StockQueryV2.IssueValues ->
+            is StockQueryV2.SkuPositions ->
+                query.takeUnless { movedStockSelector[table.ordinal] }
+            is StockQueryV2.Positions ->
+                StockQueryV2.SkuPositions(query.skuId).takeUnless { movedStockSelector[table.ordinal] }
+            is StockQueryV2.LotPositions ->
+                StockQueryV2.SkuPositions(query.skuId).takeUnless { movedStockSelector[table.ordinal] }
+            is StockQueryV2.PositionMembers, is StockQueryV2.ReservationMembers,
+            is StockQueryV2.OrderReservations, is StockQueryV2.CollectionReservations,
+            is StockQueryV2.PoolValues, is StockQueryV2.SourceValues,
+            is StockQueryV2.IssueValues, is StockQueryV2.LinkedValues ->
                 query.takeUnless { movedStockSelector[table.ordinal] }
             is StockQueryV2.ReservingPositionMembers ->
                 StockQueryV2.PositionMembers(query.positionId).takeUnless { movedStockSelector[table.ordinal] }
@@ -1244,7 +1708,8 @@ internal class RuntimeHistoryColdIndex(
         val positions = directory.withSmallPayload(SelfOwnedNativeHistoryDataPartition.COMMAND, COMMANDS, sequence, 0, 24) { bytes ->
             readData(checkNotNull(bytes)) { historyShapeV2(long() == sequence); long() to long() }
         }
-        transcript.prefetchItems(longArrayOf(positions.first, positions.second), 2)
+        transcript.warmSequential(positions.first)
+        transcript.warmSequential(positions.second)
         return transcript.withItem(positions.first) { journalItem ->
             val journal = ((journalItem as? RuntimeHistoryReadItem.Row)?.row ?: malformed()).journal()
             try { transcript.withItem(positions.second) { operationItem ->
@@ -1362,13 +1827,23 @@ internal class RuntimeHistoryColdIndex(
             RuntimeHistoryTableV2.ROW_VERSION,
             RuntimeHistoryTableV2.ROW_TIP,
         )
+        private val STOCK_SELECTOR_TABLES = setOf(
+            RuntimeHistoryTableV2.STOCK_POSITION,
+            RuntimeHistoryTableV2.STOCK_RESERVATION,
+            RuntimeHistoryTableV2.STOCK_ALLOCATION,
+            RuntimeHistoryTableV2.STOCK_VALUE,
+        )
         private const val MAX_FRAGMENT_COPY_BYTES = 2L * 1024 * 1024
+        private const val MAX_MATCHED_PAYLOAD_CACHE_BYTES = 12L * 1024 * 1024
+        private const val SORTED_BATCH_SIZE = 512
+        private const val SORTED_OUTPUT_BATCH_SIZE = 256
         private const val COMMAND_LOCATOR_BYTES = 256L
         private const val MAX_COMMAND_LOCATORS = 16_384
         private const val MAX_MATCHED_MUTATION_BYTES = 2_048
         private const val LOCATION_BYTES = 2 * Long.SIZE_BYTES
         private const val MATCHED_PRIOR_BYTES = 8 + 4 + LOCATION_BYTES
         private const val MATCHED_HEADER_BYTES = LOCATION_BYTES + 1 + MATCHED_PRIOR_BYTES
+        private const val MATCHED_RECORD_MAX_BYTES = MATCHED_HEADER_BYTES + MAX_MATCHED_MUTATION_BYTES
         private val EVENTS = "events/v1".encodeToByteArray()
         private val EVENT_MUTATIONS = "event-mutations/v1".encodeToByteArray()
         private val MATCHED_VERSIONS = "matched-versions/v1".encodeToByteArray()

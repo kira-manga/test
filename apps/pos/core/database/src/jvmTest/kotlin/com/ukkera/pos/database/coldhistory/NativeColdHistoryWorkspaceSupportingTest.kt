@@ -314,6 +314,62 @@ class NativeColdHistoryWorkspaceSupportingTest {
                             } finally { rows.forEach { it.clear() } }
                             assertTrue(cursor.nextPage().isEmpty())
                         } finally { cursor.close() }
+                        val exactBatch = workspace.readExactPayloads(
+                            PARTITION,
+                            key,
+                            longArrayOf(3L, 99L, 1L),
+                            intArrayOf(0, 0, 0),
+                            64,
+                        )
+                        try {
+                            assertEquals(3, exactBatch.size)
+                            assertContentEquals(byteArrayOf(33), assertNotNull(exactBatch[0]).bytes)
+                            assertEquals(null, exactBatch[1])
+                            assertContentEquals(byteArrayOf(11), assertNotNull(exactBatch[2]).bytes)
+                        } finally { exactBatch.forEach { it?.clear() } }
+                        val varKey = byteArrayOf(7)
+                        workspace.appendBatch(listOf(
+                            SelfOwnedNativeHistoryDataEntry(PARTITION, varKey, 10, 0, byteArrayOf(1)),
+                            SelfOwnedNativeHistoryDataEntry(PARTITION, varKey, 10, 1, byteArrayOf(2, 3)),
+                            SelfOwnedNativeHistoryDataEntry(PARTITION, varKey, 10, 2, byteArrayOf(4, 5, 6)),
+                            SelfOwnedNativeHistoryDataEntry(PARTITION, varKey, 11, 0, byteArrayOf(7, 8, 9, 10)),
+                        ))
+                        val varRun = assertNotNull(workspace.readOrderedSmallPayloads(
+                            PARTITION, varKey, 10L, 0, intArrayOf(1, 2, 3),
+                        ))
+                        try {
+                            assertEquals(3, varRun.size)
+                            assertContentEquals(byteArrayOf(1), varRun[0])
+                            assertContentEquals(byteArrayOf(2, 3), varRun[1])
+                            assertContentEquals(byteArrayOf(4, 5, 6), varRun[2])
+                        } finally { varRun.forEach { it.fill(0) } }
+                        assertEquals(null, workspace.readOrderedSmallPayloads(PARTITION, varKey, 10L, 1, intArrayOf(2, 3, 4)))
+                        assertEquals(SelfOwnedInstallationFailureV1.INVALID_INPUT, assertFailsWith<NativeHistoryUnavailable> {
+                            workspace.readOrderedRangePayloads(
+                                PARTITION, varKey, 10L, 1, maximumRecords = 4, maximumRecordBytes = 64, maximumTotalBytes = 5,
+                            )
+                        }.reason)
+                        val rangeBounded = workspace.readOrderedRangePayloads(
+                            PARTITION, varKey, 10L, 1, maximumRecords = 4, maximumRecordBytes = 5, maximumTotalBytes = 5,
+                        )
+                        try {
+                            assertEquals(2, rangeBounded.size)
+                            assertEquals(10L, rangeBounded[0].sequence)
+                            assertEquals(1, rangeBounded[0].ordinal)
+                            assertContentEquals(byteArrayOf(2, 3), rangeBounded[0].bytes)
+                            assertEquals(10L, rangeBounded[1].sequence)
+                            assertEquals(2, rangeBounded[1].ordinal)
+                            assertContentEquals(byteArrayOf(4, 5, 6), rangeBounded[1].bytes)
+                        } finally { rangeBounded.forEach { it.clear() } }
+                        val rangeFull = workspace.readOrderedRangePayloads(
+                            PARTITION, varKey, 10L, 1, maximumRecords = 4, maximumRecordBytes = 64, maximumTotalBytes = 64,
+                        )
+                        try {
+                            assertEquals(3, rangeFull.size)
+                            assertEquals(11L, rangeFull[2].sequence)
+                            assertEquals(0, rangeFull[2].ordinal)
+                            assertContentEquals(byteArrayOf(7, 8, 9, 10), rangeFull[2].bytes)
+                        } finally { rangeFull.forEach { it.clear() } }
                     } finally { workspace.close() }
                 }
                 withOriginalRead(os) { _, read ->

@@ -398,15 +398,27 @@ public object SelfOwnedNativeHistoryWireV2 {
 
 public enum class NativeHistoryDesiredRoleV2(public val tag: Int) {
     RUN(1), STOP(2), RETIRE(3), RECOVERY_HOLD(4);
-    public companion object { public fun fromTag(tag: Int): NativeHistoryDesiredRoleV2 = entries.single { it.tag == tag } }
+    public companion object {
+        private val byTag = arrayOfNulls<NativeHistoryDesiredRoleV2>(5).apply { entries.forEach { this[it.tag] = it } }
+        public fun fromTag(tag: Int): NativeHistoryDesiredRoleV2 =
+            (if (tag in byTag.indices) byTag[tag] else null) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
+    }
 }
 public enum class NativeHistoryAttemptPhaseV2(public val tag: Int) {
     PRE_SQL(1), SQL_SUBMISSION_ARMED(2), DATABASE_BOUND(3), NATIVE_PENDING(4), COMPLETED(5), RETIRING(6);
-    public companion object { public fun fromTag(tag: Int): NativeHistoryAttemptPhaseV2 = entries.single { it.tag == tag } }
+    public companion object {
+        private val byTag = arrayOfNulls<NativeHistoryAttemptPhaseV2>(7).apply { entries.forEach { this[it.tag] = it } }
+        public fun fromTag(tag: Int): NativeHistoryAttemptPhaseV2 =
+            (if (tag in byTag.indices) byTag[tag] else null) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
+    }
 }
 public enum class NativeHistoryRetirementFateV2(public val tag: Int) {
     NEVER_SUBMITTED(1), NORMAL_ROLLBACK(2), RECONCILED_UNINSTALLED(3);
-    public companion object { public fun fromTag(tag: Int): NativeHistoryRetirementFateV2 = entries.single { it.tag == tag } }
+    public companion object {
+        private val byTag = arrayOfNulls<NativeHistoryRetirementFateV2>(4).apply { entries.forEach { this[it.tag] = it } }
+        public fun fromTag(tag: Int): NativeHistoryRetirementFateV2 =
+            (if (tag in byTag.indices) byTag[tag] else null) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
+    }
 }
 public data class NativeHistoryDatabaseIdentityV2(
     public val device: Long, public val inode: Long, public val uid: Int,
@@ -987,7 +999,11 @@ internal object NativeHistoryLifecycleCapacityV2 {
 public enum class NativeHistoryResourceKindV2(public val tag: Int) {
     STOCK(1), REFUND_ENTITLEMENT(2), DEPOSIT_ENTITLEMENT(3), EXCHANGE_OFFSET(4), CASH_CUSTODY(5), PO_ALLOWANCE(6),
     SUPPLIER_SETTLEMENT(7), KITCHEN_CUSTODY(8), ORDER_CUSTODY(9), PURCHASE_CUSTODY(10), AUTHORIZATION(11);
-    public companion object { public fun fromTag(tag: Int): NativeHistoryResourceKindV2 = entries.single { it.tag == tag } }
+    public companion object {
+        private val byTag = arrayOfNulls<NativeHistoryResourceKindV2>(12).apply { entries.forEach { this[it.tag] = it } }
+        public fun fromTag(tag: Int): NativeHistoryResourceKindV2 =
+            (if (tag in byTag.indices) byTag[tag] else null) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
+    }
 }
 public data class NativeHistoryOriginalResourceV2(public val selectorTag: Int, public val kind: NativeHistoryResourceKindV2?,
     public val resourceId: DomainId?, public val preserveHold: Boolean, public val originalEvidenceDigest: PayloadDigest) {
@@ -1017,13 +1033,44 @@ internal class NativeHistoryWriterV2(private val maximum: Int) {
             old.fill(0)
         } }
     fun byte(value: Int) { require(value in 0..255); need(1); bytes[at++] = value.toByte() }
-    fun int(value: Int) { need(4); for (shift in 24 downTo 0 step 8) bytes[at++] = (value ushr shift).toByte() }
-    fun long(value: Long) { need(8); for (shift in 56 downTo 0 step 8) bytes[at++] = (value ushr shift).toByte() }
+    fun int(value: Int) {
+        need(4)
+        bytes[at++] = (value ushr 24).toByte()
+        bytes[at++] = (value ushr 16).toByte()
+        bytes[at++] = (value ushr 8).toByte()
+        bytes[at++] = value.toByte()
+    }
+    fun long(value: Long) {
+        need(8)
+        bytes[at++] = (value ushr 56).toByte()
+        bytes[at++] = (value ushr 48).toByte()
+        bytes[at++] = (value ushr 40).toByte()
+        bytes[at++] = (value ushr 32).toByte()
+        bytes[at++] = (value ushr 24).toByte()
+        bytes[at++] = (value ushr 16).toByte()
+        bytes[at++] = (value ushr 8).toByte()
+        bytes[at++] = value.toByte()
+    }
     fun bool(value: Boolean) { need(1); bytes[at++] = if (value) 1 else 0 }
     fun field(value: ByteArray) { need(4); require(value.size <= maximum - at - 4); int(value.size)
         need(value.size); value.copyInto(bytes, at); at += value.size }
-    fun string(value: String) { require('\u0000' !in value); val raw = value.encodeToByteArray(throwOnInvalidSequence = true)
-        try { field(raw) } finally { raw.fill(0) } }
+    fun string(value: String) {
+        val len = value.length
+        var ascii = true
+        for (index in 0 until len) {
+            val code = value[index].code
+            require(code != 0)
+            if (code > 0x7f) { ascii = false; break }
+        }
+        if (ascii) {
+            need(4); require(len <= maximum - at - 4); int(len); need(len)
+            for (index in 0 until len) bytes[at++] = value[index].code.toByte()
+            return
+        }
+        require('\u0000' !in value)
+        val raw = value.encodeToByteArray(throwOnInvalidSequence = true)
+        try { field(raw) } finally { raw.fill(0) }
+    }
     fun id(value: DomainId) { string(value.value) }
     fun digest(value: PayloadDigest) { string(value.value) }
     fun nullableId(value: DomainId?) { bool(value != null); value?.let { id(it) } }
@@ -1040,8 +1087,30 @@ internal class NativeHistoryReaderV2(input: ByteArray) {
     fun bool(): Boolean { need(1); return when (bytes[at++].toInt()) { 0 -> false; 1 -> true; else -> error("native.history.v2.boolean") } }
     fun field(maximum: Int): ByteArray { val count = int(); require(count in 0..maximum); need(count)
         return bytes.copyOfRange(at, at + count).also { at += count } }
-    fun string(maximum: Int): String { val raw = field(maximum)
-        return try { raw.decodeToString(throwOnInvalidSequence = true).also { require('\u0000' !in it) } } finally { raw.fill(0) } }
+    fun requireFieldBytes(expected: ByteArray) {
+        val count = int(); require(count == expected.size); need(count)
+        for (index in 0 until count) require(bytes[at + index] == expected[index])
+        at += count
+    }
+    fun visitFieldSlice(maximum: Int, check: (ByteArray, Int, Int) -> Unit) {
+        val count = int(); require(count in 0..maximum); need(count)
+        val start = at; at += count
+        check(bytes, start, count)
+    }
+    fun string(maximum: Int): String {
+        val count = int(); require(count in 0..maximum); need(count)
+        val start = at
+        var ascii = true
+        for (index in 0 until count) {
+            val b = bytes[start + index].toInt()
+            require(b != 0)
+            if (b < 0) { ascii = false; break }
+        }
+        at += count
+        if (ascii) return CharArray(count) { bytes[start + it].toInt().toChar() }.concatToString()
+        val raw = bytes.copyOfRange(start, start + count)
+        return try { raw.decodeToString(throwOnInvalidSequence = true).also { require('\u0000' !in it) } } finally { raw.fill(0) }
+    }
     fun id(): DomainId = DomainId(string(36))
     fun digest(): PayloadDigest = PayloadDigest(string(64))
     fun nullableId(): DomainId? = if (bool()) id() else null
@@ -1111,7 +1180,14 @@ public enum class NativeHistoryTableV2(public val tag: Int, public val sqlName: 
         ARCHIVE -> ProtectedLocalTable.SESSION_ARCHIVE; APPROVAL -> ProtectedLocalTable.ACTION_APPROVAL
         else -> null
     }
-    public companion object { public fun fromTag(tag: Int): NativeHistoryTableV2 = entries.single { it.tag == tag } }
+    public companion object {
+        private val byTag: Array<NativeHistoryTableV2?> = run {
+            val max = entries.maxOf { it.tag }
+            arrayOfNulls<NativeHistoryTableV2>(max + 1).apply { entries.forEach { this[it.tag] = it } }
+        }
+        public fun fromTag(tag: Int): NativeHistoryTableV2 =
+            (if (tag in byTag.indices) byTag[tag] else null) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
+    }
 }
 
 /**
@@ -1287,7 +1363,7 @@ public enum class NativeHistoryRowBatchProfileV2(public val rows: Int, public va
     // The original census emits many tiny rows and boundaries. Fill more of
     // the same byte allowance before returning to the caller. Each batch is
     // guarded before and after, and each row and chunk checks active work.
-    ORIGINAL(1024, 8192, 4 * 1024 * 1024),
+    ORIGINAL(2048, 16384, 4 * 1024 * 1024),
 }
 
 public data class NativeHistoryCellMetadataV2(public val name: String, public val type: NativeHistorySqliteTypeV2,
@@ -1374,43 +1450,64 @@ public class NativeHistoryPhysicalRowV2(public val table: NativeHistoryTableV2, 
 public object NativeHistoryPhysicalRowWireV2 {
     private const val ROW = "ukkera.runtime-history/physical-row/v2"
     private const val KEY = "ukkera.runtime-history/physical-key/v2"
+    private val ROW_BYTES = ROW.encodeToByteArray()
+    private val KEY_BYTES = KEY.encodeToByteArray()
+    private val ACCOUNT_BYTES = "account".encodeToByteArray()
+    private val DEVICE_PREFIX_BYTES = "device:".encodeToByteArray()
+    private val LOWERCASE_HEX_TABLE = ByteArray(128).apply {
+        for (c in '0'..'9') this[c.code] = 1
+        for (c in 'a'..'f') this[c.code] = 1
+    }
     private val keyColumns = NativeHistoryTableV2.entries.map { table ->
         val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
         table.keyColumns.map { key -> columns.single { it.name == key } }
     }
+    private val keyColumnIndexes = NativeHistoryTableV2.entries.map { table ->
+        val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table)
+        IntArray(table.keyColumns.size) { index ->
+            val name = table.keyColumns[index]
+            columns.indexOfFirst { it.name == name }
+        }
+    }
     public fun encode(row: NativeHistoryPhysicalRowV2): ByteArray {
         val writer = NativeHistoryWriterV2(NativeHistoryPhysicalReadProfileV2.MAX_ROW_BYTES.toInt())
         return try {
-            writer.string(ROW); writer.int(row.table.tag); writer.long(row.rowId); writer.int(row.cells.size)
-            NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table).zip(row.cells).forEach { (column,cell) -> put(writer,column,cell) }
+            writer.field(ROW_BYTES); writer.int(row.table.tag); writer.long(row.rowId); writer.int(row.cells.size)
+            val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table)
+            val cells = row.cells
+            val count = minOf(columns.size, cells.size)
+            for (index in 0 until count) put(writer, columns[index], cells[index])
             writer.finish()
         } finally { writer.clear() }
     }
     public fun decode(bytes: ByteArray): NativeHistoryPhysicalRowV2 {
         require(bytes.size.toLong() <= NativeHistoryPhysicalReadProfileV2.MAX_ROW_BYTES)
         val reader = NativeHistoryReaderV2(bytes)
-        val cells = mutableListOf<NativeHistoryPhysicalCellV2>()
+        val cells = ArrayList<NativeHistoryPhysicalCellV2>(16)
         return try {
-            require(reader.string(64) == ROW)
+            reader.requireFieldBytes(ROW_BYTES)
             val table = NativeHistoryTableV2.fromTag(reader.int()); val rowId = reader.long()
             val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(table); require(reader.int() == columns.size)
-            columns.forEach { cells += get(reader,it) }
+            for (index in columns.indices) cells += get(reader, columns[index])
             reader.end()
             NativeHistoryPhysicalRowV2(table,rowId,cells).also { cells.clear() } // Transfer only after exact EOF.
         } finally { cells.forEach(::clearCell); reader.clear() }
     }
     public fun key(row: NativeHistoryPhysicalRowV2): ByteArray {
-        val columns = NativeHistoryPhysicalReadProfileV2.columnsForRead(row.table)
+        val indexes = keyColumnIndexes[row.table.ordinal]
         val cells = row.cells
-        return encodeKey(row.table,row.table.keyColumns.map { name -> cells[columns.indexOfFirst { it.name == name }] })
+        val keyCells = ArrayList<NativeHistoryPhysicalCellV2>(indexes.size)
+        for (index in indexes) keyCells += cells[index]
+        return encodeKey(row.table, keyCells)
     }
     public fun encodeKey(table: NativeHistoryTableV2, cells: List<NativeHistoryPhysicalCellV2>): ByteArray {
         val columns = keyColumns[table.ordinal]
         require(columns.size == cells.size)
         val writer = NativeHistoryWriterV2(NativeHistoryPhysicalReadProfileV2.MAX_KEY_BYTES)
         return try {
-            writer.string(KEY); writer.int(table.tag); writer.int(columns.size)
-            columns.zip(cells).forEach { (column,cell) -> put(writer,column,cell) }; writer.finish()
+            writer.field(KEY_BYTES); writer.int(table.tag); writer.int(columns.size)
+            for (index in columns.indices) put(writer, columns[index], cells[index])
+            writer.finish()
         } finally { writer.clear() }
     }
     public fun requireKey(table: NativeHistoryTableV2, bytes: ByteArray) {
@@ -1425,14 +1522,28 @@ public object NativeHistoryPhysicalRowWireV2 {
         require(bytes.size <= NativeHistoryPhysicalReadProfileV2.MAX_KEY_BYTES)
         val reader = NativeHistoryReaderV2(bytes)
         try {
-            require(reader.string(64) == KEY)
+            reader.requireFieldBytes(KEY_BYTES)
             val tag = reader.int()
             val table = expected?.also { require(it.tag == tag) } ?: NativeHistoryTableV2.fromTag(tag)
             val columns = keyColumns[table.ordinal]
             require(reader.int() == columns.size)
-            columns.forEach { clearCell(get(reader,it)) }; reader.end()
+            for (index in columns.indices) validateCell(reader, columns[index])
+            reader.end()
             return table
         } finally { reader.clear() }
+    }
+    private fun validateCell(reader: NativeHistoryReaderV2, column: NativeHistoryColumnV2) {
+        val tag = reader.byte()
+        if (tag == 0) { require(column.nullable); return }
+        require(tag == column.type.tag)
+        when (column.type) {
+            NativeHistorySqliteTypeV2.INTEGER -> require(reader.long() in column.minimum..column.maximum)
+            NativeHistorySqliteTypeV2.TEXT, NativeHistorySqliteTypeV2.BLOB ->
+                reader.visitFieldSlice(column.maximum.toInt()) { slice, offset, length ->
+                    requireBytesRange(column, slice, offset, length)
+                }
+            else -> error("native.history.v2.storage.class")
+        }
     }
     private fun clearCell(cell: NativeHistoryPhysicalCellV2) {
         when (cell) {
@@ -1468,18 +1579,108 @@ public object NativeHistoryPhysicalRowWireV2 {
         }
     }
     public fun requireBytes(column: NativeHistoryColumnV2, bytes: ByteArray) {
-        require(bytes.size.toLong() in column.minimum..column.maximum)
-        if (column.type == NativeHistorySqliteTypeV2.TEXT) {
-            val value = bytes.decodeToString(throwOnInvalidSequence=true); require('\u0000' !in value)
-            column.exactText?.let { require(value == it) }
-            when {
-                column.name == "scope" -> { val ids = value.split('/'); require(ids.size == 3 && value.length == 110); ids.forEach { DomainId(it) } }
-                column.maximum == 36L -> { if (value.isNotEmpty() || column.minimum != 0L) DomainId(value) }
-                column.minimum == 64L && column.maximum == 64L -> PayloadDigest(value)
-                column.name == "dimensionKey" -> { if (value != "account") { require(value.startsWith("device:") && value.length == 43); DomainId(value.substring(7)) } }
-                column.name == "key" -> require(value.all { it.code in 0x21..0x7e })
+        requireBytesRange(column, bytes, 0, bytes.size)
+    }
+    private fun requireBytesRange(column: NativeHistoryColumnV2, bytes: ByteArray, offset: Int, length: Int) {
+        require(length.toLong() in column.minimum..column.maximum)
+        if (column.type != NativeHistorySqliteTypeV2.TEXT) return
+        val exact = column.exactText
+        if (exact != null) {
+            var exactAscii = true
+            for (index in 0 until exact.length) {
+                val code = exact[index].code
+                if (code == 0 || code > 0x7f) { exactAscii = false; break }
+            }
+            if (exactAscii) {
+                require(length == exact.length)
+                for (index in 0 until length) require(bytes[offset + index].toInt() == exact[index].code)
+                return
+            }
+            val value = bytes.decodeToString(offset, offset + length, throwOnInvalidSequence = true)
+            require('\u0000' !in value && value == exact)
+            return
+        }
+        when {
+            column.name == "scope" -> {
+                require(length == 110 && bytes[offset + 36] == '/'.code.toByte() && bytes[offset + 73] == '/'.code.toByte() &&
+                    isCanonicalUuidBytes(bytes, offset) && isCanonicalUuidBytes(bytes, offset + 37) &&
+                    isCanonicalUuidBytes(bytes, offset + 74))
+            }
+            column.maximum == 36L -> {
+                if (length != 0 || column.minimum != 0L) require(length == 36 && isCanonicalUuidBytes(bytes, offset))
+            }
+            column.minimum == 64L && column.maximum == 64L -> {
+                require(length == 64 && isLowercaseHexBytes(bytes, offset, 64))
+            }
+            column.name == "dimensionKey" -> {
+                if (!matchesBytes(bytes, offset, length, ACCOUNT_BYTES)) {
+                    require(length == 43 && matchesPrefix(bytes, offset, DEVICE_PREFIX_BYTES) &&
+                        isCanonicalUuidBytes(bytes, offset + 7))
+                }
+            }
+            column.name == "key" -> {
+                for (index in offset until offset + length) {
+                    val code = bytes[index].toInt() and 0xff
+                    require(code in 0x21..0x7e)
+                }
+            }
+            else -> {
+                val end = offset + length
+                var ascii = true
+                for (index in offset until end) {
+                    val b = bytes[index].toInt()
+                    require(b != 0)
+                    if (b < 0) { ascii = false; break }
+                }
+                if (!ascii) {
+                    val value = bytes.decodeToString(offset, end, throwOnInvalidSequence = true)
+                    require('\u0000' !in value)
+                }
             }
         }
+    }
+    private fun isCanonicalUuidBytes(bytes: ByteArray, offset: Int): Boolean =
+        bytes[offset + 8] == '-'.code.toByte() &&
+            bytes[offset + 13] == '-'.code.toByte() &&
+            bytes[offset + 18] == '-'.code.toByte() &&
+            bytes[offset + 23] == '-'.code.toByte() &&
+            isLowercaseHexBytes4(bytes, offset, 8) &&
+            isLowercaseHexBytes4(bytes, offset + 9, 4) &&
+            isLowercaseHexBytes4(bytes, offset + 14, 4) &&
+            isLowercaseHexBytes4(bytes, offset + 19, 4) &&
+            isLowercaseHexBytes4(bytes, offset + 24, 12)
+    private fun isLowercaseHexBytes4(bytes: ByteArray, offset: Int, length: Int): Boolean {
+        val table = LOWERCASE_HEX_TABLE
+        var index = offset
+        val end = offset + length
+        while (index < end) {
+            val b0 = bytes[index].toInt()
+            val b1 = bytes[index + 1].toInt()
+            val b2 = bytes[index + 2].toInt()
+            val b3 = bytes[index + 3].toInt()
+            if ((b0 or b1 or b2 or b3) < 0) return false
+            if ((table[b0].toInt() and table[b1].toInt() and table[b2].toInt() and table[b3].toInt()) == 0) return false
+            index += 4
+        }
+        return true
+    }
+    private fun isLowercaseHexBytes(bytes: ByteArray, offset: Int, length: Int): Boolean {
+        if ((length and 3) == 0) return isLowercaseHexBytes4(bytes, offset, length)
+        val table = LOWERCASE_HEX_TABLE
+        for (index in offset until offset + length) {
+            val b = bytes[index].toInt()
+            if (b < 0 || table[b].toInt() == 0) return false
+        }
+        return true
+    }
+    private fun matchesBytes(bytes: ByteArray, offset: Int, length: Int, expected: ByteArray): Boolean {
+        if (length != expected.size) return false
+        for (index in expected.indices) if (bytes[offset + index] != expected[index]) return false
+        return true
+    }
+    private fun matchesPrefix(bytes: ByteArray, offset: Int, prefix: ByteArray): Boolean {
+        for (index in prefix.indices) if (bytes[offset + index] != prefix[index]) return false
+        return true
     }
 }
 

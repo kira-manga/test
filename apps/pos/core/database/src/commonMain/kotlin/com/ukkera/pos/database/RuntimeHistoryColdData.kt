@@ -15,14 +15,13 @@ internal class RuntimeHistoryColdMemory {
     internal var reclaimReadCache: ((Long) -> Unit)? = null
     internal var reclaimIdleOriginal: (() -> Boolean)? = null
     fun reserve(bytes: Long) {
-        // Reclaim cheap transcript read-cache pages before retiring already-verified
-        // idle originals (which are much more expensive to replay if needed again).
         if (bytes > MAX_BYTES - owned) reclaimReadCache?.invoke(bytes - (MAX_BYTES - owned))
         while (bytes > MAX_BYTES - owned && reclaimIdleOriginal?.invoke() == true) {
             // Retirement releases only settled owners and their reservations.
         }
         owned = historyAddV2(owned, bytes, MAX_BYTES)
     }
+
     fun release(bytes: Long) { historyShapeV2(bytes >= 0 && bytes <= owned); owned -= bytes }
 
     fun tryMakeRoom(neededBytes: Long, headroomBytes: Long): Boolean {
@@ -31,6 +30,13 @@ internal class RuntimeHistoryColdMemory {
         val limit = MAX_BYTES - headroomBytes
         if (neededBytes > limit - owned) reclaimReadCache?.invoke(neededBytes - (limit - owned))
         return neededBytes <= limit - owned
+    }
+
+    fun tryReclaimIdleOriginals(targetFreeBytes: Long) {
+        if (targetFreeBytes <= 0L) return
+        while (targetFreeBytes > MAX_BYTES - owned && reclaimIdleOriginal?.invoke() == true) {
+            // Retire oldest settled idle originals when sequential page batching needs headroom.
+        }
     }
 
     /** Every recursive business owner uses this same transcript budget. A borrowed

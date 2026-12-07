@@ -12,13 +12,13 @@ internal class RuntimeHistoryColdRecords private constructor(
     val session: SelfOwnedNativeHistoryReadSession,
     private val workspace: SelfOwnedNativeHistoryWorkspace,
     val memory: RuntimeHistoryColdMemory,
-    private val profile: RuntimeHistoryColdProfile?,
+    internal val profile: RuntimeHistoryColdProfile?,
 ) {
     private var closed = false
     private val cursors = mutableSetOf<Cursor>()
 
-    private inline fun <T> readWorkspace(block: () -> T): T =
-        profile.observe(RuntimeHistoryColdIo.WORKSPACE_READ, block)
+    private inline fun <T> readWorkspace(op: RuntimeHistoryColdReadOp, block: () -> T): T =
+        profile.observeRead(op, block)
 
     private inline fun <T> writeWorkspace(block: () -> T): T =
         profile.observe(RuntimeHistoryColdIo.WORKSPACE_WRITE, block)
@@ -36,7 +36,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         recordBatch(writes) { writeWorkspace { workspace.appendBatch(writes) } }
 
     suspend fun matchesBatch(expected: List<SelfOwnedNativeHistoryDataEntry>): Boolean =
-        recordBatch(expected) { readWorkspace { workspace.matchesBatch(expected) } }
+        recordBatch(expected) { readWorkspace(RuntimeHistoryColdReadOp.MATCHES_BATCH) { workspace.matchesBatch(expected) } }
 
     private suspend fun <T> recordBatch(entries: List<SelfOwnedNativeHistoryDataEntry>, use: suspend () -> T): T {
         active()
@@ -51,12 +51,12 @@ internal class RuntimeHistoryColdRecords private constructor(
 
     suspend fun exact(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int): SelfOwnedNativeHistoryDataRecord? {
-        active(); return readWorkspace { workspace.exact(partition, key, sequence, ordinal) }
+        active(); return readWorkspace(RuntimeHistoryColdReadOp.EXACT) { workspace.exact(partition, key, sequence, ordinal) }
     }
 
     suspend fun floor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         beforeSequenceExclusive: Long): SelfOwnedNativeHistoryDataRecord? {
-        active(); return readWorkspace { workspace.floor(partition, key, beforeSequenceExclusive) }
+        active(); return readWorkspace(RuntimeHistoryColdReadOp.FLOOR) { workspace.floor(partition, key, beforeSequenceExclusive) }
     }
 
     suspend fun <T> withExactPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
@@ -66,11 +66,35 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = maximumBytes.toLong() + CHUNK_RESERVATION
         memory.reserve(reservation)
         try {
-            val value = readWorkspace { workspace.readExactPayload(partition, key, sequence, ordinal, maximumBytes) } ?: return null
+            val value = readWorkspace(RuntimeHistoryColdReadOp.EXACT_PAYLOAD) { workspace.readExactPayload(partition, key, sequence, ordinal, maximumBytes) } ?: return null
             try {
                 historyShapeV2(value.sequence == sequence && value.ordinal == ordinal && value.bytes.size in 1..maximumBytes)
                 return use(value.bytes)
             } finally { value.clear() }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitExactPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequences: LongArray, ordinals: IntArray, maximumBytes: Int, use: suspend (Int, ByteArray?) -> Unit) {
+        active()
+        historyCapacityV2(sequences.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            sequences.size == ordinals.size &&
+            maximumBytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+            sequences.size.toLong() * maximumBytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = CHUNK_RESERVATION + sequences.size * (maximumBytes.toLong() + 256L)
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace(RuntimeHistoryColdReadOp.EXACT_PAYLOADS) { workspace.readExactPayloads(partition, key, sequences, ordinals, maximumBytes) }
+            try {
+                historyShapeV2(values.size == sequences.size)
+                for ((index, value) in values.withIndex()) {
+                    if (value != null) {
+                        historyShapeV2(value.sequence == sequences[index] && value.ordinal == ordinals[index] &&
+                            value.bytes.size in 1..maximumBytes)
+                    }
+                    use(index, value?.bytes)
+                }
+            } finally { values.forEach { it?.clear() } }
         } finally { memory.release(reservation) }
     }
 
@@ -80,7 +104,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = maximumBytes.toLong() + CHUNK_RESERVATION
         memory.reserve(reservation)
         try {
-            val value = readWorkspace { workspace.readFloorPayload(partition, key, beforeSequenceExclusive, maximumBytes) }
+            val value = readWorkspace(RuntimeHistoryColdReadOp.FLOOR_PAYLOAD) { workspace.readFloorPayload(partition, key, beforeSequenceExclusive, maximumBytes) }
             try { return use(value) } finally { value?.clear() }
         } finally { memory.release(reservation) }
     }
@@ -95,7 +119,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = bytes + CHUNK_RESERVATION + 256L * cuts.size
         memory.reserve(reservation)
         try {
-            val values = readWorkspace { workspace.readFloorPayloads(partition, key, cuts, maximumBytes) }
+            val values = readWorkspace(RuntimeHistoryColdReadOp.FLOOR_PAYLOADS) { workspace.readFloorPayloads(partition, key, cuts, maximumBytes) }
             try {
                 historyShapeV2(values.size == cuts.size)
                 values.forEachIndexed(use)
@@ -113,7 +137,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = inputs + CHUNK_RESERVATION + 256L * keys.size
         memory.reserve(reservation)
         try {
-            val values = readWorkspace { workspace.readKeyFloorPayloads(partition, keys, before, bytes) }
+            val values = readWorkspace(RuntimeHistoryColdReadOp.KEY_FLOOR_PAYLOADS) { workspace.readKeyFloorPayloads(partition, keys, before, bytes) }
             try {
                 historyShapeV2(values.size == keys.size)
                 for ((index, value) in values.withIndex()) use(index, value)
@@ -130,7 +154,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = bytes.toLong() + CHUNK_RESERVATION
         memory.reserve(reservation)
         try {
-            val payload = readWorkspace { workspace.readSmallPayload(partition, key, sequence, ordinal, bytes) }
+            val payload = readWorkspace(RuntimeHistoryColdReadOp.SMALL_PAYLOAD) { workspace.readSmallPayload(partition, key, sequence, ordinal, bytes) }
             try {
                 historyShapeV2(payload == null || payload.size == bytes)
                 return use(payload)
@@ -147,12 +171,55 @@ internal class RuntimeHistoryColdRecords private constructor(
         val reservation = CHUNK_RESERVATION + count * (bytes * 2L + 256L)
         memory.reserve(reservation)
         try {
-            val values = readWorkspace { workspace.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, count, bytes) }
+            val values = readWorkspace(RuntimeHistoryColdReadOp.ORDERED_SMALL) { workspace.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, count, bytes) }
                 ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
             try {
                 historyShapeV2(values.size == count && values.all { it.size == bytes })
                 values.forEachIndexed { index, value -> use(firstOrdinal + index, value) }
             } finally { values.forEach { it.fill(0) } }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, expectedBytes: IntArray, use: suspend (Int, ByteArray) -> Unit) {
+        active()
+        val totalBytes = expectedBytes.sumOf { it.toLong() }
+        historyCapacityV2(expectedBytes.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            expectedBytes.all { it in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES } &&
+            totalBytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = CHUNK_RESERVATION + totalBytes * 2L + expectedBytes.size * 256L
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace(RuntimeHistoryColdReadOp.ORDERED_VAR) { workspace.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, expectedBytes) }
+                ?: throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
+            try {
+                historyShapeV2(values.size == expectedBytes.size)
+                for ((index, value) in values.withIndex()) {
+                    historyShapeV2(value.size == expectedBytes[index])
+                    use(firstOrdinal + index, value)
+                }
+            } finally { values.forEach { it.fill(0) } }
+        } finally { memory.release(reservation) }
+    }
+
+    suspend fun visitOrderedRangePayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        fromSequence: Long, fromOrdinal: Int, maximumRecords: Int, maximumRecordBytes: Int,
+        maximumTotalBytes: Int, use: suspend (Long, Int, ByteArray) -> Unit) {
+        active()
+        historyCapacityV2(fromSequence >= 0L && fromOrdinal >= 0 &&
+            maximumRecords in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+            maximumRecordBytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+            maximumTotalBytes in maximumRecordBytes..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES)
+        val reservation = CHUNK_RESERVATION + maximumTotalBytes.toLong() + maximumRecords * 256L
+        memory.reserve(reservation)
+        try {
+            val values = readWorkspace(RuntimeHistoryColdReadOp.RANGE_PAYLOADS) {
+                workspace.readOrderedRangePayloads(partition, key, fromSequence, fromOrdinal,
+                    maximumRecords, maximumRecordBytes, maximumTotalBytes)
+            }
+            try {
+                for (value in values) use(value.sequence, value.ordinal, value.bytes)
+            } finally { values.forEach { it.clear() } }
         } finally { memory.release(reservation) }
     }
 
@@ -169,7 +236,7 @@ internal class RuntimeHistoryColdRecords private constructor(
         var bytes: ByteArray? = null
         try {
             if (wholeBatch) {
-                val value = readWorkspace { workspace.readPayloadBatch(record, 0, record.chunkCount) }.also { bytes = it }
+                val value = readWorkspace(RuntimeHistoryColdReadOp.PAYLOAD_BATCH) { workspace.readPayloadBatch(record, 0, record.chunkCount) }.also { bytes = it }
                 historyShapeV2(value.size == record.payloadBytes)
                 return use(value)
             }
@@ -179,7 +246,7 @@ internal class RuntimeHistoryColdRecords private constructor(
             while (ordinal < record.chunkCount) {
                 active()
                 val count = minOf(batchChunks, record.chunkCount - ordinal)
-                val chunk = readWorkspace { workspace.readPayloadBatch(record, ordinal, count) }
+                val chunk = readWorkspace(RuntimeHistoryColdReadOp.PAYLOAD_BATCH) { workspace.readPayloadBatch(record, ordinal, count) }
                 try {
                     historyShapeV2(chunk.size == minOf(chunkSize * count, value.size - offset))
                     chunk.copyInto(value, offset)
@@ -195,7 +262,7 @@ internal class RuntimeHistoryColdRecords private constructor(
     suspend fun openCursor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray? = null): Cursor {
         active(); historyCapacityV2(cursors.size < 64)
         memory.reserve(PAGE_RESERVATION)
-        try { return Cursor(readWorkspace { workspace.openCursor(partition, key) }).also { cursors += it } }
+        try { return Cursor(readWorkspace(RuntimeHistoryColdReadOp.OPEN_CURSOR) { workspace.openCursor(partition, key) }).also { cursors += it } }
         catch (failure: Throwable) { memory.release(PAGE_RESERVATION); throw failure }
     }
 
@@ -212,7 +279,7 @@ internal class RuntimeHistoryColdRecords private constructor(
             if (ended) return null
             if (at == page.size) {
                 page.forEach { it.clear() }; page = emptyList(); at = 0
-                page = readWorkspace { native.nextPage() }
+                page = readWorkspace(RuntimeHistoryColdReadOp.NEXT_PAGE) { native.nextPage() }
                 historyCapacityV2(page.size <= SelfOwnedNativeHistoryWorkspace.MAX_PAGE_RECORDS)
                 if (page.isEmpty()) { ended = true; return null }
             }

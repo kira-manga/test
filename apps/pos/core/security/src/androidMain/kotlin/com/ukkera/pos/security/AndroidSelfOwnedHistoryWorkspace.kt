@@ -51,8 +51,19 @@ internal class AndroidSelfOwnedHistoryWorkspace(
     private var connectionCloseStarted = false
     private var encryptionKey: SecretKey? = null
     private var indexKey: SecretKey? = null
+    private var workspaceHmac: Mac? = null
     private var workspaceId: ByteArray? = null
     private var noncePrefix: ByteArray? = null
+    private var keyTokenPrefix: ByteArray? = null
+    private var aadPrefix: ByteArray? = null
+    private var exactStmt: OwnedStatement? = null
+    private var floorStmt: OwnedStatement? = null
+    private var orderRangeStmt: OwnedStatement? = null
+    private var chunksStmt: OwnedStatement? = null
+    private var existsStmt: OwnedStatement? = null
+    private var insertRecordStmt: OwnedStatement? = null
+    private var insertChunkStmt: OwnedStatement? = null
+    private var metadataByIdStmt: OwnedStatement? = null
     private var nextNonce = 0L
     private var lastRecordId = 0L
     private val cursors = mutableSetOf<SelfOwnedNativeHistoryDataCursor>()
@@ -67,9 +78,16 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             val random = SecureRandom()
             workspaceId = ByteArray(16).also(random::nextBytes)
             noncePrefix = ByteArray(4).also(random::nextBytes)
+            keyTokenPrefix = selfOwnedEncode("history-data-index/v1", 2048) {
+                id(original.lifetimeId); string(original.recordDigest.value); field(requireNotNull(workspaceId))
+            }
+            aadPrefix = selfOwnedEncode("history-data-chunk/v1", 1024) {
+                id(original.lifetimeId); string(original.recordDigest.value); field(requireNotNull(workspaceId))
+            }
             encryptionKey = KeyGenerator.getInstance("AES").apply { init(256, random) }.generateKey()
             val indexBytes = ByteArray(32).also(random::nextBytes)
             try { indexKey = SecretKeySpec(indexBytes, "HmacSHA256") } finally { indexBytes.fill(0) }
+            workspaceHmac = Mac.getInstance("HmacSHA256").apply { init(requireNotNull(indexKey)) }
 
             val parent = environment.noBackupDirectory
             val observedParent = stamp(Os.lstat(parent.path))
@@ -107,8 +125,9 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             known(!driver.hasConnectionPool)
             connection = driver.open(database.path, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
             checkFootprint(active = true)
-            known(scalarText("PRAGMA journal_mode=DELETE") == "delete")
-            // Disposable per-read scratch workspace is never reopened after crash; avoid fsync and lock churn per batch.
+            // Disposable per-read scratch workspace is never reopened after crash; keep rollback
+            // journal in memory and avoid fsync/journal-file create/unlink churn per batch.
+            known(scalarText("PRAGMA journal_mode=MEMORY") == "memory")
             execute("PRAGMA synchronous=OFF")
             known(scalarLong("PRAGMA synchronous") == 0L)
             known(scalarText("PRAGMA locking_mode=EXCLUSIVE") == "exclusive")
@@ -132,6 +151,14 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             execute("CREATE TABLE chunks (record_id INTEGER NOT NULL REFERENCES records(record_id), " +
                 "ordinal INTEGER NOT NULL CHECK(ordinal>=0), envelope BLOB NOT NULL, " +
                 "PRIMARY KEY(record_id,ordinal))")
+            exactStmt = prepareReusable(EXACT_SQL)
+            floorStmt = prepareReusable(FLOOR_SQL)
+            orderRangeStmt = prepareReusable(ORDER_RANGE_SQL)
+            chunksStmt = prepareReusable(SELECT_CHUNKS_SQL)
+            existsStmt = prepareReusable(EXISTS_SQL)
+            insertRecordStmt = prepareReusable(INSERT_RECORD_SQL)
+            insertChunkStmt = prepareReusable(INSERT_CHUNK_SQL)
+            metadataByIdStmt = prepareReusable(METADATA_BY_ID_SQL)
             state = State.OPEN
             guard()
         } catch (failure: Throwable) {
@@ -147,7 +174,8 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val ownedPayload = try { payload.copyOf() } catch (failure: Throwable) { ownedKey.fill(0); throw failure }
         task(clear = { ownedKey.fill(0); ownedPayload.fill(0) }, dispose = { it.clear() }) {
             appendTransaction(dispose = { it.clear() }) {
-                appendNative(partition, ownedKey, sequence, ordinal, ownedPayload)
+                appendNative(partition, ownedKey, sequence, ordinal, ownedPayload,
+                    requireNotNull(existsStmt), requireNotNull(insertRecordStmt), requireNotNull(insertChunkStmt))
             }
         }
     }
@@ -156,20 +184,14 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val owned = copyNativeHistoryDataEntries(writes)
         task(clear = { owned.forEach { it.clear() } }) {
             appendTransaction {
-                val duplicate = prepareReusable(EXISTS_SQL)
-                try {
-                    val insertRecord = prepareReusable(INSERT_RECORD_SQL)
-                    try {
-                        val insertChunk = prepareReusable(INSERT_CHUNK_SQL)
-                        try {
-                            for (write in owned) {
-                                work.requireActive()
-                                appendNative(write.partition, write.key, write.sequence, write.ordinal, write.payload,
-                                    duplicate, insertRecord, insertChunk).clear()
-                            }
-                        } finally { insertChunk.closeActual() }
-                    } finally { insertRecord.closeActual() }
-                } finally { duplicate.closeActual() }
+                val duplicate = requireNotNull(existsStmt)
+                val insertRecord = requireNotNull(insertRecordStmt)
+                val insertChunk = requireNotNull(insertChunkStmt)
+                for (write in owned) {
+                    work.requireActive()
+                    appendNative(write.partition, write.key, write.sequence, write.ordinal, write.payload,
+                        duplicate, insertRecord, insertChunk).clear()
+                }
             }
         }
     }
@@ -177,12 +199,15 @@ internal class AndroidSelfOwnedHistoryWorkspace(
     override suspend fun matchesBatch(expected: List<SelfOwnedNativeHistoryDataEntry>): Boolean = dataWork {
         val owned = copyNativeHistoryDataEntries(expected, SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES)
         task(clear = { owned.forEach { it.clear() } }) {
+            val lookupStmt = requireNotNull(exactStmt)
+            val chunkStmt = requireNotNull(chunksStmt)
             owned.all { entry ->
                 work.requireActive()
-                val record = lookup(entry.partition, entry.key, EXACT_SQL, entry.sequence, entry.ordinal) ?: return@all false
+                val record = lookup(entry.partition, entry.key, EXACT_SQL, entry.sequence, entry.ordinal,
+                    reusable = lookupStmt) ?: return@all false
                 try {
                     if (record.payloadBytes != entry.payload.size) return@all false
-                    val actual = readVerifiedSingleChunk(record, entry.key.size)
+                    val actual = readVerifiedSingleChunk(record, entry.key.size, reusableChunk = chunkStmt)
                     try { actual.contentEquals(entry.payload) } finally { actual.fill(0) }
                 } finally { record.clear() }
             }
@@ -196,10 +221,11 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { it?.fill(0) }) {
             val sql = if (ordinal == null) FLOOR_SQL else EXACT_SQL
-            val record = lookup(partition, owned, sql, sequence, ordinal) ?: return@task null
+            val stmt = if (ordinal == null) requireNotNull(floorStmt) else requireNotNull(exactStmt)
+            val record = lookup(partition, owned, sql, sequence, ordinal, reusable = stmt) ?: return@task null
             try {
                 known(record.payloadBytes == bytes && record.chunkCount == 1)
-                readVerifiedSingleChunk(record, owned.size)
+                readVerifiedSingleChunk(record, owned.size, reusableChunk = requireNotNull(chunksStmt))
             } finally { record.clear() }
         }
     }
@@ -210,11 +236,42 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         input(sequence >= 0L && ordinal >= 0 && maximumBytes in 1..MAX_CHUNK)
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { it?.clear() }) {
-            val record = lookup(partition, owned, EXACT_SQL, sequence, ordinal) ?: return@task null
+            val record = lookup(partition, owned, EXACT_SQL, sequence, ordinal, reusable = requireNotNull(exactStmt))
+                ?: return@task null
             try {
                 known(record.sequence == sequence && record.ordinal == ordinal)
-                selectedPayload(record, owned.size, maximumBytes)
+                selectedPayload(record, owned.size, maximumBytes, reusableChunk = requireNotNull(chunksStmt))
             } finally { record.clear() }
+        }
+    }
+
+    override suspend fun readExactPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequences: LongArray, ordinals: IntArray, maximumBytes: Int): List<SelfOwnedNativeHistoryDataPayload?> = dataWork {
+        inputKey(key)
+        input(validNativeHistoryExactPayloads(sequences, ordinals, maximumBytes))
+        val ownedKey = key.copyOf()
+        val ownedSequences = sequences.copyOf()
+        val ownedOrdinals = ordinals.copyOf()
+        task(clear = { ownedKey.fill(0); ownedSequences.fill(0L); ownedOrdinals.fill(0) },
+            dispose = { values -> values.forEach { it?.clear() } }) {
+            input(validNativeHistoryExactPayloads(ownedSequences, ownedOrdinals, maximumBytes))
+            val token = keyTokenFor(partition, ownedKey)
+            try {
+                val lookupStmt = requireNotNull(exactStmt)
+                val chunkStmt = requireNotNull(chunksStmt)
+                collectNativeHistoryExactPayloads(ownedSequences.size) { index ->
+                    work.requireActive()
+                    val sequence = ownedSequences[index]
+                    val ordinal = ownedOrdinals[index]
+                    lookup(partition, ownedKey, EXACT_SQL, sequence, ordinal,
+                        reusable = lookupStmt, precomputedToken = token)?.let { record ->
+                        try {
+                            known(record.sequence == sequence && record.ordinal == ordinal)
+                            selectedPayload(record, ownedKey.size, maximumBytes, reusableChunk = chunkStmt)
+                        } finally { record.clear() }
+                    }
+                }
+            } finally { token.fill(0) }
         }
     }
 
@@ -224,8 +281,10 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         input(beforeSequenceExclusive > 0L && maximumBytes in 1..MAX_CHUNK * SelfOwnedNativeHistoryWorkspace.MAX_BATCH_CHUNKS)
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { it?.clear() }) {
-            val record = lookup(partition, owned, FLOOR_SQL, beforeSequenceExclusive, null) ?: return@task null
-            try { selectedPayload(record, owned.size, maximumBytes) } finally { record.clear() }
+            val record = lookup(partition, owned, FLOOR_SQL, beforeSequenceExclusive, null,
+                reusable = requireNotNull(floorStmt)) ?: return@task null
+            try { selectedPayload(record, owned.size, maximumBytes, reusableChunk = requireNotNull(chunksStmt)) }
+            finally { record.clear() }
         }
     }
 
@@ -239,10 +298,18 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         task(clear = { ownedKey.fill(0); ownedCuts.fill(0L); ownedLimits.fill(0) },
             dispose = { values -> values.forEach { it?.clear() } }) {
             input(validNativeHistoryFloorCuts(ownedCuts, ownedLimits))
-            collectNativeHistoryFloorPayloads(ownedCuts, ownedLimits, { cut ->
-                work.requireActive()
-                lookup(partition, ownedKey, FLOOR_SQL, cut, null)
-            }) { record, limit -> selectedPayload(record, ownedKey.size, limit) }
+            val token = keyTokenFor(partition, ownedKey)
+            try {
+                val lookupStmt = requireNotNull(floorStmt)
+                val chunkStmt = requireNotNull(chunksStmt)
+                collectNativeHistoryFloorPayloads(ownedCuts, ownedLimits, { cut ->
+                    work.requireActive()
+                    lookup(partition, ownedKey, FLOOR_SQL, cut, null,
+                        reusable = lookupStmt, precomputedToken = token)
+                }) { record, limit ->
+                    selectedPayload(record, ownedKey.size, limit, reusableChunk = chunkStmt)
+                }
+            } finally { token.fill(0) }
         }
     }
 
@@ -252,31 +319,36 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val owned = keys.map { it.copyOf() }
         task(clear = { owned.forEach { it.fill(0) } }, dispose = { values -> values.forEach { it?.clear() } }) {
             input(validNativeHistoryKeyFloors(owned, beforeSequenceExclusive, maximumBytes))
+            val lookupStmt = requireNotNull(floorStmt)
+            val chunkStmt = requireNotNull(chunksStmt)
             collectNativeHistoryKeyFloorPayloads(owned) { key ->
                 work.requireActive()
-                lookup(partition, key, FLOOR_SQL, beforeSequenceExclusive, null)?.let { record ->
-                    try { selectedPayload(record, key.size, maximumBytes) } finally { record.clear() }
+                lookup(partition, key, FLOOR_SQL, beforeSequenceExclusive, null,
+                    reusable = lookupStmt)?.let { record ->
+                    try { selectedPayload(record, key.size, maximumBytes, reusableChunk = chunkStmt) }
+                    finally { record.clear() }
                 }
             }
         }
     }
 
     private fun selectedPayload(record: SelfOwnedNativeHistoryDataRecord, keyBytes: Int,
-        maximumBytes: Int): SelfOwnedNativeHistoryDataPayload {
+        maximumBytes: Int, reusableChunk: OwnedStatement? = null): SelfOwnedNativeHistoryDataPayload {
         known(record.payloadBytes in 1..maximumBytes)
         // lookup authenticated this exact descriptor and key in this native task.
         val metadata = Metadata(record.recordId, record.partition, record.keyToken, record.sequence,
             record.ordinal, record.payloadBytes, keyBytes)
-        val bytes = readChunkRange(metadata, 0, record.chunkCount)
+        val bytes = readChunkRange(metadata, 0, record.chunkCount, reusableChunk)
         return SelfOwnedNativeHistoryDataPayload(record.sequence, record.ordinal, bytes)
     }
 
-    private fun readVerifiedSingleChunk(record: SelfOwnedNativeHistoryDataRecord, keyBytes: Int): ByteArray {
+    private fun readVerifiedSingleChunk(record: SelfOwnedNativeHistoryDataRecord, keyBytes: Int,
+        reusableChunk: OwnedStatement? = null): ByteArray {
         // lookup authenticated this exact descriptor and key in this native task.
         known(record.chunkCount == 1)
         val metadata = Metadata(record.recordId, record.partition, record.keyToken, record.sequence,
             record.ordinal, record.payloadBytes, keyBytes)
-        return readChunkRange(metadata, 0, 1)
+        return readChunkRange(metadata, 0, 1, reusableChunk)
     }
 
     override suspend fun readOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
@@ -285,15 +357,98 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         input(validNativeHistorySmallPayloadRun(sequence, firstOrdinal, count, bytes))
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { values -> values?.forEach { it.fill(0) } }) {
-            collectNativeHistorySmallPayloadRun(firstOrdinal, count) { ordinal ->
-                work.requireActive()
-                val record = lookup(partition, owned, EXACT_SQL, sequence, ordinal)
-                    ?: return@collectNativeHistorySmallPayloadRun null
+            val token = keyTokenFor(partition, owned)
+            try {
+                val lookupStmt = requireNotNull(exactStmt)
+                val chunkStmt = requireNotNull(chunksStmt)
+                collectNativeHistorySmallPayloadRun(firstOrdinal, count) { ordinal ->
+                    work.requireActive()
+                    val record = lookup(partition, owned, EXACT_SQL, sequence, ordinal,
+                        reusable = lookupStmt, precomputedToken = token)
+                        ?: return@collectNativeHistorySmallPayloadRun null
+                    try {
+                        known(record.payloadBytes == bytes && record.chunkCount == 1)
+                        readVerifiedSingleChunk(record, owned.size, reusableChunk = chunkStmt)
+                    } finally { record.clear() }
+                }
+            } finally { token.fill(0) }
+        }
+    }
+
+    override suspend fun readOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, expectedBytes: IntArray): List<ByteArray>? = dataWork {
+        inputKey(key)
+        input(validNativeHistoryVariableSmallPayloadRun(sequence, firstOrdinal, expectedBytes))
+        val owned = key.copyOf()
+        val ownedSizes = expectedBytes.copyOf()
+        task(clear = { owned.fill(0); ownedSizes.fill(0) }, dispose = { values -> values?.forEach { it.fill(0) } }) {
+            input(validNativeHistoryVariableSmallPayloadRun(sequence, firstOrdinal, ownedSizes))
+            val token = keyTokenFor(partition, owned)
+            try {
+                val lookupStmt = requireNotNull(exactStmt)
+                val chunkStmt = requireNotNull(chunksStmt)
+                collectNativeHistorySmallPayloadRun(firstOrdinal, ownedSizes.size) { ordinal ->
+                    work.requireActive()
+                    val expectedSize = ownedSizes[ordinal - firstOrdinal]
+                    val record = lookup(partition, owned, EXACT_SQL, sequence, ordinal,
+                        reusable = lookupStmt, precomputedToken = token)
+                        ?: return@collectNativeHistorySmallPayloadRun null
+                    try {
+                        known(record.payloadBytes == expectedSize && record.chunkCount == 1)
+                        readVerifiedSingleChunk(record, owned.size, reusableChunk = chunkStmt)
+                    } finally { record.clear() }
+                }
+            } finally { token.fill(0) }
+        }
+    }
+
+    override suspend fun readOrderedRangePayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        fromSequence: Long, fromOrdinal: Int, maximumRecords: Int, maximumRecordBytes: Int,
+        maximumTotalBytes: Int): List<SelfOwnedNativeHistoryDataPayload> = dataWork {
+        inputKey(key)
+        input(validNativeHistoryOrderedRangePayloads(fromSequence, fromOrdinal, maximumRecords,
+            maximumRecordBytes, maximumTotalBytes))
+        val owned = key.copyOf()
+        task(clear = { owned.fill(0) }, dispose = { values -> values.forEach { it.clear() } }) {
+            val token = keyTokenFor(partition, owned)
+            val result = ArrayList<SelfOwnedNativeHistoryDataPayload>()
+            var totalBytes = 0L
+            var previousSequence = -1L
+            var previousOrdinal = -1
+            try {
+                val rangeStmt = requireNotNull(orderRangeStmt).value
+                val chunkStmt = requireNotNull(chunksStmt)
                 try {
-                    known(record.payloadBytes == bytes && record.chunkCount == 1)
-                    readVerifiedSingleChunk(record, owned.size)
-                } finally { record.clear() }
-            }
+                    rangeStmt.bindLong(1, partition.tag.toLong())
+                    rangeStmt.bindBlob(2, token)
+                    rangeStmt.bindLong(3, fromSequence)
+                    rangeStmt.bindLong(4, fromOrdinal.toLong())
+                    rangeStmt.bindLong(5, maximumRecords.toLong())
+                    while (rangeStmt.step()) {
+                        work.requireActive()
+                        val record = readRecord(rangeStmt, partition, owned, verifiedToken = token)
+                        try {
+                            known(record.sequence > fromSequence ||
+                                (record.sequence == fromSequence && record.ordinal >= fromOrdinal))
+                            if (previousSequence >= 0L) {
+                                known(record.sequence > previousSequence ||
+                                    (record.sequence == previousSequence && record.ordinal > previousOrdinal))
+                            }
+                            known(record.payloadBytes in 1..maximumRecordBytes && record.chunkCount == 1)
+                            if (result.isNotEmpty() && totalBytes + record.payloadBytes > maximumTotalBytes) break
+                            val bytes = readVerifiedSingleChunk(record, owned.size, reusableChunk = chunkStmt)
+                            result += SelfOwnedNativeHistoryDataPayload(record.sequence, record.ordinal, bytes)
+                            totalBytes += bytes.size
+                            previousSequence = record.sequence
+                            previousOrdinal = record.ordinal
+                        } finally { record.clear() }
+                    }
+                } finally { rangeStmt.reset(); rangeStmt.clearBindings() }
+                result
+            } catch (failure: Throwable) {
+                result.forEach { it.clear() }
+                throw failure
+            } finally { token.fill(0) }
         }
     }
 
@@ -404,7 +559,7 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         inputKey(key); input(sequence >= 0 && ordinal >= 0)
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { it?.clear() }) {
-            lookup(partition, owned, EXACT_SQL, sequence, ordinal)
+            lookup(partition, owned, EXACT_SQL, sequence, ordinal, reusable = requireNotNull(exactStmt))
         }
     }
 
@@ -413,21 +568,43 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         inputKey(key); input(beforeSequenceExclusive >= 0)
         val owned = key.copyOf()
         task(clear = { owned.fill(0) }, dispose = { it?.clear() }) {
-            lookup(partition, owned, FLOOR_SQL, beforeSequenceExclusive, null)
+            lookup(partition, owned, FLOOR_SQL, beforeSequenceExclusive, null, reusable = requireNotNull(floorStmt))
         }
     }
 
     private fun lookup(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray, sql: String,
-        sequence: Long, ordinal: Int?): SelfOwnedNativeHistoryDataRecord? {
-        val token = keyTokenFor(partition, key)
+        sequence: Long, ordinal: Int?, reusable: OwnedStatement? = null,
+        precomputedToken: ByteArray? = null): SelfOwnedNativeHistoryDataRecord? {
+        val ownedToken = if (precomputedToken == null) keyTokenFor(partition, key) else null
+        val token = precomputedToken ?: checkNotNull(ownedToken)
         try {
+            if (reusable != null) {
+                val stmt = reusable.value
+                var value: SelfOwnedNativeHistoryDataRecord? = null
+                try {
+                    stmt.bindLong(1, partition.tag.toLong())
+                    stmt.bindBlob(2, token)
+                    stmt.bindLong(3, sequence)
+                    if (ordinal != null) stmt.bindLong(4, ordinal.toLong())
+                    if (!stmt.step()) return null
+                    val found = readRecord(stmt, partition, key, verifiedToken = token)
+                    value = found
+                    try {
+                        known(if (ordinal == null) found.sequence < sequence else found.sequence == sequence && found.ordinal == ordinal)
+                        known(!stmt.step()); return found
+                    } catch (failure: Throwable) { found.clear(); throw failure }
+                } finally {
+                    try { stmt.reset(); stmt.clearBindings() }
+                    catch (failure: Throwable) { value?.clear(); throw failure }
+                }
+            }
             val parameters = listOf(Number(partition.tag.toLong()), Bytes(token), Number(sequence)) +
                 if (ordinal == null) emptyList() else listOf(Number(ordinal.toLong()))
             val statement = query(sql, parameters)
             var value: SelfOwnedNativeHistoryDataRecord? = null
             try {
                 if (!statement.value.step()) return null
-                val found = readRecord(statement.value, partition, key)
+                val found = readRecord(statement.value, partition, key, verifiedToken = token)
                 value = found
                 try {
                     known(if (ordinal == null) found.sequence < sequence else found.sequence == sequence && found.ordinal == ordinal)
@@ -438,7 +615,7 @@ internal class AndroidSelfOwnedHistoryWorkspace(
                 try { statement.closeActual() }
                 catch (failure: Throwable) { value?.clear(); throw failure }
             }
-        } finally { token.fill(0) }
+        } finally { ownedToken?.fill(0) }
     }
 
     override suspend fun discardDerived(key: ByteArray) {
@@ -596,19 +773,20 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             chunkCount in 1..SelfOwnedNativeHistoryWorkspace.MAX_BATCH_CHUNKS &&
             chunkCount <= record.chunkCount - firstOrdinal)
         task(dispose = { it.fill(0) }) {
-            withCheckedRecord(record) { readChunkRange(it, firstOrdinal, chunkCount) }
+            withCheckedRecord(record) { readChunkRange(it, firstOrdinal, chunkCount, requireNotNull(chunksStmt)) }
         }
     }
 
     private fun readChunkNative(record: SelfOwnedNativeHistoryDataRecord, chunkOrdinal: Int): ByteArray =
-        withCheckedRecord(record) { readChunkRange(it, chunkOrdinal, 1) }
+        withCheckedRecord(record) { readChunkRange(it, chunkOrdinal, 1, requireNotNull(chunksStmt)) }
 
     private fun <T> withCheckedRecord(record: SelfOwnedNativeHistoryDataRecord, use: (Metadata) -> T): T {
-        val descriptor = query(SELECT_METADATA + " FROM records WHERE record_id=?", listOf(Number(record.recordId)))
+        val stmt = requireNotNull(metadataByIdStmt).value
         val metadata: Metadata
         try {
-            known(descriptor.value.step())
-            val current = readRecord(descriptor.value, record.partition, null)
+            stmt.bindLong(1, record.recordId)
+            known(stmt.step())
+            val current = readRecord(stmt, record.partition, null)
             try {
                 val key = current.keyBytes()
                 try {
@@ -617,15 +795,41 @@ internal class AndroidSelfOwnedHistoryWorkspace(
                     metadata = Metadata(current.recordId, current.partition, current.keyToken.copyOf(), current.sequence,
                         current.ordinal, current.payloadBytes, key.size)
                 } finally { key.fill(0) }
-                known(!descriptor.value.step())
+                known(!stmt.step())
             } finally { current.clear() }
-        } finally { descriptor.closeActual() }
+        } finally { stmt.reset(); stmt.clearBindings() }
         return try { use(metadata) } finally { metadata.token.fill(0) }
     }
 
-    private fun readChunkRange(metadata: Metadata, firstOrdinal: Int, chunkCount: Int): ByteArray {
+    private fun readChunkRange(metadata: Metadata, firstOrdinal: Int, chunkCount: Int,
+        reusable: OwnedStatement? = null): ByteArray {
+        if (reusable != null) {
+            val stmt = reusable.value
+            var plaintext: ByteArray? = null
+            try {
+                stmt.bindLong(1, metadata.id)
+                stmt.bindLong(2, firstOrdinal.toLong())
+                stmt.bindLong(3, (firstOrdinal + chunkCount).toLong())
+                val bytes = assembleNativeHistoryPayloadBatch(metadata.size, firstOrdinal, chunkCount) { ordinal ->
+                    work.requireActive()
+                    known(stmt.step() && integer(stmt, 0) == ordinal.toLong())
+                    val size = minOf(MAX_CHUNK, metadata.size - ordinal * MAX_CHUNK)
+                    val envelope = boundedBlob(stmt, 1, 2, size + ENVELOPE_OVERHEAD)
+                    try { decrypt(metadata, PAYLOAD_DOMAIN, ordinal, size, envelope) } finally { envelope.fill(0) }
+                }
+                plaintext = bytes
+                known(!stmt.step())
+                return bytes
+            } catch (failure: Throwable) {
+                plaintext?.fill(0)
+                throw failure
+            } finally {
+                try { stmt.reset(); stmt.clearBindings() }
+                catch (failure: Throwable) { plaintext?.fill(0); throw failure }
+            }
+        }
         val statement = query(
-            "SELECT ordinal,length(envelope),envelope FROM chunks WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal",
+            SELECT_CHUNKS_SQL,
             listOf(Number(metadata.id), Number(firstOrdinal.toLong()), Number((firstOrdinal + chunkCount).toLong())),
         )
         var plaintext: ByteArray? = null
@@ -650,7 +854,7 @@ internal class AndroidSelfOwnedHistoryWorkspace(
     }
 
     private fun readRecord(statement: SQLiteStatement, expectedPartition: SelfOwnedNativeHistoryDataPartition,
-        exactKey: ByteArray?): SelfOwnedNativeHistoryDataRecord {
+        exactKey: ByteArray?, verifiedToken: ByteArray? = null): SelfOwnedNativeHistoryDataRecord {
         known(statement.getColumnCount() == 10)
         val id = integer(statement, 0); val partition = integer(statement, 1)
         known(id in 1L..lastRecordId && partition == expectedPartition.tag.toLong())
@@ -664,9 +868,13 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             try {
                 val key = decrypt(metadata, KEY_DOMAIN, 0, keySize.toInt(), envelope)
                 try {
-                    val actualToken = keyTokenFor(expectedPartition, key)
-                    try { known(actualToken.contentEquals(token) && (exactKey == null || key.contentEquals(exactKey))) }
-                    finally { actualToken.fill(0) }
+                    if (exactKey != null && verifiedToken != null) {
+                        known(token.contentEquals(verifiedToken) && key.contentEquals(exactKey))
+                    } else {
+                        val actualToken = keyTokenFor(expectedPartition, key)
+                        try { known(actualToken.contentEquals(token) && (exactKey == null || key.contentEquals(exactKey))) }
+                        finally { actualToken.fill(0) }
+                    }
                     return record(metadata, key)
                 } finally { key.fill(0) }
             } finally { envelope.fill(0) }
@@ -681,21 +889,60 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val token: ByteArray, val sequence: Long, val ordinal: Int, val size: Int, val keySize: Int)
 
     private fun keyTokenFor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray): ByteArray {
-        val input = selfOwnedEncode("history-data-index/v1", 2048) {
-            id(original.lifetimeId); string(original.recordDigest.value); field(requireNotNull(workspaceId))
-            int(partition.tag); field(key)
-        }
-        return try { androidHistoryHmac.get().apply { init(requireNotNull(indexKey)) }.doFinal(input) }
+        val prefix = requireNotNull(keyTokenPrefix)
+        val input = ByteArray(prefix.size + 8 + key.size)
+        prefix.copyInto(input)
+        var out = prefix.size
+        out = putBeInt(input, out, partition.tag)
+        out = putBeInt(input, out, key.size)
+        key.copyInto(input, out)
+        return try { requireNotNull(workspaceHmac).doFinal(input) }
+        catch (failure: Throwable) { workspaceHmac?.reset(); throw failure }
         finally { input.fill(0) }
     }
 
-    private fun aad(metadata: Metadata, domain: Int, chunk: Int, clearSize: Int): ByteArray =
-        selfOwnedEncode("history-data-chunk/v1", 1024) {
-            id(original.lifetimeId); string(original.recordDigest.value); field(requireNotNull(workspaceId))
-            long(metadata.id); int(metadata.partition.tag); field(metadata.token); long(metadata.sequence)
-            int(metadata.ordinal); int(metadata.size); int(metadata.keySize)
-            int((metadata.size + MAX_CHUNK - 1) / MAX_CHUNK); int(domain); int(chunk); int(clearSize)
-        }
+    private fun aad(metadata: Metadata, domain: Int, chunk: Int, clearSize: Int): ByteArray {
+        val prefix = requireNotNull(aadPrefix)
+        val token = metadata.token
+        val outBytes = ByteArray(prefix.size + 52 + token.size)
+        prefix.copyInto(outBytes)
+        var out = prefix.size
+        out = putBeLong(outBytes, out, metadata.id)
+        out = putBeInt(outBytes, out, metadata.partition.tag)
+        out = putBeInt(outBytes, out, token.size)
+        token.copyInto(outBytes, out); out += token.size
+        out = putBeLong(outBytes, out, metadata.sequence)
+        out = putBeInt(outBytes, out, metadata.ordinal)
+        out = putBeInt(outBytes, out, metadata.size)
+        out = putBeInt(outBytes, out, metadata.keySize)
+        out = putBeInt(outBytes, out, (metadata.size + MAX_CHUNK - 1) / MAX_CHUNK)
+        out = putBeInt(outBytes, out, domain)
+        out = putBeInt(outBytes, out, chunk)
+        putBeInt(outBytes, out, clearSize)
+        return outBytes
+    }
+
+    private fun putBeInt(dest: ByteArray, offset: Int, value: Int): Int {
+        known(value >= 0)
+        dest[offset] = (value ushr 24).toByte()
+        dest[offset + 1] = (value ushr 16).toByte()
+        dest[offset + 2] = (value ushr 8).toByte()
+        dest[offset + 3] = value.toByte()
+        return offset + 4
+    }
+
+    private fun putBeLong(dest: ByteArray, offset: Int, value: Long): Int {
+        known(value >= 0L)
+        dest[offset] = (value ushr 56).toByte()
+        dest[offset + 1] = (value ushr 48).toByte()
+        dest[offset + 2] = (value ushr 40).toByte()
+        dest[offset + 3] = (value ushr 32).toByte()
+        dest[offset + 4] = (value ushr 24).toByte()
+        dest[offset + 5] = (value ushr 16).toByte()
+        dest[offset + 6] = (value ushr 8).toByte()
+        dest[offset + 7] = value.toByte()
+        return offset + 8
+    }
 
     private fun encrypt(metadata: Metadata, domain: Int, chunk: Int, input: ByteArray,
         offset: Int, size: Int): ByteArray {
@@ -706,7 +953,7 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         for (index in 0..7) nonce[4 + index] = (counter ushr (56 - index * 8)).toByte()
         val associated = aad(metadata, domain, chunk, size)
         try {
-            val cipher = androidHistoryAesGcm.get()
+            val cipher = requireNotNull(androidHistoryAesGcm.get())
             cipher.init(Cipher.ENCRYPT_MODE, requireNotNull(encryptionKey), GCMParameterSpec(128, nonce))
             cipher.updateAAD(associated)
             val ciphertext = cipher.doFinal(input, offset, size)
@@ -729,7 +976,7 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         val nonce = envelope.copyOfRange(0, NONCE_BYTES)
         val associated = aad(metadata, domain, chunk, size)
         try {
-            val cipher = androidHistoryAesGcm.get()
+            val cipher = requireNotNull(androidHistoryAesGcm.get())
             cipher.init(Cipher.DECRYPT_MODE, requireNotNull(encryptionKey), GCMParameterSpec(128, nonce))
             cipher.updateAAD(associated)
             val bytes = cipher.doFinal(envelope, NONCE_BYTES, envelope.size - NONCE_BYTES)
@@ -763,6 +1010,8 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         try {
             cursors.forEach { it.closed = true; it.clear() }; cursors.clear()
             for (statement in statements.toList().asReversed()) statement.closeActual()
+            exactStmt = null; floorStmt = null; orderRangeStmt = null; chunksStmt = null
+            existsStmt = null; insertRecordStmt = null; insertChunkStmt = null; metadataByIdStmt = null
             connection?.let {
                 if (it.inTransaction()) execute("ROLLBACK")
                 known(!it.inTransaction())
@@ -790,9 +1039,11 @@ internal class AndroidSelfOwnedHistoryWorkspace(
             }
             for (descriptor in descriptors.toList().asReversed()) descriptor.closeActual()
             // Keys are never persisted. Drop provider references; JVM erasure is not claimed.
-            encryptionKey = null; indexKey = null
+            encryptionKey = null; indexKey = null; workspaceHmac = null
             workspaceId?.fill(0); workspaceId = null
             noncePrefix?.fill(0); noncePrefix = null
+            keyTokenPrefix?.fill(0); keyTokenPrefix = null
+            aadPrefix?.fill(0); aadPrefix = null
             state = State.CLOSED
         } catch (failure: Throwable) { state = State.UNKNOWN; work.nativeClosureUnknown(); throw failure }
     }
@@ -1026,12 +1277,14 @@ internal class AndroidSelfOwnedHistoryWorkspace(
         const val KEY_DOMAIN = 1
         const val PAYLOAD_DOMAIN = 2
         const val SELECT_METADATA = "SELECT record_id,partition,length(key_token),key_token,sequence,ordinal,payload_size,key_size,length(key_envelope),key_envelope"
+        const val METADATA_BY_ID_SQL = "$SELECT_METADATA FROM records WHERE record_id=?"
         const val EXISTS_SQL = "SELECT 1 FROM records INDEXED BY record_key WHERE partition=? AND key_token=? AND sequence=? AND ordinal=? LIMIT 1"
         const val INSERT_RECORD_SQL = "INSERT INTO records(record_id,partition,key_token,sequence,ordinal,payload_size,key_size,key_envelope) VALUES(?,?,?,?,?,?,?,?)"
         const val INSERT_CHUNK_SQL = "INSERT INTO chunks(record_id,ordinal,envelope) VALUES(?,?,?)"
         const val EXACT_SQL = "$SELECT_METADATA FROM records INDEXED BY record_key WHERE partition=? AND key_token=? AND sequence=? AND ordinal=?"
         const val FLOOR_SQL = "$SELECT_METADATA FROM records INDEXED BY record_key WHERE partition=? AND key_token=? AND sequence<? ORDER BY sequence DESC,ordinal DESC LIMIT 1"
+        const val ORDER_RANGE_SQL = "$SELECT_METADATA FROM records INDEXED BY record_key WHERE partition=? AND key_token=? AND (sequence,ordinal)>=(?,?) ORDER BY sequence,ordinal LIMIT ?"
+        const val SELECT_CHUNKS_SQL = "SELECT ordinal,length(envelope),envelope FROM chunks WHERE record_id=? AND ordinal>=? AND ordinal<? ORDER BY ordinal"
         val androidHistoryAesGcm: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
-        val androidHistoryHmac: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
     }
 }

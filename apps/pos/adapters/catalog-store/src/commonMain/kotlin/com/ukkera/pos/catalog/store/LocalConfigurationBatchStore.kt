@@ -436,9 +436,12 @@ internal class LocalConfigurationBatchHistoryProducer(
     override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
         val original = command.original as? RetainedOriginalV2.Legacy ?: return false
         if (command.command !in commands || original.evidence.nativeOriginalProvenance != null) return false
+        if (!original.evidence.committed) {
+            val request = LocalConfigurationBatchCodec.decode(command.normalized)
+            check(LocalConfigurationBatchCodec.encode(request) == command.normalized)
+            return false
+        }
         val request = LocalConfigurationBatchCodec.decode(command.normalized)
-        check(LocalConfigurationBatchCodec.encode(request) == command.normalized)
-        if (!original.evidence.committed) return false
         return joinCommitted(NativeBusinessOriginalProgram(command), request)
     }
 

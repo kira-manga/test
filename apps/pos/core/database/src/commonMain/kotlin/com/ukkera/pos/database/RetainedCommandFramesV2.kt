@@ -1511,17 +1511,44 @@ internal class StockFrameWriterV2(private val maximum: Int) {
         stockSqlRequireV2(count >= 0 && count <= maximum - at)
         if (at + count > bytes.size) bytes = bytes.copyOf(maxOf(at + count, minOf(maximum, bytes.size * 2)))
     }
-    fun int(value: Int) { need(4); for (shift in 24 downTo 0 step 8) bytes[at++] = (value ushr shift).toByte() }
-    fun long(value: Long) { need(8); for (shift in 56 downTo 0 step 8) bytes[at++] = (value ushr shift).toByte() }
+    fun int(value: Int) {
+        need(4)
+        bytes[at++] = (value ushr 24).toByte()
+        bytes[at++] = (value ushr 16).toByte()
+        bytes[at++] = (value ushr 8).toByte()
+        bytes[at++] = value.toByte()
+    }
+    fun long(value: Long) {
+        need(8)
+        bytes[at++] = (value ushr 56).toByte()
+        bytes[at++] = (value ushr 48).toByte()
+        bytes[at++] = (value ushr 40).toByte()
+        bytes[at++] = (value ushr 32).toByte()
+        bytes[at++] = (value ushr 24).toByte()
+        bytes[at++] = (value ushr 16).toByte()
+        bytes[at++] = (value ushr 8).toByte()
+        bytes[at++] = value.toByte()
+    }
     fun bytes(value: ByteArray, maximum: Int) { stockSqlRequireV2(value.size <= maximum); need(4 + value.size); int(value.size); value.copyInto(bytes, at); at += value.size }
     fun text(value: String, maximum: Int) {
-        stockSqlRequireV2('\u0000' !in value)
         // ASCII is already canonical UTF-8. Keep strict conversion for every
         // non-ASCII code unit, including malformed surrogate sequences.
-        val encoded = if (value.all { it.code <= 0x7f }) {
-            ByteArray(value.length) { value[it].code.toByte() }
-        } else value.encodeToByteArray(throwOnInvalidSequence = true)
-        bytes(encoded, maximum)
+        val len = value.length
+        var ascii = true
+        for (index in 0 until len) {
+            val code = value[index].code
+            stockSqlRequireV2(code != 0)
+            if (code > 0x7f) { ascii = false; break }
+        }
+        if (ascii) {
+            stockSqlRequireV2(len <= maximum)
+            need(4 + len)
+            int(len)
+            for (index in 0 until len) bytes[at++] = value[index].code.toByte()
+            return
+        }
+        stockSqlRequireV2('\u0000' !in value)
+        bytes(value.encodeToByteArray(throwOnInvalidSequence = true), maximum)
     }
     fun id(value: DomainId) { text(value.value, 36) }
     fun optionalId(value: DomainId?) { text(value?.value.orEmpty(), 36) }
@@ -1580,12 +1607,19 @@ internal class StockFrameReaderV2(private val bytes: ByteArray, maximum: Int) {
     fun long(): Long { need(8); var value = 0L; repeat(8) { value = (value shl 8) or (bytes[at++].toLong() and 255) }; return value }
     fun bytes(maximum: Int): ByteArray { val size = int(); stockSqlRequireV2(size in 0..maximum); need(size); return bytes.copyOfRange(at, at + size).also { at += size } }
     fun text(maximum: Int): String {
-        val value = bytes(maximum)
+        val size = int(); stockSqlRequireV2(size in 0..maximum); need(size)
+        val start = at
         // Every nonnegative byte is a complete canonical ASCII scalar. Any
         // high-bit byte still goes through the existing strict UTF-8 decoder.
-        val text = if (value.all { it >= 0 }) {
-            buildString(value.size) { for (byte in value) append(byte.toInt().toChar()) }
-        } else value.decodeToString(throwOnInvalidSequence = true)
+        var ascii = true
+        for (index in 0 until size) {
+            val b = bytes[start + index].toInt()
+            stockSqlRequireV2(b != 0)
+            if (b < 0) { ascii = false; break }
+        }
+        at += size
+        if (ascii) return CharArray(size) { bytes[start + it].toInt().toChar() }.concatToString()
+        val text = bytes.decodeToString(start, start + size, throwOnInvalidSequence = true)
         stockSqlRequireV2('\u0000' !in text)
         return text
     }

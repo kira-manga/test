@@ -29,9 +29,15 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
-import java.security.Signature
+import java.security.SecureRandom
+import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
+import org.bouncycastle.crypto.ec.CustomNamedCurves
+import org.bouncycastle.crypto.params.ECDomainParameters
+import org.bouncycastle.crypto.params.ECPrivateKeyParameters
+import org.bouncycastle.crypto.params.ParametersWithRandom
+import org.bouncycastle.crypto.signers.ECDSASigner
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
@@ -135,8 +141,13 @@ internal class SoftwareTestCustody : DesktopKeyCustody {
     }
     override fun signP256(alias: String, message: ByteArray): ByteArray {
         val pair = p256[alias] ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
-        val der = Signature.getInstance("SHA256withECDSA").apply { initSign(pair.private); update(message) }.sign()
-        return JvmP256Primitives.canonicalize(JvmP256Primitives.fromDer(der))
+        val digest = MessageDigest.getInstance("SHA-256").digest(message)
+        val signer = ECDSASigner()
+        signer.init(true, ParametersWithRandom(ECPrivateKeyParameters((pair.private as ECPrivateKey).s, P256_DOMAIN), SIGN_RANDOM))
+        val components = try { signer.generateSignature(digest) } finally { digest.fill(0) }
+        fun fixed(v: java.math.BigInteger) = v.toByteArray().let { b -> ByteArray(32 - minOf(32, b.size)) + b.takeLast(32).toByteArray() }
+        val raw = fixed(components[0]) + fixed(components[1])
+        return try { JvmP256Primitives.canonicalize(raw) } finally { raw.fill(0) }
     }
     override fun createAes(alias: String) { fresh(alias); aes[alias] = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey() }
     override fun sealAes(alias: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
@@ -159,6 +170,11 @@ internal class SoftwareTestCustody : DesktopKeyCustody {
             return MessageDigest.getInstance("SHA-256").digest(c.doFinal())
         }
         return hmacs[alias]?.let { hmac(alias, label) }
+    }
+
+    private companion object {
+        val P256_DOMAIN = ECDomainParameters(CustomNamedCurves.getByName("secp256r1"))
+        val SIGN_RANDOM = SecureRandom()
     }
 }
 

@@ -222,15 +222,36 @@ internal class SelfOwnedWireWriterV1(private val maximum: Int) {
     }
     fun int(value: Int) {
         require(value >= 0); room(4)
-        for (shift in intArrayOf(24, 16, 8, 0)) bytes[used++] = (value ushr shift).toByte()
+        bytes[used++] = (value ushr 24).toByte()
+        bytes[used++] = (value ushr 16).toByte()
+        bytes[used++] = (value ushr 8).toByte()
+        bytes[used++] = value.toByte()
     }
     fun long(value: Long) {
         require(value >= 0); room(8)
-        for (shift in 56 downTo 0 step 8) bytes[used++] = (value ushr shift).toByte()
+        bytes[used++] = (value ushr 56).toByte()
+        bytes[used++] = (value ushr 48).toByte()
+        bytes[used++] = (value ushr 40).toByte()
+        bytes[used++] = (value ushr 32).toByte()
+        bytes[used++] = (value ushr 24).toByte()
+        bytes[used++] = (value ushr 16).toByte()
+        bytes[used++] = (value ushr 8).toByte()
+        bytes[used++] = value.toByte()
     }
     fun bool(value: Boolean) { room(1); bytes[used++] = if (value) 1 else 0 }
     fun field(value: ByteArray) { int(value.size); room(value.size); value.copyInto(bytes, used); used += value.size }
     fun string(value: String) {
+        val len = value.length
+        var ascii = true
+        for (index in 0 until len) {
+            if (value[index].code > 0x7f) { ascii = false; break }
+        }
+        if (ascii) {
+            int(len)
+            room(len)
+            for (index in 0 until len) bytes[used++] = value[index].code.toByte()
+            return
+        }
         selfOwnedUtf16(value)
         val encoded = value.encodeToByteArray()
         try { field(encoded) } finally { encoded.fill(0) }
@@ -273,7 +294,15 @@ internal class SelfOwnedWireReaderV1(private val bytes: ByteArray) {
         return bytes.copyOfRange(at, at + size).also { at += size }
     }
     fun string(maximum: Int): String {
-        val copy = field(maximum)
+        val size = int(); require(size <= maximum); available(size)
+        val start = at
+        var ascii = true
+        for (index in 0 until size) {
+            if (bytes[start + index] < 0) { ascii = false; break }
+        }
+        at += size
+        if (ascii) return CharArray(size) { bytes[start + it].toInt().toChar() }.concatToString()
+        val copy = bytes.copyOfRange(start, start + size)
         return try { copy.decodeToString(throwOnInvalidSequence = true).also(::selfOwnedUtf16) } finally { copy.fill(0) }
     }
     fun id(): DomainId = DomainId(string(36))

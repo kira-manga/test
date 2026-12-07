@@ -71,6 +71,13 @@ internal fun historySequenceV2(value: Long) {
 }
 internal fun historyUtf8V2(bytes: ByteArray): String {
     historyCapacityV2(bytes.size <= RuntimeHistoryProfileV2.MAX_ROW_BYTES)
+    var ascii = true
+    for (index in bytes.indices) {
+        val b = bytes[index].toInt()
+        historyShapeV2(b != 0)
+        if (b < 0) { ascii = false; break }
+    }
+    if (ascii) return CharArray(bytes.size) { bytes[it].toInt().toChar() }.concatToString()
     val text = try { bytes.decodeToString(throwOnInvalidSequence = true) }
     catch (_: Exception) { throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED) }
     historyShapeV2('\u0000' !in text)

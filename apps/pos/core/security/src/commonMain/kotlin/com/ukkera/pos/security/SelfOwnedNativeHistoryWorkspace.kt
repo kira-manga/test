@@ -38,6 +38,20 @@ public class SelfOwnedNativeHistoryWorkspace internal constructor(
         sequence: Long, firstOrdinal: Int, count: Int, bytes: Int): List<ByteArray>? =
         controller.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, count, bytes)
 
+    /** Authenticate every exact ordinal in the bounded variable-size run under one custody
+     * task. A missing record returns no batch. A mismatched size or record fails verification. */
+    public suspend fun readOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, expectedBytes: IntArray): List<ByteArray>? =
+        controller.readOrderedSmallPayloads(partition, key, sequence, firstOrdinal, expectedBytes)
+
+    /** Read up to [maximumRecords] ordered single-chunk payloads for one exact key starting at
+     * ([fromSequence], [fromOrdinal]) inclusive, bounded by [maximumTotalBytes]. */
+    public suspend fun readOrderedRangePayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        fromSequence: Long, fromOrdinal: Int, maximumRecords: Int, maximumRecordBytes: Int,
+        maximumTotalBytes: Int): List<SelfOwnedNativeHistoryDataPayload> =
+        controller.readOrderedRangePayloads(partition, key, fromSequence, fromOrdinal, maximumRecords,
+            maximumRecordBytes, maximumTotalBytes)
+
     public suspend fun exact(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int): SelfOwnedNativeHistoryDataRecord? =
         controller.exact(partition, key, sequence, ordinal)
@@ -51,6 +65,12 @@ public class SelfOwnedNativeHistoryWorkspace internal constructor(
     public suspend fun readExactPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int, maximumBytes: Int): SelfOwnedNativeHistoryDataPayload? =
         controller.readExactPayload(partition, key, sequence, ordinal, maximumBytes)
+
+    /** Authenticate each exact (sequence, ordinal) coordinate under one native custody task.
+     * Results preserve request order, including missing entries. Clear all plaintext after use. */
+    public suspend fun readExactPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequences: LongArray, ordinals: IntArray, maximumBytes: Int): List<SelfOwnedNativeHistoryDataPayload?> =
+        controller.readExactPayloads(partition, key, sequences, ordinals, maximumBytes)
 
     /** Select and authenticate a bounded payload in one custody task. The caller
      * clears the returned plaintext after it has finished reading it. */
@@ -103,7 +123,7 @@ public class SelfOwnedNativeHistoryWorkspace internal constructor(
         public const val MAX_CHUNK_BYTES: Int = 65536
         public const val MAX_BATCH_CHUNKS: Int = 8
         public const val MAX_PAGE_RECORDS: Int = 64
-        public const val MAX_RECORD_BATCH_COUNT: Int = 512
+        public const val MAX_RECORD_BATCH_COUNT: Int = 2048
         public const val MAX_RECORD_BATCH_BYTES: Int = 4 * 1024 * 1024
     }
 }
@@ -207,12 +227,19 @@ internal interface SelfOwnedNativeHistoryWorkspaceController {
         sequence: Long, ordinal: Int?, bytes: Int): ByteArray?
     suspend fun readOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, firstOrdinal: Int, count: Int, bytes: Int): List<ByteArray>?
+    suspend fun readOrderedSmallPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequence: Long, firstOrdinal: Int, expectedBytes: IntArray): List<ByteArray>?
+    suspend fun readOrderedRangePayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        fromSequence: Long, fromOrdinal: Int, maximumRecords: Int, maximumRecordBytes: Int,
+        maximumTotalBytes: Int): List<SelfOwnedNativeHistoryDataPayload>
     suspend fun exact(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int): SelfOwnedNativeHistoryDataRecord?
     suspend fun floor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         beforeSequenceExclusive: Long): SelfOwnedNativeHistoryDataRecord?
     suspend fun readExactPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         sequence: Long, ordinal: Int, maximumBytes: Int): SelfOwnedNativeHistoryDataPayload?
+    suspend fun readExactPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
+        sequences: LongArray, ordinals: IntArray, maximumBytes: Int): List<SelfOwnedNativeHistoryDataPayload?>
     suspend fun readFloorPayload(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
         beforeSequenceExclusive: Long, maximumBytes: Int): SelfOwnedNativeHistoryDataPayload?
     suspend fun readFloorPayloads(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray,
@@ -259,6 +286,27 @@ internal fun validNativeHistorySmallPayloadRun(sequence: Long, firstOrdinal: Int
         firstOrdinal <= Int.MAX_VALUE - (count - 1) && bytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
         count.toLong() * bytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES
 
+internal fun validNativeHistoryVariableSmallPayloadRun(sequence: Long, firstOrdinal: Int, expectedBytes: IntArray): Boolean =
+    sequence >= 0L && firstOrdinal >= 0 &&
+        expectedBytes.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+        firstOrdinal <= Int.MAX_VALUE - (expectedBytes.size - 1) &&
+        expectedBytes.all { it in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES } &&
+        expectedBytes.sumOf { it.toLong() } <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES
+
+internal fun validNativeHistoryExactPayloads(sequences: LongArray, ordinals: IntArray, maximumBytes: Int): Boolean =
+    sequences.size in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+        sequences.size == ordinals.size &&
+        maximumBytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+        sequences.size.toLong() * maximumBytes <= SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES &&
+        sequences.all { it >= 0L } && ordinals.all { it >= 0 }
+
+internal fun validNativeHistoryOrderedRangePayloads(fromSequence: Long, fromOrdinal: Int,
+    maximumRecords: Int, maximumRecordBytes: Int, maximumTotalBytes: Int): Boolean =
+    fromSequence >= 0L && fromOrdinal >= 0 &&
+        maximumRecords in 1..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT &&
+        maximumRecordBytes in 1..SelfOwnedNativeHistoryWorkspace.MAX_CHUNK_BYTES &&
+        maximumTotalBytes in maximumRecordBytes..SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES
+
 /** Each result is the exact existing native single-chunk read, including authentication. */
 internal inline fun collectNativeHistorySmallPayloadRun(firstOrdinal: Int, count: Int,
     read: (Int) -> ByteArray?): List<ByteArray>? {
@@ -269,6 +317,18 @@ internal inline fun collectNativeHistorySmallPayloadRun(firstOrdinal: Int, count
         complete = true
         return result
     } finally { if (!complete) result.forEach { it.fill(0) } }
+}
+
+internal inline fun collectNativeHistoryExactPayloads(count: Int,
+    read: (Int) -> SelfOwnedNativeHistoryDataPayload?): List<SelfOwnedNativeHistoryDataPayload?> {
+    val result = ArrayList<SelfOwnedNativeHistoryDataPayload?>(count)
+    try {
+        repeat(count) { result += read(it) }
+        return result
+    } catch (failure: Throwable) {
+        result.forEach { it?.clear() }
+        throw failure
+    }
 }
 
 internal fun validNativeHistoryKeyFloors(keys: List<ByteArray>, before: Long, maximumBytes: Int): Boolean =

@@ -4941,8 +4941,20 @@ internal class RuntimeBusinessHistoryJoin(
         private val TABLES = setOf(RuntimeHistoryTableV2.OPERATION, RuntimeHistoryTableV2.JOURNAL, RuntimeHistoryTableV2.AUDIT,
             RuntimeHistoryTableV2.OUTBOX, RuntimeHistoryTableV2.JOURNAL_FRAGMENT, RuntimeHistoryTableV2.BRANCH,
             RuntimeHistoryTableV2.AGGREGATE, RuntimeHistoryTableV2.CLAIM) + STOCK_TABLES
-        private fun token(table: RuntimeHistoryTableV2, bytes: ByteArray): String = table.tag.toString() + ":" +
-            bytes.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+        private val HEX_DIGITS = "0123456789abcdef".toCharArray()
+        private fun token(table: RuntimeHistoryTableV2, bytes: ByteArray): String {
+            val prefix = table.tag.toString()
+            val chars = CharArray(prefix.length + 1 + bytes.size * 2)
+            for (i in prefix.indices) chars[i] = prefix[i]
+            var out = prefix.length
+            chars[out++] = ':'
+            for (b in bytes) {
+                val value = b.toInt() and 0xff
+                chars[out++] = HEX_DIGITS[value ushr 4]
+                chars[out++] = HEX_DIGITS[value and 0x0f]
+            }
+            return chars.concatToString()
+        }
         private fun producerIdentity(original: RetainedOriginalV2): StreamedProducerIdentityV2 = when (original) {
             is RetainedOriginalV2.Legacy -> with(original.evidence) { StreamedProducerIdentityV2(operationId, command, originalActorId, semanticDigest) }
             is RetainedOriginalV2.Streamed -> original.evidence.identity.producer
