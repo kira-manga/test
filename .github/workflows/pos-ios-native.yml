@@ -63,10 +63,11 @@ env:
     -Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
 
 jobs:
-  ios:
-    name: iOS simulator app and unsigned device archive
+  ios-kotlin-tests:
+    name: iOS Kotlin/Native simulator tests
+    if: ${{ inputs.run_ios_kotlin_tests }}
     runs-on: macos-15
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - name: Verify authorized auxiliary repository
         shell: bash
@@ -82,143 +83,335 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Locate POS independent Gradle build
-        id: pos
-        shell: bash
-        run: |
-          set -euo pipefail
-          WORKSPACE="$(pwd)"
-          if [[ -x "$WORKSPACE/apps/pos/gradlew" ]]; then
-            echo "root=$WORKSPACE/apps/pos" >> "$GITHUB_OUTPUT"
-          elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
-            echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
-            exit 1
-          fi
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Run iOS Kotlin/Native tests stage
+        uses: ./.github/actions/pos-ios-stage
         with:
-          distribution: temurin
-          java-version: '21'
+          stage_name: ios-kotlin-tests
+          artifact_name: pos-ios-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          cache_bucket: tests
+          save_deps_cache: "true"
+          source_revision: ${{ inputs.source_revision }}
+          xcode_developer_dir: ${{ inputs.xcode_developer_dir }}
+          run_ios_kotlin_tests: "1"
+          run_negative_gateway_probe: "0"
+          build_simulator: "0"
+          simulator_smoke: "0"
+          build_device_archive: "0"
+          device_archive_configuration: ${{ inputs.device_archive_configuration }}
+          diagnostic_test_modules: ${{ inputs.diagnostic_test_modules }}
+          diagnostic_test_filter: ${{ inputs.diagnostic_test_filter }}
 
-      - name: Show runner native toolchain
+  ios-negative-probe:
+    name: iOS negative unentitled gateway probe
+    if: ${{ inputs.run_ios_kotlin_tests && inputs.diagnostic_test_modules == '' && inputs.diagnostic_test_filter == '' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Verify authorized auxiliary repository
         shell: bash
         run: |
           set -euo pipefail
-          echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
-          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-          if [[ -z "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]]; then
-            echo "::error::Android SDK is not configured; the POS Gradle settings include Android modules."
+          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
+            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
             exit 1
           fi
-          uname -m
-          sw_vers
 
-      - name: Select and validate installed Xcode
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run iOS negative unentitled gateway probe stage
+        uses: ./.github/actions/pos-ios-stage
+        with:
+          stage_name: ios-negative-probe
+          artifact_name: pos-ios-negative-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          cache_bucket: negprobe
+          extra_buildcache_fallback: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-tests-
+          save_deps_cache: "false"
+          source_revision: ${{ inputs.source_revision }}
+          xcode_developer_dir: ${{ inputs.xcode_developer_dir }}
+          run_ios_kotlin_tests: "0"
+          run_negative_gateway_probe_only: "1"
+          build_simulator: "0"
+          simulator_smoke: "0"
+          build_device_archive: "0"
+          device_archive_configuration: ${{ inputs.device_archive_configuration }}
+
+  ios-simulator-app:
+    name: iOS simulator app build and launch smoke
+    if: ${{ inputs.build_simulator }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Verify authorized auxiliary repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
+            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run iOS simulator app stage
+        uses: ./.github/actions/pos-ios-stage
+        with:
+          stage_name: ios-simulator-app
+          artifact_name: pos-ios-simulator-app-${{ github.run_id }}-${{ github.run_attempt }}
+          cache_bucket: simapp
+          save_deps_cache: ${{ !inputs.run_ios_kotlin_tests && 'true' || 'false' }}
+          source_revision: ${{ inputs.source_revision }}
+          xcode_developer_dir: ${{ inputs.xcode_developer_dir }}
+          run_ios_kotlin_tests: "0"
+          build_simulator: "1"
+          simulator_smoke: ${{ inputs.simulator_smoke && '1' || '0' }}
+          build_device_archive: "0"
+          device_archive_configuration: ${{ inputs.device_archive_configuration }}
+
+  ios-device-archive:
+    name: iOS unsigned device archive (${{ inputs.device_archive_configuration }})
+    if: ${{ inputs.build_device_archive }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Verify authorized auxiliary repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
+            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run iOS unsigned device archive stage
+        uses: ./.github/actions/pos-ios-stage
+        with:
+          stage_name: ios-device-archive
+          artifact_name: pos-ios-device-archive-${{ github.run_id }}-${{ github.run_attempt }}
+          cache_bucket: archive
+          save_deps_cache: ${{ !inputs.run_ios_kotlin_tests && !inputs.build_simulator && 'true' || 'false' }}
+          source_revision: ${{ inputs.source_revision }}
+          xcode_developer_dir: ${{ inputs.xcode_developer_dir }}
+          run_ios_kotlin_tests: "0"
+          build_simulator: "0"
+          simulator_smoke: "0"
+          build_device_archive: "1"
+          device_archive_configuration: ${{ inputs.device_archive_configuration }}
+
+  ios-qualification-gate:
+    name: iOS unified qualification gate
+    if: always()
+    needs: [ios-kotlin-tests, ios-negative-probe, ios-simulator-app, ios-device-archive]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download stage artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pos-ios-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: stage-artifacts
+
+      - name: Verify unified qualification gates
+        id: gate
         shell: bash
         env:
-          XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
+          RUN_TESTS: ${{ inputs.run_ios_kotlin_tests && '1' || '0' }}
+          BUILD_SIM: ${{ inputs.build_simulator && '1' || '0' }}
+          SIM_SMOKE: ${{ inputs.simulator_smoke && '1' || '0' }}
+          BUILD_ARCHIVE: ${{ inputs.build_device_archive && '1' || '0' }}
+          ARCHIVE_CFG: ${{ inputs.device_archive_configuration }}
+          DIAG_MODULES: ${{ inputs.diagnostic_test_modules }}
+          DIAG_FILTER: ${{ inputs.diagnostic_test_filter }}
+          SOURCE_REV: ${{ inputs.source_revision }}
+          RES_TESTS: ${{ needs.ios-kotlin-tests.result }}
+          RES_NEG: ${{ needs.ios-negative-probe.result }}
+          RES_SIM: ${{ needs.ios-simulator-app.result }}
+          RES_ARCHIVE: ${{ needs.ios-device-archive.result }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          if [[ -n "${XCODE_DEVELOPER_DIR:-}" ]]; then
-            sudo xcode-select -s "$XCODE_DEVELOPER_DIR"
-          fi
-          echo "developer_dir=$(xcode-select -p)"
-          xcodebuild -version
-          xcodebuild -showsdks
-          echo "iphonesimulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          echo "iphoneos_sdk=$(xcrun --sdk iphoneos --show-sdk-version)"
-          if [[ "$(uname -m)" != "arm64" ]]; then
-            echo "::error::POS declares iosSimulatorArm64 only; use the arm64 macos-26 runner."
-            exit 1
-          fi
+          mkdir -p out-summary
+          python3 - <<'PYEOF'
+          import json, os, sys
 
-      - name: Restore Gradle dependencies and Kotlin/Native toolchain
-        id: deps_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.konan
-          key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
-          restore-keys: |
-            pos-ios-${{ runner.os }}-${{ runner.arch }}-
+          run_id = os.environ["RUN_ID"]
+          run_attempt = os.environ["RUN_ATTEMPT"]
+          run_tests = os.environ["RUN_TESTS"] == "1"
+          build_sim = os.environ["BUILD_SIM"] == "1"
+          sim_smoke = os.environ["SIM_SMOKE"] == "1"
+          build_archive = os.environ["BUILD_ARCHIVE"] == "1"
+          archive_cfg = os.environ["ARCHIVE_CFG"]
+          diag_modules = os.environ["DIAG_MODULES"].strip()
+          diag_filter = os.environ["DIAG_FILTER"].strip()
+          is_unfiltered_tests = run_tests and not diag_modules and not diag_filter
 
-      - name: Restore rolling Gradle build cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-
+          expect_full = (
+              is_unfiltered_tests
+              and build_sim
+              and sim_smoke
+              and build_archive
+              and archive_cfg == "Release"
+          )
 
-      - name: Build framework, Xcode app, simulator smoke and device archive
-        shell: bash
-        env:
-          POS_ROOT: ${{ steps.pos.outputs.root }}
-          SIMULATOR_SMOKE: ${{ inputs.simulator_smoke && '1' || '0' }}
-          RUN_IOS_KOTLIN_TESTS: ${{ inputs.run_ios_kotlin_tests && '1' || '0' }}
-          BUILD_SIMULATOR: ${{ inputs.build_simulator && '1' || '0' }}
-          BUILD_DEVICE_ARCHIVE: ${{ inputs.build_device_archive && '1' || '0' }}
-          DEVICE_ARCHIVE_CONFIGURATION: ${{ inputs.device_archive_configuration }}
-          DIAGNOSTIC_TEST_MODULES: ${{ inputs.diagnostic_test_modules }}
-          DIAGNOSTIC_TEST_FILTER: ${{ inputs.diagnostic_test_filter }}
-          SOURCE_REVISION: ${{ inputs.source_revision }}
-          XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
-        run: |
-          set -euo pipefail
-          bash "$PWD/scripts/pos/ios/build-ios-artifacts.sh" \
-            --pos-root "$POS_ROOT" \
-            --source-revision "${SOURCE_REVISION:-}"
+          stage_results = {
+              "ios-kotlin-tests": os.environ["RES_TESTS"],
+              "ios-negative-probe": os.environ["RES_NEG"],
+              "ios-simulator-app": os.environ["RES_SIM"],
+              "ios-device-archive": os.environ["RES_ARCHIVE"],
+          }
+          stage_expected = {
+              "ios-kotlin-tests": run_tests,
+              "ios-negative-probe": is_unfiltered_tests,
+              "ios-simulator-app": build_sim,
+              "ios-device-archive": build_archive,
+          }
 
-      - name: Save rolling Gradle build cache
+          errors = []
+          for stage, expected in stage_expected.items():
+              res = stage_results[stage]
+              if expected and res != "success":
+                  errors.append(f"stage {stage} expected success, got {res}")
+
+          def load_json(rel_path):
+              full = os.path.join("stage-artifacts", rel_path)
+              if not os.path.isfile(full):
+                  return None
+              with open(full, "r", encoding="utf-8") as fh:
+                  return json.load(fh)
+
+          test_summary = None
+          if run_tests:
+              test_summary = load_json(
+                  f"pos-ios-tests-{run_id}-{run_attempt}/diagnostics/kotlin-tests/ios-kotlin-test-summary.json"
+              )
+              if not test_summary:
+                  errors.append("missing ios-kotlin-test-summary.json from ios-kotlin-tests stage")
+              elif test_summary.get("status") != "passed" or test_summary.get("gate_errors"):
+                  errors.append(f"ios-kotlin-tests summary failed: {test_summary.get('gate_errors')}")
+              elif is_unfiltered_tests:
+                  if test_summary.get("qualification_mode") != "full_unfiltered_qualification":
+                      errors.append(f"unexpected test qualification_mode: {test_summary.get('qualification_mode')}")
+                  if len(test_summary.get("modules", {})) != 6:
+                      errors.append(f"expected 6 unfiltered test modules, got {len(test_summary.get('modules', {}))}")
+
+          neg_summary = None
+          if is_unfiltered_tests:
+              neg_summary = load_json(
+                  f"pos-ios-negative-probe-{run_id}-{run_attempt}/diagnostics/kotlin-tests/negative-unentitled-gateway-summary.json"
+              )
+              if not neg_summary:
+                  errors.append("missing negative-unentitled-gateway-summary.json from ios-negative-probe stage")
+              elif (
+                  neg_summary.get("status") != "verified"
+                  or neg_summary.get("observed_case_status") != "unavailable_prerequisite"
+              ):
+                  errors.append(f"negative probe verification failed: {neg_summary}")
+
+          sim_manifest = None
+          if build_sim:
+              sim_manifest = load_json(f"pos-ios-simulator-app-{run_id}-{run_attempt}/manifest.json")
+              if not sim_manifest:
+                  errors.append("missing manifest.json from ios-simulator-app stage")
+              else:
+                  meta = sim_manifest.get("metadata", {})
+                  if meta.get("build_status") != "success":
+                      errors.append(f"ios-simulator-app build_status={meta.get('build_status')}")
+                  if sim_smoke and meta.get("simulator_smoke") != "passed":
+                      errors.append(f"ios-simulator-app simulator_smoke={meta.get('simulator_smoke')}")
+
+          archive_manifest = None
+          if build_archive:
+              archive_manifest = load_json(f"pos-ios-device-archive-{run_id}-{run_attempt}/manifest.json")
+              if not archive_manifest:
+                  errors.append("missing manifest.json from ios-device-archive stage")
+              else:
+                  meta = archive_manifest.get("metadata", {})
+                  if meta.get("build_status") != "success":
+                      errors.append(f"ios-device-archive build_status={meta.get('build_status')}")
+                  if meta.get("device_archive_configuration") != archive_cfg:
+                      errors.append(
+                          f"ios-device-archive configuration mismatch: {meta.get('device_archive_configuration')} != {archive_cfg}"
+                      )
+
+          unified = {
+              "run_id": run_id,
+              "run_attempt": run_attempt,
+              "source_revision": os.environ["SOURCE_REV"] or None,
+              "qualification_mode": (
+                  "full_unfiltered_qualification"
+                  if (expect_full and not errors)
+                  else "diagnostic_targeted_not_for_closure"
+              ),
+              "status": "passed" if not errors else "failed",
+              "stage_results": stage_results,
+              "kotlin_tests": test_summary,
+              "negative_unentitled_gateway_probe": neg_summary,
+              "simulator_app_metadata": sim_manifest.get("metadata") if sim_manifest else None,
+              "device_archive_metadata": archive_manifest.get("metadata") if archive_manifest else None,
+              "gate_errors": errors,
+          }
+          with open("out-summary/pos-ios-qualification-summary.json", "w", encoding="utf-8") as fh:
+              json.dump(unified, fh, indent=2, sort_keys=True)
+              fh.write("\n")
+
+          lines = [
+              "### Ukkera POS iOS Unified Qualification Summary (Parallel 4-Job)",
+              "",
+              f"- **Status:** `{unified['status']}`",
+              f"- **Qualification mode:** `{unified['qualification_mode']}`",
+              f"- **Source revision:** `{unified['source_revision'] or 'mirror-head'}`",
+              "",
+              "| Stage | Expected | Result |",
+              "|---|---|---|",
+          ]
+          for stage in ("ios-kotlin-tests", "ios-negative-probe", "ios-simulator-app", "ios-device-archive"):
+              lines.append(f"| `{stage}` | `{stage_expected[stage]}` | `{stage_results[stage]}` |")
+          if test_summary:
+              t = test_summary.get("totals", {})
+              lines.append(
+                  f"\n- **Kotlin/Native tests:** `{test_summary.get('status')}` — "
+                  f"{len(test_summary.get('modules', {}))} modules, {t.get('xml_files', 0)} XML files, "
+                  f"{t.get('tests', 0)} tests ({t.get('failures', 0)} failures, {t.get('errors', 0)} errors, "
+                  f"{t.get('skipped', 0)} skipped, {t.get('unavailable_prerequisites', 0)} unavailable)"
+              )
+          if neg_summary:
+              lines.append(
+                  f"- **Negative unentitled gateway probe:** `{neg_summary.get('status')}` "
+                  f"(`{neg_summary.get('observed_case_status')}`)"
+              )
+          if errors:
+              lines.append("\n#### Gate Errors")
+              for err in errors:
+                  lines.append(f"- {err}")
+
+          md = "\n".join(lines) + "\n"
+          with open("out-summary/summary.md", "w", encoding="utf-8") as fh:
+              fh.write(md)
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as fh:
+                  fh.write(md)
+          print(md)
+          if errors:
+              sys.exit(1)
+          PYEOF
+
+      - name: Upload unified qualification summary
         if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Save Gradle dependencies and Kotlin/Native toolchain
-        if: always() && steps.deps_cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.konan
-          key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
-
-      - name: Validate public artifact staging
-        id: public_safe
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          PYTHON="$(command -v python3 || command -v python)"
-          "$PYTHON" scripts/pos/publish_public_artifact.py \
-            --candidate "build/pos-artifacts/ios" \
-            --output "build/pos-public-artifacts/ios"
-
-      - name: Upload iOS artifacts and diagnostics
-        if: always() && steps.public_safe.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: pos-ios-native-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/pos-public-artifacts/ios
-          if-no-files-found: warn
+          name: pos-ios-qualification-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out-summary
           retention-days: 14
-
-      - name: Publish job summary
-        if: always() && steps.public_safe.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -f build/pos-public-artifacts/ios/diagnostics/summary.txt ]]; then
-            cat build/pos-public-artifacts/ios/diagnostics/summary.txt >> "$GITHUB_STEP_SUMMARY"
-          fi

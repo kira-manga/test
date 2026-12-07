@@ -13,6 +13,9 @@ OUT_DIR="$REPO_ROOT/build/pos-artifacts/ios"
 WORK_DIR="$REPO_ROOT/build/pos-artifacts/work/ios"
 SIMULATOR_SMOKE="${SIMULATOR_SMOKE:-1}"
 RUN_IOS_KOTLIN_TESTS="${RUN_IOS_KOTLIN_TESTS:-0}"
+RUN_NEGATIVE_GATEWAY_PROBE="${RUN_NEGATIVE_GATEWAY_PROBE:-1}"
+RUN_NEGATIVE_GATEWAY_PROBE_ONLY="${RUN_NEGATIVE_GATEWAY_PROBE_ONLY:-0}"
+PARALLEL_QUALIFICATION_STAGE="${PARALLEL_QUALIFICATION_STAGE:-}"
 SOURCE_REVISION="${SOURCE_REVISION:-}"
 BUILD_SIMULATOR="${BUILD_SIMULATOR:-1}"
 BUILD_DEVICE_ARCHIVE="${BUILD_DEVICE_ARCHIVE:-1}"
@@ -52,17 +55,31 @@ fail() { echo "error: $*" >&2; exit 2; }
 
 [[ "$BUILD_SIMULATOR" == "0" || "$BUILD_SIMULATOR" == "1" ]] || fail "BUILD_SIMULATOR must be 0 or 1."
 [[ "$BUILD_DEVICE_ARCHIVE" == "0" || "$BUILD_DEVICE_ARCHIVE" == "1" ]] || fail "BUILD_DEVICE_ARCHIVE must be 0 or 1."
+[[ "$RUN_NEGATIVE_GATEWAY_PROBE" == "0" || "$RUN_NEGATIVE_GATEWAY_PROBE" == "1" ]] || fail "RUN_NEGATIVE_GATEWAY_PROBE must be 0 or 1."
+[[ "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "0" || "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "1" ]] || fail "RUN_NEGATIVE_GATEWAY_PROBE_ONLY must be 0 or 1."
 [[ "$DEVICE_ARCHIVE_CONFIGURATION" == "Release" || "$DEVICE_ARCHIVE_CONFIGURATION" == "Debug" ]] || fail "Device configuration must be Release or Debug."
 [[ "$BUILD_SIMULATOR" != "0" || "$SIMULATOR_SMOKE" == "0" ]] || fail "A device-only archive cannot request simulator smoke."
+if [[ "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "1" ]]; then
+  [[ "$RUN_IOS_KOTLIN_TESTS" == "0" && "$BUILD_SIMULATOR" == "0" && "$BUILD_DEVICE_ARCHIVE" == "0" && "$SIMULATOR_SMOKE" == "0" ]] || \
+    fail "RUN_NEGATIVE_GATEWAY_PROBE_ONLY=1 must run standalone without other build/test stages."
+fi
 if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" ]]; then
   [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]] || fail "DIAGNOSTIC_TEST_MODULES / DIAGNOSTIC_TEST_FILTER require RUN_IOS_KOTLIN_TESTS=1."
 fi
-if [[ "$RUN_IOS_KOTLIN_TESTS" == "0" && "$BUILD_SIMULATOR" == "0" && "$BUILD_DEVICE_ARCHIVE" == "0" ]]; then
-  fail "At least one of RUN_IOS_KOTLIN_TESTS, BUILD_SIMULATOR, or BUILD_DEVICE_ARCHIVE must be enabled."
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "0" && "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "0" && "$BUILD_SIMULATOR" == "0" && "$BUILD_DEVICE_ARCHIVE" == "0" ]]; then
+  fail "At least one of RUN_IOS_KOTLIN_TESTS, RUN_NEGATIVE_GATEWAY_PROBE_ONLY, BUILD_SIMULATOR, or BUILD_DEVICE_ARCHIVE must be enabled."
 fi
-QUALIFICATION_MODE="full_unfiltered_qualification"
-if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" || "$BUILD_DEVICE_ARCHIVE" == "0" || "$DEVICE_ARCHIVE_CONFIGURATION" != "Release" ]]; then
-  QUALIFICATION_MODE="diagnostic_targeted_not_for_closure"
+if [[ -n "$PARALLEL_QUALIFICATION_STAGE" ]]; then
+  if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" || "$DEVICE_ARCHIVE_CONFIGURATION" != "Release" ]]; then
+    QUALIFICATION_MODE="diagnostic_targeted_not_for_closure"
+  else
+    QUALIFICATION_MODE="parallel_stage_${PARALLEL_QUALIFICATION_STAGE}"
+  fi
+else
+  QUALIFICATION_MODE="full_unfiltered_qualification"
+  if [[ -n "$DIAGNOSTIC_TEST_MODULES" || -n "$DIAGNOSTIC_TEST_FILTER" || "$BUILD_DEVICE_ARCHIVE" == "0" || "$DEVICE_ARCHIVE_CONFIGURATION" != "Release" ]]; then
+    QUALIFICATION_MODE="diagnostic_targeted_not_for_closure"
+  fi
 fi
 [[ "$(uname -s)" == "Darwin" ]] || fail "iOS builds require macOS with Xcode."
 [[ -d "$POS_ROOT" ]] || fail "POS root does not exist: $POS_ROOT"
@@ -281,7 +298,7 @@ xcodebuild -project "$PROJECT" -scheme UkkeraPos -configuration Debug -sdk iphon
 plutil -lint "$IOS_DIR/Info.plist" > "$DIAG/plutil-info-plist.txt" 2>&1
 ( cd "$POS_ROOT" && bash ./gradlew --version ) > "$DIAG/gradle-version.txt" 2>&1 || true
 
-if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" || ( "$BUILD_SIMULATOR" == "1" && "$SIMULATOR_SMOKE" == "1" ) ]]; then
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" || "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "1" || ( "$BUILD_SIMULATOR" == "1" && "$SIMULATOR_SMOKE" == "1" ) ]]; then
   echo "Creating disposable iPhone simulator..."
   SIM_JSON="$DIAG/simulator-selection.json"
   "$PYTHON" "$SELECT_SIMULATOR" > "$SIM_JSON"
@@ -378,7 +395,7 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
   neg_case="iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing"
   neg_diag="$DIAG/kotlin-tests/negative-unentitled-gateway"
   mkdir -p "$neg_diag"
-  if [[ "$IS_DIAGNOSTIC_TARGETED" == "0" && "$test_rc" -eq 0 ]]; then
+  if [[ "$IS_DIAGNOSTIC_TARGETED" == "0" && "$RUN_NEGATIVE_GATEWAY_PROBE" == "1" && "$test_rc" -eq 0 ]]; then
     rm -rf "$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
     neg_rc=0
     (cd "$POS_ROOT" && /bin/bash ./gradlew \
@@ -404,7 +421,7 @@ if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" ]]; then
 
   target_modules_csv="$(IFS=,; echo "${TARGET_IOS_MODULES[*]}")"
   verify_rc=0
-  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" "$neg_rc" "$neg_case" "$IS_DIAGNOSTIC_TARGETED" "$target_modules_csv" "$DIAGNOSTIC_TEST_FILTER" <<'PYEOF' || verify_rc=$?
+  "$PYTHON" - "$DIAG/kotlin-tests" "$test_rc" "$neg_rc" "$neg_case" "$IS_DIAGNOSTIC_TARGETED" "$target_modules_csv" "$DIAGNOSTIC_TEST_FILTER" "$RUN_NEGATIVE_GATEWAY_PROBE" <<'PYEOF' || verify_rc=$?
 import glob
 import json
 import os
@@ -418,6 +435,7 @@ neg_case = sys.argv[4]
 is_diagnostic_targeted = sys.argv[5] == "1"
 modules = [m for m in sys.argv[6].split(",") if m]
 diagnostic_filter = sys.argv[7]
+run_negative_gateway_probe = sys.argv[8] == "1"
 
 qualification_mode = (
     "diagnostic_targeted_not_for_closure"
@@ -506,7 +524,11 @@ summary = {
     "negative_unentitled_gateway_probe": {
         "case": neg_case,
         "gradle_exit_code": neg_gradle_rc,
-        "status": "skipped_diagnostic_targeted" if is_diagnostic_targeted else "not_run",
+        "status": (
+            "skipped_diagnostic_targeted"
+            if is_diagnostic_targeted
+            else ("delegated_to_parallel_job" if not run_negative_gateway_probe else "not_run")
+        ),
     },
     "gate_errors": [],
 }
@@ -579,7 +601,7 @@ for module in modules:
 
 if gradle_rc != 0:
     summary["gate_errors"].append(f"gradle_exit_code={gradle_rc}")
-elif not is_diagnostic_targeted:
+elif not is_diagnostic_targeted and run_negative_gateway_probe:
     neg_xmls = sorted(glob.glob(os.path.join(root, "negative-unentitled-gateway", "*.xml")))
     neg_seen = {}
     neg_unavail = 0
@@ -647,6 +669,115 @@ PYEOF
   fi
   KOTLIN_TESTS_STATUS="passed"
   KOTLIN_TESTS_SUMMARY_LINE="$("$PYTHON" -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d["totals"]; n=d.get("negative_unentitled_gateway_probe",{}); print("modules={} xml_files={} tests={} failures={} errors={} skipped={} unavailable_prerequisites={} negative_gateway_probe={}".format(len(d["modules"]), t["xml_files"], t["tests"], t["failures"], t["errors"], t["skipped"], t.get("unavailable_prerequisites",0), n.get("status","n/a")))' "$DIAG/kotlin-tests/ios-kotlin-test-summary.json")"
+fi
+
+if [[ "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "1" ]]; then
+  neg_case="iosLocalMasterBranchRuntimeComposesRoomV10AndJournalsAndRefusesProductionBoundaryMixing"
+  neg_diag="$DIAG/kotlin-tests/negative-unentitled-gateway"
+  mkdir -p "$neg_diag"
+  rm -rf "$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
+  echo "Running standalone negative unentitled gateway prerequisite probe on booted simulator $SIM_UDID..."
+  neg_rc=0
+  (cd "$POS_ROOT" && /bin/bash ./gradlew \
+    -Ppos.ios.omitGatewaySimulatorEntitlements=true \
+    "-Pukkera.ios.simulator.udid=$SIM_UDID" \
+    --build-cache \
+    :adapters:app-gateway:linkDebugTestIosSimulatorArm64 --rerun \
+    :adapters:app-gateway:iosSimulatorArm64Test --rerun \
+    --tests "*IosMasterClientCompositionNativeSupportingTest.$neg_case" \
+    --console=plain \
+    --stacktrace \
+    --no-daemon \
+    --max-workers=2 \
+    -Pkotlin.compiler.execution.strategy=in-process \
+    "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" \
+    "-Pkotlin.native.jvmArgs=-Xmx5g" \
+    2>&1) | tee "$DIAG/kotlin-tests/negative-unentitled-gateway.log" || neg_rc=$?
+  neg_xml_dir="$POS_ROOT/adapters/app-gateway/build/test-results/iosSimulatorArm64Test"
+  if [[ -d "$neg_xml_dir" ]]; then
+    cp "$neg_xml_dir/"*.xml "$neg_diag/" 2>/dev/null || true
+  fi
+  neg_verify_rc=0
+  "$PYTHON" - "$DIAG/kotlin-tests" "$neg_rc" "$neg_case" <<'PYEOF' || neg_verify_rc=$?
+import glob
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+neg_gradle_rc = int(sys.argv[2])
+neg_case = sys.argv[3]
+
+def classify_testcase(tc):
+    failure = tc.find("failure")
+    error = tc.find("error")
+    skipped = tc.find("skipped")
+    for elem in (failure, error):
+        if elem is not None:
+            blob = " ".join([
+                elem.attrib.get("type", ""),
+                elem.attrib.get("message", ""),
+                elem.text or "",
+            ])
+            if (
+                "IosKeychainEntitlementUnavailableException" in blob
+                or "UNAVAILABLE_PREREQUISITE[errSecMissingEntitlement/-34018]" in blob
+            ):
+                return "unavailable_prerequisite"
+    if failure is not None:
+        return "failed"
+    if error is not None:
+        return "error"
+    if skipped is not None:
+        return "skipped"
+    return "passed"
+
+neg_xmls = sorted(glob.glob(os.path.join(root, "negative-unentitled-gateway", "*.xml")))
+neg_seen = {}
+neg_unavail = 0
+for xf in neg_xmls:
+    suite = ET.parse(xf).getroot()
+    for tc in suite.findall("testcase"):
+        base_name = tc.attrib.get("name", "").split("[", 1)[0]
+        st = classify_testcase(tc)
+        if st == "unavailable_prerequisite":
+            neg_unavail += 1
+        neg_seen[base_name] = st
+observed_neg_status = neg_seen.get(neg_case, "missing")
+neg_ok = (
+    neg_gradle_rc != 0
+    and len(neg_xmls) > 0
+    and observed_neg_status == "unavailable_prerequisite"
+    and neg_unavail >= 1
+)
+summary = {
+    "case": neg_case,
+    "gradle_exit_code": neg_gradle_rc,
+    "xml_files": len(neg_xmls),
+    "observed_case_status": observed_neg_status,
+    "unavailable_prerequisites": neg_unavail,
+    "status": "verified" if neg_ok else "failed",
+}
+out_json = os.path.join(root, "negative-unentitled-gateway-summary.json")
+with open(out_json, "w", encoding="utf-8") as fh:
+    json.dump(summary, fh, indent=2, sort_keys=True)
+    fh.write("\n")
+print(
+    f"POS_IOS_NEGATIVE_PROBE_SUMMARY status={summary['status']} "
+    f"gradle_rc={neg_gradle_rc} xml_files={len(neg_xmls)} "
+    f"observed={observed_neg_status} unavailable_prerequisites={neg_unavail}"
+)
+if not neg_ok:
+    sys.exit(1)
+PYEOF
+  if [[ "$neg_verify_rc" -ne 0 ]]; then
+    KOTLIN_TESTS_STATUS="failed"
+    KOTLIN_TESTS_SUMMARY_LINE="negative_gateway_probe=failed"
+    exit 1
+  fi
+  KOTLIN_TESTS_STATUS="passed"
+  KOTLIN_TESTS_SUMMARY_LINE="negative_gateway_probe=verified(unavailable_prerequisite)"
 fi
 
 if [[ "$BUILD_SIMULATOR" == "1" ]]; then

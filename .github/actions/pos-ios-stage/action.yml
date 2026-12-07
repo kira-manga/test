@@ -1,0 +1,198 @@
+name: Run one POS iOS native qualification stage
+description: Shared macOS setup, Gradle/Konan cache restore/save, build-ios-artifacts.sh execution, public artifact sanitization, and upload.
+
+inputs:
+  stage_name:
+    required: true
+  artifact_name:
+    required: true
+  cache_bucket:
+    required: true
+  extra_buildcache_fallback:
+    required: false
+    default: ""
+  save_deps_cache:
+    required: false
+    default: "false"
+  source_revision:
+    required: false
+    default: ""
+  xcode_developer_dir:
+    required: false
+    default: ""
+  run_ios_kotlin_tests:
+    required: false
+    default: "0"
+  run_negative_gateway_probe:
+    required: false
+    default: "1"
+  run_negative_gateway_probe_only:
+    required: false
+    default: "0"
+  build_simulator:
+    required: false
+    default: "0"
+  simulator_smoke:
+    required: false
+    default: "0"
+  build_device_archive:
+    required: false
+    default: "0"
+  device_archive_configuration:
+    required: false
+    default: "Release"
+  diagnostic_test_modules:
+    required: false
+    default: ""
+  diagnostic_test_filter:
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Locate POS independent Gradle build
+      id: pos
+      shell: bash
+      run: |
+        set -euo pipefail
+        WORKSPACE="$(pwd)"
+        if [[ -x "$WORKSPACE/apps/pos/gradlew" ]]; then
+          echo "root=$WORKSPACE/apps/pos" >> "$GITHUB_OUTPUT"
+        elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
+          echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
+        else
+          echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
+          exit 1
+        fi
+
+    - name: Set up JDK 21
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Show runner native toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
+        echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+        echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+        if [[ -z "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]]; then
+          echo "::error::Android SDK is not configured; the POS Gradle settings include Android modules."
+          exit 1
+        fi
+        uname -m
+        sw_vers
+
+    - name: Select and validate installed Xcode
+      shell: bash
+      env:
+        XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
+      run: |
+        set -euo pipefail
+        if [[ -n "${XCODE_DEVELOPER_DIR:-}" ]]; then
+          sudo xcode-select -s "$XCODE_DEVELOPER_DIR"
+        fi
+        echo "developer_dir=$(xcode-select -p)"
+        xcodebuild -version
+        xcodebuild -showsdks
+        echo "iphonesimulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)"
+        echo "iphoneos_sdk=$(xcrun --sdk iphoneos --show-sdk-version)"
+        if [[ "$(uname -m)" != "arm64" ]]; then
+          echo "::error::POS declares iosSimulatorArm64 only; use an arm64 macOS runner."
+          exit 1
+        fi
+
+    - name: Restore Gradle dependencies and Kotlin/Native toolchain
+      id: deps_cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.konan
+        key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+        restore-keys: |
+          pos-ios-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Restore rolling Gradle build cache (${{ inputs.cache_bucket }})
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.gradle/caches/build-cache-1
+        key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache_bucket }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache_bucket }}-
+          ${{ inputs.extra_buildcache_fallback }}
+          pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Run iOS stage (${{ inputs.stage_name }})
+      shell: bash
+      env:
+        POS_ROOT: ${{ steps.pos.outputs.root }}
+        PARALLEL_QUALIFICATION_STAGE: ${{ inputs.stage_name }}
+        RUN_IOS_KOTLIN_TESTS: ${{ inputs.run_ios_kotlin_tests }}
+        RUN_NEGATIVE_GATEWAY_PROBE: ${{ inputs.run_negative_gateway_probe }}
+        RUN_NEGATIVE_GATEWAY_PROBE_ONLY: ${{ inputs.run_negative_gateway_probe_only }}
+        BUILD_SIMULATOR: ${{ inputs.build_simulator }}
+        SIMULATOR_SMOKE: ${{ inputs.simulator_smoke }}
+        BUILD_DEVICE_ARCHIVE: ${{ inputs.build_device_archive }}
+        DEVICE_ARCHIVE_CONFIGURATION: ${{ inputs.device_archive_configuration }}
+        DIAGNOSTIC_TEST_MODULES: ${{ inputs.diagnostic_test_modules }}
+        DIAGNOSTIC_TEST_FILTER: ${{ inputs.diagnostic_test_filter }}
+        SOURCE_REVISION: ${{ inputs.source_revision }}
+        XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
+      run: |
+        set -euo pipefail
+        bash "$PWD/scripts/pos/ios/build-ios-artifacts.sh" \
+          --pos-root "$POS_ROOT" \
+          --source-revision "${SOURCE_REVISION:-}"
+
+    - name: Save rolling Gradle build cache (${{ inputs.cache_bucket }})
+      if: always()
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.gradle/caches/build-cache-1
+        key: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache_bucket }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Save Gradle dependencies and Kotlin/Native toolchain
+      if: always() && inputs.save_deps_cache == 'true' && steps.deps_cache.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.konan
+        key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+
+    - name: Validate public artifact staging
+      id: public_safe
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        PYTHON="$(command -v python3 || command -v python)"
+        "$PYTHON" scripts/pos/publish_public_artifact.py \
+          --candidate "build/pos-artifacts/ios" \
+          --output "build/pos-public-artifacts/ios"
+
+    - name: Upload stage artifact
+      if: always() && steps.public_safe.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact_name }}
+        path: build/pos-public-artifacts/ios
+        if-no-files-found: warn
+        retention-days: 14
+
+    - name: Publish stage job summary
+      if: always() && steps.public_safe.outcome == 'success'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -f build/pos-public-artifacts/ios/diagnostics/summary.txt ]]; then
+          cat build/pos-public-artifacts/ios/diagnostics/summary.txt >> "$GITHUB_STEP_SUMMARY"
+        fi
