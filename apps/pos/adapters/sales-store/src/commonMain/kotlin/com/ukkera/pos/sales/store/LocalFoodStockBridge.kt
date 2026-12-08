@@ -551,32 +551,36 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             }
             val inventory = stock.streamRelational(loan, context, sink, authority, at)
             val writes = FoodStockWrites(loan, context, sink)
-            when (request) {
-                is LocalFoodStockRequestV2.ActivityProtected -> createDraft(request.request, loan, context, inventory, writes,
-                    checkNotNull(capturedActivity).recoveryResources)
-                is LocalFoodStockRequestV2.ActivityProtectedAdd -> createOrAdd(request.request, loan, context, at, inventory, writes,
-                    checkNotNull(capturedActivity).recoveryResources)
-                is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd -> createQuotedAdd(request.request, loan, context, at, inventory, writes,
-                    checkNotNull(capturedActivity).recoveryResources, checkNotNull(quotationSource), checkNotNull(quotation))
-                is LocalFoodStockRequestV2.CreateDraft -> error("food.stock.legacy_draft_requires_original")
-                is LocalFoodStockRequestV2.Preparation -> when (val selected = request.request) {
-                    is LocalFoodRequestV1.Create -> error("food.stock.legacy_quote_requires_original")
-                    is LocalFoodRequestV1.Add -> error("food.stock.legacy_add_requires_original")
-                    is LocalFoodRequestV1.EditServiceDetails -> editServiceDetails(selected, loan, context, inventory, writes)
-                    is LocalFoodRequestV1.Send -> sendUncollected(selected, loan, context, at, inventory, writes,
-                        checkNotNull(kitchen?.binding))
-                    else -> changePortion(selected, loan, context, at, inventory, writes)
-                }
-                is LocalFoodStockRequestV2.Financial -> when (val selected = request.request) {
-                    is LocalFoodFinancialRequestV1.BeginCollection -> begin(selected, loan, context, command, at, inventory, writes,
-                        checkNotNull(kitchen?.binding))
-                    is LocalFoodFinancialRequestV1.FinalizePaid -> finalize(selected, loan, context, command, inventory, writes)
-                    is LocalFoodFinancialRequestV1.SendReserved -> sendReserved(selected, loan, context, at, inventory, writes)
-                    is LocalFoodFinancialRequestV1.PaidPickup -> pickup(selected, loan, context, at, inventory, writes)
-                    is LocalFoodFinancialRequestV1.CancelWholeUnsent -> cancel(selected, loan, context, command, at, inventory, writes)
-                    is LocalFoodFinancialRequestV1.CloseResolvedWork -> close(selected, loan, context, inventory, writes)
-                    is LocalFoodFinancialRequestV1.RecordQualityClaim -> claim(selected, loan, context, at, inventory, writes)
-                    else -> error("food.stock.physical_admission_not_installed")
+            loan.withRelationalStockOriginals {
+                inventory.withCompletedProducerProof {
+                    when (request) {
+                        is LocalFoodStockRequestV2.ActivityProtected -> createDraft(request.request, loan, context, inventory, writes,
+                            checkNotNull(capturedActivity).recoveryResources)
+                        is LocalFoodStockRequestV2.ActivityProtectedAdd -> createOrAdd(request.request, loan, context, at, inventory, writes,
+                            checkNotNull(capturedActivity).recoveryResources)
+                        is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd -> createQuotedAdd(request.request, loan, context, at, inventory, writes,
+                            checkNotNull(capturedActivity).recoveryResources, checkNotNull(quotationSource), checkNotNull(quotation))
+                        is LocalFoodStockRequestV2.CreateDraft -> error("food.stock.legacy_draft_requires_original")
+                        is LocalFoodStockRequestV2.Preparation -> when (val selected = request.request) {
+                            is LocalFoodRequestV1.Create -> error("food.stock.legacy_quote_requires_original")
+                            is LocalFoodRequestV1.Add -> error("food.stock.legacy_add_requires_original")
+                            is LocalFoodRequestV1.EditServiceDetails -> editServiceDetails(selected, loan, context, inventory, writes)
+                            is LocalFoodRequestV1.Send -> sendUncollected(selected, loan, context, at, inventory, writes,
+                                checkNotNull(kitchen?.binding))
+                            else -> changePortion(selected, loan, context, at, inventory, writes)
+                        }
+                        is LocalFoodStockRequestV2.Financial -> when (val selected = request.request) {
+                            is LocalFoodFinancialRequestV1.BeginCollection -> begin(selected, loan, context, command, at, inventory, writes,
+                                checkNotNull(kitchen?.binding))
+                            is LocalFoodFinancialRequestV1.FinalizePaid -> finalize(selected, loan, context, command, inventory, writes)
+                            is LocalFoodFinancialRequestV1.SendReserved -> sendReserved(selected, loan, context, at, inventory, writes)
+                            is LocalFoodFinancialRequestV1.PaidPickup -> pickup(selected, loan, context, at, inventory, writes)
+                            is LocalFoodFinancialRequestV1.CancelWholeUnsent -> cancel(selected, loan, context, command, at, inventory, writes)
+                            is LocalFoodFinancialRequestV1.CloseResolvedWork -> close(selected, loan, context, inventory, writes)
+                            is LocalFoodFinancialRequestV1.RecordQualityClaim -> claim(selected, loan, context, at, inventory, writes)
+                            else -> error("food.stock.physical_admission_not_installed")
+                        }
+                    }
                 }
             }
         }
@@ -2072,11 +2076,14 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         newlyReserved: Boolean,
         routed: List<FoodBodyV1.Portion> = selected.map { it.value.body as FoodBodyV1.Portion }): List<FoodEnvelopeV1> {
         check(routed.size == selected.size)
-        var ordinal = 0
-        val changed = mutableListOf<FoodEnvelopeV1>()
+        val byReservation = selected.indices.associateBy { foodReservationId(selected[it].value.id) }
+        check(byReservation.size == selected.size)
+        val changed = arrayOfNulls<FoodEnvelopeV1>(selected.size)
         stock.issueIntents { intent ->
-            val row = selected.getOrNull(ordinal) ?: error("food.stock.extra_issue")
-            val p = routed[ordinal++]
+            val index = byReservation[intent.reservationId] ?: error("food.stock.extra_issue")
+            check(changed[index] == null)
+            val row = selected[index]
+            val p = routed[index]
             check(p.selection.portionId == row.value.id)
             val reserved = if (newlyReserved) null else checkNotNull(stock.beforeReservation(foodReservationId(row.value.id)))
             val revision = reserved?.revision ?: Revision(1)
@@ -2101,10 +2108,10 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             requireFoodCurrentIssueHeader(after, issue)
             requireFoodIssueMembers(after, issue) { stock.issueSlices(issue.id, it) }
             requireFoodFirstIssue(after, checkNotNull(stock.issueOriginal(issue.id)))
-            changed += afterFood(LocalFoodProfileV1.PORTION, row.value.id, after, row)
+            changed[index] = afterFood(LocalFoodProfileV1.PORTION, row.value.id, after, row)
         }
-        check(ordinal == selected.size)
-        return changed
+        check(changed.all { it != null })
+        return changed.map { checkNotNull(it) }
     }
     private suspend fun changePortion(request: LocalFoodRequestV1) {
         val start = request is LocalFoodRequestV1.Station && request.action == LocalFoodStationActionV1.START
@@ -2272,9 +2279,12 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         }
         afterFood(LocalFoodProfileV1.ORDER, before.orderId, cut.order.value, cut.order.row)
         val resolution = CollectionResolutionReference(foodCancellationResolutionId(operation), before.orderId, before.id, request.refundId)
-        var count = 0
+        val releaseByReservation = before.portions.associateBy { it.reservationId }
+        check(releaseByReservation.size == before.portions.size)
+        val seenReleased = mutableSetOf<DomainId>()
         stock.releaseIntents { intent ->
-            val link = before.portions.getOrNull(count++) ?: error("food.stock.extra_release")
+            val link = releaseByReservation[intent.reservationId] ?: error("food.stock.extra_release")
+            check(seenReleased.add(intent.reservationId))
             val previous = checkNotNull(stock.beforeReservation(link.reservationId)); val next = checkNotNull(stock.reservation(link.reservationId))
             check(intent == LocalStockRelease(link.reservationId, previous.revision, resolution) && previous.retainsStockClaim &&
                 next.revision == previous.revision.next() && next.status == ReservationStatus.RELEASED && next.binding == previous.binding &&
@@ -2283,7 +2293,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             // Release changes only the typed header/claims. All immutable member identities and
             // retained hold rows are already proved by before* and the owner's whole transition.
         }
-        check(count == before.portions.size)
+        check(seenReleased.size == before.portions.size)
         acquire(LocalFoodFinancialProfileV1.source("unsent-resolution", resolution.resolutionId), request.refundId)
         resources += collectionResources(cut) + entitlementResource(request.refundId) + entitlementResource(before.orderId) +
             orderResource(request.reasonId) + orderResource(resolution.resolutionId)

@@ -1125,7 +1125,7 @@ public class LocalStockRelationalRead internal constructor(
         return value to inspection
     }
 
-    internal suspend fun requireOriginalProducer(original: RetainedStreamedCommand): LocalStockRelationalInspection {
+    public suspend fun requireOriginalProducer(original: RetainedStreamedCommand): LocalStockRelationalInspection {
         val (actual, inspection) = originalWithInspection(original.identity.producer.operationId)
         localStockCheck(actual.identity == original.identity && actual.journalHash == original.journalHash &&
             actual.normalized == original.normalized && actual.result == original.result, LocalStockFailure.STORAGE_INCONSISTENT)

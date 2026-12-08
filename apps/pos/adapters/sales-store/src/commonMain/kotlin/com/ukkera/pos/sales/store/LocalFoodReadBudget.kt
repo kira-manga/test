@@ -49,7 +49,20 @@ internal fun foodProducerReadBytes(evidence: RetainedCommandEvidence): Long =
  * still performed by the kernel AFTER prepare and BEFORE evaluate/project; no public result
  * may be emitted by this view, and observing a target header cannot authorize an Apply.
  */
-internal class FoodReadView(internal val borrowed: CommandReadView) : CommerceStockView, FinancialOriginalProofCarrier {
+internal class FoodReadView(internal val borrowed: CommandReadView) : CommerceStockView, FinancialOriginalProofCarrier,
+    com.ukkera.pos.inventory.store.RelationalStockOriginalReadCarrier {
+    private var relationalStockOriginalBatch: com.ukkera.pos.inventory.store.LocalStockOriginalRead? = null
+    override val relationalStockOriginals: com.ukkera.pos.inventory.store.LocalStockOriginalRead?
+        get() = relationalStockOriginalBatch ?: (borrowed as? com.ukkera.pos.inventory.store.RelationalStockOriginalReadCarrier)?.relationalStockOriginals
+    internal suspend fun <T> withRelationalStockOriginals(block: suspend () -> T): T {
+        if (relationalStockOriginals != null) return block()
+        return commerceStock.withRelationalOriginalReadBatch(this, onDemand = true) { originals ->
+            check(relationalStockOriginalBatch == null)
+            relationalStockOriginalBatch = originals
+            try { block() }
+            finally { relationalStockOriginalBatch = null }
+        }
+    }
     override val commerceOriginalSources: LocalFinancialOriginalSourceServices?
         get() = (borrowed as? CommerceStockView)?.commerceOriginalSources
     override val originalSourceBudget: FinancialOriginalSourceBudget?

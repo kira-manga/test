@@ -147,8 +147,12 @@ internal class FoodFinancialRelationalStockCut(val read: LocalStockRelationalRea
     val reservations: Map<DomainId, InventoryReservationHeader>, val issues: Map<DomainId, LocalStockIssueHeader>)
 /** Ordinary read: genuine current proof, deliberately no posting capture. */
 internal suspend fun foodFinancialRelationalStock(view: CommandReadView, stock: LocalStockRepository,
-    portions: List<FoodRow>, collection: FoodCollection? = null): FoodFinancialRelationalStockCut =
-    foodFinancialRelationalStock(view, stock, stock.observeRelational(view), portions, collection)
+    portions: List<FoodRow>, collection: FoodCollection? = null): FoodFinancialRelationalStockCut {
+    val read = stock.observeRelational(view)
+    return read.withCompletedProducerProof {
+        foodFinancialRelationalStock(view, stock, read, portions, collection)
+    }
+}
 
 /** Mutations pass inventory.observations(): the exact transaction reader AND sink, not a clone. */
 internal suspend fun foodFinancialRelationalStock(view: CommandReadView, stock: LocalStockRepository,
@@ -173,7 +177,7 @@ internal suspend fun foodFinancialRelationalStock(view: CommandReadView, stock: 
             requireFoodIssueMembers(portion, header) { consume -> read.issueAllocations(id, consume) }
             val first = read.issueOriginal(id) ?: error("food.stock.first_issue_missing")
             requireFoodFirstIssue(portion, first)
-            stock.requireRelationalProducer(view, first.original)
+            read.requireOriginalProducer(first.original)
             check(checkNotNull(reservation).status == ReservationStatus.ISSUED && reservation.issueId == id &&
                 reservation.binding == header.binding && reservation.allocationCount == header.allocationCount)
             issues[id] = header; header
@@ -192,8 +196,6 @@ internal suspend fun foodFinancialRelationalStock(view: CommandReadView, stock: 
     }
     return FoodFinancialRelationalStockCut(read, reservations, issues)
 }
-internal suspend fun foodRequireNormalizedCurrentIssue(view: CommandReadView, stock: LocalStockRepository,
-    row: FoodRow) { foodFinancialRelationalStock(view, stock, listOf(row)) }
 
 /** Read-only financial custody for a kitchen confirmation. A station actor is not the collector
  * or the current financial owner. Neither an unknown payment nor an outstanding handoff grants
