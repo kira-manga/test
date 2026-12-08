@@ -301,6 +301,8 @@ internal object RuntimeStateTreeCodecV1 {
             val prior = verified[expected]
             if (prior != null) {
                 stateTreeCorruptV1(raw.contentEquals(prior.raw))
+                verified.remove(expected)
+                verified[expected] = prior
                 return prior.node
             }
             if (raw.size > MAX_CACHED_BRANCH_BYTES) return decodeAndVerify(expected, raw)
@@ -319,7 +321,7 @@ internal object RuntimeStateTreeCodecV1 {
         }
 
         private companion object {
-            const val MAX_CACHED_BRANCHES = 32
+            const val MAX_CACHED_BRANCHES = 512
             const val MAX_CACHED_BRANCH_BYTES = 2_048
         }
     }

@@ -188,6 +188,174 @@ class RuntimeHistoryColdScanMemorySupportingTest {
         assertBudget(memory, 0L)
     }
 
+    @Test
+    fun supportingTryMakeRoomPreservesOptionalLookupsAndHardReserveReclaimsInPriorityOrder() {
+        val memory = RuntimeHistoryColdMemory()
+        val events = mutableListOf<String>()
+        var cacheBytes = 2L * 1024 * 1024
+        var idleBytes = 4L * 1024 * 1024
+        var lookupBytes = 1L * 1024 * 1024
+        val fixedBytes = GLOBAL_BYTE_LIMIT - cacheBytes - idleBytes - lookupBytes - 1024L
+        memory.reserve(fixedBytes + cacheBytes + idleBytes + lookupBytes)
+        memory.reclaimReadCache = { _ ->
+            events += "readCache"
+            if (cacheBytes > 0L) {
+                memory.release(cacheBytes)
+                cacheBytes = 0L
+            }
+        }
+        memory.reclaimIdleOriginal = {
+            events += "idleOriginal"
+            if (idleBytes > 0L) {
+                memory.release(idleBytes)
+                idleBytes = 0L
+                true
+            } else false
+        }
+        memory.reclaimOptionalLookups = { _ ->
+            events += "optionalLookups"
+            if (lookupBytes > 0L) {
+                memory.release(lookupBytes)
+                lookupBytes = 0L
+            }
+        }
+        try {
+            // Speculative headroom check may reclaim readCache, but must NEVER drop optional lookups
+            // (such as firstJournalSequences) or retire settled idle originals.
+            val madeRoom = memory.tryMakeRoom(1024L, 16L * 1024 * 1024)
+            assertEquals(false, madeRoom)
+            assertEquals(listOf("readCache"), events)
+            assertEquals(1L * 1024 * 1024, lookupBytes)
+            assertEquals(4L * 1024 * 1024, idleBytes)
+
+            // Hard reserve reclaims readCache -> idleOriginal -> optionalLookups in exact priority order.
+            events.clear()
+            val hardNeed = 6L * 1024 * 1024 + 512L * 1024
+            memory.reserve(hardNeed)
+            assertEquals(listOf("readCache", "idleOriginal", "idleOriginal", "optionalLookups"), events)
+            assertEquals(0L, idleBytes)
+            assertEquals(0L, lookupBytes)
+            memory.release(hardNeed)
+        } finally {
+            memory.reclaimReadCache = null
+            memory.reclaimIdleOriginal = null
+            memory.reclaimOptionalLookups = null
+            if (memory.retainedBytes > 0L) memory.release(memory.retainedBytes)
+        }
+        assertBudget(memory, 0L)
+    }
+
+    @Test
+    fun supportingRetainOnlyEarlierEmployeeProofAcceptsFoundingOnlyZeroEmployees() {
+        val memory = RuntimeHistoryColdMemory()
+        val ledger = RuntimeHistoryColdScanMemory(memory)
+        try {
+            ledger.retain(512L * 1024)
+            assertTrue(memory.retainedBytes >= 512L * 1024)
+            ledger.retainOnlyEarlierEmployeeProof(employeeEntries = 0, retainedCommands = 1)
+            assertTrue(memory.retainedBytes < 512L * 1024)
+            assertTrue(memory.retainedBytes > 0L)
+        } finally {
+            ledger.close()
+        }
+        assertBudget(memory, 0L)
+    }
+
+    @Test
+    fun supportingTransientCensusAuthEventsAndEventMutationAccountPlaintextsDoNotAccumulate() {
+        val memory = RuntimeHistoryColdMemory()
+        val ledger = RuntimeHistoryColdScanMemory(memory)
+        try {
+            val payload = ByteArray(1024) { 7 }
+            val authMeta = RuntimeHistoryReadMetadata(
+                NativeHistoryReadPassV2.CENSUS,
+                NativeHistoryRowKindV2.PLAINTEXT,
+                RuntimeHistoryTableV2.AUTH_EVENT,
+                1L,
+                emptyList(),
+            )
+            ledger.beforeInput(RuntimeHistoryReadItem.Plaintext(authMeta, payload.copyOf()))
+            val afterFirstAuth = memory.retainedBytes
+            assertTrue(afterFirstAuth > 0L)
+            for (rowId in 2L..500L) {
+                val meta = RuntimeHistoryReadMetadata(
+                    NativeHistoryReadPassV2.CENSUS,
+                    NativeHistoryRowKindV2.PLAINTEXT,
+                    RuntimeHistoryTableV2.AUTH_EVENT,
+                    rowId,
+                    emptyList(),
+                )
+                ledger.beforeInput(RuntimeHistoryReadItem.Plaintext(meta, payload.copyOf()))
+                assertBudget(memory, afterFirstAuth)
+            }
+
+            for (rowId in 1L..500L) {
+                val meta = RuntimeHistoryReadMetadata(
+                    NativeHistoryReadPassV2.EVENT_MUTATIONS,
+                    NativeHistoryRowKindV2.PLAINTEXT,
+                    RuntimeHistoryTableV2.ACCOUNT,
+                    rowId,
+                    emptyList(),
+                )
+                ledger.beforeInput(RuntimeHistoryReadItem.Plaintext(meta, payload.copyOf()))
+                assertBudget(memory, afterFirstAuth)
+            }
+
+            ledger.retainDecoded(payload.size.toLong())
+            assertTrue(memory.retainedBytes > afterFirstAuth)
+        } finally {
+            ledger.close()
+        }
+        assertBudget(memory, 0L)
+    }
+
+    @Test
+    fun supportingProtectedCensusCiphertextRowIsTransientWhilePlaintextIsRetained() {
+        val memory = RuntimeHistoryColdMemory()
+        val ledger = RuntimeHistoryColdScanMemory(memory)
+        try {
+            val payload = ByteArray(1024) { 3 }
+            val physical = NativeHistoryPhysicalRowV2(RuntimeHistoryTableV2.CHUNK, 1L,
+                listOf(NativeHistoryPhysicalCellV2.Integer(1L), NativeHistoryPhysicalCellV2.Integer(0L),
+                    NativeHistoryPhysicalCellV2.Text("0".repeat(64).encodeToByteArray()),
+                    NativeHistoryPhysicalCellV2.Blob(payload.copyOf())))
+            try {
+                val rowMeta = RuntimeHistoryReadMetadata(
+                    NativeHistoryReadPassV2.CENSUS,
+                    NativeHistoryRowKindV2.PHYSICAL,
+                    RuntimeHistoryTableV2.POLICY,
+                    1L,
+                    emptyList(),
+                )
+                ledger.beforeInput(RuntimeHistoryReadItem.Row(rowMeta, RuntimeHistoryRowViewV2(physical), payload.size.toLong()))
+                val afterRow = memory.retainedBytes
+                assertTrue(afterRow > 0L)
+                ledger.retireTraversal()
+                // Encrypted protected CENSUS row was charged transiently and retires cleanly.
+                assertBudget(memory, 0L)
+
+                val plainMeta = RuntimeHistoryReadMetadata(
+                    NativeHistoryReadPassV2.CENSUS,
+                    NativeHistoryRowKindV2.PLAINTEXT,
+                    RuntimeHistoryTableV2.POLICY,
+                    1L,
+                    emptyList(),
+                )
+                ledger.beforeInput(RuntimeHistoryReadItem.Plaintext(plainMeta, payload.copyOf()))
+                val afterPlain = memory.retainedBytes
+                assertTrue(afterPlain > 0L)
+                ledger.retireTraversal()
+                // Decoded protected CENSUS plaintext remains permanently retained until close.
+                assertBudget(memory, afterPlain)
+            } finally {
+                physical.clear()
+            }
+        } finally {
+            ledger.close()
+        }
+        assertBudget(memory, 0L)
+    }
+
     private fun assertBudget(memory: RuntimeHistoryColdMemory, bytes: Long, commands: Int = 0, versions: Int = 0) {
         assertEquals(bytes, memory.retainedBytes)
         assertEquals(commands, memory.retainedCommands)

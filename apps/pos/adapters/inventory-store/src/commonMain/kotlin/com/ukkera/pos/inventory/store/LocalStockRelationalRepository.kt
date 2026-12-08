@@ -414,6 +414,30 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
     }
 }
 
+/** Immutable completed-producer pool shared ONLY across proofs on the same active core loan
+ * inside one literal revalidation batch. Cleared when its owning scope exits. */
+internal class StockCompletedProducerPool {
+    val replay = StockReplayBudget()
+    val unretainedReplays = mutableSetOf<LocalStockRelationalInspection>()
+    val completed = linkedMapOf<OperationId, RetainedStreamedCommand>()
+    val inspections = linkedMapOf<OperationId, LocalStockRelationalInspection>()
+    val replayedSources = mutableSetOf<OperationId>()
+    var bytes = 0L
+
+    fun close() {
+        for (value in inspections.values) value.releaseReplay()
+        for (value in unretainedReplays) value.releaseReplay()
+        replayedSources.clear()
+        unretainedReplays.clear(); inspections.clear(); completed.clear(); bytes = 0L
+    }
+}
+
+/** Private internal carrier so an enclosing original-read batch on the exact same view
+ * and repository can share its completed immutable producer pool with a nested relational read. */
+public interface RelationalStockOriginalReadCarrier {
+    public val relationalStockOriginals: LocalStockOriginalRead?
+}
+
 /** Completed immutable producer proofs within ONE explicit protected stock read. Actual
  * originals, current rows/claims/ranges and selected writes are still read on the
  * same active loan. This is private bookkeeping, never a supplied producer pass.
@@ -422,15 +446,19 @@ internal class StockReadProducerProof(
     private val repository: LocalStockRelationalRepository,
     private val shareClosedDirectSources: Boolean = false,
     private val batchRevalidation: Boolean = false,
+    internal val pool: StockCompletedProducerPool = StockCompletedProducerPool(),
+    private val ownsPool: Boolean = true,
 ) {
-    private val replay = StockReplayBudget()
-    private val unretainedReplays = mutableSetOf<LocalStockRelationalInspection>()
-    private val completed = linkedMapOf<OperationId, RetainedStreamedCommand>()
-    private val inspections = linkedMapOf<OperationId, LocalStockRelationalInspection>()
-    private val replayedSources = mutableSetOf<OperationId>()
+    private val replay get() = pool.replay
+    private val unretainedReplays get() = pool.unretainedReplays
+    private val completed get() = pool.completed
+    private val inspections get() = pool.inspections
+    private val replayedSources get() = pool.replayedSources
     private val closedDirectSources = mutableSetOf<OperationId>()
     private var visitingPaymentNode = false
-    private var bytes = 0L
+    private var bytes: Long
+        get() = pool.bytes
+        set(value) { pool.bytes = value }
     private var open = true
 
     suspend fun requireComplete(original: RetainedStreamedCommand) {
@@ -457,6 +485,10 @@ internal class StockReadProducerProof(
                 previous.normalized == original.normalized && previous.result == original.result,
                 LocalStockFailure.STORAGE_INCONSISTENT)
             inspections[id]?.let { retained ->
+                if (retained.replayBytes > 0L) {
+                    inspections.remove(id)
+                    inspections[id] = retained
+                }
                 if (batchRevalidation && retained.replayBytes > 0L) {
                     // Within the protected batch, require the actual active loan and unchanged
                     // root on every reuse and re-establish the complete fragments before return.
@@ -482,7 +514,8 @@ internal class StockReadProducerProof(
                 localStockCheck(previous.identity == evidence.identity && previous.journalHash == evidence.journalHash &&
                     previous.normalized == evidence.normalized && previous.result == evidence.result,
                     LocalStockFailure.STORAGE_INCONSISTENT)
-                inspections.put(operationId, value)?.takeIf { it !== value && it !== inspection }?.releaseReplay()
+                inspections.remove(operationId)?.takeIf { it !== value && it !== inspection }?.releaseReplay()
+                inspections[operationId] = value
             } else {
                 val size = 512L + evidence.normalized.size + evidence.result.size
                 // A fixed count discarded qualified small roots long before reaching
@@ -516,6 +549,8 @@ internal class StockReadProducerProof(
         localStockCheck(selected.identity == original.identity && selected.journalHash == original.journalHash &&
             selected.normalized == original.normalized && selected.result == original.result,
             LocalStockFailure.STORAGE_INCONSISTENT)
+        inspections.remove(id)
+        inspections[id] = inspection
         original.observeReadSite(RetainedOriginalReadSite.SOURCE_FRAMES_HIT)
         inspection.frames(consume)
         replayedSources += id
@@ -581,17 +616,14 @@ internal class StockReadProducerProof(
 
     fun close() {
         open = false
-        for (value in inspections.values) value.releaseReplay()
-        for (value in unretainedReplays) value.releaseReplay()
-        replayedSources.clear()
         closedDirectSources.clear()
-        unretainedReplays.clear(); inspections.clear(); completed.clear(); bytes = 0L
+        if (ownsPool) pool.close()
     }
 }
 
 /** Retained inspection-replay memory envelope shared by one traversal or one protected read
  * scope. Exhaustion only selects the original per-access full traversal; it never refuses. */
-internal class StockReplayBudget(private var remaining: Long = 16L * 1_024 * 1_024) {
+internal class StockReplayBudget(private var remaining: Long = 32L * 1_024 * 1_024) {
     fun reserve(amount: Long): Boolean {
         localStockCheck(amount >= 0)
         if (amount > remaining) return false
@@ -621,6 +653,9 @@ public class LocalStockOriginalRead internal constructor(
     }
 
     internal suspend fun requireLoan() { owningReader() }
+
+    internal suspend fun sharedCompletedPool(access: StockRelationalAccess, stock: LocalStockRepository): StockCompletedProducerPool? =
+        if (open && batchRevalidation && repository === stock && owner.requireStockRelational() === access) proof.pool else null
 
     /** A second facade on the exact same original-read owner. Its own direct
      * source callbacks still run even during a payment node in the first
@@ -735,7 +770,14 @@ public class LocalStockRelationalRead internal constructor(
      * current observation and selected original write is still checked by its normal reader. */
     public suspend fun <T> withCompletedProducerProof(block: suspend () -> T): T {
         localStockCheck(stockReadProducerProof == null)
-        val proof = StockReadProducerProof(repository, shareClosedDirectSources = true)
+        val borrowedPool = (view as? RelationalStockOriginalReadCarrier)?.relationalStockOriginals
+            ?.sharedCompletedPool(access, repository.facade)
+        val proof = if (borrowedPool != null) {
+            StockReadProducerProof(repository, shareClosedDirectSources = true, batchRevalidation = true,
+                pool = borrowedPool, ownsPool = false)
+        } else {
+            StockReadProducerProof(repository, shareClosedDirectSources = true, batchRevalidation = true)
+        }
         stockReadProducerProof = proof
         try {
             return access.originals.withLiteralRevalidationBatch {

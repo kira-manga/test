@@ -41,10 +41,11 @@ internal suspend fun warmDesktopMasterRoomDaos() {
         val actorId = "019ad62c-d830-7000-8000-000000000906"
         val authId = "019ad62c-d830-7000-8000-000000000907"
         val keyId = "019ad62c-d830-7000-8000-000000000908"
-        val hashA = "a".repeat(64)
-        val hashB = "b".repeat(64)
         val nonce = ByteArray(12) { (it + 1).toByte() }
         val blob = ByteArray(128) { (it and 0x7F).toByte() }
+        val blobHash = com.ukkera.pos.security.sha256(blob).value
+        val hashA = blobHash
+        val hashB = blobHash
         val aggId = "019ad62c-d830-7000-8000-000000000910"
         val posId = "019ad62c-d830-7000-8000-000000000911"
         val resId = "019ad62c-d830-7000-8000-000000000912"

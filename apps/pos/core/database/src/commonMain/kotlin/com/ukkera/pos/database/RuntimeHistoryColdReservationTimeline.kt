@@ -20,6 +20,7 @@ internal class RuntimeHistoryColdReservationTimeline(private val memory: Runtime
 
     private val reservations = mutableMapOf<DomainId, Reservation>()
     private var charged = 0L
+    val retainedBytes: Long get() = charged
     private var enabled = true
     private var byStart: List<Reservation>? = null
     private var latestEnd: LongArray? = null

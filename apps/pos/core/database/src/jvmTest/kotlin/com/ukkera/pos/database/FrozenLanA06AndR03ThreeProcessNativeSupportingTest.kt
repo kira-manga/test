@@ -753,8 +753,10 @@ class FrozenLanA06AndR03ThreeProcessNativeSupportingTest {
                                     creds,
                                     LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(armedSaleId)),
                                 )
-                                reply is ReadReply.Data &&
+                                val committed = reply is ReadReply.Data &&
                                     LocalCollectionReadCodec.decode(reply.payload) is LocalCollectionReadResultV1.PaidSale
+                                if (committed) masterReplyDropper.blockAllOutbound.set(true)
+                                committed
                             }
                         }
                         exchange.putText("master.finalize-drop-armed", "armed")

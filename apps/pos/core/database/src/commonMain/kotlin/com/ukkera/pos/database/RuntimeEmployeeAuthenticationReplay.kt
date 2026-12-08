@@ -1564,6 +1564,35 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
             currentThrottles.keys == throttles.keys)
         for ((key, value) in throttles) historyShapeV2(currentThrottles[key] == digest(ProtectedLocalSecurityCodec.encodeThrottle(value)))
     }
+    /** Verify chronological warmup prefix closure up to a target cut: every prior
+     * command is joined and retired, and only the optional live target proof remains. */
+    internal fun requireChronologicalWarmupSettled(retainedTargetSequence: Long?) {
+        historyShapeV2(enabled && earlierReplayTarget == null && nativeOriginalPrefixMode == null)
+        requireFoodPaymentRejectionsSettled()
+        val expectedRetained = if (retainedTargetSequence != null) 1L else 0L
+        historyShapeV2(issuedCommands == joinedCommands &&
+            issuedCommands - retiredCommands == expectedRetained &&
+            commands.size.toLong() == expectedRetained &&
+            (retainedTargetSequence == null || commands[retainedTargetSequence]?.joined == true) &&
+            supervisorReviews.isEmpty() && purchasingPolicyRejections.isEmpty() &&
+            orderReassignmentRejections.isEmpty() && normalizedStockRejections.isEmpty() && openingSupplierObligationRejections.isEmpty() &&
+            invoiceCaptureRejections.isEmpty() && capturedInvoiceMatchRejections.isEmpty() &&
+            branchActivityActivationRejections.isEmpty() && floorConfigurationRejections.isEmpty() &&
+            configurationRejections.isEmpty() && returnRightsActivationRejections.isEmpty() &&
+            retailCustomerReceiptRejections.isEmpty() && foodCheckRejections.isEmpty() && foodPaymentRejections.isEmpty() &&
+            returnCaseQualificationRejections.isEmpty() && returnStockDispositionRejections.isEmpty())
+    }
+
+    /** Release prefix-only session/throttle/admission caches after an earlier-ordinary
+     * replay has reached its exact target cut. Registered command proof, counters and
+     * enabled state stay intact for proof validation, retirement and final settlement. */
+    internal fun clearEarlierPrefixCaches(allowChronologicalWarmup: Boolean = false) {
+        historyShapeV2(enabled && (earlierReplayTarget != null || allowChronologicalWarmup) && nativeOriginalPrefixMode == null)
+        issuances.clear(); throttles.clear()
+        additionalAdmissions.clear(); additionalCommandAdmissionOrigins.clear()
+        enrollmentDeviceAdmissionOrigins.clear(); readmissionInheritedThrottles.clear()
+    }
+
     fun clear() { enabled = false; commands.values.forEach { it.clear() }; commands.clear()
         supervisorReviews.values.forEach { it.clear() }; supervisorReviews.clear()
         purchasingPolicyRejections.values.forEach { it.clear() }; purchasingPolicyRejections.clear()

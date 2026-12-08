@@ -5027,6 +5027,11 @@ private val ORDINARY_RECORDED_PAYMENT_READS = setOf(
     CASHIER_COLLECTION_READ,
     CASHIER_CUSTOMER_RECEIPT_READ,
     CASHIER_FINANCIAL_OBSERVATION_READ,
+    ReadKey("sales.return.stock.read", 1),
+    ReadKey("sales.return.case.read", 1),
+    ReadKey("stock.quantities", 1),
+    ReadKey("stock.quantity.position", 1),
+    ReadKey("stock.costs", 1),
 )
 private val RETAIL_ACCEPTED_RETURN_READ = ReadKey("sales.return.read", 1)
 

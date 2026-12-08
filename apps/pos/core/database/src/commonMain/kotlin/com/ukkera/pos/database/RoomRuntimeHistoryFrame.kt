@@ -134,7 +134,43 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     private val coordinates = native.original.record.allocation.coordinates
     private val scopeKey = coordinates.scope.storageKey()
     private val pointBranchProofs = RuntimeStateTreeCodecV1.PointBranchProofs()
-    private val checkpointPointNodes = RoomRuntimeHistoryStateNodes(connection, pointBranchProofs)
+    private val checkpointPointNodes = RoomRuntimeHistoryStateNodes(connection, pointBranchProofs, frameCacheEnabled = true)
+    private var closedSourceReadDepth = 0
+    private class CheckpointVersionKey(val tableTag: Int, val key: ByteArray) {
+        override fun equals(other: Any?): Boolean =
+            other is CheckpointVersionKey && tableTag == other.tableTag && key.contentEquals(other.key)
+        override fun hashCode(): Int = 31 * tableTag + key.contentHashCode()
+    }
+    private class CachedLatestVersion(val storedKey: CheckpointVersionKey, val version: RuntimeHistoryRowVersionRowV2?)
+    private data class ChunkKey(val sequence: Long, val ordinal: Int)
+    private var cachedOriginalStateRoot: RuntimeStateTreeRootV1? = null
+    private val cachedCheckpointEvents = linkedMapOf<Long, RuntimeHistorySelectedEventV2>()
+    private val latestVersionByKey = linkedMapOf<CheckpointVersionKey, CachedLatestVersion>()
+    private val cachedHistoryChunks = linkedMapOf<ChunkKey, RuntimeHistoryChunkRowV2>()
+    private val recordedPaymentSharedCache = RoomClosedRejectedOriginalSources.SharedRecordedPaymentCache()
+
+    private fun clearClosedSourceReadCaches() {
+        cachedOriginalStateRoot = null
+        cachedCheckpointEvents.clear()
+        latestVersionByKey.forEach { (k, v) ->
+            k.key.fill(0)
+            v.version?.key?.fill(0)
+        }
+        latestVersionByKey.clear()
+        cachedHistoryChunks.values.forEach { it.bytes.fill(0) }
+        cachedHistoryChunks.clear()
+        recordedPaymentSharedCache.clear()
+    }
+
+    private suspend fun checkpointStateRoot(): RuntimeStateTreeRootV1 {
+        if (closedSourceReadDepth > 0) {
+            cachedOriginalStateRoot?.let { return it }
+            return RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent)).also {
+                cachedOriginalStateRoot = it
+            }
+        }
+        return RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent))
+    }
     private var view: TransactionView? = null
     private var writerActor: DomainId? = null
     private var securityTransaction: RoomLocalSecurityTransaction? = null
@@ -931,9 +967,15 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         interactiveStart: RecordedStartStockWritersV1?): RetainedCommandEvidence? {
         requireClosedRejectedSourceRead(caller)
         if (nativeRecordedPaymentReader !== caller) check(owner.operational)
-        val reader = RoomClosedRejectedOriginalSources(this, caller, original.operationId)
+        val reader = RoomClosedRejectedOriginalSources(this, caller, original.operationId,
+            sharedRecordedPaymentCache = recordedPaymentSharedCache)
+        closedSourceReadDepth++
         return try { reader.readRecordedPaymentStock(original, stockProducers, interactiveStart) }
-        finally { reader.clear(); requireClosedRejectedSourceRead(caller) }
+        finally {
+            closedSourceReadDepth--
+            reader.clear()
+            requireClosedRejectedSourceRead(caller)
+        }
     }
 
     /** Authenticate selected live retail Capture reads before the owner stages any write.
@@ -1808,9 +1850,11 @@ internal class RoomRuntimeHistoryFrame internal constructor(
             deviceAdmissionCapture == null && deviceAdmissionEvidence == null && deviceAdmissionNative == null &&
             nativeOriginalCapture == null && installationReceipt == null && definitionBytes == null && factBytes == null &&
             finalDeadline == null && !finalDeadlineCaptured)
-        check(scalar("SELECT count(*) FROM runtime_history_capture_v2") == 0L &&
-            scalar("SELECT count(*) FROM runtime_history_write_frame_v2") == 1L)
-        requireEmptyImages()
+        if (closedSourceReadDepth == 0) {
+            check(scalar("SELECT count(*) FROM runtime_history_capture_v2") == 0L &&
+                scalar("SELECT count(*) FROM runtime_history_write_frame_v2") == 1L)
+            requireEmptyImages()
+        }
     }
 
     /** Closed fixed-table wrappers for the bounded native literal reader. The caller cannot
@@ -1844,7 +1888,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     internal suspend fun checkpointOriginalEvent(caller: TransactionView,
         operationId: OperationId): RuntimeHistorySelectedEventV2? {
         requireClosedRejectedSourceRead(caller)
-        val root = RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent))
+        val root = checkpointStateRoot()
         val proof = checkpointPointNodes.readPoint(root, RuntimeHistoryStateValues.originalKey(DomainId(operationId.value)))
         if (proof == RuntimeStateTreePointResultV1.Absent) {
             requireClosedRejectedSourceRead(caller)
@@ -1862,8 +1906,21 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     /** The settled root authenticates any one prior event without walking intervening events. */
     internal suspend fun checkpointEvent(caller: TransactionView, sequence: Long): RuntimeHistorySelectedEventV2 {
         requireClosedRejectedSourceRead(caller)
-        val root = RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent))
+        if (closedSourceReadDepth > 0) {
+            cachedCheckpointEvents.remove(sequence)?.let { cached ->
+                cachedCheckpointEvents[sequence] = cached
+                requireClosedRejectedSourceRead(caller)
+                return cached
+            }
+        }
+        val root = checkpointStateRoot()
         val event = checkpointEvent(sequence, root, checkpointPointNodes)
+        if (closedSourceReadDepth > 0) {
+            while (cachedCheckpointEvents.size >= 256) {
+                cachedCheckpointEvents.remove(cachedCheckpointEvents.keys.first())
+            }
+            cachedCheckpointEvents[sequence] = event
+        }
         requireClosedRejectedSourceRead(caller)
         return event
     }
@@ -2306,7 +2363,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     /** Native sequence of the only JOURNAL row for this operation at the settled cut. */
     internal suspend fun checkpointJournalSequence(caller: TransactionView, operationId: OperationId): Long? {
         requireClosedRejectedSourceRead(caller)
-        val root = RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent))
+        val root = checkpointStateRoot()
         val proof = checkpointPointNodes.readPoint(root, RuntimeHistoryStateValues.journalOperationKey(operationId))
         val existed = when (proof) {
             RuntimeStateTreePointResultV1.Absent -> null
@@ -2342,13 +2399,58 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         requireClosedRejectedSourceRead(caller)
         historyShapeV2(RuntimeHistoryStateValues.hasVersions(table) && through in 1..originalParent.historySequence)
         RuntimeHistoryRowCodecV2.requireKey(table, key)
-        val root = RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(originalParent))
-        val selected = RuntimeStateTreeV1.lastInRange(root, RuntimeHistoryStateValues.versionsThrough(key, through),
-            RoomRuntimeHistoryStateNodes(connection))
-        if (selected == null) {
-            requireClosedRejectedSourceRead(caller)
-            return null
+        val root = checkpointStateRoot()
+        if (closedSourceReadDepth > 0) {
+            val lookupKey = CheckpointVersionKey(table.tag, key)
+            val cached = latestVersionByKey.remove(lookupKey)
+            val latest = if (cached != null) {
+                latestVersionByKey[cached.storedKey] = cached
+                cached.version
+            } else {
+                val loaded = loadVerifiedCheckpointVersion(root, table, key, originalParent.historySequence)
+                while (latestVersionByKey.size >= 1_024) {
+                    val oldestKey = latestVersionByKey.keys.first()
+                    latestVersionByKey.remove(oldestKey)?.let { evicted ->
+                        oldestKey.key.fill(0)
+                        evicted.version?.key?.fill(0)
+                    }
+                }
+                val storedKey = CheckpointVersionKey(table.tag, key.copyOf())
+                val stored = loaded?.copy(key = loaded.key.copyOf())
+                latestVersionByKey[storedKey] = CachedLatestVersion(storedKey, stored)
+                if (loaded == null) {
+                    requireClosedRejectedSourceRead(caller)
+                    return null
+                }
+                if (loaded.sequence <= through) {
+                    requireClosedRejectedSourceRead(caller)
+                    return loaded
+                }
+                loaded.key.fill(0)
+                stored
+            }
+            if (latest == null) {
+                requireClosedRejectedSourceRead(caller)
+                return null
+            }
+            if (latest.sequence <= through) {
+                requireClosedRejectedSourceRead(caller)
+                return latest.copy(key = latest.key.copyOf())
+            }
         }
+        val version = loadVerifiedCheckpointVersion(root, table, key, through)
+        requireClosedRejectedSourceRead(caller)
+        return version
+    }
+
+    private suspend fun loadVerifiedCheckpointVersion(
+        root: RuntimeStateTreeRootV1,
+        table: RuntimeHistoryTableV2,
+        key: ByteArray,
+        through: Long,
+    ): RuntimeHistoryRowVersionRowV2? {
+        val selected = checkpointPointNodes.lastInRange(root, RuntimeHistoryStateValues.versionsThrough(key, through))
+            ?: return null
         val position = RuntimeStateTreeKeyDecoderV1.decode(selected.key)
         historyShapeV2(position.namespace == RuntimeStateTreeNamespaceV1.HISTORICAL_VERSION && position.fields.size == 3)
         val sequence = (position.fields[1] as? RuntimeStateTreeKeyFieldV1.Int64)?.value ?: error("Checkpoint sequence missing")
@@ -2359,7 +2461,6 @@ internal class RoomRuntimeHistoryFrame internal constructor(
             historyShapeV2(version.tableTag == table.tag && version.key.contentEquals(key) &&
                 selected.key == RuntimeHistoryStateValues.versionKey(version.key, version.sequence, version.ordinal) &&
                 selected.unsafeValue().contentEquals(RuntimeHistoryStateValues.versionValue(version)))
-            requireClosedRejectedSourceRead(caller)
             return version
         } catch (failure: Throwable) {
             version.key.fill(0)
@@ -2406,9 +2507,25 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         return page.entries.map { it.key.key } to (page.nextAfter != null)
     }
 
-    internal suspend fun foodCheckHistoryChunk(sequence: Long, ordinal: Int): RuntimeHistoryChunkRowV2 =
-        foodCheckFixedPhysical(RuntimeHistoryTableV2.CHUNK,
+    internal suspend fun foodCheckHistoryChunk(sequence: Long, ordinal: Int): RuntimeHistoryChunkRowV2 {
+        if (closedSourceReadDepth > 0) {
+            val key = ChunkKey(sequence, ordinal)
+            cachedHistoryChunks.remove(key)?.let { cached ->
+                cachedHistoryChunks[key] = cached
+                return cached.copy(bytes = cached.bytes.copyOf())
+            }
+            val loaded = foodCheckFixedPhysical(RuntimeHistoryTableV2.CHUNK,
+                " FROM runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?", listOf(sequence, ordinal)) { it.chunk() }
+            while (cachedHistoryChunks.size >= 16) {
+                val oldestKey = cachedHistoryChunks.keys.first()
+                cachedHistoryChunks.remove(oldestKey)?.bytes?.fill(0)
+            }
+            cachedHistoryChunks[key] = loaded.copy(bytes = loaded.bytes.copyOf())
+            return loaded
+        }
+        return foodCheckFixedPhysical(RuntimeHistoryTableV2.CHUNK,
             " FROM runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?", listOf(sequence, ordinal)) { it.chunk() }
+    }
     internal suspend fun foodCheckHistoryTip(table: RuntimeHistoryTableV2, key: ByteArray): RuntimeHistoryRowTipRowV2 {
         check(table.application)
         return foodCheckFixedPhysical(RuntimeHistoryTableV2.ROW_TIP,
@@ -4158,6 +4275,8 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     }
     internal fun close() {
         phase = Phase.CLOSED; dependencyRows.forEach { it.fill(0) }; dependencyRows.clear()
+        clearClosedSourceReadCaches()
+        checkpointPointNodes.clearFrameCache()
         pointBranchProofs.clear()
         // All actual DATA IO has returned under the owner loan before this synchronous close.
         // Do not retain a grown selection container on a closed frame.
@@ -4198,6 +4317,9 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     private fun body() { check(phase == Phase.BODY); coroutineContext.ensureActive(); owner.requireFrame(this,connection) }
     private suspend fun scalar(sql: String): Long = connection.usePrepared(sql) { check(it.step()); it.getLong(0) }
     internal suspend fun execute(sql: String, values: List<Any?> = emptyList()) {
+        check(closedSourceReadDepth == 0)
+        clearClosedSourceReadCaches()
+        checkpointPointNodes.clearFrameCache()
         connection.usePrepared(sql) { statement -> values.forEachIndexed { index,value -> statement.bindHistory(index+1,value) }; check(!statement.step()) }
     }
     /** When the actual capture table is empty, each owned image table must be empty.

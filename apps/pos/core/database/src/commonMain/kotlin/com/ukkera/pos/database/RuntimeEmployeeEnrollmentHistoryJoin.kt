@@ -1437,6 +1437,84 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
             checkNotNull(entry.replay).finish(entry.current.account,entry.current.policy,entry.current.configuration,entry.current.throttles)
         }
     }
+    /** Verify every non-target employee entry is already settled and drop prefix-only
+     * caches before joining an earlier enrolled-employee command, keeping the target's
+     * single registered command proof live until the loan retires. */
+    fun releaseEarlierPrefixStateBeforeJoin(): Int {
+        val target = earlierReplayTarget ?: malformed()
+        target.requireSameSession(session)
+        historyShapeV2(enabled && prepassEnded && seed == null && !target.isFoundingTarget)
+        val targetEntry = active(target.actorId) ?: malformed()
+        historyShapeV2(targetEntry.eventJoined && target.owns(targetEntry.source) &&
+            commandCount == 1L && joinedCommandCount == 0L && retainedCommandCount == 1)
+        for (retained in entries) {
+            if (retained.source.child.historySequence < target.historySequence) historyShapeV2(retained.activated && retained.eventJoined)
+            else historyShapeV2(!retained.activated && !retained.eventJoined)
+            val replay = checkNotNull(retained.replay)
+            if (retained !== targetEntry) replay.requireEarlierOrdinaryCommandSettled()
+            replay.clearEarlierPrefixCaches()
+        }
+        currentByActor.values.forEach { it.clear() }; currentByActor.clear()
+        currentAdmissions.clear(); chronologicalAdmissions.clear(); joinedAdditionalAdmissions.clear()
+        activeLogins.clear()
+        return entries.size
+    }
+
+    /** Release prefix-only session/throttle/admission caches once a chronological
+     * warmup sweep has reached its target cut, while keeping all currently retained
+     * local-window and target command proofs live for target join and settlement. */
+    fun releaseChronologicalWarmupPrefixBeforeJoin(target: RuntimeHistoryColdReplayTarget): Pair<Int, Int> {
+        historyShapeV2(enabled && earlierReplayTarget == null && nativeOriginalPrefixCutoff == null &&
+            prepassEnded && seed == null)
+        for (retained in entries) {
+            if (retained.source.child.historySequence < target.header.sequence) {
+                historyShapeV2(retained.activated && retained.eventJoined)
+            } else {
+                historyShapeV2(!retained.activated && !retained.eventJoined)
+            }
+            checkNotNull(retained.replay).clearEarlierPrefixCaches(allowChronologicalWarmup = true)
+        }
+        currentByActor.values.forEach { it.clear() }; currentByActor.clear()
+        currentAdmissions.clear(); chronologicalAdmissions.clear(); joinedAdditionalAdmissions.clear()
+        activeLogins.clear()
+        return entries.size to retainedCommandCount
+    }
+
+    /** Verify every entry up to an earlier chronological warmup cutoff is settled.
+     * When `expectRetainedTargetProof` is true, only the target actor's one live
+     * joined proof remains registered; otherwise every employee proof has retired. */
+    fun requireChronologicalWarmupSettled(target: RuntimeHistoryColdReplayTarget,
+        expectRetainedTargetProof: Boolean, clearPrefixCaches: Boolean = false): Int {
+        historyShapeV2(enabled && earlierReplayTarget == null && nativeOriginalPrefixCutoff == null &&
+            prepassEnded && seed == null)
+        val targetActor = if (expectRetainedTargetProof) checkNotNull(target.evidence).authorization.actorId else null
+        val targetEntry = targetActor?.let { active(it) ?: malformed() }
+        if (targetEntry != null) {
+            historyShapeV2(targetEntry.eventJoined &&
+                targetEntry.source.child.historySequence < target.header.sequence &&
+                retainedCommandCount == 1)
+        } else {
+            historyShapeV2(retainedCommandCount == 0)
+        }
+        for (retained in entries) {
+            if (retained.source.child.historySequence < target.header.sequence) {
+                historyShapeV2(retained.activated && retained.eventJoined)
+            } else {
+                historyShapeV2(!retained.activated && !retained.eventJoined)
+            }
+            val replay = checkNotNull(retained.replay)
+            replay.requireChronologicalWarmupSettled(
+                if (retained === targetEntry) target.header.sequence else null)
+            if (clearPrefixCaches) replay.clearEarlierPrefixCaches(allowChronologicalWarmup = true)
+        }
+        if (clearPrefixCaches) {
+            currentByActor.values.forEach { it.clear() }; currentByActor.clear()
+            currentAdmissions.clear(); chronologicalAdmissions.clear(); joinedAdditionalAdmissions.clear()
+            activeLogins.clear()
+        }
+        return entries.size
+    }
+
     fun abandon() { enabled = false; entries.forEach { it.replay?.clear(); it.replay = null }; joinedAdditionalAdmissions.clear()
         nativeOriginalPrefixCutoff?.clear() }
     fun clear() {

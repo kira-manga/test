@@ -44,6 +44,20 @@ internal class RuntimeHistoryColdIndexStore(
     private var closed = false
     val isClosed: Boolean get() = closed
     val isSpilled: Boolean get() = spilled
+    val retainedBytes: Long get() = reservation + comparisonReservation
+
+    suspend fun flushSpilledBuffers() {
+        if (closed || !spilled) return
+        if (comparisons.isNotEmpty()) verifyComparisons()
+        if (entries.isNotEmpty()) flushEntries()
+    }
+
+    suspend fun spillNow() {
+        if (closed || sealed || spilled || entries.isEmpty()) return
+        flushEntries()
+        spilled = true
+        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
+    }
 
     internal class Record private constructor(
         val sequence: Long,
@@ -423,7 +437,7 @@ internal class RuntimeHistoryColdIndexStore(
     private companion object {
         const val MAX_INDEX_BYTES = 8L * 1024 * 1024
         const val MEMORY_HEADROOM_BYTES = 32L * 1024 * 1024
-        const val SPILL_BUFFER_HEADROOM_BYTES = 16L * 1024 * 1024
+        const val SPILL_BUFFER_HEADROOM_BYTES = 30L * 1024 * 1024
         const val NEW_KEY_OVERHEAD = 256L
         const val ENTRY_OVERHEAD = 64L
         const val INDEX_RECORD_OVERHEAD = NEW_KEY_OVERHEAD + ENTRY_OVERHEAD

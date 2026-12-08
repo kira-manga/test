@@ -289,7 +289,7 @@ internal object RuntimeStateTreeV1 {
         limits: RuntimeStateTreeScanLimitsV1,
         store: RuntimeStateTreeNodeStoreV1,
         onEntry: suspend (RuntimeStateTreeEntryV1) -> Unit,
-    ): RuntimeStateTreeScanResultV1 = scanRange(root, range, limits, store, descending = false, onEntry)
+    ): RuntimeStateTreeScanResultV1 = scanRange(root, range, limits, store, descending = false, onEntry = onEntry)
 
     /** Authenticated floor within [range]. Visits the upper boundary first, even when a
      * frequently changed row has a long sequence of older versions in the range. */
@@ -300,12 +300,33 @@ internal object RuntimeStateTreeV1 {
         return last
     }
 
+    internal suspend fun lastInRangeWithLocatedNodeRead(
+        root: RuntimeStateTreeRootV1,
+        range: RuntimeStateTreeRangeV1,
+        branchProofs: RuntimeStateTreeCodecV1.PointBranchProofs? = null,
+        readNode: suspend (RuntimeStateTreeNodeRefV1, RuntimeStateTreeNodeV1.Branch?, Int) -> ByteArray,
+    ): RuntimeStateTreeEntryV1? {
+        var last: RuntimeStateTreeEntryV1? = null
+        scanRange(
+            root = root,
+            range = range,
+            limits = RuntimeStateTreeScanLimitsV1(1),
+            store = null,
+            descending = true,
+            branchProofs = branchProofs,
+            readLocated = readNode,
+        ) { last = it }
+        return last
+    }
+
     private suspend fun scanRange(
         root: RuntimeStateTreeRootV1,
         range: RuntimeStateTreeRangeV1,
         limits: RuntimeStateTreeScanLimitsV1,
-        store: RuntimeStateTreeNodeStoreV1,
+        store: RuntimeStateTreeNodeStoreV1?,
         descending: Boolean,
+        branchProofs: RuntimeStateTreeCodecV1.PointBranchProofs? = null,
+        readLocated: (suspend (RuntimeStateTreeNodeRefV1, RuntimeStateTreeNodeV1.Branch?, Int) -> ByteArray)? = null,
         onEntry: suspend (RuntimeStateTreeEntryV1) -> Unit,
     ): RuntimeStateTreeScanResultV1 {
         val rootRef = root.nodeRefOrNull()
@@ -324,7 +345,14 @@ internal object RuntimeStateTreeV1 {
         ): RuntimeStateTreeNodeV1 {
             stateTreeCapacityV1(nodesVisited < limits.maxNodesVisited)
             stateTreeCapacityV1(ref.byteLength.toLong() <= limits.maxBytesRead - bytesRead)
-            val node = loadAndVerifyNode(store, ref, parent, direction)
+            val node = if (readLocated != null) {
+                currentCoroutineContext().ensureActive()
+                val raw = readLocated(ref, parent, direction)
+                currentCoroutineContext().ensureActive()
+                verifyLoadedNode(ref, raw, parent, direction, branchProofs)
+            } else {
+                loadAndVerifyNode(checkNotNull(store), ref, parent, direction)
+            }
             nodesVisited++
             bytesRead += ref.byteLength.toLong()
             return node

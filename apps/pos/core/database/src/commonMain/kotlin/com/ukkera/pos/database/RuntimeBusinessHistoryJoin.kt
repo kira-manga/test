@@ -1790,7 +1790,9 @@ internal class RuntimeBusinessHistoryJoin(
      * owning native read. A streamed original keeps a real reader using the same
      * independently matched lineage and every fragment/EOF check. */
     suspend fun retainCompletedRetailOriginal(operationId: OperationId,
-        codec: StockCanonicalProjectionV2): RuntimeHistoryColdReplayLoan? {
+        codec: StockCanonicalProjectionV2,
+        retireEmployeeProof: (() -> Unit)? = null,
+        replayForRetained: RuntimeHistoryColdOriginalRejoin? = null): RuntimeHistoryColdReplayLoan? {
         val store = coldStore ?: malformed()
         val captured = completedColdCapture(operationId)
         val original = checkNotNull(originals[operationId])
@@ -1800,19 +1802,29 @@ internal class RuntimeBusinessHistoryJoin(
             is RetainedOriginalV2.Streamed -> captured.producer.command in RETAINED_RETAIL_STREAMED_ORIGINALS
         }
         if (captured.header.purpose != RuntimeWritePurposeV2.COMMAND_APPLY || !eligible ||
-            captured.producer.originalActorId != coordinates.firstActorId ||
-            captured.employeeHistory != null || captured.approvalHistory != null ||
+            captured.approvalHistory != null ||
             captured.nativeEmployeeStart != null || captured.foundingAdditionalSupervisorReview != null) return null
         val employee = captured.employee
         val native = captured.nativeOriginal
         if (employee != null) {
-            if (native != null || employee.actionApprovalId != null ||
-                employee.authorization.actorId != coordinates.firstActorId ||
-                employee.authorization.deviceId != coordinates.deviceId) return null
+            if (native != null || employee.actionApprovalId != null) return null
+            if (captured.producer.originalActorId == coordinates.firstActorId) {
+                if (captured.employeeHistory != null || retireEmployeeProof != null ||
+                    employee.authorization.actorId != coordinates.firstActorId ||
+                    employee.authorization.deviceId != coordinates.deviceId) return null
+            } else {
+                val proof = captured.employeeHistory ?: return null
+                if (retireEmployeeProof == null ||
+                    employee.authorization.actorId != captured.producer.originalActorId) return null
+                proof.requireCaptured(session, captured.header, captured.eventDigest, employee)
+                historyShapeV2(proof.joined)
+            }
         } else {
+            if (captured.employeeHistory != null || retireEmployeeProof != null) return null
             val provenance = native?.provenance ?: return null
             val sources = provenance.nativeOriginal
-            if (supportedColdNativeOriginalDomain(native) != NativeOriginalDomain.RETAIL_PAYMENT_V3 ||
+            val domain = supportedColdNativeOriginalDomain(native)
+            if ((domain != NativeOriginalDomain.RETAIL_PAYMENT_V3 && domain != NativeOriginalDomain.RETAIL_REFUND_V3) ||
                 provenance.historicalStart.masterDeviceId != coordinates.deviceId ||
                 provenance.currentWriter.installationId != coordinates.installationId ||
                 provenance.currentWriter.masterDeviceId != coordinates.deviceId ||
@@ -1843,10 +1855,11 @@ internal class RuntimeBusinessHistoryJoin(
         var transferred = false
         try {
             val retained = when (original) {
-                is RetainedOriginalV2.Legacy -> CompletedRetailOriginal(store, captured, original, owned)
+                is RetainedOriginalV2.Legacy -> CompletedRetailOriginal(store, captured, original, owned, retireEmployeeProof)
                 is RetainedOriginalV2.Streamed -> {
-                    val reader = RuntimeBusinessHistoryJoin(session, producer, codec, store, checkNotNull(coldOriginalRejoin))
-                    reader.takeCompletedColdStream(captured, original.evidence, owned, current)
+                    val reader = RuntimeBusinessHistoryJoin(session, producer, codec, store,
+                        checkNotNull(replayForRetained ?: coldOriginalRejoin))
+                    reader.takeCompletedColdStream(captured, original.evidence, owned, current, retireEmployeeProof)
                 }
             }
             coldLastRetiredSequence = captured.header.sequence
@@ -1859,7 +1872,7 @@ internal class RuntimeBusinessHistoryJoin(
     }
 
     private fun takeCompletedColdStream(captured: CommandCapture, original: RetainedStreamedCommand,
-        bytes: Long, current: CoroutineContext): RuntimeHistoryColdReplayLoan {
+        bytes: Long, current: CoroutineContext, retireEmployeeProof: (() -> Unit)?): RuntimeHistoryColdReplayLoan {
         val retained = RetainedOriginalV2.Streamed(
             RetainedStreamedCommand(this, original.root, original.journalHash, original.normalized, original.result))
         val command = RuntimeHistoricalCommand(this, captured, retained)
@@ -1875,13 +1888,32 @@ internal class RuntimeBusinessHistoryJoin(
                 historyShapeV2(!retired)
                 deactivateSettledColdLoan(command)
                 retired = true
-                try { retireColdCommand(command.operationId) } finally { clear() }
+                var retireFailure: Throwable? = null
+                try {
+                    try { retireEmployeeProof?.invoke() } catch (caught: Throwable) { retireFailure = caught }
+                    retireColdCommand(command.operationId)
+                } catch (caught: Throwable) {
+                    if (retireFailure == null) retireFailure = caught else if (retireFailure !== caught) retireFailure.addSuppressed(caught)
+                } finally {
+                    try { clear() } catch (cleanup: Throwable) {
+                        if (retireFailure == null) retireFailure = cleanup else if (retireFailure !== cleanup) retireFailure.addSuppressed(cleanup)
+                    }
+                }
+                retireFailure?.let { throw it }
             }
 
             override suspend fun close(): Unit = withContext(NonCancellable) {
                 if (!retired) {
                     retired = true
-                    try { closeColdLoan(command) } finally { clearCold() }
+                    var closeFailure: Throwable? = null
+                    try { closeColdLoan(command) } catch (caught: Throwable) { closeFailure = caught }
+                    try { retireEmployeeProof?.invoke() } catch (caught: Throwable) {
+                        if (closeFailure == null) closeFailure = caught else if (closeFailure !== caught) closeFailure.addSuppressed(caught)
+                    }
+                    try { clearCold() } catch (cleanup: Throwable) {
+                        if (closeFailure == null) closeFailure = cleanup else if (closeFailure !== cleanup) closeFailure.addSuppressed(cleanup)
+                    }
+                    closeFailure?.let { throw it }
                 }
             }
         }
@@ -1903,6 +1935,7 @@ internal class RuntimeBusinessHistoryJoin(
         capture: CommandCapture,
         original: RetainedOriginalV2.Legacy,
         private val reserved: Long,
+        private val retireEmployeeProof: (() -> Unit)?,
     ) : RuntimeHistoryColdReplayLoan {
         private var captured: CommandCapture? = capture
         private var literal: RetainedOriginalV2.Legacy? = original
@@ -1919,7 +1952,9 @@ internal class RuntimeBusinessHistoryJoin(
             val original = this.original
             captured = null
             literal = null
+            var retireFailure: Throwable? = null
             try {
+                try { retireEmployeeProof?.invoke() } catch (caught: Throwable) { retireFailure = caught }
                 clearLegacyOriginal(original.evidence)
                 capture.nativeOriginal?.canonicalRequirement?.bytes()?.fill(0)
                 capture.nativeOriginal?.certificate?.bytes()?.fill(0)
@@ -1928,6 +1963,7 @@ internal class RuntimeBusinessHistoryJoin(
                 store.releaseOwnedCommand(capture.mutations.size)
                 store.releaseOwnedBytes(reserved)
             }
+            retireFailure?.let { throw it }
         }
 
         override suspend fun close() {

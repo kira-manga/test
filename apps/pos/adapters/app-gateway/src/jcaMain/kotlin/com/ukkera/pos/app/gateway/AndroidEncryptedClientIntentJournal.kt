@@ -196,6 +196,8 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                 }
                 if (active.recorded != captured || active.acknowledged) return@task JournalWrite.IDENTITY_CONFLICT
                 val retained = active.copy(acknowledged = true)
+                val hadVerifiedCensus = archived == null &&
+                    file.hasVerifiedArchiveCensus(state.manifest.archivedCount, state.manifest.sourceRecords)
                 if (archived != null) {
                     // readState already verified every duplicate, not only this selected result.
                     check(archived == retained)
@@ -204,9 +206,15 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                 }
                 // Exact forced/read-back archive precedes this removal. If the second write
                 // fails or the caller disappears, no substitute ID or recollection is invented.
-                writeManifest(state.manifest.next(
+                val nextManifest = state.manifest.next(
                     entries = state.manifest.entries.filterNot { it.operationId == operationId },
-                    archivedCount = Math.addExact(state.manifest.archivedCount, 1L)))
+                    archivedCount = Math.addExact(state.manifest.archivedCount, 1L))
+                writeManifest(nextManifest)
+                if (hadVerifiedCensus && nextManifest.sourceFor(operationId) == null) {
+                    file.recordVerifiedArchiveCensus(nextManifest.archivedCount, nextManifest.sourceRecords)
+                } else {
+                    file.invalidateVerifiedArchiveCensus()
+                }
                 JournalWrite.DURABLE
             }
         })
@@ -228,6 +236,33 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                 decoded.validate(owner, file.journalId, file.keyId)
                 encodeManifest(decoded).useWiped { check(it.contentEquals(bytes)) }
             }
+        }
+        if (file.hasVerifiedArchiveCensus(manifest.archivedCount, manifest.sourceRecords) &&
+            manifest.entries.none { file.hasArchive(it.operationId) }
+        ) {
+            var selected: StoredClientIntentV1? = null
+            if (selectedId != null) {
+                file.readArchiveIfPresent(selectedId) { bytes ->
+                    val entry = decodeEntry(bytes)
+                    check(entry.operationId == selectedId && entry.acknowledged && entry.recorded != null)
+                    val source = manifest.sourceFor(selectedId)
+                    check(!entry.documentaryCommand() || source != null)
+                    source?.let { check(it.accepts(entry)) }
+                    selected = entry
+                }
+            }
+            var operationConflict = manifest.entries.any { it.operationId in checkOperations }
+            for (opId in checkOperations) {
+                if (file.hasArchive(opId)) {
+                    file.readArchiveIfPresent(opId) { bytes ->
+                        val entry = decodeEntry(bytes)
+                        check(entry.operationId == opId && entry.acknowledged && entry.recorded != null)
+                    }
+                    operationConflict = true
+                }
+            }
+            check(file.archiveCount() == manifest.archivedCount)
+            return ReadState(manifest, selected, operationConflict)
         }
         var selected: StoredClientIntentV1? = null
         var duplicates = 0L
@@ -266,6 +301,11 @@ public class AndroidEncryptedClientIntentJournal private constructor(
         // An archive forced before interrupted active removal contributes exactly one duplicate.
         check(count == Math.addExact(manifest.archivedCount, duplicates))
         check(observedCompletions == requiredCompletions.keys)
+        if (duplicates == 0L) {
+            file.recordVerifiedArchiveCensus(manifest.archivedCount, manifest.sourceRecords)
+        } else {
+            file.invalidateVerifiedArchiveCensus()
+        }
         return ReadState(manifest, selected, operationConflict)
     }
 

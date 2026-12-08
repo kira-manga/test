@@ -13,11 +13,17 @@ internal class RuntimeHistoryColdMemory {
     val retainedCommands: Int get() = commands
     val retainedVersions: Int get() = versions
     internal var reclaimReadCache: ((Long) -> Unit)? = null
+    internal var reclaimOptionalLookups: ((Long) -> Unit)? = null
     internal var reclaimIdleOriginal: (() -> Boolean)? = null
+    internal var onCapacityRefusal: ((Long) -> Unit)? = null
     fun reserve(bytes: Long) {
         if (bytes > MAX_BYTES - owned) reclaimReadCache?.invoke(bytes - (MAX_BYTES - owned))
         while (bytes > MAX_BYTES - owned && reclaimIdleOriginal?.invoke() == true) {
             // Retirement releases only settled owners and their reservations.
+        }
+        if (bytes > MAX_BYTES - owned) reclaimOptionalLookups?.invoke(bytes - (MAX_BYTES - owned))
+        if (bytes > MAX_BYTES - owned && retainedOriginalReadProfileEnabled()) {
+            onCapacityRefusal?.invoke(bytes)
         }
         owned = historyAddV2(owned, bytes, MAX_BYTES)
     }

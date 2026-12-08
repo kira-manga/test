@@ -376,8 +376,11 @@ private fun boundStockJson(text: String) {
     var quoted = false
     var escaped = false
     var containers = 0
-    val stack = mutableListOf<Pair<Char, Int>>()
-    for (character in text) {
+    val kinds = CharArray(24)
+    val counts = IntArray(24)
+    var depth = 0
+    for (i in 0 until text.length) {
+        val character = text[i]
         if (quoted) {
             if (escaped) escaped = false
             else if (character == '\\') escaped = true
@@ -385,19 +388,21 @@ private fun boundStockJson(text: String) {
         } else when (character) {
             '"' -> quoted = true
             '{', '[' -> {
-                localStockCheck(stack.size < 24 && ++containers <= 4_096, LocalStockFailure.BOUND_EXCEEDED)
-                stack += character to 0
+                localStockCheck(depth < 24 && ++containers <= 4_096, LocalStockFailure.BOUND_EXCEEDED)
+                kinds[depth] = character
+                counts[depth] = 0
+                depth++
             }
             '}', ']' -> {
-                localStockCheck(stack.isNotEmpty() && stack.last().first == if (character == '}') '{' else '[')
-                stack.removeAt(stack.lastIndex)
+                localStockCheck(depth > 0 && kinds[depth - 1] == if (character == '}') '{' else '[')
+                depth--
             }
-            ',' -> if (stack.isNotEmpty() && stack.last().first == '[') {
-                val size = stack.last().second + 1
+            ',' -> if (depth > 0 && kinds[depth - 1] == '[') {
+                val size = counts[depth - 1] + 1
                 localStockCheck(size < 4_096, LocalStockFailure.BOUND_EXCEEDED)
-                stack[stack.lastIndex] = '[' to size
+                counts[depth - 1] = size
             }
         }
     }
-    localStockCheck(!quoted && stack.isEmpty())
+    localStockCheck(!quoted && depth == 0)
 }

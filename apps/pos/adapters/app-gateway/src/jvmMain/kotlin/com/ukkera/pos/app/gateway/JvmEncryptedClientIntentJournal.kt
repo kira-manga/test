@@ -89,6 +89,18 @@ public class JvmEncryptedClientIntentJournal private constructor(
     private val failed = AtomicBoolean(false)
     private val random = SecureRandom()
     private var expectedHead: PayloadDigest? = null
+    private var verifiedArchiveStamp: ArchiveDirectoryStamp? = null
+
+    private data class ArchiveDirectoryStamp(
+        val fileKey: Any,
+        val lastModifiedNanos: Long,
+        val ctimeNanos: Long?,
+        val archivedCount: Long,
+        val duplicates: Long,
+        val manifestHead: PayloadDigest,
+        val sourceRecords: List<StoredClientDocumentarySourceV1>,
+        val archiveNames: Set<String>,
+    )
 
     override internal suspend fun find(operationId: OperationId): JournalRead<StoredClientIntentV1?> = access {
         val manifest = readManifest()
@@ -210,8 +222,19 @@ public class JvmEncryptedClientIntentJournal private constructor(
             else writeArchive(archivedValue)
             // The complete result archive is already durable. Interrupted removal is still pending,
             // not deletion permission; an exact repeated acknowledgement performs this same step.
-            writeManifest(manifest.next(entries = manifest.entries.filterNot { it.operationId == operationId },
-                archivedCount = Math.addExact(manifest.archivedCount, 1)))
+            val nextManifest = manifest.next(entries = manifest.entries.filterNot { it.operationId == operationId },
+                archivedCount = Math.addExact(manifest.archivedCount, 1))
+            val previousStamp = verifiedArchiveStamp
+            writeManifest(nextManifest)
+            verifiedArchiveStamp = if (archived == null && previousStamp != null && previousStamp.duplicates == 0L &&
+                previousStamp.sourceRecords == nextManifest.sourceRecords &&
+                nextManifest.sourceFor(operationId) == null
+            ) {
+                val expectedNames = previousStamp.archiveNames + (operationId.value + ARCHIVE_SUFFIX)
+                if (archiveNamesEqual(expectedNames)) {
+                    captureArchiveStamp(nextManifest, checkNotNull(expectedHead), 0L, expectedNames)
+                } else null
+            } else null
         }
         JournalWrite.DURABLE
     } ?: JournalWrite.UNAVAILABLE
@@ -264,17 +287,68 @@ public class JvmEncryptedClientIntentJournal private constructor(
                     encodeManifest(decoded).useWiped { check(it.contentEquals(plain)) }
                 }
             }
-            validateArchives(manifest)
+            if (!isArchiveStampCurrent(manifest, digest)) {
+                val (duplicates, names) = validateArchives(manifest)
+                verifiedArchiveStamp = captureArchiveStamp(manifest, digest, duplicates, names)
+            }
             expectedHead = digest
             manifest
         }
     }
 
     private fun writeManifest(value: ManifestV1) {
+        val previousStamp = verifiedArchiveStamp
         encodeManifest(value).useWiped { encrypt(it, "manifest") }.useWiped { encrypted ->
             atomicWrite(directory.resolve(MANIFEST_FILE), encrypted)
-            expectedHead = sha256(encrypted)
+            val newHead = sha256(encrypted)
+            expectedHead = newHead
+            verifiedArchiveStamp = if (previousStamp != null && previousStamp.duplicates == 0L &&
+                previousStamp.archivedCount == value.archivedCount &&
+                previousStamp.sourceRecords == value.sourceRecords
+            ) {
+                previousStamp.copy(manifestHead = newHead)
+            } else null
         }
+    }
+
+    private fun isArchiveStampCurrent(manifest: ManifestV1, manifestHead: PayloadDigest): Boolean {
+        val stamp = verifiedArchiveStamp ?: return false
+        if (stamp.manifestHead != manifestHead || stamp.archivedCount != manifest.archivedCount ||
+            stamp.duplicates != 0L || stamp.sourceRecords != manifest.sourceRecords
+        ) return false
+        val current = captureArchiveStamp(manifest, manifestHead, 0L, stamp.archiveNames)
+        return current.fileKey == stamp.fileKey &&
+            current.lastModifiedNanos == stamp.lastModifiedNanos &&
+            current.ctimeNanos == stamp.ctimeNanos &&
+            archiveNamesEqual(stamp.archiveNames)
+    }
+
+    private fun archiveNamesEqual(expected: Set<String>): Boolean {
+        var count = 0
+        Files.newDirectoryStream(directory.resolve(ARCHIVE_DIRECTORY)).use { archives ->
+            for (path in archives) {
+                if (path.fileName.toString() !in expected) return false
+                count++
+            }
+        }
+        return count == expected.size
+    }
+
+    private fun captureArchiveStamp(
+        manifest: ManifestV1,
+        manifestHead: PayloadDigest,
+        duplicates: Long,
+        archiveNames: Set<String>,
+    ): ArchiveDirectoryStamp {
+        val archiveDir = directory.resolve(ARCHIVE_DIRECTORY)
+        val attrs = Files.readAttributes(archiveDir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        val key = attrs.fileKey() ?: error("client.file.identity.unavailable")
+        val mtime = attrs.lastModifiedTime().to(java.util.concurrent.TimeUnit.NANOSECONDS)
+        val ctime = try {
+            (Files.getAttribute(archiveDir, "unix:ctime", LinkOption.NOFOLLOW_LINKS) as? java.nio.file.attribute.FileTime)
+                ?.to(java.util.concurrent.TimeUnit.NANOSECONDS)
+        } catch (_: Exception) { null }
+        return ArchiveDirectoryStamp(key, mtime, ctime, manifest.archivedCount, duplicates, manifestHead, manifest.sourceRecords, archiveNames)
     }
 
     private fun encodeManifest(value: ManifestV1): ByteArray {
@@ -285,9 +359,10 @@ public class JvmEncryptedClientIntentJournal private constructor(
     }
 
     /** Every retained archive participates, including an interrupted acknowledgement duplicate. */
-    private fun validateArchives(manifest: ManifestV1) {
+    private fun validateArchives(manifest: ManifestV1): Pair<Long, Set<String>> {
         var count = 0L
         var duplicates = 0L
+        val names = HashSet<String>()
         val requiredCompletions = buildMap<OperationId, StoredClientDocumentarySourceV1> {
             manifest.sourceRecords.forEach { source -> source.priorCompletionOperationIds.forEach { put(it, source) } }
         }
@@ -313,11 +388,13 @@ public class JvmEncryptedClientIntentJournal private constructor(
                     check(active.recorded != null && !active.acknowledged && archived == active.copy(acknowledged = true))
                     duplicates = Math.addExact(duplicates, 1L)
                 }
+                names += name
                 count = Math.addExact(count, 1L)
             }
         }
         check(count == Math.addExact(manifest.archivedCount, duplicates))
         check(observedCompletions == requiredCompletions.keys)
+        return duplicates to names
     }
 
     private fun archivePath(operationId: OperationId): Path = directory.resolve(ARCHIVE_DIRECTORY).resolve(operationId.value + ARCHIVE_SUFFIX)
@@ -466,8 +543,10 @@ public class JvmEncryptedClientIntentJournal private constructor(
                         }
                         val journal = JvmEncryptedClientIntentJournal(context.owner, custody, directory, context.journalId, context.keyId,
                             context.processContextId, fileKey(directory), fileKey(lockPath), openedChannel, openedLock)
-                        if (create) journal.writeManifest(ManifestV1(owner = context.owner, journalId = context.journalId, keyId = context.keyId))
-                        else journal.readManifest()
+                        if (create) {
+                            journal.writeManifest(ManifestV1(owner = context.owner, journalId = context.journalId, keyId = context.keyId))
+                            journal.readManifest()
+                        } else journal.readManifest()
                         journal.currentCustody()
                         JvmClientJournalOpenResult.Opened(journal)
                     } catch (cancelled: CancellationException) { throw cancelled }

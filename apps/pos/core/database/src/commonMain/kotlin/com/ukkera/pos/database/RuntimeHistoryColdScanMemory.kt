@@ -28,6 +28,12 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         retained = next
     }
 
+    /** Charge a decoded value that is actually retained past its input loan. */
+    fun retainDecoded(encodedBytes: Long) {
+        historyShapeV2(encodedBytes >= 0L)
+        retain(VALUE_OVERHEAD + encodedBytes * DECODED_MULTIPLIER)
+    }
+
     fun beforeInput(item: RuntimeHistoryReadItem) {
         historyShapeV2(!closed)
         val m = item.metadata
@@ -39,19 +45,26 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         }
         val allowance = VALUE_OVERHEAD + encoded * DECODED_MULTIPLIER
         when (m.pass) {
-            NativeHistoryReadPassV2.CENSUS -> if (m.table in RETAINED_CENSUS) retain(allowance)
+            NativeHistoryReadPassV2.CENSUS -> when (m.table) {
+                in RETAINED_CENSUS ->
+                    // Encrypted protected CENSUS rows are validated transiently in this loan;
+                    // only their decoded Plaintext (and unprotected BRANCH/HEAD rows) are retained.
+                    if (item is RuntimeHistoryReadItem.Row && m.table?.protectedTable != null)
+                        beforeTraversalAllocation(allowance, retainInGroup = false)
+                    else retain(allowance)
+                RuntimeHistoryTableV2.AUTH_EVENT -> beforeTraversalAllocation(allowance, retainInGroup = false)
+                else -> Unit
+            }
             NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENTS,
             NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_MUTATIONS,
             NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_IMAGE -> retain(allowance)
             // Seed capsules allocate at the seed header, before chunks arrive.
             NativeHistoryReadPassV2.EMPLOYEE_ENROLLMENT_CHUNKS -> Unit
-            // Existing ACCOUNT candidates can outlive the complete event. Other initial
-            // protected images are decoded and retired in this input loan; reserve their
-            // transient overlap without accumulating every historical audit/session seed.
+            // Protected event images are decoded and retired in this input loan unless
+            // explicitly retained by the scanner (e.g. founding/admin account candidate);
+            // reserve their transient overlap without accumulating every sign-in/logout.
             NativeHistoryReadPassV2.EVENT_MUTATIONS ->
-                if (item is RuntimeHistoryReadItem.Plaintext && m.table == RuntimeHistoryTableV2.ACCOUNT)
-                    retain(allowance)
-                else if (m.table?.protectedTable != null)
+                if (m.table?.protectedTable != null)
                     beforeTraversalAllocation(allowance, retainInGroup = false)
             NativeHistoryReadPassV2.EVENTS, NativeHistoryReadPassV2.EVENT_CHUNKS -> Unit
             else -> {
@@ -94,6 +107,18 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         traversalHighWater = 0L
     }
 
+    /** All prefix reducers except the single target employee's live issued proof
+     * have been settled and cleared. Retain a conservative allowance for that
+     * remaining employee-replay owner until the loan retires. */
+    fun retainOnlyEarlierEmployeeProof(employeeEntries: Int, retainedCommands: Int = 1) {
+        historyShapeV2(!closed && traversalHighWater == 0L && employeeEntries >= 0 && retainedCommands >= 0)
+        val keep = EARLIER_EMPLOYEE_PROOF_BASE_BYTES + (employeeEntries.toLong() + retainedCommands.toLong()) * 4096L
+        if (retained > keep) {
+            memory.release(retained - keep)
+            retained = keep
+        }
+    }
+
     fun close() {
         if (closed) return
         closed = true
@@ -108,9 +133,12 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         private const val VALUE_OVERHEAD = 4096L
         // Bounded native-source list copies, fixed scanner tables and reducer headers.
         private const val BASE_BYTES = 512L * 1024
+        private const val EARLIER_EMPLOYEE_PROOF_BASE_BYTES = 64L * 1024
+        // Conservative upper bound for one retained session + access/refresh issuance entry.
+        const val SESSION_RETENTION_BYTES = 16L * 1024
         private val RETAINED_CENSUS = setOf(RuntimeHistoryTableV2.BRANCH, RuntimeHistoryTableV2.HEAD,
             RuntimeHistoryTableV2.ACCOUNT, RuntimeHistoryTableV2.POLICY, RuntimeHistoryTableV2.CONFIGURATION,
-            RuntimeHistoryTableV2.ADMISSION, RuntimeHistoryTableV2.THROTTLE, RuntimeHistoryTableV2.AUTH_EVENT)
+            RuntimeHistoryTableV2.ADMISSION, RuntimeHistoryTableV2.THROTTLE)
         private val GROUP_STARTS = setOf(NativeHistoryReadPassV2.LINEAGE, NativeHistoryReadPassV2.COMMANDS,
             NativeHistoryReadPassV2.STOCK_AGGREGATES, NativeHistoryReadPassV2.STOCK_REVERSE,
             NativeHistoryReadPassV2.ACCOUNT_RELATIONS, NativeHistoryReadPassV2.ACCESS_RELATIONS,

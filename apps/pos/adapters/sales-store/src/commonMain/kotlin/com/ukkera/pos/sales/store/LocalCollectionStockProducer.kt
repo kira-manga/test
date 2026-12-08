@@ -52,10 +52,11 @@ internal class CommerceLoan(private val borrowed: CommandReadView, override val 
     private val sink: StreamedCommandSink? = null,
     override val commerceTenderPolicies: HistoricalSalesTenderPolicySourceV1 = commerceTenderPolicies(borrowed),
     override val commerceOriginalSources: LocalFinancialOriginalSourceServices? = (borrowed as? CommerceStockView)?.commerceOriginalSources,
-) : CommerceStockView, FinancialOriginalProofCarrier {
+) : CommerceStockView, FinancialOriginalProofCarrier, com.ukkera.pos.inventory.store.RelationalStockOriginalReadCarrier {
     private var capturingSources = true
     private val sourceSink: StreamedCommandSink? get() = if (capturingSources) sink else null
     private var returnStockOriginals: LocalStockOriginalRead? = null
+    override val relationalStockOriginals: LocalStockOriginalRead? get() = returnStockOriginals
     private var qualifyingReturnStock = false
     private var checkedReturnCases: MutableMap<Pair<OperationId, Boolean>, PayloadDigest>? = null
     internal var returnPaymentOriginals: CommandReadView? = null

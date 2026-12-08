@@ -23,7 +23,132 @@ internal class RoomClosedRejectedOriginalSources(
     private val caller: TransactionView,
     private val requestedOperationId: OperationId?,
     private val borrowedLegacyReader: RoomClosedRejectedOriginalSources? = null,
+    private val sharedRecordedPaymentCache: SharedRecordedPaymentCache? = null,
 ) {
+    /** Bounded, read-only cache of authenticated immutable earlier-writer events and originals
+     * shared across recordedPaymentStock checks within ONE unmutated RoomRuntimeHistoryFrame.
+     * Cleared and wiped before any write and on frame close. */
+    internal class SharedRecordedPaymentCache {
+        private class CachedOriginal(val sequence: Long, val digest: PayloadDigest, val original: RetainedOriginalV2)
+        private data class RowVersionKey(val tableTag: Int, val sequence: Long, val ordinal: Int, val afterDigest: String)
+        private class CachedBeforeAggregate(val key: AggregateKey, val row: StoredAggregate, val bytes: Long)
+        private class CachedBeforeClaim(val key: ClaimKey, val owner: DomainId)
+        private val events = linkedMapOf<Long, Event>()
+        private val originals = linkedMapOf<OperationId, CachedOriginal>()
+        private val beforeAggregates = linkedMapOf<RowVersionKey, CachedBeforeAggregate>()
+        private var beforeAggregateBytes = 0L
+        private val beforeClaims = linkedMapOf<RowVersionKey, CachedBeforeClaim>()
+
+        internal fun beforeAggregate(version: RuntimeHistoryRowVersionRowV2, key: AggregateKey): StoredAggregate? {
+            val digest = version.afterDigest ?: return null
+            val k = RowVersionKey(version.tableTag, version.sequence, version.ordinal, digest)
+            val cached = beforeAggregates.remove(k) ?: return null
+            if (cached.key == key) {
+                beforeAggregates[k] = cached
+                return cached.row
+            }
+            beforeAggregateBytes -= cached.bytes
+            return null
+        }
+
+        internal fun rememberBeforeAggregate(version: RuntimeHistoryRowVersionRowV2, row: StoredAggregate) {
+            val digest = version.afterDigest ?: return
+            val size = row.payload.size.toLong() + 256L
+            if (size > MAX_BEFORE_AGGREGATE_BYTES) return
+            val k = RowVersionKey(version.tableTag, version.sequence, version.ordinal, digest)
+            beforeAggregates.remove(k)?.let { beforeAggregateBytes -= it.bytes }
+            while (beforeAggregates.isNotEmpty() &&
+                (beforeAggregates.size >= MAX_BEFORE_AGGREGATES || size > MAX_BEFORE_AGGREGATE_BYTES - beforeAggregateBytes)
+            ) {
+                val oldestKey = beforeAggregates.keys.first()
+                beforeAggregates.remove(oldestKey)?.let { beforeAggregateBytes -= it.bytes }
+            }
+            beforeAggregates[k] = CachedBeforeAggregate(row.key, row, size)
+            beforeAggregateBytes += size
+        }
+
+        internal fun beforeClaim(version: RuntimeHistoryRowVersionRowV2, key: ClaimKey): DomainId? {
+            val digest = version.afterDigest ?: return null
+            val k = RowVersionKey(version.tableTag, version.sequence, version.ordinal, digest)
+            val cached = beforeClaims.remove(k) ?: return null
+            if (cached.key == key) {
+                beforeClaims[k] = cached
+                return cached.owner
+            }
+            return null
+        }
+
+        internal fun rememberBeforeClaim(version: RuntimeHistoryRowVersionRowV2, key: ClaimKey, owner: DomainId) {
+            val digest = version.afterDigest ?: return
+            val k = RowVersionKey(version.tableTag, version.sequence, version.ordinal, digest)
+            beforeClaims.remove(k)
+            while (beforeClaims.size >= MAX_BEFORE_CLAIMS) {
+                beforeClaims.remove(beforeClaims.keys.first())
+            }
+            beforeClaims[k] = CachedBeforeClaim(key, owner)
+        }
+
+        internal fun event(witness: RuntimeHistorySelectedEventV2): Event? {
+            val cached = events.remove(witness.header.sequence) ?: return null
+            if (cached.digest == witness.digest && cached.header.sequence == witness.header.sequence &&
+                cached.encodedBytes == witness.encodedBytes && cached.dependencies == null) {
+                events[witness.header.sequence] = cached
+                return cached
+            }
+            cached.mutations.forEach { it.key.fill(0) }
+            return null
+        }
+
+        internal fun rememberEvent(event: Event): Boolean {
+            if (event.dependencies != null || event.header.purpose != RuntimeWritePurposeV2.COMMAND_APPLY) return false
+            val seq = event.header.sequence
+            events.remove(seq)?.let { prev -> if (prev !== event) prev.mutations.forEach { it.key.fill(0) } }
+            while (events.size >= MAX_SHARED_EVENTS) {
+                val oldestKey = events.keys.first()
+                events.remove(oldestKey)?.mutations?.forEach { it.key.fill(0) }
+            }
+            events[seq] = event
+            return true
+        }
+
+        internal fun ownsEvent(event: Event): Boolean = events[event.header.sequence] === event
+
+        internal fun original(event: Event): RetainedOriginalV2? {
+            val id = event.operationId ?: return null
+            val cached = originals.remove(id) ?: return null
+            if (cached.sequence == event.header.sequence && cached.digest == event.digest) {
+                originals[id] = cached
+                return cached.original
+            }
+            return null
+        }
+
+        internal fun rememberOriginal(event: Event, original: RetainedOriginalV2) {
+            val id = event.operationId ?: return
+            originals.remove(id)
+            while (originals.size >= MAX_SHARED_ORIGINALS) {
+                originals.remove(originals.keys.first())
+            }
+            originals[id] = CachedOriginal(event.header.sequence, event.digest, original)
+        }
+
+        internal fun clear() {
+            events.values.forEach { event -> event.mutations.forEach { it.key.fill(0) } }
+            events.clear()
+            originals.clear()
+            beforeAggregates.clear()
+            beforeAggregateBytes = 0L
+            beforeClaims.clear()
+        }
+
+        private companion object {
+            const val MAX_SHARED_EVENTS = 128
+            const val MAX_SHARED_ORIGINALS = 128
+            const val MAX_BEFORE_AGGREGATES = 256
+            const val MAX_BEFORE_AGGREGATE_BYTES = 4L * 1_024 * 1_024
+            const val MAX_BEFORE_CLAIMS = 256
+        }
+    }
     private val operationId: OperationId get() = checkNotNull(requestedOperationId)
     private val native = frame.native.original.record
     private val coordinates = native.allocation.coordinates
@@ -65,7 +190,7 @@ internal class RoomClosedRejectedOriginalSources(
     private var checkpointPageCandidates = 0L
     private var checkpointPagesOutOfDomain = 0L
 
-    private class Event(val header: RuntimeHistoryEventHeaderV2, val digest: PayloadDigest,
+    internal class Event(val header: RuntimeHistoryEventHeaderV2, val digest: PayloadDigest,
         val intent: NativeHistoryOriginalIntentV2, val command: RuntimeCommandAuthorizationEvidenceV1?,
         val approved: Boolean, val imported: RuntimeNativeOriginalImportEvidenceV1?,
         val mutations: List<RuntimeHistoryRowVersionRowV2>, val dependencies: List<List<String>>?,
@@ -656,13 +781,17 @@ internal class RoomClosedRejectedOriginalSources(
         val packedKey = physicalKey(RuntimeHistoryTableV2.AGGREGATE, scopeKey, key.kind, key.id.value)
         val version = try { beforeVersion(RuntimeHistoryTableV2.AGGREGATE, packedKey, event.header.sequence) } finally { packedKey.fill(0) }
             ?: return RecordedBeforeAggregate.Absent
-        val row = withAfter(version) { value ->
+        val row = sharedRecordedPaymentCache?.beforeAggregate(version, key)?.also { cached ->
+            reserve(cached.payload.size.toLong() * 2L + 512L)
+        } ?: withAfter(version) { value ->
             val aggregate = value.aggregate()
             try { historyShapeV2(aggregate.scope == scopeKey && aggregate.kind == key.kind && aggregate.id == key.id.value &&
                 aggregate.payloadHash == sha256(aggregate.payload).value)
                 reserve(aggregate.payload.size.toLong() * 2L + 512L)
                 StoredAggregate(key, Revision(aggregate.revision), aggregate.schema, StoredBytes(aggregate.payload), PayloadDigest(aggregate.payloadHash))
             } finally { aggregate.payload.fill(0) }
+        }.also { loaded ->
+            sharedRecordedPaymentCache?.rememberBeforeAggregate(version, loaded)
         }
         val writer = recordedPaymentEarlierWriter(event, version)
             ?: return RecordedBeforeAggregate.CrossEpochOrAssignment(row)
@@ -686,10 +815,12 @@ internal class RoomClosedRejectedOriginalSources(
         val packedKey = physicalKey(RuntimeHistoryTableV2.CLAIM, scopeKey, key.namespace, key.key)
         val version = try { beforeVersion(RuntimeHistoryTableV2.CLAIM, packedKey, event.header.sequence) } finally { packedKey.fill(0) }
             ?: return RecordedBeforeClaim.Absent
-        val owner = withAfter(version) { value ->
+        val owner = sharedRecordedPaymentCache?.beforeClaim(version, key) ?: withAfter(version) { value ->
             val claim = value.claim()
             historyShapeV2(claim.scope == scopeKey && claim.namespace == key.namespace && claim.key == key.key)
             DomainId(claim.ownerId)
+        }.also { loaded ->
+            sharedRecordedPaymentCache?.rememberBeforeClaim(version, key, loaded)
         }
         val writer = recordedPaymentEarlierWriter(event, version)
             ?: return RecordedBeforeClaim.CrossEpochOrAssignment(owner)
@@ -1600,6 +1731,10 @@ internal class RoomClosedRejectedOriginalSources(
     private suspend fun readOriginal(event: Event): RetainedOriginalV2 {
         val id = event.operationId ?: unavailable()
         originals[id]?.let { return it }
+        sharedRecordedPaymentCache?.original(event)?.let { cached ->
+            originals[id] = cached
+            return cached
+        }
         val operation = withAfter(event.one(RuntimeHistoryTableV2.OPERATION)) {
             it.operation().also { row -> reserve(row.result.size.toLong() * 4L + 1_024L) }
         }
@@ -1653,6 +1788,7 @@ internal class RoomClosedRejectedOriginalSources(
                 }
             }
             historyShapeV2(originals.put(id, original) == null)
+            sharedRecordedPaymentCache?.rememberOriginal(event, original)
             return original
         } finally { operation.result.fill(0); journal.envelope.fill(0) }
     }
@@ -1889,6 +2025,12 @@ internal class RoomClosedRejectedOriginalSources(
                 cached.encodedBytes == witness.encodedBytes)
             if (!dependencies || cached.dependencies != null) return cached
         }
+        if (!dependencies) {
+            sharedRecordedPaymentCache?.event(witness)?.let { cached ->
+                checkpointEvents[header.sequence] = cached
+                return cached
+            }
+        }
         historyShapeV2(header.sequence > 1L && header.changeCount > 0 && header.parentKind == 2 &&
             header.parentSequence == header.sequence - 1 && header.purpose != RuntimeWritePurposeV2.ORIGINAL_INSTALLATION &&
             (header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY || header.purpose == RuntimeWritePurposeV2.COMMAND_REJECT))
@@ -1942,6 +2084,7 @@ internal class RoomClosedRejectedOriginalSources(
         // A dependency-free copy may still be referenced; retire it until clear().
         checkpointEvents.put(header.sequence, event)?.let { replaced -> if (replaced !== event) checkpointRetired += replaced }
         requireCheckpointBranch(event)
+        if (!dependencies) sharedRecordedPaymentCache?.rememberEvent(event)
         return event
     }
 
@@ -2054,9 +2197,13 @@ internal class RoomClosedRejectedOriginalSources(
                     "prefix_events=${localEvents.size} pages=$checkpointPages page_candidates=$checkpointPageCandidates " +
                     "pages_out_of_domain=$checkpointPagesOutOfDomain")
         } catch (_: Throwable) { /* Profiling cannot change source selection. */ }
-        checkpointEvents.values.forEach { event -> event.mutations.forEach { it.key.fill(0) } }
+        checkpointEvents.values.forEach { event ->
+            if (sharedRecordedPaymentCache?.ownsEvent(event) != true) event.mutations.forEach { it.key.fill(0) }
+        }
         checkpointEvents.clear()
-        checkpointRetired.forEach { event -> event.mutations.forEach { it.key.fill(0) } }
+        checkpointRetired.forEach { event ->
+            if (sharedRecordedPaymentCache?.ownsEvent(event) != true) event.mutations.forEach { it.key.fill(0) }
+        }
         checkpointRetired.clear()
         unsupportedPrefixPending = false
         unsupportedPrefixRequested = null

@@ -292,14 +292,32 @@ internal fun <T> decodeSnapshot(
 }
 
 private fun boundSnapshot(encoded: String) {
-    snapshotCheck(encoded.length <= SalesSnapshotCodec.MAX_ENCODED_BYTES, SalesSnapshotFailure.TOO_LARGE)
-    snapshotCheck(encoded.encodeToByteArray(throwOnInvalidSequence = true).size <= SalesSnapshotCodec.MAX_ENCODED_BYTES,
-        SalesSnapshotFailure.TOO_LARGE)
-    // Check before recursive parsing; quoted embedded pricing has its own owned bounds.
-    val frames = mutableListOf<Pair<Char, Int>>()
+    val length = encoded.length
+    snapshotCheck(length <= SalesSnapshotCodec.MAX_ENCODED_BYTES, SalesSnapshotFailure.TOO_LARGE)
+    // Check UTF-8 length, surrogate validity, nesting depth, and array bounds in a single
+    // allocation-free pass before recursive parsing; quoted embedded pricing has its own owned bounds.
+    val frameKinds = CharArray(48)
+    val frameCounts = IntArray(48)
+    var depth = 0
+    var utf8Bytes = 0
     var quoted = false
     var escaped = false
-    for (character in encoded) {
+    var i = 0
+    while (i < length) {
+        val character = encoded[i++]
+        val code = character.code
+        utf8Bytes += when {
+            code < 0x80 -> 1
+            code < 0x800 -> 2
+            character.isHighSurrogate() -> {
+                snapshotCheck(i < length && encoded[i].isLowSurrogate(), SalesSnapshotFailure.MALFORMED)
+                i++
+                4
+            }
+            character.isLowSurrogate() -> throw SalesSnapshotRejectedException(SalesSnapshotFailure.MALFORMED)
+            else -> 3
+        }
+        snapshotCheck(utf8Bytes <= SalesSnapshotCodec.MAX_ENCODED_BYTES, SalesSnapshotFailure.TOO_LARGE)
         if (quoted) {
             if (escaped) escaped = false
             else if (character == '\\') escaped = true
@@ -307,24 +325,26 @@ private fun boundSnapshot(encoded: String) {
         } else when (character) {
             '"' -> quoted = true
             '{', '[' -> {
-                snapshotCheck(frames.size < 48, SalesSnapshotFailure.TOO_LARGE)
-                frames += character to 0
+                snapshotCheck(depth < 48, SalesSnapshotFailure.TOO_LARGE)
+                frameKinds[depth] = character
+                frameCounts[depth] = 0
+                depth++
             }
             '}', ']' -> {
-                snapshotCheck(frames.isNotEmpty() && frames.last().first == if (character == ']') '[' else '{',
+                snapshotCheck(depth > 0 && frameKinds[depth - 1] == if (character == ']') '[' else '{',
                     SalesSnapshotFailure.MALFORMED)
-                frames.removeAt(frames.lastIndex)
+                depth--
             }
-            ',' -> if (frames.isNotEmpty() && frames.last().first == '[') {
-                val next = frames.last().second + 1
+            ',' -> if (depth > 0 && frameKinds[depth - 1] == '[') {
+                val next = frameCounts[depth - 1] + 1
                 // All OUTER sales arrays have domain bounds <=1,024. Check before
                 // constructing DTO/object graphs; quoted pricing is checked by its owner.
                 snapshotCheck(next < 1_024, SalesSnapshotFailure.TOO_LARGE)
-                frames[frames.lastIndex] = '[' to next
+                frameCounts[depth - 1] = next
             }
         }
     }
-    snapshotCheck(frames.isEmpty() && !quoted, SalesSnapshotFailure.MALFORMED)
+    snapshotCheck(depth == 0 && !quoted, SalesSnapshotFailure.MALFORMED)
 }
 
 internal fun snapshotCheck(condition: Boolean, failure: SalesSnapshotFailure = SalesSnapshotFailure.INCONSISTENT_STATE) {

@@ -267,6 +267,40 @@ internal class RuntimeHistoryColdIndex(
         for (store in captureCensus) store.close()
     }
 
+    /** Reclaim capture-phase index memory losslessly to the owned native workspace
+     * when combined multi-store buffers crowd out the per-row CAPTURE_RESERVATION.
+     * Flushes spilled write/comparison buffers first, then spills transient capture
+     * stores before permanent index stores. */
+    suspend fun reclaimCaptureMemory(requiredFreeBytes: Long) {
+        fun freeBytes(): Long = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
+        if (freeBytes() >= requiredFreeBytes) return
+        val transientStores = buildList {
+            if (!captureEventMutations.isClosed) add(captureEventMutations)
+            for (store in captureCensus) if (!store.isClosed) add(store)
+        }
+        val permanentStores = listOf(
+            matchedVersions,
+            aggregateIndexData,
+            indexData,
+            stockSelectors,
+            receiptIndexData,
+            directory,
+        )
+        for (store in transientStores + permanentStores) {
+            if (freeBytes() >= requiredFreeBytes) return
+            store.flushSpilledBuffers()
+        }
+        for (group in listOf(transientStores, permanentStores)) {
+            while (freeBytes() < requiredFreeBytes) {
+                val largest = group
+                    .filter { !it.isClosed && !it.isSpilled && it.retainedBytes > 0L }
+                    .maxByOrNull { it.retainedBytes }
+                    ?: break
+                largest.spillNow()
+            }
+        }
+    }
+
     private suspend fun row(item: RuntimeHistoryReadItem.Row, position: Long, encodedRow: ByteArray?) {
         val row = item.row
         // Hash the exact canonical bytes the capture just serialized for this row.

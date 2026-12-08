@@ -61,7 +61,9 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     init {
         records.memory.reclaimReadCache = { needed ->
             // Reclaim stale sequential pages first, then hot individual points and
-            // matched-version payloads, before dropping optional lookup caches.
+            // matched-version payloads. Optional lookup indexes (joinedStreamedWriters,
+            // firstJournalSequences) are preserved across speculative headroom checks
+            // and only reclaimed by hard reserve() after settled idle originals retire.
             var released = evictPagesOnly(needed)
             if (needed > released) {
                 released += evictPointsOnly(needed - released)
@@ -69,13 +71,41 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             if (needed > released) {
                 reclaimMatchedCache?.let { released += it(needed - released) }
             }
-            if (needed > released) released += clearJoinedStreamedWriters()
+        }
+        records.memory.reclaimOptionalLookups = { needed ->
+            var released = clearJoinedStreamedWriters()
             if (needed > released && firstJournalSequences.isNotEmpty()) {
                 val journalBytes = firstJournalSequences.size * JOURNAL_SEQUENCE_BYTES
                 completeJournalSequences = false
                 clearJournalSequences()
                 released += journalBytes
             }
+            if (needed > released && pageHints.isNotEmpty()) {
+                val hintBytes = pageHints.size * PAGE_HINT_BYTES
+                records.memory.release(hintBytes)
+                pageHints.clear()
+                released += hintBytes
+            }
+            if (needed > released && reservationTimeline.retainedBytes > 0L) {
+                val timelineBytes = reservationTimeline.retainedBytes
+                reservationTimeline.clear()
+                released += timelineBytes
+            }
+        }
+        records.memory.onCapacityRefusal = { requested ->
+            val sumIdx = indexData.retainedBytes + aggregateIndexData.retainedBytes +
+                directoryData.retainedBytes + stockSelectorData.retainedBytes +
+                receiptIndexData.retainedBytes + matchedVersions.retainedBytes
+            val mcache = matchedCacheBytes?.invoke() ?: 0L
+            val opt = pageHints.size * PAGE_HINT_BYTES +
+                firstJournalSequences.size * JOURNAL_SEQUENCE_BYTES +
+                reservationTimeline.retainedBytes +
+                joinedStreamedWriters.size * JOINED_STREAMED_WRITER_BYTES
+            reportRetainedOriginalReadProfile(
+                "POS_COLD_CAPACITY requested=$requested owned=${records.memory.retainedBytes} " +
+                    "sumIdx=$sumIdx pages=$cachedBytes points=$pointBytes mcache=$mcache opt=$opt " +
+                    "cmds=${records.memory.retainedCommands} vers=${records.memory.retainedVersions}",
+            )
         }
     }
 
@@ -125,6 +155,14 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 currentCoroutineContext().ensureActive()
                 // Reserve before the native preflight, not after reading the row.
                 var loopReservation = CAPTURE_RESERVATION
+                if (loopReservation > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes &&
+                    !records.memory.tryMakeRoom(loopReservation, 0L)
+                ) {
+                    page.writePending()
+                    if (loopReservation > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) {
+                        index.reclaimCaptureMemory(loopReservation)
+                    }
+                }
                 records.memory.reserve(loopReservation)
                 try {
                     val item = dao.next() ?: break
@@ -239,7 +277,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             size = 0
         }
 
-        private suspend fun writePending() {
+        suspend fun writePending() {
             if (pending.isEmpty()) return
             // Publish the same ordered immutable page entries in one native
             // scratch transaction and custody task. Partial publication is unusable.
@@ -865,6 +903,8 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
         }
         records.memory.reclaimReadCache = null
+        records.memory.reclaimOptionalLookups = null
+        records.memory.onCapacityRefusal = null
         reclaimMatchedCache?.invoke(Long.MAX_VALUE)
         reclaimMatchedCache = null
         matchedCacheBytes = null
@@ -901,10 +941,10 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         const val PAGE_PREFETCH_POSITIONS = SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT
         private const val MAX_PAGE_HINTS = 32_768
         private const val PAGE_HINT_BYTES = 64L
-        private const val MAX_JOURNAL_OPERATIONS = 16_384
+        private const val MAX_JOURNAL_OPERATIONS = 131_072
         private const val MAX_JOINED_STREAMED_WRITERS = 4_096
         private const val JOINED_STREAMED_WRITER_BYTES = 768L
-        private const val JOURNAL_SEQUENCE_BYTES = 256L
+        private const val JOURNAL_SEQUENCE_BYTES = 128L
         private const val PAGE_ENTRY_RESERVATION = 256L
         private const val PAGE_WRITE_BATCH_BYTES = 3L * 1024 * 1024
         private const val PAGE_WRITE_BATCH_RECORDS = 256
@@ -919,7 +959,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private val JOINED = "joined/v2".encodeToByteArray()
         private const val CAPTURE_PAGE_RESERVATION = 3L * PAGE_BYTES
         private const val AGGREGATE_INDEX_MAX_BYTES = 14L * 1024 * 1024
-        private const val AGGREGATE_INDEX_HEADROOM_BYTES = 24L * 1024 * 1024
+        private const val AGGREGATE_INDEX_HEADROOM_BYTES = 32L * 1024 * 1024
         private const val MATCHED_VERSIONS_MAX_INDEX_BYTES = 8L * 1024 * 1024
         private const val OPTIONAL_CACHE_HEADROOM_BYTES = 8L * 1024 * 1024
         private const val PAGE_HINT_HEADROOM_BYTES = 1L * 1024 * 1024

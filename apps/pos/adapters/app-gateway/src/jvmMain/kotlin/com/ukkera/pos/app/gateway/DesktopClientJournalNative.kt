@@ -201,6 +201,7 @@ internal class DesktopClientJournalNative(
     override fun journalNames(): Set<String> = names(directory)
 
     override fun archiveNames(visit: (String) -> Unit) { names(archiveDirectory).forEach(visit) }
+    override fun archiveDirectoryState(): Any? = if (archiveHeld) stamp(archiveDirectory) else null
 
     override fun archiveHasTwoLinks(name: String): Boolean = stamp(archiveDirectory.resolve(name)).links == 2
     override fun archiveLinkedWithTemporary(name: String): Boolean =

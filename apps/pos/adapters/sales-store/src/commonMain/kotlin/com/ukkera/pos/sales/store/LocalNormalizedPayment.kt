@@ -258,7 +258,10 @@ private class PaymentStreamedSources {
 internal class NormalizedPaymentOriginCapacity : IllegalStateException("sales.stock.payment_origin_capacity_required")
 
 /** Real forwarding decoration, tied to one finite original proof. It supplies no synthetic row or grant. */
-private class NormalizedPaymentOriginView(val borrowed: CommandReadView, val traversal: NormalizedPaymentTraversal) : CommerceStockView {
+private class NormalizedPaymentOriginView(val borrowed: CommandReadView, val traversal: NormalizedPaymentTraversal) :
+    CommerceStockView, com.ukkera.pos.inventory.store.RelationalStockOriginalReadCarrier {
+    override val relationalStockOriginals: LocalStockOriginalRead?
+        get() = traversal.activeStockOriginals
     override val originalSourceBudget: FinancialOriginalSourceBudget?
         get() = (borrowed as? OriginalSourceBudgetCarrier)?.originalSourceBudget
     override val commerceStock: LocalStockRepository get() = commerceRepository(borrowed)
@@ -313,11 +316,14 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
     }
     private val required = linkedMapOf<OperationId, Required>()
     private val pending = ArrayDeque<Required>()
+    private val completed = linkedMapOf<OperationId, RetainedCommandEvidence>()
+    private var completedBytes = 0L
     private var current: Required? = null
     private var calls = 0
     private var bytes = 0L
     private var open = true
     private var stockOriginals: LocalStockOriginalRead? = null
+    val activeStockOriginals: LocalStockOriginalRead? get() = if (open) stockOriginals else null
     private var profileReader: RetainedOriginalReader? = null
     private var drainedNodes = 0
     private var legacyCollectionLinks = 0
@@ -343,6 +349,10 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
                 current = null
                 required.clear()
                 pending.clear()
+                completed.clear()
+                completedBytes = 0L
+                calls = 0
+                bytes = 0L
             }
         }
 
@@ -386,11 +396,13 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
         val id = original.operationId
         val existing = required[id]
         if (existing != null) requireSamePaymentOriginal(existing.original, original)
+        val closed = completed[id]
+        if (closed != null) requireSamePaymentOriginal(closed, original)
         current?.let { from ->
             check(id != from.original.operationId && !reaches(id, from.original.operationId)) { "sales.stock.payment_origin_cycle" }
             from.dependencies += id
         }
-        if (existing == null) {
+        if (existing == null && closed == null) {
             if (required.size >= 4_096) throw NormalizedPaymentOriginCapacity()
             val value = Required(original); required[id] = value; pending.addLast(value)
         }
@@ -433,6 +445,31 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
         }
         check(required.values.all { it.complete })
         originals.completeBatch()
+        commitClosedGraph()
+    }
+
+    /** Once an entire payment graph has closed and its literal fragments have revalidated,
+     * retain only bounded completed identities on this same loan and reset the per-graph
+     * envelope so multi-event reads (e.g. stock valuation history) do not sum unrelated
+     * completed sales into one 4096-call / 64 MiB single-payment cap. */
+    private fun commitClosedGraph() {
+        check(open && current == null && pending.isEmpty() && required.values.all { it.complete })
+        for ((id, node) in required) {
+            if (id in completed) continue
+            val size = foodProducerReadBytes(node.original)
+            if (size <= MAX_COMPLETED_BYTES) {
+                while (completed.isNotEmpty() && size > MAX_COMPLETED_BYTES - completedBytes) {
+                    val oldest = completed.entries.iterator().next()
+                    completedBytes -= foodProducerReadBytes(oldest.value)
+                    completed.remove(oldest.key)
+                }
+                completed[id] = node.original
+                completedBytes += size
+            }
+        }
+        required.clear()
+        calls = 0
+        bytes = 0L
     }
     private suspend fun qualifyLink(owner: RetainedCommandEvidence, observed: StockReadObservations,
         row: StreamedSourceObservationV2.Current, streamed: PaymentStreamedSources) {
@@ -561,6 +598,10 @@ private class NormalizedPaymentTraversal(private val borrowed: CommandReadView) 
             }
         }
         streamed.qualify(view, stockOriginals)
+    }
+
+    private companion object {
+        const val MAX_COMPLETED_BYTES: Long = 8L * 1_024 * 1_024
     }
 }
 

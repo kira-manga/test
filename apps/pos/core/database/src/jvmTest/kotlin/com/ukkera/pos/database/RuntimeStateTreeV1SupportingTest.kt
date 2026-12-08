@@ -374,6 +374,48 @@ class RuntimeStateTreeV1SupportingTest {
     }
 
     @Test
+    fun lastInRangeWithLocatedNodeReadMatchesFloorAndFailsClosedOnTamper(): Unit = runBlocking {
+        val store = InMemoryNodeStore()
+        val keyPrefix = "agg-key".encodeToByteArray()
+        val entries = listOf(2L, 5L, 9L, 20L).map { seq ->
+            RuntimeStateTreeEntryV1.of(
+                RuntimeHistoryStateValues.versionKey(keyPrefix, seq, 0),
+                "v$seq".encodeToByteArray(),
+            )
+        }
+        val root = RuntimeStateTreeV1.build(entries, store).root
+        val proofs = RuntimeStateTreeCodecV1.PointBranchProofs()
+        suspend fun floor(through: Long): RuntimeStateTreeEntryV1? =
+            RuntimeStateTreeV1.lastInRangeWithLocatedNodeRead(
+                root,
+                RuntimeHistoryStateValues.versionsThrough(keyPrefix, through),
+                proofs,
+            ) { ref, _, _ ->
+                RuntimeStateTreeV1.requireNodeBytes(store.rawBytes(ref.digest))
+            }
+        try {
+            assertEquals(null, floor(1L))
+            for (through in listOf(2L, 4L, 5L, 8L, 9L, 19L, 20L, 50L)) {
+                val expected = RuntimeStateTreeV1.lastInRange(
+                    root,
+                    RuntimeHistoryStateValues.versionsThrough(keyPrefix, through),
+                    store,
+                )
+                assertEquals(expected, floor(through), "mismatch at through=$through")
+            }
+            val originalRoot = checkNotNull(store.rawBytes(root.digest))
+            val corruptedRoot = originalRoot.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte() }
+            store.overwriteRaw(root.digest, corruptedRoot)
+            assertFailure(RuntimeStateTreeFailureV1.CORRUPT_NODE) { floor(20L) }
+            store.deleteRaw(root.digest)
+            assertFailure(RuntimeStateTreeFailureV1.MISSING_NODE) { floor(20L) }
+            store.overwriteRaw(root.digest, originalRoot)
+        } finally {
+            proofs.clear()
+        }
+    }
+
+    @Test
     fun boundedStreamedRangeCompletenessPrefixesPaginationAndSignedIntegers(): Unit = runBlocking {
         val store = InMemoryNodeStore()
         val signedValues = listOf(Long.MIN_VALUE, -1_000_000L, -1L, 0L, 1L, 1_000_000L, Long.MAX_VALUE)

@@ -45,6 +45,8 @@ internal interface ClientJournalNative {
     fun exists(name: String): Boolean
     fun journalNames(): Set<String>
     fun archiveNames(visit: (String) -> Unit)
+    /** Opaque platform directory metadata stamp for [ARCHIVE], or null to always re-hash every archive file. */
+    fun archiveDirectoryState(): Any? = null
     fun readSnapshot(name: String, archive: Boolean, maximum: Int, allowTwoLinks: Boolean = false, force: Boolean = false): ClientJournalSnapshot
     /** Archive entry linked exactly with the temporary (interrupted no-replace publication). */
     fun archiveLinkedWithTemporary(name: String): Boolean
@@ -172,7 +174,11 @@ internal abstract class ClientJournalFileCore(
     private enum class Phase { NEW, OPENING, OPEN, CLOSE_STARTED, CLOSED }
     @Volatile private var phase = Phase.NEW
     private var manifestStamp: ClientJournalMark? = null
-    private var archiveStamps: Map<String, ClientJournalMark>? = null
+    private var archiveStamps: java.util.TreeMap<String, ClientJournalMark>? = null
+    private var verifiedArchiveDirState: Any? = null
+    private var cachedArchiveTailBytes: ByteArray? = null
+    private var cachedCompleteDigest: Pair<String, String>? = null
+    private var intentArchiveCensus: IntentArchiveCensus? = null
     private var keySecurity: Any? = null
     private var keyWitness: ByteArray? = null
     private var keyWitnessDigest: ByteArray? = null
@@ -181,6 +187,12 @@ internal abstract class ClientJournalFileCore(
         private set
     private var recoveredWriteHead = false
     @Volatile private var readViewStore: ProtectedClientReadViews? = null
+
+    private data class IntentArchiveCensus(
+        val archiveDirState: Any,
+        val archivedCount: Long,
+        val sourceRecords: List<StoredClientDocumentarySourceV1>,
+    )
     private val alias: String get() = binding.keyAliasNamespace + journalId.value + "/" + keyId.value
     private val intents: Boolean get() = kind == ClientJournalKind.INTENTS
     private val maximumManifest: Int get() = when (kind) {
@@ -273,10 +285,52 @@ internal abstract class ClientJournalFileCore(
         }
     }
 
+    private fun clearArchiveDigestCache() {
+        cachedArchiveTailBytes?.fill(0)
+        cachedArchiveTailBytes = null
+        cachedCompleteDigest = null
+    }
+
+    private fun buildArchiveTailBytes(entries: Map<String, String>): ByteArray {
+        val out = java.io.ByteArrayOutputStream(entries.size * 112 + 16)
+        fun field(value: String) {
+            out.write(value.encodeToByteArray())
+            out.write('\n'.code)
+        }
+        field(entries.size.toString())
+        val sorted = if (entries is java.util.SortedMap) entries else entries.toSortedMap()
+        for ((name, digest) in sorted) { field(name); field(digest) }
+        return out.toByteArray()
+    }
+
+    private fun currentArchiveTailBytes(): ByteArray {
+        cachedArchiveTailBytes?.let { return it }
+        val built = if (!intents) {
+            "0\n".encodeToByteArray()
+        } else {
+            val stamps = requireNotNull(archiveStamps)
+            val out = java.io.ByteArrayOutputStream(stamps.size * 112 + 16)
+            fun field(value: String) {
+                out.write(value.encodeToByteArray())
+                out.write('\n'.code)
+            }
+            field(stamps.size.toString())
+            for ((name, mark) in stamps) { field(name); field(mark.digest) }
+            out.toByteArray()
+        }
+        cachedArchiveTailBytes = built
+        return built
+    }
+
     private fun completeDigest(
         manifestDigest: String = requireNotNull(manifestStamp).digest,
-        archiveDigests: Map<String, String> = if (intents) requireNotNull(archiveStamps).mapValues { it.value.digest } else emptyMap(),
+        archiveDigests: Map<String, String>? = null,
     ): String {
+        if (archiveDigests == null && manifestDigest == manifestStamp?.digest) {
+            cachedCompleteDigest?.let { (cachedManifest, cachedDigest) ->
+                if (cachedManifest == manifestDigest) return cachedDigest
+            }
+        }
         val hash = MessageDigest.getInstance("SHA-256")
         fun field(value: String) { (value + "\n").encodeToByteArray().useWiped(hash::update) }
         field(binding.headDigestDomain)
@@ -284,9 +338,16 @@ internal abstract class ClientJournalFileCore(
         binding.pairedDeviceEnrollmentCommitment?.let(::field)
         binding.pairedActorEnrollmentCommitment?.let(::field)
         field(journalId.value); field(keyId.value); field(manifestDigest)
-        field(archiveDigests.size.toString())
-        for ((name, digest) in archiveDigests.toSortedMap()) { field(name); field(digest) }
-        return hash.digest().useWiped(::encodeHex)
+        if (archiveDigests == null) {
+            hash.update(currentArchiveTailBytes())
+        } else {
+            buildArchiveTailBytes(archiveDigests).useWiped(hash::update)
+        }
+        val computed = hash.digest().useWiped(::encodeHex)
+        if (archiveDigests == null && manifestDigest == manifestStamp?.digest) {
+            cachedCompleteDigest = manifestDigest to computed
+        }
+        return computed
     }
 
     suspend fun <T> owned(prepare: () -> ClientJournalTask<T>): ClientJournalOutcome<T> =
@@ -377,8 +438,10 @@ internal abstract class ClientJournalFileCore(
     fun visitArchives(visit: (OperationId, ByteArray) -> Unit): Long {
         known(intents)
         native.assertBase()
+        checkedKey()
         val previous = archiveStamps
-        val observed = linkedMapOf<String, ClientJournalMark>()
+        val dirBefore = native.archiveDirectoryState()
+        val observed = java.util.TreeMap<String, ClientJournalMark>()
         var count = 0L
         native.archiveNames { name ->
             val id = archiveId(name)
@@ -386,7 +449,6 @@ internal abstract class ClientJournalFileCore(
             val snapshot = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES)
             try {
                 if (previous != null) known(previous[name] == snapshot.mark)
-                checkedKey()
                 decrypt(snapshot.bytes, "archive/" + id.value, MAX_CLIENT_ENTRY_BYTES).useWiped { visit(id, it) }
                 observed[name] = snapshot.mark
                 count = Math.addExact(count, 1L)
@@ -394,8 +456,59 @@ internal abstract class ClientJournalFileCore(
         }
         if (previous != null) known(previous.keys == observed.keys)
         native.assertBase(); checkedKey()
+        val dirAfter = native.archiveDirectoryState()
         archiveStamps = observed
+        clearArchiveDigestCache()
+        verifiedArchiveDirState = if (dirBefore != null && dirBefore == dirAfter) dirAfter else null
         return count
+    }
+
+    internal fun hasVerifiedArchiveCensus(archivedCount: Long, sourceRecords: List<StoredClientDocumentarySourceV1>): Boolean {
+        if (!intents || phase != Phase.OPEN || !headAdmitted) return false
+        val census = intentArchiveCensus ?: return false
+        val expected = archiveStamps ?: return false
+        val dirState = verifiedArchiveDirState ?: return false
+        val currentDirState = native.archiveDirectoryState() ?: return false
+        return currentDirState == dirState && census.archiveDirState == dirState &&
+            census.archivedCount == archivedCount && expected.size.toLong() == archivedCount &&
+            census.sourceRecords == sourceRecords
+    }
+
+    internal fun recordVerifiedArchiveCensus(archivedCount: Long, sourceRecords: List<StoredClientDocumentarySourceV1>) {
+        if (!intents || phase != Phase.OPEN) { intentArchiveCensus = null; return }
+        val expected = archiveStamps
+        val dirState = verifiedArchiveDirState
+        intentArchiveCensus = if (expected != null && dirState != null && expected.size.toLong() == archivedCount) {
+            IntentArchiveCensus(dirState, archivedCount, sourceRecords)
+        } else null
+    }
+
+    internal fun invalidateVerifiedArchiveCensus() { intentArchiveCensus = null }
+
+    internal fun hasArchive(operationId: OperationId): Boolean {
+        known(intents)
+        val expected = requireNotNull(archiveStamps)
+        return archiveName(operationId) in expected
+    }
+
+    internal fun archiveCount(): Long {
+        known(intents)
+        return requireNotNull(archiveStamps).size.toLong()
+    }
+
+    internal fun readArchiveIfPresent(operationId: OperationId, decode: (ByteArray) -> Unit): Boolean {
+        known(intents)
+        val name = archiveName(operationId)
+        val expectedMark = requireNotNull(archiveStamps)[name] ?: return false
+        native.assertBase()
+        val snapshot = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES)
+        try {
+            known(snapshot.mark == expectedMark)
+            checkedKey()
+            decrypt(snapshot.bytes, "archive/" + operationId.value, MAX_CLIENT_ENTRY_BYTES).useWiped(decode)
+        } finally { snapshot.clear() }
+        native.assertBase(); checkedKey()
+        return true
     }
 
     fun appendArchive(operationId: OperationId, plaintext: ByteArray) {
@@ -404,6 +517,7 @@ internal abstract class ClientJournalFileCore(
         assertContinuity()
         val retained = requireNotNull(archiveStamps)
         known(name !in retained && retained.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        intentArchiveCensus = null
         encrypt(plaintext, "archive/" + operationId.value).useWiped { encrypted -> writeForced(name, operationId, encrypted) }
         assertContinuity()
     }
@@ -426,8 +540,27 @@ internal abstract class ClientJournalFileCore(
         known(native.journalNames() == allowed)
     }
 
+    private fun checkArchiveNamesMatchExpected(expected: Map<String, ClientJournalMark>) {
+        val seen = HashSet<String>(expected.size * 2 + 1)
+        native.archiveNames { name ->
+            archiveId(name)
+            known(name in expected && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name))
+        }
+        known(seen.size == expected.size)
+    }
+
     private fun checkArchiveMarks() {
         val expected = requireNotNull(archiveStamps)
+        if (headAdmitted && verifiedArchiveDirState != null) {
+            val currentDirState = native.archiveDirectoryState()
+            if (currentDirState != null && currentDirState == verifiedArchiveDirState) {
+                checkArchiveNamesMatchExpected(expected)
+                return
+            }
+        }
+        verifiedArchiveDirState = null
+        intentArchiveCensus = null
+        val dirBefore = native.archiveDirectoryState()
         val found = mutableSetOf<String>()
         native.archiveNames { name ->
             archiveId(name)
@@ -436,6 +569,8 @@ internal abstract class ClientJournalFileCore(
             try { known(expected[name] == actual.mark) } finally { actual.clear() }
         }
         known(found == expected.keys)
+        val dirAfter = native.archiveDirectoryState()
+        if (dirBefore != null && dirBefore == dirAfter) verifiedArchiveDirState = dirAfter
     }
 
     private fun writeForced(name: String, archiveId: OperationId?, bytes: ByteArray) {
@@ -502,7 +637,7 @@ internal abstract class ClientJournalFileCore(
     }
 
     /** Census every file; the only accepted two-link entry is the exact archive/temporary pair. */
-    private fun capturePreparedCut(write: ClientJournalWrite): String {
+    private fun capturePreparedCut(write: ClientJournalWrite, expectTargetPublished: Boolean = false): String {
         native.assertBase()
         val hasTemporary = native.exists(TEMPORARY)
         checkNames(pending = hasTemporary, writeAhead = true)
@@ -510,25 +645,62 @@ internal abstract class ClientJournalFileCore(
         val manifest = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES)
         try {
             if (write.archiveId != null || manifest.mark.digest == previousManifest.digest) known(manifest.mark == previousManifest)
+            if (manifest.mark != previousManifest) cachedCompleteDigest = null
             manifestStamp = manifest.mark
         } finally { manifest.clear() }
         if (intents) {
             val previous = archiveStamps
             val target = write.archiveId?.let(::archiveName)
-            val observed = linkedMapOf<String, ClientJournalMark>()
-            native.archiveNames { name ->
-                archiveId(name)
-                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
-                val linked = native.archiveHasTwoLinks(name)
-                if (linked) known(hasTemporary && target == name && native.archiveLinkedWithTemporary(name))
-                val actual = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES, allowTwoLinks = linked)
-                try {
-                    if (previous != null && name != target) known(previous[name] == actual.mark)
-                    observed[name] = actual.mark
-                } finally { actual.clear() }
+            var reused = false
+            if (headAdmitted && previous != null && verifiedArchiveDirState != null) {
+                if (target == null || !expectTargetPublished) {
+                    val currentDirState = native.archiveDirectoryState()
+                    if (currentDirState != null && currentDirState == verifiedArchiveDirState) {
+                        checkArchiveNamesMatchExpected(previous)
+                        reused = true
+                    }
+                } else if (!hasTemporary && target !in previous && previous.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1) {
+                    val dirBefore = native.archiveDirectoryState()
+                    if (dirBefore != null && !native.archiveHasTwoLinks(target)) {
+                        val targetActual = native.readSnapshot(target, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES, allowTwoLinks = false)
+                        try {
+                            val seen = HashSet<String>(previous.size * 2 + 2)
+                            native.archiveNames { name ->
+                                archiveId(name)
+                                known((name in previous || name == target) && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name))
+                            }
+                            known(target in seen && seen.size == previous.size + 1)
+                            val dirAfter = native.archiveDirectoryState()
+                            previous[target] = targetActual.mark
+                            clearArchiveDigestCache()
+                            verifiedArchiveDirState = if (dirBefore == dirAfter) dirAfter else null
+                            reused = true
+                        } finally { targetActual.clear() }
+                    }
+                }
             }
-            if (previous != null) known(previous.keys.filterNot { it == target }.toSet() == observed.keys.filterNot { it == target }.toSet())
-            archiveStamps = observed
+            if (!reused) {
+                verifiedArchiveDirState = null
+                intentArchiveCensus = null
+                val dirBefore = native.archiveDirectoryState()
+                val observed = java.util.TreeMap<String, ClientJournalMark>()
+                native.archiveNames { name ->
+                    archiveId(name)
+                    known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
+                    val linked = native.archiveHasTwoLinks(name)
+                    if (linked) known(hasTemporary && target == name && native.archiveLinkedWithTemporary(name))
+                    val actual = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES, allowTwoLinks = linked)
+                    try {
+                        if (previous != null && name != target) known(previous[name] == actual.mark)
+                        observed[name] = actual.mark
+                    } finally { actual.clear() }
+                }
+                if (previous != null) known(previous.keys.filterNot { it == target }.toSet() == observed.keys.filterNot { it == target }.toSet())
+                archiveStamps = observed
+                clearArchiveDigestCache()
+                val dirAfter = native.archiveDirectoryState()
+                if (!hasTemporary && dirBefore != null && dirBefore == dirAfter) verifiedArchiveDirState = dirAfter
+            }
         }
         checkedKey(); native.assertBase()
         return completeDigest()
@@ -563,7 +735,7 @@ internal abstract class ClientJournalFileCore(
         val actual = native.readSnapshot(name, archive, maximum, force = true)
         try { known(actual.bytes.contentEquals(write.ciphertext)) } finally { actual.clear() }
         native.syncDirectories(archive)
-        known(capturePreparedCut(write) == write.nextDigest)
+        known(capturePreparedCut(write, expectTargetPublished = true) == write.nextDigest)
         requireWriteAhead(ahead)
         requireNotNull(head).finishPrepared(write.nextDigest)
         native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
@@ -656,6 +828,8 @@ internal abstract class ClientJournalFileCore(
             keyWitness = null; keyWitnessDigest = null; keySecurity = null
             head = null; headAdmitted = false; recoveredWriteHead = false
             manifestStamp = null; archiveStamps = null
+            verifiedArchiveDirState = null; intentArchiveCensus = null
+            clearArchiveDigestCache()
             phase = Phase.CLOSED
         } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
     }

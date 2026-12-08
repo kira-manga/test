@@ -90,6 +90,9 @@ internal class RuntimeHistoryColdReplay(
     // released its earlier loans. The shared byte, command and version budget
     // retires the oldest idle owner when a new reservation needs its space.
     private val idleOriginals = linkedMapOf<Long, SharedOriginal>()
+    private var mainScanHighSequence = 0L
+    private var directReplayDepth = 0
+    private var chronologicalReplayDepth = 0
 
     init {
         val memory = transcript.records.memory
@@ -108,7 +111,7 @@ internal class RuntimeHistoryColdReplay(
                 val capture = active.owner.capture
                 historyShapeV2(active.owner.session === session && capture.joined && capture.header.sequence == sequence)
                 requireSource(capture.header, capture.eventDigest)
-                return borrowOriginal(sequence, active)
+                return borrowFrom(sequence, active, activeOriginals, idleOriginals)
             }
             retireIdleOriginal(sequence, active)
         }
@@ -118,7 +121,24 @@ internal class RuntimeHistoryColdReplay(
         val owner = try {
             historyShapeV2(target.header.sequence == sequence)
             requireSource(target.header, target.eventDigest)
-            RuntimeHistoryScanner.replayEarlierOrdinary(this, producer, stockCodec, target)
+            val useDirect = directReplayDepth < MAX_DIRECT_REPLAY_DEPTH ||
+                (sequence <= SMALL_DIRECT_REPLAY_SEQUENCE && directReplayDepth < MAX_SMALL_DIRECT_REPLAY_DEPTH)
+            if (useDirect) {
+                directReplayDepth++
+                try {
+                    RuntimeHistoryScanner.replayEarlierOrdinary(this, producer, stockCodec, target)
+                } finally {
+                    directReplayDepth--
+                }
+            } else {
+                historyCapacityV2(chronologicalReplayDepth < MAX_CHRONOLOGICAL_REPLAY_DEPTH)
+                chronologicalReplayDepth++
+                try {
+                    RuntimeHistoryScanner.replayEarlierChronological(this, producer, stockCodec, target)
+                } finally {
+                    chronologicalReplayDepth--
+                }
+            }
         } catch (caught: Throwable) {
             failure = caught
             throw caught
@@ -130,7 +150,7 @@ internal class RuntimeHistoryColdReplay(
                 owner.capture.header.sequence == sequence && sequence !in activeOriginals)
             val shared = SharedOriginal(owner, context)
             activeOriginals[sequence] = shared
-            borrowOriginal(sequence, shared)
+            borrowFrom(sequence, shared, activeOriginals, idleOriginals)
         } catch (caught: Throwable) {
             if (activeOriginals[sequence]?.owner === owner) activeOriginals.remove(sequence)
             closeAfter(caught) { owner.close() }
@@ -138,14 +158,16 @@ internal class RuntimeHistoryColdReplay(
         }
     }
 
-    private fun borrowOriginal(sequence: Long, shared: SharedOriginal): RuntimeHistoryColdOriginalLoan {
-        historyShapeV2(activeOriginals[sequence] === shared)
+    private fun borrowFrom(sequence: Long, shared: SharedOriginal,
+        activeMap: MutableMap<Long, SharedOriginal>,
+        idleMap: LinkedHashMap<Long, SharedOriginal>): RuntimeHistoryColdOriginalLoan {
+        historyShapeV2(activeMap[sequence] === shared)
         historyCapacityV2(shared.borrowers < Int.MAX_VALUE)
-        idleOriginals.remove(sequence)
+        idleMap.remove(sequence)
         val borrower = object : RuntimeHistoryColdOriginalLoan {
             private var closed = false
             private fun active(): RuntimeHistoryColdOriginalLoan {
-                historyShapeV2(!closed && activeOriginals[sequence] === shared)
+                historyShapeV2(!closed && activeMap[sequence] === shared)
                 return shared.owner
             }
 
@@ -155,22 +177,158 @@ internal class RuntimeHistoryColdReplay(
 
             override suspend fun close(): Unit = withContext(NonCancellable) {
                 if (closed) return@withContext
-                historyShapeV2(activeOriginals[sequence] === shared && shared.borrowers > 0)
+                historyShapeV2(activeMap[sequence] === shared && shared.borrowers > 0)
                 closed = true
                 shared.borrowers--
                 if (shared.borrowers == 0) {
                     try { shared.owner.settleEarlierLoans() }
                     catch (failure: Throwable) {
-                        activeOriginals.remove(sequence)
+                        activeMap.remove(sequence)
                         closeAfter(failure) { shared.owner.close() }
                         throw failure
                     }
-                    idleOriginals[sequence] = shared
+                    idleMap[sequence] = shared
                 }
             }
         }
         shared.borrowers++
         return borrower
+    }
+
+    /** Scoped sliding window for one chronological earlier-target warmup scanner.
+     * Local retained originals keep proofs owned by that warmup scanner and are
+     * completely retired before the warmup scanner hands back its target loan. */
+    internal inner class WarmupScope : RuntimeHistoryColdOriginalRejoin {
+        private val localActive = mutableMapOf<Long, SharedOriginal>()
+        private val localIdle = linkedMapOf<Long, SharedOriginal>()
+        private var previousReclaim: (() -> Boolean)? = null
+        private var installed = false
+
+        fun install() {
+            historyShapeV2(!installed)
+            val memory = transcript.records.memory
+            previousReclaim = memory.reclaimIdleOriginal
+            memory.reclaimIdleOriginal = ::reclaimFromWarmupOrOuter
+            installed = true
+        }
+
+        private fun reclaimFromWarmupOrOuter(): Boolean =
+            retireOldestLocalIdle() || (previousReclaim?.invoke() == true)
+
+        override suspend fun byOperation(requestingJoin: RuntimeBusinessHistoryJoin,
+            before: RuntimeBusinessHistoryJoin.CommandCapture, operationId: OperationId): RuntimeHistoryColdOriginalLoan? {
+            requestingJoin.requireColdRejoinRequest(before)
+            val sequence = index.sequenceForOperation(operationId) ?: return null
+            if (sequence >= before.header.sequence) return null
+            val loan = bySequence(requestingJoin, before, sequence) ?: malformed()
+            return try {
+                historyShapeV2(loan.capture.producer.operationId == operationId)
+                loan
+            } catch (failure: Throwable) { closeAfter(failure) { loan.close() }; throw failure }
+        }
+
+        override suspend fun bySequence(requestingJoin: RuntimeBusinessHistoryJoin,
+            before: RuntimeBusinessHistoryJoin.CommandCapture, sequence: Long): RuntimeHistoryColdOriginalLoan? {
+            requestingJoin.requireColdRejoinRequest(before)
+            historyShapeV2(sequence > 1L && sequence < before.header.sequence && before.scope ==
+                session.original.record.allocation.coordinates.scope)
+            val context = currentCoroutineContext()
+            localActive[sequence]?.let { active ->
+                if (active.context == context) {
+                    val capture = active.owner.capture
+                    historyShapeV2(active.owner.session === session && capture.joined && capture.header.sequence == sequence)
+                    historyShapeV2(capture.header.commandEpoch == before.header.commandEpoch &&
+                        capture.header.assignmentId == before.header.assignmentId && capture.header.scope == before.header.scope)
+                    return borrowFrom(sequence, active, localActive, localIdle)
+                }
+                retireLocalIdle(sequence, active)
+            }
+            return this@RuntimeHistoryColdReplay.bySequence(requestingJoin, before, sequence)
+        }
+
+        override suspend fun byCurrentFoodSequence(requestingJoin: RuntimeBusinessHistoryJoin,
+            sequence: Long): RuntimeHistoryColdOriginalLoan? =
+            this@RuntimeHistoryColdReplay.byCurrentFoodSequence(requestingJoin, sequence)
+
+        suspend fun retainCompletedRetailOriginal(owner: RuntimeHistoryColdReplayLoan, selfContained: Boolean = false) {
+            if (selfContained) {
+                val sequence = owner.capture.header.sequence
+                if (sequence in activeOriginals) {
+                    owner.close()
+                    return
+                }
+                retainWarmupPromotedOriginal(owner)
+                return
+            }
+            var retained = false
+            var failure: Throwable? = null
+            try {
+                val context = currentCoroutineContext()
+                val capture = owner.capture
+                val sequence = capture.header.sequence
+                historyShapeV2(owner.session === session && capture.joined &&
+                    sequence > 1L && sequence !in localActive && sequence !in localIdle)
+                val shared = SharedOriginal(owner, context)
+                localActive[sequence] = shared
+                localIdle[sequence] = shared
+                while (localIdle.size > MAX_WARMUP_IDLE_ORIGINALS && retireOldestLocalIdle()) {
+                    // Keep the warmup window compact so nested memory stays bounded.
+                }
+                retained = true
+            } catch (caught: Throwable) { failure = caught; throw caught }
+            finally { if (!retained) closeAfter(failure) { owner.close() } }
+        }
+
+        private fun retireLocalIdle(sequence: Long, shared: SharedOriginal) {
+            historyShapeV2(shared.borrowers == 0 && localIdle[sequence] === shared && localActive[sequence] === shared)
+            localIdle.remove(sequence)
+            localActive.remove(sequence)
+            shared.owner.retireSettled()
+        }
+
+        private fun retireOldestLocalIdle(): Boolean {
+            val entry = localIdle.entries.firstOrNull() ?: return false
+            retireLocalIdle(entry.key, entry.value)
+            return true
+        }
+
+        fun closeLocalLoans() {
+            var failure: Throwable? = null
+            if (installed) {
+                transcript.records.memory.reclaimIdleOriginal = previousReclaim
+                previousReclaim = null
+                installed = false
+            }
+            for ((sequence, shared) in localIdle.toList()) {
+                try { retireLocalIdle(sequence, shared) }
+                catch (caught: Throwable) {
+                    if (failure == null) failure = caught else if (failure !== caught) failure.addSuppressed(caught)
+                }
+            }
+            failure?.let { throw it }
+            historyShapeV2(localActive.isEmpty())
+        }
+    }
+
+    private suspend fun retainWarmupPromotedOriginal(owner: RuntimeHistoryColdReplayLoan) {
+        var retained = false
+        var failure: Throwable? = null
+        try {
+            val context = currentCoroutineContext()
+            val capture = owner.capture
+            val sequence = capture.header.sequence
+            historyShapeV2(owner.session === session && capture.joined &&
+                sequence > 1L && sequence !in activeOriginals && sequence !in idleOriginals)
+            val shared = SharedOriginal(owner, context)
+            activeOriginals[sequence] = shared
+            idleOriginals[sequence] = shared
+            while (idleOriginals.size > MAX_IDLE_ORIGINALS && retireOldestWarmupEvictable()) {
+                // Evict stale entries outside the outer scan's protected head window first
+                // so sweeping an old prefix never evicts the live outer scan head.
+            }
+            retained = true
+        } catch (caught: Throwable) { failure = caught; throw caught }
+        finally { if (!retained) closeAfter(failure) { owner.close() } }
     }
 
     suspend fun retainCompletedRetailOriginal(owner: RuntimeHistoryColdReplayLoan) {
@@ -182,6 +340,7 @@ internal class RuntimeHistoryColdReplay(
             val sequence = capture.header.sequence
             historyShapeV2(owner.session === session && capture.joined &&
                 sequence > 1L && sequence !in activeOriginals && sequence !in idleOriginals)
+            if (sequence > mainScanHighSequence) mainScanHighSequence = sequence
             val shared = SharedOriginal(owner, context)
             activeOriginals[sequence] = shared
             idleOriginals[sequence] = shared
@@ -201,11 +360,16 @@ internal class RuntimeHistoryColdReplay(
         shared.owner.retireSettled()
     }
 
-    private fun retireOldestIdleOriginal(): Boolean {
-        val entry = idleOriginals.entries.firstOrNull() ?: return false
-        retireIdleOriginal(entry.key, entry.value)
+    private fun retireOldestWarmupEvictable(): Boolean {
+        val protectedMin = mainScanHighSequence - PROTECTED_MAIN_HEAD_WINDOW
+        val victim = idleOriginals.entries.firstOrNull { it.key <= protectedMin }
+            ?: idleOriginals.entries.firstOrNull()
+            ?: return false
+        retireIdleOriginal(victim.key, victim.value)
         return true
     }
+
+    private fun retireOldestIdleOriginal(): Boolean = retireOldestWarmupEvictable()
 
     fun closeOriginalLoans() {
         transcript.records.memory.reclaimIdleOriginal = null
@@ -299,7 +463,13 @@ internal class RuntimeHistoryColdReplay(
     private fun unavailable(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.UNRESOLVED_PROTOCOL)
 
     internal companion object {
-        private const val MAX_IDLE_ORIGINALS = 128
+        private const val MAX_IDLE_ORIGINALS = 192
+        private const val PROTECTED_MAIN_HEAD_WINDOW = 64L
+        private const val MAX_WARMUP_IDLE_ORIGINALS = 64
+        private const val MAX_DIRECT_REPLAY_DEPTH = 1
+        private const val SMALL_DIRECT_REPLAY_SEQUENCE = 32L
+        private const val MAX_SMALL_DIRECT_REPLAY_DEPTH = 6
+        private const val MAX_CHRONOLOGICAL_REPLAY_DEPTH = 16
         private val REUSABLE_CENSUS = setOf(RuntimeHistoryTableV2.OPERATION, RuntimeHistoryTableV2.JOURNAL, RuntimeHistoryTableV2.AUDIT,
             RuntimeHistoryTableV2.OUTBOX, RuntimeHistoryTableV2.JOURNAL_FRAGMENT, RuntimeHistoryTableV2.EVENT,
             RuntimeHistoryTableV2.ROW_VERSION, RuntimeHistoryTableV2.ROW_TIP, RuntimeHistoryTableV2.CHUNK,
