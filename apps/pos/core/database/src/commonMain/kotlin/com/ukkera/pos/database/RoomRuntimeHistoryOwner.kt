@@ -8,6 +8,7 @@ import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -656,12 +657,17 @@ internal class RoomRuntimeHistoryOwner private constructor(
         onSettled: (RoomRuntimeHistoryFrame, SelfOwnedNativeRoomSettlement, T) -> Unit = { _, _, _ -> },
         readOnly: Boolean = false,
         onActualSettlement: (SelfOwnedNativeRoomSettlement) -> Unit = {}): T {
-        currentCoroutineContext().ensureActive()
-        check(!checkpointAdmissionHeld && active == null && mode !in setOf(Mode.UNKNOWN,Mode.CLOSED) &&
-            (approvedOperationId == null || !retailCashierPreview) &&
-            (!readOnly || approvedOperationId == null))
-        return custody.runRoomWork(block = {
-            val native = when {
+        var attempt = 0
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            check(!checkpointAdmissionHeld && active == null && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED) &&
+                (approvedOperationId == null || !retailCashierPreview) &&
+                (!readOnly || approvedOperationId == null))
+            var entered = false
+            try {
+                return custody.runRoomWork(block = {
+                    entered = true
+                    val native = when {
                 approvedOperationId != null -> custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
                 readOnly -> custody.beginReadOnlyRoomFrame()
                 else -> custody.beginRoomFrame()
@@ -762,6 +768,11 @@ internal class RoomRuntimeHistoryOwner private constructor(
             // is disposed here; cancellation never undoes or resubmits its committed effects.
             when (value) { is LocalAuthenticationResult.Authenticated -> value.tokens.destroy(); else -> Unit }
         })
+            } catch (busy: NativeRoomWorkBusyBeforeSubmission) {
+                if (entered || ++attempt >= 200) throw busy
+                delay(25L)
+            }
+        }
     }
     internal suspend fun prepareNativeChild(frame: RoomRuntimeHistoryFrame,child: NativeHistoryRecordedHeadV2,
         intent: NativeHistoryOriginalIntentV2,installation: SelfOwnedInstallationChild?,

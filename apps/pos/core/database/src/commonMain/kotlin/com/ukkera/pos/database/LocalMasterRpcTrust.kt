@@ -7,6 +7,7 @@ import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
 import dev.p2pkit.core.PeerIdentity
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -96,23 +97,31 @@ internal class RoomLocalMasterRpcTrust(
         return LocalMasterRpcPeerAssociation(requested.admission, checkNotNull(requested.sdkIdentity), owner, native, receipt)
     }
 
+    private class NativeTrustReadBusy : Throwable()
+
     private suspend fun readSettled(exactAppId: AppId, expected: Set<PeerFingerprint>?, peer: PeerIdentity?):
         Pair<Set<PeerFingerprint>, LocalDeviceAdmissionReceiptPermit?> {
-        currentCoroutineContext().ensureActive()
-        LocalDevicePairingProfileV2.validateAcquisitionText(exactAppId.value)
-        check(owner.operational && native.belongsTo(owner.originalCustody))
-        return owner.serialPublicationLoan { loan ->
-            val before = loan.original
-            check(before.record.pending == null)
-            val masterOriginal = checkNotNull(before.record.masterSdkOriginal)
-            check(masterOriginal.allocation.digest == before.record.allocation.digest &&
-                masterOriginal.appId == owner.compositionProfile.appId(owner.originalScope) &&
-                exactAppId == masterOriginal.appId)
-            val observed = source.observeCurrent(currentCoroutineContext())
-            val retainedReceipts = when (val result = native.readRetainedAdmissionReceipts()) {
-                is LocalCompanyAuthorityResult.Value -> result.value
-                is LocalCompanyAuthorityResult.Unavailable -> protectedLocalUnavailable()
-            }
+        var attempt = 0
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            LocalDevicePairingProfileV2.validateAcquisitionText(exactAppId.value)
+            check(owner.operational && native.belongsTo(owner.originalCustody))
+            try {
+                return owner.serialPublicationLoan { loan ->
+                    val before = loan.original
+                    check(before.record.pending == null)
+                    val masterOriginal = checkNotNull(before.record.masterSdkOriginal)
+                    check(masterOriginal.allocation.digest == before.record.allocation.digest &&
+                        masterOriginal.appId == owner.compositionProfile.appId(owner.originalScope) &&
+                        exactAppId == masterOriginal.appId)
+                    val observed = source.observeCurrent(currentCoroutineContext())
+                    val retainedReceipts = when (val result = native.readRetainedAdmissionReceipts()) {
+                        is LocalCompanyAuthorityResult.Value -> result.value
+                        is LocalCompanyAuthorityResult.Unavailable -> {
+                            if (result.nativeReason == SelfOwnedInstallationFailureV1.BUSY) throw NativeTrustReadBusy()
+                            protectedLocalUnavailable()
+                        }
+                    }
             val originals = LinkedHashMap<DomainId, LocalDeviceAdmissionReceiptPermit>()
             val actionIds = HashSet<DomainId>()
             for ((reference, receipt) in retainedReceipts) {
@@ -195,6 +204,11 @@ internal class RoomLocalMasterRpcTrust(
                 final.moment.elapsedMillis >= observed.moment.elapsedMillis)
             currentCoroutineContext().ensureActive()
             projection
+                }
+            } catch (_: NativeTrustReadBusy) {
+                if (++attempt >= 200) protectedLocalUnavailable()
+                delay(25L)
+            }
         }
     }
 

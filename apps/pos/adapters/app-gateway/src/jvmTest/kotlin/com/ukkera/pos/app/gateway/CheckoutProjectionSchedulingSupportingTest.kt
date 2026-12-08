@@ -83,7 +83,55 @@ class CheckoutProjectionSchedulingSupportingTest {
         } finally { fixture.lease.destroy() }
     }
 
-    private class Fixture : LocalMasterChangesClient, LocalMasterChangesBatchClient {
+    @Test fun masterLocalOnlyReadFallsBackDirectlyOnlyOnUnrestrictedMasterCohost(): Unit = runBlocking {
+        val masterOnly = ReadRequest(ReadKey("sales.order.reassignment", 1), StoredBytes(byteArrayOf(9)))
+        val fixture = Fixture(allowMasterLocalOnlyFallback = true, extraReads = setOf(masterOnly.query), directFallback = masterOnly)
+        try {
+            fixture.readPaidSale()
+            assertNotNull(fixture.retained)
+            val beforeBatchCount = fixture.batches.size
+            val beforeDiscovered = fixture.discovered
+            var directReads = 0
+            val page = fixture.readMasterLocalOnly { reading, selected ->
+                val reply = reading.read(masterOnly)
+                directReads++
+                assertEquals(masterOnly.payload, reply.payload)
+                LocalWorkflowPage(selected.workflow, emptyList(), emptyList())
+            }
+            assertEquals(LocalWorkflow.ORDERS, page.workflow)
+            assertEquals(1, directReads)
+            assertEquals(beforeBatchCount, fixture.batches.size)
+            assertEquals(beforeDiscovered, fixture.discovered)
+            assertNull(fixture.retained)
+            assertNull(fixture.pollMasterLocalOnly { reading, selected ->
+                reading.read(masterOnly)
+                LocalWorkflowPage(selected.workflow, emptyList(), emptyList())
+            })
+        } finally { fixture.lease.destroy() }
+
+        val restricted = Fixture(
+            allowMasterLocalOnlyFallback = true,
+            installationOverride = LocalWorkflowInstallation.remoteBusiness(),
+        )
+        try {
+            val failure = assertFailsWith<GatewayFailure> {
+                restricted.readMasterLocalOnly { reading, selected ->
+                    reading.read(masterOnly)
+                    LocalWorkflowPage(selected.workflow, emptyList(), emptyList())
+                }
+            }
+            assertEquals(LocalServiceProblem.NOT_IMPLEMENTED, failure.problem)
+            assertEquals(0, restricted.discovered)
+            assertNull(restricted.retained)
+        } finally { restricted.lease.destroy() }
+    }
+
+    private class Fixture(
+        allowMasterLocalOnlyFallback: Boolean = false,
+        extraReads: Set<ReadKey> = emptySet(),
+        installationOverride: LocalWorkflowInstallation? = null,
+        private val directFallback: ReadRequest? = null,
+    ) : LocalMasterChangesClient, LocalMasterChangesBatchClient {
         private val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
         private val identity = LocalClientIdentity(scope, DomainId.random(), DomainId.random())
         private val clock = MonotonicMoment(DomainId.random(), 10_000)
@@ -101,11 +149,22 @@ class CheckoutProjectionSchedulingSupportingTest {
         val paidSale = paidSaleReadRequest(saleId)
         val batches = mutableListOf<List<Pair<ReadKey, StoredBytes>>>()
         var denyBatch = false
-        // The coordinator supplies its protected read override. No ordinary endpoint call is expected.
+        // The coordinator supplies its protected read override; direct endpoint.read is allowed only when directFallback is configured.
         private val endpoint = Proxy.newProxyInstance(LocalMasterClient::class.java.classLoader,
-            arrayOf(LocalMasterClient::class.java)) { _, method, _ -> error("Unexpected ${method.name}") } as LocalMasterClient
+            arrayOf(LocalMasterClient::class.java)) { _, method, args ->
+            if (method.name == "read" && directFallback != null) {
+                val request = args[1] as ReadRequest
+                if (request.query == directFallback.query && request.payload == directFallback.payload) {
+                    return@newProxyInstance ReadReply.Data(directFallback.payload, Revision(1), now)
+                }
+            }
+            error("Unexpected ${method.name}")
+        } as LocalMasterClient
         val lease = LocalWorkflowCredentialLease(LocalGatewayCredentials(DomainId.random(), OpaqueCredential(ByteArray(16)))) { true }
-        private val access = GatewayAccess(endpoint, lease, view, LocalWorkflowInstallation(emptySet(), (selectors + paidSale).map { it.query }.toSet()))
+        private val access = GatewayAccess(
+            endpoint, lease, view,
+            installationOverride ?: LocalWorkflowInstallation(emptySet(), (selectors + paidSale).map { it.query }.toSet() + extraReads),
+        )
         private val query = LocalWorkflowQuery(LocalWorkflow.ORDERS)
         var retained: StoredClientReadViewBatchV1? = null
         val selectorPayloads = selectors.map { it.payload }
@@ -122,7 +181,7 @@ class CheckoutProjectionSchedulingSupportingTest {
                 return JournalWrite.DURABLE
             }
             override suspend fun close() = Unit
-        }, profile)
+        }, profile, allowMasterLocalOnlyFallback = allowMasterLocalOnlyFallback)
 
         private suspend fun render(
             reading: GatewayAccess,
@@ -141,6 +200,12 @@ class CheckoutProjectionSchedulingSupportingTest {
             assertEquals(paidSale.payload, reading.read(paidSale).payload)
             LocalWorkflowPage(selected.workflow, emptyList(), emptyList())
         }
+
+        suspend fun readMasterLocalOnly(render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage) =
+            coordinator.read(access, query.copy(search = "reassign:${saleId.value}"), render)
+
+        suspend fun pollMasterLocalOnly(render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage) =
+            coordinator.poll(access, query.copy(search = "reassign:${saleId.value}"), render) { polling }
 
         suspend fun seed() = coordinator.read(access, query, ::render)
         suspend fun poll() = coordinator.poll(access, query, ::render) { polling }

@@ -25,6 +25,7 @@ import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.security.NativeCompanyBusinessPublicationSnapshot
+import com.ukkera.pos.security.NativeRoomWorkBusyBeforeSubmission
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionVerb
@@ -1202,6 +1203,8 @@ public class AtomicMasterStore internal constructor(
             throw cancelled
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            refused(LocalMasterChangesFailureV1.SERVICE_BUSY)
         } catch (failure: Exception) {
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
             refused(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
@@ -1505,6 +1508,8 @@ public class AtomicMasterStore internal constructor(
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             if (authentication == null) refused(ReadFailure.STORAGE_UNCERTAIN)
             else refused(ReadFailure.AUTHORIZATION_DENIED)
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            refused(ReadFailure.SERVICE_BUSY)
         } catch (failure: Exception) {
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
             refused(ReadFailure.STORAGE_UNCERTAIN)

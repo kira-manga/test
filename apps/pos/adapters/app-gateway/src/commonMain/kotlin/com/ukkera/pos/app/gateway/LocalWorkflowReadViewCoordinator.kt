@@ -15,6 +15,7 @@ import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesClient
 import com.ukkera.pos.database.LocalMasterChangesFailureV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
+import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
 import com.ukkera.pos.database.LocalMasterProjectionCacheV1
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.ReadReply
@@ -30,6 +31,7 @@ internal class LocalWorkflowReadViewCoordinator(
     private val client: LocalMasterChangesClient,
     private val store: LocalClientReadViewStore,
     private val profile: LocalMasterRpcWorkflowProfile,
+    private val allowMasterLocalOnlyFallback: Boolean = false,
 ) {
     private val lifetimeId = DomainId.random()
     private var retainedQuery: LocalWorkflowQuery? = null
@@ -40,9 +42,10 @@ internal class LocalWorkflowReadViewCoordinator(
 
     private suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        allowMasterLocalFallback: Boolean = true,
         pollingAllowed: () -> Boolean): LocalWorkflowPage {
         repeat(3) {
-            try { return readOnce(access, query, render, pollingAllowed) }
+            try { return readOnce(access, query, render, allowMasterLocalFallback, pollingAllowed) }
             catch (refused: ReadRefused) { throw refused.failure }
             catch (_: MissingCut) {
                 if (query != query.rootReadSelection()) throw GatewayFailure(LocalServiceProblem.READ_RESTART_REQUIRED)
@@ -53,6 +56,7 @@ internal class LocalWorkflowReadViewCoordinator(
 
     private suspend fun readOnce(access: GatewayAccess, query: LocalWorkflowQuery,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
+        allowMasterLocalFallback: Boolean,
         pollingAllowed: () -> Boolean): LocalWorkflowPage {
         access.checkCurrent()
         requirePolling(pollingAllowed)
@@ -68,8 +72,15 @@ internal class LocalWorkflowReadViewCoordinator(
         if (retainedQuery == query) currentBatch?.pages?.forEach { selections += it.selection() }
         if (selections.isEmpty()) {
             val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
-            if (fixed == null) discover(access, query, expectedCut, selections, render, pollingAllowed)
-            else {
+            if (fixed == null) {
+                try {
+                    discover(access, query, expectedCut, selections, render, pollingAllowed)
+                } catch (localOnly: MasterLocalOnlyRead) {
+                    if (!allowMasterLocalFallback) throw localOnly
+                    invalidate()
+                    return render(access, query)
+                }
+            } else {
                 requireInstalled(access, fixed)
                 addSelection(selections, fixed)
             }
@@ -90,6 +101,7 @@ internal class LocalWorkflowReadViewCoordinator(
             try {
                 val page = render(access.withReadOverride { request ->
                     requireInstalled(access, request)
+                    checkMasterLocalOnly(access, request)
                     val index = selections.indexOfFirst { sameSelection(it, request) }
                     if (index < 0) throw MissingSelection(request)
                     if (index !in used) used += index
@@ -105,6 +117,10 @@ internal class LocalWorkflowReadViewCoordinator(
                 access.checkCurrent()
                 retainedQuery = query
                 return page
+            } catch (localOnly: MasterLocalOnlyRead) {
+                if (!allowMasterLocalFallback) throw localOnly
+                invalidate()
+                return render(access, query)
             } catch (missing: MissingSelection) {
                 addSelection(selections, missing.request)
             }
@@ -120,6 +136,8 @@ internal class LocalWorkflowReadViewCoordinator(
         pollOnce(access, query, render, pollingAllowed)
     } catch (_: PollingDeferred) {
         null
+    } catch (_: MasterLocalOnlyRead) {
+        null
     }
 
     private suspend fun pollOnce(access: GatewayAccess, query: LocalWorkflowQuery,
@@ -129,7 +147,7 @@ internal class LocalWorkflowReadViewCoordinator(
         requirePolling(pollingAllowed)
         val batch = stored()
         if (batch == null || retainedQuery != query)
-            return LocalWorkflowReadUpdate.Available(read(access, query, render, pollingAllowed))
+            return LocalWorkflowReadUpdate.Available(read(access, query, render, allowMasterLocalFallback = false, pollingAllowed = pollingAllowed))
         if (!bound(batch, access)) {
             invalidate()
             return LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.SESSION_ENDED)
@@ -159,7 +177,7 @@ internal class LocalWorkflowReadViewCoordinator(
             invalidate()
             return LocalWorkflowReadUpdate.RestartRequired
         }
-        return LocalWorkflowReadUpdate.Available(read(access, query, render, pollingAllowed))
+        return LocalWorkflowReadUpdate.Available(read(access, query, render, allowMasterLocalFallback = false, pollingAllowed = pollingAllowed))
     }
 
     suspend fun invalidate() {
@@ -198,6 +216,7 @@ internal class LocalWorkflowReadViewCoordinator(
                 throw PollingDeferred()
             }
             requireInstalled(access, request)
+            checkMasterLocalOnly(access, request)
             addSelection(selections, request)
             when (val reply = client.snapshot(access.lease.credentials, profile, request, cut)) {
                 is LocalMasterChangesReplyV1.Snapshot -> {
@@ -288,7 +307,16 @@ internal class LocalWorkflowReadViewCoordinator(
         if (!pollingAllowed()) throw PollingDeferred()
     }
 
+    private fun checkMasterLocalOnly(access: GatewayAccess, request: ReadRequest) {
+        // An unrestricted Master cohost UI installs Master-only reads outside the LAN-business
+        // RPC vocabulary (e.g. manager order review/reassignment, branch pricing). Keep them on
+        // direct kernel-authorized reads instead of routing them through LAN_BUSINESS changes.
+        if (allowMasterLocalOnlyFallback && !access.installed.isRestricted && profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            !LocalMasterLanBusinessRpcKeysV1.accepts(request.query)) throw MasterLocalOnlyRead()
+    }
+
     private class PollingDeferred : Throwable()
+    private class MasterLocalOnlyRead : Throwable()
     private class MissingSelection(val request: ReadRequest) : Throwable()
     private class ReadRefused(val failure: GatewayFailure) : Throwable()
     /** Bypasses partial-projection Exception handlers in existing imperative mappings. */

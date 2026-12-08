@@ -1063,8 +1063,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         return checkNotNull(composition).originalEmployeeEnrollments(native.value)
     }
     private suspend fun sameEmployeePolicyBridge(original: AndroidOriginalLocalClient): RoomSelfOwnedEmployeePolicyActivations {
-        check(ownsOriginalClient(original))
-        val native = custody.readOriginalEmployeePolicyActivations()
+        val native = employeeCustodyWork(original) { custody.readOriginalEmployeePolicyActivations() }
         check(native is LocalCompanyAuthorityResult.Value)
         check(ownsOriginalClient(original))
         return checkNotNull(composition).originalEmployeePolicyActivations(native.value)

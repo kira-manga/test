@@ -47,14 +47,14 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
         }
         val original = owner.originalRecord
         check(owner.operational && original.record.pending == null)
-        return native.prepare(requested, original)
+        return owner.serialPublicationLoan { native.prepare(requested, original) }
     }
 
     /** The caller's native lifetime remains a platform observation, never policy authority. */
     suspend fun approve(action: LocalEmployeePolicyActivationAction, headLogin: String,
         headSecret: CharArray, requireCurrentOwner: () -> Unit):
         LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
-        val result = native.approve(action, headLogin, headSecret)
+        val result = owner.serialPublicationLoan { native.approve(action, headLogin, headSecret) }
         requireCurrentOwner()
         if (result is LocalCompanyAuthorityResult.Value) {
             check(result.value.originalActionId == action.originalActionId &&
@@ -66,7 +66,9 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
     /** Recovering late receipt DATA cannot recreate a live effect permit. */
     suspend fun recoverApproval(originalActionId: DomainId, late: Boolean, requireCurrentOwner: () -> Unit):
         LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
-        val result = if (late) native.recoverConnection(originalActionId) else native.recoverApproval(originalActionId)
+        val result = owner.serialPublicationLoan {
+            if (late) native.recoverConnection(originalActionId) else native.recoverApproval(originalActionId)
+        }
         requireCurrentOwner()
         if (result is LocalCompanyAuthorityResult.Value) check(result.value.originalActionId == originalActionId)
         return result
@@ -78,16 +80,16 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
         val requestId = approval.requested.request.requestId
         if (!matchesRetained(approval.requested, requestId, nextPolicy)) return LocalCredentialAdministrationResult.Denied
         // Only native APPROVED can dispatch. A late recovered receipt cannot renew it.
-        val retained = native.recoverApproval(approval.originalActionId)
+        val retained = owner.serialPublicationLoan { native.recoverApproval(approval.originalActionId) }
         if (retained !is LocalCompanyAuthorityResult.Value) return LocalCredentialAdministrationResult.Unavailable
         if (retained.value.authorityDigest != approval.authorityDigest ||
             !matchesRetained(retained.value.requested, requestId, nextPolicy)) return LocalCredentialAdministrationResult.Denied
         requireCurrentOwner()
-        val dispatch = native.beginPolicyActivation(retained.value.requested.request)
+        val dispatch = owner.serialPublicationLoan { native.beginPolicyActivation(retained.value.requested.request) }
         check(dispatch.originalActionId == approval.originalActionId)
         val result = endpoint.activateOriginalEmployeePolicy(this, dispatch, nextPolicy)
         // Actual endpoint-worker cleanup precedes native proof of a known no-effect outcome.
-        if (result !is LocalCredentialAdministrationResult.Applied) native.finishKnownNoEffect(dispatch)
+        if (result !is LocalCredentialAdministrationResult.Applied) owner.serialPublicationLoan { native.finishKnownNoEffect(dispatch) }
         return result
     }
 

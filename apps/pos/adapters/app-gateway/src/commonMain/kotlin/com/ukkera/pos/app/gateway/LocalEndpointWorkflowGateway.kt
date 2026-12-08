@@ -600,7 +600,8 @@ public class LocalEndpointWorkflowGateway(
     private val documentDownloads = Mutex()
     private val readViews: LocalWorkflowReadViewCoordinator? = (endpoint as? LocalMasterChangesClient)?.let { client ->
         journal.readViews?.let { store -> LocalWorkflowReadViewCoordinator(client, store,
-            installed.directoryProfile ?: LocalMasterRpcWorkflowProfile.LAN_BUSINESS) }
+            installed.directoryProfile ?: LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+            allowMasterLocalOnlyFallback = !installed.isRestricted) }
     }
 
     override suspend fun downloadPurchasingDocument(documentId: DomainId, files: LocalPurchasingDocumentFiles,
