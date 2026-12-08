@@ -39,6 +39,7 @@ jobs:
           sparse-checkout: |
             apps/pos
             docs/pos
+            qa/pos
             scripts/pos/ci
             SOURCE-REVISION.txt
 
