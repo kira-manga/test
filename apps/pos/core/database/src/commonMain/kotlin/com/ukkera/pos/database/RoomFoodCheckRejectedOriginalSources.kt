@@ -93,7 +93,7 @@ internal class RoomClosedRejectedOriginalSources(
             if (cached.digest == witness.digest && cached.header.sequence == witness.header.sequence &&
                 cached.encodedBytes == witness.encodedBytes && cached.dependencies == null) {
                 events[witness.header.sequence] = cached
-                return cached
+                return cached.copyWithClonedKeys()
             }
             cached.mutations.forEach { it.key.fill(0) }
             return null
@@ -102,16 +102,15 @@ internal class RoomClosedRejectedOriginalSources(
         internal fun rememberEvent(event: Event): Boolean {
             if (event.dependencies != null || event.header.purpose != RuntimeWritePurposeV2.COMMAND_APPLY) return false
             val seq = event.header.sequence
-            events.remove(seq)?.let { prev -> if (prev !== event) prev.mutations.forEach { it.key.fill(0) } }
+            val ownedCopy = event.copyWithClonedKeys()
+            events.remove(seq)?.mutations?.forEach { it.key.fill(0) }
             while (events.size >= MAX_SHARED_EVENTS) {
                 val oldestKey = events.keys.first()
                 events.remove(oldestKey)?.mutations?.forEach { it.key.fill(0) }
             }
-            events[seq] = event
+            events[seq] = ownedCopy
             return true
         }
-
-        internal fun ownsEvent(event: Event): Boolean = events[event.header.sequence] === event
 
         internal fun original(event: Event): RetainedOriginalV2? {
             val id = event.operationId ?: return null
@@ -203,6 +202,10 @@ internal class RoomClosedRejectedOriginalSources(
 
         fun withDependencies(values: List<List<String>>) = Event(header, digest, intent, command, approved,
             imported, mutations, values, versionsThrough, chunksThrough, encodedBytes)
+
+        fun copyWithClonedKeys(): Event = Event(header, digest, intent, command, approved,
+            imported, mutations.map { it.copy(key = it.key.copyOf()) }, dependencies,
+            versionsThrough, chunksThrough, encodedBytes)
     }
 
     /** Internal fixed selection only; neither requests nor captured DATA choose a profile. */
@@ -2197,13 +2200,9 @@ internal class RoomClosedRejectedOriginalSources(
                     "prefix_events=${localEvents.size} pages=$checkpointPages page_candidates=$checkpointPageCandidates " +
                     "pages_out_of_domain=$checkpointPagesOutOfDomain")
         } catch (_: Throwable) { /* Profiling cannot change source selection. */ }
-        checkpointEvents.values.forEach { event ->
-            if (sharedRecordedPaymentCache?.ownsEvent(event) != true) event.mutations.forEach { it.key.fill(0) }
-        }
+        checkpointEvents.values.forEach { event -> event.mutations.forEach { it.key.fill(0) } }
         checkpointEvents.clear()
-        checkpointRetired.forEach { event ->
-            if (sharedRecordedPaymentCache?.ownsEvent(event) != true) event.mutations.forEach { it.key.fill(0) }
-        }
+        checkpointRetired.forEach { event -> event.mutations.forEach { it.key.fill(0) } }
         checkpointRetired.clear()
         unsupportedPrefixPending = false
         unsupportedPrefixRequested = null
