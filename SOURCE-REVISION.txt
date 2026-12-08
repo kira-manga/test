@@ -1,1 +1,4 @@
-1291562da1bff0a0a3aa32585507dedc131c1aef
+source_repo=ukkera/kmp-apps
+source_ref=main
+source_sha=3b37a27e5d24fd16a4c7203cfa80cd16ba66c79e
+apps_pos_tree=b9f10309110f36ba9c8410a91d017989014914d3

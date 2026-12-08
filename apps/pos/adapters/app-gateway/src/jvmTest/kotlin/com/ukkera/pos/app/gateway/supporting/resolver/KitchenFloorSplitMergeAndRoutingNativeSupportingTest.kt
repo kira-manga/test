@@ -1853,4 +1853,115 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             f.close()
         }
     }
+
+    /**
+     * Regression test for multi-portion `SendReserved` original-proof revision ordering:
+     * `FoodStockOriginalProof.sendSelected` receives retained `stock.issueIntents` in `stockIntentId`
+     * SHA-256 hash order, which differs from `request.portionIds` order with probability `1 - 1/n!`.
+     * Calling `afterFood(...)` (and `acquire(...)`) in `selected` order ensures `SendReserved`
+     * re-verification reproduces the exact writer `financialResult` revision list and result hash.
+     */
+    @Test
+    fun multiPortionSendReservedProofMatchesWriterRevisionOrderAcrossHashOrderings(): Unit = runBlocking {
+        val station = id()
+        val f = FoodRefundResolverNativeFixture(stationId = station)
+        var ownerSession: BranchUiSession? = null
+        try {
+            f.install()
+            val m = prepareDineInMenu(f, station)
+            val owner = f.uiOwner().also { ownerSession = it }
+
+            suspend fun createCollectAndSendReservedSixPortions(label: String, reversePortionOrder: Boolean): Pair<DomainId, List<DomainId>> {
+                val orderId = id()
+                val portions = List(6) { id() }.let { list ->
+                    if (reversePortionOrder) list.sortedByDescending { it.value } else list.sortedBy { it.value }
+                }
+                applied(
+                    f.execute(
+                        LocalFoodStockCodecV2.command(
+                            op(),
+                            LocalFoodStockRequestV2.ActivityProtected(
+                                LocalFoodDraftCreateV1(orderId, LocalSalesActivity.RESTAURANT, LocalFoodServiceV1(LocalSalesChannel.DINE_IN, label)),
+                            ),
+                        ),
+                    ),
+                )
+                applied(
+                    f.execute(
+                        LocalFoodStockCodecV2.command(
+                            op(),
+                            LocalFoodStockRequestV2.ActivityProtectedQuotedAdd(
+                                LocalFoodRequestV1.Add(
+                                    orderId, readOrder(f, orderId).summary.revision, m.catalogRevision,
+                                    portions.sortedBy { it.value }.map { portionId ->
+                                        LocalFoodPortionSelectionV1(portionId, m.output, m.recipeId, Revision(1), m.choice, emptyList(), Quantity(m.each, 1, 0))
+                                    },
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+                val collectionId = collectAndFinalizeCash(f, owner, m.cash, orderId, money(6L * 11_400L))
+                assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, collectionId).status)
+
+                val sendReply = applied(
+                    f.execute(
+                        LocalFoodStockCodecV2.command(
+                            op(),
+                            LocalFoodStockRequestV2.Financial(
+                                LocalFoodFinancialRequestV1.SendReserved(
+                                    orderId,
+                                    readOrder(f, orderId).summary.revision,
+                                    collectionId,
+                                    readCollection(f, collectionId).collectionDomainRevision,
+                                    portions,
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+                val decoded = LocalFoodFinancialCodecV1.result(sendReply.result)
+                assertEquals("food.reserved.sent", decoded.code)
+                val portionRevisions = decoded.revisions.filter { it.kind == LocalFoodProfileV1.PORTION }.map { it.id }
+                assertEquals(portions, portionRevisions, "$label: SendReserved result revisions must preserve request.portionIds order")
+                return orderId to portions
+            }
+
+            val (order1, portions1) = createCollectAndSendReservedSixPortions("Table SR-1", reversePortionOrder = false)
+            val (order2, portions2) = createCollectAndSendReservedSixPortions("Table SR-2", reversePortionOrder = true)
+
+            // Cold reopen + post-reopen read and station START forces FoodStockOriginalProof.sendReserved verification!
+            ownerSession?.close()
+            ownerSession = null
+            f.reopen()
+
+            for ((orderId, portions) in listOf(order1 to portions1, order2 to portions2)) {
+                val detail = readOrder(f, orderId)
+                assertEquals(6, detail.portions.size)
+                assertTrue(detail.portions.all { it.preparation.status == FoodPreparationStatus.QUEUED })
+                val firstPortion = portions.first()
+                val pRev = detail.portions.single { it.portionId == firstPortion }.preparation.revision
+                applied(
+                    f.execute(
+                        LocalFoodStockCodecV2.command(
+                            op(),
+                            LocalFoodStockRequestV2.Preparation(
+                                LocalFoodRequestV1.Station(
+                                    orderId, detail.summary.revision, firstPortion, pRev, m.station, LocalFoodStationActionV1.START,
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+                val afterStart = readOrder(f, orderId)
+                assertEquals(
+                    FoodPreparationStatus.PREPARING,
+                    afterStart.portions.single { it.portionId == firstPortion }.preparation.status,
+                )
+            }
+        } finally {
+            runCatching { ownerSession?.close() }
+            f.close()
+        }
+    }
 }

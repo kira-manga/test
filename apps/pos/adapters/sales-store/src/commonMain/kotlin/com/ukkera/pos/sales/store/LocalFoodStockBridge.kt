@@ -2078,10 +2078,11 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         check(routed.size == selected.size)
         val byReservation = selected.indices.associateBy { foodReservationId(selected[it].value.id) }
         check(byReservation.size == selected.size)
-        val changed = arrayOfNulls<FoodEnvelopeV1>(selected.size)
+        val afterPortions = arrayOfNulls<FoodBodyV1.Portion>(selected.size)
+        val taskClaims = arrayOfNulls<List<FoodStationTask>>(selected.size)
         stock.issueIntents { intent ->
             val index = byReservation[intent.reservationId] ?: error("food.stock.extra_issue")
-            check(changed[index] == null)
+            check(afterPortions[index] == null)
             val row = selected[index]
             val p = routed[index]
             check(p.selection.portionId == row.value.id)
@@ -2099,7 +2100,6 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
                 issue.revision == Revision(1) && issue.binding == binding && issue.reservationId == intent.reservationId &&
                 issue.purpose == ValueIssuePurpose.DIRECT_RECIPE && issue.disposition == KitchenDisposition.ACTIVE && issue.startedStationIds.isEmpty())
             val tasks = p.recipe.routes.map { FoodStationTask(foodTaskId(row.value.id, it.stationId), it.stationId, it.mode, FoodStationStatus.QUEUED) }
-            for (task in tasks) acquire(LocalFoodProfileV1.claim("task", task.taskId), p.orderId)
             val state = FoodPreparation.sent(p.preparation, p.preparation.revision, intent.reservationId, intent.issueId, tasks, at)
             val reference = FoodStockIssueReferenceV2(issue.id, issue.reservationId, operation, actor, original.identity.producer.semanticDigest,
                 issue.binding.orderId, issue.binding.quoteRevision, issue.binding.collectionId, issue.binding.originalActorId,
@@ -2108,10 +2108,16 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             requireFoodCurrentIssueHeader(after, issue)
             requireFoodIssueMembers(after, issue) { stock.issueSlices(issue.id, it) }
             requireFoodFirstIssue(after, checkNotNull(stock.issueOriginal(issue.id)))
-            changed[index] = afterFood(LocalFoodProfileV1.PORTION, row.value.id, after, row)
+            taskClaims[index] = tasks
+            afterPortions[index] = after
         }
-        check(changed.all { it != null })
-        return changed.map { checkNotNull(it) }
+        check(afterPortions.all { it != null })
+        return selected.indices.map { index ->
+            val row = selected[index]
+            val p = routed[index]
+            for (task in checkNotNull(taskClaims[index])) acquire(LocalFoodProfileV1.claim("task", task.taskId), p.orderId)
+            afterFood(LocalFoodProfileV1.PORTION, row.value.id, checkNotNull(afterPortions[index]), row)
+        }
     }
     private suspend fun changePortion(request: LocalFoodRequestV1) {
         val start = request is LocalFoodRequestV1.Station && request.action == LocalFoodStationActionV1.START
