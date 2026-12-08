@@ -5648,7 +5648,9 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
             val batchAId = batchIds[0]
             val batchBId = batchIds[1]
             val basisA = id(); val allocA = id()
-            val basisB = id(); val allocBX = id(); val allocBY = id()
+            val basisB = id()
+            val allocBIds = listOf(id(), id()).sortedBy { it.value }
+            val allocBY = allocBIds[0]; val allocBX = allocBIds[1]
             val lotsY = (0 until 17).map { id() }
 
             configure(
