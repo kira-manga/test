@@ -1,0 +1,163 @@
+name: POS capacity workload profile (manual, auxiliary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Capacity dataset profile (SMALL_REGRESSION, P0_ORIGINAL, P1_ORDINARY)
+        type: choice
+        required: true
+        default: P1_ORDINARY
+        options:
+          - SMALL_REGRESSION
+          - P0_ORIGINAL
+          - P1_ORDINARY
+      min_cashiers:
+        description: Minimum enrolled cashiers (P1_ORDINARY auto-scales to 2)
+        type: string
+        required: false
+        default: '1'
+      enforce_provisional_targets:
+        description: Fail job if Q-PERF-01 or Q-PERF-02 provisional targets are exceeded
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  capacity-workload:
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Capacity workload (${{ inputs.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            docs/pos
+            scripts/pos/ci
+            SOURCE-REVISION.txt
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Compute dependency cache fingerprint
+        id: fp
+        run: |
+          set -euo pipefail
+          cd apps/pos
+          fp="$(sha256sum gradle/wrapper/gradle-wrapper.properties gradle/libs.versions.toml settings.gradle.kts | sha256sum | awk '{print $1}')"
+          echo "dep_fingerprint=$fp" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gradle dependencies and build cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.gradle/caches/build-cache-1
+          key: pos-capacity-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-adapters-app-gateway-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-
+
+      - name: Cache Android compile SDK 37 metadata
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+
+      - name: Execute LocalBusinessWorkloadCapacityNativeSupportingTest (${{ inputs.profile }})
+        run: |
+          set -euo pipefail
+          mkdir -p capacity-output
+          SOURCE_REV="$(grep '^commit=' SOURCE-REVISION.txt | cut -d= -f2 || tr -d '\r\n' < SOURCE-REVISION.txt)"
+          SOURCE_TREE="$(git rev-parse HEAD:apps/pos)"
+          echo "Running profile=${{ inputs.profile }} minCashiers=${{ inputs.min_cashiers }} source_rev=$SOURCE_REV apps/pos_tree=$SOURCE_TREE"
+
+          cat > "${RUNNER_TEMP}/capacity-log.init.gradle" <<'EOF'
+          allprojects {
+            tasks.withType(Test).configureEach {
+              testLogging {
+                showStandardStreams = true
+                events "passed", "failed", "skipped"
+              }
+            }
+          }
+          EOF
+
+          cd apps/pos
+          set +e
+          ./gradlew --no-daemon --max-workers=4 \
+            -I "${RUNNER_TEMP}/capacity-log.init.gradle" \
+            '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
+            "-Dpos.capacity.profile=${{ inputs.profile }}" \
+            "-Dpos.capacity.minCashiers=${{ inputs.min_cashiers }}" \
+            "-Dpos.capacity.enforceProvisionalTargets=${{ inputs.enforce_provisional_targets }}" \
+            "-Dpos.source.revision=${SOURCE_REV}" \
+            :adapters:app-gateway:jvmTest --rerun \
+            --tests "com.ukkera.pos.app.gateway.supporting.resolver.LocalBusinessWorkloadCapacityNativeSupportingTest" \
+            --console=plain 2>&1 | tee ../../capacity-output/gradle.log
+          status="${PIPESTATUS[0]}"
+          set -e
+          printf '%s\n' "$status" > ../../capacity-output/gradle-exit-status.txt
+          if [[ -f adapters/app-gateway/build/reports/pos-capacity/local-business-workload-metrics.json ]]; then
+            cp adapters/app-gateway/build/reports/pos-capacity/local-business-workload-metrics.json ../../capacity-output/
+          fi
+          exit "$status"
+
+      - name: Collect JUnit XML and publish summary
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p capacity-output/results
+          if [[ -d apps/pos/adapters/app-gateway/build/test-results/jvmTest ]]; then
+            find apps/pos/adapters/app-gateway/build/test-results/jvmTest -maxdepth 1 -type f -name '*.xml' \
+              -exec cp {} capacity-output/results/ \;
+          fi
+          if [[ -f capacity-output/local-business-workload-metrics.json ]]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          with open("capacity-output/local-business-workload-metrics.json") as f:
+              data = json.load(f)
+          print("### Local Business Workload Capacity Report")
+          print(f"- **Source revision**: `{data['sourceRevision']}`")
+          print(f"- **Runtime**: `{data['environment']['runtimeName']}` on `{data['environment']['osName']}/{data['environment']['osArch']}`")
+          print()
+          print("| Gate | Dataset | SKUs | Count | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Within Target | Exact |")
+          print("|---|---|---:|---:|---:|---:|---:|---:|:---:|:---:|")
+          for m in data["loadMetrics"]:
+              s = m["summary"]
+              print(f"| `{m['gateId']}` | `{m['datasetProfile']}` | {m['skuCount']} | {s['count']} | {s['p50Ms']:.2f} | {s['p95Ms']:.2f} | {s['p99Ms']:.2f} | {s['maxMs']:.2f} | {m['withinProvisionalTarget']} | {m['reconciliationExact']} |")
+          print()
+          print("```json")
+          print(json.dumps(data, indent=2))
+          print("```")
+          PY
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pos-capacity-${{ inputs.profile }}-${{ github.run_id }}
+          path: capacity-output
+          retention-days: 14
