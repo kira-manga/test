@@ -5690,10 +5690,11 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
                     ).result,
                 ),
             ).batch
-            val batchBSlices = lotsY.take(16).map { lotId ->
-                LocalBulkOpeningSliceInputV1(id(), allocBY, skuY, wh, Quantity(each, 1, 0), money(1_000), lotId = lotId)
+            val sourceIdsY = (0 until 17).map { id() }.sortedBy { it.value }
+            val batchBSlices = lotsY.take(16).mapIndexed { index, lotId ->
+                LocalBulkOpeningSliceInputV1(sourceIdsY[index], allocBY, skuY, wh, Quantity(each, 1, 0), money(1_000), lotId = lotId)
             } + listOf(
-                LocalBulkOpeningSliceInputV1(id(), allocBY, skuY, wh, Quantity(each, 1, 0), money(1_000), lotId = lotsY[16]),
+                LocalBulkOpeningSliceInputV1(sourceIdsY[16], allocBY, skuY, wh, Quantity(each, 1, 0), money(1_000), lotId = lotsY[16]),
                 LocalBulkOpeningSliceInputV1(id(), allocBX, skuX, wh, Quantity(each, 4, 0), money(4_000)),
             )
             val batchB = assertIs<LocalBulkOpeningResultV1.Recorded>(
@@ -5714,7 +5715,9 @@ class ResumableBulkOpeningGatewayNativeSupportingTest {
             ).batch
             assertEquals(2, batchB.chunks.size)
             assertTrue(batchB.chunks[0].slices.all { it.skuId == skuY })
+            assertEquals(lotsY.take(16), batchB.chunks[0].slices.map { it.lotId })
             assertEquals(setOf(skuX, skuY), batchB.chunks[1].slices.map { it.skuId }.toSet())
+            assertEquals(lotsY[16], batchB.chunks[1].slices.single { it.skuId == skuY }.lotId)
 
             // Post B Chunk 0 (16 lots of Y) and checkpoint Chunk 0 -> B has posted Y and unposted Chunk 1 {X, Y}.
             val chunkB0 = batchB.chunks[0]
