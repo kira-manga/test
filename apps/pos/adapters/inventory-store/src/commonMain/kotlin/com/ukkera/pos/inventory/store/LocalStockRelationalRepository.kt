@@ -1063,18 +1063,26 @@ public class LocalStockRelationalRead internal constructor(
         selected: SelectedReservationMembers?): InventoryPositionAvailability {
         val current = position(position) ?: missingStock()
         return InventoryRelationalPlanner.availability(current, InventoryMembershipStream { consume ->
-            positionMembers(position, selected) { header, allocation -> consume(header, allocation) }
+            positionMembers(position, selected, null) { header, allocation, _ -> consume(header, allocation) }
         })
     }
 
     internal suspend fun positionMembers(position: StockPositionKey,
         consume: suspend (InventoryReservationHeader, InventoryAllocationRecord) -> Unit) =
-        positionMembers(position, null, consume)
+        positionMembers(position, null, null) { header, allocation, _ -> consume(header, allocation) }
+
+    /** Same complete still-reserving membership pass as [positionMembers], also returning the
+     * position-matching holds proved by the exact same [reservationMembers] traversal so
+     * callers (such as [relationalQuantities]) never scan [StockQueryV2.ReservationMembers] twice. */
+    internal suspend fun positionMembersWithHolds(position: StockPositionKey,
+        consume: suspend (InventoryReservationHeader, InventoryAllocationRecord, List<InventoryHoldRecord>) -> Unit) =
+        positionMembers(position, null, position, consume)
 
     /** Complete still-reserving membership at this exact position and owner snapshot.
      * Issued or released history remains in the old immutable PositionMembers selector. */
     private suspend fun positionMembers(position: StockPositionKey, selected: SelectedReservationMembers?,
-        consume: suspend (InventoryReservationHeader, InventoryAllocationRecord) -> Unit) {
+        collectHoldsForPosition: StockPositionKey? = null,
+        consume: suspend (InventoryReservationHeader, InventoryAllocationRecord, List<InventoryHoldRecord>) -> Unit) {
         query(StockQueryV2.ReservingPositionMembers(LocalStockRelationalProfileV2.positionKey(position).id)) { index ->
             val row = record(index.identity.key) ?: inconsistentStock()
             when (val body = row.body) {
@@ -1084,7 +1092,7 @@ public class LocalStockRelationalRead internal constructor(
                     val header = (reservation.body as StockRelationalBody.Reservation).value
                     localStockCheck(header.retainsStockClaim, LocalStockFailure.STORAGE_INCONSISTENT)
                     requireAllocation(reservation.body, body.value)
-                    if (selected?.source?.key == reservation.key) {
+                    val holds = if (selected?.source?.key == reservation.key) {
                         // The fresh position member, reservation and claim reads above
                         // must still match the exact complete selected reservation.
                         val earlier = selected.source
@@ -1092,11 +1100,20 @@ public class LocalStockRelationalRead internal constructor(
                             earlier.digest == reservation.digest && earlier.payload == reservation.payload &&
                             selected.allocations[body.value.allocation.allocationId] == body.value,
                             LocalStockFailure.STORAGE_INCONSISTENT)
+                        emptyList()
+                    } else if (collectHoldsForPosition != null && header.holdCount > 0L) {
+                        val collected = mutableListOf<InventoryHoldRecord>()
+                        reservationMembers(reservation, { }, { hold ->
+                            if (hold.hold.position == collectHoldsForPosition) collected += hold
+                        })
+                        collected
                     } else {
-                        // Prove every competing reservation's complete membership.
-                        requireMembership(header)
+                        // Prove every competing reservation's complete membership using the
+                        // already-verified reservation record without re-reading the header row.
+                        reservationMembers(reservation, { }, { })
+                        emptyList()
                     }
-                    consume(header, body.value)
+                    consume(header, body.value, holds)
                 }
                 is StockRelationalBody.Hold -> localStockCheck(body.value.hold.position == position)
                 else -> inconsistentStock()
@@ -1111,8 +1128,6 @@ public class LocalStockRelationalRead internal constructor(
             LocalStockFailure.STORAGE_INCONSISTENT)
         return record
     }
-
-    private suspend fun requireMembership(header: InventoryReservationHeader) { allocations(header.id) { /* Complete iteration, no favorable subset. */ } }
 
     private suspend fun requireAllocation(reservation: StockRelationalBody, value: InventoryAllocationRecord) {
         val header = reservation as? StockRelationalBody.Reservation ?: inconsistentStock()
@@ -1243,7 +1258,7 @@ public class LocalStockRelationalRead internal constructor(
                         LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.TRANSFER_DOCUMENT,
                         LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
                 val otherSources = selected.filter { it.key.kind !in StockRelationalKindsV2.all && !legacyStockKind(it) }
-                val reused = if (otherSources.isEmpty()) stockReadProducerProof?.reusableBatchOriginal(identity.operationId) else null
+                val reused = stockReadProducerProof?.reusableBatchOriginal(identity.operationId)
                 if (reused != null) {
                     localStockCheck(reused.identity.scope == scope && reused.identity.producer == identity &&
                         (reused.identity.assignmentId != original.identity.assignmentId || reused.identity.authorityEpoch != original.identity.authorityEpoch ||
@@ -1253,6 +1268,7 @@ public class LocalStockRelationalRead internal constructor(
                     }
                     // Complete normalized stock + commerce qualification stays mandatory.
                     requireCompleteProducer(reused)
+                    repository.requireNonstockSources(view, original, reused.asRetainedOriginal(), otherSources)
                     continue
                 }
                 val keys = selected.mapTo(mutableSetOf()) { it.key }

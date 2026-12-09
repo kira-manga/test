@@ -112,15 +112,15 @@ private suspend fun relationalQuantities(repository: LocalStockRepository, read:
             StockSafety.COUNT_REVIEW -> ReservationHoldReason.COUNT_SHORTAGE
         }
         var shortageHolds = true
-        read.positionMembers(position.key) { reservation, allocation ->
+        read.positionMembersWithHolds(position.key) { reservation, allocation, positionHolds ->
             if (reservation.retainsStockClaim) {
                 reserved += allocation.allocation.quantity
                 if (reservation.status == ReservationStatus.HELD) held += allocation.allocation.quantity
                 var safetyHeld = reason == null; var countHeld = false
-                read.holds(reservation.id) { hold -> if (hold.hold.position == position.key) {
+                for (hold in positionHolds) {
                     if (hold.hold.reason == reason) safetyHeld = true
                     if (hold.hold.reason == ReservationHoldReason.COUNT_SHORTAGE || hold.hold.reason == ReservationHoldReason.UNAVAILABLE) countHeld = true
-                } }
+                }
                 localStockCheck(safetyHeld && (reason == null || reservation.status == ReservationStatus.HELD))
                 shortageHolds = shortageHolds && countHeld && reservation.status == ReservationStatus.HELD
             }

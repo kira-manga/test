@@ -301,15 +301,18 @@ internal class RuntimeHistoryColdIndexStore(
         if (spilled) {
             records.visitExactPayloads(partition, key, sequences, ordinals, maximumBytes, use)
         } else {
-            for (index in sequences.indices) {
-                val record = exact(partition, key, sequences[index], ordinals[index])
-                if (record == null) {
-                    use(index, null)
-                } else {
-                    historyCapacityV2(record.payloadBytes in 1..maximumBytes)
-                    withPayload(record) { use(index, it) }
+            activeInMemoryCursors++
+            try {
+                for (index in sequences.indices) {
+                    val record = exact(partition, key, sequences[index], ordinals[index])
+                    if (record == null) {
+                        use(index, null)
+                    } else {
+                        historyCapacityV2(record.payloadBytes in 1..maximumBytes)
+                        withPayload(record) { use(index, it) }
+                    }
                 }
-            }
+            } finally { activeInMemoryCursors-- }
         }
     }
 
@@ -341,11 +344,14 @@ internal class RuntimeHistoryColdIndexStore(
                 }
             }
         } else {
-            for ((index, key) in keys.withIndex()) {
-                val record = floor(partition, key, before) ?: continue
-                historyShapeV2(record.payloadBytes == bytes && record.sequence < before)
-                withPayload(record) { use(index, record.sequence, record.ordinal, it) }
-            }
+            activeInMemoryCursors++
+            try {
+                for ((index, key) in keys.withIndex()) {
+                    val record = floor(partition, key, before) ?: continue
+                    historyShapeV2(record.payloadBytes == bytes && record.sequence < before)
+                    withPayload(record) { use(index, record.sequence, record.ordinal, it) }
+                }
+            } finally { activeInMemoryCursors-- }
         }
     }
 
@@ -356,10 +362,13 @@ internal class RuntimeHistoryColdIndexStore(
         if (spilled) {
             records.visitOrderedSmallPayloads(partition, key, sequence, firstOrdinal, count, bytes, use)
         } else {
-            repeat(count) { index ->
-                val ordinal = firstOrdinal + index
-                withSmallPayload(partition, key, sequence, ordinal, bytes) { use(ordinal, checkNotNull(it)) }
-            }
+            activeInMemoryCursors++
+            try {
+                repeat(count) { index ->
+                    val ordinal = firstOrdinal + index
+                    withSmallPayload(partition, key, sequence, ordinal, bytes) { use(ordinal, checkNotNull(it)) }
+                }
+            } finally { activeInMemoryCursors-- }
         }
     }
 
@@ -370,10 +379,13 @@ internal class RuntimeHistoryColdIndexStore(
         if (spilled) {
             records.visitOrderedSmallPayloads(partition, key, sequence, firstOrdinal, expectedBytes, use)
         } else {
-            for (index in expectedBytes.indices) {
-                val ordinal = firstOrdinal + index
-                withSmallPayload(partition, key, sequence, ordinal, expectedBytes[index]) { use(ordinal, checkNotNull(it)) }
-            }
+            activeInMemoryCursors++
+            try {
+                for (index in expectedBytes.indices) {
+                    val ordinal = firstOrdinal + index
+                    withSmallPayload(partition, key, sequence, ordinal, expectedBytes[index]) { use(ordinal, checkNotNull(it)) }
+                }
+            } finally { activeInMemoryCursors-- }
         }
     }
 
@@ -397,12 +409,15 @@ internal class RuntimeHistoryColdIndexStore(
         val bucket = entries[Key(partition, key)] ?: return
         val start = bucket.binarySearch { Record.compare(it, firstSequence, 0) }
         val first = if (start < 0) -(start + 1) else start
-        for (index in first until minOf(bucket.size, first + limit)) {
-            currentCoroutineContext().ensureActive()
-            val entry = bucket[index]
-            if (entry.sequence >= afterLastSequence) break
-            visit(entry)
-        }
+        activeInMemoryCursors++
+        try {
+            for (index in first until minOf(bucket.size, first + limit)) {
+                currentCoroutineContext().ensureActive()
+                val entry = bucket[index]
+                if (entry.sequence >= afterLastSequence) break
+                visit(entry)
+            }
+        } finally { activeInMemoryCursors-- }
     }
 
     suspend fun openCursor(partition: SelfOwnedNativeHistoryDataPartition, key: ByteArray): RuntimeHistoryColdCursor<Record> {
@@ -436,13 +451,16 @@ internal class RuntimeHistoryColdIndexStore(
     suspend fun <T> withPayload(entry: Record, use: suspend (ByteArray) -> T): T {
         active()
         entry.native?.let { return records.withPayload(it, use) }
-        val bytes = checkNotNull(entry.bytes)
-        val cost = bytes.size + 32L
-        records.memory.reserve(cost)
+        activeInMemoryCursors++
         try {
-            val copy = bytes.copyOf()
-            try { return use(copy) } finally { copy.fill(0) }
-        } finally { records.memory.release(cost) }
+            val bytes = checkNotNull(entry.bytes)
+            val cost = bytes.size + 32L
+            records.memory.reserve(cost)
+            try {
+                val copy = bytes.copyOf()
+                try { return use(copy) } finally { copy.fill(0) }
+            } finally { records.memory.release(cost) }
+        } finally { activeInMemoryCursors-- }
     }
 
     fun close() {

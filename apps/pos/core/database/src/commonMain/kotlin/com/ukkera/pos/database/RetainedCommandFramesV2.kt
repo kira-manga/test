@@ -172,6 +172,9 @@ public class RetainedStreamedCommand internal constructor(
     /** Opt-in counts only. Reporting an edge does not qualify its source. */
     public fun observeQueuedStockProducer(predecessor: RetainedStreamedCommand): Unit =
         reader.observeQueuedStockProducer(identity.producer.command, predecessor.identity.producer.command)
+    /** Return this exact live streamed original wrapped as [RetainedOriginalV2] without re-reading storage. */
+    public fun asRetainedOriginal(): RetainedOriginalV2 = RetainedOriginalV2.Streamed(this)
+
     /** The owning reader's exact currentness check only: active owning loan/session and the
      * byte-identical stored root envelope (whose commitment binds every fragment). It reads
      * no frame and is NOT a fragment/EOF traversal or producer pass. A caller replaying frames
@@ -381,9 +384,12 @@ public class RetainedOriginalReader internal constructor(
             val normalized: StoredBytes, val result: StoredBytes, val frames: ParsedFrames) {
             val bytes: Int = 160 + envelope.size + frames.bytes
         }
+        internal class LegacyEntry(val original: RetainedCommandEvidence, val bytes: Int)
         private val lock = LocalAuthorizationObservationLock()
         private val entries = linkedMapOf<OperationId, Entry>()
         private var bytes = 0
+        private val legacyEntries = linkedMapOf<Pair<BranchScope, OperationId>, LegacyEntry>()
+        private var legacyBytes = 0
         private var closed = false
 
         internal fun matching(id: OperationId, row: JournalRow): Entry? {
@@ -405,16 +411,46 @@ public class RetainedOriginalReader internal constructor(
                 bytes += entry.bytes
             } finally { lock.unlock() }
         }
+        internal fun matchingLegacy(scope: BranchScope, id: OperationId): RetainedCommandEvidence? {
+            lock.lock()
+            try {
+                if (closed) return null
+                val key = scope to id
+                val entry = legacyEntries.remove(key) ?: return null
+                legacyEntries[key] = entry
+                return entry.original
+            } finally { lock.unlock() }
+        }
+        internal fun rememberLegacy(scope: BranchScope, id: OperationId, original: RetainedCommandEvidence, entryBytes: Long) {
+            if (entryBytes <= 0L || entryBytes > OWNER_LEGACY_BYTES) return
+            val sized = entryBytes.toInt()
+            lock.lock()
+            try {
+                if (closed) return
+                val key = scope to id
+                legacyEntries.remove(key)?.let { legacyBytes -= it.bytes }
+                while (sized > OWNER_LEGACY_BYTES - legacyBytes) {
+                    legacyBytes -= checkNotNull(legacyEntries.remove(legacyEntries.keys.first())).bytes
+                }
+                legacyEntries[key] = LegacyEntry(original, sized)
+                legacyBytes += sized
+            } finally { lock.unlock() }
+        }
         internal fun close() {
             lock.lock()
             try {
                 closed = true
                 entries.clear()
                 bytes = 0
+                legacyEntries.clear()
+                legacyBytes = 0
             } finally { lock.unlock() }
         }
 
-        private companion object { const val OWNER_FRAMES_BYTES = 8 * 1_024 * 1_024 }
+        private companion object {
+            const val OWNER_FRAMES_BYTES = 8 * 1_024 * 1_024
+            const val OWNER_LEGACY_BYTES = 4 * 1_024 * 1_024
+        }
     }
 
     // Retain only closed canonical parses on this exact active SQL loan. Fresh row
@@ -894,8 +930,18 @@ public class RetainedOriginalReader internal constructor(
             parsedLegacy[id] = previous
             return previous.original
         }
+        val ownerCached = loan.owner.retainedOriginalFrames?.matchingLegacy(loan.scope, id)
+        if (ownerCached != null && matchesLegacyPair(ownerCached, operation, journal)) {
+            rememberLegacy(id, ownerCached, journal.envelope.size)
+            return ownerCached
+        }
         val decoded = decodeRetainedCommand(loan.scope, id, operation, journal) ?: stockSqlUnavailableV2()
-        if (decoded.nativeOriginalProvenance == null) rememberLegacy(id, decoded, journal.envelope.size)
+        if (decoded.nativeOriginalProvenance == null) {
+            rememberLegacy(id, decoded, journal.envelope.size)
+            val effects = decoded.aggregateWrites.size + decoded.claimChanges.size + decoded.jobs.size
+            val ownerBytes = PARSED_ORIGINAL_ENTRY_BYTES + 2L * journal.envelope.size + effects * 320L
+            loan.owner.retainedOriginalFrames?.rememberLegacy(loan.scope, id, decoded, ownerBytes)
+        }
         return decoded
     }
 
