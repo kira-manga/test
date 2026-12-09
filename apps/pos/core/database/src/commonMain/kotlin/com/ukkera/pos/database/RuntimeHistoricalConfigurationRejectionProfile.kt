@@ -70,7 +70,8 @@ internal enum class RuntimeHistoricalConfigurationRejectionProfile(override val 
             matches(header, value)
 
     override fun matchesAdditionalDeviceCandidate(header: RuntimeHistoryEventHeaderV2,
-        value: RuntimeCommandAuthorizationEvidenceV1): Boolean = matchesAdditionalDeviceNonSale(header, value)
+        value: RuntimeCommandAuthorizationEvidenceV1): Boolean =
+        this == CASH_CLOSING && matches(header, value)
 
     /** Refusal codes remain bound to the exact original action/reason/limit shape.
      * Basis failure cannot accompany a successfully captured proportional requirement;

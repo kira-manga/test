@@ -285,7 +285,7 @@ internal class OrderReassignmentRejectionSources(private val command: RuntimeHis
             })
     }
 
-    private suspend fun custodian(id: DomainId): LocalSalesRow<LocalCustodianState> = root(LocalSalesStoreProfile.CUSTODIAN_KIND,
+    suspend fun custodian(id: DomainId): LocalSalesRow<LocalCustodianState> = root(LocalSalesStoreProfile.CUSTODIAN_KIND,
         id, LocalCustodianState.serializer()) { value, revision ->
         check(value.scope.value() == command.scope && value.id == id && value.revision == revision)
     }.also { check(command.claim(LocalSalesStoreProfile.activeCustodian(id)) == it.value.activeSessionId) }

@@ -56,7 +56,7 @@ public class LocalCatalogFoodSource(private val signatures: CompanyPublicationSi
     override suspend fun prepareQuotation(view: CommandReadView, activity: LocalSalesActivity, service: LocalFoodServiceV1,
         catalogRevision: Revision, portions: List<LocalFoodPortionSelectionV1>): PreparedFoodRecipeQuotationBatchV1? {
         val captured = captureSelection(view, activity, service, catalogRevision, portions, FoodSelectionCapturePurpose.QUOTATION) ?: return null
-        val quotations = captured.selections.map { checkNotNull(it.quotation) }
+        val quotations = captured.selections.map { checkNotNull(it.quotation) }.sortedBy { it.portionId.value }
         return object : PreparedFoodRecipeQuotationBatchV1 {
             override val scope: BranchScope = captured.scope
             override val recoveryResources: Set<RecoveryResourceKey> = captured.recoveryResources
@@ -385,7 +385,7 @@ private class CapturedFoodSelection(
             else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR) }
         return FoodSelectionPrice(quote, selected.map { (capture, price) ->
             price.provenance(capture.selection.commercialLineId, capture.selection.portionId)
-        })
+        }.sortedBy { it.portionId.value })
     }
 }
 

@@ -139,7 +139,8 @@ private class FoodProducerProof(private val evidence: RetainedCommandEvidence) {
         val value = use(key).body as FoodBodyV1.PriceBatch
         val quote = StoredPricingSnapshotCodec.decode(value.quote)
         check(value.orderId == orderId && quote.currency == Currency.EGP && quote.charges.isEmpty() && quote.discounts.isEmpty() &&
-            quote.lines.map { Triple(it.lineId, it.portionId, it.quantity) } == selections.map { Triple(it.commercialLineId, it.portionId, it.quantity) })
+            quote.lines.map { Triple(it.lineId, it.portionId, it.quantity) } ==
+                selections.sortedBy { it.portionId.value }.map { Triple(it.commercialLineId, it.portionId, it.quantity) })
         for (selection in selections) {
             val portionKey = AggregateKey(LocalFoodProfileV1.PORTION, selection.portionId)
             check(portionKey !in before)

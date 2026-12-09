@@ -290,8 +290,10 @@ internal class LocalRpcMasterAuthenticationIngress(
             }) return null
             stage = LocalMasterRpcAuthenticationStage.PEER_FINGERPRINT
             val fingerprint = context.peer.fingerprint ?: return null
+            val lifetimeSeconds = if (procedureVersion == authenticationCurrentProcedure.version)
+                CURRENT_EXCHANGE_LIFETIME_SECONDS else EXCHANGE_LIFETIME_SECONDS
             val session = RpcApplicationSession(fingerprint, DEVICE_EXCHANGE_PRINCIPAL,
-                request.exchangeId, EXCHANGE_LIFETIME_SECONDS.seconds)
+                request.exchangeId, lifetimeSeconds.seconds)
             unretained = session
             val scope = RpcAuthorizationScope(session, RESOURCE)
             stage = LocalMasterRpcAuthenticationStage.PEER_REGISTRATION
@@ -716,7 +718,9 @@ internal class LocalRpcMasterAuthenticationIngress(
         repeat(MAXIMUM_CAS_ATTEMPTS) {
             val before = decodedRequests.value
             for (owned in before.owned) {
-                if (!owned.request.isDestroyed && owned.created.elapsedNow() >= EXCHANGE_LIFETIME_SECONDS.seconds) {
+                val lifetimeSeconds = if (owned.procedureVersion == authenticationCurrentProcedure.version)
+                    CURRENT_EXCHANGE_LIFETIME_SECONDS else EXCHANGE_LIFETIME_SECONDS
+                if (!owned.request.isDestroyed && owned.created.elapsedNow() >= lifetimeSeconds.seconds) {
                     // Resource cleanup only: a full request lifetime measured from decoding.
                     // An entered callback claims before suspension, including before the
                     // endpoint can copy inputs. Expiry may clear only never-entered Q.
@@ -799,5 +803,6 @@ internal class LocalRpcMasterAuthenticationIngress(
         const val MAXIMUM_DECODED_REQUESTS = 256
         const val MAXIMUM_CAS_ATTEMPTS = 128
         const val EXCHANGE_LIFETIME_SECONDS = 120
+        const val CURRENT_EXCHANGE_LIFETIME_SECONDS = 10
     }
 }

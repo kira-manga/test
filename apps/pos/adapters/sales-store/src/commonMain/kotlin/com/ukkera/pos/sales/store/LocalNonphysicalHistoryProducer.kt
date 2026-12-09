@@ -128,7 +128,9 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
     private suspend fun collection(command: RuntimeHistoricalCommand): Boolean {
         if (command.original is RetainedOriginalV2.Legacy) return when (LocalCollectionStockCodecV2.decode(command.normalized)) {
             is LocalCollectionStockRequestV2.ReassignOrder -> joinOrderReassignmentRejectionHistory(command)
-            is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder, is LocalCollectionStockRequestV2.Begin ->
+            is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
+            is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
+            is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin ->
                 joinNormalizedStockRejectionHistory(command, stock, originalQuotes)
             else -> false
         }

@@ -9,7 +9,10 @@ import com.ukkera.pos.security.SecurityAction
  * prove the exact first refusal from the complete native BEFORE cut. This is separate
  * from the manager reassignment profile and never admits a positive stock mutation. */
 internal enum class RuntimeHistoricalNormalizedStockRejectionProfile(val command: CommandKey, val rejectionCodes: Set<String>) {
-    COLLECTION(StockStreamingCommandsV2.COLLECTION, setOf("sales.stock.rule_rejected", "sales.stock.unavailable")),
+    COLLECTION(
+        StockStreamingCommandsV2.COLLECTION,
+        setOf("sales.stock.rule_rejected", "sales.stock.unavailable", "sales.stock.capacity_required"),
+    ),
     OPENING(
         StockStreamingCommandsV2.STOCK,
         setOf(
@@ -56,6 +59,9 @@ internal enum class RuntimeHistoricalNormalizedStockRejectionProfile(val command
             SecurityAction.ORDER_CREATE -> requirement.ownerId == null && requirement.reasonCode == "order.create" &&
                 requirement.limitKind == "none" && requirement.amount == null
             SecurityAction.ORDER_EDIT -> requirement.ownerId != null && requirement.reasonCode == "order.replace" &&
+                requirement.limitKind == "none" && requirement.amount == null
+            SecurityAction.ORDER_HANDOFF -> requirement.ownerId != null &&
+                requirement.reasonCode in setOf("order.handoff.offer", "order.handoff.cancel", "order.handoff.accept") &&
                 requirement.limitKind == "none" && requirement.amount == null
             SecurityAction.COLLECTION_BEGIN -> requirement.ownerId != null && requirement.reasonCode == "collection.begin" &&
                 requirement.limitKind == "monetary" && requirement.amount?.minor?.let { it >= 0 } == true

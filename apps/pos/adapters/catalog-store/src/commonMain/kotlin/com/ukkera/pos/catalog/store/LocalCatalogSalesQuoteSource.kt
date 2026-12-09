@@ -839,8 +839,10 @@ internal suspend fun originalFoodQuotation(source: LocalCommerceOriginalSources,
     // Keep the literal selection order/notes/line identity, without retaining caller-owned lists
     // across any suspended original read. Invalid original selections remain failures.
     val selected = selections.map { it.copy(modifierIds = it.modifierIds.toList()) }
+    val orderedIds = selected.map { it.portionId }.sortedBy { it.value }
     check(selected.map { it.portionId }.distinct().size == selected.size &&
-        quoted.quotations.map { it.portionId } == selected.map { it.portionId })
+        quoted.quotations.map { it.portionId } == orderedIds)
+    val quotationByPortion = quoted.quotations.associateBy { it.portionId }
     val groupQuantities = LocalFoodSelectionGroups.group(selected).associate { it.lineId to it.totalQuantity }
     val catalogue = OriginalFoodCatalogue(source, signatures)
     val cursor = catalogue.configuration(LocalConfigurationProfile.CATALOG_CURSOR, source.scope.branchId)
@@ -849,7 +851,8 @@ internal suspend fun originalFoodQuotation(source: LocalCommerceOriginalSources,
     val resolved = mutableListOf<ResolvedPriceLine>()
     val provenance = mutableListOf<LocalSalesPriceSourceV2>()
     var contexts = 0
-    for ((selection, quotation) in selected.zip(quoted.quotations)) {
+    for (selection in selected) {
+        val quotation = quotationByPortion.getValue(selection.portionId)
         catalogue.historicalQuotation(quotation)
         check(quotation.activity == activity && quotation.channel == service.channel && selection.itemId == quotation.outputSkuId &&
             selection.recipeId == quotation.recipeId && selection.expectedRecipeRevision == quotation.recipeRevision &&
@@ -900,7 +903,8 @@ internal suspend fun originalFoodQuotation(source: LocalCommerceOriginalSources,
         resources += foodConfigResource(signed.signingKeyId)
     }
     val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), Currency.EGP, resolved))
-    check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) && quoted.priceSources == provenance)
+    check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) &&
+        quoted.priceSources == provenance.sortedBy { it.portionId.value })
     return resources.toSet()
 }
 
@@ -994,7 +998,8 @@ private suspend fun originalFoodQuote(source: LocalCommerceOriginalSources, sign
         resources += RecoveryResourceKey(RecoveryResourceKind.ORDER_CUSTODY, snapshot.snapshotId)
     }
     val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), Currency.EGP, resolved))
-    check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) && quoted.priceSources == provenance)
+    check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) &&
+        quoted.priceSources == provenance.sortedBy { it.portionId.value })
     return resources.toSet()
 }
 

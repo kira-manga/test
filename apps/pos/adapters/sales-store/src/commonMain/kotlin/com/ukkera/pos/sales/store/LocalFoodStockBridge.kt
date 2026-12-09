@@ -398,10 +398,11 @@ private fun requireFoodQuotedOrderCommercial(order: FoodEnvelopeV1, portions: Li
             is FoodBodyV1.QuotedPortion -> portion.priceBatchId == batch.id
             else -> error("food.quotation.portion_required")
         } }
-        check(members.isNotEmpty() && quote.snapshotId == batch.id && quote.revision == Revision(0) &&
-            quote.lines.map { it.portionId } == members.map { it.id } &&
-            price.sources.map { it.portionId } == members.map { it.id })
-        for ((index, member) in members.withIndex()) {
+        val orderedMembers = members.sortedBy { it.id.value }
+        check(orderedMembers.isNotEmpty() && quote.snapshotId == batch.id && quote.revision == Revision(0) &&
+            quote.lines.map { it.portionId } == orderedMembers.map { it.id } &&
+            price.sources.map { it.portionId } == orderedMembers.map { it.id })
+        for ((index, member) in orderedMembers.withIndex()) {
             val selection = when (val portion = member.body) {
                 is FoodBodyV1.Portion -> { check(portion.orderId == order.id); portion.selection }
                 is FoodBodyV1.QuotedPortion -> { check(portion.orderId == order.id); portion.selection }
@@ -664,18 +665,22 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         val batchId = DomainId(context.operationId.value)
         val quoted = captured.prepared.quote(batchId, at)
         requireSameFoodQuotationBatch(admission.prepared.quote(batchId, at), quoted)
+        val orderedIds = request.portions.map { it.portionId }.sortedBy { it.value }
         check(quoted.quote.snapshotId == batchId && quoted.quote.revision == Revision(0) &&
-            quoted.quotations.map { it.portionId } == request.portions.map { it.portionId } &&
-            quoted.quote.lines.map { it.portionId } == request.portions.map { it.portionId })
+            quoted.quotations.map { it.portionId } == orderedIds &&
+            quoted.quote.lines.map { it.portionId } == orderedIds)
+        val quotationByPortion = quoted.quotations.associateBy { it.portionId }
         val priceBody = FoodBodyV1.PriceBatch(request.orderId, StoredPricingSnapshotCodec.encode(quoted.quote), quoted.priceSources)
         val price = FoodEnvelopeV1(context.scope, LocalFoodProfileV1.PRICE_BATCH, batchId, Revision(1), context.operationId, priceBody)
-        val quotations = quoted.quotations.map { quotation ->
+        val quotations = request.portions.map { selection ->
+            val quotation = quotationByPortion.getValue(selection.portionId)
             foodFinancialRule(foodRead(view, FoodQuotationStorageV1.RECIPE_QUOTATION, quotation.quotationId) == null,
                 SalesRule.DUPLICATE_SOURCE_ALLOCATION)
             FoodEnvelopeV1(context.scope, FoodQuotationStorageV1.RECIPE_QUOTATION, quotation.quotationId, Revision(1),
                 context.operationId, FoodBodyV1.RecipeQuotation(request.orderId, batchId, quotation))
         }
-        val portions = request.portions.zip(quoted.quotations).map { (selection, quotation) ->
+        val portions = request.portions.map { selection ->
+            val quotation = quotationByPortion.getValue(selection.portionId)
             FoodEnvelopeV1(context.scope, LocalFoodProfileV1.PORTION, selection.portionId, Revision(1), context.operationId,
                 FoodBodyV1.QuotedPortion(request.orderId, selection, batchId, quotation.quotationId,
                     FoodPreparationState(selection.portionId, Revision(0), FoodPreparationStatus.NOT_SENT)))
@@ -684,7 +689,12 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             batchIds = order.value.batchIds + batchId, originalQuotedTotal = order.value.originalQuotedTotal + quoted.quote.payable)
         val after = FoodEnvelopeV1(context.scope, LocalFoodProfileV1.ORDER, request.orderId,
             order.order.row.revision.next(), context.operationId, body)
-        requireSameFoodQuotationBatch(quoted, foodQuotationBatch(after, portions, quotations, price))
+        val portionById = portions.associateBy { it.id }
+        val quotationEnvelopeByPortion = quotations.associateBy { (it.body as FoodBodyV1.RecipeQuotation).quotation.portionId }
+        requireSameFoodQuotationBatch(quoted, foodQuotationBatch(after,
+            orderedIds.map { portionById.getValue(it) },
+            orderedIds.map { quotationEnvelopeByPortion.getValue(it) },
+            price))
         // Bound/canonical encoding is established for the entire finite write set before emitting it.
         foodStoredEnvelopeBytes(price, foodStockSchema(price.kind))
         quotations.forEach { foodStoredEnvelopeBytes(it, FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA) }
@@ -730,7 +740,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         check(prepared.scope == context.scope)
         val quoted = prepared.quote(batchId, at)
         check(quoted.quote.snapshotId == batchId && quoted.quote.revision == Revision(0) && quoted.snapshots.map { it.portionId } == selections.map { it.portionId } &&
-            quoted.quote.lines.map { it.portionId } == selections.map { it.portionId })
+            quoted.quote.lines.map { it.portionId } == selections.map { it.portionId }.sortedBy { it.value })
         writes.food(LocalFoodProfileV1.PRICE_BATCH, batchId,
             FoodBodyV1.PriceBatch(orderId, StoredPricingSnapshotCodec.encode(quoted.quote), quoted.priceSources), null)
         val portions = selections.zip(quoted.snapshots).map { (selection, snapshot) -> writes.food(LocalFoodProfileV1.PORTION, selection.portionId,
@@ -1334,7 +1344,7 @@ internal fun foodPriceBatchProducerProfile(priceBatch: FoodEnvelopeV1,
     LocalFoodSelectionGroups.group(selections)
     val quote = StoredPricingSnapshotCodec.decode(priced.quote)
     check(request.foodOrderId() == priced.orderId && quote.lines.map { Triple(it.lineId, it.portionId, it.quantity) } ==
-        selections.map { Triple(it.commercialLineId, it.portionId, it.quantity) })
+        selections.sortedBy { it.portionId.value }.map { Triple(it.commercialLineId, it.portionId, it.quantity) })
     return profile
 }
 
@@ -1651,9 +1661,10 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         }
         val price = priceBatch.value.body as? FoodBodyV1.PriceBatch ?: error("food.quotation.price_batch_required")
         val quote = StoredPricingSnapshotCodec.decode(price.quote)
-        val portions = quote.lines.map { line ->
-            check(line.portionId in order.value.portionIds)
-            requiredFood(LocalFoodProfileV1.PORTION, line.portionId)
+        val memberIds = quote.lines.map { it.portionId }
+        val portions = memberIds.map { portionId ->
+            check(portionId in order.value.portionIds)
+            requiredFood(LocalFoodProfileV1.PORTION, portionId)
         }
         val quotations = portions.map { row ->
             val id = when (val value = row.value.body) {
@@ -1892,8 +1903,9 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         val priceBody = peekFood(LocalFoodProfileV1.PRICE_BATCH, batchId).body as? FoodBodyV1.PriceBatch
             ?: error("food.quotation.price_batch_required")
         val quote = StoredPricingSnapshotCodec.decode(priceBody.quote)
+        val orderedIds = request.portions.map { it.portionId }.sortedBy { it.value }
         check(priceBody.orderId == request.orderId && quote.snapshotId == batchId && quote.revision == Revision(0) &&
-            quote.lines.map { it.portionId } == request.portions.map { it.portionId })
+            quote.lines.map { it.portionId } == orderedIds)
         val quotations = request.portions.map { selection ->
             check(beforeFood(LocalFoodProfileV1.PORTION, selection.portionId) == null)
             val portion = peekFood(LocalFoodProfileV1.PORTION, selection.portionId).body as? FoodBodyV1.QuotedPortion
@@ -1904,7 +1916,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             check(body.orderId == request.orderId && body.priceBatchId == batchId && body.quotation.portionId == selection.portionId)
             body.quotation
         }
-        val captured = LocalFoodRecipeQuotationBatchV1(quote, quotations, priceBody.sources)
+        val captured = LocalFoodRecipeQuotationBatchV1(quote, quotations.sortedBy { it.portionId.value }, priceBody.sources)
         resources += source.requireOriginalQuotation(proof.sources, prior.value.activity, prior.value.service,
             request.expectedCatalogRevision, request.portions, captured)
         val priceBatch = afterFood(LocalFoodProfileV1.PRICE_BATCH, batchId, priceBody, null)
@@ -1920,7 +1932,12 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         val body = prior.value.copy(portionIds = prior.value.portionIds + portions.map { it.id },
             batchIds = prior.value.batchIds + batchId, originalQuotedTotal = prior.value.originalQuotedTotal + quote.payable)
         val after = afterFood(LocalFoodProfileV1.ORDER, request.orderId, body, prior.row)
-        requireSameFoodQuotationBatch(captured, foodQuotationBatch(after, portions, sidecars, priceBatch))
+        val portionById = portions.associateBy { it.id }
+        val sidecarByPortion = sidecars.associateBy { (it.body as FoodBodyV1.RecipeQuotation).quotation.portionId }
+        requireSameFoodQuotationBatch(captured, foodQuotationBatch(after,
+            orderedIds.map { portionById.getValue(it) },
+            orderedIds.map { sidecarByPortion.getValue(it) },
+            priceBatch))
         requireFoodQuotedOrderCommercial(after, priorPortions.map { it.value } + portions, priorBatches.map { it.value } + priceBatch)
         resources += orderResources(prior, priorPortions) + orderResource(batchId) + request.portions.map { orderResource(it.portionId) }
         for (index in portions.indices) resources += foodQuotationResources(portions[index], sidecars[index], priceBatch)
@@ -1948,7 +1965,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         val batch = peekFood(LocalFoodProfileV1.PRICE_BATCH, batchId).body as FoodBodyV1.PriceBatch
         val quote = StoredPricingSnapshotCodec.decode(batch.quote)
         check(batch.orderId == orderId && quote.snapshotId == batchId && quote.revision == Revision(0) &&
-            quote.lines.map { it.portionId } == selections.map { it.portionId })
+            quote.lines.map { it.portionId } == selections.map { it.portionId }.sortedBy { it.value })
         val snapshots = selections.map { selection ->
             check(beforeFood(LocalFoodProfileV1.PORTION, selection.portionId) == null)
             (peekFood(LocalFoodProfileV1.PORTION, selection.portionId).body as FoodBodyV1.Portion).recipe
