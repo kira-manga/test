@@ -1208,8 +1208,53 @@ internal class RuntimeHistoryColdIndex(
         ready(); historyShapeV2(beforeSequenceExclusive > 0L &&
             (canonicalKey != null || table == RuntimeHistoryTableV2.JOURNAL))
         val source = if (canonicalKey != null) keyIndex(table) else indexData
+        if (canonicalKey != null) RuntimeHistoryRowCodecV2.requireKey(table, canonicalKey)
+        if (source.isSpilled) {
+            val partition = if (canonicalKey != null) SelfOwnedNativeHistoryDataPartition.VERSION
+                else SelfOwnedNativeHistoryDataPartition.MUTATION
+            val rangeKey = if (canonicalKey != null) canonicalKey.copyOf()
+                else "versions/${table.tag}/v1".encodeToByteArray()
+            return mutationCursor(object : RuntimeHistoryColdCursor<Location> {
+                private val buffered = ArrayDeque<Location>()
+                private var nextSeq = 0L
+                private var nextOrd = 0
+                private var ended = false
+                private var closed = false
+                private suspend fun refill() {
+                    var received = 0
+                    source.visitOrderedRangePayloads(partition, rangeKey, nextSeq, nextOrd,
+                        LOCATION_BATCH_SIZE, LOCATION_BYTES, LOCATION_BATCH_SIZE * LOCATION_BYTES) { seq, ord, bytes ->
+                        received++
+                        if (seq >= beforeSequenceExclusive) {
+                            ended = true
+                            return@visitOrderedRangePayloads
+                        }
+                        historyShapeV2(bytes.size == LOCATION_BYTES)
+                        buffered.addLast(readLocation(bytes))
+                        if (ord == Int.MAX_VALUE) {
+                            nextSeq = seq + 1L
+                            nextOrd = 0
+                        } else {
+                            nextSeq = seq
+                            nextOrd = ord + 1
+                        }
+                    }
+                    if (received == 0) ended = true
+                }
+                override suspend fun next(): Location? {
+                    historyShapeV2(!closed)
+                    if (buffered.isEmpty() && !ended) refill()
+                    return if (buffered.isEmpty()) null else buffered.removeFirst()
+                }
+                override suspend fun close() {
+                    if (closed) return
+                    closed = true
+                    buffered.clear()
+                    rangeKey.fill(0)
+                }
+            }) { mutation(it) }
+        }
         val cursor = if (canonicalKey != null) {
-            RuntimeHistoryRowCodecV2.requireKey(table, canonicalKey)
             source.openCursor(SelfOwnedNativeHistoryDataPartition.VERSION, canonicalKey)
         } else withTableKey(table, "versions") { source.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, it) }
         return mutationCursor(object : RuntimeHistoryColdCursor<Location> {
@@ -1345,19 +1390,29 @@ internal class RuntimeHistoryColdIndex(
         RuntimeHistoryColdCursor<RuntimeBusinessHistoryJoin.Mutation> {
         ready(); historyShapeV2(before > 0L)
         val keyData = if (receiptGroup != null) receiptIndexData else keyIndex(table)
-        val keys = if (receiptGroup != null) {
-            keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, receiptGroup)
-        } else if (activeReservations != null) {
-            openAllocationKeys(activeReservations, before)
-        } else if (candidateQuery == null) {
-            withTableKey(table, "keys") { keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, it) }
-        } else {
-            val key = stockCandidateKey(candidateQuery)
-            try { keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, key) }
-            finally { key.fill(0) }
+        val useRangeBatch = keyData.isSpilled && activeReservations == null
+        val rangeKey: ByteArray? = if (!useRangeBatch) null else when {
+            receiptGroup != null -> receiptGroup.copyOf()
+            candidateQuery == null -> "keys/${table.tag}/v1".encodeToByteArray()
+            else -> stockCandidateKey(candidateQuery)
+        }
+        val keys: RuntimeHistoryColdCursor<RuntimeHistoryColdIndexStore.Record>? = if (useRangeBatch) null else {
+            if (receiptGroup != null) {
+                keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, receiptGroup)
+            } else if (activeReservations != null) {
+                openAllocationKeys(activeReservations, before)
+            } else if (candidateQuery == null) {
+                withTableKey(table, "keys") { keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, it) }
+            } else {
+                val key = stockCandidateKey(candidateQuery)
+                try { keyData.openCursor(SelfOwnedNativeHistoryDataPartition.MUTATION, key) }
+                finally { key.fill(0) }
+            }
         }
         val versionStore = keyIndex(table)
-        val batchInput = versionStore.isSpilled || matchedVersions.isSpilled
+        val batchInput = versionStore.isSpilled || matchedVersions.isSpilled || keyData.isSpilled
+        var nextRangeSequence = 0L
+        var nextRangeOrdinal = 0
         class PendingSortRow(
             val firstSequence: Long,
             val firstOrdinal: Int,
@@ -1384,19 +1439,54 @@ internal class RuntimeHistoryColdIndex(
         suspend fun refillPendingInput() {
             val batch = ArrayList<PendingSortRow>(SORTED_BATCH_SIZE)
             try {
-                while (batch.size < SORTED_BATCH_SIZE) {
-                    currentCoroutineContext().ensureActive()
-                    val first = keys.next()
-                    if (first == null) { inputExhausted = true; break }
-                    if (first.sequence >= before) { first.clear(); inputExhausted = true; break }
-                    keyData.withPayload(first) { key ->
+                if (rangeKey != null) {
+                    var received = 0
+                    keyData.visitOrderedRangePayloads(
+                        SelfOwnedNativeHistoryDataPartition.MUTATION,
+                        rangeKey,
+                        nextRangeSequence,
+                        nextRangeOrdinal,
+                        SORTED_BATCH_SIZE,
+                        SelfOwnedNativeHistoryWorkspace.MAX_KEY_BYTES,
+                        SORTED_KEY_BATCH_BYTES,
+                    ) { seq, ord, key ->
+                        received++
+                        if (seq >= before) {
+                            inputExhausted = true
+                            return@visitOrderedRangePayloads
+                        }
                         RuntimeHistoryRowCodecV2.requireKey(table, key)
                         val cost = key.size.toLong() + 128L
                         records.memory.reserve(cost)
                         val copy = try { key.copyOf() } catch (failure: Throwable) {
                             records.memory.release(cost); throw failure
                         }
-                        batch += PendingSortRow(first.sequence, first.ordinal, copy, reservedBytes = cost)
+                        batch += PendingSortRow(seq, ord, copy, reservedBytes = cost)
+                        if (ord == Int.MAX_VALUE) {
+                            nextRangeSequence = seq + 1L
+                            nextRangeOrdinal = 0
+                        } else {
+                            nextRangeSequence = seq
+                            nextRangeOrdinal = ord + 1
+                        }
+                    }
+                    if (received == 0) inputExhausted = true
+                } else {
+                    val activeKeys = checkNotNull(keys)
+                    while (batch.size < SORTED_BATCH_SIZE) {
+                        currentCoroutineContext().ensureActive()
+                        val first = activeKeys.next()
+                        if (first == null) { inputExhausted = true; break }
+                        if (first.sequence >= before) { first.clear(); inputExhausted = true; break }
+                        keyData.withPayload(first) { key ->
+                            RuntimeHistoryRowCodecV2.requireKey(table, key)
+                            val cost = key.size.toLong() + 128L
+                            records.memory.reserve(cost)
+                            val copy = try { key.copyOf() } catch (failure: Throwable) {
+                                records.memory.release(cost); throw failure
+                            }
+                            batch += PendingSortRow(first.sequence, first.ordinal, copy, reservedBytes = cost)
+                        }
                     }
                 }
                 if (batch.isEmpty()) return
@@ -1470,7 +1560,7 @@ internal class RuntimeHistoryColdIndex(
                     while (entry == null) {
                         currentCoroutineContext().ensureActive()
                         if (!batchInput) {
-                            val first = keys.next() ?: break
+                            val first = checkNotNull(keys).next() ?: break
                             if (first.sequence >= before) { first.clear(); break }
                             keyData.withPayload(first) { key ->
                                 RuntimeHistoryRowCodecV2.requireKey(table, key)
@@ -1515,9 +1605,9 @@ internal class RuntimeHistoryColdIndex(
                     }
                     entry
                 }
-            } finally { clearPendingInput() }
-        } catch (failure: Throwable) { closeAfterFailure(failure) { keys.close() }; throw failure }
-        try { keys.close() }
+            } finally { clearPendingInput(); rangeKey?.fill(0) }
+        } catch (failure: Throwable) { closeAfterFailure(failure) { keys?.close() }; throw failure }
+        try { keys?.close() }
         catch (failure: Throwable) { closeAfterFailure(failure) { sorted.close() }; throw failure }
         val orderReservation = 64L * 1024
         try { records.memory.reserve(orderReservation) }
@@ -1877,19 +1967,33 @@ internal class RuntimeHistoryColdIndex(
 
     override suspend fun openEarlierOperations(beforeSequenceExclusive: Long): RuntimeHistoryColdCursor<OperationId> {
         ready(); historyShapeV2(beforeSequenceExclusive > 0L)
-        val source = transcript.openJoinedOperations()
-        val sorted = try { RuntimeHistoryColdOrder.open(records, increment(nextSort).also { nextSort = it }) {
-            val row = source.next()
-            if (row == null || row.sequence >= beforeSequenceExclusive) null
-            else {
-                records.withPayload(row) { bytes ->
-                    val id = transcript.joinedOperationId(bytes)
-                    RuntimeHistoryColdOrder.Entry(listOf(StockSqlScalar.Text(id.value)), data { long(row.sequence) })
+        val pending = ArrayDeque<Pair<Long, OperationId>>()
+        var nextSequence = 0L
+        var exhausted = false
+        val sorted = try {
+            RuntimeHistoryColdOrder.open(records, increment(nextSort).also { nextSort = it }) {
+                if (pending.isEmpty() && !exhausted) {
+                    var received = 0
+                    transcript.visitJoinedOperations(nextSequence, JOINED_OP_BATCH_SIZE) { seq, id ->
+                        received++
+                        if (seq >= beforeSequenceExclusive) {
+                            exhausted = true
+                            return@visitJoinedOperations
+                        }
+                        pending.addLast(seq to id)
+                        nextSequence = seq + 1L
+                    }
+                    if (received == 0) exhausted = true
+                }
+                if (pending.isEmpty()) null
+                else {
+                    val (seq, id) = pending.removeFirst()
+                    RuntimeHistoryColdOrder.Entry(listOf(StockSqlScalar.Text(id.value)), data { long(seq) })
                 }
             }
-        } } catch (failure: Throwable) { closeAfterFailure(failure) { source.close() }; throw failure }
-        try { source.close() }
-        catch (failure: Throwable) { closeAfterFailure(failure) { sorted.close() }; throw failure }
+        } finally {
+            pending.clear()
+        }
         return object : RuntimeHistoryColdCursor<OperationId> {
             override suspend fun next(): OperationId? {
                 try {
@@ -1939,7 +2043,10 @@ internal class RuntimeHistoryColdIndex(
         private const val MAX_FRAGMENT_COPY_BYTES = 2L * 1024 * 1024
         private const val MAX_MATCHED_PAYLOAD_CACHE_BYTES = 12L * 1024 * 1024
         private const val SORTED_BATCH_SIZE = 512
+        private const val SORTED_KEY_BATCH_BYTES = 512 * 1024
         private const val SORTED_OUTPUT_BATCH_SIZE = 256
+        private const val LOCATION_BATCH_SIZE = 512
+        private const val JOINED_OP_BATCH_SIZE = 512
         private const val POST_CAPTURE_REPLAY_HEADROOM_BYTES = 32L * 1024 * 1024
         private const val CURRENT_FOOD_JOIN_HEADROOM_BYTES = 40L * 1024 * 1024
         private const val COMMAND_LOCATOR_BYTES = 256L

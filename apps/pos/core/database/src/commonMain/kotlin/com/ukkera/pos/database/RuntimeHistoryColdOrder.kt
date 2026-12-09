@@ -1,6 +1,8 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.security.SelfOwnedNativeHistoryDataEntry
 import com.ukkera.pos.security.SelfOwnedNativeHistoryDataPartition
+import com.ukkera.pos.security.SelfOwnedNativeHistoryWorkspace
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -15,8 +17,14 @@ internal object RuntimeHistoryColdOrder {
     private const val MAX_ENTRY_BYTES = 18 * 1024
     private const val ENTRY_RESERVATION = MAX_ENTRY_BYTES * 6L
     private const val CODEC_RESERVATION = MAX_ENTRY_BYTES * 3L
-    private const val RUN_ENTRIES = 128
+    internal const val DEFAULT_RUN_ENTRIES = 2048
     private const val RUN_BYTES = 64 * ENTRY_RESERVATION
+    private const val RUN_SPILL_HEADROOM_BYTES = 2L * 1024 * 1024
+    private const val WRITE_BATCH_COUNT = 512
+    private const val WRITE_BATCH_BYTES = 512 * 1024
+    private const val WRITE_BATCH_HEADROOM_BYTES = 1L * 1024 * 1024
+    private const val READ_BATCH_ENTRIES = 128
+    private const val READ_BATCH_BYTES = 512 * 1024
     private val PARTITION = SelfOwnedNativeHistoryDataPartition.DERIVED
 
     /** Takes ownership of a fresh small locator buffer. Immutable Strings are dropped,
@@ -48,9 +56,10 @@ internal object RuntimeHistoryColdOrder {
     /** Input entries transfer ownership to this helper. The producer must release any
      * preceding hydrated input before producing the next locator; no input estate is kept. */
     suspend fun open(records: RuntimeHistoryColdRecords, sortId: Long,
+        maxRunEntries: Int = DEFAULT_RUN_ENTRIES,
         input: suspend () -> Entry?): RuntimeHistoryColdCursor<Entry> {
-        historyShapeV2(sortId >= 0)
-        val sort = Sort(records, sortId)
+        historyShapeV2(sortId >= 0 && maxRunEntries in 1..DEFAULT_RUN_ENTRIES)
+        val sort = Sort(records, sortId, maxRunEntries)
         return try { sort.build(input); sort.result() }
         catch (failure: Throwable) {
             try { sort.discard() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
@@ -76,7 +85,8 @@ internal object RuntimeHistoryColdOrder {
         }
     }
 
-    private class Sort(private val records: RuntimeHistoryColdRecords, private val id: Long) {
+    private class Sort(private val records: RuntimeHistoryColdRecords, private val id: Long,
+        private val maxRunEntries: Int) {
         private var level = 0
         private var runs = 0L
         private var pendingLevel: Int? = null
@@ -101,6 +111,10 @@ internal object RuntimeHistoryColdOrder {
             try {
                 while (true) {
                     currentCoroutineContext().ensureActive()
+                    if (buffer.isNotEmpty() && !records.memory.tryMakeRoom(ENTRY_RESERVATION, RUN_SPILL_HEADROOM_BYTES)) {
+                        flush(buffer)
+                        bufferBytes = 0L
+                    }
                     records.memory.reserve(ENTRY_RESERVATION)
                     var reservation = ENTRY_RESERVATION
                     var entry: Entry? = null
@@ -120,7 +134,7 @@ internal object RuntimeHistoryColdOrder {
                     } finally {
                         if (!transferred) { entry?.clear(); records.memory.release(reservation) }
                     }
-                    if (buffer.size == RUN_ENTRIES || bufferBytes > RUN_BYTES - ENTRY_RESERVATION) {
+                    if (buffer.size == maxRunEntries || bufferBytes > RUN_BYTES - ENTRY_RESERVATION) {
                         flush(buffer)
                         bufferBytes = 0L
                     }
@@ -147,20 +161,80 @@ internal object RuntimeHistoryColdOrder {
             }
         }
 
+        private inner class WriteBatch(private val key: ByteArray) {
+            private val entries = ArrayList<SelfOwnedNativeHistoryDataEntry>()
+            private val ownedPayloads = ArrayList<ByteArray>()
+            private var batchBytes = 0L
+            private var reservedBytes = 0L
+
+            suspend fun add(sequence: Long, payload: ByteArray) {
+                var owned = true
+                try {
+                    val entryBytes = key.size.toLong() + payload.size
+                    val entryReserve = entryBytes + 128L
+                    if (entries.isNotEmpty() && (entries.size == WRITE_BATCH_COUNT ||
+                            entries.size == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
+                            batchBytes + entryBytes > WRITE_BATCH_BYTES ||
+                            batchBytes + entryBytes > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
+                            !records.memory.tryMakeRoom(entryReserve, WRITE_BATCH_HEADROOM_BYTES))) {
+                        flush()
+                    }
+                    val entry = SelfOwnedNativeHistoryDataEntry(PARTITION, key, sequence, 0, payload)
+                    records.memory.reserve(entryReserve)
+                    entries += entry
+                    ownedPayloads += payload
+                    owned = false
+                    batchBytes += entryBytes
+                    reservedBytes += entryReserve
+                } finally {
+                    if (owned) payload.fill(0)
+                }
+            }
+
+            suspend fun flush() {
+                if (entries.isEmpty()) return
+                try {
+                    records.appendBatch(entries)
+                } finally {
+                    clear()
+                }
+            }
+
+            fun clear() {
+                // Only clear owned entry payloads; the shared key belongs to the caller's finally block.
+                for (bytes in ownedPayloads) bytes.fill(0)
+                ownedPayloads.clear()
+                entries.clear()
+                batchBytes = 0L
+                if (reservedBytes > 0L) {
+                    records.memory.release(reservedBytes)
+                    reservedBytes = 0L
+                }
+            }
+        }
+
         private suspend fun flush(buffer: MutableList<Loan>) {
             buffer.sortWith(Comparator { a, b -> compareLoans(a, b) })
             historyShapeV2(runs < Long.MAX_VALUE)
             val runKey = key(level, ++runs)
+            val batch = WriteBatch(runKey)
             try {
-                for ((at, value) in buffer.withIndex()) write(runKey, at + 1L, value)
-                header(runKey, buffer.size.toLong())
-            } finally { runKey.fill(0); buffer.forEach { it.close() }; buffer.clear() }
+                batch.add(0L, encodeHeader(buffer.size.toLong()))
+                for ((at, value) in buffer.withIndex()) batch.add(at + 1L, encodeLoan(value))
+                batch.flush()
+            } finally {
+                batch.clear()
+                runKey.fill(0)
+                buffer.forEach { it.close() }
+                buffer.clear()
+            }
         }
 
         private suspend fun merge(first: Long, second: Long?, output: Long) {
             val leftKey = key(level, first)
             val rightKey = second?.let { key(level, it) }
             val outputKey = key(checkNotNull(pendingLevel), output)
+            val batch = WriteBatch(outputKey)
             try {
                 val left = openRun(leftKey)
                 val right = rightKey?.let { openRun(it) }
@@ -171,21 +245,22 @@ internal object RuntimeHistoryColdOrder {
                     val takeLeft = b == null || a != null && compareLoans(a, b) <= 0
                     val chosen = checkNotNull(if (takeLeft) a else b)
                     historyShapeV2(written < Long.MAX_VALUE)
-                    write(outputKey, ++written, chosen)
+                    batch.add(++written, encodeLoan(chosen))
                     if (takeLeft) a = left.nextLoan() else b = checkNotNull(right).nextLoan()
                 }
-                header(outputKey, written)
+                batch.add(0L, encodeHeader(written))
+                batch.flush()
                 left.close(); right?.close()
                 records.discardDerived(leftKey)
                 if (rightKey != null) records.discardDerived(rightKey)
-            } finally { leftKey.fill(0); rightKey?.fill(0); outputKey.fill(0) }
+            } finally { batch.clear(); leftKey.fill(0); rightKey?.fill(0); outputKey.fill(0) }
         }
 
-        private suspend fun write(key: ByteArray, sequence: Long, loan: Loan) {
+        private fun encodeLoan(loan: Loan): ByteArray {
             records.memory.reserve(CODEC_RESERVATION)
             val out = try { HistoryBinaryWriterV2(MAX_ENTRY_BYTES) }
                 catch (failure: Throwable) { records.memory.release(CODEC_RESERVATION); throw failure }
-            try {
+            return try {
                 out.int(1); out.long(loan.position); out.int(loan.entry.order.size)
                 for (scalar in loan.entry.order) when (scalar) {
                     is StockSqlScalar.Number -> { out.byte(0); out.long(scalar.value) }
@@ -196,98 +271,124 @@ internal object RuntimeHistoryColdOrder {
                     }
                 }
                 out.bytes(loan.entry.payload, MAX_LOCATOR_BYTES)
-                val bytes = out.finish()
-                try { records.append(PARTITION, key, sequence, 0, bytes) } finally { bytes.fill(0) }
+                out.finish()
             } finally { out.clear(); records.memory.release(CODEC_RESERVATION) }
         }
 
-        private suspend fun header(key: ByteArray, entries: Long) {
+        private fun encodeHeader(entries: Long): ByteArray {
             historyShapeV2(entries in 1..count)
             records.memory.reserve(CODEC_RESERVATION)
             val out = try { HistoryBinaryWriterV2(12) }
                 catch (failure: Throwable) { records.memory.release(CODEC_RESERVATION); throw failure }
-            try {
+            return try {
                 out.int(1); out.long(entries)
-                val bytes = out.finish()
-                try { records.append(PARTITION, key, 0, 0, bytes) } finally { bytes.fill(0) }
+                out.finish()
             } finally { out.clear(); records.memory.release(CODEC_RESERVATION) }
         }
 
         private suspend fun openRun(key: ByteArray): RunReader {
             historyCapacityV2(readers.size < 2)
-            val cursor = records.openCursor(PARTITION, key)
-            return try {
-                val record = checkNotNull(cursor.next())
-                historyShapeV2(record.sequence == 0L && record.ordinal == 0 && record.payloadBytes == 12)
-                val expected = records.withPayload(record) { bytes ->
-                    val input = HistoryBinaryReaderV2(bytes, 12)
-                    try {
-                        historyShapeV2(input.int() == 1)
-                        input.long().also { historyShapeV2(it in 1..count); input.end() }
-                    } finally { input.clear() }
-                }
-                RunReader(cursor, expected).also { readers += it }
-            } catch (failure: Throwable) {
-                withContext(NonCancellable) {
-                    try { cursor.close() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
-                }
-                throw failure
+            val expected = records.withSmallPayload(PARTITION, key, 0L, 0, 12) { bytes ->
+                val raw = bytes ?: malformed()
+                val input = HistoryBinaryReaderV2(raw, 12)
+                try {
+                    historyShapeV2(input.int() == 1)
+                    input.long().also { historyShapeV2(it in 1..count); input.end() }
+                } finally { input.clear() }
             }
+            return RunReader(key.copyOf(), expected).also { readers += it }
         }
 
-        private inner class RunReader(private val cursor: RuntimeHistoryColdRecords.Cursor, val expected: Long) {
+        private inner class RunReader(private val runKey: ByteArray, val expected: Long) {
             private var seen = 0L
+            private var loaded = 0L
+            private var nextSequence = 1L
+            private var exhausted = false
             private var current: Loan? = null
+            private val buffered = ArrayDeque<Loan>()
             private var closed = false
             private var failed = false
 
-            suspend fun nextLoan(): Loan? {
-                historyShapeV2(!closed && !failed)
-                current?.close(); current = null
-                return try {
-                    val record = cursor.next()
-                    if (record == null) { historyShapeV2(seen == expected); return null }
-                    historyShapeV2(seen < expected && record.sequence == seen + 1 && record.ordinal == 0)
-                    historyCapacityV2(record.payloadBytes <= MAX_ENTRY_BYTES)
-                    records.memory.reserve(ENTRY_RESERVATION)
-                    var entry: Entry? = null
-                    var transferred = false
-                    try {
-                        val loan = records.withPayload(record) { bytes ->
+            private suspend fun refill() {
+                var received = 0
+                try {
+                    records.visitOrderedRangePayloads(PARTITION, runKey, nextSequence, 0,
+                        READ_BATCH_ENTRIES, MAX_ENTRY_BYTES, READ_BATCH_BYTES) { seq, ord, bytes ->
+                        received++
+                        historyShapeV2(loaded < expected && seq == nextSequence && ord == 0)
+                        historyCapacityV2(bytes.size <= MAX_ENTRY_BYTES)
+                        records.memory.reserve(ENTRY_RESERVATION)
+                        var reservation = ENTRY_RESERVATION
+                        var entry: Entry? = null
+                        var transferred = false
+                        try {
                             val input = HistoryBinaryReaderV2(bytes, MAX_ENTRY_BYTES)
+                            val position: Long
+                            val value: Entry
                             try {
                                 historyShapeV2(input.int() == 1)
-                                val position = input.long(); historyShapeV2(position in 1..count)
+                                position = input.long(); historyShapeV2(position in 1..count)
                                 val size = input.int(); historyShapeV2(size in 0..MAX_SCALARS)
                                 val order = List(size) { when (input.byte()) {
                                     0 -> StockSqlScalar.Number(input.long())
                                     1 -> {
-                                        val value = input.bytes(MAX_TEXT_BYTES)
-                                        try { StockSqlScalar.Text(decodeText(value)) } finally { value.fill(0) }
+                                        val text = input.bytes(MAX_TEXT_BYTES)
+                                        try { StockSqlScalar.Text(decodeText(text)) } finally { text.fill(0) }
                                     }
                                     else -> malformed()
                                 } }
                                 val payload = input.bytes(MAX_LOCATOR_BYTES)
                                 try {
                                     input.end()
-                                    val value = Entry(order, payload).also { entry = it; shape(it) }
-                                    Loan(value, position, records.memory)
+                                    value = Entry(order, payload).also { entry = it; shape(it) }
                                 } catch (failure: Throwable) { payload.fill(0); throw failure }
                             } finally { input.clear() }
+                            val retained = retainedBytes(value)
+                            historyCapacityV2(retained in 1..ENTRY_RESERVATION)
+                            records.memory.release(ENTRY_RESERVATION - retained)
+                            reservation = retained
+                            buffered.addLast(Loan(value, position, records.memory, retained))
+                            loaded++
+                            nextSequence = seq + 1L
+                            transferred = true
+                        } finally {
+                            if (!transferred) { entry?.clear(); records.memory.release(reservation) }
                         }
-                        current = loan; seen++; transferred = true
-                        loan
-                    } finally {
-                        if (!transferred) { entry?.clear(); records.memory.release(ENTRY_RESERVATION) }
                     }
+                    if (received == 0) exhausted = true
+                } catch (failure: Throwable) {
+                    while (buffered.isNotEmpty()) buffered.removeFirst().close()
+                    throw failure
+                }
+            }
+
+            suspend fun nextLoan(): Loan? {
+                historyShapeV2(!closed && !failed)
+                current?.close(); current = null
+                return try {
+                    if (buffered.isEmpty() && !exhausted) refill()
+                    if (buffered.isEmpty()) {
+                        historyShapeV2(seen == expected)
+                        return null
+                    }
+                    val loan = buffered.removeFirst()
+                    current = loan
+                    seen++
+                    loan
                 } catch (failure: Throwable) { failed = true; throw failure }
             }
 
             suspend fun close(): Unit = withContext(NonCancellable) {
                 if (closed) return@withContext
                 closed = true
-                try { current?.close() }
-                finally { current = null; try { cursor.close() } finally { readers.remove(this@RunReader) } }
+                try {
+                    current?.close()
+                    while (buffered.isNotEmpty()) buffered.removeFirst().close()
+                } finally {
+                    current = null
+                    runKey.fill(0)
+                    readers.remove(this@RunReader)
+                }
             }
         }
 
