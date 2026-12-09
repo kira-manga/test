@@ -819,7 +819,7 @@ private suspend fun requireCreatedCollectionOrder(proof: CommerceProof, stock: L
         LocalSalesRevision(priceKey.kind, priceKey.id, Revision(0))) + postedReturnPolicyRevision(capture), order.quote.payable)),
         listOf(ClaimChange.Acquire(LocalSalesStoreProfile.unique("order", order.id), order.id)))
     proof.requireSourceComplement(stock)
-    stock.requireResources(resources + commerceRowResources(proof.original) + setOf(orderResource(order.id), orderResource(actor), orderResource(reference.id),
+    stock.requireResources(resources + commerceRowResources(proof.sources) + setOf(orderResource(order.id), orderResource(actor), orderResource(reference.id),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)))
 }
 private suspend fun requireReplacedCollectionOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,
@@ -853,7 +853,7 @@ private suspend fun requireReplacedCollectionOrder(proof: CommerceProof, stock: 
         LocalSalesRevision(beforeRow.key.kind, after.id, after.revision), LocalSalesRevision(priceKey.kind, priceKey.id, Revision(0))) + postedReturnPolicyRevision(capture),
         after.quote.payable)), emptyList())
     proof.requireSourceComplement(stock)
-    stock.requireResources(resources + commerceRowResources(proof.original) + setOf(orderResource(after.id), orderResource(before.ownerId),
+    stock.requireResources(resources + commerceRowResources(proof.sources) + setOf(orderResource(after.id), orderResource(before.ownerId),
         orderResource(reference.id), RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 private suspend fun requireOfferedCollectionOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,
@@ -872,7 +872,7 @@ private suspend fun requireOfferedCollectionOrder(proof: CommerceProof, stock: L
     proof.finish(LocalSalesResultCodec.encode(LocalSalesResultV1.Applied(LocalSalesAction.HANDOFF_OFFERED, after.id,
         listOf(LocalSalesRevision(beforeRow.key.kind, after.id, after.revision)))), listOf(ClaimChange.Acquire(claim, after.id)))
     proof.requireSourceComplement(stock)
-    stock.requireResources(commerceRowResources(proof.original) + setOf(orderResource(before.id), orderResource(before.ownerId), orderResource(recipient.id),
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId), orderResource(recipient.id),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 private suspend fun requireCancelledCollectionOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,
@@ -888,7 +888,7 @@ private suspend fun requireCancelledCollectionOrder(proof: CommerceProof, stock:
     proof.finish(LocalSalesResultCodec.encode(LocalSalesResultV1.Applied(LocalSalesAction.HANDOFF_CANCELLED, after.id,
         listOf(LocalSalesRevision(beforeRow.key.kind, after.id, after.revision)))), emptyList())
     proof.requireSourceComplement(stock)
-    stock.requireResources(commerceRowResources(proof.original) + setOf(orderResource(before.id), orderResource(before.ownerId),
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 private suspend fun requireAcceptedCollectionOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,
@@ -916,7 +916,7 @@ private suspend fun requireAcceptedCollectionOrder(proof: CommerceProof, stock: 
         LocalSalesRevision(beforeRow.key.kind, after.id, after.revision), LocalSalesRevision(oldRow.key.kind, oldWork.id, oldWork.revision),
         LocalSalesRevision(newRow.key.kind, newWork.id, newWork.revision)))), listOf(ClaimChange.Acquire(claim, after.id)))
     proof.requireSourceComplement(stock)
-    stock.requireResources(commerceRowResources(proof.original) + setOf(orderResource(before.id), orderResource(before.ownerId), orderResource(newOwner.id),
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId), orderResource(newOwner.id),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 /** Complete business-row accounting only. Its caller must refuse without original receiver authority. */
@@ -953,7 +953,7 @@ private suspend fun requireReassignedCollectionOrderBusiness(proof: CommerceProo
         LocalSalesRevision(beforeRow.key.kind, after.id, after.revision), LocalSalesRevision(oldRow.key.kind, oldWork.id, oldWork.revision),
         LocalSalesRevision(newRow.key.kind, newWork.id, newWork.revision), LocalSalesRevision(auditKey.kind, audit.id, audit.revision)))), emptyList())
     proof.requireSourceComplement(stock)
-    stock.requireResources(commerceRowResources(proof.original) + setOf(orderResource(before.id), orderResource(before.ownerId),
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId),
         orderResource(newOwner.id), orderResource(audit.id), RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, request.recipientId)) + priceSourcesResources(before.priceSourceReference))
 }
@@ -999,7 +999,7 @@ private suspend fun requireBegunCollection(proof: CommerceProof, stock: LocalSto
         LocalSalesRevision(beforeRow.key.kind, afterOrder.id, afterOrder.revision), LocalSalesRevision(collectionKey.kind, after.id, after.revision)), after.quote.payable)),
         listOf(ClaimChange.Acquire(LocalSalesStoreProfile.unique("collection", after.id), request.orderId)))
     proof.requireSourceComplement(stock)
-    stock.requireResources(authorityResources + cash.resources + commerceRowResources(proof.original) + setOf(orderResource(before.id), orderResource(before.ownerId),
+    stock.requireResources(authorityResources + cash.resources + commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId),
         orderResource(after.id), RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 private suspend fun requireFinalizedCollection(proof: CommerceProof, stock: LocalStockRelationalInspection,
@@ -1066,7 +1066,7 @@ private suspend fun requireFinalizedCollection(proof: CommerceProof, stock: Loca
         LocalSalesRevision(saleKey.kind, sale.id, Revision(0)), LocalSalesRevision(entitlementKey.kind, sale.id, entitlement.revision),
         LocalSalesRevision(workRow.key.kind, work.id, afterWork.revision)), sale.quote.payable)), claims)
     proof.requireSourceComplement(stock)
-    stock.requireResources(commerceRowResources(proof.original) + setOf(orderResource(collection.id), orderResource(order.id), orderResource(order.ownerId),
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(collection.id), orderResource(order.id), orderResource(order.ownerId),
         orderResource(sale.id), entitlementResource(sale.id), cashResource(cash.session.id), cashResource(cash.drawer.id), cashResource(cash.custodian.id),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(order.priceSourceReference))
 }

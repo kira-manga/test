@@ -1564,7 +1564,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
         proof.load()
         var hasPr524AssignmentFrames = false
         var hasOrderSourceFrame = false
-        original.frames { frame ->
+        proof.sources.frames { frame ->
             when (frame) {
                 is RetainedCommandFrameV2.Write -> {
                     check(frame.value.key.kind !in (StockRelationalKindsV2.all - StockRelationalKindsV2.POSTING))
@@ -1640,7 +1640,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
         }
         proof.finish(applied.resultBytes, applied.claims)
         proof.requireSourceComplement(stock)
-        stock.requireResources(applied.resources + commerceRowResources(original))
+        stock.requireResources(applied.resources + commerceRowResources(proof.sources))
     }
 }
 

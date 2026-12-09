@@ -188,23 +188,28 @@ private fun foodStockFrameBody(kind: String, encoded: FoodFinancialEncodedFrameV
     LocalFoodFinancialProfileV1.REFUND -> FoodFinancialBodyV1.Refund(encoded)
     else -> error("food.stock.document_kind")
 }
-private suspend fun foodStockLiteralWrite(original: RetainedStreamedCommand, key: AggregateKey): RetainedAggregateWrite {
+private suspend fun foodStockLiteralWrite(original: RetainedStreamedCommand, key: AggregateKey,
+    sources: LocalCommerceOriginalSources? = null): RetainedAggregateWrite {
     var found: RetainedAggregateWrite? = null
-    original.frames { frame -> if (frame is RetainedCommandFrameV2.Write && frame.value.key == key) {
+    val visit: suspend (suspend (RetainedCommandFrameV2) -> Unit) -> Unit =
+        if (sources != null) { consume -> sources.frames(consume) } else { consume -> original.frames(consume) }
+    visit { frame -> if (frame is RetainedCommandFrameV2.Write && frame.value.key == key) {
         check(found == null); found = frame.value
     } }
     return found ?: error("food.stock.original_leaf_missing")
 }
 internal suspend fun foodStockReadDocument(original: RetainedStreamedCommand, bytes: StoredBytes,
+    stock: LocalStockRelationalInspection? = null,
     accountChunk: (suspend (AggregateKey, StoredBytes) -> Unit)? = null): FoodFinancialEnvelopeV1 {
     val root = foodStockDocument(bytes)
     check(root.scope == original.identity.scope && root.operationId == original.identity.producer.operationId &&
         original.identity.producer.command == StockStreamingCommandsV2.FOOD)
+    val sources = LocalCommerceOriginalSources(original, stock)
     suspend fun leaf(value: FoodStockLeafV2): String {
         val bytes = ByteArray(value.byteCount); var offset = 0
         for (id in value.chunks) {
             val key = AggregateKey(LocalFoodFinancialProfileV1.FRAME, id)
-            val write = foodStockLiteralWrite(original, key)
+            val write = foodStockLiteralWrite(original, key, sources)
             val chunk = write.payload.copyBytes()
             check(write.storageGeneration == Revision(1) && write.schema == foodStockSchema(key.kind) &&
                 sha256(chunk) == write.payloadDigest && chunk.size == minOf(FOOD_STOCK_CHUNK_V2, bytes.size - offset))
@@ -215,7 +220,6 @@ internal suspend fun foodStockReadDocument(original: RetainedStreamedCommand, by
         return bytes.decodeToString(throwOnInvalidSequence = true)
     }
     val encoded = FoodFinancialEncodedFrameV2(leaf(root.document), root.sources.map { leaf(it) })
-    val sources = LocalCommerceOriginalSources(original)
     val batches = root.batchIds.map { id ->
         val row = checkNotNull(sources.aggregateOriginal(AggregateKey(LocalFoodProfileV1.PRICE_BATCH, id)))
         check(row.schema in setOf(LocalFoodProfileV1.schema(row.key.kind), foodStockSchema(row.key.kind)))
@@ -1362,7 +1366,7 @@ private class FoodOriginalQuotationBatch(val portions: List<FoodOriginalRow>, va
 
 private class FoodStockOriginalProof(private val original: RetainedStreamedCommand,
     private val stock: LocalStockRelationalInspection, private val recipes: TransactionFoodStockSource) {
-    private val proof = CommerceProof(original)
+    private val proof = CommerceProof(original, stock)
     private val legacyCustody = FoodRetainedCustody(original, recipes, stock)
     private val actor: DomainId get() = original.identity.producer.originalActorId
     private val operation: OperationId get() = original.identity.producer.operationId
@@ -1425,7 +1429,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         check(restorations == if (expectedRestoration == null) 0 else 1)
         proof.finish(checkNotNull(result), claims, jobs)
         proof.requireSourceComplement(stock)
-        stock.requireResources(resources + foodActorResource(actor) + commerceRowResources(original))
+        stock.requireResources(resources + foodActorResource(actor) + commerceRowResources(proof.sources))
     }
     private suspend fun beforeFood(kind: String, id: DomainId): FoodOriginalRow? {
         val key = AggregateKey(kind, id)
@@ -1510,7 +1514,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         val value = if (kind in foodStockFramedKinds) {
             val root = foodStockDocument(row.payload)
             check(root.batchIds == batches.map { it.value.id } && localSalesEncode(root, FoodStockDocumentV2.serializer(), 32_768) == row.payload)
-            foodStockReadDocument(original, row.payload) { chunkKey, bytes ->
+            foodStockReadDocument(original, row.payload, stock) { chunkKey, bytes ->
                 proof.account(chunkKey, bytes, foodStockSchema(LocalFoodFinancialProfileV1.FRAME), null)
             }
         } else foodFinancialEnvelope(row.payload)
