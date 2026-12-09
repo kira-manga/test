@@ -16,6 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /** Self-authored supporting check of the real retained SQLite reader with synthetic data. */
@@ -721,5 +722,55 @@ class RetainedFragmentPageSupportingTest {
                 }
             }
         } finally { fixture.close() }
+    }
+
+    @Test
+    fun ownerLegacyMemoRespectsScopeEvictionCloseAndTamperCheck() = runTest {
+        val memo = RetainedOriginalReader.OwnerFrameMemo()
+        val otherScope = TEST_SCOPE.copy(branchId = testId(991))
+        fun sampleEvidence(op: OperationId): RetainedCommandEvidence {
+            val normalized = StoredBytes("{\"k\":1}".encodeToByteArray())
+            val result = StoredBytes("{\"ok\":true}".encodeToByteArray())
+            val digest = semanticDigest(TEST_SCOPE, TEST_ACTOR, CommandKey("legacy.memo.test", 1), normalized)
+            return RetainedCommandEvidence(
+                scope = TEST_SCOPE,
+                operationId = op,
+                originalActorId = TEST_ACTOR,
+                command = CommandKey("legacy.memo.test", 1),
+                assignmentId = TEST_AUTHORITY.assignmentId,
+                authorityEpoch = Revision(1),
+                sequence = JournalSequence(1),
+                recordedAt = com.ukkera.pos.types.UtcInstant.parseCanonical("2026-06-01T00:00:00Z"),
+                authenticationId = testId(992),
+                policyRevision = Revision(1),
+                semanticDigest = digest,
+                code = "committed",
+                normalized = normalized,
+                result = result,
+                resultHash = sha256(result.copyBytes()),
+                previousJournalHash = sha256("prev".encodeToByteArray()),
+                journalHash = sha256("env".encodeToByteArray()),
+                aggregateWrites = emptyList(),
+                claimChanges = emptyList(),
+                jobs = emptyList(),
+            )
+        }
+        val op1 = OperationId(testId(993).value)
+        val op2 = OperationId(testId(994).value)
+        val ev1 = sampleEvidence(op1)
+        val ev2 = sampleEvidence(op2)
+        // Scope isolation & basic hit.
+        memo.rememberLegacy(TEST_SCOPE, op1, ev1, 2_500_000L)
+        assertSame(ev1, memo.matchingLegacy(TEST_SCOPE, op1))
+        assertNull(memo.matchingLegacy(otherScope, op1))
+        // 4 MiB bound evicts LRU entry cleanly.
+        memo.rememberLegacy(TEST_SCOPE, op2, ev2, 2_500_000L)
+        assertNull(memo.matchingLegacy(TEST_SCOPE, op1))
+        assertSame(ev2, memo.matchingLegacy(TEST_SCOPE, op2))
+        // Close clears and rejects subsequent inserts.
+        memo.close()
+        assertNull(memo.matchingLegacy(TEST_SCOPE, op2))
+        memo.rememberLegacy(TEST_SCOPE, op1, ev1, 1_024L)
+        assertNull(memo.matchingLegacy(TEST_SCOPE, op1))
     }
 }

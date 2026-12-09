@@ -650,6 +650,76 @@ class NativeColdHistoryWorkspaceSupportingTest {
         } finally { key.fill(0) }
     }
 
+    @Test fun sealedIndexDefersSpillWhileInMemoryVisitorsActive() = runBlocking {
+        assumeTrue(System.getProperty("os.name") == "Linux")
+        withTimeout(120_000L) {
+            val root = Files.createTempDirectory(Path.of(System.getProperty("user.home")), "pos-history-index-pin-",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+            val os = LanLinuxOriginalOs(root)
+            val master = LanGenuineProcessEndpoint.LanGenuineMaster(root, os)
+            try {
+                master.installAndOpen()
+                master.close()
+                withOriginalRead(os) { _, read ->
+                    val records = RuntimeHistoryColdRecords.open(read)
+                    val index = RuntimeHistoryColdIndexStore(records)
+                    val partition = SelfOwnedNativeHistoryDataPartition.MUTATION
+                    val key = byteArrayOf(0x55)
+                    try {
+                        index.append(partition, key, 1L, 0, byteArrayOf(11, 22))
+                        index.append(partition, key, 2L, 0, byteArrayOf(33, 44))
+                        index.seal()
+                        assertFalse(index.isSpilled)
+
+                        // Each in-memory visitor pins activeInMemoryCursors so spillSealed() is safely deferred.
+                        index.visitExactPayloads(partition, key, longArrayOf(1L, 2L), intArrayOf(0, 0), 16) { idx, payload ->
+                            index.spillSealed()
+                            assertFalse(index.isSpilled, "visitExactPayloads must pin against spillSealed")
+                            assertContentEquals(if (idx == 0) byteArrayOf(11, 22) else byteArrayOf(33, 44), payload)
+                        }
+                        index.visitFixedKeyFloors(partition, listOf(key), 3L, 2) { _, seq, _, payload ->
+                            index.spillSealed()
+                            assertFalse(index.isSpilled, "visitFixedKeyFloors must pin against spillSealed")
+                            assertEquals(2L, seq)
+                            assertContentEquals(byteArrayOf(33, 44), payload)
+                        }
+                        index.visitOrderedSmallPayloads(partition, key, 1L, 0, 1, 2) { _, payload ->
+                            index.spillSealed()
+                            assertFalse(index.isSpilled, "visitOrderedSmallPayloads(fixed) must pin against spillSealed")
+                            assertContentEquals(byteArrayOf(11, 22), payload)
+                        }
+                        index.visitOrderedSmallPayloads(partition, key, 2L, 0, intArrayOf(2)) { _, payload ->
+                            index.spillSealed()
+                            assertFalse(index.isSpilled, "visitOrderedSmallPayloads(var) must pin against spillSealed")
+                            assertContentEquals(byteArrayOf(33, 44), payload)
+                        }
+                        index.visitMemoryPrefix(partition, key, 1L, 3L, 4) { row ->
+                            index.spillSealed()
+                            assertFalse(index.isSpilled, "visitMemoryPrefix must pin against spillSealed")
+                            index.withPayload(row) { payload ->
+                                index.spillSealed()
+                                assertFalse(index.isSpilled, "withPayload must pin against spillSealed")
+                                assertEquals(2, payload.size)
+                            }
+                        }
+
+                        // Once all in-memory visitors exit, spillSealed() succeeds and preserves exact records.
+                        index.spillSealed()
+                        assertTrue(index.isSpilled)
+                        assertEquals(0L, records.memory.retainedBytes)
+                        val spilledRow = assertNotNull(index.exact(partition, key, 2L, 0))
+                        try {
+                            index.withPayload(spilledRow) { assertContentEquals(byteArrayOf(33, 44), it) }
+                        } finally { spilledRow.clear() }
+                    } finally {
+                        index.close()
+                        records.close()
+                    }
+                }
+            } finally { withContext(NonCancellable) { master.close() } }
+        }
+    }
+
     private fun scratchDirectories(root: Path): List<Path> = Files.list(root.resolve("native-data")).use { children ->
         children.filter { it.fileName.toString().startsWith(SCRATCH_PREFIX) }.toList()
     }
