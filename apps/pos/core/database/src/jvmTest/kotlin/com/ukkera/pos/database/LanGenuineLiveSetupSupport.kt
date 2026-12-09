@@ -96,7 +96,7 @@ internal class LanGenuineLiveSetupSupport(
         val sourceA = DomainId.random()
         val sourceB = DomainId.random()
         val opening = LocalStockRelationalCommandsV2.opening(OperationId.random(), LocalGoodsReceiptRequest(
-            receipt, basis.id, Revision(1),
+            receipt, basis.id, Revision(0),
             listOf(LocalStockItemVersion(skuA.skuId, null), LocalStockItemVersion(skuB.skuId, null)),
             listOf(LocalGoodsReceiptLine(DomainId.random(), allocationA, sourceA, skuA.skuId, warehouse,
                 Quantity(unit, 12, 0), null, null, null, LocalReceiptDisposition.RELEASED,
@@ -179,7 +179,7 @@ internal class LanGenuineLiveSetupSupport(
                 inclusion = inclusion, tax = TaxSnapshot(taxCategory, Revision(1), "SYNTHETIC_VAT_14",
                     PercentageRate.parse("14")))),
             unitDefinitions = listOf(CatalogUnit(unit, Code.exact("EA"), UnitDimension.COUNT, 0)),
-            productDefinition = LocalPublishedProductV1(product, Revision(1), names, emptyList(), emptyList(),
+            productDefinition = LocalPublishedProductV1(product, Revision(0), names, emptyList(), emptyList(),
                 emptyList(), LocalProductStatusV1.ACTIVE), variantValues = emptyList())
     }
 
