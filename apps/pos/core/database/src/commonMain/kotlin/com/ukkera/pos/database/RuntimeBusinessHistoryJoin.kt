@@ -36,13 +36,28 @@ internal class RuntimeBusinessHistoryJoin(
     private val receiptMembershipBuilder: RuntimeRetailCustomerReceiptMembershipBuilder? = null,
     private val guardedMemory: RuntimeHistoryColdMemory? = null,
     private val receiptCheckpointCrosswalk: RuntimeRetailCustomerReceiptCheckpointCrosswalk? = null,
+    sharedContext: SharedContext? = null,
 ) : RetainedStreamedCommandReader {
+    internal class SharedContext(
+        val supportedCommands: Set<CommandKey>,
+        val attributionSupport: Map<CommandKey, ActionApprovalBusinessAttributionSupport>,
+        val projection: StockRelationalProjection,
+        val businessPublicationSources: Map<Long, NativeCompanyBusinessPublicationHistorySource>,
+    )
     private val coordinates = session.original.record.allocation.coordinates
     private val scope = coordinates.scope
     private val epoch = checkNotNull(session.original.record.definition).definition.authorityEpoch
-    private val supportedCommands = producer.commands.toSet().also { historyCapacityV2(it.size <= 128) }
-    private val attributionSupport = supportedCommands.associateWith(producer::actionApprovalBusinessAttribution)
-    private val projection = StockRelationalProjection(codec)
+    private val contextData = sharedContext ?: run {
+        val commands = producer.commands.toSet().also { historyCapacityV2(it.size <= 128) }
+        val attribution = commands.associateWith(producer::actionApprovalBusinessAttribution)
+        val publications = session.businessPublicationObservations.let { selected ->
+            selected.associateBy { it.child.historySequence }.also { historyShapeV2(it.size == selected.size) }
+        }
+        SharedContext(commands, attribution, StockRelationalProjection(codec), publications)
+    }
+    private val supportedCommands = contextData.supportedCommands
+    private val attributionSupport = contextData.attributionSupport
+    private val projection = contextData.projection
     private val captures = linkedMapOf<Long, CommandCapture>()
     private val byOperation = linkedMapOf<OperationId, CommandCapture>()
     private val histories = linkedMapOf<String, MutableList<Mutation>>()
@@ -50,9 +65,7 @@ internal class RuntimeBusinessHistoryJoin(
     private val coldOriginalLoans = linkedMapOf<OperationId, RuntimeHistoryColdOriginalLoan>()
     private val coldOwnedAggregates = mutableListOf<StoredAggregate>()
     private var coldOwnedAggregateBytes = 0L
-    private val businessPublicationSources = session.businessPublicationObservations.let { selected ->
-        selected.associateBy { it.child.historySequence }.also { historyShapeV2(it.size == selected.size) }
-    }
+    private val businessPublicationSources = contextData.businessPublicationSources
     private var seedBranch: ByteArray? = null
     private var retainedBytes = 0L
     private var coldRecipientBytes = 0L
@@ -1730,18 +1743,18 @@ internal class RuntimeBusinessHistoryJoin(
         val captured = byOperation[operationId] ?: malformed()
         historyShapeV2(captures[captured.header.sequence] === captured && !captured.joined &&
             coldOwnedCommandVersions == captured.mutations.size)
-        return withLiteralPrefetchKeys(store, captured.dependencies) { keys ->
-            store.withBeforeKeyCut(captured.header.sequence, keys) {
-                store.withMatchedVersionImages(captured.header.sequence, captured.mutations.size,
-                    { captured.mutations[it].wire }, { captured.mutations[it].descriptor.key }, observe = { ordinal, image, receiptEvent ->
-                    val mutation = captured.mutations[ordinal]
-                    historyShapeV2(mutation.descriptor.ordinal == ordinal && !mutation.seen && mutation.image == null &&
-                        (image == 0L) == (mutation.descriptor.afterKind == RuntimeHistoryAfterKindV2.TOMBSTONE.tag) &&
-                        (!receiptEvent || image > 0L && mutation.table == RuntimeHistoryTableV2.AGGREGATE))
-                    mutation.coldImagePosition = image
-                    mutation.coldReceiptEvent = receiptEvent
-                    mutation.seen = true
-                }) {
+        return store.withMatchedVersionImages(captured.header.sequence, captured.mutations.size,
+            { captured.mutations[it].wire }, { captured.mutations[it].descriptor.key }, observe = { ordinal, image, receiptEvent ->
+            val mutation = captured.mutations[ordinal]
+            historyShapeV2(mutation.descriptor.ordinal == ordinal && !mutation.seen && mutation.image == null &&
+                (image == 0L) == (mutation.descriptor.afterKind == RuntimeHistoryAfterKindV2.TOMBSTONE.tag) &&
+                (!receiptEvent || image > 0L && mutation.table == RuntimeHistoryTableV2.AGGREGATE))
+            mutation.coldImagePosition = image
+            mutation.coldReceiptEvent = receiptEvent
+            mutation.seen = true
+        }) {
+            withLiteralPrefetchKeys(store, captured.dependencies) { keys ->
+                store.withBeforeKeyCut(captured.header.sequence, keys) {
                     lineageClosed = true
                     historyShapeV2(coldOriginalLoans[operationId] == null && captured.producer.operationId == operationId)
                     use(captured)
@@ -1839,9 +1852,7 @@ internal class RuntimeBusinessHistoryJoin(
         // Here only the fixed event header and closed cohost authorization evidence
         // outlive the chronological parser. Its decoding budget retires separately.
         val facts = COLD_COMPLETED_EVENT_FACTS_BYTES
-        val readerBytes = if (original is RetainedOriginalV2.Streamed)
-            32_768L + supportedCommands.size * 256L + businessPublicationSources.size * 256L
-        else 0L
+        val readerBytes = if (original is RetainedOriginalV2.Streamed) COLD_COMPLETED_STREAM_READER_BYTES else 0L
         val additional = facts + readerBytes
         // Only the completed capture and original are transferred. BEFORE rows
         // from its producer have been consumed and their plaintext can retire.
@@ -1858,7 +1869,7 @@ internal class RuntimeBusinessHistoryJoin(
                 is RetainedOriginalV2.Legacy -> CompletedRetailOriginal(store, captured, original, owned, retireEmployeeProof)
                 is RetainedOriginalV2.Streamed -> {
                     val reader = RuntimeBusinessHistoryJoin(session, producer, codec, store,
-                        checkNotNull(replayForRetained ?: coldOriginalRejoin))
+                        checkNotNull(replayForRetained ?: coldOriginalRejoin), sharedContext = contextData)
                     reader.takeCompletedColdStream(captured, original.evidence, owned, current, retireEmployeeProof)
                 }
             }
@@ -2080,11 +2091,15 @@ internal class RuntimeBusinessHistoryJoin(
             captured.employeeFoodPaymentRejection?.requireCaptured(session, captured.header, captured.eventDigest, checkNotNull(captured.employee))
             captured.employeeReturnCaseQualificationRejection?.requireCaptured(session, captured.header, captured.eventDigest, checkNotNull(captured.employee))
             captured.employeeReturnStockDispositionRejection?.requireCaptured(session, captured.header, captured.eventDigest, checkNotNull(captured.employee))
-            val originalBytes = nativeOperation.result.size.toLong() + nativeJournal.envelope.size.toLong()
+            val isStreamedRoot = RetainedCommandFramesV2.isRoot(nativeJournal.envelope)
+            val originalBytes = if (isStreamedRoot) nativeJournal.envelope.size.toLong()
+                else nativeOperation.result.size.toLong() + nativeJournal.envelope.size.toLong()
             // Cold retained originals and their transient decoding/canonical copies
             // share the store envelope; preserve the guarded path's exact charge.
+            // Streamed commands retain their normalized/result frames separately below,
+            // so nativeOperation.result is reserved only transiently during comparison.
             charge(originalBytes * (if (coldStore == null) 1L else 4L))
-            val original = if (RetainedCommandFramesV2.isRoot(nativeJournal.envelope)) {
+            val original = if (isStreamedRoot) {
                 historyShapeV2(captured.nativeOriginal == null && captured.supervisorReview == null && captured.purchasingPolicyRejection == null &&
                     captured.orderReassignmentRejection == null && captured.normalizedStockRejection == null && captured.openingSupplierObligationRejection == null &&
                     captured.invoiceCaptureRejection == null && captured.employeeInvoiceCaptureRejection == null &&
@@ -2122,8 +2137,14 @@ internal class RuntimeBusinessHistoryJoin(
                         root.identity.previousJournalHash.value == journal.previousHash)
                     val n = checkNotNull(normalized); val r = checkNotNull(result)
                     if (coldStore == null) charge(n.size.toLong() + r.size)
-                    val raw = r.copyBytes()
-                    try { historyShapeV2(raw.contentEquals(nativeOperation.result)) } finally { raw.fill(0) }
+                    val resultCheckBytes = if (coldStore == null) 0L else nativeOperation.result.size.toLong() * 2L
+                    if (resultCheckBytes > 0L) reserveSharedBytes(resultCheckBytes)
+                    try {
+                        val raw = r.copyBytes()
+                        try { historyShapeV2(raw.contentEquals(nativeOperation.result)) } finally { raw.fill(0) }
+                    } finally {
+                        if (resultCheckBytes > 0L) releaseSharedBytes(resultCheckBytes)
+                    }
                     historyShapeV2(semanticDigest(scope, captured.producer.originalActorId,
                         root.identity.producer.command, n) == captured.producer.semanticDigest)
                     RetainedOriginalV2.Streamed(RetainedStreamedCommand(this, root, PayloadDigest(journal.hash), n, r))
@@ -3076,7 +3097,7 @@ internal class RuntimeBusinessHistoryJoin(
      * descriptor, real BEFORE/AFTER image, projection and literal effect. */
     private suspend fun withMutationBeforeKeys(captured: CommandCapture, use: suspend () -> Unit) {
         val store = coldStore ?: return use()
-        val limit = RuntimeHistoryColdTranscript.PAGE_READ_BATCH
+        val limit = minOf(512, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
         val reserved = 256L + minOf(limit, captured.mutations.size) * (RuntimeHistoryProfileV2.MAX_KEY_BYTES + 256L)
         try { store.reserveOwnedBytes(reserved) }
         catch (failure: RuntimeHistoryFormatRejectedV2) {
@@ -4302,6 +4323,30 @@ internal class RuntimeBusinessHistoryJoin(
             charge(COLD_CURRENT_FOOD_BASE_BYTES)
             val selected = ColdCurrentFoodCensus().also { census = it }
             val before = coldCurrentFoodBeforeSequence()
+            store.prepareCurrentFoodJoinHeadroom()
+            // Pre-pin distinct indexed current-food writers in ascending chronological sequence
+            // order so sequential OWNER_INDEX / Draft->QuotedAdd->Send chains hit already-pinned
+            // or idle originals instead of triggering repeated chronological warmup sweeps.
+            val prePinSequences = mutableSetOf<Long>()
+            for (table in listOf(RuntimeHistoryTableV2.AGGREGATE, RuntimeHistoryTableV2.CLAIM)) {
+                val indexedKeys = if (table == RuntimeHistoryTableV2.AGGREGATE)
+                    RuntimeHistoricalFoodCurrentState.KINDS else RuntimeHistoricalFoodCurrentState.CLAIM_NAMESPACES
+                for (indexKey in indexedKeys) {
+                    val cursor = if (table == RuntimeHistoryTableV2.AGGREGATE)
+                        store.openAggregateKindBefore(indexKey, before)
+                    else store.openClaimNamespaceBefore(indexKey, before)
+                    if (cursor == null) {
+                        historyShapeV2(indexKey == indexedKeys.first())
+                        break
+                    }
+                    forEachBeforeRow(table, before, indexed = cursor) { mutation ->
+                        if (prePinSequences.size < MAX_COMMANDS) prePinSequences += mutation.descriptor.sequence
+                    }
+                }
+            }
+            for (sequence in prePinSequences.sorted()) {
+                pinnedCurrentFoodOriginalAt(sequence)
+            }
             suspend fun consumeCurrentFood(table: RuntimeHistoryTableV2, mutation: Mutation) {
                 val loan = pinnedCurrentFoodOriginalAt(mutation.descriptor.sequence)
                 requireCurrentFoodMutation(loan, mutation)
@@ -4914,7 +4959,8 @@ internal class RuntimeBusinessHistoryJoin(
         // Closed scalar objects (bounded identifiers, hashes, times and reason
         // codes), with room for UTF-16 strings and object/collection overhead.
         private const val COLD_NATIVE_PROVENANCE_BYTES: Long = 32L * 1024
-        private const val COLD_COMPLETED_EVENT_FACTS_BYTES: Long = 32L * 1024
+        private const val COLD_COMPLETED_EVENT_FACTS_BYTES: Long = 8L * 1024
+        private const val COLD_COMPLETED_STREAM_READER_BYTES: Long = 4L * 1024
         private const val COLD_CURRENT_FOOD_BASE_BYTES: Long = 16_384L
         private const val COLD_CURRENT_FOOD_COPY_BYTES: Long = 4_096L
         /** Closed existing retail PAYMENT/REFUND, FOOD PAYMENT and supplier CASH ORIGINAL families only.

@@ -26,6 +26,7 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         val next = historyAddV2(retained, bytes, RuntimeHistoryColdMemory.MAX_BYTES)
         memory.reserve(bytes)
         retained = next
+        memory.scanRetainedBytes += bytes
     }
 
     /** Charge a decoded value that is actually retained past its input loan. */
@@ -85,8 +86,10 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         // retired it, including a malformed overlapping group before refusal.
         val overlap = historyAddV2(next, next, RuntimeHistoryColdMemory.MAX_BYTES)
         if (overlap > traversalHighWater) {
-            memory.reserve(overlap - traversalHighWater)
+            val delta = overlap - traversalHighWater
+            memory.reserve(delta)
             traversalHighWater = overlap
+            memory.scanTraversalBytes += delta
         }
         if (retainInGroup) traversalGroup = next
     }
@@ -96,6 +99,7 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
     fun retainEventReservation(bytes: Long) {
         historyShapeV2(!closed)
         retained = historyAddV2(retained, bytes, RuntimeHistoryColdMemory.MAX_BYTES)
+        memory.scanRetainedBytes += bytes
     }
 
     /** The earlier scan reached and verified its exact target. Only its live
@@ -103,6 +107,7 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
     fun retireTraversal() {
         historyShapeV2(!closed)
         memory.release(traversalHighWater)
+        memory.scanTraversalBytes -= traversalHighWater
         traversalGroup = 0L
         traversalHighWater = 0L
     }
@@ -114,7 +119,9 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         historyShapeV2(!closed && traversalHighWater == 0L && employeeEntries >= 0 && retainedCommands >= 0)
         val keep = EARLIER_EMPLOYEE_PROOF_BASE_BYTES + (employeeEntries.toLong() + retainedCommands.toLong()) * 4096L
         if (retained > keep) {
-            memory.release(retained - keep)
+            val delta = retained - keep
+            memory.release(delta)
+            memory.scanRetainedBytes -= delta
             retained = keep
         }
     }
@@ -123,6 +130,8 @@ internal class RuntimeHistoryColdScanMemory(val memory: RuntimeHistoryColdMemory
         if (closed) return
         closed = true
         memory.release(retained + traversalHighWater)
+        memory.scanRetainedBytes -= retained
+        memory.scanTraversalBytes -= traversalHighWater
         retained = 0L; traversalGroup = 0L; traversalHighWater = 0L
     }
 

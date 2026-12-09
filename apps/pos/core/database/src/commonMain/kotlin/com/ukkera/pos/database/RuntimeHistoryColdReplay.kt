@@ -98,6 +98,8 @@ internal class RuntimeHistoryColdReplay(
         val memory = transcript.records.memory
         historyShapeV2(memory.reclaimIdleOriginal == null)
         memory.reclaimIdleOriginal = ::retireOldestIdleOriginal
+        memory.activeOriginalsCount = { activeOriginals.size }
+        memory.idleOriginalsCount = { idleOriginals.size }
     }
 
     // Callers must first prove that their requesting command is still active
@@ -373,6 +375,8 @@ internal class RuntimeHistoryColdReplay(
 
     fun closeOriginalLoans() {
         transcript.records.memory.reclaimIdleOriginal = null
+        transcript.records.memory.activeOriginalsCount = { 0 }
+        transcript.records.memory.idleOriginalsCount = { 0 }
         var failure: Throwable? = null
         for ((sequence, shared) in idleOriginals.toList()) {
             try { retireIdleOriginal(sequence, shared) }
@@ -397,6 +401,7 @@ internal class RuntimeHistoryColdReplay(
         val memory = transcript.records.memory
         var ownedBytes = RuntimeHistoryColdScanMemory.eventBytes(header)
         memory.reserve(ownedBytes)
+        memory.replayTargetBytes += ownedBytes
         var retained = false
         var capsule: RuntimeHistoryCapsule? = null
         var nativeOriginal: RuntimeNativeOriginalImportEvidenceV1? = null
@@ -435,6 +440,7 @@ internal class RuntimeHistoryColdReplay(
             val targetBytes = RuntimeHistoryColdScanMemory.earlierTargetBytes(header)
             historyShapeV2(targetBytes <= ownedBytes)
             memory.release(ownedBytes - targetBytes)
+            memory.replayTargetBytes -= (ownedBytes - targetBytes)
             ownedBytes = targetBytes
             return RuntimeHistoryColdReplayTarget(header, PayloadDigest(event.eventDigest), evidence, range.afterLast,
                 memory, ownedBytes, nativeOriginal).also { retained = true }
@@ -447,6 +453,7 @@ internal class RuntimeHistoryColdReplay(
                     nativeOriginal?.canonicalRequirement?.bytes()?.fill(0)
                     nativeOriginal?.certificate?.bytes()?.fill(0)
                     memory.release(ownedBytes)
+                    memory.replayTargetBytes -= ownedBytes
                 }
             }
         }
@@ -463,10 +470,10 @@ internal class RuntimeHistoryColdReplay(
     private fun unavailable(): Nothing = throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.UNRESOLVED_PROTOCOL)
 
     internal companion object {
-        private const val MAX_IDLE_ORIGINALS = 192
-        private const val PROTECTED_MAIN_HEAD_WINDOW = 64L
+        private const val MAX_IDLE_ORIGINALS = 240
+        private const val PROTECTED_MAIN_HEAD_WINDOW = 192L
         private const val MAX_WARMUP_IDLE_ORIGINALS = 64
-        private const val MAX_DIRECT_REPLAY_DEPTH = 1
+        private const val MAX_DIRECT_REPLAY_DEPTH = 3
         private const val SMALL_DIRECT_REPLAY_SEQUENCE = 32L
         private const val MAX_SMALL_DIRECT_REPLAY_DEPTH = 6
         private const val MAX_CHRONOLOGICAL_REPLAY_DEPTH = 16
@@ -521,5 +528,6 @@ internal class RuntimeHistoryColdReplayTarget(
         nativeOriginal?.canonicalRequirement?.bytes()?.fill(0)
         nativeOriginal?.certificate?.bytes()?.fill(0)
         memory.release(bytes)
+        memory.replayTargetBytes -= bytes
     }
 }

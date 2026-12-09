@@ -210,9 +210,13 @@ internal class FoodRefundResolverNativeFixture(
         val signed = checkNotNull(runtime).branchGateway.signIn("supervisor.two", "synthetic-supervisor-pass-2026".toCharArray(), true)
         return assertIs<SignInResult.Authenticated<*>>(signed, "Current supervisor sign-in: $signed").session as BranchUiSession
     }
-    suspend fun supervisorCredentials(): LocalGatewayCredentials {
+    suspend fun supervisorCredentials(replaceExisting: Boolean = false): LocalGatewayCredentials {
         val result = assertIs<LocalAuthenticationResult.Authenticated>(client.signIn(checkNotNull(connection),
-            LocalLoginIdentifier("supervisor.two"), "synthetic-supervisor-pass-2026".toCharArray(), false))
+            LocalLoginIdentifier("supervisor.two"), "synthetic-supervisor-pass-2026".toCharArray(), replaceExisting))
+        if (replaceExisting) {
+            extraSupervisorTokens.forEach { it.destroy() }
+            extraSupervisorTokens.clear()
+        }
         extraSupervisorTokens += result.tokens
         return LocalGatewayCredentials(checkNotNull(connection), result.tokens.access)
     }

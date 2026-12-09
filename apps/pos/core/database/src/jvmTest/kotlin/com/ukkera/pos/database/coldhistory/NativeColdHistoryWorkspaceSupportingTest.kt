@@ -4,7 +4,10 @@ import com.ukkera.pos.database.LanGenuineProcessEndpoint
 import com.ukkera.pos.database.LanLinuxOriginalOs
 import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.database.RuntimeHistoryColdIndexStore
+import com.ukkera.pos.database.RuntimeHistoryColdIo
+import com.ukkera.pos.database.RuntimeHistoryColdMemory
 import com.ukkera.pos.database.RuntimeHistoryColdOrder
+import com.ukkera.pos.database.RuntimeHistoryColdProfile
 import com.ukkera.pos.database.StockSqlScalar
 import com.ukkera.pos.database.RuntimeHistoryColdRecords
 import com.ukkera.pos.database.RuntimeHistoryFormatRejectedV2
@@ -40,6 +43,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -406,6 +410,119 @@ class NativeColdHistoryWorkspaceSupportingTest {
                     } finally {
                         spillPayload.fill(0)
                         index.close()
+                        records.close()
+                    }
+                }
+                withOriginalRead(os) { _, read ->
+                    val memory = RuntimeHistoryColdMemory()
+                    val profile = RuntimeHistoryColdProfile()
+                    val records = RuntimeHistoryColdRecords.open(read, memory, profile)
+                    val peer = RuntimeHistoryColdIndexStore(records)
+                    val spilled = RuntimeHistoryColdIndexStore(records)
+                    val peerHold = 45L * 1024 * 1024
+                    var pressureCalls = 0
+                    var heldBytes = 0L
+                    spilled.onSpillBufferPressure = { requiredFree ->
+                        pressureCalls++
+                        if (heldBytes > 0L) {
+                            memory.release(heldBytes)
+                            heldBytes = 0L
+                        }
+                        if (RuntimeHistoryColdMemory.MAX_BYTES - memory.retainedBytes < requiredFree) {
+                            peer.spillNow()
+                        }
+                    }
+                    val spillKey = byteArrayOf(7)
+                    val batchKey = byteArrayOf(8)
+                    val trigger = ByteArray(4 * 1024 * 1024) { 0x2A }
+                    try {
+                        spilled.append(PARTITION, spillKey, 1, 0, trigger)
+                        spilled.append(PARTITION, spillKey, 2, 0, trigger)
+                        assertTrue(spilled.isSpilled)
+                        // Simulate peer capture stores pushing retainedBytes past MAX_BYTES - SPILL_BUFFER_HEADROOM_BYTES.
+                        memory.reserve(peerHold)
+                        heldBytes = peerHold
+                        profile.reset()
+                        for (seq in 3L..102L) {
+                            spilled.append(PARTITION, batchKey, seq, 0, byteArrayOf(seq.toByte()))
+                        }
+                        spilled.flushSpilledBuffers()
+                        assertTrue(pressureCalls >= 1, "Expected cross-store spill buffer pressure reclaim to run")
+                        // Without cross-store reclaim, every single row would flush individually (100 writes).
+                        val writeCount = profile.callCount(RuntimeHistoryColdIo.WORKSPACE_WRITE)
+                        assertTrue(writeCount <= 4L, "Expected batched spilled writes, got $writeCount")
+                        // Now verify requireMatch stays batched under the same cross-store pressure.
+                        memory.reserve(peerHold)
+                        heldBytes = peerHold
+                        profile.reset()
+                        for (seq in 3L..102L) {
+                            spilled.requireMatch(PARTITION, batchKey, seq, 0, byteArrayOf(seq.toByte()))
+                        }
+                        spilled.verifyComparisons()
+                        val readCount = profile.callCount(RuntimeHistoryColdIo.WORKSPACE_READ)
+                        assertTrue(readCount <= 4L, "Expected batched spilled comparisons, got $readCount")
+                        spilled.seal()
+                    } finally {
+                        trigger.fill(0)
+                        if (heldBytes > 0L) memory.release(heldBytes)
+                        spilled.close()
+                        peer.close()
+                        records.close()
+                    }
+                }
+                withOriginalRead(os) { _, read ->
+                    val memory = RuntimeHistoryColdMemory()
+                    val records = RuntimeHistoryColdRecords.open(read, memory)
+                    val transientPeer = RuntimeHistoryColdIndexStore(records, maxIndexBytes = 8L * 1024 * 1024, memoryHeadroomBytes = 8L * 1024 * 1024)
+                    val hot = RuntimeHistoryColdIndexStore(records, maxIndexBytes = 4L * 1024 * 1024, memoryHeadroomBytes = 16L * 1024 * 1024)
+                    val fillerHold = 42L * 1024 * 1024
+                    var heldBytes = 0L
+                    var beforeSpillCalls = 0
+                    hot.onBeforeSpill = { requiredFree, requester ->
+                        assertTrue(requester === hot)
+                        beforeSpillCalls++
+                        if (RuntimeHistoryColdMemory.MAX_BYTES - memory.retainedBytes < requiredFree && !transientPeer.isSpilled) {
+                            transientPeer.spillNow()
+                        }
+                    }
+                    val peerPayload = ByteArray(2 * 1024 * 1024) { 0x19 }
+                    val hotKey = byteArrayOf(12)
+                    try {
+                        transientPeer.append(PARTITION, byteArrayOf(10), 1, 0, peerPayload)
+                        transientPeer.append(PARTITION, byteArrayOf(11), 2, 0, peerPayload)
+                        transientPeer.append(PARTITION, byteArrayOf(13), 3, 0, peerPayload)
+                        assertFalse(transientPeer.isSpilled)
+                        memory.reserve(fillerHold)
+                        heldBytes = fillerHold
+                        // Remaining free memory (< 16 MiB headroom) would previously force `hot` to spill
+                        // permanently; onBeforeSpill must spill `transientPeer` first and keep `hot` in memory.
+                        hot.append(PARTITION, hotKey, 10, 0, byteArrayOf(99))
+                        assertEquals(1, beforeSpillCalls)
+                        assertTrue(transientPeer.isSpilled, "Expected transient peer store to spill before hot store")
+                        assertFalse(hot.isSpilled, "Expected hot store to stay in memory after transient spill")
+                        hot.seal()
+                        val exact = assertNotNull(hot.exact(PARTITION, hotKey, 10, 0))
+                        try { hot.withPayload(exact) { assertContentEquals(byteArrayOf(99), it) } }
+                        finally { exact.clear() }
+                        // Active in-memory cursor defers sealed spill until closed; once closed, spillSealed
+                        // releases in-memory bytes while preserving exact encrypted workspace lookups.
+                        val cursor = hot.openCursor(PARTITION, hotKey)
+                        try {
+                            hot.spillSealed()
+                            assertFalse(hot.isSpilled, "Sealed store must not spill while an in-memory cursor is active")
+                            assertNotNull(cursor.next())
+                        } finally { cursor.close() }
+                        hot.spillSealed()
+                        assertTrue(hot.isSpilled, "Sealed store must spill once active in-memory cursors close")
+                        assertEquals(0L, hot.retainedBytes)
+                        val spilledExact = assertNotNull(hot.exact(PARTITION, hotKey, 10, 0))
+                        try { hot.withPayload(spilledExact) { assertContentEquals(byteArrayOf(99), it) } }
+                        finally { spilledExact.clear() }
+                    } finally {
+                        peerPayload.fill(0)
+                        if (heldBytes > 0L) memory.release(heldBytes)
+                        hot.close()
+                        transientPeer.close()
                         records.close()
                     }
                 }
