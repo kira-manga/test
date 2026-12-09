@@ -154,22 +154,23 @@ class NativeColdHistoryWorkspaceSupportingTest {
                 withOriginalRead(os) { _, read ->
                     val records = RuntimeHistoryColdRecords.open(read)
                     try {
-                        for (size in listOf(9, 131)) {
-                            val keys = (0 until size).map { ((size - it) % 4).toLong() }
+                        for ((size, maxRun) in listOf(9 to 128, 131 to 128, 520 to 64, 520 to RuntimeHistoryColdOrder.DEFAULT_RUN_ENTRIES)) {
+                            val keys = (0 until size).map { ((size - it) % 7).toLong() }
                             val expected = keys.indices.sortedWith(compareBy({ keys[it] }, { it }))
                             var input = 0
-                            val cursor = RuntimeHistoryColdOrder.open(records, size.toLong()) {
+                            val sortId = size.toLong() * 10_000L + maxRun.toLong()
+                            val cursor = RuntimeHistoryColdOrder.open(records, sortId, maxRunEntries = maxRun) {
                                 if (input == size) null else {
                                     val at = input++
                                     RuntimeHistoryColdOrder.Entry(listOf(StockSqlScalar.Number(keys[at])),
-                                        byteArrayOf(at.toByte()))
+                                        byteArrayOf((at ushr 8).toByte(), (at and 0xFF).toByte()))
                                 }
                             }
                             try {
                                 for (at in expected) {
                                     val entry = assertNotNull(cursor.next())
                                     assertEquals(listOf(StockSqlScalar.Number(keys[at])), entry.order)
-                                    assertContentEquals(byteArrayOf(at.toByte()), entry.payload)
+                                    assertContentEquals(byteArrayOf((at ushr 8).toByte(), (at and 0xFF).toByte()), entry.payload)
                                 }
                                 assertEquals(null, cursor.next())
                             } finally { cursor.close() }

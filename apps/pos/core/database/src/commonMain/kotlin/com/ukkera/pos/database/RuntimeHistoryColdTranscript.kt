@@ -496,6 +496,17 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         return records.openCursor(SelfOwnedNativeHistoryDataPartition.COMMAND, JOINED)
     }
 
+    suspend fun visitJoinedOperations(fromSequence: Long, maximumRecords: Int,
+        use: suspend (Long, OperationId) -> Unit) {
+        historyShapeV2(captured && !disposed)
+        flushJoinedOperations()
+        records.visitOrderedRangePayloads(SelfOwnedNativeHistoryDataPartition.COMMAND, JOINED,
+            fromSequence, 0, maximumRecords, JOINED_RECORD_BYTES, JOINED_READ_BATCH_BYTES) { seq, ord, bytes ->
+            historyShapeV2(ord == 0)
+            use(seq, joinedOperationId(bytes))
+        }
+    }
+
     private fun clearJoinedOperations() {
         joinedOperations.forEach { it.bytes.fill(0) }
         records.memory.release(JOINED_ENTRY_RESERVATION * joinedOperations.size)
@@ -990,6 +1001,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             NativeHistoryReadPassV2.COMMAND_OPERATION)
         private const val JOINED_WRITE_BATCH = 64
         private const val JOINED_RECORD_BYTES = 384
+        private const val JOINED_READ_BATCH_BYTES = 256 * 1024
         private const val JOINED_ENTRY_RESERVATION = 256L + JOINED_RECORD_BYTES * 2L
         private val JOINED = "joined/v2".encodeToByteArray()
         private const val CAPTURE_PAGE_RESERVATION = 3L * PAGE_BYTES
