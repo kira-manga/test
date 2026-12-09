@@ -1,3 +1,4 @@
 source_repo=ukkera/kmp-apps
-source_commit=5c2c0842b450c77af83b4bde911a435caa54f718
-apps_pos_tree=3964cd7f9639812513f6518291bf0fd1e26aa5e0
+source_branch=feat/622-stock-proof-o-m
+source_commit=1b0943ba30cde38b721eb28f126e92d6b9ae02ca
+apps_pos_tree=d8a117d20124f19b985ec680622219cec9df1325

@@ -531,6 +531,85 @@ internal class StockReadProducerProof(
         return inspection
     }
 
+    /** Reuse an already-completed, replay-backed original within the same active
+     * `withCompletedProducerProof` literal-revalidation batch (`batchRevalidation &&
+     * shareClosedDirectSources`). Still requires active-loan/batch root continuity
+     * via `requireCurrentInLiteralBatch()` and records `replayedSources += id` so
+     * `requireReplayedSources()` re-verifies every reused `journal_envelope` +
+     * `journal_fragment_v2` byte against SQLite before the batch returns. */
+    internal suspend fun reusableBatchOriginal(id: OperationId): RetainedStreamedCommand? {
+        localStockCheck(open)
+        if (!batchRevalidation || !shareClosedDirectSources) return null
+        val retained = inspections[id] ?: return null
+        if (retained.replayBytes == 0L) return null
+        val previous = completed[id] ?: return null
+        val original = retained.original
+        localStockCheck(previous.identity == original.identity && previous.journalHash == original.journalHash &&
+            previous.normalized == original.normalized && previous.result == original.result,
+            LocalStockFailure.STORAGE_INCONSISTENT)
+        inspections.remove(id)
+        inspections[id] = retained
+        original.requireCurrentInLiteralBatch()
+        replayedSources += id
+        return original
+    }
+
+    /** O(1) direct-source write verification against an already-closed replay-backed producer. */
+    internal suspend fun requireDirectWritesFromReplay(
+        original: RetainedStreamedCommand,
+        sources: List<StreamedSourceObservationV2.Aggregate>,
+    ): Boolean {
+        localStockCheck(open)
+        val id = original.identity.producer.operationId
+        val inspection = inspections[id] ?: return false
+        if (inspection.replayBytes == 0L) return false
+        val selectedOriginal = inspection.original
+        localStockCheck(selectedOriginal.identity == original.identity && selectedOriginal.journalHash == original.journalHash &&
+            selectedOriginal.normalized == original.normalized && selectedOriginal.result == original.result,
+            LocalStockFailure.STORAGE_INCONSISTENT)
+        localStockCheck(sources.isNotEmpty() && sources.size <= 16)
+        val selected = linkedMapOf<AggregateKey, StreamedSourceObservationV2.Aggregate>()
+        for (source in sources) {
+            val prior = selected.put(source.key, source)
+            localStockCheck(prior == null || prior == source, LocalStockFailure.STORAGE_INCONSISTENT)
+        }
+        inspections.remove(id)
+        inspections[id] = inspection
+        val checked = inspection.requireDirectWritesFromReplay(selected)
+        if (checked) {
+            original.observeReadSite(RetainedOriginalReadSite.SOURCE_FRAMES_HIT)
+            replayedSources += id
+        }
+        return checked
+    }
+
+    /** O(1) single-write verification against an already-closed replay-backed producer. */
+    internal suspend fun requireOriginalWriteFromReplay(
+        original: RetainedStreamedCommand,
+        key: AggregateKey,
+        generation: com.ukkera.pos.types.Revision,
+        schema: String,
+        payload: com.ukkera.pos.database.StoredBytes,
+        digest: com.ukkera.pos.security.PayloadDigest,
+    ): Boolean {
+        localStockCheck(open)
+        val id = original.identity.producer.operationId
+        val inspection = inspections[id] ?: return false
+        if (inspection.replayBytes == 0L) return false
+        val selectedOriginal = inspection.original
+        localStockCheck(selectedOriginal.identity == original.identity && selectedOriginal.journalHash == original.journalHash &&
+            selectedOriginal.normalized == original.normalized && selectedOriginal.result == original.result,
+            LocalStockFailure.STORAGE_INCONSISTENT)
+        inspections.remove(id)
+        inspections[id] = inspection
+        val checked = inspection.requireOriginalWriteFromReplay(key, generation, schema, payload, digest)
+        if (checked) {
+            original.observeReadSite(RetainedOriginalReadSite.SOURCE_FRAMES_HIT)
+            replayedSources += id
+        }
+        return checked
+    }
+
     /** Repeat exact write/source selection on the already decoded full stream. A hit
      * is possible only after the installed producer and all its required nodes closed.
      * The inspection checks the active loan and exact stored root around every replay.
@@ -1073,8 +1152,10 @@ public class LocalStockRelationalRead internal constructor(
                 retainedStockOriginal(value.producer.operationId)
             else original(value.producer.operationId)
             localStockCheck(original.identity.producer == value.producer, LocalStockFailure.STORAGE_INCONSISTENT)
-            requireOriginalWrite(value.key, value.generation, value.schema, value.payload, value.digest) { consume ->
-                sourceFrames(original, consume)
+            if (stockReadProducerProof?.requireOriginalWriteFromReplay(original, value.key, value.generation, value.schema, value.payload, value.digest) != true) {
+                requireOriginalWrite(value.key, value.generation, value.schema, value.payload, value.digest) { consume ->
+                    sourceFrames(original, consume)
+                }
             }
         }
         sink?.source(StreamedSourceObservationV2.Aggregate(value.key, value.generation, value.schema, value.payload, value.digest, value.producer))
@@ -1093,6 +1174,12 @@ public class LocalStockRelationalRead internal constructor(
         (access.originals.read(operationId) as? RetainedOriginalV2.Streamed)?.evidence ?: unavailableProducer()
 
     private suspend fun qualifiedOriginal(operationId: OperationId): RetainedStreamedCommand {
+        val reused = stockReadProducerProof?.reusableBatchOriginal(operationId)
+        if (reused != null) {
+            requireCompleteProducer(reused)
+            requireDirectSources(reused)
+            return reused
+        }
         val value = retainedStockOriginal(operationId)
         requireCompleteProducer(value)
         requireDirectSources(value)
@@ -1150,6 +1237,24 @@ public class LocalStockRelationalRead internal constructor(
             for ((identity, selected) in sources.groupBy { it.producer }) {
                 localStockCheck(identity.operationId != original.identity.producer.operationId,
                     LocalStockFailure.STORAGE_INCONSISTENT)
+                fun legacyStockKind(source: StreamedSourceObservationV2.Aggregate): Boolean =
+                    source.key.kind in LocalStockStoreProfile.inventoryKinds || source.key.kind in setOf(
+                        LocalStockStoreProfile.RECEIPT_DOCUMENT, LocalStockStoreProfile.ALLOWANCE, LocalStockStoreProfile.INSPECTION,
+                        LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.TRANSFER_DOCUMENT,
+                        LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
+                val otherSources = selected.filter { it.key.kind !in StockRelationalKindsV2.all && !legacyStockKind(it) }
+                val reused = if (otherSources.isEmpty()) stockReadProducerProof?.reusableBatchOriginal(identity.operationId) else null
+                if (reused != null) {
+                    localStockCheck(reused.identity.scope == scope && reused.identity.producer == identity &&
+                        (reused.identity.assignmentId != original.identity.assignmentId || reused.identity.authorityEpoch != original.identity.authorityEpoch ||
+                            reused.identity.sequence < original.identity.sequence), LocalStockFailure.STORAGE_INCONSISTENT)
+                    if (stockReadProducerProof?.requireDirectWritesFromReplay(reused, selected) != true) {
+                        requireDirectOriginalWrites(selected) { consume -> sourceFrames(reused, consume) }
+                    }
+                    // Complete normalized stock + commerce qualification stays mandatory.
+                    requireCompleteProducer(reused)
+                    continue
+                }
                 val keys = selected.mapTo(mutableSetOf()) { it.key }
                 val literalWrites = mutableListOf<RetainedCommandFrameV2.Write>()
                 var completeSelection = false
@@ -1158,20 +1263,16 @@ public class LocalStockRelationalRead internal constructor(
                     completeSelection = true
                     if (frame is RetainedCommandFrameV2.Write && frame.value.key in keys) literalWrites += frame
                 } ?: unavailableProducer()
-                fun legacyStockKind(source: StreamedSourceObservationV2.Aggregate): Boolean =
-                    source.key.kind in LocalStockStoreProfile.inventoryKinds || source.key.kind in setOf(
-                        LocalStockStoreProfile.RECEIPT_DOCUMENT, LocalStockStoreProfile.ALLOWANCE, LocalStockStoreProfile.INSPECTION,
-                        LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.TRANSFER_DOCUMENT,
-                        LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
                 when (producer) {
                     is RetainedOriginalV2.Streamed -> {
                         val old = producer.evidence
                         localStockCheck(old.identity.scope == scope && old.identity.producer == identity &&
                             (old.identity.assignmentId != original.identity.assignmentId || old.identity.authorityEpoch != original.identity.authorityEpoch ||
                                 old.identity.sequence < original.identity.sequence), LocalStockFailure.STORAGE_INCONSISTENT)
-                        requireDirectOriginalWrites(selected) { consume ->
-                            if (completeSelection) for (frame in literalWrites) consume(frame)
-                            else sourceFrames(old, consume)
+                        if (completeSelection) {
+                            requireDirectOriginalWrites(selected) { consume -> for (frame in literalWrites) consume(frame) }
+                        } else if (stockReadProducerProof?.requireDirectWritesFromReplay(old, selected) != true) {
+                            requireDirectOriginalWrites(selected) { consume -> sourceFrames(old, consume) }
                         }
                         // Complete normalized stock + commerce qualification stays mandatory.
                         requireCompleteProducer(old)
@@ -1190,7 +1291,6 @@ public class LocalStockRelationalRead internal constructor(
                         if (selected.any(::legacyStockKind)) repository.facade.requireProducer(view, old)
                     }
                 }
-                val otherSources = selected.filter { it.key.kind !in StockRelationalKindsV2.all && !legacyStockKind(it) }
                 repository.requireNonstockSources(view, original, producer, otherSources)
             }
             sources.clear(); bytes = 0L
