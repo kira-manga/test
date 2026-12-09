@@ -164,6 +164,7 @@ tasks.named<Test>("jvmTest") {
         "pos.capacity.profile",
         "pos.source.revision",
         "pos.capacity.enforceProvisionalTargets",
+        "pos.capacity.minCashiers",
     ).forEach { prop ->
         val value = System.getProperty(prop)
         inputs.property("sysProp.$prop", value ?: "")

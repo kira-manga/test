@@ -30,6 +30,25 @@ internal class RuntimeHistoryColdProfile {
     private val nanos = LongArray(calls.size)
     private val readOpCalls = LongArray(RuntimeHistoryColdReadOp.entries.size)
     private val readOpNanos = LongArray(readOpCalls.size)
+    private var nextTick = 10_000L
+
+    private fun maybeTick() {
+        val total = calls[RuntimeHistoryColdIo.WORKSPACE_READ.ordinal] + calls[RuntimeHistoryColdIo.WORKSPACE_WRITE.ordinal]
+        if (total < nextTick) return
+        nextTick += 10_000L
+        try {
+            val ops = buildString {
+                for (op in RuntimeHistoryColdReadOp.entries) {
+                    val count = readOpCalls[op.ordinal]
+                    if (count > 0L) {
+                        append(' ').append(op.label).append('=').append(count).append('/').append(readOpNanos[op.ordinal] / 1_000_000L).append("ms")
+                    }
+                }
+            }
+            reportRetainedOriginalReadProfile("POS_COLD_TICK elapsed_ms=${sinceBoundary.elapsedNow().inWholeMilliseconds} " +
+                "reads=${calls[1]}/${nanos[1] / 1_000_000L}ms writes=${calls[2]}/${nanos[2] / 1_000_000L}ms$ops")
+        } catch (_: Throwable) { }
+    }
 
     inline fun <T> measure(io: RuntimeHistoryColdIo, block: () -> T): T {
         val start = TimeSource.Monotonic.markNow()
@@ -37,6 +56,7 @@ internal class RuntimeHistoryColdProfile {
         finally {
             calls[io.ordinal]++
             nanos[io.ordinal] += start.elapsedNow().inWholeNanoseconds
+            maybeTick()
         }
     }
 
@@ -49,6 +69,7 @@ internal class RuntimeHistoryColdProfile {
             nanos[RuntimeHistoryColdIo.WORKSPACE_READ.ordinal] += dt
             readOpCalls[op.ordinal]++
             readOpNanos[op.ordinal] += dt
+            maybeTick()
         }
     }
 
@@ -77,11 +98,14 @@ internal class RuntimeHistoryColdProfile {
         reset()
     }
 
+    fun callCount(io: RuntimeHistoryColdIo): Long = calls[io.ordinal]
+
     fun reset() {
         calls.fill(0)
         nanos.fill(0)
         readOpCalls.fill(0)
         readOpNanos.fill(0)
+        nextTick = 10_000L
         sinceBoundary = TimeSource.Monotonic.markNow()
     }
 }

@@ -88,9 +88,27 @@ internal class RuntimeHistoryColdIndex(
     private val matchedPayloadCache = linkedMapOf<Pair<Long, Int>, CachedMatchedPayload>()
     private var matchedPayloadCacheBytes = 0L
 
+    internal var flushCapturePage: (suspend () -> Unit)? = null
+    private var reclaimingCaptureMemory = false
+
     init {
         transcript.reclaimMatchedCache = ::evictMatchedPayloadCache
         transcript.matchedCacheBytes = { matchedPayloadCacheBytes }
+        for (store in allCaptureIndexStores()) {
+            store.onSpillBufferPressure = { requiredFree -> reclaimCaptureMemory(requiredFree) }
+            store.onBeforeSpill = { requiredFree, requester -> reclaimCaptureMemory(requiredFree, requester) }
+        }
+    }
+
+    private fun allCaptureIndexStores(): List<RuntimeHistoryColdIndexStore> = buildList {
+        add(captureEventMutations)
+        for (store in captureCensus) add(store)
+        add(matchedVersions)
+        add(aggregateIndexData)
+        add(indexData)
+        add(stockSelectors)
+        add(receiptIndexData)
+        add(directory)
     }
 
     private fun evictMatchedPayloadCache(requiredBytes: Long): Long {
@@ -169,8 +187,14 @@ internal class RuntimeHistoryColdIndex(
     private var lineage: Lineage? = null
     private var command: Command? = null
 
-    override fun reserveOwnedBytes(bytes: Long) = records.memory.reserve(bytes)
-    override fun releaseOwnedBytes(bytes: Long) = records.memory.release(bytes)
+    override fun reserveOwnedBytes(bytes: Long) {
+        records.memory.reserve(bytes)
+        records.memory.joinRetainedBytes += bytes
+    }
+    override fun releaseOwnedBytes(bytes: Long) {
+        records.memory.release(bytes)
+        records.memory.joinRetainedBytes -= bytes
+    }
     override fun tryReserveFragmentCopy(bytes: Long): Boolean {
         ready()
         historyShapeV2(bytes > 0L)
@@ -256,48 +280,87 @@ internal class RuntimeHistoryColdIndex(
         receiptIndexData.seal()
         matchedVersions.seal()
         reservationTimeline.seal()
+        for (store in allCaptureIndexStores()) {
+            store.onSpillBufferPressure = null
+            store.onBeforeSpill = null
+        }
+        transcript.ensurePostCaptureHeadroom(POST_CAPTURE_REPLAY_HEADROOM_BYTES)
         built = true
+    }
+
+    override suspend fun prepareCurrentFoodJoinHeadroom() {
+        ready()
+        transcript.ensurePostCaptureHeadroom(CURRENT_FOOD_JOIN_HEADROOM_BYTES)
     }
 
     fun clearPartialCapture() {
         lineage?.clear()
         lineage = null
         clearCommandVersions()
+        for (store in allCaptureIndexStores()) {
+            store.onSpillBufferPressure = null
+            store.onBeforeSpill = null
+        }
         captureEventMutations.close()
         for (store in captureCensus) store.close()
     }
 
     /** Reclaim capture-phase index memory losslessly to the owned native workspace
-     * when combined multi-store buffers crowd out the per-row CAPTURE_RESERVATION.
-     * Flushes spilled write/comparison buffers first, then spills transient capture
-     * stores before permanent index stores. */
-    suspend fun reclaimCaptureMemory(requiredFreeBytes: Long) {
-        fun freeBytes(): Long = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
-        if (freeBytes() >= requiredFreeBytes) return
-        val transientStores = buildList {
-            if (!captureEventMutations.isClosed) add(captureEventMutations)
-            for (store in captureCensus) if (!store.isClosed) add(store)
-        }
-        val permanentStores = listOf(
-            matchedVersions,
-            aggregateIndexData,
-            indexData,
-            stockSelectors,
-            receiptIndexData,
-            directory,
-        )
-        for (store in transientStores + permanentStores) {
+     * when combined multi-store buffers crowd out the per-row CAPTURE_RESERVATION
+     * or spill-buffer batch headroom. Evicts read cache and flushes pending capture
+     * pages/spilled buffers largest-first before spilling unspilled stores. */
+    suspend fun reclaimCaptureMemory(requiredFreeBytes: Long, protectedStore: RuntimeHistoryColdIndexStore? = null) {
+        if (reclaimingCaptureMemory) return
+        reclaimingCaptureMemory = true
+        try {
+            fun freeBytes(): Long = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
+            val deficit = requiredFreeBytes - freeBytes()
+            if (deficit <= 0L) return
+            records.memory.reclaimReadCache?.invoke(deficit)
             if (freeBytes() >= requiredFreeBytes) return
-            store.flushSpilledBuffers()
-        }
-        for (group in listOf(transientStores, permanentStores)) {
-            while (freeBytes() < requiredFreeBytes) {
-                val largest = group
-                    .filter { !it.isClosed && !it.isSpilled && it.retainedBytes > 0L }
-                    .maxByOrNull { it.retainedBytes }
-                    ?: break
-                largest.spillNow()
+            flushCapturePage?.invoke()
+            if (freeBytes() >= requiredFreeBytes) return
+            val transientStores = buildList {
+                if (!captureEventMutations.isClosed) add(captureEventMutations)
+                for (store in captureCensus) if (!store.isClosed) add(store)
             }
+            val bulkPermanentStores = listOf(
+                matchedVersions,
+                aggregateIndexData,
+            )
+            val hotPermanentStores = listOf(
+                indexData,
+                receiptIndexData,
+                stockSelectors,
+                directory,
+            )
+            val allStores = transientStores + bulkPermanentStores + hotPermanentStores
+            val spilledStores = allStores
+                .filter { it.isSpilled && it.retainedBytes > 0L }
+                .sortedByDescending { it.retainedBytes }
+            for (store in spilledStores) {
+                if (freeBytes() >= requiredFreeBytes) return
+                store.flushSpilledBuffers()
+            }
+            val spillTiers = if (protectedStore == null) {
+                listOf(transientStores, bulkPermanentStores, hotPermanentStores)
+            } else if (protectedStore in hotPermanentStores) {
+                // Keep small hot replay indexes in memory while transient or bulk stores can spill.
+                listOf(transientStores, bulkPermanentStores)
+            } else {
+                listOf(transientStores, bulkPermanentStores.filter { it !== protectedStore })
+            }
+            for (group in spillTiers) {
+                while (freeBytes() < requiredFreeBytes) {
+                    val largest = group
+                        .filter { !it.isClosed && !it.isSpilled && it !== protectedStore && it.retainedBytes > 0L }
+                        .maxByOrNull { it.retainedBytes }
+                        ?: break
+                    largest.spillNow()
+                }
+            }
+        } finally {
+            reclaimingCaptureMemory = false
         }
     }
 
@@ -1877,6 +1940,8 @@ internal class RuntimeHistoryColdIndex(
         private const val MAX_MATCHED_PAYLOAD_CACHE_BYTES = 12L * 1024 * 1024
         private const val SORTED_BATCH_SIZE = 512
         private const val SORTED_OUTPUT_BATCH_SIZE = 256
+        private const val POST_CAPTURE_REPLAY_HEADROOM_BYTES = 32L * 1024 * 1024
+        private const val CURRENT_FOOD_JOIN_HEADROOM_BYTES = 40L * 1024 * 1024
         private const val COMMAND_LOCATOR_BYTES = 256L
         private const val MAX_COMMAND_LOCATORS = 16_384
         private const val MAX_MATCHED_MUTATION_BYTES = 2_048

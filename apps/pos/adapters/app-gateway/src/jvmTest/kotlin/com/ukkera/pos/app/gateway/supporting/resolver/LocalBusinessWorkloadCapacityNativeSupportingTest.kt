@@ -43,25 +43,34 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
 
     private suspend fun timedExecute(
         f: FoodRefundResolverNativeFixture,
+        creds: LocalGatewayCredentials,
         request: MutationRequest,
         latenciesMs: MutableList<Double>,
     ): MutationReply.Recorded {
         val t0 = System.nanoTime()
-        val reply = committed(f.execute(request))
+        val reply = committed(f.executeAs(creds, request))
         latenciesMs += (System.nanoTime() - t0) / 1_000_000.0
         return reply
     }
 
     private suspend fun timedRead(
         f: FoodRefundResolverNativeFixture,
+        creds: LocalGatewayCredentials,
         request: ReadRequest,
         latenciesMs: MutableList<Double>,
     ): StoredBytes {
         val t0 = System.nanoTime()
-        val reply = assertIs<ReadReply.Data>(f.read(request), request.query.toString())
+        val reply = assertIs<ReadReply.Data>(f.readAs(creds, request), request.query.toString())
         latenciesMs += (System.nanoTime() - t0) / 1_000_000.0
         return reply.payload
     }
+
+    private data class CashierLane(
+        val actorId: DomainId,
+        val drawerId: DomainId,
+        val cashSessionId: DomainId,
+        val isSupervisor: Boolean,
+    )
 
     private enum class CapacityDatasetProfile(
         val id: String,
@@ -194,6 +203,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                 for (chunk in signedAll.chunked(LocalConfigurationBatchProfileV1.MAX_SKUS_PER_BATCH)) {
                     committed(f.execute(LocalConfigurationBatchCodec.command(op(), LocalConfigurationBatchRequestV1(chunk))))
                 }
+                f.login()
             }
             val totalSkuCount = allSkuDefs.size
 
@@ -265,12 +275,73 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             committed(f.execute(LocalFoodConfigurationCodecV1.command(op(), LocalFoodConfigurationRequestV1.InstallRecipe(signedRecipe))))
             committed(f.execute(LocalFoodConfigurationCodecV1.command(op(), LocalFoodConfigurationRequestV1.Route(null, LocalFoodRecipeRouteV1(id(), recipeId, Revision(1), LocalSalesActivity.RESTAURANT, LocalSalesChannel.DINE_IN, whMain, listOf(LocalFoodRouteTargetV1(routeKey, station)), true)))))
 
-            for (cmd in listOf(
-                LocalCashRequestV1.ConfigureDrawer(drawer, "Load test drawer", Currency.EGP),
-                LocalCashRequestV1.ConfigureCustodian(f.actor),
-                LocalCashRequestV1.Open(cash, drawer, Revision(0), Revision(0), BusinessDate(LocalDate(2026, 10, 23)), id(), money(100_000), LocalCashEvidenceV1(id(), effectiveFrom)),
-            )) {
-                committed(f.execute(LocalSalesCommands.cash(op(), cmd)))
+            val minCashiersProp = System.getProperty("pos.capacity.minCashiers")?.trim()?.toIntOrNull() ?: 1
+            val requiredCashiers = maxOf(
+                minCashiersProp,
+                (dataset.openRetailOrderCount + LocalSalesStoreProfile.MAX_OPEN_WORK - 1) / LocalSalesStoreProfile.MAX_OPEN_WORK,
+                (dataset.openFoodOrderCount + LocalSalesStoreProfile.MAX_OPEN_WORK - 1) / LocalSalesStoreProfile.MAX_OPEN_WORK,
+            )
+            require(requiredCashiers in 1..2) { "Unsupported requiredCashiers=$requiredCashiers (fixture supports 1..2 cashiers)" }
+
+            var lastSessionRefreshNanos = System.nanoTime()
+            var supervisorCreds: LocalGatewayCredentials? = null
+            if (requiredCashiers >= 2) {
+                val cashierActions = setOf(
+                    SecurityAction.CASH_OPEN,
+                    SecurityAction.CASH_READ,
+                    SecurityAction.ORDER_CREATE,
+                    SecurityAction.ORDER_EDIT,
+                    SecurityAction.ORDER_READ,
+                    SecurityAction.COLLECTION_BEGIN,
+                    SecurityAction.INVENTORY_QUANTITY_READ,
+                    SecurityAction.CATALOG_READ,
+                )
+                val cashierGrants = cashierActions.map { action ->
+                    PermissionGrant(
+                        Permission(action, PermissionVerb.PERFORM),
+                        f.scope,
+                        GrantEffect.ALLOW,
+                        PermissionLimits(Money(Currency.EGP, 1_000_000), 10_000),
+                        OwnerAccess.OWN_ONLY,
+                        f.supervisorActor,
+                    )
+                }
+                f.enrollSupervisor(cashierGrants)
+                supervisorCreds = f.supervisorCredentials(replaceExisting = true)
+            }
+            suspend fun refreshSessionsIfNeeded() {
+                if (System.nanoTime() - lastSessionRefreshNanos >= 20L * 60L * 1_000_000_000L) {
+                    f.login()
+                    if (requiredCashiers >= 2) {
+                        supervisorCreds = f.supervisorCredentials(replaceExisting = true)
+                    }
+                    lastSessionRefreshNanos = System.nanoTime()
+                }
+            }
+            fun credsFor(lane: CashierLane): LocalGatewayCredentials =
+                if (lane.isSupervisor) checkNotNull(supervisorCreds) else f.credentials
+
+            val cashierLanes = buildList {
+                add(CashierLane(f.actor, drawer, cash, isSupervisor = false))
+                if (requiredCashiers >= 2) {
+                    add(CashierLane(f.supervisorActor, id(), id(), isSupervisor = true))
+                }
+            }
+            for ((laneIdx, lane) in cashierLanes.withIndex()) {
+                committed(f.execute(LocalSalesCommands.cash(op(), LocalCashRequestV1.ConfigureDrawer(lane.drawerId, "Load test drawer ${laneIdx + 1}", Currency.EGP))))
+                committed(f.execute(LocalSalesCommands.cash(op(), LocalCashRequestV1.ConfigureCustodian(lane.actorId))))
+                committed(
+                    f.executeAs(
+                        credsFor(lane),
+                        LocalSalesCommands.cash(
+                            op(),
+                            LocalCashRequestV1.Open(
+                                lane.cashSessionId, lane.drawerId, Revision(0), Revision(0),
+                                BusinessDate(LocalDate(2026, 10, 23)), id(), money(100_000), LocalCashEvidenceV1(id(), effectiveFrom),
+                            ),
+                        ),
+                    ),
+                )
             }
 
             val catalogRevision = checkNotNull(
@@ -286,8 +357,8 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
 
             // 2. Q-PERF-01: Genuine client-to-durable mixed business commands.
             val commandLatenciesMs = mutableListOf<Double>()
-            val retailOrderIds = mutableListOf<DomainId>()
-            val foodOrderIds = mutableListOf<DomainId>()
+            val retailOrders = mutableListOf<Pair<DomainId, CashierLane>>()
+            val foodOrders = mutableListOf<Pair<DomainId, CashierLane>>()
             val reservedPerSku = stockedRetailSkus.associateWith { 0L }.toMutableMap()
             val transferredPerSku = stockedRetailSkus.associateWith { 0L }.toMutableMap()
             var firstMeasuredSeq: Long? = null
@@ -296,37 +367,45 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
 
             // Retail orders (clothing + supermarket): CreateOrder -> ReplaceUnlockedOrder -> Begin
             for (i in 0 until dataset.openRetailOrderCount) {
+                refreshSessionsIfNeeded()
+                val lane = cashierLanes[i % cashierLanes.size]
+                val creds = credsFor(lane)
                 val sku = stockedRetailSkus[i % stockedRetailSkus.size]
                 val act = if (i % 2 == 0) LocalSalesActivity.CLOTHING else LocalSalesActivity.SUPERMARKET
                 val orderId = id()
                 val sel1 = LocalOrderSelectionV1(act, LocalSalesChannel.COUNTER, Currency.EGP, catalogRevision, listOf(LocalOrderLineV1(id(), id(), sku, qty(each, 1))))
-                val r1 = timedExecute(f, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(orderId, sel1)), commandLatenciesMs)
+                val r1 = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(orderId, sel1)), commandLatenciesMs)
                 if (firstMeasuredSeq == null) firstMeasuredSeq = r1.sequence.value
                 lastMeasuredSeq = r1.sequence.value
                 var expectedOrderRev = Revision(0)
                 var reservedCount = 1L
                 if (i < replaceCount) {
                     val sel2 = LocalOrderSelectionV1(act, LocalSalesChannel.COUNTER, Currency.EGP, catalogRevision, listOf(LocalOrderLineV1(id(), id(), sku, qty(each, 2))))
-                    val rEdit = timedExecute(f, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.ReplaceUnlockedOrder(orderId, Revision(0), sel2)), commandLatenciesMs)
+                    val rEdit = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.ReplaceUnlockedOrder(orderId, Revision(0), sel2)), commandLatenciesMs)
                     lastMeasuredSeq = rEdit.sequence.value
                     expectedOrderRev = Revision(1)
                     reservedCount = 2L
                 }
                 val rBegin = timedExecute(
                     f,
-                    LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.Begin(orderId, expectedOrderRev, cash, Revision(0), id(), id())),
+                    creds,
+                    LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.Begin(orderId, expectedOrderRev, lane.cashSessionId, Revision(0), id(), id())),
                     commandLatenciesMs,
                 )
                 lastMeasuredSeq = rBegin.sequence.value
                 reservedPerSku[sku] = reservedPerSku.getValue(sku) + reservedCount
-                retailOrderIds += orderId
+                retailOrders += orderId to lane
             }
 
             // Restaurant dine-in orders: CreateDraft + QuotedAdd
             for (i in 0 until dataset.openFoodOrderCount) {
+                refreshSessionsIfNeeded()
+                val lane = cashierLanes[i % cashierLanes.size]
+                val creds = credsFor(lane)
                 val foodOrderId = id()
                 val rDraft = timedExecute(
                     f,
+                    creds,
                     LocalFoodStockCodecV2.command(
                         op(),
                         LocalFoodStockRequestV2.ActivityProtected(
@@ -338,6 +417,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                 lastMeasuredSeq = rDraft.sequence.value
                 val rAdd = timedExecute(
                     f,
+                    creds,
                     LocalFoodStockCodecV2.command(
                         op(),
                         LocalFoodStockRequestV2.ActivityProtectedQuotedAdd(
@@ -350,17 +430,19 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                     commandLatenciesMs,
                 )
                 lastMeasuredSeq = rAdd.sequence.value
-                foodOrderIds += foodOrderId
+                foodOrders += foodOrderId to lane
             }
 
             // 4 warehouse stock transfers (WH-MAIN -> WH-BACK)
             for (i in 0 until 4) {
+                refreshSessionsIfNeeded()
                 val sku = stockedRetailSkus[i % stockedRetailSkus.size]
                 val qView = LocalStockQueries.decodeQuantities(
                     assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(sku))).payload,
                 )
                 val rXfer = timedExecute(
                     f,
+                    f.credentials,
                     LocalStockRelationalCommandsV2.transfer(
                         op(),
                         LocalWarehouseTransferRequest(
@@ -387,6 +469,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                 val skuPage = LocalConfigurationCodec.decodePage(
                     timedRead(
                         f,
+                        f.credentials,
                         ReadRequest(
                             LocalConfigurationProfile.QUERY,
                             LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, id = targetSku, limit = 1)),
@@ -402,6 +485,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                 val skuPage = LocalConfigurationCodec.decodePage(
                     timedRead(
                         f,
+                        f.credentials,
                         ReadRequest(
                             LocalConfigurationProfile.QUERY,
                             LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, barcode = targetBarcode, limit = 1)),
@@ -417,21 +501,21 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             val operationalReadLatenciesMs = mutableListOf<Double>()
             for (i in 0 until 20) {
                 val sku = stockedRetailSkus[i % stockedRetailSkus.size]
-                val qView = LocalStockQueries.decodeQuantities(timedRead(f, LocalStockCommands.quantities(sku), operationalReadLatenciesMs))
+                val qView = LocalStockQueries.decodeQuantities(timedRead(f, f.credentials, LocalStockCommands.quantities(sku), operationalReadLatenciesMs))
                 assertEquals(initialStockQty - transferredPerSku.getValue(sku), qView.rows.single { it.position.warehouseId == whMain }.onHand.scaled)
             }
-            for (i in 0 until minOf(10, retailOrderIds.size)) {
-                val orderId = retailOrderIds[i]
-                val view = LocalOrderReadCodecV2.decode(timedRead(f, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId)), operationalReadLatenciesMs))
+            for (i in 0 until minOf(10, retailOrders.size)) {
+                val (orderId, lane) = retailOrders[i]
+                val view = LocalOrderReadCodecV2.decode(timedRead(f, credsFor(lane), LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId)), operationalReadLatenciesMs))
                 assertEquals(orderId, view.orders.single().order.orderId)
             }
-            for (i in 0 until minOf(10, foodOrderIds.size)) {
-                val foodOrderId = foodOrderIds[i % foodOrderIds.size]
-                val detail = LocalFoodReadCodecV1.result(timedRead(f, LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)), operationalReadLatenciesMs)).detail
+            for (i in 0 until minOf(10, foodOrders.size)) {
+                val (foodOrderId, lane) = foodOrders[i % foodOrders.size]
+                val detail = LocalFoodReadCodecV1.result(timedRead(f, credsFor(lane), LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)), operationalReadLatenciesMs)).detail
                 assertNotNull(detail)
                 assertEquals(money(11_400), detail.originalQuotedTotal)
             }
-            val expectedOperationalReads = 20 + minOf(10, retailOrderIds.size) + minOf(10, foodOrderIds.size)
+            val expectedOperationalReads = 20 + minOf(10, retailOrders.size) + minOf(10, foodOrders.size)
             assertEquals(expectedOperationalReads, operationalReadLatenciesMs.size)
 
             // 4. Same-JVM quiesce + synthetic nextBoot + operational reopen lifecycle measurement
@@ -439,6 +523,10 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
             val reopenStart = System.nanoTime()
             f.reopen()
             val reopenMs = (System.nanoTime() - reopenStart) / 1_000_000.0
+            if (requiredCashiers >= 2) {
+                supervisorCreds = f.supervisorCredentials(replaceExisting = true)
+            }
+            lastSessionRefreshNanos = System.nanoTime()
 
             // Verify exact reconciliation across every stocked retail SKU, warehouse, food order, and cash drawer after cold restart!
             for (sku in stockedRetailSkus) {
@@ -454,14 +542,17 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                     assertEquals(expectedTransferred, backWh.onHand.scaled)
                 }
             }
-            for (foodOrderId in foodOrderIds) {
+            for ((foodOrderId, lane) in foodOrders) {
+                refreshSessionsIfNeeded()
                 val detail = LocalFoodReadCodecV1.result(
-                    assertIs<ReadReply.Data>(f.read(LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)))).payload,
+                    assertIs<ReadReply.Data>(f.readAs(credsFor(lane), LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)))).payload,
                 ).detail
                 assertNotNull(detail)
                 assertEquals(money(11_400), detail.originalQuotedTotal)
             }
-            assertEquals(money(100_000), f.expectedCash(cash))
+            for (lane in cashierLanes) {
+                assertEquals(money(100_000), f.expectedCash(lane.cashSessionId))
+            }
 
             // 5. Summarize, emit & validate machine-readable JSON report with Q-PERF-02 strictly measuring product lookups.
             val cmdSummary = LocalCapacityQualificationCodec.summarize(commandLatenciesMs)
@@ -525,8 +616,8 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                         boundary = "client_to_durable_stock_and_order_reads",
                         workloadMix = mapOf(
                             "stock_quantities_read" to 20,
-                            "retail_order_read" to minOf(10, retailOrderIds.size),
-                            "food_order_read" to minOf(10, foodOrderIds.size),
+                            "retail_order_read" to minOf(10, retailOrders.size),
+                            "food_order_read" to minOf(10, foodOrders.size),
                         ),
                         datasetProfile = dataset.id,
                         skuCount = totalSkuCount,

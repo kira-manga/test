@@ -19,7 +19,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     private var count = 0L
     val itemCount: Long get() { historyShapeV2(captured && !disposed); return count }
     private val cursors = mutableSetOf<Cursor>()
-    internal val indexData = RuntimeHistoryColdIndexStore(records)
+    internal val indexData = RuntimeHistoryColdIndexStore(records, HOT_INDEX_MAX_BYTES, HOT_INDEX_HEADROOM_BYTES)
     // Keep AGGREGATE/CLAIM version locators separate from journal/operation/audit
     // locators so large business lineages do not force unrelated tables to spill.
     internal val aggregateIndexData = RuntimeHistoryColdIndexStore(
@@ -29,11 +29,11 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     )
     // The independently matched command and event locators are small and hot.
     // A large version/stock census must not force those locators to disk.
-    internal val directoryData = RuntimeHistoryColdIndexStore(records)
+    internal val directoryData = RuntimeHistoryColdIndexStore(records, HOT_INDEX_MAX_BYTES, HOT_INDEX_HEADROOM_BYTES)
     // First stock keys and their membership selectors are small compared with
     // all version locators. Keep them in a separate bounded index.
-    internal val stockSelectorData = RuntimeHistoryColdIndexStore(records)
-    internal val receiptIndexData = RuntimeHistoryColdIndexStore(records)
+    internal val stockSelectorData = RuntimeHistoryColdIndexStore(records, STOCK_SELECTOR_MAX_BYTES, HOT_INDEX_HEADROOM_BYTES)
+    internal val receiptIndexData = RuntimeHistoryColdIndexStore(records, HOT_INDEX_MAX_BYTES, HOT_INDEX_HEADROOM_BYTES)
     // Exact command match bytes do not evict the small, hot BEFORE locators.
     internal val matchedVersions = RuntimeHistoryColdIndexStore(records, MATCHED_VERSIONS_MAX_INDEX_BYTES)
     internal val reservationTimeline = RuntimeHistoryColdReservationTimeline(records.memory)
@@ -73,6 +73,11 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             }
         }
         records.memory.reclaimOptionalLookups = { needed ->
+            if (retainedOriginalReadProfileEnabled()) {
+                reportRetainedOriginalReadProfile("POS_COLD_RECLAIM_OPT needed=$needed owned=${records.memory.retainedBytes} " +
+                    "hints=${pageHints.size} jseq=${firstJournalSequences.size} writers=${joinedStreamedWriters.size} " +
+                    "timeline=${reservationTimeline.retainedBytes}")
+            }
             var released = clearJoinedStreamedWriters()
             if (needed > released && firstJournalSequences.isNotEmpty()) {
                 val journalBytes = firstJournalSequences.size * JOURNAL_SEQUENCE_BYTES
@@ -101,11 +106,17 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 firstJournalSequences.size * JOURNAL_SEQUENCE_BYTES +
                 reservationTimeline.retainedBytes +
                 joinedStreamedWriters.size * JOINED_STREAMED_WRITER_BYTES
-            reportRetainedOriginalReadProfile(
-                "POS_COLD_CAPACITY requested=$requested owned=${records.memory.retainedBytes} " +
-                    "sumIdx=$sumIdx pages=$cachedBytes points=$pointBytes mcache=$mcache opt=$opt " +
-                    "cmds=${records.memory.retainedCommands} vers=${records.memory.retainedVersions}",
-            )
+            val summary = "POS_COLD_CAPACITY requested=$requested owned=${records.memory.retainedBytes} " +
+                "sumIdx=$sumIdx idx=${indexData.retainedBytes} agg=${aggregateIndexData.retainedBytes} " +
+                "dir=${directoryData.retainedBytes} stock=${stockSelectorData.retainedBytes} " +
+                "rcpt=${receiptIndexData.retainedBytes} matched=${matchedVersions.retainedBytes} " +
+                "pages=$cachedBytes points=$pointBytes mcache=$mcache opt=$opt " +
+                "scanRet=${records.memory.scanRetainedBytes} scanTrav=${records.memory.scanTraversalBytes} " +
+                "join=${records.memory.joinRetainedBytes} target=${records.memory.replayTargetBytes} " +
+                "active=${records.memory.activeOriginalsCount()} idle=${records.memory.idleOriginalsCount()} " +
+                "cmds=${records.memory.retainedCommands} vers=${records.memory.retainedVersions}"
+            if (retainedOriginalReadProfileEnabled()) reportRetainedOriginalReadProfile(summary)
+            else println(summary)
         }
     }
 
@@ -150,6 +161,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         records.memory.reserve(CAPTURE_PAGE_RESERVATION)
         val page = CapturePage()
         var censusEnded = false
+        index.flushCapturePage = { page.writePending() }
         try {
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -212,6 +224,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
             }
             page.finish()
         } finally {
+            index.flushCapturePage = null
             page.clear()
             records.memory.release(CAPTURE_PAGE_RESERVATION)
         }
@@ -748,8 +761,30 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         try { rememberPoint(position, page.entry(position)) } finally { readingPage = null }
     }
 
-    private suspend fun readPage(position: Long): PackedPage? = cachedPage(position)
-        ?: records.withFloorPayload(PARTITION, PAGE_KEY, position + 1, PAGE_BYTES) { pageAt(position, it) }
+    private suspend fun readPage(position: Long): PackedPage? {
+        cachedPage(position)?.let { return it }
+        if (captured && !disposed) {
+            val needed = PAGE_BYTES * 3L
+            if (RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes < needed) {
+                ensurePostCaptureHeadroom(needed)
+            }
+        }
+        return records.withFloorPayload(PARTITION, PAGE_KEY, position + 1, PAGE_BYTES) { pageAt(position, it) }
+    }
+
+    /** Losslessly release sealed hot-index memory into the owned encrypted workspace when
+     * replay or current-FOOD pinning needs headroom inside MAX_BYTES. */
+    suspend fun ensurePostCaptureHeadroom(requiredFreeBytes: Long) {
+        if (!captured || disposed) return
+        val freeNow = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
+        if (freeNow >= requiredFreeBytes) return
+        records.memory.reclaimReadCache?.invoke(requiredFreeBytes - freeNow)
+        if (RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes >= requiredFreeBytes) return
+        for (store in listOf(matchedVersions, receiptIndexData, stockSelectorData, indexData, directoryData, aggregateIndexData)) {
+            if (RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes >= requiredFreeBytes) break
+            store.spillSealed()
+        }
+    }
 
     private fun retainedPageBytes(bytes: Int, count: Int): Long = bytes + 96L * count + 512L
 
@@ -960,6 +995,9 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private const val CAPTURE_PAGE_RESERVATION = 3L * PAGE_BYTES
         private const val AGGREGATE_INDEX_MAX_BYTES = 14L * 1024 * 1024
         private const val AGGREGATE_INDEX_HEADROOM_BYTES = 32L * 1024 * 1024
+        private const val STOCK_SELECTOR_MAX_BYTES = 8L * 1024 * 1024
+        private const val HOT_INDEX_MAX_BYTES = 4L * 1024 * 1024
+        private const val HOT_INDEX_HEADROOM_BYTES = 16L * 1024 * 1024
         private const val MATCHED_VERSIONS_MAX_INDEX_BYTES = 8L * 1024 * 1024
         private const val OPTIONAL_CACHE_HEADROOM_BYTES = 8L * 1024 * 1024
         private const val PAGE_HINT_HEADROOM_BYTES = 1L * 1024 * 1024
@@ -989,6 +1027,16 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 transcript.capture(RuntimeHistoryDao(session, profile), index, profile, observeCensus)
                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_TRANSCRIPT_CAPTURED)
                 index.finishCapture()
+                if (retainedOriginalReadProfileEnabled()) {
+                    reportRetainedOriginalReadProfile("POS_COLD_INDEX_SUMMARY owned=${memory.retainedBytes} " +
+                        "idx=${transcript.indexData.isSpilled}/${transcript.indexData.retainedBytes} " +
+                        "agg=${transcript.aggregateIndexData.isSpilled}/${transcript.aggregateIndexData.retainedBytes} " +
+                        "dir=${transcript.directoryData.isSpilled}/${transcript.directoryData.retainedBytes} " +
+                        "stock=${transcript.stockSelectorData.isSpilled}/${transcript.stockSelectorData.retainedBytes} " +
+                        "rcpt=${transcript.receiptIndexData.isSpilled}/${transcript.receiptIndexData.retainedBytes} " +
+                        "matched=${transcript.matchedVersions.isSpilled}/${transcript.matchedVersions.retainedBytes} " +
+                        "hints=${transcript.pageHints.size} timeline=${transcript.reservationTimeline.retainedBytes}")
+                }
                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_BUILT)
                 transcript to index
             } catch (failure: Throwable) {

@@ -12,6 +12,12 @@ internal class RuntimeHistoryColdMemory {
     val retainedBytes: Long get() = owned
     val retainedCommands: Int get() = commands
     val retainedVersions: Int get() = versions
+    internal var scanRetainedBytes: Long = 0L
+    internal var scanTraversalBytes: Long = 0L
+    internal var joinRetainedBytes: Long = 0L
+    internal var replayTargetBytes: Long = 0L
+    internal var activeOriginalsCount: () -> Int = { 0 }
+    internal var idleOriginalsCount: () -> Int = { 0 }
     internal var reclaimReadCache: ((Long) -> Unit)? = null
     internal var reclaimOptionalLookups: ((Long) -> Unit)? = null
     internal var reclaimIdleOriginal: (() -> Boolean)? = null
@@ -22,7 +28,7 @@ internal class RuntimeHistoryColdMemory {
             // Retirement releases only settled owners and their reservations.
         }
         if (bytes > MAX_BYTES - owned) reclaimOptionalLookups?.invoke(bytes - (MAX_BYTES - owned))
-        if (bytes > MAX_BYTES - owned && retainedOriginalReadProfileEnabled()) {
+        if (bytes > MAX_BYTES - owned) {
             onCapacityRefusal?.invoke(bytes)
         }
         owned = historyAddV2(owned, bytes, MAX_BYTES)

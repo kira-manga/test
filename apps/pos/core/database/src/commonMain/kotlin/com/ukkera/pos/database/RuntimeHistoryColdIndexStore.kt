@@ -42,6 +42,9 @@ internal class RuntimeHistoryColdIndexStore(
     private var spilled = false
     private var sealed = false
     private var closed = false
+    private var activeInMemoryCursors = 0
+    internal var onSpillBufferPressure: (suspend (Long) -> Unit)? = null
+    internal var onBeforeSpill: (suspend (Long, RuntimeHistoryColdIndexStore) -> Unit)? = null
     val isClosed: Boolean get() = closed
     val isSpilled: Boolean get() = spilled
     val retainedBytes: Long get() = reservation + comparisonReservation
@@ -54,6 +57,17 @@ internal class RuntimeHistoryColdIndexStore(
 
     suspend fun spillNow() {
         if (closed || sealed || spilled || entries.isEmpty()) return
+        flushEntries()
+        spilled = true
+        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
+    }
+
+    /** Losslessly spill an already-sealed in-memory index to the encrypted workspace when
+     * later replay or current-FOOD join phases need memory headroom and no in-memory cursor
+     * is currently iterating over this store. */
+    suspend fun spillSealed() {
+        if (closed || !sealed || spilled || entries.isEmpty() || activeInMemoryCursors > 0) return
+        active()
         flushEntries()
         spilled = true
         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
@@ -87,19 +101,36 @@ internal class RuntimeHistoryColdIndexStore(
         if (!spilled) {
             // Account for collection entries and a retained copy of the key and payload,
             // while preserving mandatory capture/write-batch headroom inside MAX_BYTES.
-            if (cost <= maxIndexBytes - reservation && records.memory.tryMakeRoom(cost, memoryHeadroomBytes)) {
-                remember(partition, key, sequence, ordinal, bytes, cost)
-                return
+            if (cost <= maxIndexBytes - reservation) {
+                if (records.memory.tryMakeRoom(cost, memoryHeadroomBytes)) {
+                    remember(partition, key, sequence, ordinal, bytes, cost)
+                    return
+                }
+                // Reclaim transient capture stores and lower-priority spilled buffers before
+                // permanently spilling a store that still fits within its own budget.
+                onBeforeSpill?.invoke(memoryHeadroomBytes + cost + SPILL_RECLAIM_HYSTERESIS_BYTES, this)
+                if (!spilled && cost <= maxIndexBytes - reservation &&
+                    records.memory.tryMakeRoom(cost, memoryHeadroomBytes)) {
+                    remember(partition, key, sequence, ordinal, bytes, cost)
+                    return
+                }
             }
-            flushEntries()
-            spilled = true
-            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
+            if (!spilled) {
+                flushEntries()
+                spilled = true
+                reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.COLD_HISTORY_INDEX_SPILL_RETURNED)
+            }
         }
         val byteCount = key.size.toLong() + bytes.size
         val spilledCost = (if (Key(partition, key) !in entries) NEW_KEY_OVERHEAD + key.size else 0L) + ENTRY_OVERHEAD + bytes.size
         if (pendingRecords == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             pendingBytes + byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            !records.memory.tryMakeRoom(spilledCost, SPILL_BUFFER_HEADROOM_BYTES)) flushEntries()
+            !records.memory.tryMakeRoom(spilledCost, SPILL_BUFFER_HEADROOM_BYTES)) {
+            flushEntries()
+            if (!records.memory.tryMakeRoom(spilledCost, SPILL_BUFFER_HEADROOM_BYTES)) {
+                onSpillBufferPressure?.invoke(SPILL_BUFFER_HEADROOM_BYTES + spilledCost + SPILL_RECLAIM_HYSTERESIS_BYTES)
+            }
+        }
         if (byteCount > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES) {
             records.append(partition, key, sequence, ordinal, bytes)
             return
@@ -180,7 +211,12 @@ internal class RuntimeHistoryColdIndexStore(
         val cost = bytes + INDEX_RECORD_OVERHEAD
         if (comparisons.size == SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT ||
             comparisonBytes + bytes > SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES ||
-            !records.memory.tryMakeRoom(cost, SPILL_BUFFER_HEADROOM_BYTES)) verifyComparisons()
+            !records.memory.tryMakeRoom(cost, SPILL_BUFFER_HEADROOM_BYTES)) {
+            verifyComparisons()
+            if (!records.memory.tryMakeRoom(cost, SPILL_BUFFER_HEADROOM_BYTES)) {
+                onSpillBufferPressure?.invoke(SPILL_BUFFER_HEADROOM_BYTES + cost + SPILL_RECLAIM_HYSTERESIS_BYTES)
+            }
+        }
         records.memory.reserve(cost)
         try {
             val ownedKey = key.copyOf()
@@ -380,6 +416,7 @@ internal class RuntimeHistoryColdIndexStore(
             }
         }
         val iterator = (entries[Key(partition, key)] ?: emptyList()).iterator()
+        activeInMemoryCursors++
         return object : RuntimeHistoryColdCursor<Record> {
             private var closed = false
             override suspend fun next(): Record? {
@@ -387,7 +424,12 @@ internal class RuntimeHistoryColdIndexStore(
                 historyShapeV2(!closed)
                 return if (iterator.hasNext()) iterator.next() else null
             }
-            override suspend fun close() { closed = true }
+            override suspend fun close() {
+                if (!closed) {
+                    closed = true
+                    activeInMemoryCursors--
+                }
+            }
         }
     }
 
@@ -405,6 +447,8 @@ internal class RuntimeHistoryColdIndexStore(
 
     fun close() {
         closed = true
+        onSpillBufferPressure = null
+        onBeforeSpill = null
         clearEntries()
         clearComparisons()
     }
@@ -437,7 +481,8 @@ internal class RuntimeHistoryColdIndexStore(
     private companion object {
         const val MAX_INDEX_BYTES = 8L * 1024 * 1024
         const val MEMORY_HEADROOM_BYTES = 32L * 1024 * 1024
-        const val SPILL_BUFFER_HEADROOM_BYTES = 30L * 1024 * 1024
+        const val SPILL_BUFFER_HEADROOM_BYTES = 20L * 1024 * 1024
+        const val SPILL_RECLAIM_HYSTERESIS_BYTES = 4L * 1024 * 1024
         const val NEW_KEY_OVERHEAD = 256L
         const val ENTRY_OVERHEAD = 64L
         const val INDEX_RECORD_OVERHEAD = NEW_KEY_OVERHEAD + ENTRY_OVERHEAD
