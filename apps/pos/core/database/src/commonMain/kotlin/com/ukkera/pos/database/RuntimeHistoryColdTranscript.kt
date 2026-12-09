@@ -392,29 +392,32 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
     /** Full writer proof comes only from the chronological join on this capture.
      * A transient page allocation may retire its fast lookup. The exact earlier
      * coordinates remain available in this capture's authenticated workspace. */
-    suspend fun matchesJoinedStreamedWriter(sequence: Long, header: RuntimeHistoryEventHeaderV2,
-        producer: StreamedProducerIdentityV2): Boolean {
+    suspend fun joinedAggregateWriter(sequence: Long, header: RuntimeHistoryEventHeaderV2): StreamedProducerIdentityV2? {
         currentCoroutineContext().ensureActive()
         historyShapeV2(captured && !disposed && sequence > 1L && sequence < header.sequence &&
             header.scope == scope.storageKey())
         joinedStreamedWriters[sequence]?.let { value ->
-            return value.producer == producer && value.scope == scope && value.assignmentId == header.assignmentId &&
-                value.authorityEpoch.value == header.commandEpoch && value.sequence.value < header.commandSequence
+            return if (value.scope == scope && value.assignmentId == header.assignmentId &&
+                value.authorityEpoch.value == header.commandEpoch && value.sequence.value < header.commandSequence)
+                value.producer else null
         }
         val pending = joinedOperations.firstOrNull { it.sequence == sequence }
-        if (pending != null) return matchesJoinedWriterRecord(pending.bytes, header, producer)
+        if (pending != null) return joinedWriterFromRecord(pending.bytes, header)
         return records.withExactPayload(SelfOwnedNativeHistoryDataPartition.COMMAND, JOINED,
             sequence, 0, JOINED_RECORD_BYTES) { bytes ->
-            matchesJoinedWriterRecord(bytes, header, producer)
-        } ?: false
+            joinedWriterFromRecord(bytes, header)
+        }
     }
 
-    private fun matchesJoinedWriterRecord(bytes: ByteArray, header: RuntimeHistoryEventHeaderV2,
+    suspend fun matchesJoinedStreamedWriter(sequence: Long, header: RuntimeHistoryEventHeaderV2,
         producer: StreamedProducerIdentityV2): Boolean =
+        joinedAggregateWriter(sequence, header) == producer
+
+    private fun joinedWriterFromRecord(bytes: ByteArray, header: RuntimeHistoryEventHeaderV2): StreamedProducerIdentityV2? =
         readJoinedOperation(bytes) { id, writer ->
-            writer != null && writer.producer.operationId == id && writer.producer == producer &&
+            if (writer != null && writer.producer.operationId == id &&
                 writer.assignmentId == header.assignmentId && writer.epoch == header.commandEpoch &&
-                writer.commandSequence < header.commandSequence
+                writer.commandSequence < header.commandSequence) writer.producer else null
         }
 
     fun joinedOperationId(bytes: ByteArray): OperationId = readJoinedOperation(bytes) { id, _ -> id }

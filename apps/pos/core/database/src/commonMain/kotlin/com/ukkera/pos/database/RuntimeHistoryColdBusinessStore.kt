@@ -54,6 +54,8 @@ internal interface RuntimeHistoryColdBusinessStore {
     suspend fun openEarlierOperations(beforeSequenceExclusive: Long): RuntimeHistoryColdCursor<OperationId>
     suspend fun markBusinessJoined(header: RuntimeHistoryEventHeaderV2, eventDigest: PayloadDigest,
         producer: StreamedProducerIdentityV2, streamed: RetainedCommandIdentityV2?)
+    suspend fun joinedAggregateWriter(header: RuntimeHistoryEventHeaderV2,
+        mutation: RuntimeBusinessHistoryJoin.Mutation): StreamedProducerIdentityV2?
     suspend fun matchesJoinedStreamedWriter(header: RuntimeHistoryEventHeaderV2,
         mutation: RuntimeBusinessHistoryJoin.Mutation, producer: StreamedProducerIdentityV2): Boolean
     suspend fun requireBusinessClosure(expectedCommands: Long, expectedMutations: Long)

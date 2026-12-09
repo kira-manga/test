@@ -1,14 +1,22 @@
 package com.ukkera.pos.database.coldhistory
 
+import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.LanGenuineProcessEndpoint
 import com.ukkera.pos.database.LanLinuxOriginalOs
 import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.database.RetainedCommandIdentityV2
 import com.ukkera.pos.database.RuntimeHistoryColdIndexStore
 import com.ukkera.pos.database.RuntimeHistoryColdIo
 import com.ukkera.pos.database.RuntimeHistoryColdMemory
 import com.ukkera.pos.database.RuntimeHistoryColdOrder
 import com.ukkera.pos.database.RuntimeHistoryColdProfile
+import com.ukkera.pos.database.RuntimeHistoryColdTranscript
+import com.ukkera.pos.database.RuntimeHistoryDao
+import com.ukkera.pos.database.RuntimeHistoryEventHeaderV2
+import com.ukkera.pos.database.RuntimeHistoryParentKindV2
+import com.ukkera.pos.database.RuntimeWritePurposeV2
 import com.ukkera.pos.database.StockSqlScalar
+import com.ukkera.pos.database.StreamedProducerIdentityV2
 import com.ukkera.pos.database.RuntimeHistoryColdRecords
 import com.ukkera.pos.database.RuntimeHistoryFormatRejectedV2
 import com.ukkera.pos.database.RuntimeHistoryScanner
@@ -16,6 +24,7 @@ import com.ukkera.pos.security.DesktopFiles
 import com.ukkera.pos.security.DesktopOriginalOs
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
 import com.ukkera.pos.security.NativeHistoryUnavailable
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.SelfOwnedNativeHistoryClaimResult
 import com.ukkera.pos.security.SelfOwnedNativeHistoryCustody
 import com.ukkera.pos.security.SelfOwnedNativeHistoryDataPartition
@@ -25,11 +34,17 @@ import com.ukkera.pos.security.SelfOwnedNativeHistoryWorkspace
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeProfileV1
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JournalSequence
+import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UtcInstant
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -46,6 +61,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Assume.assumeTrue
 
@@ -714,6 +730,110 @@ class NativeColdHistoryWorkspaceSupportingTest {
                     } finally {
                         index.close()
                         records.close()
+                    }
+                }
+            } finally { withContext(NonCancellable) { master.close() } }
+        }
+    }
+
+    @Test fun joinedAggregateWriterReusesCommittedLegacyWriterAcrossMemoryAndWorkspaceAndFailsClosed() = runBlocking {
+        assumeTrue(System.getProperty("os.name") == "Linux")
+        withTimeout(180_000L) {
+            val root = Files.createTempDirectory(Path.of(System.getProperty("user.home")), "pos-history-legacy-writer-",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+            val os = LanLinuxOriginalOs(root)
+            val master = LanGenuineProcessEndpoint.LanGenuineMaster(root, os)
+            try {
+                master.installAndOpen()
+                master.close()
+                withOriginalRead(os) { _, read ->
+                    val dao = RuntimeHistoryDao(read, null)
+                    while (dao.schemaPage() != null) Unit
+                    val memory = RuntimeHistoryColdMemory()
+                    val (transcript, _) = RuntimeHistoryColdTranscript.captureIndexed(read, memory, null, null) { _, _ -> }
+                    try {
+                        val coordinates = read.original.record.allocation.coordinates
+                        val scope = coordinates.scope
+                        val assignmentId = coordinates.assignmentId
+                        val legacyOpId = OperationId.random()
+                        val rejectedOpId = OperationId.random()
+                        val zeroDigest = PayloadDigest("0".repeat(64))
+                        val legacyDigest = PayloadDigest("1".repeat(64))
+                        val legacyProducer = StreamedProducerIdentityV2(
+                            operationId = legacyOpId,
+                            command = CommandKey("sales.order.write", 1),
+                            originalActorId = coordinates.firstActorId,
+                            semanticDigest = legacyDigest,
+                        )
+                        val wrongProducer = legacyProducer.copy(semanticDigest = PayloadDigest("2".repeat(64)))
+                        val legacyIdentity = RetainedCommandIdentityV2(
+                            scope = scope,
+                            producer = legacyProducer,
+                            assignmentId = assignmentId,
+                            authorityEpoch = Revision(1),
+                            sequence = JournalSequence(2L),
+                            recordedAt = UtcInstant(Instant.fromEpochMilliseconds(1_700_000_000_000L)),
+                            authenticationId = DomainId.random(),
+                            policyRevision = Revision(1),
+                            resultHash = zeroDigest,
+                            previousJournalHash = zeroDigest,
+                        )
+                        transcript.appendJoinedOperation(2L, legacyOpId, legacyIdentity)
+                        transcript.retainJoinedStreamedWriter(2L, legacyIdentity)
+                        transcript.appendJoinedOperation(3L, rejectedOpId, null)
+
+                        val header = RuntimeHistoryEventHeaderV2(
+                            scope = scope.storageKey(),
+                            storageId = DomainId.random(),
+                            bindingDigest = zeroDigest,
+                            originalAllocationDigest = zeroDigest,
+                            definitionDigest = zeroDigest,
+                            installationAttemptId = DomainId.random(),
+                            installationAttemptSequence = 1L,
+                            installationGenesisDigest = zeroDigest,
+                            sequence = 5L,
+                            parentKind = RuntimeHistoryParentKindV2.RECORDED_EVENT.tag,
+                            parentSequence = 4L,
+                            parentDigest = zeroDigest,
+                            transactionId = DomainId.random(),
+                            assignmentId = assignmentId,
+                            purpose = RuntimeWritePurposeV2.COMMAND_APPLY,
+                            commandEpoch = 1L,
+                            commandSequence = 5L,
+                            commandDigest = zeroDigest,
+                            roleCommitment = zeroDigest,
+                            recoveryCommitment = zeroDigest,
+                            changeCount = 1,
+                            chunkCount = 1,
+                            imageBytes = 0L,
+                            intentBytes = 1,
+                            intentDigest = zeroDigest,
+                            dependencyBytes = 0,
+                            dependencyDigest = zeroDigest,
+                            factBytes = 0,
+                            factDigest = zeroDigest,
+                        )
+
+                        suspend fun verifyContract() {
+                            assertEquals(legacyProducer, transcript.joinedAggregateWriter(2L, header))
+                            assertTrue(transcript.matchesJoinedStreamedWriter(2L, header, legacyProducer))
+                            assertFalse(transcript.matchesJoinedStreamedWriter(2L, header, wrongProducer))
+                            assertNull(transcript.joinedAggregateWriter(3L, header))
+                            assertFalse(transcript.matchesJoinedStreamedWriter(3L, header, legacyProducer))
+                            assertNull(transcript.joinedAggregateWriter(2L, header.copy(commandEpoch = 2L)))
+                            assertNull(transcript.joinedAggregateWriter(2L, header.copy(assignmentId = DomainId.random())))
+                            assertNull(transcript.joinedAggregateWriter(2L, header.copy(commandSequence = 2L)))
+                        }
+
+                        // 1. Hot in-memory joinedStreamedWriters map path
+                        verifyContract()
+
+                        // 2. Flushed authenticated COMMAND/joined/v2 workspace path after optional lookup eviction
+                        transcript.flushJoinedOperations()
+                        memory.reclaimOptionalLookups?.invoke(Long.MAX_VALUE)
+                        verifyContract()
+                    } finally {
+                        transcript.close()
                     }
                 }
             } finally { withContext(NonCancellable) { master.close() } }

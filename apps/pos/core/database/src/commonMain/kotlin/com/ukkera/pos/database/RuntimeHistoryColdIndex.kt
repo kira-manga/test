@@ -1951,19 +1951,23 @@ internal class RuntimeHistoryColdIndex(
         joinedMutations = historyAddV2(joinedMutations, header.changeCount.toLong(), RuntimeHistoryProfileV2.MAX_MUTATIONS)
     }
 
-    override suspend fun matchesJoinedStreamedWriter(header: RuntimeHistoryEventHeaderV2,
-        mutation: RuntimeBusinessHistoryJoin.Mutation, producer: StreamedProducerIdentityV2): Boolean {
+    override suspend fun joinedAggregateWriter(header: RuntimeHistoryEventHeaderV2,
+        mutation: RuntimeBusinessHistoryJoin.Mutation): StreamedProducerIdentityV2? {
         ready()
         currentCoroutineContext().ensureActive()
         val sequence = mutation.descriptor.sequence
         // withBefore independently matches the literal mutation and image from
         // the same sealed capture. Only the earlier completed chronological
         // writer can record that exact image's producer.
-        return sequence > 1L && sequence < header.sequence && mutation.seen &&
-            mutation.table == RuntimeHistoryTableV2.AGGREGATE && mutation.coldImagePosition > 0 &&
-            mutation.descriptor.afterKind != RuntimeHistoryAfterKindV2.TOMBSTONE.tag &&
-            transcript.matchesJoinedStreamedWriter(sequence, header, producer)
+        if (sequence <= 1L || sequence >= header.sequence || !mutation.seen ||
+            mutation.table != RuntimeHistoryTableV2.AGGREGATE || mutation.coldImagePosition <= 0L ||
+            mutation.descriptor.afterKind == RuntimeHistoryAfterKindV2.TOMBSTONE.tag) return null
+        return transcript.joinedAggregateWriter(sequence, header)
     }
+
+    override suspend fun matchesJoinedStreamedWriter(header: RuntimeHistoryEventHeaderV2,
+        mutation: RuntimeBusinessHistoryJoin.Mutation, producer: StreamedProducerIdentityV2): Boolean =
+        joinedAggregateWriter(header, mutation) == producer
 
     override suspend fun openEarlierOperations(beforeSequenceExclusive: Long): RuntimeHistoryColdCursor<OperationId> {
         ready(); historyShapeV2(beforeSequenceExclusive > 0L)

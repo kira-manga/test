@@ -1,4 +1,4 @@
 source_repo=ukkera/kmp-apps
-source_branch=main
-source_commit=01eda10a886e5d3a7d8d320b31252fb8530731e6
-apps_pos_tree=47023e02c1b9a7d9f4963fc653a7d592ae424306
+source_branch=feat/646-legacy-joined-writer-reuse
+source_sha=d1de21b2f45ce8265f1c476ad2d8bb5604ce1ffa
+apps_pos_tree=bfb3d612ae1ea194e5d28a4103462330f24a7450

@@ -79,7 +79,7 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
 
         val orderId = request.foodOrderId()
         val key = AggregateKey(LocalFoodProfileV1.ORDER, orderId)
-        val before = command.aggregateSource(key)
+        val before = command.joinedAggregateSource(key)
         val owner = if (request is LocalFoodRequestV1.Create) {
             check(before == null && command.claim(foodSourceClaim(key)) == null)
             command.actorId
@@ -91,8 +91,8 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
                 request !is LocalFoodRequestV1.Add && request !is LocalFoodRequestV1.EditServiceDetails) return false
             val value = foodStoredEnvelope(row.schema, row.payload)
             check(value.scope == command.scope && value.kind == key.kind && value.id == orderId && value.revision == row.revision)
-            check(producer(source.original).operationId == value.operationId &&
-                producer(source.original).command in StockStreamingCommandsV2.foodWriters)
+            check(source.producer.operationId == value.operationId &&
+                source.producer.command in StockStreamingCommandsV2.foodWriters)
             val order = value.body as? FoodBodyV1.Order ?: unavailable()
             check(order.closedByOperationId == null)
             order.ownerId
@@ -109,21 +109,30 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
         original.frames { frame ->
             when (val source = (frame as? RetainedCommandFrameV2.Source)?.value) {
                 is StreamedSourceObservationV2.Aggregate -> {
-                    val paired = requireSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
-                    check(producer(paired.original) == source.producer &&
-                        command.earlierOriginal(source.producer.operationId) === paired.original)
+                    if (source.key.kind in foodFinancialDocumentKinds) {
+                        val paired = requireSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+                        check(producer(paired.original) == source.producer &&
+                            command.earlierOriginal(source.producer.operationId) === paired.original)
+                    } else {
+                        val paired = requireJoinedSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+                        check(paired.producer == source.producer)
+                    }
                 }
                 is StreamedSourceObservationV2.Current -> {
-                    requireSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+                    if (source.key.kind in foodFinancialDocumentKinds) {
+                        requireSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+                    } else {
+                        requireJoinedSource(command, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+                    }
                 }
                 is StreamedSourceObservationV2.CurrentAbsent -> check(command.aggregateSource(source.key) == null)
                 is StreamedSourceObservationV2.Claim -> check(command.claim(source.key) == source.ownerId)
                 is StreamedSourceObservationV2.StockMember -> {
                     val identity = source.record.identity
-                    val paired = command.aggregateSource(identity.key) ?: unavailable()
-                    requireEarlier(command, paired)
-                    check(paired.row.revision == identity.generation && paired.row.digest == identity.payloadHash &&
-                        producer(paired.original).operationId == identity.producerOperationId &&
+                    val paired = command.joinedAggregateSource(identity.key) ?: unavailable()
+                    check(paired.producer.operationId != command.operationId &&
+                        paired.row.revision == identity.generation && paired.row.digest == identity.payloadHash &&
+                        paired.producer.operationId == identity.producerOperationId &&
                         LocalStockRelationalCodecV2.project(command.scope, paired.row) == source.record)
                 }
                 // Core closes the complete unfiltered range against this original native cut;
@@ -135,6 +144,15 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
                 null -> Unit
             }
         }
+    }
+
+    private suspend fun requireJoinedSource(command: RuntimeHistoricalCommand, key: AggregateKey, generation: Revision,
+        schema: String, payload: StoredBytes, digest: PayloadDigest): RuntimeHistoricalJoinedAggregateSource {
+        val paired = command.joinedAggregateSource(key) ?: unavailable()
+        check(paired.row.key == key && paired.row.revision == generation && paired.row.schema == schema &&
+            paired.row.payload == payload && paired.row.digest == digest &&
+            paired.producer.operationId != command.operationId)
+        return paired
     }
 
     private suspend fun requireSource(command: RuntimeHistoricalCommand, key: AggregateKey, generation: Revision,

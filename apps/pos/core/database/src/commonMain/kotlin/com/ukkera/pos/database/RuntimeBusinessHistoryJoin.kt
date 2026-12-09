@@ -2216,8 +2216,26 @@ internal class RuntimeBusinessHistoryJoin(
                     captured.approvalHistory?.markJoined(session, captured.header, captured.eventDigest, checkNotNull(captured.employee))
                     captured.joined = true
                     if (!holdColdOriginal && coldStore != null) {
-                        coldStore.markBusinessJoined(captured.header, captured.eventDigest, captured.producer,
-                            (original as? RetainedOriginalV2.Streamed)?.evidence?.identity)
+                        val joinedWriter = when (original) {
+                            is RetainedOriginalV2.Streamed -> original.evidence.identity
+                            is RetainedOriginalV2.Legacy -> if (captured.header.purpose == RuntimeWritePurposeV2.COMMAND_APPLY &&
+                                captured.nativeOriginal == null && original.evidence.committed) {
+                                val ev = original.evidence
+                                RetainedCommandIdentityV2(
+                                    scope = ev.scope,
+                                    producer = captured.producer,
+                                    assignmentId = ev.assignmentId,
+                                    authorityEpoch = ev.authorityEpoch,
+                                    sequence = ev.sequence,
+                                    recordedAt = ev.recordedAt,
+                                    authenticationId = ev.authenticationId,
+                                    policyRevision = ev.policyRevision,
+                                    resultHash = ev.resultHash,
+                                    previousJournalHash = ev.previousJournalHash,
+                                )
+                            } else null
+                        }
+                        coldStore.markBusinessJoined(captured.header, captured.eventDigest, captured.producer, joinedWriter)
                         // Only the main chronological join contributes to full-source
                         // closure. A borrowed earlier original cannot satisfy it. Each
                         // source has one unique sequence and captures advance strictly;
@@ -2700,6 +2718,18 @@ internal class RuntimeBusinessHistoryJoin(
         }
     }
 
+    internal suspend fun joinedAggregateSourceBefore(capture: CommandCapture, key: AggregateKey): RuntimeHistoricalJoinedAggregateSource? {
+        return withBefore(RuntimeHistoryTableV2.AGGREGATE, aggregateToken(key), capture.header.sequence) { mutation ->
+            if (mutation == null) return@withBefore null
+            val row = storedAggregate(mutation)
+            historyShapeV2(row.key == key)
+            val store = coldStore
+            val joined = if (store != null) store.joinedAggregateWriter(capture.header, mutation) else null
+            val producer = joined ?: producerIdentity(requireAggregateWriter(capture, mutation, row))
+            RuntimeHistoricalJoinedAggregateSource(row, producer)
+        }
+    }
+
     private suspend fun requireAggregateWriter(capture: CommandCapture, mutation: Mutation, row: StoredAggregate): RetainedOriginalV2 {
         historyShapeV2(mutation.seen && mutation.token == aggregateToken(row.key))
         val coldLoan = if (coldStore == null) null else pinnedEarlierOriginalAt(capture, mutation.descriptor.sequence)
@@ -2736,7 +2766,12 @@ internal class RuntimeBusinessHistoryJoin(
                 val matches = row.text("kind") == kind
                 historyShapeV2(selected == null || matches)
                 if (matches) withAggregate(row) { aggregate ->
-                    if (requireSource) requireAggregateWriter(capture, mutation, aggregate)
+                    if (requireSource) {
+                        val store = coldStore
+                        if (store == null || store.joinedAggregateWriter(capture.header, mutation) == null) {
+                            requireAggregateWriter(capture, mutation, aggregate)
+                        }
+                    }
                     consume(aggregate)
                 }
             }
@@ -3498,10 +3533,23 @@ internal class RuntimeBusinessHistoryJoin(
         suspend fun verify(source: StreamedSourceObservationV2) {
             when (source) {
                 is StreamedSourceObservationV2.Current -> {
-                    val paired = aggregateSourceBefore(captured, source.key) ?: malformed()
-                    val row = paired.row
-                    historyShapeV2(row.key == source.key && row.revision == source.generation && row.schema == source.schema &&
-                        row.payload == source.payload && row.digest == source.payloadHash)
+                    val store = coldStore
+                    if (store != null) {
+                        withBefore(RuntimeHistoryTableV2.AGGREGATE, aggregateToken(source.key), captured.header.sequence) { mutation ->
+                            val actual = mutation ?: malformed()
+                            val row = storedAggregate(actual)
+                            historyShapeV2(row.key == source.key && row.revision == source.generation && row.schema == source.schema &&
+                                row.payload == source.payload && row.digest == source.payloadHash)
+                            if (store.joinedAggregateWriter(captured.header, actual) == null) {
+                                requireAggregateWriter(captured, actual, row)
+                            }
+                        }
+                    } else {
+                        val paired = aggregateSourceBefore(captured, source.key) ?: malformed()
+                        val row = paired.row
+                        historyShapeV2(row.key == source.key && row.revision == source.generation && row.schema == source.schema &&
+                            row.payload == source.payload && row.digest == source.payloadHash)
+                    }
                 }
                 is StreamedSourceObservationV2.StockItemAbsent -> historyShapeV2(aggregateBefore(captured, source.key) == null)
                 is StreamedSourceObservationV2.CurrentAbsent -> historyShapeV2(aggregateBefore(captured, source.key) == null)

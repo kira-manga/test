@@ -48,6 +48,16 @@ public class RuntimeHistoricalAggregateSource internal constructor(
     override fun toString(): String = "RuntimeHistoricalAggregateSource([REDACTED])"
 }
 
+/** A core-selected BEFORE row and the verified producer identity of its strictly earlier
+ * committed command already joined in this same chronological scan. Carries no original
+ * body or current authority. */
+public class RuntimeHistoricalJoinedAggregateSource internal constructor(
+    public val row: StoredAggregate,
+    public val producer: StreamedProducerIdentityV2,
+) {
+    override fun toString(): String = "RuntimeHistoricalJoinedAggregateSource([REDACTED])"
+}
+
 /** Inert provenance discriminant. Native retention did not authorize an employee command. */
 public enum class RuntimeHistoricalAuthority { EMPLOYEE_COMMAND, NATIVE_ORIGINAL }
 
@@ -160,6 +170,16 @@ public class RuntimeHistoricalCommand internal constructor(
     public suspend fun aggregateSource(key: AggregateKey): RuntimeHistoricalAggregateSource? {
         owner.requireActive(this)
         val source = owner.aggregateSourceBefore(capture, key)
+        owner.requireActive(this)
+        return source
+    }
+    /** Exact native BEFORE row paired with the verified producer identity of its strictly
+     * earlier committed writer from this same chronological join. Reuses the authenticated
+     * cold chronological writer record when present without re-replaying the earlier original,
+     * falling back to full original rejoin otherwise. */
+    public suspend fun joinedAggregateSource(key: AggregateKey): RuntimeHistoricalJoinedAggregateSource? {
+        owner.requireActive(this)
+        val source = owner.joinedAggregateSourceBefore(capture, key)
         owner.requireActive(this)
         return source
     }
