@@ -1,4 +1,4 @@
 source_repo=ukkera/kmp-apps
 source_branch=fix/pr603-food-order-portion-ids
-source_commit=7008b48dcf6b199d00d00e5433aed4c64ca1de16
-apps_pos_tree=fc559c6e941bd7ca58681b234963ae938c5ad85c
+source_commit=fc079973676285554afc7f9fb63624bf805bcda2
+apps_pos_tree=491a5e87656cdab0d96775434fb24c1207ea2a3e

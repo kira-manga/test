@@ -2117,7 +2117,8 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
                 ),
             )
             assertEquals(listOf(cHigh2, cLow2), LocalFoodCodecV1.result(addC2Reply.result).portions.map { it.portionId })
-            assertEquals(listOf(cLow1, cHigh1, cLow2, cHigh2), readOrder(f, orderC).portions.map { it.portionId })
+            val expectedOrderCReadOrder = listOf(cLow1, cHigh1, cLow2, cHigh2).sortedBy { it.value }
+            assertEquals(expectedOrderCReadOrder, readOrder(f, orderC).portions.map { it.portionId })
             val colC = collectAndFinalizeCash(f, owner, m.cash, orderC, money(45_600))
             assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, colC).status)
 
@@ -2129,7 +2130,7 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             for ((orderId, expectedIds, colId) in listOf(
                 Triple(orderA, listOf(aLow, aHigh), colA),
                 Triple(orderB, listOf(bLow, bHigh), colB),
-                Triple(orderC, listOf(cLow1, cHigh1, cLow2, cHigh2), colC),
+                Triple(orderC, expectedOrderCReadOrder, colC),
             )) {
                 val detail = readOrder(f, orderId)
                 assertEquals(expectedIds, detail.portions.map { it.portionId })
