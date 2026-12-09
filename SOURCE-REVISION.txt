@@ -1,2 +1,4 @@
-ukkera/kmp-apps 2e5653ac44db1678801123ff087939cc022a9db6 (main / PR #603)
-apps/pos tree 818cbc51f8ea48c82d131305e9f959137e8ba551
+source_repo=ukkera/kmp-apps
+source_branch=main
+source_commit=049c353284ffcdf5b5e4f12de65f5bd6ffc7738b
+apps_pos_tree=491a5e87656cdab0d96775434fb24c1207ea2a3e

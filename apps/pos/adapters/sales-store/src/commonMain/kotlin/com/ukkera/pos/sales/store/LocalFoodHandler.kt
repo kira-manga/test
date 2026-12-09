@@ -119,8 +119,9 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
             val quoted = source.quote(batchId, at)
             val writes = FoodWrites(context, at)
             val portions = addQuoted(writes, request.orderId, request.portions, batchId, quoted)
+            val orderedIds = request.portions.map { it.portionId }.sortedBy { it.value }
             val order = writes.put(LocalFoodProfileV1.ORDER, request.orderId, FoodBodyV1.Order(context.originalActorId, context.originalActorId,
-                request.activity, request.service, portions.map { it.id }, listOf(batchId), quoted.quote.payable))
+                request.activity, request.service, orderedIds, listOf(batchId), quoted.quote.payable))
             writes.put(LocalFoodProfileV1.OWNER_INDEX, context.originalActorId,
                 FoodBodyV1.OwnerIndex(foodOpenOrderIds(owner) + request.orderId), owner)
             writes.apply(foodResult("food.order.created", order, portions))
@@ -156,8 +157,9 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
                 return@FoodPrepared foodReject("food.capacity.required")
             val writes = FoodWrites(context, at)
             val portions = addQuoted(writes, request.orderId, request.portions, batchId, quoted)
+            val orderedIds = request.portions.map { it.portionId }.sortedBy { it.value }
             val after = writes.put(LocalFoodProfileV1.ORDER, request.orderId, order.value.copy(
-                portionIds = order.value.portionIds + portions.map { it.id }, batchIds = order.value.batchIds + batchId,
+                portionIds = order.value.portionIds + orderedIds, batchIds = order.value.batchIds + batchId,
                 originalQuotedTotal = order.value.originalQuotedTotal + quoted.quote.payable), order.order)
             writes.apply(foodResult("food.order.added", after, portions))
         }
