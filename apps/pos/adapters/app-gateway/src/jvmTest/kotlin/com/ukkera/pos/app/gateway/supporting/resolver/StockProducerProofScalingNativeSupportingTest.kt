@@ -183,6 +183,16 @@ class StockProducerProofScalingNativeSupportingTest {
                 assertEquals(5L, back.onHand.scaled)
                 assertEquals(0L, back.reserved.scaled)
                 assertEquals(5L, back.available.scaled)
+
+                val costs = LocalStockQueries.decodeCosts(
+                    assertIs<ReadReply.Data>(f.read(LocalStockCommands.costs(sku))).payload,
+                )
+                val mainCost = costs.rows.single { it.warehouseId == whMain }
+                val backCost = costs.rows.single { it.warehouseId == whBack }
+                assertEquals(95L, mainCost.quantity.scaled)
+                assertEquals(money(95_000L), mainCost.carryingValue)
+                assertEquals(5L, backCost.quantity.scaled)
+                assertEquals(money(5_000L), backCost.carryingValue)
             }
 
             assertExactQuantities()

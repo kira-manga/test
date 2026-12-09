@@ -348,7 +348,9 @@ private class DepthLinuxOriginalOs(
     override fun elapsedMillis(): Long = elapsedRealtimeNanos() / 1_000_000
     override fun elapsedRealtimeNanos(): Long = LanProcessNativeSupport.elapsedNanos()
     override fun info(message: String) {}
-    override fun warn(message: String) {}
+    override fun warn(message: String) {
+        System.err.println("POS_DEPTH_WARN $message")
+    }
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): JvmSecureIdentityStore = identities
 }
 
@@ -1202,18 +1204,23 @@ internal object CheckoutReopenDepthEngine {
         // 4. Stock quantities & carrying values across ALL paid sales & settled refunds.
         val expectedUnitsA = state.openingUnitsA - totalPaidSalesNow.toLong() + totalRefundsNow.toLong()
         val expectedUnitsB = state.openingUnitsB - 2L * totalPaidSalesNow.toLong()
+        val qtyMark = TimeSource.Monotonic.markNow()
         val qtyA = LocalStockQueries.decodeQuantities(
             assertIs<ReadReply.Data>(opened.endpoint.read(opened.credentials, LocalStockCommands.quantities(skuA))).payload,
         ).rows.single()
         val qtyB = LocalStockQueries.decodeQuantities(
             assertIs<ReadReply.Data>(opened.endpoint.read(opened.credentials, LocalStockCommands.quantities(skuB))).payload,
         ).rows.single()
+        val qtyMs = round3(qtyMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+        val costMark = TimeSource.Monotonic.markNow()
         val costA = LocalStockQueries.decodeCosts(
             assertIs<ReadReply.Data>(opened.endpoint.read(opened.credentials, LocalStockCommands.costs(skuA))).payload,
         ).rows.single()
         val costB = LocalStockQueries.decodeCosts(
             assertIs<ReadReply.Data>(opened.endpoint.read(opened.credentials, LocalStockCommands.costs(skuB))).payload,
         ).rows.single()
+        val costMs = round3(costMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+        System.err.println("POS_DEPTH_PROBE_STOCK paid=$totalPaidSalesNow refunds=$totalRefundsNow qty_ms=$qtyMs cost_ms=$costMs")
         val stockOk = qtyA.onHand == qty(unit, expectedUnitsA) &&
             qtyA.reserved == qty(unit, 0) &&
             qtyB.onHand == qty(unit, expectedUnitsB) &&

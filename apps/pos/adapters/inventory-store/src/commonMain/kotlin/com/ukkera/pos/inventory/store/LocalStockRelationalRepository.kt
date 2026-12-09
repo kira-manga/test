@@ -76,31 +76,37 @@ internal class LocalStockRelationalRepository(
     }
     suspend fun requireComplete(original: RetainedStreamedCommand,
         historicalVerifier: RuntimeHistoricalStreamedProducer? = null): LocalStockRelationalInspection =
-        inspectComplete(original, retainCompleted = false, StockReplayBudget(), null, historicalVerifier).first
+        inspectComplete(original, retainCompleted = false, StockReplayBudget(), null, historicalVerifier).root
 
     /** Keep only the completed root's literal replay for the final native deadline
      * check, which runs after the whole producer graph has closed. Verify the actual
      * root and every fragment again before the native decision can be accepted. */
     suspend fun requireCompleteWithHistoricalDeadline(original: RetainedStreamedCommand,
         verifier: RuntimeHistoricalStreamedProducer, verifyDeadline: suspend (LocalStockRelationalInspection) -> Unit) {
-        val (inspection) = inspectComplete(original, retainCompleted = false, StockReplayBudget(), null,
-            historicalVerifier = verifier, retainRootReplay = true)
+        val inspection = inspectComplete(original, retainCompleted = false, StockReplayBudget(), null,
+            historicalVerifier = verifier, retainRootReplay = true).root
         try {
             verifyDeadline(inspection)
             if (inspection.replayBytes > 0L) inspection.requireFreshTraversal()
         } finally { inspection.releaseReplay() }
     }
 
+    internal data class CompletedInspectionBatch(
+        val root: LocalStockRelationalInspection,
+        val closed: List<LocalStockRelationalInspection>,
+        val streamedWrappers: Map<OperationId, RetainedOriginalV2.Streamed>,
+    )
+
     /** Literal inspections escape only after the normally CLOSED entire graph. The private
      * read scope may retain them alongside their exact immutable originals, never a pass
      * supplied by the caller or data from an incompletely qualified ancestor. */
     suspend fun requireCompleteRetainingInspections(original: RetainedStreamedCommand, replay: StockReplayBudget,
-        prior: StockReadProducerProof): Pair<LocalStockRelationalInspection, List<LocalStockRelationalInspection>> =
+        prior: StockReadProducerProof): CompletedInspectionBatch =
         inspectComplete(original, retainCompleted = true, replay, prior)
 
     private suspend fun inspectComplete(original: RetainedStreamedCommand, retainCompleted: Boolean, replay: StockReplayBudget,
         prior: StockReadProducerProof?, historicalVerifier: RuntimeHistoricalStreamedProducer? = null,
-        retainRootReplay: Boolean = false):         Pair<LocalStockRelationalInspection, List<LocalStockRelationalInspection>> {
+        retainRootReplay: Boolean = false): CompletedInspectionBatch {
         val traversal = StockOriginalTraversal(original, replay, prior, historicalVerifier)
         var result: LocalStockRelationalInspection? = null
         val completed = mutableListOf<LocalStockRelationalInspection>()
@@ -116,12 +122,13 @@ internal class LocalStockRelationalRepository(
             }
             // No inspection may be reused while any queued ancestor, cycle or resource
             // closure remains unchecked. Closing invalidates the traversal's lookup API.
+            val closedWrappers = if (retainCompleted) traversal.takeStreamedWrappers() else emptyMap()
             traversal.close()
             // Only an explicit read proof owns retained replay beyond this traversal.
             // An unretained root may still expose literal inspection methods, which
             // continue through their original complete core scans on the active loan.
             if (!retainCompleted && !retainRootReplay) result?.releaseReplay()
-            return (result ?: inconsistentStock()) to completed
+            return CompletedInspectionBatch(result ?: inconsistentStock(), completed, closedWrappers)
         } catch (failure: Throwable) {
             completed.clear()
             traversal.fail()
@@ -204,6 +211,7 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
     private val replayHolders = mutableListOf<LocalStockRelationalInspection>()
     private data class HydrationMeasurement(val identity: RetainedCommandIdentityV2, val journalHash: PayloadDigest, val bytes: Long)
     private val measuredOriginals = mutableMapOf<OperationId, HydrationMeasurement>()
+    private val streamedWrappers = mutableMapOf<OperationId, RetainedOriginalV2.Streamed>()
 
     /** Inspection replays are only established while THIS traversal is open; a closed or failed
      * traversal's inspections keep (or fall back to) per-access full core traversals. */
@@ -255,6 +263,10 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
         node.complete = true
         current = null
     }
+    fun takeStreamedWrappers(): Map<OperationId, RetainedOriginalV2.Streamed> {
+        localStockCheck(open && !closed && current == null && pending.isEmpty() && required.values.all { it.complete })
+        return streamedWrappers.toMap().also { streamedWrappers.clear() }
+    }
     fun close() {
         localStockCheck(open && !closed && current == null && pending.isEmpty() && required.values.all { it.complete })
         // Retained (closed-graph) inspections now belong to the caller's read scope budget.
@@ -272,7 +284,7 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
     }
     private fun clear() {
         open = false; closed = true; initialRoot = null; current = null; prior = null; historicalVerifier = null
-        required.clear(); pending.clear(); measuredOriginals.clear()
+        required.clear(); pending.clear(); measuredOriginals.clear(); streamedWrappers.clear()
     }
     private fun requireOwner(value: RetainedStreamedCommand): Required {
         val node = current ?: inconsistentStock()
@@ -326,6 +338,7 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
                     if (previous == null && measuredOriginals.size < MAX_MEASURED_ORIGINALS)
                         measuredOriginals[id] = HydrationMeasurement(value.identity, value.journalHash, total)
                 } else charge(value)
+                if (id !in streamedWrappers) streamedWrappers[id] = actual
             }
             null -> data(512)
         }
@@ -420,6 +433,7 @@ internal class StockCompletedProducerPool {
     val replay = StockReplayBudget()
     val unretainedReplays = mutableSetOf<LocalStockRelationalInspection>()
     val completed = linkedMapOf<OperationId, RetainedStreamedCommand>()
+    val streamedOriginals = linkedMapOf<OperationId, RetainedOriginalV2.Streamed>()
     val inspections = linkedMapOf<OperationId, LocalStockRelationalInspection>()
     val replayedSources = mutableSetOf<OperationId>()
     var bytes = 0L
@@ -428,7 +442,7 @@ internal class StockCompletedProducerPool {
         for (value in inspections.values) value.releaseReplay()
         for (value in unretainedReplays) value.releaseReplay()
         replayedSources.clear()
-        unretainedReplays.clear(); inspections.clear(); completed.clear(); bytes = 0L
+        unretainedReplays.clear(); inspections.clear(); streamedOriginals.clear(); completed.clear(); bytes = 0L
     }
 }
 
@@ -452,6 +466,7 @@ internal class StockReadProducerProof(
     private val replay get() = pool.replay
     private val unretainedReplays get() = pool.unretainedReplays
     private val completed get() = pool.completed
+    private val streamedOriginals get() = pool.streamedOriginals
     private val inspections get() = pool.inspections
     private val replayedSources get() = pool.replayedSources
     private val closedDirectSources = mutableSetOf<OperationId>()
@@ -504,9 +519,10 @@ internal class StockReadProducerProof(
         // later ancestor request otherwise has a completed identity but repeats the full
         // graph just to obtain the inspection. Actual lookups/direct sources stay below
         // in the read facade, regardless of which closed inspection is retained here.
-        val (inspection, closed) = repository.requireCompleteRetainingInspections(original, replay, this)
+        val batch = repository.requireCompleteRetainingInspections(original, replay, this)
+        val inspection = batch.root
         localStockCheck(open)
-        for (value in closed) {
+        for (value in batch.closed) {
             val evidence = value.original
             val operationId = evidence.identity.producer.operationId
             val previous = completed[operationId]
@@ -528,7 +544,41 @@ internal class StockReadProducerProof(
                 else if (value.replayBytes > 0L) unretainedReplays += value
             }
         }
+        for (wrapper in batch.streamedWrappers.values) {
+            rememberStreamedOriginal(wrapper)
+        }
         return inspection
+    }
+
+    internal fun rememberStreamedOriginal(original: RetainedOriginalV2.Streamed) {
+        localStockCheck(open)
+        val evidence = original.evidence
+        val id = evidence.identity.producer.operationId
+        val previous = completed[id] ?: return
+        localStockCheck(previous.identity == evidence.identity && previous.journalHash == evidence.journalHash &&
+            previous.normalized == evidence.normalized && previous.result == evidence.result,
+            LocalStockFailure.STORAGE_INCONSISTENT)
+        if (id !in streamedOriginals) {
+            streamedOriginals[id] = original
+        }
+    }
+
+    /** Same-batch reuse returning the exact retained `RetainedOriginalV2.Streamed` wrapper
+     * acquired on this active loan, so `checkDirectSources` can also run `requireNonstockSources`
+     * without re-reading an already-completed streamed producer from SQLite. */
+    internal suspend fun reusableBatchStreamedOriginal(id: OperationId): RetainedOriginalV2.Streamed? {
+        localStockCheck(open)
+        if (!batchRevalidation || !shareClosedDirectSources) return null
+        val wrapper = streamedOriginals[id] ?: return null
+        val original = reusableBatchOriginal(id) ?: return null
+        val evidence = wrapper.evidence
+        localStockCheck(evidence.identity == original.identity && evidence.journalHash == original.journalHash &&
+            evidence.normalized == original.normalized && evidence.result == original.result,
+            LocalStockFailure.STORAGE_INCONSISTENT)
+        if (evidence !== original) {
+            evidence.requireCurrentInLiteralBatch()
+        }
+        return wrapper
     }
 
     /** Reuse an already-completed, replay-backed original within the same active
@@ -1180,8 +1230,10 @@ public class LocalStockRelationalRead internal constructor(
             requireDirectSources(reused)
             return reused
         }
-        val value = retainedStockOriginal(operationId)
+        val raw = access.originals.read(operationId) as? RetainedOriginalV2.Streamed ?: unavailableProducer()
+        val value = raw.evidence
         requireCompleteProducer(value)
+        stockReadProducerProof?.rememberStreamedOriginal(raw)
         requireDirectSources(value)
         return value
     }
@@ -1189,10 +1241,12 @@ public class LocalStockRelationalRead internal constructor(
     internal suspend fun requireQualifiedSelectedOriginal(operationId: OperationId,
         select: (RetainedCommandFrameV2) -> Unit,
         before: (RetainedStreamedCommand) -> Unit): RetainedStreamedCommand {
-        val value = (access.originals.readSelectingVerifiedFrames(operationId, select) as? RetainedOriginalV2.Streamed)
-            ?.evidence ?: unavailableProducer()
+        val raw = access.originals.readSelectingVerifiedFrames(operationId, select) as? RetainedOriginalV2.Streamed
+            ?: unavailableProducer()
+        val value = raw.evidence
         before(value)
         requireCompleteProducer(value)
+        stockReadProducerProof?.rememberStreamedOriginal(raw)
         requireDirectSources(value)
         return value
     }
@@ -1206,8 +1260,10 @@ public class LocalStockRelationalRead internal constructor(
         else inspectedOriginal(operationId)
 
     private suspend fun inspectedOriginal(operationId: OperationId): Pair<RetainedStreamedCommand, LocalStockRelationalInspection> {
-        val value = (access.originals.read(operationId) as? RetainedOriginalV2.Streamed)?.evidence ?: unavailableProducer()
+        val raw = access.originals.read(operationId) as? RetainedOriginalV2.Streamed ?: unavailableProducer()
+        val value = raw.evidence
         val inspection = checkNotNull(stockReadProducerProof).inspectComplete(value)
+        stockReadProducerProof?.rememberStreamedOriginal(raw)
         requireDirectSources(value)
         return value to inspection
     }
@@ -1243,7 +1299,8 @@ public class LocalStockRelationalRead internal constructor(
                         LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.TRANSFER_DOCUMENT,
                         LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
                 val otherSources = selected.filter { it.key.kind !in StockRelationalKindsV2.all && !legacyStockKind(it) }
-                val reused = if (otherSources.isEmpty()) stockReadProducerProof?.reusableBatchOriginal(identity.operationId) else null
+                val reusedWrapper = if (otherSources.isEmpty()) null else stockReadProducerProof?.reusableBatchStreamedOriginal(identity.operationId)
+                val reused = if (otherSources.isEmpty()) stockReadProducerProof?.reusableBatchOriginal(identity.operationId) else reusedWrapper?.evidence
                 if (reused != null) {
                     localStockCheck(reused.identity.scope == scope && reused.identity.producer == identity &&
                         (reused.identity.assignmentId != original.identity.assignmentId || reused.identity.authorityEpoch != original.identity.authorityEpoch ||
@@ -1253,6 +1310,9 @@ public class LocalStockRelationalRead internal constructor(
                     }
                     // Complete normalized stock + commerce qualification stays mandatory.
                     requireCompleteProducer(reused)
+                    if (otherSources.isNotEmpty()) {
+                        repository.requireNonstockSources(view, original, checkNotNull(reusedWrapper), otherSources)
+                    }
                     continue
                 }
                 val keys = selected.mapTo(mutableSetOf()) { it.key }
@@ -1276,6 +1336,7 @@ public class LocalStockRelationalRead internal constructor(
                         }
                         // Complete normalized stock + commerce qualification stays mandatory.
                         requireCompleteProducer(old)
+                        stockReadProducerProof?.rememberStreamedOriginal(producer)
                     }
                     is RetainedOriginalV2.Legacy -> {
                         val old = producer.evidence
