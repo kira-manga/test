@@ -2042,14 +2042,21 @@ public class AndroidSelfOwnedMasterService private constructor(
 
     public companion object {
         /**
-         * Real first-account installation without business ingress. The native/Room lifetime
-         * stays owned; no operational client is exposed until a genuine configured runtime is
-         * opened separately after actual close and a qualified complete-history startup.
+         * Real first-account installation or held lifecycle open without business ingress.
+         * The native/Room lifetime stays owned; no operational client is exposed until a genuine
+         * configured runtime is opened separately after actual close and a qualified complete-history
+         * startup. When reopening an already-operational store in held lifecycle mode (e.g. STOP ->
+         * RESUME), supply the genuine [stockProjection] and [historyProducer] so the full business
+         * and stock history audit still runs before admission into [LocalMasterLifecycleMode.INSTALLED_RUNTIME_HELD].
          */
-        public suspend fun forOriginalInstallation(application: SelfOwnedMasterHostOwner,
-            context: SelfOwnedLocalSecurityContext): AndroidSelfOwnedMasterOpenResult =
-            open(application,selfOwnedMasterPlatform(application),context,emptyList(),emptyList(),UnavailablePhysicalRecordingExecutionGate,
-                emptyList(),null,null,installationOnly=true)
+        public suspend fun forOriginalInstallation(
+            application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext,
+            stockProjection: StockCanonicalProjectionV2? = null,
+            historyProducer: RuntimeHistoryBusinessProducer? = null,
+        ): AndroidSelfOwnedMasterOpenResult =
+            open(application, selfOwnedMasterPlatform(application), context, emptyList(), emptyList(),
+                UnavailablePhysicalRecordingExecutionGate, emptyList(), stockProjection, historyProducer, installationOnly = true)
 
         /** Called from the same native setup host, not an arbitrary imported installation DTO. */
         public suspend fun fromOriginalContext(application: SelfOwnedMasterHostOwner,context: SelfOwnedLocalSecurityContext,
