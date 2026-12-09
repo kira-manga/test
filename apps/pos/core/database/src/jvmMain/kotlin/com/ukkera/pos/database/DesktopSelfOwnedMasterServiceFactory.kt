@@ -35,9 +35,13 @@ public class DesktopSelfOwnedMasterServiceFactory(
             databaseBuilder = { path -> Room.databaseBuilder<MasterRoomDatabase>(path, factory = MasterRoomConstructor::initialize) },
             nativeOwner = nativeOwner, diagnostics = diagnostics))
 
-    /** Real first-account installation without business ingress (same path as Android). */
-    public suspend fun forOriginalInstallation(context: SelfOwnedLocalSecurityContext): AndroidSelfOwnedMasterOpenResult =
-        AndroidSelfOwnedMasterService.forOriginalInstallation(owner, context)
+    /** Real first-account installation or held lifecycle open without business ingress (same path as Android). */
+    public suspend fun forOriginalInstallation(
+        context: SelfOwnedLocalSecurityContext,
+        stockProjection: StockCanonicalProjectionV2? = null,
+        historyProducer: RuntimeHistoryBusinessProducer? = null,
+    ): AndroidSelfOwnedMasterOpenResult =
+        AndroidSelfOwnedMasterService.forOriginalInstallation(owner, context, stockProjection, historyProducer)
 
     /** Operational open from the same native setup host; all business inputs are explicit. */
     public suspend fun fromOriginalContext(context: SelfOwnedLocalSecurityContext,
