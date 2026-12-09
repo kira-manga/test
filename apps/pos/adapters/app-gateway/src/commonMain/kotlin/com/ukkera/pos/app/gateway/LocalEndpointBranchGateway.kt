@@ -629,24 +629,45 @@ public class LocalEndpointBranchGateway private constructor(
         val replies = Channel<T>(1, onUndeliveredElement = dispose)
         var started = false
         var admitted = false
+        val completed = MutableStateFlow(false)
+        fun completeOnce() {
+            if (completed.compareAndSet(false, true)) {
+                try { finished() }
+                finally { if (admitted) admission.release() }
+            }
+        }
         try {
             currentCoroutineContext().ensureActive()
             if (closed.value || !admission.tryAcquire()) return unavailable()
             admitted = true
             val job = work.launch {
-                val result = try { block() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { unavailable() }
-                if (!replies.trySend(result).isSuccess) dispose(result)
+                var result: T? = null
+                var hasResult = false
+                try {
+                    result = try { block() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { unavailable() }
+                    hasResult = true
+                } finally {
+                    // Release caller-visible guards (e.g. signingIn and admission) BEFORE waking
+                    // replies.receive(), so an immediate sequential retry cannot race with
+                    // job.invokeOnCompletion on another dispatcher thread.
+                    completeOnce()
+                }
+                if (hasResult) {
+                    @Suppress("UNCHECKED_CAST")
+                    val delivered = result as T
+                    if (!replies.trySend(delivered).isSuccess) dispose(delivered)
+                }
             }
             started = true
-            job.invokeOnCompletion { finished(); admission.release(); replies.close() }
+            job.invokeOnCompletion { completeOnce(); replies.close() }
             return replies.receive()
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { return unavailable() }
         finally {
             replies.cancel()
-            if (!started) { if (admitted) admission.release(); finished() }
+            if (!started) completeOnce()
         }
     }
 

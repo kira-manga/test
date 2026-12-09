@@ -1,4 +1,4 @@
 sourceRepo=ukkera/kmp-apps
-sourceBranch=main
-sourceRevision=586c635434e740cee4f165d34ed2d58ebca75f32
-appsPosTree=714199a7fe96bdb929cb8eddcc3adcd3174ab38d
+sourceBranch=feat/648-gateway-sign-in-race-and-lan-flakes
+sourceRevision=b3ea14f6452616239b6953ce1b7f3818c81bb8d0
+appsPosTree=dfc9aeeb3342dd8aa8763ebc3688239c1dee5801
