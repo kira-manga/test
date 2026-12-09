@@ -22,6 +22,11 @@ on:
         type: boolean
         required: false
         default: false
+      history_profile:
+        description: Enable POS_HISTORY_PROFILE=1 cold-reopen and retained-read breakdown logs
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -88,6 +93,8 @@ jobs:
           fi
 
       - name: Execute LocalBusinessWorkloadCapacityNativeSupportingTest (${{ inputs.profile }})
+        env:
+          POS_HISTORY_PROFILE: ${{ inputs.history_profile && '1' || '0' }}
         run: |
           set -euo pipefail
           mkdir -p capacity-output
