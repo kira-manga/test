@@ -258,6 +258,7 @@ public class LocalStockRelationalInspection internal constructor(
      * original per-access full traversal; it never introduces a row/stock capacity refusal.
      */
     private class Replay(val frames: List<RetainedCommandFrameV2>) {
+        val writes = HashMap<AggregateKey, RetainedAggregateWrite>()
         val aggregates = HashMap<AggregateKey, StreamedSourceObservationV2.Aggregate>()
         val observations = HashMap<ClaimKey, StreamedSourceObservationV2.Claim>()
         val current = HashMap<AggregateKey, StreamedSourceObservationV2.Current>()
@@ -271,6 +272,8 @@ public class LocalStockRelationalInspection internal constructor(
             // The canonical traversal has already checked the unique section keys.
             // These maps refer only to the literal frames of that completed stream.
             for (frame in frames) when (frame) {
+                is RetainedCommandFrameV2.Write ->
+                    localStockCheck(writes.put(frame.value.key, frame.value) == null, LocalStockFailure.STORAGE_INCONSISTENT)
                 is RetainedCommandFrameV2.Source -> when (val source = frame.value) {
                     is StreamedSourceObservationV2.Aggregate -> aggregates[source.key] = source
                     is StreamedSourceObservationV2.Claim -> observations[source.key] = source
@@ -327,7 +330,7 @@ public class LocalStockRelationalInspection internal constructor(
                     is RetainedCommandFrameV2.Claim -> 128L
                     // Charge for both the lookup entry and its transient closure membership.
                     is RetainedCommandFrameV2.Resource -> 128L
-                    is RetainedCommandFrameV2.Write -> if (frame.value.key.kind in StockRelationalKindsV2.all) 128L else 0L
+                    is RetainedCommandFrameV2.Write -> 128L
                     is RetainedCommandFrameV2.Effect -> if (frame.value.kind == LocalStockRelationalProfileV2.EFFECT_KIND) 128L else 0L
                     is RetainedCommandFrameV2.Source -> when (frame.value) {
                         is StreamedSourceObservationV2.Aggregate, is StreamedSourceObservationV2.Claim,
@@ -449,6 +452,37 @@ public class LocalStockRelationalInspection internal constructor(
             throw checked
         }
         throw failure
+    }
+
+    /** O(1) verified-write lookup on an already-closed inspection replay stream.
+     * Enforces active-loan & batch root check and fails closed on any mismatch or absence. */
+    internal suspend fun requireDirectWritesFromReplay(
+        selected: Map<AggregateKey, StreamedSourceObservationV2.Aggregate>,
+    ): Boolean {
+        val retained = replay ?: return false
+        selectReplayed {
+            for ((key, source) in selected) {
+                val write = retained.writes[key] ?: inconsistentStock()
+                requireSameWrite(write, source.key, source.generation, source.schema, source.payload, source.payloadHash)
+            }
+        }
+        return true
+    }
+
+    /** O(1) verified-write lookup for a single aggregate key on an already-closed inspection replay stream. */
+    internal suspend fun requireOriginalWriteFromReplay(
+        key: AggregateKey,
+        generation: com.ukkera.pos.types.Revision,
+        schema: String,
+        payload: com.ukkera.pos.database.StoredBytes,
+        digest: com.ukkera.pos.security.PayloadDigest,
+    ): Boolean {
+        val retained = replay ?: return false
+        selectReplayed {
+            val write = retained.writes[key] ?: inconsistentStock()
+            requireSameWrite(write, key, generation, schema, payload, digest)
+        }
+        return true
     }
 
     /** Drops this inspection's retained stream and derived decodes and refunds its envelope. */
