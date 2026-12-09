@@ -3223,38 +3223,6 @@ object FrozenLanD04D11D12ClientProcess {
         error("unreachable")
     }
 
-    private suspend fun startPhysicalPaymentRetrying(
-        session: BranchUiSession,
-        request: LocalRetailPhysicalRequest.Payment,
-        lifetime: LocalRetailPhysicalLifetime,
-    ): Pair<OperationId, LocalRetailPhysicalInstruction> =
-        withTimeout(90_000L) {
-            while (true) {
-                val startOp = stagePhysical(session, request)
-                when (val reply = session.retailPhysical.start(startOp, lifetime)) {
-                    is LocalRetailPhysicalReply.Instruction -> return@withTimeout startOp to reply.value
-                    is LocalRetailPhysicalReply.Unavailable -> {
-                        while (true) {
-                            when (val rec = session.retailPhysical.recover(startOp)) {
-                                is LocalRetailPhysicalReply.Unavailable -> delay(150)
-                                is LocalRetailPhysicalReply.Progress -> {
-                                    if (rec.value.state == LocalRetailDurableState.DISPATCH_UNRESOLVED) {
-                                        delay(200)
-                                        break
-                                    }
-                                    error("Physical start $startOp entered non-absent state after Unavailable: ${rec.value}")
-                                }
-                                else -> error("Unexpected retailPhysical.recover reply for $startOp: $rec")
-                            }
-                        }
-                    }
-                    else -> error("Unexpected retailPhysical.start reply for $startOp: $reply")
-                }
-            }
-            @Suppress("UNREACHABLE_CODE")
-            error("unreachable")
-        }
-
     private suspend fun finishBegunOrderCollection(
         session: BranchUiSession,
         orderId: DomainId,
@@ -3269,7 +3237,8 @@ object FrozenLanD04D11D12ClientProcess {
         )
         val lifetime = LocalRetailPhysicalLifetime()
         try {
-            val (startOp, instruction) = startPhysicalPaymentRetrying(session, LocalRetailPhysicalRequest.Payment(collectionId), lifetime)
+            val startOp = stagePhysical(session, LocalRetailPhysicalRequest.Payment(collectionId))
+            val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(session.retailPhysical.start(startOp, lifetime)).value
             assertEquals(Money(Currency.EGP, expectedCashMinor), instruction.display.amount)
             val recOp = instruction.display.recordingOperationId
             assertIs<LocalRetailPhysicalCapture.CapturedInMemory>(

@@ -14,9 +14,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -110,6 +113,13 @@ internal class LocalMasterRpcPhysicalPublication internal constructor(
 internal class LocalMasterRpcPhysicalRegistry(
     private val registration: LocalMasterRpcPeerRegistration,
 ) {
+    private data class WakeState(
+        val seq: Long,
+        val hasNative: Boolean,
+        val phase: LocalMasterRpcPhysicalPhase,
+        val denied: Boolean,
+    )
+
     private class Entry(
         val id: DomainId,
         val origin: LocalMasterRpcPhysicalOrigin,
@@ -118,12 +128,25 @@ internal class LocalMasterRpcPhysicalRegistry(
         val lifetime: PhysicalInteractiveRequestLifetime,
         val remote: LocalMasterPhysicalRemoteInvocation,
     ) {
+        val wakeState = MutableStateFlow(WakeState(0L, false, LocalMasterRpcPhysicalPhase.STARTING, false))
         var phase = LocalMasterRpcPhysicalPhase.STARTING
+            set(value) {
+                field = value
+                notifyState()
+            }
         var native: PhysicalRemoteInvocationLease? = null
+            set(value) {
+                field = value
+                notifyState()
+            }
         var start: PhysicalFreshStartReply? = null
         var publication: PhysicalPublishedInstruction? = null
         val jobs = mutableListOf<Job>()
         var denied = false
+
+        fun notifyState() {
+            wakeState.value = WakeState(wakeState.value.seq + 1L, native != null, phase, denied)
+        }
 
         fun status(): LocalMasterRpcPhysicalStatus = LocalMasterRpcPhysicalStatus(
             id, request.operationId, phase)
@@ -141,6 +164,7 @@ internal class LocalMasterRpcPhysicalRegistry(
             publication?.deny()
             start?.recordedOrDeferred.let { (it as? MutationReply.Recorded)?.physicalStart?.denyDelivery() }
             phase = LocalMasterRpcPhysicalPhase.DENIED
+            notifyState()
         }
     }
 
@@ -248,14 +272,30 @@ internal class LocalMasterRpcPhysicalRegistry(
         // The owned publication job normally adopts immediately. This exact same
         // one-use path also settles a racing foreground call; it cannot adopt twice.
         adoptPublication(origin, credentials, entry)
-        return response(origin, credentials, entry)
+        val awaitStartSettled = body is LocalMasterPhysicalRpcBodyV1.NativeResult &&
+            body.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START
+        return response(origin, credentials, entry, awaitStartSettled)
     }
 
     private suspend fun response(origin: LocalMasterRpcPhysicalOrigin, credentials: LocalGatewayCredentials,
-        entry: Entry): LocalMasterPhysicalRpcDelivery? {
+        entry: Entry, awaitStartSettled: Boolean = false): LocalMasterPhysicalRpcDelivery? {
         if (!valid(origin, credentials)) return null
+        if (entry.wakeState.value.let { !it.denied && !it.hasNative && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
+            withTimeoutOrNull(100) {
+                entry.wakeState.first {
+                    it.denied || it.hasNative || it.phase != LocalMasterRpcPhysicalPhase.STARTING || denied || !origin.stateCurrent()
+                }
+            }
+        }
         val native = gate.withLock { entry.native }
         val stage = native?.let { checkNotNull(nativeGate).remoteStage(it) }
+        if (awaitStartSettled && entry.wakeState.value.let { !it.denied && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
+            withTimeoutOrNull(100) {
+                entry.wakeState.first {
+                    it.denied || it.phase != LocalMasterRpcPhysicalPhase.STARTING || denied || !origin.stateCurrent()
+                }
+            }
+        }
         if (!valid(origin, credentials)) return null
         val delivery = gate.withLock {
             if (!entries.any { it === entry } || denied || entry.origin !== origin && !entry.origin.sameOriginal(origin) ||
