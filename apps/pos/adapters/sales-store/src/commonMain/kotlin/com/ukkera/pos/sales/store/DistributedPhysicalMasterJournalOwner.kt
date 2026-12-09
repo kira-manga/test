@@ -80,6 +80,7 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
         val client: LocalPhysicalCatalogueBinding, val clientProfile: LocalPhysicalSpoolStorageProfileV1) {
         val denied = PhysicalJournalDenial()
         val stages = MutableStateFlow<Stage?>(null)
+        val stageSignal = MutableStateFlow(0L)
         val stageGate = Mutex()
         val stageHistory = mutableListOf<Stage>() // Bounded exact ACK replay, no repeated native work.
         var ordinal = 0L
@@ -102,9 +103,11 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
         var unreturnedNativeOwner = false
         var uncertain = false
         val jobs = mutableListOf<Deferred<*>>()
+        fun wakeStages() { stageSignal.value += 1L }
         fun deny() {
             val first = !denied.denied
             denied.deny(); requestBinding?.latch?.deny(); nativePublication?.binding?.denial?.deny(); publication?.deny()
+            wakeStages()
             if (first) try { com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
                 com.ukkera.pos.database.LocalMasterRpcReadStage.PHYSICAL_CLIENT_NATIVE_ACQUIRE, IllegalStateException()) }
             catch (_: Throwable) { }
@@ -206,10 +209,23 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
 
     public suspend fun remoteStage(lease: PhysicalRemoteInvocationLease): PhysicalRemoteNativeStage? {
         val entry = exact(lease) ?: return null
-        if (denial.denied || !lease.invocation.current()) return null
-        return entry.stages.value?.value ?: withTimeoutOrNull(100) {
-            entry.stages.first { it != null }?.value
+        if (denial.denied || entry.denied.denied || !lease.invocation.current()) return null
+        val current = entry.stages.value
+        if (current != null && !current.answer.isCompleted) return current.value
+        if (current != null && current.value.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START &&
+            entry.temporary?.released == true && entry.nativePublication == null) {
+            return current.value
         }
+        withTimeoutOrNull(100) {
+            entry.stageSignal.first {
+                denial.denied || entry.denied.denied || !lease.invocation.current() ||
+                    entry.stages.value.let { next -> next != null && next !== current && !next.answer.isCompleted } ||
+                    (current?.value?.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START &&
+                        entry.temporary?.released == true && entry.nativePublication == null)
+            }
+        }
+        if (denial.denied || entry.denied.denied || !lease.invocation.current()) return null
+        return entry.stages.value?.value
     }
 
     public suspend fun acceptRemoteStage(lease: PhysicalRemoteInvocationLease,
@@ -249,7 +265,11 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
         if (stopped()) return null
         val pending = entry.stageGate.withLock {
             if (entry.stages.value?.answer?.isCompleted == false || entry.ordinal >= 32) return@withLock null
-            Stage(PhysicalRemoteNativeStage(++entry.ordinal, stage, payload)).also { entry.stageHistory.add(it); entry.stages.value = it }
+            Stage(PhysicalRemoteNativeStage(++entry.ordinal, stage, payload)).also {
+                entry.stageHistory.add(it)
+                entry.stages.value = it
+                entry.wakeStages()
+            }
         } ?: run { observedStop(); return null }
         // Preparation precedes the protected publication window. Wait only for this
         // exact owned stage or actual denial; no polling/reply interval proves a force
@@ -421,6 +441,7 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
         joinAccepted(entry)
         gate.withLock {
             entry.temporary?.release()
+            entry.wakeStages()
             if (entry.temporary?.released == true) PhysicalRecordingNativeRelease.RELEASED
             else { entry.uncertain = true; PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN }
         }
@@ -480,6 +501,7 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
             entry.publication = publication
             entry.stages.value = Stage(PhysicalRemoteNativeStage(++entry.ordinal,
                 LocalMasterPhysicalNativeStageV1.PUBLICATION, projection.canonicalRequirement, validity)).also(entry.stageHistory::add)
+            entry.wakeStages()
             true
         }
     }

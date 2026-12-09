@@ -1,4 +1,4 @@
 source_repo=ukkera/kmp-apps
-source_ref=main
-source_commit=660903cfbd27ce0112fb87e01602b36276563999
-apps_pos_tree=dfc9aeeb3342dd8aa8763ebc3688239c1dee5801
+source_ref=feat/654-physical-rpc-stage-pacing
+source_commit=c668e126ca0ca63180b5435936e18dd6b5860000
+apps_pos_tree=094a3aaf61c7fa5b7bc699df6039ada9dbeba6ac

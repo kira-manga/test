@@ -17,6 +17,8 @@ import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -325,23 +328,29 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
         } ?: return null
         // A Client certificate ACK may still be owed while the Master Start callback is
         // waiting. Flush that exact ACK and wait for its actual settled offer before Publish.
-        for (poll in 0 until 32) {
+        for (poll in 0 until 64) {
             if (gate.withLock { operation.masterStartReady }) break
+            val startedPoll = TimeSource.Monotonic.markNow()
             if (!operation.attempt.preparationCurrent() || advance(operation, credentials) == null) {
                 operation.deny(); return null
+            }
+            if (!gate.withLock { operation.masterStartReady } && startedPoll.elapsedNow() < 15.milliseconds) {
+                delay(15)
             }
         }
         if (!gate.withLock { operation.masterStartReady }) { operation.deny(); return null }
         rpc.exchange(credentials, LocalMasterPhysicalRpcBodyV1.Publish(invocation), originalActorId,
             operation.operationId, operation, operation.attempt) { delivery -> acceptStage(operation, delivery) }
         // Fixed vocabulary/ordinal bound. No unbounded busy-poll and no clock renewal.
-        repeat(32) {
+        repeat(64) {
             val current = phase(operation)
             if (current == DistributedPhysicalClientPhase.PUBLISHED)
                 return gate.withLock { operation.instruction?.takeIf { it.current() } }
             if (current !in setOf(DistributedPhysicalClientPhase.START_RETAINED, DistributedPhysicalClientPhase.CONSUMED) ||
                 !operation.attempt.preparationCurrent()) { operation.deny(); return null }
-            advance(operation, credentials) ?: return null
+            val startedPoll = TimeSource.Monotonic.markNow()
+            val next = advance(operation, credentials) ?: return null
+            if (next == current && startedPoll.elapsedNow() < 15.milliseconds) delay(15)
         }
         operation.deny()
         return null

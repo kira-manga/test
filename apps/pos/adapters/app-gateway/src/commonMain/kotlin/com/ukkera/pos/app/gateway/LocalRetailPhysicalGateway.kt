@@ -17,8 +17,11 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.withLock
@@ -469,11 +472,18 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                         actual.deny(); throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                     }
                     var phase = owner.phase(actual)
-                    for (poll in 0 until 32) {
+                    for (poll in 0 until 128) {
                         if (phase !in setOf(DistributedPhysicalClientPhase.REQUESTED, DistributedPhysicalClientPhase.RESERVED)) break
+                        val previous = phase
+                        val startedPoll = TimeSource.Monotonic.markNow()
                         phase = owner.advance(actual, access.lease.credentials)
                         if (!physical.isCurrent() || originalEntry.denied || original.epoch.denied) {
                             actual.deny(); throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                        }
+                        if (phase == previous &&
+                            phase in setOf(DistributedPhysicalClientPhase.REQUESTED, DistributedPhysicalClientPhase.RESERVED) &&
+                            startedPoll.elapsedNow() < 25.milliseconds) {
+                            delay(25)
                         }
                     }
                     val native = if (phase == DistributedPhysicalClientPhase.START_RETAINED)
@@ -537,9 +547,11 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
                         }
                         var stopped = false
-                        for (step in 0 until 32) {
+                        var previousPhase: DistributedPhysicalClientPhase? = null
+                        for (step in 0 until 128) {
                             access.checkCurrent()
                             if (!remote.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                            val startedStep = TimeSource.Monotonic.markNow()
                             val phase = actual.advance(access.lease.credentials)
                             val result = actual.result()
                             if (result != null) {
@@ -556,6 +568,8 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                                 }, null, null)
                                 break
                             }
+                            if (phase == previousPhase && startedStep.elapsedNow() < 25.milliseconds) delay(25)
+                            previousPhase = phase
                         }
                         if (!stopped) reportLocalRetailPhysicalFailure(
                             LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_STAGE_BUDGET_EXHAUSTED, null, null)
