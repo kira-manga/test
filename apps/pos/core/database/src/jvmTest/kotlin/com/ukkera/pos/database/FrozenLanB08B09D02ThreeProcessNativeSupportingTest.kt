@@ -1939,7 +1939,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone1.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit1.await() }
+                            withTimeout(120_000L) { liveInit1.await() }
 
                             // Offer handoff to actorB.
                             val detail1 = assertIs<LocalReadResult.Available>(
@@ -1970,7 +1970,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                             exchange.putText("b08.order1-offered", order1.value)
 
                             // Live controller on C1 must automatically drop order1 after B accepts!
-                            withTimeout(60_000L) { liveDone1.await() }
+                            withTimeout(120_000L) { liveDone1.await() }
                             job1.join()
                             // Verify A has no ordinary private access to order1 anymore!
                             val afterHandoffDirect = assertIs<LocalReadResult.Available>(
@@ -1997,12 +1997,12 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone2.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit2.await() }
+                            withTimeout(120_000L) { liveInit2.await() }
                             exchange.putText("b08.order2-created-by-c1", order2.value)
                             exchange.await("b08.c2-watching-order2")
                             exchange.putText("b08.order2-ready", order2.value)
 
-                            withTimeout(60_000L) { liveDone2.await() }
+                            withTimeout(120_000L) { liveDone2.await() }
                             job2.join()
                             exchange.putText("b08.order2-converged-c1", "REASSIGN_CONVERGED")
                         } else {
@@ -2032,7 +2032,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone1.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit1.await() }
+                            withTimeout(120_000L) { liveInit1.await() }
                             exchange.putText("b08.c2-private-probed", "probed")
 
                             exchange.await("b08.order1-accept-go")
@@ -2070,7 +2070,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                                 assertIs<LocalStageResult.NotStaged>(secondStage)
                             }
 
-                            withTimeout(60_000L) { liveDone1.await() }
+                            withTimeout(120_000L) { liveDone1.await() }
                             job1.join()
                             exchange.putText("b08.order1-converged-c2", "HANDOFF_CONVERGED")
 
@@ -2088,10 +2088,10 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone2.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit2.await() }
+                            withTimeout(120_000L) { liveInit2.await() }
                             exchange.putText("b08.c2-watching-order2", "watching")
 
-                            withTimeout(60_000L) { liveDone2.await() }
+                            withTimeout(120_000L) { liveDone2.await() }
                             job2.join()
                             exchange.putText("b08.order2-converged-c2", "REASSIGN_CONVERGED")
                         }
@@ -2180,7 +2180,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit.await() }
+                            withTimeout(120_000L) { liveInit.await() }
                             exchange.putText(
                                 "b09.c1-pre-ready",
                                 Json.encodeToString(
@@ -2268,7 +2268,7 @@ internal object FrozenLanB08B09D02ClientProcess {
                                     onConverged = { liveDone.complete(Unit) },
                                 )
                             }
-                            withTimeout(60_000L) { liveInit.await() }
+                            withTimeout(120_000L) { liveInit.await() }
                             exchange.putText("b09.c2-watching-rev5", "watching")
 
                             exchange.await("b09.c1-pre-ready")

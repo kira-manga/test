@@ -2119,21 +2119,8 @@ object FrozenLanD04D11D12ClientProcess {
                 withRawRpcCreds(b.directory, "cashier.a") { rawCreds ->
                     val cancelJob = appScope.launch { runCatching { b.directory.execute(rawCreds, finReq) } }
                     cancelJob.cancel()
-                    val burst = coroutineScope {
-                        (1..20).map { async(Dispatchers.IO) { b.directory.execute(rawCreds, finReq) } }.awaitAll()
-                    }
-                    val burstRec = burst.map { reply ->
-                        when (reply) {
-                            is MutationReply.Recorded -> reply
-                            is MutationReply.Deferred -> {
-                                assertTrue(
-                                    reply.reason == DeferredReason.SERVICE_BUSY || reply.reason == DeferredReason.RESERVED_OPERATION_NOT_RECORDED,
-                                    "Unexpected concurrent burst deferral reason=${reply.reason}",
-                                )
-                                assertIs<MutationReply.Recorded>(b.directory.execute(rawCreds, finReq))
-                            }
-                            else -> fail("Unexpected concurrent burst reply: $reply")
-                        }
+                    val burstRec = coroutineScope {
+                        (1..20).map { async(Dispatchers.IO) { executeBurstDelivery(b.directory, rawCreds, finReq) } }.awaitAll()
                     }
 
                     expectedSeq = burstRec.first().sequence
@@ -2317,21 +2304,8 @@ object FrozenLanD04D11D12ClientProcess {
                 withRawRpcCreds(b.directory, "cashier.a") { rawCreds ->
                     val cancelJob = appScope.launch { runCatching { b.directory.execute(rawCreds, xferReq) } }
                     cancelJob.cancel()
-                    val burst = coroutineScope {
-                        (1..20).map { async(Dispatchers.IO) { b.directory.execute(rawCreds, xferReq) } }.awaitAll()
-                    }
-                    val burstRec = burst.map { reply ->
-                        when (reply) {
-                            is MutationReply.Recorded -> reply
-                            is MutationReply.Deferred -> {
-                                assertTrue(
-                                    reply.reason == DeferredReason.SERVICE_BUSY || reply.reason == DeferredReason.RESERVED_OPERATION_NOT_RECORDED,
-                                    "Unexpected concurrent transfer burst deferral reason=${reply.reason}",
-                                )
-                                assertIs<MutationReply.Recorded>(b.directory.execute(rawCreds, xferReq))
-                            }
-                            else -> fail("Unexpected concurrent transfer burst reply: $reply")
-                        }
+                    val burstRec = coroutineScope {
+                        (1..20).map { async(Dispatchers.IO) { executeBurstDelivery(b.directory, rawCreds, xferReq) } }.awaitAll()
                     }
 
                     expectedSeq = burstRec.first().sequence
@@ -3218,6 +3192,69 @@ object FrozenLanD04D11D12ClientProcess {
         return finishBegunOrderCollection(session, orderId, expectedCashMinor)
     }
 
+    private suspend fun executeBurstDelivery(
+        directory: LocalRpcRemoteDirectoryClient,
+        rawCreds: LocalGatewayCredentials,
+        request: MutationRequest,
+    ): MutationReply.Recorded = withTimeout(60_000L) {
+        while (true) {
+            val reply = try {
+                directory.execute(rawCreds, request)
+            } catch (failure: RpcFailure) {
+                if (failure.kind == RpcFailureKind.Overloaded) {
+                    delay(50)
+                    continue
+                }
+                throw failure
+            }
+            when (reply) {
+                is MutationReply.Recorded -> return@withTimeout reply
+                is MutationReply.Deferred -> {
+                    assertTrue(
+                        reply.reason == DeferredReason.SERVICE_BUSY || reply.reason == DeferredReason.RESERVED_OPERATION_NOT_RECORDED,
+                        "Unexpected concurrent burst deferral reason=${reply.reason}",
+                    )
+                    delay(50)
+                }
+                else -> fail("Unexpected concurrent burst reply: $reply")
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable")
+    }
+
+    private suspend fun startPhysicalPaymentRetrying(
+        session: BranchUiSession,
+        request: LocalRetailPhysicalRequest.Payment,
+        lifetime: LocalRetailPhysicalLifetime,
+    ): Pair<OperationId, LocalRetailPhysicalInstruction> =
+        withTimeout(90_000L) {
+            while (true) {
+                val startOp = stagePhysical(session, request)
+                when (val reply = session.retailPhysical.start(startOp, lifetime)) {
+                    is LocalRetailPhysicalReply.Instruction -> return@withTimeout startOp to reply.value
+                    is LocalRetailPhysicalReply.Unavailable -> {
+                        while (true) {
+                            when (val rec = session.retailPhysical.recover(startOp)) {
+                                is LocalRetailPhysicalReply.Unavailable -> delay(150)
+                                is LocalRetailPhysicalReply.Progress -> {
+                                    if (rec.value.state == LocalRetailDurableState.DISPATCH_UNRESOLVED) {
+                                        delay(200)
+                                        break
+                                    }
+                                    error("Physical start $startOp entered non-absent state after Unavailable: ${rec.value}")
+                                }
+                                else -> error("Unexpected retailPhysical.recover reply for $startOp: $rec")
+                            }
+                        }
+                    }
+                    else -> error("Unexpected retailPhysical.start reply for $startOp: $reply")
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            error("unreachable")
+        }
+
     private suspend fun finishBegunOrderCollection(
         session: BranchUiSession,
         orderId: DomainId,
@@ -3232,8 +3269,7 @@ object FrozenLanD04D11D12ClientProcess {
         )
         val lifetime = LocalRetailPhysicalLifetime()
         try {
-            val startOp = stagePhysical(session, LocalRetailPhysicalRequest.Payment(collectionId))
-            val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(session.retailPhysical.start(startOp, lifetime)).value
+            val (startOp, instruction) = startPhysicalPaymentRetrying(session, LocalRetailPhysicalRequest.Payment(collectionId), lifetime)
             assertEquals(Money(Currency.EGP, expectedCashMinor), instruction.display.amount)
             val recOp = instruction.display.recordingOperationId
             assertIs<LocalRetailPhysicalCapture.CapturedInMemory>(

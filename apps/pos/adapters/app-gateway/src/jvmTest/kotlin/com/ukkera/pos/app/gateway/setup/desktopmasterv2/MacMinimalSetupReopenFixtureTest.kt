@@ -1,6 +1,8 @@
 package com.ukkera.pos.app.gateway.setup.desktopmasterv2
 
 import com.ukkera.pos.app.BranchUiSession
+import com.ukkera.pos.app.LocalSessionEndResult
+import com.ukkera.pos.app.SignInFailure
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.DesktopClientJournalStorages
 import com.ukkera.pos.app.gateway.setup.DesktopLocalSetupExecution
@@ -210,23 +212,33 @@ class MacMinimalSetupReopenFixtureTest {
             assertFalse(reopenedSetup.state.value.locked)
 
             // 4. Real password authentication and authorized administration read on reopened Room v10.
-            assertIs<SignInResult.Rejected>(
-                reopenedServices.localClient.signIn("owner.one", "wrong-synthetic-pass".toCharArray()),
-            )
-            val signedIn = assertIs<SignInResult.Authenticated<*>>(
-                reopenedServices.localClient.signIn("owner.one", ownerPassword.toCharArray()),
-            )
-            val session = signedIn.session as BranchUiSession
-            try {
-                assertEquals(installedBranchId, session.display.branchId)
-                assertEquals("Synthetic macOS Company", session.display.companyName)
-                assertEquals("macOS Main Branch", session.display.branchName)
-                // Reopened Master enforces least-privilege authorization (ungranted directory read fails closed).
-                assertIs<LocalAdministrationReadResult.Denied>(
-                    session.administration.read(LocalAdministrationQuery(LocalAdministrationDirectory.ACCOUNTS)),
+            // Also exercises immediate sequential wrong->valid sign-in retries so signingIn release
+            // happens-before the prior signIn() return (regression check for ownedWork completion race).
+            repeat(3) { cycle ->
+                val wrong = assertIs<SignInResult.Rejected>(
+                    reopenedServices.localClient.signIn("owner.one", "wrong-synthetic-pass".toCharArray()),
+                    "Wrong password must be rejected on cycle $cycle",
                 )
-            } finally {
-                session.close()
+                assertEquals(SignInFailure.DENIED, wrong.reason, "Wrong password on cycle $cycle must fail DENIED, not RETRY_LATER")
+                val signedIn = assertIs<SignInResult.Authenticated<*>>(
+                    reopenedServices.localClient.signIn("owner.one", ownerPassword.toCharArray()),
+                    "Immediate valid password after wrong password on cycle $cycle must authenticate",
+                )
+                val session = signedIn.session as BranchUiSession
+                try {
+                    assertEquals(installedBranchId, session.display.branchId)
+                    assertEquals("Synthetic macOS Company", session.display.companyName)
+                    assertEquals("macOS Main Branch", session.display.branchName)
+                    // Reopened Master enforces least-privilege authorization (ungranted directory read fails closed).
+                    assertIs<LocalAdministrationReadResult.Denied>(
+                        session.administration.read(LocalAdministrationQuery(LocalAdministrationDirectory.ACCOUNTS)),
+                    )
+                    if (cycle < 2) {
+                        assertEquals(LocalSessionEndResult.REVOKED, session.logout())
+                    }
+                } finally {
+                    session.close()
+                }
             }
         } finally {
             assertNotNull(withTimeoutOrNull(60_000L) { reopenedSetup.requestRetirement().await(); true })
