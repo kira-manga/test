@@ -1,2 +1,4 @@
-ukkera/kmp-apps 2e5653ac44db1678801123ff087939cc022a9db6 (main / PR #603)
-apps/pos tree 818cbc51f8ea48c82d131305e9f959137e8ba551
+source_repo=ukkera/kmp-apps
+source_branch=fix/pr603-food-order-portion-ids
+source_commit=7008b48dcf6b199d00d00e5433aed4c64ca1de16
+apps_pos_tree=fc559c6e941bd7ca58681b234963ae938c5ad85c

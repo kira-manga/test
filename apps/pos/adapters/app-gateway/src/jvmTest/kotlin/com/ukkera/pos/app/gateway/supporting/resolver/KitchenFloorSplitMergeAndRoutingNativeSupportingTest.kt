@@ -1964,4 +1964,180 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             f.close()
         }
     }
+
+    @Test
+    fun unsortedMultiPortionQuotedAndRoutedAddCollectAndReopenCleanly(): Unit = runBlocking {
+        val station = id()
+        val f = FoodRefundResolverNativeFixture(stationId = station)
+        var ownerSession: BranchUiSession? = null
+        try {
+            f.install()
+            val m = prepareDineInMenu(f, station)
+            val owner = f.uiOwner().also { ownerSession = it }
+
+            fun unsortedPair(): Pair<DomainId, DomainId> {
+                val sorted = listOf(id(), id()).sortedBy { it.value }
+                return sorted[1] to sorted[0] // (high, low) strictly descending
+            }
+
+            fun selection(portionId: DomainId): LocalFoodPortionSelectionV1 =
+                LocalFoodPortionSelectionV1(portionId, m.output, m.recipeId, Revision(1), m.choice, emptyList(), Quantity(m.each, 1, 0))
+
+            // 1. Unsorted ActivityProtectedQuotedAdd -> Send -> BeginCollection -> FinalizePaid
+            val orderA = id()
+            val (aHigh, aLow) = unsortedPair()
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtected(
+                            LocalFoodDraftCreateV1(orderA, LocalSalesActivity.RESTAURANT, LocalFoodServiceV1(LocalSalesChannel.DINE_IN, "Table U-A")),
+                        ),
+                    ),
+                ),
+            )
+            val addAReply = applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtectedQuotedAdd(
+                            LocalFoodRequestV1.Add(
+                                orderA, readOrder(f, orderA).summary.revision, m.catalogRevision,
+                                listOf(selection(aHigh), selection(aLow)),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(
+                listOf(aHigh, aLow),
+                LocalFoodCodecV1.result(addAReply.result).portions.map { it.portionId },
+                "FQADD2-004: typed result must retain request.portions input order",
+            )
+            assertEquals(
+                listOf(aLow, aHigh),
+                readOrder(f, orderA).portions.map { it.portionId },
+                "Stored order portionIds must use canonical ascending batch order matching FoodFinancialQuote.portionIds",
+            )
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Preparation(
+                            LocalFoodRequestV1.Send(orderA, readOrder(f, orderA).summary.revision, listOf(aHigh, aLow)),
+                        ),
+                    ),
+                ),
+            )
+            val colA = collectAndFinalizeCash(f, owner, m.cash, orderA, money(22_800))
+            assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, colA).status)
+
+            // 2. Unsorted ActivityProtectedQuotedAdd (unsent) -> BeginCollection -> FinalizePaid -> SendReserved
+            val orderB = id()
+            val (bHigh, bLow) = unsortedPair()
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtected(
+                            LocalFoodDraftCreateV1(orderB, LocalSalesActivity.RESTAURANT, LocalFoodServiceV1(LocalSalesChannel.DINE_IN, "Table U-B")),
+                        ),
+                    ),
+                ),
+            )
+            val addBReply = applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtectedQuotedAdd(
+                            LocalFoodRequestV1.Add(
+                                orderB, readOrder(f, orderB).summary.revision, m.catalogRevision,
+                                listOf(selection(bHigh), selection(bLow)),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(listOf(bHigh, bLow), LocalFoodCodecV1.result(addBReply.result).portions.map { it.portionId })
+            val colB = collectAndFinalizeCash(f, owner, m.cash, orderB, money(22_800))
+            assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, colB).status)
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Financial(
+                            LocalFoodFinancialRequestV1.SendReserved(
+                                orderB, readOrder(f, orderB).summary.revision, colB,
+                                readCollection(f, colB).collectionDomainRevision, listOf(bHigh, bLow),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // 3. Multi-batch unsorted routed ActivityProtectedAdd (two unsorted batches) -> BeginCollection -> FinalizePaid
+            val orderC = id()
+            val (cHigh1, cLow1) = unsortedPair()
+            val (cHigh2, cLow2) = unsortedPair()
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtected(
+                            LocalFoodDraftCreateV1(orderC, LocalSalesActivity.RESTAURANT, LocalFoodServiceV1(LocalSalesChannel.DINE_IN, "Table U-C")),
+                        ),
+                    ),
+                ),
+            )
+            val addC1Reply = applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtectedAdd(
+                            LocalFoodRequestV1.Add(
+                                orderC, readOrder(f, orderC).summary.revision, m.catalogRevision,
+                                listOf(selection(cHigh1), selection(cLow1)),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(listOf(cHigh1, cLow1), LocalFoodCodecV1.result(addC1Reply.result).portions.map { it.portionId })
+            val addC2Reply = applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtectedAdd(
+                            LocalFoodRequestV1.Add(
+                                orderC, readOrder(f, orderC).summary.revision, m.catalogRevision,
+                                listOf(selection(cHigh2), selection(cLow2)),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(listOf(cHigh2, cLow2), LocalFoodCodecV1.result(addC2Reply.result).portions.map { it.portionId })
+            assertEquals(listOf(cLow1, cHigh1, cLow2, cHigh2), readOrder(f, orderC).portions.map { it.portionId })
+            val colC = collectAndFinalizeCash(f, owner, m.cash, orderC, money(45_600))
+            assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, colC).status)
+
+            // 4. Cold native reopen proves every unsorted-portion order, collection, and SendReserved history event!
+            ownerSession?.close()
+            ownerSession = null
+            f.reopen()
+
+            for ((orderId, expectedIds, colId) in listOf(
+                Triple(orderA, listOf(aLow, aHigh), colA),
+                Triple(orderB, listOf(bLow, bHigh), colB),
+                Triple(orderC, listOf(cLow1, cHigh1, cLow2, cHigh2), colC),
+            )) {
+                val detail = readOrder(f, orderId)
+                assertEquals(expectedIds, detail.portions.map { it.portionId })
+                assertEquals(FoodCollectionStatus.FINALIZED_PAID.name, readCollection(f, colId).status)
+            }
+        } finally {
+            runCatching { ownerSession?.close() }
+            f.close()
+        }
+    }
 }

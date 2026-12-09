@@ -398,11 +398,10 @@ private fun requireFoodQuotedOrderCommercial(order: FoodEnvelopeV1, portions: Li
             is FoodBodyV1.QuotedPortion -> portion.priceBatchId == batch.id
             else -> error("food.quotation.portion_required")
         } }
-        val orderedMembers = members.sortedBy { it.id.value }
-        check(orderedMembers.isNotEmpty() && quote.snapshotId == batch.id && quote.revision == Revision(0) &&
-            quote.lines.map { it.portionId } == orderedMembers.map { it.id } &&
-            price.sources.map { it.portionId } == orderedMembers.map { it.id })
-        for ((index, member) in orderedMembers.withIndex()) {
+        check(members.isNotEmpty() && quote.snapshotId == batch.id && quote.revision == Revision(0) &&
+            quote.lines.map { it.portionId } == members.map { it.id } &&
+            price.sources.map { it.portionId } == members.map { it.id })
+        for ((index, member) in members.withIndex()) {
             val selection = when (val portion = member.body) {
                 is FoodBodyV1.Portion -> { check(portion.orderId == order.id); portion.selection }
                 is FoodBodyV1.QuotedPortion -> { check(portion.orderId == order.id); portion.selection }
@@ -685,7 +684,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
                 FoodBodyV1.QuotedPortion(request.orderId, selection, batchId, quotation.quotationId,
                     FoodPreparationState(selection.portionId, Revision(0), FoodPreparationStatus.NOT_SENT)))
         }
-        val body = order.value.copy(portionIds = order.value.portionIds + portions.map { it.id },
+        val body = order.value.copy(portionIds = order.value.portionIds + orderedIds,
             batchIds = order.value.batchIds + batchId, originalQuotedTotal = order.value.originalQuotedTotal + quoted.quote.payable)
         val after = FoodEnvelopeV1(context.scope, LocalFoodProfileV1.ORDER, request.orderId,
             order.order.row.revision.next(), context.operationId, body)
@@ -738,16 +737,17 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         val prepared = recipes.prepare(view, activity, service, catalogRevision, selections)
             ?: throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
         check(prepared.scope == context.scope)
+        val orderedIds = selections.map { it.portionId }.sortedBy { it.value }
         val quoted = prepared.quote(batchId, at)
         check(quoted.quote.snapshotId == batchId && quoted.quote.revision == Revision(0) && quoted.snapshots.map { it.portionId } == selections.map { it.portionId } &&
-            quoted.quote.lines.map { it.portionId } == selections.map { it.portionId }.sortedBy { it.value })
+            quoted.quote.lines.map { it.portionId } == orderedIds)
         writes.food(LocalFoodProfileV1.PRICE_BATCH, batchId,
             FoodBodyV1.PriceBatch(orderId, StoredPricingSnapshotCodec.encode(quoted.quote), quoted.priceSources), null)
         val portions = selections.zip(quoted.snapshots).map { (selection, snapshot) -> writes.food(LocalFoodProfileV1.PORTION, selection.portionId,
             FoodBodyV1.Portion(orderId, selection, batchId, snapshot, FoodPreparationState(selection.portionId, Revision(0), FoodPreparationStatus.NOT_SENT)), null) }
-        val body = order?.value?.let { it.copy(portionIds = it.portionIds + portions.map { p -> p.id }, batchIds = it.batchIds + batchId,
+        val body = order?.value?.let { it.copy(portionIds = it.portionIds + orderedIds, batchIds = it.batchIds + batchId,
             originalQuotedTotal = it.originalQuotedTotal + quoted.quote.payable) }
-            ?: FoodBodyV1.Order(context.originalActorId, context.originalActorId, activity, service, portions.map { it.id }, listOf(batchId), quoted.quote.payable)
+            ?: FoodBodyV1.Order(context.originalActorId, context.originalActorId, activity, service, orderedIds, listOf(batchId), quoted.quote.payable)
         val after = writes.food(LocalFoodProfileV1.ORDER, orderId, body, order?.order)
         if (creating) writes.food(LocalFoodProfileV1.OWNER_INDEX, context.originalActorId,
             FoodBodyV1.OwnerIndex(foodOpenOrderIds(owner) + orderId), owner)
@@ -1929,16 +1929,17 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
                     FoodPreparationState(selection.portionId, Revision(0), FoodPreparationStatus.NOT_SENT)),
                 null, FoodQuotationStorageV1.QUOTED_PORTION_SCHEMA)
         }
-        val body = prior.value.copy(portionIds = prior.value.portionIds + portions.map { it.id },
+        val body = prior.value.copy(portionIds = prior.value.portionIds + orderedIds,
             batchIds = prior.value.batchIds + batchId, originalQuotedTotal = prior.value.originalQuotedTotal + quote.payable)
         val after = afterFood(LocalFoodProfileV1.ORDER, request.orderId, body, prior.row)
         val portionById = portions.associateBy { it.id }
         val sidecarByPortion = sidecars.associateBy { (it.body as FoodBodyV1.RecipeQuotation).quotation.portionId }
+        val orderedPortions = orderedIds.map { portionById.getValue(it) }
         requireSameFoodQuotationBatch(captured, foodQuotationBatch(after,
-            orderedIds.map { portionById.getValue(it) },
+            orderedPortions,
             orderedIds.map { sidecarByPortion.getValue(it) },
             priceBatch))
-        requireFoodQuotedOrderCommercial(after, priorPortions.map { it.value } + portions, priorBatches.map { it.value } + priceBatch)
+        requireFoodQuotedOrderCommercial(after, priorPortions.map { it.value } + orderedPortions, priorBatches.map { it.value } + priceBatch)
         resources += orderResources(prior, priorPortions) + orderResource(batchId) + request.portions.map { orderResource(it.portionId) }
         for (index in portions.indices) resources += foodQuotationResources(portions[index], sidecars[index], priceBatch)
         preparationResult(foodResultCode(request), after, portions)
@@ -1964,8 +1965,9 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         check(beforeFood(LocalFoodProfileV1.PRICE_BATCH, batchId) == null)
         val batch = peekFood(LocalFoodProfileV1.PRICE_BATCH, batchId).body as FoodBodyV1.PriceBatch
         val quote = StoredPricingSnapshotCodec.decode(batch.quote)
+        val orderedIds = selections.map { it.portionId }.sortedBy { it.value }
         check(batch.orderId == orderId && quote.snapshotId == batchId && quote.revision == Revision(0) &&
-            quote.lines.map { it.portionId } == selections.map { it.portionId }.sortedBy { it.value })
+            quote.lines.map { it.portionId } == orderedIds)
         val snapshots = selections.map { selection ->
             check(beforeFood(LocalFoodProfileV1.PORTION, selection.portionId) == null)
             (peekFood(LocalFoodProfileV1.PORTION, selection.portionId).body as FoodBodyV1.Portion).recipe
@@ -1977,9 +1979,9 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
             afterFood(LocalFoodProfileV1.PORTION, selection.portionId, FoodBodyV1.Portion(orderId, selection, batchId, snapshot,
                 FoodPreparationState(selection.portionId, Revision(0), FoodPreparationStatus.NOT_SENT)), null)
         }
-        val body = prior?.value?.let { it.copy(portionIds = it.portionIds + portions.map { p -> p.id },
+        val body = prior?.value?.let { it.copy(portionIds = it.portionIds + orderedIds,
             batchIds = it.batchIds + batchId, originalQuotedTotal = it.originalQuotedTotal + quote.payable) }
-            ?: FoodBodyV1.Order(actor, actor, activity, service, portions.map { it.id }, listOf(batchId), quote.payable)
+            ?: FoodBodyV1.Order(actor, actor, activity, service, orderedIds, listOf(batchId), quote.payable)
         val after = afterFood(LocalFoodProfileV1.ORDER, orderId, body, prior?.row)
         if (creating) afterFood(LocalFoodProfileV1.OWNER_INDEX, actor, FoodBodyV1.OwnerIndex(priorIds + orderId), index)
         resources += (prior?.let { orderResources(it) } ?: setOf(orderResource(orderId), orderResource(actor))) +

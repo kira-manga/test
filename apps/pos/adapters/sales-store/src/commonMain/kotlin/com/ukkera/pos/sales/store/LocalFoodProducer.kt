@@ -123,12 +123,12 @@ private class FoodProducerProof(private val evidence: RetainedCommandEvidence) {
         val batchId = DomainId(evidence.operationId.value)
         val total = newPriceBatch(request.orderId, request.portions, next.activity, next.service.channel)
         check(nextOrder.revision == Revision(1) && next == FoodBodyV1.Order(evidence.originalActorId, evidence.originalActorId,
-            request.activity, request.service, request.portions.map { it.portionId }, listOf(batchId), total))
+            request.activity, request.service, request.portions.map { it.portionId }.sortedBy { it.value }, listOf(batchId), total))
         ownerIndex(evidence.originalActorId, request.orderId, true)
     }
     private fun add(request: LocalFoodRequestV1.Add, prior: FoodBodyV1.Order, next: FoodBodyV1.Order) {
         val total = newPriceBatch(request.orderId, request.portions, prior.activity, prior.service.channel)
-        check(prior.handoff == null && stock == null && next == prior.copy(portionIds = prior.portionIds + request.portions.map { it.portionId },
+        check(prior.handoff == null && stock == null && next == prior.copy(portionIds = prior.portionIds + request.portions.map { it.portionId }.sortedBy { it.value },
             batchIds = prior.batchIds + DomainId(evidence.operationId.value), originalQuotedTotal = prior.originalQuotedTotal + total))
     }
     private fun newPriceBatch(orderId: DomainId, selections: List<LocalFoodPortionSelectionV1>, activity: LocalSalesActivity, channel: LocalSalesChannel): Money {
