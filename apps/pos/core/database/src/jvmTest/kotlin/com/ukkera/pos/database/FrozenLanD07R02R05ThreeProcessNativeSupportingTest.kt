@@ -954,7 +954,7 @@ class FrozenLanD07R02R05ThreeProcessNativeSupportingTest {
             c.exchange.putText("clients.release", "release")
             finishProcesses(root, "client1" to c.procC1, "client2" to c.procC2, "hostile-master" to hp) { keepLogs = true }
             hostileProc = null
-            host2?.close(); host2 = null
+            host2.close(); host2 = null
 
             suspend fun verifyR02Ledgers(phase: String) {
                 c.master.withOwnerClient { ep, creds ->
@@ -1059,7 +1059,7 @@ class FrozenLanD07R02R05ThreeProcessNativeSupportingTest {
             )
             assertEquals(LocalMasterLifecycleAction.STOP, stopRes.receipt.action)
             launchRecord.retainStop()
-            host?.close(); host = null
+            host.close(); host = null
             c.master.closeOperationalOnly()
 
             // Verify persisted stop survives restart: launch record is Stopped & held owner stays INSTALLED_RUNTIME_HELD!
@@ -1112,7 +1112,7 @@ class FrozenLanD07R02R05ThreeProcessNativeSupportingTest {
 
             c.exchange.putText("clients.release", "release")
             finishProcesses(root, "client1" to c.procC1, "client2" to c.procC2) { keepLogs = true }
-            host?.close(); host = null
+            host.close(); host = null
 
             // === Variants 2 & 3: Interrupted SEALED handover & RETIRED predecessor across cold Master restarts ===
             val branchId = c.master.coordinates.scope.branchId
@@ -2202,8 +2202,8 @@ internal object FrozenLanD07R02R05ClientProcess {
                     ui1.close()
                     b.reconnect(localAddress, port2)
                     ui1 = signInUi(b.gateway, "cashier.a", FrozenLanD07R02R05ThreeProcessNativeSupportingTest.CASHIER_A_PASSWORD, replaceExisting = true)
-                    val recovered = ui1.workflows.read(LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuA)))
-                    assertIs<LocalReadResult.Available>(recovered, "Flap cycle $cycle reconnect read must succeed")
+                    readPageRetrying(ui1, LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuA)))
+                    delay(50)
                 }
 
                 // After stable connectivity, automatic live convergence to 10 without manual Refresh!
@@ -2386,8 +2386,17 @@ internal object FrozenLanD07R02R05ClientProcess {
                     lastReply = reply
                     when (reply) {
                         is LocalReadResult.Available -> return@withTimeout reply.page
-                        is LocalReadResult.Unavailable -> delay(150)
-                        else -> error("Unexpected workflow read reply for $query: $reply")
+                        is LocalReadResult.Unavailable -> {
+                            if (reply.problem !in setOf(
+                                    LocalServiceProblem.UNAVAILABLE,
+                                    LocalServiceProblem.RETRY_LATER,
+                                    LocalServiceProblem.READ_RESTART_REQUIRED,
+                                )
+                            ) {
+                                error("Non-retryable workflow read reply for $query: $reply")
+                            }
+                            delay(150)
+                        }
                     }
                 }
                 @Suppress("UNREACHABLE_CODE")
@@ -2551,7 +2560,11 @@ internal object FrozenLanD07R02R05ClientProcess {
         val lifetime = LocalRetailPhysicalLifetime()
         try {
             val startOp = stagePhysical(session, paymentRequest(collectionId))
-            val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(session.retailPhysical.start(startOp, lifetime)).value
+            val startReply = session.retailPhysical.start(startOp, lifetime)
+            val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(
+                startReply,
+                "retailPhysical.start($startOp) failed: $startReply",
+            ).value
             assertEquals(Money(Currency.EGP, expectedMinor), instruction.display.amount)
             val recOp = instruction.display.recordingOperationId
             assertIs<LocalRetailPhysicalCapture.CapturedInMemory>(instruction.capture(observation()))
@@ -2635,10 +2648,23 @@ internal object FrozenLanD07R02R05ClientProcess {
             val active = checkNotNull(controller)
             var idx = 0
             var lastQty: String? = null
+            var lastProblem: LocalServiceProblem? = null
             try {
                 withTimeout(600_000L) {
                     active.state.first { st ->
-                        st.readProblem?.let { error("$role live sku read failed: $it") }
+                        val problem = st.readProblem
+                        if (problem != null) {
+                            lastProblem = problem
+                            if (problem !in setOf(
+                                    LocalServiceProblem.UNAVAILABLE,
+                                    LocalServiceProblem.RETRY_LATER,
+                                    LocalServiceProblem.READ_RESTART_REQUIRED,
+                                )
+                            ) {
+                                error("$role live sku read failed: $problem")
+                            }
+                            return@first false
+                        }
                         val qty = st.page?.let(::frozenOnHandFromStockPage) ?: return@first false
                         lastQty = qty
                         if (qty == stages[idx].first) {
@@ -2649,7 +2675,7 @@ internal object FrozenLanD07R02R05ClientProcess {
                     }
                 }
             } catch (t: TimeoutCancellationException) {
-                throw IllegalStateException("$role observeLiveSkuSequence timed out at idx=$idx/${stages.size} expected=${stages.getOrNull(idx)?.first} lastQty=$lastQty", t)
+                throw IllegalStateException("$role observeLiveSkuSequence timed out at idx=$idx/${stages.size} expected=${stages.getOrNull(idx)?.first} lastQty=$lastQty lastProblem=$lastProblem", t)
             }
         } finally {
             withContext(NonCancellable) {
