@@ -172,7 +172,7 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
                 ) {
                     page.writePending()
                     if (loopReservation > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) {
-                        index.reclaimCaptureMemory(loopReservation)
+                        index.reclaimCaptureMemory(loopReservation + CAPTURE_RECLAIM_HYSTERESIS_BYTES)
                     }
                 }
                 records.memory.reserve(loopReservation)
@@ -576,11 +576,11 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
 
     private fun rememberPoint(position: Long, entry: PackedEntry) {
         val bytes = entry.metadata.size.toLong() + (entry.payload?.size ?: 0) + 256L
-        if (bytes > MAX_POINT_ENTRY_BYTES) return
-        val freeBytes = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
-        if (bytes > freeBytes) {
+        if (!shouldCacheColdPoint(captured, bytes, records.memory.retainedBytes)) {
+            if (!captured || bytes > MAX_POINT_ENTRY_BYTES) return
+            val freeBytes = RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes
             evictPagesOnly(bytes - freeBytes)
-            if (bytes > RuntimeHistoryColdMemory.MAX_BYTES - records.memory.retainedBytes) return
+            if (!shouldCacheColdPoint(captured, bytes, records.memory.retainedBytes)) return
         }
         while (bytes > MAX_POINT_CACHE_BYTES - pointBytes) {
             val oldest = points.entries.first()
@@ -1023,6 +1023,19 @@ internal class RuntimeHistoryColdTranscript private constructor(val records: Run
         private val PAYLOAD_KEY = "payload/v1".encodeToByteArray()
         private val BOUNDARIES = setOf(NativeHistoryRowKindV2.GROUP_END, NativeHistoryRowKindV2.PASS_END)
         private const val CAPTURE_RESERVATION = RuntimeHistoryProfileV2.MAX_ROW_BYTES * 5L
+        internal const val CAPTURE_RECLAIM_HYSTERESIS_BYTES = 4L * 1024 * 1024
+        internal const val CAPTURE_POINT_HEADROOM_BYTES = CAPTURE_RESERVATION + CAPTURE_RECLAIM_HYSTERESIS_BYTES
+
+        internal fun shouldCacheColdPoint(
+            captured: Boolean,
+            entryBytes: Long,
+            retainedBytes: Long,
+            maxMemoryBytes: Long = RuntimeHistoryColdMemory.MAX_BYTES,
+        ): Boolean {
+            if (entryBytes <= 0L || entryBytes > MAX_POINT_ENTRY_BYTES) return false
+            val headroom = if (!captured) CAPTURE_POINT_HEADROOM_BYTES else 0L
+            return entryBytes <= maxMemoryBytes - headroom - retainedBytes
+        }
 
         /** Called after the genuine native schema pass; consumes the remaining original
          * row traversal once. Failure disposes this scratch, never retries a native source. */

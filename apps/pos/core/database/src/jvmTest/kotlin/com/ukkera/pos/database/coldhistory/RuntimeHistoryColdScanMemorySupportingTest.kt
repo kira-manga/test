@@ -2,6 +2,7 @@ package com.ukkera.pos.database.coldhistory
 
 import com.ukkera.pos.database.RuntimeHistoryColdMemory
 import com.ukkera.pos.database.RuntimeHistoryColdScanMemory
+import com.ukkera.pos.database.RuntimeHistoryColdTranscript
 import com.ukkera.pos.database.RuntimeHistoryFormatFailureV2
 import com.ukkera.pos.database.RuntimeHistoryFormatRejectedV2
 import com.ukkera.pos.database.RuntimeHistoryReadItem
@@ -16,6 +17,7 @@ import com.ukkera.pos.security.NativeHistoryRowKindV2
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -354,6 +356,22 @@ class RuntimeHistoryColdScanMemorySupportingTest {
             ledger.close()
         }
         assertBudget(memory, 0L)
+    }
+
+    @Test
+    fun supportingCapturePointCachePreservesCaptureReservationAndHysteresisHeadroom() {
+        val captureLimit = GLOBAL_BYTE_LIMIT - RuntimeHistoryColdTranscript.CAPTURE_POINT_HEADROOM_BYTES
+        assertTrue(RuntimeHistoryColdTranscript.CAPTURE_POINT_HEADROOM_BYTES >= 29L * 1024 * 1024)
+        assertTrue(RuntimeHistoryColdTranscript.CAPTURE_RECLAIM_HYSTERESIS_BYTES >= 4L * 1024 * 1024)
+        // During capture, optional point caching must stop once retainedBytes reaches captureLimit
+        // so it never encroaches on CAPTURE_RESERVATION (25 MiB) or spill-buffer headroom (20 MiB).
+        assertTrue(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = false, entryBytes = 1024L, retainedBytes = captureLimit - 1024L))
+        assertFalse(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = false, entryBytes = 1025L, retainedBytes = captureLimit - 1024L))
+        assertFalse(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = false, entryBytes = 1024L, retainedBytes = captureLimit))
+        // After capture completes, replay point caching may use remaining budget up to MAX_BYTES.
+        assertTrue(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = true, entryBytes = 1024L, retainedBytes = GLOBAL_BYTE_LIMIT - 1024L))
+        assertFalse(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = true, entryBytes = 1025L, retainedBytes = GLOBAL_BYTE_LIMIT - 1024L))
+        assertFalse(RuntimeHistoryColdTranscript.shouldCacheColdPoint(captured = true, entryBytes = 64L * 1024L + 1L, retainedBytes = 0L))
     }
 
     private fun assertBudget(memory: RuntimeHistoryColdMemory, bytes: Long, commands: Int = 0, versions: Int = 0) {
