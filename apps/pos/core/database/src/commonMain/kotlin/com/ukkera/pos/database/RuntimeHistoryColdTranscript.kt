@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 /** DATA retained from one complete forward-only native traversal. Each fixed reusable
  * census is consumed and crossmatched in capture; its real boundary remains in the
  * transcript. Replay uses the same original session and completes the original checks. */
-internal class RuntimeHistoryColdTranscript private constructor(val records: RuntimeHistoryColdRecords) {
+internal class RuntimeHistoryColdTranscript internal constructor(val records: RuntimeHistoryColdRecords) {
     val session: SelfOwnedNativeHistoryReadSession get() = records.session
     private val scope = session.original.record.allocation.coordinates.scope
     private var captured = false

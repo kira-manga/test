@@ -32,8 +32,9 @@ internal class RuntimeHistoryColdIndex(
     // Keep per-table census capture checks and replay locators in separate bounded
     // indexes, all charged to the same native read's memory budget. Large strict
     // 1-to-1 bijection tables (ROW_VERSION, ROW_TIP, AGGREGATE, CLAIM) and
-    // EVENT_MUTATIONS<->LINEAGE use 256-bit additive multiset hashes instead of
-    // spilling transient verification tables to the encrypted workspace.
+    // EVENT_MUTATIONS<->LINEAGE use 256-bit additive multiset hashes keyed with a
+    // fresh per-capture 256-bit CSPRNG salt instead of spilling transient
+    // verification tables to the encrypted workspace.
     private val captureCensus: Array<RuntimeHistoryColdIndexStore?> = Array(RuntimeHistoryTableV2.entries.size) { ordinal ->
         val table = RuntimeHistoryTableV2.entries[ordinal]
         if (table in BIJECTION_CENSUS_TABLES ||
@@ -41,17 +42,36 @@ internal class RuntimeHistoryColdIndex(
             table == RuntimeHistoryTableV2.ORDINARY_COMMIT_WITNESS
         ) null else RuntimeHistoryColdIndexStore(records)
     }
-    private val eventMutationsExpected = ColdBijectionHashV2()
-    private val eventMutationsLineage = ColdBijectionHashV2()
-    private val rowVersionCensus = ColdBijectionHashV2()
-    private val rowVersionFromEvents = ColdBijectionHashV2()
-    private val rowVersionFromLineage = ColdBijectionHashV2()
-    private val rowTipCensus = ColdBijectionHashV2()
-    private val rowTipFromLineage = ColdBijectionHashV2()
-    private val aggregateCensus = ColdBijectionHashV2()
-    private val aggregateFromLineageCurrent = ColdBijectionHashV2()
-    private val claimCensus = ColdBijectionHashV2()
-    private val claimFromLineageCurrent = ColdBijectionHashV2()
+    private val eventMutationsExpected: ColdBijectionHashV2
+    private val eventMutationsLineage: ColdBijectionHashV2
+    private val rowVersionCensus: ColdBijectionHashV2
+    private val rowVersionFromEvents: ColdBijectionHashV2
+    private val rowVersionFromLineage: ColdBijectionHashV2
+    private val rowTipCensus: ColdBijectionHashV2
+    private val rowTipFromLineage: ColdBijectionHashV2
+    private val aggregateCensus: ColdBijectionHashV2
+    private val aggregateFromLineageCurrent: ColdBijectionHashV2
+    private val claimCensus: ColdBijectionHashV2
+    private val claimFromLineageCurrent: ColdBijectionHashV2
+
+    init {
+        val bijectionSalt = coldBijectionRandomSalt()
+        try {
+            eventMutationsExpected = ColdBijectionHashV2(bijectionSalt)
+            eventMutationsLineage = ColdBijectionHashV2(bijectionSalt)
+            rowVersionCensus = ColdBijectionHashV2(bijectionSalt)
+            rowVersionFromEvents = ColdBijectionHashV2(bijectionSalt)
+            rowVersionFromLineage = ColdBijectionHashV2(bijectionSalt)
+            rowTipCensus = ColdBijectionHashV2(bijectionSalt)
+            rowTipFromLineage = ColdBijectionHashV2(bijectionSalt)
+            aggregateCensus = ColdBijectionHashV2(bijectionSalt)
+            aggregateFromLineageCurrent = ColdBijectionHashV2(bijectionSalt)
+            claimCensus = ColdBijectionHashV2(bijectionSalt)
+            claimFromLineageCurrent = ColdBijectionHashV2(bijectionSalt)
+        } finally {
+            bijectionSalt.fill(0)
+        }
+    }
     override val session: SelfOwnedNativeHistoryReadSession get() = transcript.session
     private val census = LongArray(RuntimeHistoryTableV2.entries.size)
     private val censusEnded = BooleanArray(census.size)

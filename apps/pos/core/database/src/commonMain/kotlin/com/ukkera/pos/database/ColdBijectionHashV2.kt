@@ -4,17 +4,27 @@ import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 
 /**
- * 256-bit additive multiset hash (AdHash / MuHash-add over Z / 2^256 Z) for verifying
- * strict 1-to-1 cross-pass bijections during cold history capture without spilling
- * transient observation/mutation tables to the encrypted native workspace.
- *
- * Every element is canonically framed with explicit domain and length prefixes and
- * hashed with SHA-256 before summing its four unsigned 64-bit limbs modulo 2^256
- * alongside an exact element count. Because at least one side of each verified
- * bijection enforces strict key or (sequence, ordinal) uniqueness, matching
- * (count, sum256) fails closed on any missing, extra, duplicated, or altered item.
+ * Generates a fresh 256-bit (32-byte) CSPRNG per-capture salt for keying
+ * [ColdBijectionHashV2]. The caller must wipe the returned array once copied.
  */
-internal class ColdBijectionHashV2 {
+internal expect fun coldBijectionRandomSalt(): ByteArray
+
+/**
+ * Keyed 256-bit additive multiset hash (AdHash / MuHash-add over Z / 2^256 Z) for
+ * verifying strict 1-to-1 cross-pass bijections during cold history capture without
+ * spilling transient observation/mutation tables to the encrypted native workspace.
+ *
+ * Every element is canonically framed with an explicit domain tag, a per-capture
+ * 256-bit CSPRNG [sessionSalt], and length-prefixed fields before SHA-256 hashing and
+ * summing its four unsigned 64-bit limbs modulo 2^256 alongside an exact element count.
+ * Keying every capture with an unpredictable 256-bit salt prevents offline generalized
+ * birthday (Wagner k-tree) collisions against static on-disk SQLite rows, while
+ * matching (salt, count, sum256) fails closed on any missing, extra, duplicated, or
+ * altered item and on post-[clear] reuse.
+ */
+internal class ColdBijectionHashV2(sessionSalt: ByteArray) {
+    private val salt: ByteArray
+    private var cleared: Boolean = false
     private var l0: ULong = 0UL
     private var l1: ULong = 0UL
     private var l2: ULong = 0UL
@@ -22,11 +32,19 @@ internal class ColdBijectionHashV2 {
     var count: Long = 0L
         private set
 
+    init {
+        historyShapeV2(sessionSalt.size == SALT_BYTES)
+        salt = sessionSalt.copyOf()
+    }
+
     fun addObservation(tableTag: Int, key: ByteArray, rowId: Long, rowDigest: PayloadDigest) {
-        val frame = ByteArray(1 + 4 + 4 + key.size + 8 + DIGEST_HEX_LENGTH)
+        historyShapeV2(!cleared && rowDigest.value.length == DIGEST_HEX_LENGTH)
+        val frame = ByteArray(1 + SALT_BYTES + 4 + 4 + key.size + 8 + DIGEST_HEX_LENGTH)
         try {
             var pos = 0
             frame[pos++] = DOMAIN_OBSERVATION
+            salt.copyInto(frame, pos)
+            pos += SALT_BYTES
             pos = putIntBe(frame, pos, tableTag)
             pos = putIntBe(frame, pos, key.size)
             key.copyInto(frame, pos)
@@ -40,10 +58,13 @@ internal class ColdBijectionHashV2 {
     }
 
     fun addMutation(sequence: Long, ordinal: Int, mutationDigest: PayloadDigest) {
-        val frame = ByteArray(1 + 8 + 4 + DIGEST_HEX_LENGTH)
+        historyShapeV2(!cleared && mutationDigest.value.length == DIGEST_HEX_LENGTH)
+        val frame = ByteArray(1 + SALT_BYTES + 8 + 4 + DIGEST_HEX_LENGTH)
         try {
             var pos = 0
             frame[pos++] = DOMAIN_MUTATION
+            salt.copyInto(frame, pos)
+            pos += SALT_BYTES
             pos = putLongBe(frame, pos, sequence)
             pos = putIntBe(frame, pos, ordinal)
             putAscii(frame, pos, mutationDigest.value)
@@ -54,6 +75,7 @@ internal class ColdBijectionHashV2 {
     }
 
     internal fun accumulate(digest: PayloadDigest) {
+        historyShapeV2(!cleared && digest.value.length == DIGEST_HEX_LENGTH)
         val hex = digest.value
         val d0 = hexToULong(hex, 0)
         val d1 = hexToULong(hex, 16)
@@ -63,6 +85,7 @@ internal class ColdBijectionHashV2 {
     }
 
     internal fun addLimbs(d0: ULong, d1: ULong, d2: ULong, d3: ULong) {
+        historyShapeV2(!cleared)
         val s0 = l0 + d0
         val c0 = if (s0 < l0) 1UL else 0UL
         val t1 = l1 + d1
@@ -80,9 +103,14 @@ internal class ColdBijectionHashV2 {
     }
 
     fun matches(other: ColdBijectionHashV2): Boolean =
-        count == other.count && l0 == other.l0 && l1 == other.l1 && l2 == other.l2 && l3 == other.l3
+        !cleared && !other.cleared &&
+            constantTimeEquals(salt, other.salt) &&
+            count == other.count &&
+            l0 == other.l0 && l1 == other.l1 && l2 == other.l2 && l3 == other.l3
 
     fun clear() {
+        cleared = true
+        salt.fill(0)
         l0 = 0UL
         l1 = 0UL
         l2 = 0UL
@@ -90,12 +118,13 @@ internal class ColdBijectionHashV2 {
         count = 0L
     }
 
-    private companion object {
-        const val DOMAIN_OBSERVATION: Byte = 1
-        const val DOMAIN_MUTATION: Byte = 2
-        const val DIGEST_HEX_LENGTH = 64
+    internal companion object {
+        const val SALT_BYTES = 32
+        private const val DOMAIN_OBSERVATION: Byte = 1
+        private const val DOMAIN_MUTATION: Byte = 2
+        private const val DIGEST_HEX_LENGTH = 64
 
-        fun putIntBe(target: ByteArray, offset: Int, value: Int): Int {
+        private fun putIntBe(target: ByteArray, offset: Int, value: Int): Int {
             target[offset] = (value ushr 24).toByte()
             target[offset + 1] = (value ushr 16).toByte()
             target[offset + 2] = (value ushr 8).toByte()
@@ -103,7 +132,7 @@ internal class ColdBijectionHashV2 {
             return offset + 4
         }
 
-        fun putLongBe(target: ByteArray, offset: Int, value: Long): Int {
+        private fun putLongBe(target: ByteArray, offset: Int, value: Long): Int {
             target[offset] = (value ushr 56).toByte()
             target[offset + 1] = (value ushr 48).toByte()
             target[offset + 2] = (value ushr 40).toByte()
@@ -115,21 +144,33 @@ internal class ColdBijectionHashV2 {
             return offset + 8
         }
 
-        fun putAscii(target: ByteArray, offset: Int, value: String): Int {
+        private fun putAscii(target: ByteArray, offset: Int, value: String): Int {
             for (i in value.indices) {
                 target[offset + i] = value[i].code.toByte()
             }
             return offset + value.length
         }
 
-        fun hexToULong(hex: String, start: Int): ULong {
+        private fun hexToULong(hex: String, start: Int): ULong {
             var acc = 0UL
             for (i in 0 until 16) {
-                val c = hex[start + i].code
-                val nibble = if (c <= '9'.code) c - '0'.code else c - 'a'.code + 10
+                val nibble = when (val c = hex[start + i].code) {
+                    in '0'.code..'9'.code -> c - '0'.code
+                    in 'a'.code..'f'.code -> c - 'a'.code + 10
+                    else -> throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
+                }
                 acc = (acc shl 4) or nibble.toULong()
             }
             return acc
+        }
+
+        private fun constantTimeEquals(left: ByteArray, right: ByteArray): Boolean {
+            if (left.size != right.size) return false
+            var diff = 0
+            for (i in left.indices) {
+                diff = diff or ((left[i].toInt() and 0xff) xor (right[i].toInt() and 0xff))
+            }
+            return diff == 0
         }
     }
 }
