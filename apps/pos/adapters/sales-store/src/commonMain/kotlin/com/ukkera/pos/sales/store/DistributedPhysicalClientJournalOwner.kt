@@ -334,8 +334,8 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
             if (!operation.attempt.preparationCurrent() || advance(operation, credentials) == null) {
                 operation.deny(); return null
             }
-            if (!gate.withLock { operation.masterStartReady } && startedPoll.elapsedNow() < 15.milliseconds) {
-                delay(15)
+            if (!gate.withLock { operation.masterStartReady } && startedPoll.elapsedNow() < 50.milliseconds) {
+                delay(50)
             }
         }
         if (!gate.withLock { operation.masterStartReady }) { operation.deny(); return null }
@@ -350,7 +350,7 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
                 !operation.attempt.preparationCurrent()) { operation.deny(); return null }
             val startedPoll = TimeSource.Monotonic.markNow()
             val next = advance(operation, credentials) ?: return null
-            if (next == current && startedPoll.elapsedNow() < 15.milliseconds) delay(15)
+            if (next == current && startedPoll.elapsedNow() < 50.milliseconds) delay(50)
         }
         operation.deny()
         return null

@@ -482,8 +482,8 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                         }
                         if (phase == previous &&
                             phase in setOf(DistributedPhysicalClientPhase.REQUESTED, DistributedPhysicalClientPhase.RESERVED) &&
-                            startedPoll.elapsedNow() < 25.milliseconds) {
-                            delay(25)
+                            startedPoll.elapsedNow() < 50.milliseconds) {
+                            delay(50)
                         }
                     }
                     val native = if (phase == DistributedPhysicalClientPhase.START_RETAINED)
@@ -568,7 +568,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                                 }, null, null)
                                 break
                             }
-                            if (phase == previousPhase && startedStep.elapsedNow() < 25.milliseconds) delay(25)
+                            if (phase == previousPhase && startedStep.elapsedNow() < 50.milliseconds) delay(50)
                             previousPhase = phase
                         }
                         if (!stopped) reportLocalRetailPhysicalFailure(

@@ -17,6 +17,7 @@ import dev.p2pkit.rpc.RpcReply
 import dev.p2pkit.rpc.RpcRetry
 import dev.p2pkit.rpc.RpcRetrySafety
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -278,7 +279,7 @@ public class LocalMasterPhysicalRpcClientV1 private constructor(
         var received: LocalMasterPhysicalOriginalRetentionV1? = null
         try {
             client.callWithAcceptance(LocalMasterPhysicalRpcProtocolV1.ORIGINAL, request,
-                observation = observation, retry = RpcRetry.RecoverOnly(maxAttempts = 1)) { offered ->
+                timeout = 30.seconds, observation = observation, retry = RpcRetry.RecoverOnly(maxAttempts = 1)) { offered ->
                 currentCoroutineContext().ensureActive()
                 val expected = approvedMaster.masterSdkOriginal.fingerprint
                 val progress = observation.progress.value
@@ -322,8 +323,10 @@ public class LocalMasterPhysicalRpcClientV1 private constructor(
         var retained: LocalMasterPhysicalStageDelivery? = null
         try {
             try {
+                // Match the 30-second ordinary LAN call budget (LocalMasterClientRpcBridgeV1)
+                // without changing retry identity or any native/publication deadline.
                 client.callWithAcceptance(LocalMasterPhysicalRpcProtocolV1.INTERACTIVE, request,
-                    observation = observation, retry = RpcRetry.RecoverOnly(maxAttempts = 1)) { offered ->
+                    timeout = 30.seconds, observation = observation, retry = RpcRetry.RecoverOnly(maxAttempts = 1)) { offered ->
                     currentCoroutineContext().ensureActive()
                     check(isCurrent()) { "Original physical Client unavailable" }
                     val expected = approvedMaster.masterSdkOriginal.fingerprint

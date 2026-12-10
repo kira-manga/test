@@ -274,26 +274,45 @@ internal class LocalMasterRpcPhysicalRegistry(
         adoptPublication(origin, credentials, entry)
         val awaitStartSettled = body is LocalMasterPhysicalRpcBodyV1.NativeResult &&
             body.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START
-        return response(origin, credentials, entry, awaitStartSettled)
+        val isNextPoll = body is LocalMasterPhysicalRpcBodyV1.Next
+        return response(origin, credentials, entry, awaitStartSettled, isNextPoll)
     }
 
     private suspend fun response(origin: LocalMasterRpcPhysicalOrigin, credentials: LocalGatewayCredentials,
-        entry: Entry, awaitStartSettled: Boolean = false): LocalMasterPhysicalRpcDelivery? {
+        entry: Entry, awaitStartSettled: Boolean = false, isNextPoll: Boolean = false): LocalMasterPhysicalRpcDelivery? {
         if (!valid(origin, credentials)) return null
         if (entry.wakeState.value.let { !it.denied && !it.hasNative && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
-            withTimeoutOrNull(100) {
+            withTimeoutOrNull(250) {
                 entry.wakeState.first {
                     it.denied || it.hasNative || it.phase != LocalMasterRpcPhysicalPhase.STARTING || denied || !origin.stateCurrent()
                 }
             }
         }
         val native = gate.withLock { entry.native }
-        val stage = native?.let { checkNotNull(nativeGate).remoteStage(it) }
-        if (awaitStartSettled && entry.wakeState.value.let { !it.denied && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
-            withTimeoutOrNull(100) {
+        var stage = native?.let { checkNotNull(nativeGate).remoteStage(it) }
+        val waitStartSettlement = awaitStartSettled || stage == null ||
+            (isNextPoll && stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START)
+        if (waitStartSettlement && entry.wakeState.value.let { !it.denied && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
+            withTimeoutOrNull(250) {
                 entry.wakeState.first {
                     it.denied || it.phase != LocalMasterRpcPhysicalPhase.STARTING || denied || !origin.stateCurrent()
                 }
+            }
+            if (stage == null && native != null) {
+                stage = checkNotNull(nativeGate).remoteStage(native)
+            }
+        } else if ((stage == null || stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START) && entry.wakeState.value.let {
+                !it.denied && (it.phase == LocalMasterRpcPhysicalPhase.PUBLISHING ||
+                    it.phase == LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED)
+            }) {
+            withTimeoutOrNull(250) {
+                entry.wakeState.first {
+                    it.denied || (it.phase != LocalMasterRpcPhysicalPhase.PUBLISHING &&
+                        it.phase != LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED) || denied || !origin.stateCurrent()
+                }
+            }
+            if (native != null) {
+                stage = checkNotNull(nativeGate).remoteStage(native)
             }
         }
         if (!valid(origin, credentials)) return null

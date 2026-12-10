@@ -216,7 +216,7 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
             entry.temporary?.released == true && entry.nativePublication == null) {
             return current.value
         }
-        withTimeoutOrNull(100) {
+        withTimeoutOrNull(250) {
             entry.stageSignal.first {
                 denial.denied || entry.denied.denied || !lease.invocation.current() ||
                     entry.stages.value.let { next -> next != null && next !== current && !next.answer.isCompleted } ||
