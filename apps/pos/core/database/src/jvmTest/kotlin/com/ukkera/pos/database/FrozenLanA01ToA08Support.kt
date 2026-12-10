@@ -122,6 +122,7 @@ internal object Batch12Support {
         SecurityAction.OPERATION_RESULT_RECOVERY,
         SecurityAction.PURCHASING_READ,
         SecurityAction.RETURN_RECEIPT_LOOKUP,
+        SecurityAction.ORDER_REASSIGN,
     )
 
     val CASHIER_ACTIONS: Set<SecurityAction> = setOf(
@@ -266,7 +267,7 @@ internal object Batch12Support {
                         coordinates.scope,
                         GrantEffect.ALLOW,
                         PermissionLimits(Money(Currency.EGP, 10_000_000), 10_000),
-                        if (action == SecurityAction.ORDER_READ) OwnerAccess.ANY_OWNER else OwnerAccess.OWN_ONLY,
+                        OwnerAccess.OWN_ONLY,
                         actor,
                     )
                 }
@@ -1162,6 +1163,21 @@ internal object Batch12Support {
                 assertTrue(decoded.orders.isEmpty(), "$label expected empty orders, got ${decoded.orders}")
             }
         }
+    }
+
+    fun assertOrderPresent(reply: ReadReply, expectedOrderId: DomainId, label: String) {
+        val data = assertIs<ReadReply.Data>(reply, "$label expected ReadReply.Data, got $reply")
+        val decoded = LocalOrderReadCodecV2.decode(data.payload)
+        assertEquals(1, decoded.orders.size, "$label expected exact order $expectedOrderId, got ${decoded.orders.size}")
+        assertEquals(expectedOrderId, decoded.orders.single().order.orderId, "$label orderId mismatch")
+    }
+
+    fun assertManagerOrderPresent(reply: ReadReply, expectedOrderId: DomainId, label: String) {
+        val data = assertIs<ReadReply.Data>(reply, "$label expected ReadReply.Data, got $reply")
+        val query = LocalManagerOrderReviewQueryV1(expectedOrderId)
+        val decoded = LocalManagerOrderReviewCodec.decode(data.payload, query)
+        assertEquals(1, decoded.orders.size, "$label expected manager review to return $expectedOrderId, got ${decoded.orders.size}")
+        assertEquals(expectedOrderId, decoded.orders.single().order.orderId, "$label orderId mismatch")
     }
 }
 

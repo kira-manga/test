@@ -7,6 +7,8 @@ import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import dev.p2pkit.rpc.RpcFailure
+import dev.p2pkit.rpc.RpcFailureKind
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 import java.nio.file.Path
@@ -211,12 +213,28 @@ class FrozenLanA05A07A08ThreeProcessNativeSupportingTest {
             val order2Id = DomainId(cluster.exchange.awaitText("c1.a07.order2-id"))
             val c2OrderId = DomainId(cluster.exchange.awaitText("c2.a07.order-id"))
             cluster.master.withOwnerClient { ownerEp, ownerCreds ->
-                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order1Id))), "order1 must survive cold reopen")
-                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order2Id))), "order2 must survive cold reopen")
-                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId))), "c2 order must survive cold reopen")
+                Batch12Support.assertManagerOrderPresent(
+                    ownerEp.read(ownerCreds, LocalManagerOrderReviewCodec.request(LocalManagerOrderReviewQueryV1(order1Id))),
+                    order1Id,
+                    "a07.reopen.order1",
+                )
+                Batch12Support.assertManagerOrderPresent(
+                    ownerEp.read(ownerCreds, LocalManagerOrderReviewCodec.request(LocalManagerOrderReviewQueryV1(order2Id))),
+                    order2Id,
+                    "a07.reopen.order2",
+                )
+                Batch12Support.assertManagerOrderPresent(
+                    ownerEp.read(ownerCreds, LocalManagerOrderReviewCodec.request(LocalManagerOrderReviewQueryV1(c2OrderId))),
+                    c2OrderId,
+                    "a07.reopen.c2Order",
+                )
             }
             cluster.master.withActorClient("cashier.b", Batch12Support.CASHIER_B_PASSWORD, explicitDeviceMove = true) { bEp, bCreds ->
-                assertIs<ReadReply.Data>(bEp.read(bCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId))))
+                Batch12Support.assertOrderPresent(
+                    bEp.read(bCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId))),
+                    c2OrderId,
+                    "a07.reopen.cashierB.c2Order",
+                )
             }
 
             Batch12Support.finishClusterProcesses(root, cluster.procC1, cluster.procC2) { keepLogs = true }
@@ -418,7 +436,11 @@ object FrozenLanA05A07A08ClientProcessMain {
                     // Only explicit local re-login succeeds and preserves original committed pending order!
                     val (creds4, tokens4) = Batch12Support.signInDirect(b3.lanBusiness, "cashier.a", Batch12Support.CASHIER_A_PASSWORD, explicitDeviceMove = true)
                     try {
-                        assertIs<ReadReply.Data>(b3.lanBusiness.read(creds4, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(pendingOrderId))))
+                        Batch12Support.assertOrderPresent(
+                            b3.lanBusiness.read(creds4, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(pendingOrderId))),
+                            pendingOrderId,
+                            "a05.postRefresh.pendingOrder",
+                        )
                     } finally {
                         runCatching { b3.lanBusiness.logout(creds4) }
                         tokens4.destroy()
@@ -507,6 +529,19 @@ object FrozenLanA05A07A08ClientProcessMain {
                 assertTrue(
                     reply is MutationReply.Recorded || (reply is MutationReply.Deferred && reply.reason == DeferredReason.AUTHORIZATION_DENIED),
                     "Phase 2 held execute must resolve cleanly as Recorded (pre-hold serialized reply) or AUTHORIZATION_DENIED, got $reply",
+                )
+            } else {
+                val ex = p2Outcome.exceptionOrNull()
+                val rpc = assertIs<RpcFailure>(ex, "Phase 2 held execute failure must be a fail-closed RpcFailure, got $ex")
+                assertTrue(
+                    rpc.kind in setOf(
+                        RpcFailureKind.Unauthorized,
+                        RpcFailureKind.Closed,
+                        RpcFailureKind.UnknownOutcome,
+                        RpcFailureKind.HandlerFailed,
+                        RpcFailureKind.NotConnected,
+                    ),
+                    "Phase 2 unexpected RpcFailureKind: $rpc",
                 )
             }
             // Subsequent read/pull/lookup while stripped MUST fail closed without implying absence!
@@ -601,10 +636,10 @@ object FrozenLanA05A07A08ClientProcessMain {
                     exchange.putText("c2.a07.p5-ready-for-actor-disable", "ok")
                     exchange.awaitText("master.a07.p5-actor-disabled")
 
-                    val curAfterDisable = runCatching { bundle.lanBusiness.current(credsAOnC2) }
-                    assertTrue(
-                        curAfterDisable.isFailure || curAfterDisable.getOrNull() !is LocalSessionViewResult.Current,
-                        "Disabled actor active TCP current() must fail closed, got $curAfterDisable",
+                    assertEquals(
+                        LocalSessionViewResult.Denied,
+                        bundle.lanBusiness.current(credsAOnC2),
+                        "Disabled actor active TCP current() on admitted deviceC2 must return Denied",
                     )
                     Batch12Support.assertReadDenied("a07.p5.stock") { bundle.lanBusiness.read(credsAOnC2, stockReq) }
                     Batch12Support.assertChangesDenied("a07.p5.pull") {

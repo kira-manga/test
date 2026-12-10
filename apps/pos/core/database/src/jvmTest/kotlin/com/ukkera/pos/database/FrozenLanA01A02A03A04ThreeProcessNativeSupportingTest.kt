@@ -26,9 +26,11 @@ import kotlin.test.*
  *   `current` check before interactive publication, independent concurrent workflows, spoofed
  *   `connectionId` / wrong credential owner refusal).
  * - `LAN-A03`: Exact physical lifetime and fresh binding on reconnect (physical connection `L1`
- *   closed mid-flight while reply held -> same-key successor `L2` refuses `L1`'s `connectionId` and
- *   unrevoked `L1` bearer token prior to re-login, `L1` cleanup leaves `L2` and `C2` healthy, fresh
- *   `L2` auth recovers original durable op via `lookup` with zero duplicate execution).
+ *   closed mid-flight while reply held -> retired `L1` never delivers delayed `Recorded` or revives,
+ *   same-key successor `L2` allocates a distinct `connectionId` and refuses `L1`'s `connectionId`
+ *   across `current`/`read`, `L1` cleanup leaves `L2` and `C2` healthy, and fresh `L2` auth issues a
+ *   distinct `sessionId`, revokes `L1`'s bearer, and recovers original durable op via `lookup` with
+ *   zero duplicate execution).
  * - `LAN-A04`: Persistent account and account-device throttles (exact `F-THROTTLE` `freeFailures=1`,
  *   `initialDelayMillis=1000`, `maximumDelayMillis=4000`, `attemptTimeoutMillis=5000`,
  *   `failure_delays_ms=[0,1000,2000,4000,4000]` verified in-process via `ThrottleReducer` including
@@ -108,7 +110,7 @@ class FrozenLanA01A02A03A04ThreeProcessNativeSupportingTest {
             val c2OrderId = DomainId(cluster.exchange.awaitText("client2.a02.order-id"))
             assertNotEquals(c1OrderId, c2OrderId)
             cluster.master.withActorClient("cashier.a", Batch12Support.CASHIER_A_PASSWORD, explicitDeviceMove = true) { ep, creds ->
-                assertIs<ReadReply.Data>(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c1OrderId))))
+                Batch12Support.assertOrderPresent(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c1OrderId))), c1OrderId, "a02.reopen.c1Order")
                 val cross = ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId)))
                 Batch12Support.assertOrderHidden(cross, "cashier.a must not read cashier.b's private order")
             }
@@ -180,7 +182,7 @@ class FrozenLanA01A02A03A04ThreeProcessNativeSupportingTest {
             cluster.master.reopenCold()
             val orderId = DomainId(cluster.exchange.awaitText("c1.a03.order-id"))
             cluster.master.withActorClient("cashier.a", Batch12Support.CASHIER_A_PASSWORD, explicitDeviceMove = true) { ep, creds ->
-                assertIs<ReadReply.Data>(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))))
+                Batch12Support.assertOrderPresent(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))), orderId, "a03.reopen.order")
             }
 
             Batch12Support.finishClusterProcesses(root, cluster.procC1, cluster.procC2) { keepLogs = true }
@@ -532,7 +534,7 @@ object FrozenLanA01A02A03A04ClientProcessMain {
             val otherOrderId = DomainId(exchange.awaitText("$otherRole.a02.order-id"))
 
             // Own order readable; other employee's order denied/hidden (OWN_ONLY).
-            assertIs<ReadReply.Data>(bundle.lanBusiness.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(myOrderId))))
+            Batch12Support.assertOrderPresent(bundle.lanBusiness.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(myOrderId))), myOrderId, "a02.ownOrder")
             Batch12Support.assertOrderHidden(
                 bundle.lanBusiness.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(otherOrderId))),
                 "$login must NOT read $otherRole's private order",
@@ -615,7 +617,7 @@ object FrozenLanA01A02A03A04ClientProcessMain {
                         "Fresh L2 auth must recover committed L1 original operation via lookup",
                     )
                     assertTrue(found.result.committed)
-                    assertIs<ReadReply.Data>(bundleL2.lanBusiness.read(credsL2, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))))
+                    Batch12Support.assertOrderPresent(bundleL2.lanBusiness.read(credsL2, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))), orderId, "a03.l2.order")
                 } finally {
                     runCatching { bundleL2.lanBusiness.logout(credsL2) }
                     tokensL2.destroy()
