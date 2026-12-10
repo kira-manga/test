@@ -126,6 +126,29 @@ class CheckoutProjectionSchedulingSupportingTest {
         } finally { restricted.lease.destroy() }
     }
 
+    @Test fun staleRegressedSnapshotCannotOverwriteNewerCommittedReadView(): Unit = runBlocking {
+        val fixture = Fixture()
+        try {
+            fixture.snapshotSequence = JournalSequence(5)
+            fixture.seed()
+            val committed = checkNotNull(fixture.retained)
+            assertEquals(JournalSequence(5), committed.pages.first().snapshot().cursor.sequence)
+
+            // Delivering a regressed snapshot on pull must fail closed without overwriting the committed batch.
+            fixture.pullSnapshotSequence = JournalSequence(2)
+            val pullFailure = assertFailsWith<GatewayFailure> { fixture.poll() }
+            assertEquals(LocalServiceProblem.STORAGE_UNCERTAIN, pullFailure.problem)
+            assertEquals(committed, fixture.retained)
+
+            // Delivering a regressed snapshotBatch on read must likewise fail closed without overwriting.
+            fixture.pullSnapshotSequence = null
+            fixture.snapshotSequence = JournalSequence(2)
+            val readFailure = assertFailsWith<GatewayFailure> { fixture.seed() }
+            assertEquals(LocalServiceProblem.STORAGE_UNCERTAIN, readFailure.problem)
+            assertEquals(committed, fixture.retained)
+        } finally { fixture.lease.destroy() }
+    }
+
     private class Fixture(
         allowMasterLocalOnlyFallback: Boolean = false,
         extraReads: Set<ReadKey> = emptySet(),
@@ -174,6 +197,8 @@ class CheckoutProjectionSchedulingSupportingTest {
         var deny = false
         var denyFirstDiscovery = false
         var discovered = 0
+        var snapshotSequence = JournalSequence(1)
+        var pullSnapshotSequence: JournalSequence? = null
         private val coordinator = LocalWorkflowReadViewCoordinator(this, object : LocalClientReadViewStore(identity) {
             override suspend fun load() = JournalRead.Value(retained)
             override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite {
@@ -221,9 +246,9 @@ class CheckoutProjectionSchedulingSupportingTest {
         }
 
         private fun snapshotFor(profile: LocalMasterRpcWorkflowProfile,
-            selection: ReadRequest): LocalMasterChangesReplyV1.Snapshot {
+            selection: ReadRequest, sequence: JournalSequence = snapshotSequence): LocalMasterChangesReplyV1.Snapshot {
             val digest = sha256(selection.payload.copyBytes())
-            val cursor = LocalMasterChangeCursorV1(scope, authority, Revision(1), JournalSequence(1), journalDigest,
+            val cursor = LocalMasterChangeCursorV1(scope, authority, Revision(1), sequence, journalDigest,
                 identity.actorId, identity.deviceId, view.sessionId, view.generation, Revision(1), policy, profile, digest, digest)
             return LocalMasterChangesReplyV1.Snapshot(ReadReply.Data(selection.payload, Revision(1), now), cursor)
         }
@@ -240,7 +265,8 @@ class CheckoutProjectionSchedulingSupportingTest {
             pulled += selection.payload
             afterPull()
             return if (deny) LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-                else LocalMasterChangesReplyV1.Unchanged(cursor, now)
+                else pullSnapshotSequence?.let { snapshotFor(profile, selection, it) }
+                    ?: LocalMasterChangesReplyV1.Unchanged(cursor, now)
         }
     }
 }
