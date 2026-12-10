@@ -74,11 +74,13 @@ internal data class C01FixturePayload(
 internal data class C05FixturePayload(
     val skuA: String,
     val skuB: String,
+    val cardTender: String,
 )
 
 @Serializable
 internal data class FPagesFixturePayload(
     val skuIds: List<String>,
+    val actorA: String = "",
 )
 
 internal object Batch10Support {
@@ -823,16 +825,24 @@ internal object Batch10Support {
         }
     }
 
-    suspend fun commitFPagesS1ToS2(master: MasterNode, fx: FPagesSetup, label: String) {
-        master.withOwnerClient { ep, creds ->
+    suspend fun commitFPagesS1ToS2(master: MasterNode, fx: FPagesSetup, label: String): JournalSequence {
+        return master.withOwnerClient { ep, creds ->
             val supplierId = id()
             committed(ep.execute(creds, MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(LocalConfigurationRequestV1.ConfigureSupplier(null, LocalSupplierV1(supplierId, LocalNamesV1("Pages Supplier", "مورد الصفحات"), true))))))
             val basis02 = id(); val alloc02 = id()
             committed(ep.execute(creds, MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(LocalConfigurationRequestV1.ApproveReceiving(LocalReceivingApprovalV1(basis02, LocalBasisKindV1.LOCAL_PURCHASE, supplierId, effectiveFrom, null, listOf(LocalApprovedStockLineV1(alloc02, fx.skuIds[2], fx.warehouseId, qty(fx.eachUnit, 5), money(5_000), false))))))))
             val q02 = LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(ep.read(creds, LocalStockCommands.quantities(fx.skuIds[2]))).payload)
-            committed(ep.execute(creds, LocalStockRelationalCommandsV2.receive(op(), LocalGoodsReceiptRequest(id(), basis02, Revision(0), listOf(LocalStockItemVersion(fx.skuIds[2], q02.itemStorageRevision)), listOf(LocalGoodsReceiptLine(id(), alloc02, id(), fx.skuIds[2], fx.warehouseId, qty(fx.eachUnit, 5), null, null, null, LocalReceiptDisposition.RELEASED, money(5_000))), "$label.add5to02"))))
+            committed(ep.execute(creds, LocalStockRelationalCommandsV2.receive(op(), LocalGoodsReceiptRequest(id(), basis02, Revision(0), listOf(LocalStockItemVersion(fx.skuIds[2], q02.itemStorageRevision)), listOf(LocalGoodsReceiptLine(id(), alloc02, id(), fx.skuIds[2], fx.warehouseId, qty(fx.eachUnit, 5), null, null, null, LocalReceiptDisposition.RELEASED, money(5_000))), "$label.add5to02")))).sequence
         }
     }
+
+    suspend fun currentMasterSequence(master: MasterNode, skuId: DomainId): JournalSequence =
+        master.withOwnerClient { ep, creds ->
+            val changes = ep as LocalMasterChangesClient
+            assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                changes.snapshot(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, LocalStockCommands.quantities(skuId)),
+            ).cursor.sequence
+        }
 
     class ClientBundle(
         val appScope: CoroutineScope,
@@ -840,13 +850,29 @@ internal object Batch10Support {
         val journals: DesktopPairedDeviceClientCredentials,
         val lanBusiness: LocalRpcRemoteDirectoryClient,
         val gateway: LocalEndpointBranchGateway,
+        val connectionFlow: MutableStateFlow<LocalRemoteBusinessClientConnection?>,
         val faultGate: Batch10TcpFaultGate,
         val scope: BranchScope,
         val deviceId: DomainId,
         val localAddress: String,
         val tcpPort: Int,
         val root: Path,
+        val caseId: String,
     ) {
+        suspend fun rebindGateway(directory: LocalRpcRemoteDirectoryClient) {
+            val connection = localPairedClientConnection(
+                directory,
+                directory.connectionId,
+                LocalClientDeviceIdentity(scope, deviceId),
+                LocalBranchDisplayLabels(scope, "Synthetic $caseId Company", "Synthetic $caseId Branch"),
+                profile = LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+                acquirePhysicalBinding = { checkNotNull(journals.remotePhysicalBinding(rpc, directory)) },
+            ) {
+                directory.isCurrent() && journals.isCurrent()
+            } as LocalRemoteBusinessClientConnection
+            connectionFlow.value = connection
+        }
+
         suspend fun close() {
             withContext(NonCancellable) {
                 runCatching { gateway.retryCleanup() }
@@ -938,13 +964,14 @@ internal object Batch10Support {
         ) {
             directory.isCurrent() && journals.isCurrent()
         } as LocalRemoteBusinessClientConnection
+        val connectionFlow = MutableStateFlow<LocalRemoteBusinessClientConnection?>(connection)
         val gateway = LocalEndpointBranchGateway.remoteBusiness(
-            MutableStateFlow<LocalRemoteBusinessClientConnection?>(connection),
+            connectionFlow,
             journals.credentials,
             intents,
             null,
         )
-        return ClientBundle(appScope, rpc, journals, directory, gateway, faultGate, scope, targetDeviceId, lan.localAddress, tcpPort, root)
+        return ClientBundle(appScope, rpc, journals, directory, gateway, connectionFlow, faultGate, scope, targetDeviceId, lan.localAddress, tcpPort, root, caseId)
     }
 
     suspend fun connectWithRetry(rpc: LocalOriginalRpcClientOwner, endpoint: RpcEndpoint) {
@@ -1070,6 +1097,7 @@ internal object Batch10Support {
         session: BranchUiSession,
         skuQuantities: List<Pair<DomainId, String>>,
         expectedCashMinor: Long,
+        saleIdOverride: DomainId? = null,
     ): StagedSaleFinalize {
         suspend fun stagePhysical(request: LocalRetailPhysicalRequest): OperationId {
             val prepared = assertIs<LocalRetailPhysicalReply.Prepared>(session.retailPhysical.prepare(request)).value
@@ -1154,7 +1182,7 @@ internal object Batch10Support {
         val finalizeForm = collectionPage.forms.single { it.action == LocalAction.SALE_FINALIZE }
         fun initialScalar(field: LocalField): LocalScalarValue =
             checkNotNull(finalizeForm.fields.filterIsInstance<LocalFormField.Scalar>().single { it.field == field }.initialValue)
-        val saleId = (initialScalar(LocalField.SALE_ID) as LocalScalarValue.Identifier).value
+        val saleId = saleIdOverride ?: (initialScalar(LocalField.SALE_ID) as LocalScalarValue.Identifier).value
         val finOp = OperationId.random()
         assertIs<LocalStageResult.Staged>(
             session.workflows.stage(
@@ -1167,13 +1195,134 @@ internal object Batch10Support {
                         LocalScalarInput(LocalField.EXPECTED_ORDER_REVISION, initialScalar(LocalField.EXPECTED_ORDER_REVISION)),
                         LocalScalarInput(LocalField.EXPECTED_RESERVATION_REVISION, initialScalar(LocalField.EXPECTED_RESERVATION_REVISION)),
                         LocalScalarInput(LocalField.AMOUNT, initialScalar(LocalField.AMOUNT)),
-                        LocalScalarInput(LocalField.SALE_ID, initialScalar(LocalField.SALE_ID)),
+                        LocalScalarInput(LocalField.SALE_ID, LocalScalarValue.Identifier(saleId)),
                         LocalScalarInput(LocalField.STOCK_ISSUE_ID, initialScalar(LocalField.STOCK_ISSUE_ID)),
                     ),
                 ),
             ),
         )
         return StagedSaleFinalize(orderId, collectionId, saleId, finOp)
+    }
+
+    data class CapturedExternalPending(
+        val orderId: DomainId,
+        val collectionId: DomainId,
+        val startOpId: OperationId,
+        val recordingOpId: OperationId,
+    )
+
+    /**
+     * Exercises the genuine production `LocalRetailPhysicalGateway` flow up to capturing a
+     * synthetic `ExternalAttested` payment observation (`SQL_ORIGINAL_PENDING`) WITHOUT applying
+     * or finalizing it, leaving real durable physical evidence pending on Client & Master.
+     */
+    suspend fun captureExternalAttestedPending(
+        session: BranchUiSession,
+        skuQuantities: List<Pair<DomainId, String>>,
+        externalTenderId: DomainId,
+        expectedMinor: Long,
+        terminal: String,
+        reference: String,
+    ): CapturedExternalPending {
+        suspend fun stagePhysical(request: LocalRetailPhysicalRequest): OperationId {
+            val prepared = assertIs<LocalRetailPhysicalReply.Prepared>(session.retailPhysical.prepare(request)).value
+            return assertIs<LocalRetailPhysicalReply.Staged>(session.retailPhysical.stage(prepared)).value.operationId
+        }
+        val checkout = assertIs<LocalReadResult.Available>(session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT))).page
+        val form = checkout.forms.single { it.action == LocalAction.ORDER_CREATE }
+        val orderId = DomainId.random()
+        val catRev = (form.fields.filterIsInstance<LocalFormField.Scalar>().single { it.field == LocalField.EXPECTED_CATALOG_REVISION }.initialValue as LocalScalarValue.Integer).value
+        val lines = skuQuantities.map { (skuId, qtyText) ->
+            val ref = checkout.records.single { it.reference.kind == LocalRecordKind.SKU && it.reference.id == skuId }.reference
+            LocalInputLine(
+                DomainId.random(),
+                listOf(
+                    LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)),
+                    LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(qtyText)),
+                ),
+            )
+        }
+        val createOp = OperationId.random()
+        assertIs<LocalStageResult.Staged>(
+            session.workflows.stage(
+                LocalCommandIntent(
+                    createOp, LocalAction.ORDER_CREATE, form.version, null,
+                    listOf(
+                        LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(orderId)),
+                        LocalScalarInput(LocalField.EXPECTED_CATALOG_REVISION, LocalScalarValue.Integer(catRev)),
+                        LocalScalarInput(LocalField.ACTIVITY, LocalScalarValue.Choice(LocalSalesActivity.CLOTHING.name)),
+                        LocalScalarInput(LocalField.CHANNEL, LocalScalarValue.Choice(LocalSalesChannel.COUNTER.name)),
+                    ),
+                    LocalField.LINES,
+                    lines,
+                ),
+            ),
+        )
+        val createRec = assertIs<LocalOperationResult.Recorded>(session.workflows.submit(createOp))
+        assertEquals(LocalRecordedDecision.APPLIED, createRec.decision)
+        assertIs<LocalAcknowledgementResult.Acknowledged>(session.workflows.acknowledgeRecorded(createOp))
+
+        val beginOp = stagePhysical(LocalRetailPhysicalRequest.BeginCollection(orderId))
+        assertIs<LocalRetailPhysicalReply.Progress>(session.retailPhysical.continueSql(beginOp))
+        assertIs<LocalAcknowledgementResult.Acknowledged>(session.workflows.acknowledgeRecorded(beginOp))
+
+        val orderDetail = assertIs<LocalReadResult.Available>(
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.ORDERS, reference = LocalRecordReference(LocalRecordKind.ORDER, orderId))),
+        ).page
+        val collectionId = orderDetail.records.single { it.reference.kind == LocalRecordKind.COLLECTION }.reference.id
+
+        val startOp = stagePhysical(
+            LocalRetailPhysicalRequest.Payment(
+                collectionId,
+                amount = Money(Currency.EGP, expectedMinor),
+                externalTenderId = externalTenderId,
+                expectedTenderRevision = Revision(0),
+            ),
+        )
+        val lifetime = LocalRetailPhysicalLifetime()
+        val recOp = try {
+            val instruction = assertIs<LocalRetailPhysicalReply.Instruction>(session.retailPhysical.start(startOp, lifetime)).value
+            assertEquals(Money(Currency.EGP, expectedMinor), instruction.display.amount)
+            val recordingOpId = instruction.display.recordingOperationId
+            assertIs<LocalRetailPhysicalCapture.CapturedInMemory>(
+                instruction.capture(
+                    LocalRetailObservation.ExternalAttested(
+                        LocalRetailEvidence(DomainId.random(), UtcInstant(Clock.System.now())),
+                        terminal,
+                        reference,
+                    ),
+                ),
+            )
+            withTimeout(90_000L) {
+                while (true) {
+                    val prog = session.retailPhysical.recover(recordingOpId)
+                    if (prog is LocalRetailPhysicalReply.Progress && prog.value.state == LocalRetailDurableState.SQL_ORIGINAL_PENDING) break
+                    delay(100)
+                }
+            }
+            // Acknowledge the already-recorded instruction-start op so the actor's single-slot
+            // non-physical staging journal can concurrently hold an unresolved staged original,
+            // while recordingOpId remains durably unapplied at SQL_ORIGINAL_PENDING.
+            assertIs<LocalAcknowledgementResult.Acknowledged>(session.workflows.acknowledgeRecorded(startOp))
+            recordingOpId
+        } finally {
+            lifetime.deny()
+        }
+        return CapturedExternalPending(orderId, collectionId, startOp, recOp)
+    }
+
+    internal suspend fun loadPersistedReadViews(
+        bundle: ClientBundle,
+        actorId: DomainId,
+    ): StoredClientReadViewBatchV1? {
+        val source = checkNotNull(bundle.journals.actorIntentSource(bundle.rpc)) {
+            "Expected active actorIntentSource"
+        }
+        val journal = checkNotNull(source.current(LocalClientIdentity(bundle.scope, actorId, bundle.deviceId))) {
+            "Expected already-open actor intent journal for $actorId"
+        }
+        val store = checkNotNull(journal.readViews) { "Expected ProtectedClientReadViews on desktop actor journal" }
+        return assertIs<JournalRead.Value<StoredClientReadViewBatchV1?>>(store.load()).value
     }
 
     fun pageContainsQuantity(page: LocalWorkflowPage, expected: String): Boolean =
@@ -1189,31 +1338,42 @@ internal object Batch10Support {
 internal class Batch10TcpFaultGate {
     val blockAllOutbound = AtomicBoolean(false)
     val dropNextOutbound = AtomicBoolean(false)
-    private val outboundHold = AtomicReference<Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>>?>(null)
+    private val dropConnectionIndex = AtomicInteger(-1)
+    private val outboundHold = AtomicReference<Triple<Int, CompletableDeferred<Unit>, CompletableDeferred<Unit>>?>(null)
     @Volatile var latestAcceptedConnectionIndex: Int = -1
+    val lastInboundConnectionIndex = AtomicInteger(-1)
 
-    fun armHoldNextOutbound(): Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>> {
+    fun dropNextOutboundOnConnection(connectionIndex: Int) {
+        dropConnectionIndex.set(connectionIndex)
+    }
+
+    fun armHoldNextOutbound(connectionIndex: Int = -1): Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>> {
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        outboundHold.set(entered to release)
+        outboundHold.set(Triple(connectionIndex, entered, release))
         return entered to release
     }
 
-    suspend fun awaitOutboundHoldIfArmed() {
-        val pair = outboundHold.getAndSet(null) ?: return
-        pair.first.complete(Unit)
-        pair.second.await()
+    suspend fun awaitOutboundHoldIfArmed(connectionIndex: Int) {
+        val current = outboundHold.get() ?: return
+        if (current.first >= 0 && current.first != connectionIndex) return
+        if (!outboundHold.compareAndSet(current, null)) return
+        current.second.complete(Unit)
+        current.third.await()
     }
 
-    fun shouldDropOutbound(): Boolean {
+    fun shouldDropOutbound(connectionIndex: Int): Boolean {
         if (blockAllOutbound.get()) return true
+        val target = dropConnectionIndex.get()
+        if (target >= 0 && target == connectionIndex && dropConnectionIndex.compareAndSet(target, -1)) return true
         return dropNextOutbound.compareAndSet(true, false)
     }
 
     fun disarm() {
         blockAllOutbound.set(false)
         dropNextOutbound.set(false)
-        outboundHold.getAndSet(null)?.let { (entered, release) ->
+        dropConnectionIndex.set(-1)
+        outboundHold.getAndSet(null)?.let { (_, entered, release) ->
             entered.complete(Unit)
             release.complete(Unit)
         }
@@ -1259,7 +1419,7 @@ private class Batch10LoopbackTcpTransport(
                 sock.tcpNoDelay = true
                 val idx = acceptedCount.getAndIncrement()
                 serverFaultGate?.latestAcceptedConnectionIndex = idx
-                if (!incoming.trySend(Batch10TcpRawConnection(sock, serverFaultGate)).isSuccess) {
+                if (!incoming.trySend(Batch10TcpRawConnection(sock, serverFaultGate, idx)).isSuccess) {
                     runCatching { sock.close() }
                 }
             }
@@ -1286,7 +1446,7 @@ private class Batch10LoopbackTcpTransport(
         val sock = Socket()
         sock.tcpNoDelay = true
         sock.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 10_000)
-        Batch10TcpRawConnection(sock, clientFaultGate)
+        Batch10TcpRawConnection(sock, clientFaultGate, -1)
     }
 
     override fun incomingConnections(): Flow<RawConnection> = incoming.receiveAsFlow()
@@ -1301,6 +1461,7 @@ private class Batch10LoopbackTcpTransport(
     private class Batch10TcpRawConnection(
         private val socket: Socket,
         private val faultGate: Batch10TcpFaultGate?,
+        private val connectionIndex: Int,
     ) : RawConnection {
         private val _state = MutableStateFlow(ConnectionState.Connected)
         private val writeLock = Any()
@@ -1310,10 +1471,10 @@ private class Batch10LoopbackTcpTransport(
 
         override suspend fun write(bytes: ByteArray): Unit = withContext(Dispatchers.IO) {
             if (finished.get()) throw IllegalStateException("Test TCP socket is closed")
-            faultGate?.awaitOutboundHoldIfArmed()
-            if (faultGate?.shouldDropOutbound() == true) {
+            faultGate?.awaitOutboundHoldIfArmed(connectionIndex)
+            if (faultGate?.shouldDropOutbound(connectionIndex) == true) {
                 close()
-                throw IOException("Injected Batch10 TCP outbound drop")
+                throw IOException("Injected Batch10 TCP outbound drop on conn=$connectionIndex")
             }
             synchronized(writeLock) {
                 val out = socket.getOutputStream()
@@ -1328,7 +1489,10 @@ private class Batch10LoopbackTcpTransport(
             while (true) {
                 val n = try { input.read(buf) } catch (_: IOException) { -1 }
                 if (n < 0) break
-                if (n > 0) emit(buf.copyOf(n))
+                if (n > 0) {
+                    if (connectionIndex >= 0) faultGate?.lastInboundConnectionIndex?.set(connectionIndex)
+                    emit(buf.copyOf(n))
+                }
             }
             _state.value = ConnectionState.Closed
         }.flowOn(Dispatchers.IO)

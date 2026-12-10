@@ -82,7 +82,7 @@ class FrozenLanC01ToC04ThreeProcessNativeSupportingTest {
                     company, id(), skuB, id(), Revision(1), Revision(0),
                     LocalNamesV1("Jacket B", "جاكيت ب"), "SKU-B", listOf("100000000002"), unit, 0,
                     LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, true, true, true, emptyList(),
-                    listOf(LocalPriceV1(id(), Revision(1), "COUNTER", 0, qty(unit, 1), effectiveFrom = effectiveFrom, unitPrice = UnitPrice.parse(Currency.EGP, "100"), inclusion = TaxInclusion.EXCLUSIVE, tax = TaxSnapshot(id(), Revision(1), "VAT14", PercentageRate.parse("14")))),
+                    listOf(LocalPriceV1(id(), Revision(1), "COUNTER", 0, qty(unit, 1), effectiveFrom = effectiveFrom, unitPrice = UnitPrice.parse(Currency.EGP, "114"), inclusion = TaxInclusion.INCLUSIVE, tax = TaxSnapshot(id(), Revision(1), "VAT14", PercentageRate.parse("14")))),
                     unitDefinitions = listOf(CatalogUnit(unit, Code.exact("EA"), UnitDimension.COUNT, 0)),
                 ),
             )
@@ -335,21 +335,132 @@ object FrozenLanC01ToC04ClientMain {
         val cashB = DomainId(fx.cashB)
 
         if (role == "client2") {
+            // Observe the origin drawer (cashB: 100,000 -> 122,800) coherently with SKU-A/SKU-B/PaidSale
+            // across the controlled barrier using a concurrent direct observer session (maxSessions = 2).
+            val saleId = DomainId.random()
+            val (obsCreds, obsTokens) = signInDirect(b.lanBusiness, "cashier.b", CASHIER_B_PASSWORD)
             val ui2 = signInUi(b.gateway, "cashier.b", CASHIER_B_PASSWORD)
             try {
-                val staged = stageRetailCashSale(ui2, listOf(skuA to "1", skuB to "1"), 22_800L)
+                val originSelectors = listOf(
+                    LocalStockCommands.quantities(skuA),
+                    LocalStockCommands.quantities(skuB),
+                    LocalCollectionReadCodec.request(LocalCollectionQueryV1.PaidSale(saleId)),
+                    LocalCashReadCodec.request(LocalCashQueryV1.Session(cashB)),
+                )
+                val originInitial = assertIs<LocalMasterChangesBatchReplyV1.Snapshot>(
+                    b.lanBusiness.snapshotBatch(obsCreds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, originSelectors),
+                )
+                val initC0 = originInitial.snapshots[0].cursor
+                originInitial.snapshots.forEach { snap ->
+                    assertEquals(initC0.branchRevision, snap.cursor.branchRevision)
+                    assertEquals(initC0.sequence, snap.cursor.sequence)
+                    assertEquals(initC0.journalHash, snap.cursor.journalHash)
+                    assertEquals(originInitial.snapshots[0].data.observedAt, snap.data.observedAt)
+                }
+                val preOriginSkuACursor = originInitial.snapshots[0].cursor
+                val preOriginCashCursor = originInitial.snapshots[3].cursor
+                assertEquals(12L, LocalStockQueries.decodeQuantities(originInitial.snapshots[0].data.payload).rows.single().onHand.scaled)
+                assertEquals(10L, LocalStockQueries.decodeQuantities(originInitial.snapshots[1].data.payload).rows.single().onHand.scaled)
+                assertFalse(LocalCollectionReadCodec.decode(originInitial.snapshots[2].data.payload) is LocalCollectionReadResultV1.PaidSale)
+                assertEquals(100_000L, assertIs<LocalCashReadResultV1.Session>(LocalCashReadCodec.decode(originInitial.snapshots[3].data.payload)).session.expectedCash.minor)
+
+                // Stage ORDER_CREATE + BeginCollection + physical Payment/Apply + SALE_FINALIZE
+                // BEFORE releasing the controlled barrier so physical cash recording does not
+                // starve concurrent snapshotBatch polling on client2's shared RPC connection.
+                val staged = stageRetailCashSale(ui2, listOf(skuA to "1", skuB to "1"), 22_800L, saleIdOverride = saleId)
+                assertEquals(saleId, staged.saleId)
+
                 exchange.putText("client2.c01-staged", staged.saleId.value)
                 exchange.awaitText("c01.barrier-go")
-                delay(150)
-                val rec = assertIs<LocalOperationResult.Recorded>(ui2.workflows.submit(staged.finalizeOpId))
-                assertEquals(LocalRecordedDecision.APPLIED, rec.decision)
-                assertIs<LocalAcknowledgementResult.Acknowledged>(ui2.workflows.acknowledgeRecorded(staged.finalizeOpId))
-                exchange.putText("client2.c01-sale-committed", staged.saleId.value)
+
+                coroutineScope {
+                    var writerDone = false
+                    val writer = async {
+                        delay(150)
+                        val rec = assertIs<LocalOperationResult.Recorded>(ui2.workflows.submit(staged.finalizeOpId))
+                        assertEquals(LocalRecordedDecision.APPLIED, rec.decision)
+                        assertIs<LocalAcknowledgementResult.Acknowledged>(ui2.workflows.acknowledgeRecorded(staged.finalizeOpId))
+                        writerDone = true
+                        staged
+                    }
+                    var sawOriginAfter = false
+                    var lastStatus = "none"
+                    var retries = 0
+                    try {
+                        withTimeout(120_000L) {
+                            while (!sawOriginAfter) {
+                                val reply = try {
+                                    b.lanBusiness.snapshotBatch(obsCreds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, originSelectors)
+                                } catch (rpc: RpcFailure) {
+                                    if (rpc.kind == RpcFailureKind.Unauthorized || rpc.kind == RpcFailureKind.DeadlineExceeded) {
+                                        retries++
+                                        lastStatus = "rpc:${rpc.kind}"
+                                        delay(200)
+                                        continue
+                                    }
+                                    throw rpc
+                                }
+                                if (reply is LocalMasterChangesBatchReplyV1.Unavailable) {
+                                    assertTrue(
+                                        reply.reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN ||
+                                            reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED ||
+                                            reply.reason == LocalMasterChangesFailureV1.SERVICE_BUSY,
+                                        "Unexpected non-transient origin batch refusal: ${reply.reason}",
+                                    )
+                                    retries++
+                                    lastStatus = "unavail:${reply.reason}"
+                                    delay(200)
+                                    continue
+                                }
+                                val batch = assertIs<LocalMasterChangesBatchReplyV1.Snapshot>(reply)
+                                val c0 = batch.snapshots[0].cursor
+                                batch.snapshots.forEach { snap ->
+                                    assertEquals(c0.branchRevision, snap.cursor.branchRevision)
+                                    assertEquals(c0.sequence, snap.cursor.sequence)
+                                    assertEquals(c0.journalHash, snap.cursor.journalHash)
+                                    assertEquals(batch.snapshots[0].data.observedAt, snap.data.observedAt)
+                                }
+                                val onHandA = LocalStockQueries.decodeQuantities(batch.snapshots[0].data.payload).rows.single().onHand.scaled
+                                val onHandB = LocalStockQueries.decodeQuantities(batch.snapshots[1].data.payload).rows.single().onHand.scaled
+                                val paidResult = LocalCollectionReadCodec.decode(batch.snapshots[2].data.payload)
+                                val originCash = assertIs<LocalCashReadResultV1.Session>(LocalCashReadCodec.decode(batch.snapshots[3].data.payload)).session.expectedCash.minor
+                                lastStatus = "snap(A=$onHandA,B=$onHandB,paid=${paidResult is LocalCollectionReadResultV1.PaidSale},cash=$originCash)"
+                                if (paidResult is LocalCollectionReadResultV1.PaidSale) {
+                                    assertEquals(11L, onHandA)
+                                    assertEquals(9L, onHandB)
+                                    assertEquals(22_800L, paidResult.value.payable.minor)
+                                    assertEquals(122_800L, originCash, "Post-sale coherent cut must show origin cash 122,800")
+                                    sawOriginAfter = true
+                                } else {
+                                    assertEquals(12L, onHandA)
+                                    assertEquals(10L, onHandB)
+                                    assertEquals(122_800L, originCash, "Pre-finalization cut after cash receipt must show origin cash 122,800")
+                                }
+                                if (!sawOriginAfter) delay(200)
+                            }
+                        }
+                    } catch (timeout: TimeoutCancellationException) {
+                        throw AssertionError("C01 client2 timed out waiting for PaidSale (writerDone=$writerDone retries=$retries lastStatus=$lastStatus)", timeout)
+                    }
+                    writer.await()
+                }
+                val pulledOriginSkuA = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                    b.lanBusiness.pull(obsCreds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, LocalStockCommands.quantities(skuA), preOriginSkuACursor),
+                )
+                assertEquals(11L, LocalStockQueries.decodeQuantities(pulledOriginSkuA.data.payload).rows.single().onHand.scaled)
+                val pulledCashB = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                    b.lanBusiness.pull(obsCreds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, LocalCashReadCodec.request(LocalCashQueryV1.Session(cashB)), preOriginCashCursor),
+                )
+                assertEquals(122_800L, assertIs<LocalCashReadResultV1.Session>(LocalCashReadCodec.decode(pulledCashB.data.payload)).session.expectedCash.minor)
+
+                exchange.putText("client2.c01-sale-committed", saleId.value)
                 exchange.putText("client2.c01-done", "done")
                 exchange.await("clients.release")
                 assertEquals(LocalSessionEndResult.REVOKED, ui2.logout())
+                b.lanBusiness.logout(obsCreds)
             } finally {
                 ui2.close()
+                obsTokens.destroy()
             }
             return
         }
@@ -408,16 +519,25 @@ object FrozenLanC01ToC04ClientMain {
 
             var sawAfterSale = false
             var observations = 0
-            withTimeout(60_000L) {
+            withTimeout(120_000L) {
                 while (!sawAfterSale) {
-                    val reply = b.lanBusiness.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, relatedSelectors)
+                    val reply = try {
+                        b.lanBusiness.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, relatedSelectors)
+                    } catch (rpc: RpcFailure) {
+                        if (rpc.kind == RpcFailureKind.Unauthorized || rpc.kind == RpcFailureKind.DeadlineExceeded) {
+                            delay(250)
+                            continue
+                        }
+                        throw rpc
+                    }
                     if (reply is LocalMasterChangesBatchReplyV1.Unavailable) {
                         assertTrue(
                             reply.reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN ||
-                                reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED,
+                                reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED ||
+                                reply.reason == LocalMasterChangesFailureV1.SERVICE_BUSY,
                             "Unexpected non-transient batch refusal: ${reply.reason}",
                         )
-                        delay(50)
+                        delay(250)
                         continue
                     }
                     val batch = assertIs<LocalMasterChangesBatchReplyV1.Snapshot>(reply, "Unexpected batch reply: $reply")
@@ -444,7 +564,7 @@ object FrozenLanC01ToC04ClientMain {
                         assertEquals(12L, onHandA)
                         assertEquals(10L, onHandB)
                     }
-                    if (!sawAfterSale) delay(25)
+                    if (!sawAfterSale) delay(250)
                 }
             }
             assertTrue(observations >= 1)

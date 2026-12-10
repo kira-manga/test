@@ -97,6 +97,10 @@ internal class LocalWorkflowReadViewCoordinator(
             val snapshots = snapshotBatch(access, selections)
             if (expectedCut != null && snapshots.any { !sameClientReadCut(expectedCut, it.cursor) })
                 throw GatewayFailure(LocalServiceProblem.READ_RESTART_REQUIRED)
+            val previousCut = currentBatch?.pages?.firstOrNull()?.snapshot()?.cursor
+            if (previousCut != null && snapshots.any {
+                    it.cursor.authority == previousCut.authority && it.cursor.sequence < previousCut.sequence
+                }) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
             val used = mutableListOf<Int>()
             try {
                 val page = render(access.withReadOverride { request ->
@@ -163,7 +167,11 @@ internal class LocalWorkflowReadViewCoordinator(
                     if (reply.cursor != original.cursor)
                         throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
                 }
-                is LocalMasterChangesReplyV1.Snapshot -> { changed = true; break }
+                is LocalMasterChangesReplyV1.Snapshot -> {
+                    if (reply.cursor.authority == original.cursor.authority && reply.cursor.sequence < original.cursor.sequence)
+                        throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                    changed = true; break
+                }
                 is LocalMasterChangesReplyV1.Unavailable -> {
                     if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) { changed = true; break }
                     throw GatewayFailure(changesProblem(reply.reason))
