@@ -1,1 +1,4 @@
-85427325227ad08a323b7b9ea465ee3a1f1ca709
+repository=ukkera/kmp-apps
+branch=feat/223-lan-batch10
+commit=265297a9c22eaaf5403a5ec624fe2789bb4a9c20
+apps_pos_tree=f44e7a389c1af1970a096d4c5ae9f9c91798c935
