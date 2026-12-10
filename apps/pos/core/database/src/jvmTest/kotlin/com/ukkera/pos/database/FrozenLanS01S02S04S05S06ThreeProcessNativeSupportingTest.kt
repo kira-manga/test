@@ -35,9 +35,11 @@ import kotlin.test.*
  *   exact single original outcome via read-only `lookupOriginalDeviceAdmission` with zero re-dispatch).
  * - `LAN-S06`: Admission versus authority withdrawal serialization (withdrawal-before-admission via
  *   changed device census rejects pre-revocation pairing approval with zero new admission;
- *   admission-before-withdrawal preserves history while denying subsequent use and refusing re-admission).
+ *   admission-before-withdrawal preserves history while clearing current host trust and refusing re-admission).
  *
- * Three genuine OS JVM processes (`Master`, `Client 1`, `Client 2`) over real P2pKit loopback TCP RPC.
+ * `LAN-S02` and `LAN-S05` execute across three genuine OS JVM processes (`Master`, `Client 1`, `Client 2`)
+ * over real P2pKit loopback TCP RPC; `LAN-S01`, `LAN-S04`, and `LAN-S06` execute genuine native
+ * Master/provisioner/target custody flows in-process against real protected storage roots.
  */
 class FrozenLanS01S02S04S05S06ThreeProcessNativeSupportingTest {
     private val mainClass: String =
@@ -207,6 +209,27 @@ class FrozenLanS01S02S04S05S06ThreeProcessNativeSupportingTest {
                 val qB = LocalStockQueries.decodeQuantities(assertIs<ReadReply.Data>(ep.read(creds, LocalStockCommands.quantities(retailOriginals.skuB.skuId))).payload).rows.sumOf { it.onHand.scaled }
                 assertEquals(12L, qA)
                 assertEquals(10L, qB)
+                val masterCashRead = assertIs<ReadReply.Data>(ep.read(creds, LocalCashReadCodec.request(LocalCashQueryV1.Session(sessionM))))
+                val masterCashView = assertIs<LocalCashReadResultV1.Session>(LocalCashReadCodec.decode(masterCashRead.payload)).session
+                assertEquals(100_000L, masterCashView.expectedCash.minor)
+                val ownerOrders = LocalOrderReadCodecV2.decode(
+                    assertIs<ReadReply.Data>(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.OwnOrders()))).payload,
+                ).orders
+                assertTrue(ownerOrders.isEmpty(), "Expected 0 live sales/orders after go-live cold reopen")
+            }
+            for ((login, pw, sid) in listOf(
+                Triple("cashier.a", Batch13Support.CASHIER_A_PASSWORD, sessionA),
+                Triple("cashier.b", Batch13Support.CASHIER_B_PASSWORD, sessionB),
+            )) {
+                master.withActorClient(login, pw) { ep, creds ->
+                    val cashRead = assertIs<ReadReply.Data>(ep.read(creds, LocalCashReadCodec.request(LocalCashQueryV1.Session(sid))))
+                    val cashView = assertIs<LocalCashReadResultV1.Session>(LocalCashReadCodec.decode(cashRead.payload)).session
+                    assertEquals(100_000L, cashView.expectedCash.minor)
+                    val orders = LocalOrderReadCodecV2.decode(
+                        assertIs<ReadReply.Data>(ep.read(creds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.OwnOrders()))).payload,
+                    ).orders
+                    assertTrue(orders.isEmpty(), "Expected 0 live sales/orders for $login after go-live cold reopen")
+                }
             }
         } catch (t: Throwable) {
             keepLogs = true
@@ -452,7 +475,9 @@ class FrozenLanS01S02S04S05S06ThreeProcessNativeSupportingTest {
             exchange.put("master.sdk", masterSdk.copyWireBytes())
             exchange.putText("master.scope", master.coordinates.scope.let { "${it.organizationId.value}/${it.companyId.value}/${it.branchId.value}" })
 
-            // Variant 1 (Pre-commit unsigned retirement): prepare & retire unsigned -> zero admission effects!
+            // Variant 1 (Pre-commit unsigned retirement): prepare, prove target (reaching TARGET_PROVED),
+            // then retire unsigned -> recoverUnsignedDevicePairingRetirement succeeds, zero admission effects,
+            // and subsequent prove/approve are refused strictly due to retirement!
             val retiredRoot = LanProcessNativeSupport.privateDirectory(root.resolve("retired-target"))
             val retiredTarget = DesktopClientTargetHandle(
                 DesktopDevicePairingTarget.prepareNew(LanLinuxClientTargetPlatform(retiredRoot), master.coordinates.scope, setOf("POS_CLIENT")),
@@ -461,12 +486,23 @@ class FrozenLanS01S02S04S05S06ThreeProcessNativeSupportingTest {
             val unsignedAction = Batch13Support.retryOnBusyAuthority("prepare unsigned") {
                 masterClient.prepareSdkBoundDevicePairing(Batch13Support.id(), retiredSdk)
             }
-            Batch13Support.retryOnBusyAuthority("retire unsigned") {
+            val retiredPossession = retiredTarget.respond(unsignedAction.challenge)
+            Batch13Support.retryOnBusyAuthority("prove unsigned before retirement") {
+                masterClient.proveDevicePairingTarget(unsignedAction, retiredPossession)
+            }
+            val retirement = Batch13Support.retryOnBusyAuthority("retire unsigned") {
                 masterClient.retireKnownUnsignedDevicePairing(unsignedAction.originalActionId)
             }
+            val recoveredRetirement = Batch13Support.retryOnBusyAuthority("recover unsigned retirement") {
+                masterClient.recoverUnsignedDevicePairingRetirement(unsignedAction.originalActionId)
+            }
+            assertEquals(retirement.originalActionId, recoveredRetirement.originalActionId)
             assertEquals(LocalProvisioningStatus.Unavailable, masterClient.lookupOriginalDeviceAdmission(unsignedAction.originalActionId))
             assertIs<LocalCompanyAuthorityResult.Unavailable>(
                 masterClient.approveDevicePairing(unsignedAction, Batch13Support.HEAD_LOGIN, Batch13Support.HEAD_PASSWORD.toCharArray()),
+            )
+            assertIs<LocalCompanyAuthorityResult.Unavailable>(
+                masterClient.proveDevicePairingTarget(unsignedAction, retiredPossession),
             )
 
             // Variant 2 (Commit-before-lost-reply + Master & Client cold restart -> read-only recovery of single outcome!)

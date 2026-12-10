@@ -711,7 +711,7 @@ internal class Batch13DirectoryDiscoveryTransport(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var scanJob: Job? = null
 
-    override suspend fun startAdvertising(localPeerInfo: LocalPeerInfo) {
+    override suspend fun startAdvertising(localPeer: LocalPeerInfo) {
         withContext(Dispatchers.IO) {
             Files.createDirectories(discoveryDir)
             val port = withTimeout(10_000L) {
@@ -719,15 +719,15 @@ internal class Batch13DirectoryDiscoveryTransport(
                 checkNotNull(dataTransport.tcpPort.value)
             }
             val adv = B13DiscoveryAdvertisement(
-                peerId = localPeerInfo.peerId.value,
-                deviceName = localPeerInfo.deviceName,
-                appId = localPeerInfo.appId.value,
-                fingerprint = localPeerInfo.fingerprint?.value ?: "",
+                peerId = localPeer.peerId.value,
+                deviceName = localPeer.deviceName,
+                appId = localPeer.appId.value,
+                fingerprint = localPeer.fingerprint?.value ?: "",
                 host = "127.0.0.1",
                 port = port,
             )
-            val file = discoveryDir.resolve("${localPeerInfo.peerId.value}.adv")
-            val tmp = discoveryDir.resolve("${localPeerInfo.peerId.value}.adv.tmp")
+            val file = discoveryDir.resolve("${localPeer.peerId.value}.adv")
+            val tmp = discoveryDir.resolve("${localPeer.peerId.value}.adv.tmp")
             Files.writeString(
                 tmp,
                 Json.encodeToString(B13DiscoveryAdvertisement.serializer(), adv),

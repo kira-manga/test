@@ -589,6 +589,9 @@ object FrozenLanS03S07S08S09ClientProcessMain {
             }
             assertNotEquals(candD1.candidateId, candD2.candidateId)
             assertEquals(masterSdk.fingerprint.value, candD2.fingerprint)
+            // Stale D1 candidateId must also be refused while D2 is actively populated!
+            val staleUnderD2Err = assertFailsWith<IllegalStateException> { rpc.connectDiscovered(candD1.candidateId) }
+            assertEquals("Discovered Master is no longer current", staleUnderD2Err.message)
             rpc.connectDiscovered(candD2.candidateId)
             val dir = rpc.directoryClient(LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
             val (creds, tokens) = Batch13Support.signInDirect(dir, "cashier.a", Batch13Support.CASHIER_A_PASSWORD)
