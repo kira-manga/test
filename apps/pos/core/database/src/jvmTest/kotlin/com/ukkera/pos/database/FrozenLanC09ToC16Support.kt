@@ -928,8 +928,8 @@ internal object Batch11Support {
         val skuIds = List(8) { id() }.sortedBy { it.value }
         val priceRuleIds = List(8) { id() }
         val taxIds = List(8) { id() }
-        val namesEn = listOf("Zero", "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta")
-        val namesAr = listOf("صفر", "ألفا", "بيتا", "جاما", "دلتا", "إبسيلون", "زيتا", "إيتا")
+        val namesEn = List(8) { "same" }
+        val namesAr = List(8) { "مشترك" }
         val signedSkus = (0..7).map { idx ->
             val code = "LAN-P-${idx.toString().padStart(2, '0')}"
             val barcode = "62200000000$idx"
@@ -970,7 +970,7 @@ internal object Batch11Support {
         val deactivated04 = master.publishSignedSku(
             LocalPublishedSkuV1(
                 fx.company, id(), fx.skuIds[4], fx.signedSkus[4].definition.productId, Revision(2), Revision(1),
-                LocalNamesV1("Delta", "دلتا"), "LAN-P-04", listOf("622000000004"), fx.eachUnit, 0,
+                LocalNamesV1("same", "مشترك"), "LAN-P-04", listOf("622000000004"), fx.eachUnit, 0,
                 LocalTrackingV1.QUANTITY, LocalFulfillmentV1.RETAIL, false, false, false, false, emptyList(),
                 listOf(LocalPriceV1(fx.priceRuleIds[4], Revision(1), "COUNTER", 0, qty(fx.eachUnit, 1), effectiveFrom = effectiveFrom, unitPrice = UnitPrice.parse(Currency.EGP, "50"), inclusion = TaxInclusion.EXCLUSIVE, tax = TaxSnapshot(fx.taxIds[4], Revision(1), "VAT14", PercentageRate.parse("14")))),
                 unitDefinitions = listOf(CatalogUnit(fx.eachUnit, Code.exact("EA"), UnitDimension.COUNT, 0)),
@@ -1595,6 +1595,31 @@ internal object Batch11Support {
                 out.force(true)
             }
         }
+    }
+
+    fun assertFailClosedStorageUncertaintyException(label: String, err: Throwable?) {
+        if (err is IllegalStateException &&
+            (err.message?.contains("retired", ignoreCase = true) == true ||
+                err.message?.contains("closed", ignoreCase = true) == true ||
+                err.message?.contains("unavailable", ignoreCase = true) == true)
+        ) {
+            return
+        }
+        val rpc = assertIs<RpcFailure>(
+            err,
+            "$label: expected STORAGE_UNCERTAIN, fail-closed RpcFailure, or retired-client IllegalStateException, got $err",
+        )
+        assertTrue(
+            rpc.kind in setOf(
+                RpcFailureKind.Closed,
+                RpcFailureKind.NotConnected,
+                RpcFailureKind.UnknownOutcome,
+                RpcFailureKind.DeadlineExceeded,
+                RpcFailureKind.Unauthorized,
+                RpcFailureKind.HandlerFailed,
+            ),
+            "$label: expected fail-closed transport/handler RpcFailureKind on tampered storage, got ${rpc.kind} ($rpc)",
+        )
     }
 
     suspend fun assertChangesDeniedByAuthority(

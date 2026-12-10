@@ -56,88 +56,92 @@ internal suspend fun commitBatch11SmallExpireSweeps(
     return head
 }
 
-/**
- * Frozen LAN Master-Client acceptance suite (Batch 11B-C11, Issue #223 / Sub-Issue #610):
- * - `LAN-C11`: Exact inclusive 4096-position catch-up window (`Lag 4095`, `Lag 4096`, `Lag 4097`
- *   in independent clean resets using genuine committed production operations with verified persisted
- *   journal-envelope payload bytes `<= 4,194,304` and complete contiguous retained history).
- *
- * Three genuine OS JVM processes (`Master`, `Client 1`, `Client 2`) over real P2pKit loopback TCP RPC.
- */
-class FrozenLanC11ThreeProcessNativeSupportingTest {
-    private val mainClass: String =
-        "com.ukkera.pos.database.FrozenLanC11C12C16ClientProcessMain"
-
-    @Test
-    fun frozenLanC11ExactInclusive4096PositionCatchUpWindow() = runBlocking {
-        val root = Batch11Support.createPrivateTestRoot("ukkera-lan-c11-4095-4096-4097-")
-        var keepLogs = false
-        val cluster = Batch11Support.startThreeProcessCluster(
-            root = root,
-            mainClass = mainClass,
-            caseId = "LAN-C11-BOUNDARIES",
-            label = "C11",
-            actionsA = Batch11Support.CASHIER_ACTIONS,
-            actionsB = Batch11Support.READ_ONLY_CATALOG_STOCK_ACTIONS,
+internal suspend fun runIndependentLanC11Boundary(targetLag: Long) {
+    val mainClass = "com.ukkera.pos.database.FrozenLanC11C12C16ClientProcessMain"
+    val root = Batch11Support.createPrivateTestRoot("ukkera-lan-c11-lag$targetLag-")
+    var keepLogs = false
+    val cluster = Batch11Support.startThreeProcessCluster(
+        root = root,
+        mainClass = mainClass,
+        caseId = "LAN-C11-$targetLag",
+        label = "C11-$targetLag",
+        actionsA = Batch11Support.CASHIER_ACTIONS,
+        actionsB = Batch11Support.READ_ONLY_CATALOG_STOCK_ACTIONS,
+    )
+    try {
+        val fx = Batch11Support.setupFPagesInitialS0(cluster.master, "c11-$targetLag")
+        cluster.exchange.putText(
+            "fixture.fpages",
+            Json.encodeToString(B11FPagesFixturePayload.serializer(), B11FPagesFixturePayload(fx.skuIds.map { it.value })),
         )
-        try {
-            val fx = Batch11Support.setupFPagesInitialS0(cluster.master, "c11")
-            cluster.exchange.putText(
-                "fixture.fpages",
-                Json.encodeToString(B11FPagesFixturePayload.serializer(), B11FPagesFixturePayload(fx.skuIds.map { it.value })),
-            )
-            cluster.startHost()
+        cluster.startHost()
 
-            // C1 captures authentic S0 cursor and reports its exact sequence.
-            val savedSeq = Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.saved-seq", cluster.procC1, cluster.procC2)
-                .decodeToString().toLong()
+        // C1 captures authentic S0 cursor and reports its exact sequence.
+        val savedSeq = Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.saved-seq", cluster.procC1, cluster.procC2)
+            .decodeToString().toLong()
 
-            // Advance real branch state S0 -> S1 (insert00 + remove04) and then fill to exact lag 4095.
-            Batch11Support.commitFPagesS0ToS1(cluster.master, fx, "c11")
-            var headSeq = commitBatch11SmallExpireSweeps(cluster.master, savedSeq + 4_095L, cluster.exchange, "master.c11.progress")
+        // Advance real branch state S0 -> S1 (insert00 + remove04) and then fill to exact targetLag in this clean reset.
+        Batch11Support.commitFPagesS0ToS1(cluster.master, fx, "c11-$targetLag")
+        val headSeq = commitBatch11SmallExpireSweeps(cluster.master, savedSeq + targetLag, cluster.exchange, "master.c11.progress")
 
-            // 1. Exact lag 4095 (supported inclusive) -> C1 catches up from savedCursor without CURSOR_EXPIRED.
-            val stats4095 = cluster.master.inspectJournalWindow(savedSeq, headSeq)
-            assertEquals(4_095L, headSeq - savedSeq)
-            assertEquals(4_096L, stats4095.rowCount)
-            assertTrue(stats4095.payloadBytes <= LOCAL_MASTER_CHANGES_MAX_CATCH_UP_BYTES_V1)
-            cluster.exchange.putText("master.c11.lag4095", "$headSeq:${stats4095.payloadBytes}")
-            Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.lag4095-ok", cluster.procC1, cluster.procC2)
+        val stats = cluster.master.inspectJournalWindow(savedSeq, headSeq)
+        assertEquals(targetLag, headSeq - savedSeq)
+        assertEquals(targetLag + 1L, stats.rowCount)
+        assertTrue(stats.payloadBytes <= LOCAL_MASTER_CHANGES_MAX_CATCH_UP_BYTES_V1)
+        cluster.exchange.putText("master.c11.ready", "$headSeq:${stats.payloadBytes}")
+        Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.done", cluster.procC1, cluster.procC2)
+        Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c2.c11.done", cluster.procC1, cluster.procC2)
 
-            // 2. +1 commit -> exact lag 4096 (inclusive maximum supported window) -> C1 catches up from SAME savedCursor.
-            headSeq = commitBatch11SmallExpireSweeps(cluster.master, savedSeq + 4_096L)
-            val stats4096 = cluster.master.inspectJournalWindow(savedSeq, headSeq)
-            assertEquals(4_096L, headSeq - savedSeq)
-            assertEquals(4_097L, stats4096.rowCount)
-            assertTrue(stats4096.payloadBytes <= LOCAL_MASTER_CHANGES_MAX_CATCH_UP_BYTES_V1)
-            cluster.exchange.putText("master.c11.lag4096", "$headSeq:${stats4096.payloadBytes}")
-            Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.lag4096-ok", cluster.procC1, cluster.procC2)
+        // Verify zero commands were replayed during catch-up / fresh snapshot recovery.
+        assertEquals(headSeq, cluster.master.inspectJournalWindow(1L, Long.MAX_VALUE).maxSequence)
+        Batch11Support.finishClusterProcesses(root, cluster.procC1, cluster.procC2) { keepLogs = true }
+    } catch (t: Throwable) {
+        keepLogs = true
+        throw t
+    } finally {
+        cluster.serverGate.disarm()
+        runCatching { cluster.host?.close() }
+        Batch11Support.destroyIfAlive(cluster.procC1)
+        Batch11Support.destroyIfAlive(cluster.procC2)
+        runCatching { cluster.master.close() }
+        cluster.appScope.cancel()
+        if (!keepLogs) Batch11Support.deleteTree(root)
+    }
+}
 
-            // 3. +1 commit -> exact lag 4097 (1 position past inclusive window) -> C1 gets CURSOR_EXPIRED + fresh snapshot converges.
-            headSeq = commitBatch11SmallExpireSweeps(cluster.master, savedSeq + 4_097L)
-            val stats4097 = cluster.master.inspectJournalWindow(savedSeq, headSeq)
-            assertEquals(4_097L, headSeq - savedSeq)
-            assertEquals(4_098L, stats4097.rowCount)
-            assertTrue(stats4097.payloadBytes <= LOCAL_MASTER_CHANGES_MAX_CATCH_UP_BYTES_V1)
-            cluster.exchange.putText("master.c11.lag4097", "$headSeq:${stats4097.payloadBytes}")
-            Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.c11.done", cluster.procC1, cluster.procC2)
-            Batch11Support.awaitKeyCheckingProcesses(cluster.exchange, "c2.c11.done", cluster.procC1, cluster.procC2)
+/**
+ * Frozen LAN Master-Client acceptance suite (Batch 11B-C11 Lag 4095, Issue #223 / Sub-Issue #610 / #660):
+ * Independent clean 3-process reset verifying exact `Lag 4095` supported inclusive catch-up
+ * with persisted journal-envelope payload bytes `<= 4,194,304`.
+ */
+class FrozenLanC11Lag4095ThreeProcessNativeSupportingTest {
+    @Test
+    fun frozenLanC11IndependentResetLag4095SupportedInclusive() = runBlocking {
+        runIndependentLanC11Boundary(4_095L)
+    }
+}
 
-            // Verify zero commands were replayed during catch-up / fresh snapshot recovery.
-            assertEquals(headSeq, cluster.master.inspectJournalWindow(1L, Long.MAX_VALUE).maxSequence)
-            Batch11Support.finishClusterProcesses(root, cluster.procC1, cluster.procC2) { keepLogs = true }
-        } catch (t: Throwable) {
-            keepLogs = true
-            throw t
-        } finally {
-            cluster.serverGate.disarm()
-            runCatching { cluster.host?.close() }
-            Batch11Support.destroyIfAlive(cluster.procC1)
-            Batch11Support.destroyIfAlive(cluster.procC2)
-            runCatching { cluster.master.close() }
-            cluster.appScope.cancel()
-            if (!keepLogs) Batch11Support.deleteTree(root)
-        }
+/**
+ * Frozen LAN Master-Client acceptance suite (Batch 11B-C11 Lag 4096, Issue #223 / Sub-Issue #610 / #660):
+ * Independent clean 3-process reset verifying exact `Lag 4096` inclusive maximum catch-up boundary
+ * with persisted journal-envelope payload bytes `<= 4,194,304`.
+ */
+class FrozenLanC11Lag4096ThreeProcessNativeSupportingTest {
+    @Test
+    fun frozenLanC11IndependentResetLag4096SupportedInclusiveMax() = runBlocking {
+        runIndependentLanC11Boundary(4_096L)
+    }
+}
+
+/**
+ * Frozen LAN Master-Client acceptance suite (Batch 11B-C11 Lag 4097, Issue #223 / Sub-Issue #610 / #660):
+ * Independent clean 3-process reset verifying exact `Lag 4097` (1 past inclusive maximum) returns
+ * `CURSOR_EXPIRED` despite complete contiguous history `<= 4,194,304` bytes and converges via fresh snapshot.
+ */
+class FrozenLanC11Lag4097ThreeProcessNativeSupportingTest {
+    @Test
+    fun frozenLanC11IndependentResetLag4097CursorExpiredAndFreshSnapshot() = runBlocking {
+        runIndependentLanC11Boundary(4_097L)
     }
 }
 
@@ -294,7 +298,7 @@ object FrozenLanC11C12C16ClientProcessMain {
             val bundle = Batch11Support.openClientBundle(caseId, role, phase, root, exchange)
             try {
                 when {
-                    caseId.startsWith("LAN-C11-") -> runC11(role, bundle, exchange)
+                    caseId.startsWith("LAN-C11-") -> runC11(caseId, role, bundle, exchange)
                     caseId.startsWith("LAN-C12-") -> runC12(caseId, role, root, bundle, exchange)
                     caseId == "LAN-C16-TRANSPORT" -> runC16Transport(role, bundle, exchange)
                     caseId.startsWith("LAN-C16-") -> runC16Byte(caseId, role, bundle, exchange)
@@ -311,7 +315,8 @@ object FrozenLanC11C12C16ClientProcessMain {
         return payload.skuIds.map { DomainId(it) }
     }
 
-    private suspend fun runC11(role: String, bundle: Batch11Support.ClientBundle, exchange: LanFixtureExchange) {
+    private suspend fun runC11(caseId: String, role: String, bundle: Batch11Support.ClientBundle, exchange: LanFixtureExchange) {
+        val targetLag = caseId.removePrefix("LAN-C11-").toLong()
         val skuIds = awaitSkus(exchange)
         val skuReq = Batch11Support.skuPageRequest(null, 50)
         val expectedCodes = listOf("LAN-P-00", "LAN-P-01", "LAN-P-02", "LAN-P-03", "LAN-P-05", "LAN-P-06", "LAN-P-07")
@@ -324,43 +329,31 @@ object FrozenLanC11C12C16ClientProcessMain {
                 val savedCursor = snap0.cursor
                 exchange.putText("c1.c11.saved-seq", savedCursor.sequence.value.toString())
 
-                // 1. Exact lag 4095 -> supported catch-up Snapshot
                 for (step in listOf(1_000L, 2_000L, 3_000L, 4_000L)) {
                     exchange.awaitText("master.c11.progress.$step")
                 }
-                val head4095 = exchange.awaitText("master.c11.lag4095").split(":")[0].toLong()
-                val pull4095 = assertIs<LocalMasterChangesReplyV1.Snapshot>(
-                    bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, savedCursor),
-                    "Lag 4095 must return supported Snapshot",
-                )
-                assertEquals(head4095, pull4095.cursor.sequence.value)
-                assertEquals(expectedCodes, LocalConfigurationCodec.decodePage(pull4095.data.payload).items.filter { it.active == true }.mapNotNull { it.code }.sorted())
-                exchange.putText("c1.c11.lag4095-ok", "ok")
-
-                // 2. Exact lag 4096 (inclusive max) -> supported catch-up Snapshot from SAME savedCursor
-                val head4096 = exchange.awaitText("master.c11.lag4096").split(":")[0].toLong()
-                val pull4096 = assertIs<LocalMasterChangesReplyV1.Snapshot>(
-                    bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, savedCursor),
-                    "Lag 4096 inclusive must return supported Snapshot",
-                )
-                assertEquals(head4096, pull4096.cursor.sequence.value)
-                assertEquals(expectedCodes, LocalConfigurationCodec.decodePage(pull4096.data.payload).items.filter { it.active == true }.mapNotNull { it.code }.sorted())
-                exchange.putText("c1.c11.lag4096-ok", "ok")
-
-                // 3. Exact lag 4097 (1 past inclusive max) -> CURSOR_EXPIRED + automatic fresh snapshot recovery
-                val head4097 = exchange.awaitText("master.c11.lag4097").split(":")[0].toLong()
-                val pull4097 = assertIs<LocalMasterChangesReplyV1.Unavailable>(
-                    bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, savedCursor),
-                    "Lag 4097 must return CURSOR_EXPIRED",
-                )
-                assertEquals(LocalMasterChangesFailureV1.CURSOR_EXPIRED, pull4097.reason)
-                val fresh = assertIs<LocalMasterChangesReplyV1.Snapshot>(
-                    bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
-                )
-                assertEquals(head4097, fresh.cursor.sequence.value)
-                assertEquals(expectedCodes, LocalConfigurationCodec.decodePage(fresh.data.payload).items.filter { it.active == true }.mapNotNull { it.code }.sorted())
+                val headSeq = exchange.awaitText("master.c11.ready").split(":")[0].toLong()
+                if (targetLag <= 4_096L) {
+                    val pull = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                        bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, savedCursor),
+                        "Lag $targetLag must return supported Snapshot",
+                    )
+                    assertEquals(headSeq, pull.cursor.sequence.value)
+                    assertEquals(expectedCodes, LocalConfigurationCodec.decodePage(pull.data.payload).items.filter { it.active == true }.mapNotNull { it.code })
+                } else {
+                    val expired = assertIs<LocalMasterChangesReplyV1.Unavailable>(
+                        bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, savedCursor),
+                        "Lag $targetLag must return CURSOR_EXPIRED",
+                    )
+                    assertEquals(LocalMasterChangesFailureV1.CURSOR_EXPIRED, expired.reason)
+                    val fresh = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                        bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
+                    )
+                    assertEquals(headSeq, fresh.cursor.sequence.value)
+                    assertEquals(expectedCodes, LocalConfigurationCodec.decodePage(fresh.data.payload).items.filter { it.active == true }.mapNotNull { it.code })
+                }
                 val (qtys, _) = Batch11Support.readOnHandQuantitiesPinned(bundle.lanBusiness, credsA, skuIds)
-                assertEquals(34L, qtys.values.sum())
+                assertEquals(34L, qtys.values.sum(), "Lag $targetLag S1 quantity sum must be exact 34")
                 exchange.putText("c1.c11.done", "ok")
             } finally {
                 runCatching { bundle.lanBusiness.logout(credsA) }
@@ -370,11 +363,11 @@ object FrozenLanC11C12C16ClientProcessMain {
             for (step in listOf(1_000L, 2_000L, 3_000L, 4_000L)) {
                 exchange.awaitText("master.c11.progress.$step")
             }
-            exchange.awaitText("master.c11.lag4097")
+            exchange.awaitText("master.c11.ready")
             val (credsB, tokensB) = Batch11Support.signInDirect(bundle.lanBusiness, "cashier.b", Batch11Support.CASHIER_B_PASSWORD)
             try {
                 val (qtys, _) = Batch11Support.readOnHandQuantitiesPinned(bundle.lanBusiness, credsB, skuIds)
-                assertEquals(34L, qtys.values.sum())
+                assertEquals(34L, qtys.values.sum(), "Lag $targetLag C2 S1 quantity sum must be exact 34")
                 exchange.putText("c2.c11.done", "ok")
             } finally {
                 runCatching { bundle.lanBusiness.logout(credsB) }
@@ -440,10 +433,9 @@ object FrozenLanC11C12C16ClientProcessMain {
                                 "[$defectName] Journal hole inside supported window must be STORAGE_UNCERTAIN, never ${unavailable.reason}",
                             )
                         } else {
-                            val err = defectPull.exceptionOrNull()
-                            assertTrue(
-                                err is IllegalStateException || err is dev.p2pkit.rpc.RpcFailure,
-                                "[$defectName] Expected fail-closed client retirement/RPC uncertainty on tampered journal, got $err",
+                            Batch11Support.assertFailClosedStorageUncertaintyException(
+                                "LAN-C12 [$defectName] pull on tampered journal",
+                                defectPull.exceptionOrNull(),
                             )
                         }
                     } finally {

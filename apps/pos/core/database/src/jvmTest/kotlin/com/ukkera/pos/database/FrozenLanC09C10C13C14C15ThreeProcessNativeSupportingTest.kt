@@ -555,10 +555,9 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
 
             val delayedOutcome = withTimeout(15_000L) { delayedJob.await() }
             if (delayedOutcome.isSuccess) {
-                val reply = delayedOutcome.getOrNull()
-                assertTrue(
-                    reply is LocalMasterChangesReplyV1.Unavailable || !bundle.lanBusiness.isCurrent(),
-                    "Retired audience must not adopt stale callback as active: $reply",
+                assertIs<LocalMasterChangesReplyV1.Unavailable>(
+                    delayedOutcome.getOrNull(),
+                    "Retired audience must never deliver Snapshot or Unchanged: ${delayedOutcome.getOrNull()}",
                 )
             }
             exchange.putText("c1.c09.done", "ok")
@@ -674,8 +673,10 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                             "Corrupt storage must yield STORAGE_UNCERTAIN, not ${unavailable.reason}",
                         )
                     } else {
-                        val err = corruptPull.exceptionOrNull()
-                        assertTrue(err is IllegalStateException || err is dev.p2pkit.rpc.RpcFailure, "Unexpected corrupt pull failure: $err")
+                        Batch11Support.assertFailClosedStorageUncertaintyException(
+                            "LAN-C10 v2 corrupt pull",
+                            corruptPull.exceptionOrNull(),
+                        )
                     }
                     val corruptSnap = runCatching {
                         corruptBundle.lanBusiness.snapshot(credsCorrupt, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, stockReq, null)
@@ -684,8 +685,10 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                         val unavailable = assertIs<LocalMasterChangesReplyV1.Unavailable>(corruptSnap.getOrNull())
                         assertEquals(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN, unavailable.reason)
                     } else {
-                        val err = corruptSnap.exceptionOrNull()
-                        assertTrue(err is IllegalStateException || err is dev.p2pkit.rpc.RpcFailure, "Unexpected corrupt snap failure: $err")
+                        Batch11Support.assertFailClosedStorageUncertaintyException(
+                            "LAN-C10 v2 corrupt snap",
+                            corruptSnap.exceptionOrNull(),
+                        )
                     }
                 } finally {
                     tokensCorrupt.destroy()
@@ -725,10 +728,9 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
 
                 val heldResult = withTimeout(15_000L) { heldJob.await() }
                 if (heldResult.isSuccess) {
-                    val reply = heldResult.getOrNull()
-                    assertTrue(
-                        reply is LocalMasterChangesReplyV1.Unavailable || !bundle2.lanBusiness.isCurrent(),
-                        "Retired context must not adopt late snapshot as current: $reply",
+                    assertIs<LocalMasterChangesReplyV1.Unavailable>(
+                        heldResult.getOrNull(),
+                        "Retired context must never deliver Snapshot or Unchanged: ${heldResult.getOrNull()}",
                     )
                 }
                 tokens2.destroy()
@@ -775,7 +777,22 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                         }
                     }
                     exchange.awaitText("master.c10.v4-revoked")
-                    withTimeout(15_000L) { heldPull.await() }
+                    val heldOutcome = withTimeout(15_000L) { heldPull.await() }
+                    // Master completed authorization on the pre-revocation pull before the outbound TCP
+                    // hold fired, so the held call settles cleanly as Unchanged/Unavailable or transport failure;
+                    // every successor call after revocation MUST fail closed with zero private disclosure.
+                    if (heldOutcome.isSuccess) {
+                        val reply = heldOutcome.getOrNull()
+                        assertTrue(
+                            reply is LocalMasterChangesReplyV1.Unchanged || reply is LocalMasterChangesReplyV1.Unavailable,
+                            "LAN-C10 c2 v4 held pull must not return provisional/corrupt Snapshot: $reply",
+                        )
+                    } else {
+                        Batch11Support.assertFailClosedStorageUncertaintyException(
+                            "LAN-C10 c2 v4 held pull",
+                            heldOutcome.exceptionOrNull(),
+                        )
+                    }
 
                     // Successor request after revocation MUST be denied with zero private disclosure.
                     Batch11Support.assertChangesDeniedByAuthority("LAN-C10 c2 v4 pull after revocation") {
@@ -1046,7 +1063,7 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                 val p3 = LocalConfigurationCodec.decodePage(p3Snap.data.payload)
                 assertEquals(1, p3.items.size)
                 assertNull(p3.nextAfter)
-                val s0Codes = (p1.items + p2.items + p3.items).filter { it.active == true }.mapNotNull { it.code }.sorted()
+                val s0Codes = (p1.items + p2.items + p3.items).filter { it.active == true }.mapNotNull { it.code }
                 assertEquals(listOf("LAN-P-01", "LAN-P-02", "LAN-P-03", "LAN-P-04", "LAN-P-05", "LAN-P-06", "LAN-P-07"), s0Codes)
 
                 // Variant 2: Cut advanced between pages (S0 -> S1 with insert00 + remove04).
@@ -1065,7 +1082,7 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
 
                 // Automatically discard incomplete S0 pages and reacquire coherent complete S1 snapshot!
                 val s1Pages = Batch11Support.readAllSkuPagesPinned(bundle.lanBusiness, credsA, limit = 3)
-                val s1ActiveCodes = s1Pages.items.filter { it.active == true }.mapNotNull { it.code }.sorted()
+                val s1ActiveCodes = s1Pages.items.filter { it.active == true }.mapNotNull { it.code }
                 assertEquals(
                     listOf("LAN-P-00", "LAN-P-01", "LAN-P-02", "LAN-P-03", "LAN-P-05", "LAN-P-06", "LAN-P-07"),
                     s1ActiveCodes,
@@ -1102,7 +1119,7 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                 assertEquals(Revision(1), s1AfterBump.cut.policyRevision)
                 assertEquals(
                     listOf("LAN-P-00", "LAN-P-01", "LAN-P-02", "LAN-P-03", "LAN-P-05", "LAN-P-06", "LAN-P-07"),
-                    s1AfterBump.items.filter { it.active == true }.mapNotNull { it.code }.sorted(),
+                    s1AfterBump.items.filter { it.active == true }.mapNotNull { it.code },
                 )
                 exchange.putText("c1.c14.done", "ok")
             } finally {
@@ -1116,7 +1133,7 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
                 val s1Pages = Batch11Support.readAllSkuPagesPinned(bundle.lanBusiness, credsB, limit = 3)
                 assertEquals(
                     listOf("LAN-P-00", "LAN-P-01", "LAN-P-02", "LAN-P-03", "LAN-P-05", "LAN-P-06", "LAN-P-07"),
-                    s1Pages.items.filter { it.active == true }.mapNotNull { it.code }.sorted(),
+                    s1Pages.items.filter { it.active == true }.mapNotNull { it.code },
                 )
                 val (s1Qtys, _) = Batch11Support.readOnHandQuantitiesPinned(bundle.lanBusiness, credsB, skuIds)
                 assertEquals(34L, s1Qtys.values.sum())
@@ -1191,10 +1208,9 @@ object FrozenLanC09C10C13C14C15ClientProcessMain {
 
             val outcome = withTimeout(15_000L) { delayedUnchanged.await() }
             if (outcome.isSuccess) {
-                val reply = outcome.getOrNull()
-                assertTrue(
-                    reply is LocalMasterChangesReplyV1.Unavailable || !bundle.lanBusiness.isCurrent(),
-                    "Delayed Unchanged must not attach to retired display audience: $reply",
+                assertIs<LocalMasterChangesReplyV1.Unavailable>(
+                    outcome.getOrNull(),
+                    "Delayed Unchanged must never deliver Snapshot or Unchanged to retired display audience: ${outcome.getOrNull()}",
                 )
             }
             tokensA3.destroy()
