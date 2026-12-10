@@ -26,6 +26,18 @@ public data class RuntimeHistoricalFoodCurrentTaskIdentity(
     override fun toString(): String = "RuntimeHistoricalFoodCurrentTaskIdentity([REDACTED])"
 }
 
+/** Literal kitchen unstarted-cancellation confirmation identity decoded by the SAME FOOD owner.
+ * Core requires its actual retained identity claim and current portion/order/station rows. */
+public data class RuntimeHistoricalFoodCurrentConfirmationIdentity(
+    public val confirmationId: DomainId,
+    public val orderId: DomainId,
+    public val portionId: DomainId,
+    public val taskId: DomainId,
+    public val stationId: DomainId,
+) {
+    override fun toString(): String = "RuntimeHistoricalFoodCurrentConfirmationIdentity([REDACTED])"
+}
+
 /** Literal unissued portion/collection link. It cannot create or release a reservation. */
 public data class RuntimeHistoricalFoodCurrentReservationIdentity(
     public val portionId: DomainId,
@@ -131,19 +143,23 @@ public class RuntimeHistoricalFoodCurrentState internal constructor(
         tasks: List<RuntimeHistoricalFoodCurrentTaskIdentity> = emptyList(),
         unissued: List<RuntimeHistoricalFoodCurrentReservationIdentity> = emptyList(),
         cancellations: List<RuntimeHistoricalFoodCurrentCancellationIdentity> = emptyList(),
-        tenders: List<RuntimeHistoricalFoodCurrentTenderIdentity> = emptyList()) {
+        tenders: List<RuntimeHistoricalFoodCurrentTenderIdentity> = emptyList(),
+        confirmations: List<RuntimeHistoricalFoodCurrentConfirmationIdentity> = emptyList()) {
         owner.requireCurrentFoodState(this)
         historyCapacityV2(tasks.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS &&
             unissued.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS &&
             cancellations.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS &&
-            tenders.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS)
+            tenders.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS &&
+            confirmations.size <= RuntimeBusinessHistoryJoin.MAX_VERSIONS)
         historyShapeV2(!closed && expected.size == sources.size && expected.map { it.key }.distinct().size == expected.size &&
             writers.keys == sources.map { it.row.key }.toSet() && claimOwners.keys.none { it.namespace == HANDOFF_CLAIM } &&
             tasks.map { it.taskId }.distinct().size == tasks.size && issues.keys == tasks.map { it.portionId }.toSet() &&
             unissued.map { it.portionId }.distinct().size == unissued.size && reservations.keys == unissued.map { it.portionId }.toSet() &&
             cancellations.map { it.refundId }.distinct().size == cancellations.size &&
             cancellations.map { it.resolutionId }.distinct().size == cancellations.size &&
-            tenders.map { it.document.kind to it.attemptId }.distinct().size == tenders.size)
+            tenders.map { it.document.kind to it.attemptId }.distinct().size == tenders.size &&
+            confirmations.map { it.confirmationId }.distinct().size == confirmations.size &&
+            confirmations.map { it.taskId }.distinct().size == confirmations.size)
         val byKey = sources.associateBy { it.row.key }
         val expectedClaims = linkedMapOf<ClaimKey, DomainId>()
         for (value in expected) {
@@ -160,10 +176,20 @@ public class RuntimeHistoricalFoodCurrentState internal constructor(
                 historyShapeV2(expectedClaims.put(key, value.key.id) == null)
             }
         }
+        val tasksById = linkedMapOf<DomainId, RuntimeHistoricalFoodCurrentTaskIdentity>()
         for (task in tasks) {
             historyShapeV2(AggregateKey(ORDER, task.orderId) in byKey && AggregateKey(PORTION, task.portionId) in byKey &&
                 AggregateKey(STATION_INDEX, task.stationId) in byKey &&
                 expectedClaims.put(ClaimKey(IDENTITY_CLAIM, "task/${task.taskId.value}"), task.orderId) == null)
+            tasksById[task.taskId] = task
+        }
+        for (confirmation in confirmations) {
+            val task = tasksById[confirmation.taskId] ?: malformed()
+            historyShapeV2(task.orderId == confirmation.orderId && task.portionId == confirmation.portionId &&
+                task.stationId == confirmation.stationId &&
+                AggregateKey(ORDER, confirmation.orderId) in byKey && AggregateKey(PORTION, confirmation.portionId) in byKey &&
+                AggregateKey(STATION_INDEX, confirmation.stationId) in byKey &&
+                expectedClaims.put(ClaimKey(IDENTITY_CLAIM, "confirmation/${confirmation.confirmationId.value}"), confirmation.portionId) == null)
         }
         for (link in unissued) {
             historyShapeV2(AggregateKey(PORTION, link.portionId) in byKey && AggregateKey(COLLECTION, link.collectionId) in byKey &&

@@ -63,6 +63,8 @@ public suspend fun requireCurrentFoodIssueSources(sources: RuntimeHistoricalFood
     val allocations = mutableListOf<InventoryAllocationRecord>()
     val slices = mutableListOf<InventoryIssueSlice>()
     var issueEvents = 0L
+    var restoreEvents = 0L
+    var restorationSourceId: com.ukkera.pos.types.DomainId? = null
     for (row in rows) when (val body = row.body) {
         is StockRelationalBody.Reservation -> localStockCheck(row.key == reservationKey)
         is StockRelationalBody.Issue -> localStockCheck(row.key == issueKey)
@@ -75,7 +77,10 @@ public suspend fun requireCurrentFoodIssueSources(sources: RuntimeHistoricalFood
         }
         is StockRelationalBody.Hold -> inconsistentStock() // An ISSUED reservation retains no holds.
         is StockRelationalBody.IssueSlice -> {
-            localStockCheck(body.value.issueId == issue.id)
+            localStockCheck(body.value.issueId == issue.id &&
+                if (issue.disposition == KitchenDisposition.CANCELLED_BEFORE_START)
+                    row.generation == Revision(2) && body.value.restoredQuantity == body.value.allocation.quantity
+                else row.generation == Revision(1) && body.value.restoredQuantity.scaled == 0L)
             slices += body.value
         }
         is StockRelationalBody.ValueEvent -> {
@@ -84,8 +89,14 @@ public suspend fun requireCurrentFoodIssueSources(sources: RuntimeHistoricalFood
                 localStockCheck(body.sourceId == issue.id && row.generation == Revision(1) && row.previous == null && row.producer == first.producer)
                 issueEvents = stockCheckedAdd(issueEvents, 1)
             }
-            if (body.event == StockValueEventKind.RESTORE)
-                localStockCheck(sources.claim(LocalStockStoreProfile.sourceClaim(body.sourceId)) == body.sourceId)
+            if (body.event == StockValueEventKind.RESTORE) {
+                localStockCheck(issue.disposition == KitchenDisposition.CANCELLED_BEFORE_START &&
+                    body.sourceId != issue.id && row.generation == Revision(1) && row.previous == null &&
+                    (restorationSourceId == null || restorationSourceId == body.sourceId) &&
+                    sources.claim(LocalStockStoreProfile.sourceClaim(body.sourceId)) == body.sourceId)
+                restorationSourceId = body.sourceId
+                restoreEvents = stockCheckedAdd(restoreEvents, 1)
+            }
         }
         is StockRelationalBody.ValueSlice -> localStockCheck(body.issueId == issue.id)
         else -> inconsistentStock()
@@ -95,7 +106,8 @@ public suspend fun requireCurrentFoodIssueSources(sources: RuntimeHistoricalFood
     val byAllocation = allocations.associateBy { it.allocation.allocationId }
     localStockCheck(allocations.size.toLong() == reservation.allocationCount && byAllocation.size == allocations.size &&
         slices.size.toLong() == issue.allocationCount && slices.map { it.allocation.allocationId }.distinct().size == slices.size &&
-        slices.all { it.allocation == byAllocation[it.allocation.allocationId]?.allocation } && total == issue.originalValue && issueEvents > 0L)
+        slices.all { it.allocation == byAllocation[it.allocation.allocationId]?.allocation } && total == issue.originalValue && issueEvents > 0L &&
+        (if (issue.disposition == KitchenDisposition.CANCELLED_BEFORE_START) restoreEvents == issueEvents else restoreEvents == 0L))
 
     sources.requireExactWriters(rows.map { RuntimeHistoricalFoodCurrentWriter(it.key, it.generation, it.producer.operationId) },
         RuntimeHistoricalFoodCurrentWriter(first.key, first.generation, first.producer.operationId))

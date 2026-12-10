@@ -19,8 +19,10 @@ import com.ukkera.pos.types.Revision
  * quotation sources and complete nonphysical effects remain the installed producer's duty.
  *
  * Only the existing NONPHYSICAL financial requests are added to this SAME FOOD owner.
- * Physical funding/refund REQUESTS, legacy operations, handoff and unstarted confirmation/
- * restoration remain unsupported. Genuine earlier FOOD CASH collection roots may be sources
+ * Physical funding/refund REQUESTS, legacy operations and handoff remain unsupported.
+ * Confirmed before-start unstarted cancellations and full ingredient restoration close through
+ * the same FoodStockOriginalProof, LocalStockRelationalProducer and current FOOD census checks.
+ * Genuine earlier FOOD CASH collection roots may be sources
  * only after their separately installed complete payment/native/raw/Apply business joins. Kitchen delivery/START evidence is not inferred from money
  * or outbox insertion. Core retains the original employee/firstActor and UNKNOWN restrictions.
  */
@@ -28,9 +30,10 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
     private val foodCheckRefusals: LocalFoodCheckRefusalSupport? = null) : RuntimeHistoryBusinessProducer {
     override public val commands: Set<CommandKey> = setOf(StockStreamingCommandsV2.FOOD)
 
-    /** Same installed owner; native-current kitchen and actual CASH financial documents close
-     * their complete quote/order/reservation/issue/station/obligation relationships. Handoff,
-     * quality claims, legacy and unstarted confirmation/restoration remain held. */
+    /** Same installed owner; native-current kitchen (including confirmed unstarted cancellations
+     * and full restoration) and actual CASH financial documents close their complete quote/order/
+     * reservation/issue/station/confirmation/obligation relationships. Handoff, quality claims
+     * and legacy producers remain held. */
     override public suspend fun joinCurrentFood(state: RuntimeHistoricalFoodCurrentState): Boolean =
         requireFoodCurrentHistory(state)
 
@@ -71,8 +74,8 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
             is LocalFoodRequestV1.Create, is LocalFoodRequestV1.Add, is LocalFoodRequestV1.EditServiceDetails, is LocalFoodRequestV1.Send,
             is LocalFoodRequestV1.Serve, is LocalFoodRequestV1.Cancel, is LocalFoodRequestV1.DiscardStarted -> Unit
             is LocalFoodRequestV1.Station -> when (request.action) {
-                LocalFoodStationActionV1.START, LocalFoodStationActionV1.READY -> Unit
-                LocalFoodStationActionV1.CONFIRM_UNSTARTED -> return false
+                LocalFoodStationActionV1.START, LocalFoodStationActionV1.READY,
+                LocalFoodStationActionV1.CONFIRM_UNSTARTED -> Unit
             }
             else -> return false
         }

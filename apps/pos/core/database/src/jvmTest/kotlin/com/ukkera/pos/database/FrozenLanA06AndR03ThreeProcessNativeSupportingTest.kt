@@ -1808,8 +1808,23 @@ internal object FrozenLanA06R03ClientProcess {
 internal class TcpFaultGate {
     val dropNextOutbound = AtomicBoolean(false)
     val blockAllOutbound = AtomicBoolean(false)
+    @Volatile var latestAcceptedConnectionIndex: Int = -1
     @Volatile private var outboundPredicate: (() -> Boolean)? = null
     @Volatile private var targetConnectionIndex: Int? = null
+    private val outboundHold = java.util.concurrent.atomic.AtomicReference<Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>>?>(null)
+
+    fun armHoldNextOutbound(): Pair<CompletableDeferred<Unit>, CompletableDeferred<Unit>> {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        outboundHold.set(entered to release)
+        return entered to release
+    }
+
+    suspend fun awaitOutboundHoldIfArmed() {
+        val pair = outboundHold.getAndSet(null) ?: return
+        pair.first.complete(Unit)
+        pair.second.await()
+    }
 
     fun armDropOutboundWhen(predicate: () -> Boolean) {
         targetConnectionIndex = null
@@ -1826,6 +1841,10 @@ internal class TcpFaultGate {
         blockAllOutbound.set(false)
         targetConnectionIndex = null
         outboundPredicate = null
+        outboundHold.getAndSet(null)?.let { (entered, release) ->
+            entered.complete(Unit)
+            release.complete(Unit)
+        }
     }
 
     fun shouldDropOutbound(connectionIndex: Int = -1): Boolean {
@@ -1869,6 +1888,7 @@ private class ControllableLoopbackTcpTransport(
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val acceptedCount = java.util.concurrent.atomic.AtomicInteger(0)
+    fun latestAcceptedConnectionIndex(): Int = acceptedCount.get() - 1
     @Volatile private var server: ServerSocket? = null
     @Volatile private var acceptThread: Thread? = null
 
@@ -1887,6 +1907,7 @@ private class ControllableLoopbackTcpTransport(
                 val sock = try { srv.accept() } catch (_: IOException) { break }
                 sock.tcpNoDelay = true
                 val connIdx = acceptedCount.getAndIncrement()
+                serverFaultGate?.latestAcceptedConnectionIndex = connIdx
                 if (!incoming.trySend(ControllableTcpRawConnection(sock, serverFaultGate, connIdx)).isSuccess) {
                     runCatching { sock.close() }
                 }
@@ -1939,6 +1960,7 @@ private class ControllableLoopbackTcpTransport(
 
         override suspend fun write(bytes: ByteArray): Unit = withContext(Dispatchers.IO) {
             if (finished.get()) throw IllegalStateException("Test TCP socket is closed")
+            faultGate?.awaitOutboundHoldIfArmed()
             if (faultGate?.shouldDropOutbound(connectionIndex) == true) {
                 close()
                 throw IOException("Injected TCP outbound drop")

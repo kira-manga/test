@@ -6,6 +6,7 @@ import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentState
 import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentTaskIdentity
 import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentReservationIdentity
 import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentCancellationIdentity
+import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentConfirmationIdentity
 import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentTenderIdentity
 import com.ukkera.pos.database.RuntimeHistoricalFoodCurrentWriter
 import com.ukkera.pos.database.StockStreamingCommandsV2
@@ -16,6 +17,7 @@ import com.ukkera.pos.inventory.ReservationStatus
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
+import com.ukkera.pos.sales.FoodStationStatus
 import com.ukkera.pos.sales.FoodCollectionStatus
 import com.ukkera.pos.sales.FoodStockOrigin
 import com.ukkera.pos.sales.Tender
@@ -36,10 +38,11 @@ import com.ukkera.pos.types.Money
  * cancellation retain issued quantities; after-start waste retains consumption and clears
  * active station locators. No delivery/printing success is inferred from the task or outbox.
  * Collection locks, original CASH attempts/coverage, paid documents and whole-unsent refund
- * obligations retain their exact quote and reservation relationships. Current closure never
- * replays accounting or releases stock; unsupported handoff, quality claims, legacy producers
- * and unstarted-confirmation/restoration remain held. A cancelled sent portion never becomes
- * an unsent draft or acquires restored stock. */
+ * obligations retain their exact quote and reservation relationships. Confirmed unstarted
+ * cancellations close every task confirmation claim and full stock restoration through the
+ * same current issue/slice/claim checks. Current closure never replays accounting or releases
+ * stock; unsupported handoff, quality claims and legacy producers remain held. A cancelled
+ * sent portion never becomes an unsent draft or acquires unverified stock. */
 internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurrentState): Boolean {
     if (state.hasIncomingHandoffClaims()) return false
     val sources = state.sources()
@@ -90,6 +93,7 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
         .groupBy { (it.body as FoodBodyV1.Order).ownerId }
     val collectionsByOrder = collections.values.groupBy { foodFinancialCollection(it).orderId }
     val tasks = mutableListOf<RuntimeHistoricalFoodCurrentTaskIdentity>()
+    val confirmations = mutableListOf<RuntimeHistoricalFoodCurrentConfirmationIdentity>()
     val unissued = mutableListOf<RuntimeHistoricalFoodCurrentReservationIdentity>()
     val cancellations = mutableListOf<RuntimeHistoricalFoodCurrentCancellationIdentity>()
     val tenders = mutableListOf<RuntimeHistoricalFoodCurrentTenderIdentity>()
@@ -209,10 +213,28 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
         } else if (collection == null) check(portion.financialCollectionId == null)
         val active = portion.preparation.fulfillment == FoodFulfillmentStatus.NOT_HANDED_OVER &&
             portion.preparation.status !in setOf(FoodPreparationStatus.CANCELLED_BEFORE_START, FoodPreparationStatus.WASTE_AFTER_START)
+        if (portion.normalizedIssue != null && portion.preparation.status == FoodPreparationStatus.CANCELLED_BEFORE_START) {
+            check(portion.preparation.fulfillment == FoodFulfillmentStatus.NOT_HANDED_OVER &&
+                portion.preparation.tasks.isNotEmpty() &&
+                portion.preparation.tasks.all {
+                    it.status == FoodStationStatus.CANCEL_CONFIRMED &&
+                        it.cancellationConfirmationId != null &&
+                        it.startedAt == null
+                })
+        }
+        val taskOrderId = portion.normalizedIssue?.orderId ?: portion.orderId
         for (task in portion.preparation.tasks) {
             val route = portion.recipe.routes.singleOrNull { it.stationId == task.stationId } ?: unavailable()
             check(task.taskId == foodTaskId(row.id, task.stationId) && task.deliveryMode == route.mode)
-            tasks += RuntimeHistoricalFoodCurrentTaskIdentity(task.taskId, portion.normalizedIssue?.orderId ?: portion.orderId, row.id, task.stationId)
+            tasks += RuntimeHistoricalFoodCurrentTaskIdentity(task.taskId, taskOrderId, row.id, task.stationId)
+            task.cancellationConfirmationId?.let { confirmationId ->
+                check((task.status == FoodStationStatus.CANCEL_CONFIRMED || task.status == FoodStationStatus.CANCELLED) &&
+                    task.startedAt == null && task.cancellationConfirmedBy != null &&
+                    task.cancellationConfirmedAt != null && task.returnDisposition != null)
+                confirmations += RuntimeHistoricalFoodCurrentConfirmationIdentity(
+                    confirmationId, taskOrderId, row.id, task.taskId, task.stationId,
+                )
+            }
             if (active) activeTasksByStation.getOrPut(task.stationId) { mutableListOf() } +=
                 FoodTaskLocatorV1(task.taskId, portion.orderId, row.id)
         }
@@ -280,7 +302,7 @@ internal suspend fun requireFoodCurrentHistory(state: RuntimeHistoricalFoodCurre
             else -> unavailable()
         }
     }
-    state.requireExactWriters(expected, tasks, unissued, cancellations, tenders)
+    state.requireExactWriters(expected, tasks, unissued, cancellations, tenders, confirmations)
     return true
 }
 
@@ -298,11 +320,9 @@ private fun supportedFoodCurrentPortion(body: FoodBodyV1): Boolean {
     if (portion.normalizedIssue == null) return preparation.issueId == null && preparation.tasks.isEmpty() &&
         preparation.status in setOf(FoodPreparationStatus.NOT_SENT, FoodPreparationStatus.CANCELLED_BEFORE_START) &&
         preparation.fulfillment == FoodFulfillmentStatus.NOT_HANDED_OVER
-    // Original confirmation/restoration authority remains independently held, even after
-    // a partial confirmation or a completed before-start reversal. Never erase its pointers.
     return preparation.status in setOf(FoodPreparationStatus.QUEUED, FoodPreparationStatus.PREPARING,
-        FoodPreparationStatus.READY, FoodPreparationStatus.CANCEL_PENDING, FoodPreparationStatus.WASTE_AFTER_START) &&
-        preparation.tasks.none { it.cancellationConfirmationId != null }
+        FoodPreparationStatus.READY, FoodPreparationStatus.CANCEL_PENDING,
+        FoodPreparationStatus.CANCELLED_BEFORE_START, FoodPreparationStatus.WASTE_AFTER_START)
 }
 
 private fun foodCurrentPortionOrderId(body: FoodBodyV1): DomainId = when (body) {
