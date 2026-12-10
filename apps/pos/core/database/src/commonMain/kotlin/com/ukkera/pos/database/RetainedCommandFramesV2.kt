@@ -379,7 +379,9 @@ public class RetainedOriginalReader internal constructor(
 
     /** An optimization for this exact live Master. Stores only canonical data,
      * never a loan, a reader handle, typed producer success or authority. */
-    internal class OwnerFrameMemo {
+    internal class OwnerFrameMemo(
+        private val maxFramesBytes: Int = OWNER_FRAMES_BYTES,
+    ) {
         internal class Entry(val envelope: StoredBytes, val journalHash: String,
             val normalized: StoredBytes, val result: StoredBytes, val frames: ParsedFrames) {
             val bytes: Int = 160 + envelope.size + frames.bytes
@@ -395,16 +397,20 @@ public class RetainedOriginalReader internal constructor(
         internal fun matching(id: OperationId, row: JournalRow): Entry? {
             lock.lock()
             try {
+                if (closed) return null
                 val entry = entries[id] ?: return null
-                return entry.takeIf { !closed && it.journalHash == row.hash && it.envelope.bytes().contentEquals(row.envelope) }
+                if (entry.journalHash != row.hash || !entry.envelope.bytes().contentEquals(row.envelope)) return null
+                entries.remove(id)
+                entries[id] = entry
+                return entry
             } finally { lock.unlock() }
         }
         internal fun remember(id: OperationId, entry: Entry) {
             lock.lock()
             try {
-                if (closed || entry.bytes > OWNER_FRAMES_BYTES) return
+                if (closed || entry.bytes > maxFramesBytes) return
                 entries.remove(id)?.let { bytes -= it.bytes }
-                while (entry.bytes > OWNER_FRAMES_BYTES - bytes) {
+                while (entry.bytes > maxFramesBytes - bytes) {
                     bytes -= checkNotNull(entries.remove(entries.keys.first())).bytes
                 }
                 entries[id] = entry
@@ -448,7 +454,7 @@ public class RetainedOriginalReader internal constructor(
         }
 
         private companion object {
-            const val OWNER_FRAMES_BYTES = 8 * 1_024 * 1_024
+            const val OWNER_FRAMES_BYTES = 48 * 1_024 * 1_024
             const val OWNER_LEGACY_BYTES = 4 * 1_024 * 1_024
         }
     }

@@ -775,6 +775,42 @@ class RetainedFragmentPageSupportingTest {
     }
 
     @Test
+    fun ownerFrameMemoPromotesMatchedEntryToMruBeforeEviction() = runTest {
+        val memo = RetainedOriginalReader.OwnerFrameMemo(maxFramesBytes = 2_500)
+        fun entryAndRow(tag: Int): Triple<OperationId, RetainedOriginalReader.OwnerFrameMemo.Entry, JournalRow> {
+            val op = OperationId(testId(tag).value)
+            val envBytes = "env-$tag".encodeToByteArray()
+            val hash = sha256(envBytes).value
+            val normalized = StoredBytes("{\"n\":$tag}".encodeToByteArray())
+            val result = StoredBytes("{\"r\":$tag}".encodeToByteArray())
+            val frames = RetainedOriginalReader.ParsedFrames(emptyList(), LongArray(0), emptyList(), 1_000)
+            val entry = RetainedOriginalReader.OwnerFrameMemo.Entry(StoredBytes(envBytes), hash, normalized, result, frames)
+            val row = JournalRow(TEST_SCOPE.storageKey(), tag.toLong(), op.value, TEST_AUTHORITY.assignmentId.value, 1L,
+                sha256("prev".encodeToByteArray()).value, hash, envBytes)
+            return Triple(op, entry, row)
+        }
+        val (op1, e1, r1) = entryAndRow(995)
+        val (op2, e2, r2) = entryAndRow(996)
+        val (op3, e3, r3) = entryAndRow(997)
+        memo.remember(op1, e1)
+        memo.remember(op2, e2)
+        // Mismatched hash/envelope must return null without promoting op1.
+        assertNull(memo.matching(op1, r1.copy(hash = r2.hash)))
+        assertNull(memo.matching(op1, r1.copy(envelope = r2.envelope)))
+        // Matching hit promotes op1 to MRU so inserting op3 evicts op2 instead of op1.
+        assertSame(e1, memo.matching(op1, r1))
+        memo.remember(op3, e3)
+        assertSame(e1, memo.matching(op1, r1))
+        assertNull(memo.matching(op2, r2))
+        assertSame(e3, memo.matching(op3, r3))
+        // Close clears and rejects subsequent inserts.
+        memo.close()
+        assertNull(memo.matching(op1, r1))
+        memo.remember(op2, e2)
+        assertNull(memo.matching(op2, r2))
+    }
+
+    @Test
     fun legacyLiteralBatchReusesAndFailsClosedOnMutationAndRejection() = runTest {
         val fixture = StoreFixture()
         try {
