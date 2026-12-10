@@ -174,8 +174,10 @@ class FrozenLanA05A07A08ThreeProcessNativeSupportingTest {
             cluster.exchange.putText("master.a07.p4-device-revoked", "ok")
             Batch12Support.awaitKeyCheckingProcesses(cluster.exchange, "c1.a07.done", cluster.procC1, cluster.procC2)
 
-            // Phase 5: Withdraw actor (disable cashier.a on Master via history-joined LocalAdministrationCommand)
-            // -> confirm C1/Master sign-in for cashier.a is refused while C2 (cashier.b) remains unaffected and commits a valid order!
+            // Phase 5: Withdraw actor (disable cashier.a on Master while cashier.a holds an ACTIVE real-TCP session on admitted deviceC2)
+            // -> confirm C2's active cashier.a TCP session fails closed on all 5 boundaries AND Master local sign-in is refused,
+            // while C2's cashier.b session remains unaffected and commits a valid order!
+            Batch12Support.awaitKeyCheckingProcesses(cluster.exchange, "c2.a07.p5-ready-for-actor-disable", cluster.procC1, cluster.procC2)
             cluster.master.withOwnerClient { _, ownerCreds ->
                 val admin = cluster.master.service.administration as LocalMasterEndpoint
                 val read = assertIs<LocalAdministrationReadResult.Available>(
@@ -202,10 +204,17 @@ class FrozenLanA05A07A08ThreeProcessNativeSupportingTest {
             cluster.exchange.putText("master.a07.p5-actor-disabled", "ok")
             Batch12Support.awaitKeyCheckingProcesses(cluster.exchange, "c2.a07.done", cluster.procC1, cluster.procC2)
 
-            // Cold reopen confirms previously committed order1, order2, and C2's order are preserved intact.
+            // Cold reopen confirms previously committed order1, order2, and C2's order are ALL preserved intact.
             cluster.host?.close()
             cluster.master.reopenCold()
+            val order1Id = DomainId(cluster.exchange.awaitText("c1.a07.order1-id"))
+            val order2Id = DomainId(cluster.exchange.awaitText("c1.a07.order2-id"))
             val c2OrderId = DomainId(cluster.exchange.awaitText("c2.a07.order-id"))
+            cluster.master.withOwnerClient { ownerEp, ownerCreds ->
+                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order1Id))), "order1 must survive cold reopen")
+                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order2Id))), "order2 must survive cold reopen")
+                assertIs<ReadReply.Data>(ownerEp.read(ownerCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId))), "c2 order must survive cold reopen")
+            }
             cluster.master.withActorClient("cashier.b", Batch12Support.CASHIER_B_PASSWORD, explicitDeviceMove = true) { bEp, bCreds ->
                 assertIs<ReadReply.Data>(bEp.read(bCreds, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(c2OrderId))))
             }
@@ -454,6 +463,7 @@ object FrozenLanA05A07A08ClientProcessMain {
             val snapBeforeStrip = assertIs<LocalMasterChangesReplyV1.Snapshot>(
                 bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
             )
+            exchange.putText("c1.a07.order1-id", order1Id.value)
             exchange.putText("c1.a07.p1-order1-released", "ok")
 
             exchange.awaitText("master.a07.p1-grant-removed")
@@ -472,12 +482,18 @@ object FrozenLanA05A07A08ClientProcessMain {
             }
             exchange.putText("c1.a07.p1-denied-verified", "ok")
 
-            // Phase 2 (Withdrawal-after-business-commit-before-private-release): commit order2 while reply held, then grant stripped!
+            // Phase 2 (Post-commit grant withdrawal while reply is wire-held): commit order2, strip grant before wire release,
+            // verify post-withdrawal lookup/read/pull fail closed without implying absence, then restore grant to prove durability.
             exchange.awaitText("master.a07.p2-grant-restored")
             val order2Id = Batch12Support.id()
             val op2Id = Batch12Support.op()
             val req2 = createOrderReq(op2Id, order2Id, fx)
             val digest2 = semanticDigest(bundle.scope, DomainId(fx.actorA), req2.command, req2.payload)
+            exchange.putText("c1.a07.order2-id", order2Id.value)
+            exchange.putText("c1.a07.op2-meta", "${op2Id.value}:${digest2.value}")
+            val snapBeforeP2 = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
+            )
             exchange.putText("c1.a07.p2-ready-for-hold", "ok")
             exchange.awaitText("master.a07.p2-hold-armed")
 
@@ -485,8 +501,21 @@ object FrozenLanA05A07A08ClientProcessMain {
                 runCatching { bundle.lanBusiness.execute(credsA, req2) }
             }
             exchange.awaitText("master.a07.p2-withdrawn-after-commit")
-            withTimeout(15_000L) { execJob.await() }
-            // Subsequent read/lookup while stripped MUST fail closed without implying absence!
+            val p2Outcome = withTimeout(15_000L) { execJob.await() }
+            if (p2Outcome.isSuccess) {
+                val reply = p2Outcome.getOrNull()
+                assertTrue(
+                    reply is MutationReply.Recorded || (reply is MutationReply.Deferred && reply.reason == DeferredReason.AUTHORIZATION_DENIED),
+                    "Phase 2 held execute must resolve cleanly as Recorded (pre-hold serialized reply) or AUTHORIZATION_DENIED, got $reply",
+                )
+            }
+            // Subsequent read/pull/lookup while stripped MUST fail closed without implying absence!
+            Batch12Support.assertReadDenied("a07.p2.order2") {
+                bundle.lanBusiness.read(credsA, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order2Id)))
+            }
+            Batch12Support.assertChangesDenied("a07.p2.pull") {
+                bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, snapBeforeP2.cursor)
+            }
             Batch12Support.assertLookupDenied("a07.p2.lookup") {
                 bundle.lanBusiness.lookup(credsA, OperationIdentity(bundle.scope.branchId, op2Id, DomainId(fx.actorA), 1, digest2.value))
             }
@@ -503,33 +532,95 @@ object FrozenLanA05A07A08ClientProcessMain {
                 bundle.lanBusiness.read(credsA, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(blockedOrderId))),
                 "Blocked order from Phase 1 must not exist",
             )
+            val snapBeforeLogout = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
+            )
 
-            // Revoke session via logout -> all boundaries fail closed on revoked session credentials.
+            // Revoke session via logout -> all 5 boundaries (current, read, pull, execute, lookup) fail closed!
             assertEquals(LocalSignOutResult.Revoked, bundle.lanBusiness.logout(credsA))
             assertEquals(LocalSessionViewResult.Denied, bundle.lanBusiness.current(credsA))
             Batch12Support.assertReadDenied("a07.p3.stock") { bundle.lanBusiness.read(credsA, stockReq) }
+            Batch12Support.assertChangesDenied("a07.p3.pull") {
+                bundle.lanBusiness.pull(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, snapBeforeLogout.cursor)
+            }
             Batch12Support.assertMutationDenied("a07.p3.execute") {
                 bundle.lanBusiness.execute(credsA, createOrderReq(Batch12Support.op(), Batch12Support.id(), fx))
+            }
+            Batch12Support.assertLookupDenied("a07.p3.lookup") {
+                bundle.lanBusiness.lookup(credsA, OperationIdentity(bundle.scope.branchId, op2Id, DomainId(fx.actorA), 1, digest2.value))
             }
             tokensA.destroy()
             exchange.putText("c1.a07.p3-session-revoked-verified", "ok")
 
-            // Phase 4: Sign in fresh, then Master revokes deviceC1 admission -> fail closed!
+            // Phase 4: Sign in fresh, then Master revokes deviceC1 admission -> all 5 boundaries fail closed!
             val (credsA2, tokensA2) = Batch12Support.signInDirect(bundle.lanBusiness, "cashier.a", Batch12Support.CASHIER_A_PASSWORD)
+            val snapBeforeDevRevoke = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                bundle.lanBusiness.snapshot(credsA2, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
+            )
             exchange.putText("c1.a07.p4-ready-for-device-revoke", "ok")
             exchange.awaitText("master.a07.p4-device-revoked")
+            val curAfterDevRevoke = runCatching { bundle.lanBusiness.current(credsA2) }
+            assertTrue(
+                curAfterDevRevoke.isFailure || curAfterDevRevoke.getOrNull() !is LocalSessionViewResult.Current,
+                "Revoked device current() must fail closed, got $curAfterDevRevoke",
+            )
             Batch12Support.assertReadDenied("a07.p4.stock") { bundle.lanBusiness.read(credsA2, stockReq) }
+            Batch12Support.assertChangesDenied("a07.p4.pull") {
+                bundle.lanBusiness.pull(credsA2, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, snapBeforeDevRevoke.cursor)
+            }
             Batch12Support.assertMutationDenied("a07.p4.execute") {
                 bundle.lanBusiness.execute(credsA2, createOrderReq(Batch12Support.op(), Batch12Support.id(), fx))
+            }
+            Batch12Support.assertLookupDenied("a07.p4.lookup") {
+                bundle.lanBusiness.lookup(credsA2, OperationIdentity(bundle.scope.branchId, op2Id, DomainId(fx.actorA), 1, digest2.value))
             }
             tokensA2.destroy()
             exchange.putText("c1.a07.done", "ok")
         } else {
-            // C2 stays continuously healthy & authorized across ALL C1/cashier.a withdrawals!
+            // C2 stays continuously healthy & authorized across ALL C1/cashier.a withdrawals, AND hosts an active
+            // real-TCP cashier.a session on admitted deviceC2 for Phase 5 actor disable verification!
             val (credsB, tokensB) = Batch12Support.signInDirect(bundle.lanBusiness, "cashier.b", Batch12Support.CASHIER_B_PASSWORD)
             try {
                 exchange.putText("c2.a07.ready", "ok")
-                exchange.awaitText("master.a07.p5-actor-disabled")
+                exchange.awaitText("c1.a07.done")
+                val op2Parts = exchange.awaitText("c1.a07.op2-meta").split(":")
+                val op2Id = OperationId(op2Parts[0])
+                val digest2Hex = op2Parts[1]
+
+                // Open an active real-TCP session for cashier.a on admitted deviceC2 before Master disables cashier.a.
+                val (credsAOnC2, tokensAOnC2) = Batch12Support.signInDirect(
+                    bundle.lanBusiness,
+                    "cashier.a",
+                    Batch12Support.CASHIER_A_PASSWORD,
+                    explicitDeviceMove = true,
+                )
+                try {
+                    val snapBeforeActorDisable = assertIs<LocalMasterChangesReplyV1.Snapshot>(
+                        bundle.lanBusiness.snapshot(credsAOnC2, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, null),
+                    )
+                    exchange.putText("c2.a07.p5-ready-for-actor-disable", "ok")
+                    exchange.awaitText("master.a07.p5-actor-disabled")
+
+                    val curAfterDisable = runCatching { bundle.lanBusiness.current(credsAOnC2) }
+                    assertTrue(
+                        curAfterDisable.isFailure || curAfterDisable.getOrNull() !is LocalSessionViewResult.Current,
+                        "Disabled actor active TCP current() must fail closed, got $curAfterDisable",
+                    )
+                    Batch12Support.assertReadDenied("a07.p5.stock") { bundle.lanBusiness.read(credsAOnC2, stockReq) }
+                    Batch12Support.assertChangesDenied("a07.p5.pull") {
+                        bundle.lanBusiness.pull(credsAOnC2, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, skuReq, snapBeforeActorDisable.cursor)
+                    }
+                    Batch12Support.assertMutationDenied("a07.p5.execute") {
+                        bundle.lanBusiness.execute(credsAOnC2, createOrderReq(Batch12Support.op(), Batch12Support.id(), fx))
+                    }
+                    Batch12Support.assertLookupDenied("a07.p5.lookup") {
+                        bundle.lanBusiness.lookup(credsAOnC2, OperationIdentity(bundle.scope.branchId, op2Id, DomainId(fx.actorA), 1, digest2Hex))
+                    }
+                } finally {
+                    tokensAOnC2.destroy()
+                }
+
+                // cashier.b on C2 remains completely healthy and commits a valid order!
                 assertIs<LocalSessionViewResult.Current>(bundle.lanBusiness.current(credsB))
                 assertIs<ReadReply.Data>(bundle.lanBusiness.read(credsB, stockReq))
                 val c2OrderId = Batch12Support.id()
