@@ -28,10 +28,10 @@ on:
         options: ['4', '2', '1']
         default: '4'
       database_shards:
-        description: Parallel runner shards for :core:database:jvmTest (5 for fast parallel CI, 1 for unfiltered single-runner run)
+        description: Parallel runner shards for :core:database:jvmTest (6 for fast parallel CI, 1 for unfiltered single-runner run)
         type: choice
-        options: ['5', '4', '3', '2', '1']
-        default: '5'
+        options: ['6', '5', '4', '3', '2', '1']
+        default: '6'
 
 concurrency:
   group: pos-targeted-ci-${{ github.ref }}-${{ inputs.lane }}
@@ -105,7 +105,7 @@ jobs:
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
           gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "4"))
-          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "5"))
+          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "6"))
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
           targets = []
           for mod in modules:
