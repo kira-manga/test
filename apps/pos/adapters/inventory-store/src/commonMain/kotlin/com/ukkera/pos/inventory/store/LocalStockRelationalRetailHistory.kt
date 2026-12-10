@@ -2,12 +2,19 @@ package com.ukkera.pos.inventory.store
 
 import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.*
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.*
 
 /** Entire accepted-return inventory frontier, not the selected page or last restoration.
  * The owning repository still proves every literal source's complete installed producer.
  * No acceptance, authorization, carrying-cost replacement or history default is fabricated. */
-internal suspend fun requireStockRetailIssueHistory(read: StockPoolHistoryAccess, issueId: DomainId) {
+internal suspend fun requireStockRetailIssueHistory(
+    read: StockPoolHistoryAccess,
+    issueId: DomainId,
+    verifiedEvents: MutableMap<AggregateKey, Pair<Revision, PayloadDigest>>? = null,
+    verifiedSlices: MutableMap<AggregateKey, Pair<Revision, PayloadDigest>>? = null,
+    verifiedLimit: Int = 2048,
+) {
     val headerRow = read.normal(LocalStockRelationalProfileV2.issueKey(issueId)) ?: inconsistentStock()
     val header = (headerRow.body as? StockRelationalBody.Issue)?.value ?: inconsistentStock()
     localStockCheck(header.id == issueId && header.purpose == ValueIssuePurpose.RETAIL &&
@@ -19,6 +26,8 @@ internal suspend fun requireStockRetailIssueHistory(read: StockPoolHistoryAccess
     var originalProducer: StreamedProducerIdentityV2? = null
     var count = 0L; var total = Money(header.originalValue.currency, 0); var originalEvents = 0L
     var postings = 0L; var currentProducerFound = false; var previousProducerFound = false
+    val checkedEvents = if (verifiedEvents != null) mutableListOf<Pair<AggregateKey, Pair<Revision, PayloadDigest>>>() else null
+    val checkedSlices = if (verifiedSlices != null) mutableListOf<Pair<AggregateKey, Pair<Revision, PayloadDigest>>>() else null
     fun original(producer: StreamedProducerIdentityV2) {
         localStockCheck(producer.command == LocalStockRelationalProfileV2.COLLECTION_COMMAND &&
             (originalProducer == null || originalProducer == producer))
@@ -33,11 +42,17 @@ internal suspend fun requireStockRetailIssueHistory(read: StockPoolHistoryAccess
             val issued = stockOriginalSliceEvent(read, row)
             original(issued.producer)
             requireStockRetailSliceHistory(read, row)
+            if (checkedSlices != null && verifiedSlices!!.size + checkedSlices.size < verifiedLimit) {
+                checkedSlices += row.key to (row.generation to row.digest)
+            }
             count = stockCheckedAdd(count, 1); total += slice.originalValue
         }
         is StockRelationalBody.ValueEvent -> {
             localStockCheck(body.issueId == issueId && row.generation == Revision(1) && row.previous == null)
             requireStockRetailHistoryEvent(read, row)
+            if (checkedEvents != null && verifiedEvents!!.size + checkedEvents.size < verifiedLimit) {
+                checkedEvents += row.key to (row.generation to row.digest)
+            }
             when (body.event) {
                 StockValueEventKind.ISSUE -> {
                     original(row.producer); originalEvents = stockCheckedAdd(originalEvents, 1)
@@ -79,6 +94,16 @@ internal suspend fun requireStockRetailIssueHistory(read: StockPoolHistoryAccess
     else localStockCheck(headerRow.producer.command == LocalStockRelationalProfileV2.RETURN_COMMAND && currentProducerFound &&
         headerRow.previous?.revision?.value == postings &&
         (if (postings == 1L) headerRow.previous?.operationId == first.operationId else previousProducerFound))
+    if (verifiedEvents != null && checkedEvents != null) {
+        for ((key, stamp) in checkedEvents) {
+            if (verifiedEvents.size < verifiedLimit) verifiedEvents[key] = stamp
+        }
+    }
+    if (verifiedSlices != null && checkedSlices != null) {
+        for ((key, stamp) in checkedSlices) {
+            if (verifiedSlices.size < verifiedLimit) verifiedSlices[key] = stamp
+        }
+    }
 }
 
 /** Exact chronological cumulative restoration for ONE immutable allocation. Repeated complete

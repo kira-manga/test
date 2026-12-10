@@ -725,6 +725,12 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
     var previous = seed; var current: StockRelationalBody.ValueEvent? = null; var eventId: DomainId? = null
     var eventProducer: StreamedProducerIdentityV2? = null
     var slices = 0L; var sliceQuantity = stockZeroQuantity(unit); var sliceValue = Money(Currency.EGP, 0); var rows = 0L
+    // Call-local bounded deduplication on this single immutable read snapshot. Overflow falls
+    // back to full re-verification; exact (generation, digest) stamps prevent stale reuse.
+    val verifiedRetailIssues = mutableSetOf<DomainId>()
+    val verifiedRetailEvents = mutableMapOf<AggregateKey, Pair<Revision, PayloadDigest>>()
+    val verifiedRetailSlices = mutableMapOf<AggregateKey, Pair<Revision, PayloadDigest>>()
+    val verifiedOriginalSlices = mutableMapOf<AggregateKey, Pair<Revision, PayloadDigest>>()
     fun closeEvent() {
         val event = current ?: return
         localStockCheck(slices == event.sliceCount && slices > 0 && sliceQuantity ==
@@ -740,10 +746,17 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                 val original = body.value
                 localStockCheck(current == null && original.allocation.position.pool == pool)
                 stockOriginalSliceEvent(read, row)
+                if (verifiedOriginalSlices.size < 2048) {
+                    verifiedOriginalSlices[row.key] = row.generation to row.digest
+                }
                 val issue = read.normal(LocalStockRelationalProfileV2.issueKey(original.issueId))?.body as? StockRelationalBody.Issue ?: inconsistentStock()
                 localStockCheck(issue.value.id == original.issueId)
-                if (issue.value.purpose == ValueIssuePurpose.RETAIL && issue.value.revision.value > 1L)
-                    requireStockRetailIssueHistory(read, original.issueId)
+                if (issue.value.purpose == ValueIssuePurpose.RETAIL && issue.value.revision.value > 1L) {
+                    if (original.issueId !in verifiedRetailIssues) {
+                        requireStockRetailIssueHistory(read, original.issueId, verifiedRetailEvents, verifiedRetailSlices)
+                        if (verifiedRetailIssues.size < 1024) verifiedRetailIssues += original.issueId
+                    }
+                }
                 else if (original.restoredQuantity.scaled == 0L) localStockCheck(row.generation == Revision(1) &&
                     issue.value.disposition != KitchenDisposition.CANCELLED_BEFORE_START)
                 else {
@@ -778,8 +791,15 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                         val issue = (read.normal(LocalStockRelationalProfileV2.issueKey(issueId))?.body as? StockRelationalBody.Issue)?.value
                             ?: inconsistentStock()
                         if (issue.purpose == ValueIssuePurpose.RETAIL) {
-                            requireStockRetailIssueHistory(read, issueId)
-                            requireStockRetailHistoryEvent(read, row)
+                            if (issueId !in verifiedRetailIssues) {
+                                requireStockRetailIssueHistory(read, issueId, verifiedRetailEvents, verifiedRetailSlices)
+                                if (verifiedRetailIssues.size < 1024) verifiedRetailIssues += issueId
+                            }
+                            val checkedEvent = verifiedRetailEvents[row.key]
+                            if (checkedEvent == null || checkedEvent.first != row.generation || checkedEvent.second != row.digest) {
+                                requireStockRetailHistoryEvent(read, row)
+                                if (verifiedRetailEvents.size < 2048) verifiedRetailEvents[row.key] = row.generation to row.digest
+                            }
                         } else {
                             localStockCheck(body.sourceId != issueId && stockRestoredIssueSource(read, issueId) == body.sourceId &&
                                 body.originalValueDelta == body.carryingValueDelta && body.quantityDelta.scaled > 0)
@@ -810,13 +830,21 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                         StockValueEventKind.ISSUE -> {
                             localStockCheck(body.sourceId == body.issueId && original.value.allocation.quantity == body.quantity &&
                                 original.value.originalValue == body.originalValue)
-                            stockOriginalSliceEvent(read, originalRow)
+                            val checkedOriginal = verifiedOriginalSlices[originalRow.key]
+                            if (checkedOriginal == null || checkedOriginal.first != originalRow.generation || checkedOriginal.second != originalRow.digest) {
+                                stockOriginalSliceEvent(read, originalRow)
+                            }
                         }
                         StockValueEventKind.RESTORE -> {
                             val issue = (read.normal(LocalStockRelationalProfileV2.issueKey(body.issueId))?.body
                                 as? StockRelationalBody.Issue)?.value ?: inconsistentStock()
-                            if (issue.purpose == ValueIssuePurpose.RETAIL) requireStockRetailSliceHistory(read, originalRow)
-                            else {
+                            if (issue.purpose == ValueIssuePurpose.RETAIL) {
+                                val checkedSlice = verifiedRetailSlices[originalRow.key]
+                                if (checkedSlice == null || checkedSlice.first != originalRow.generation || checkedSlice.second != originalRow.digest) {
+                                    requireStockRetailSliceHistory(read, originalRow)
+                                    if (verifiedRetailSlices.size < 2048) verifiedRetailSlices[originalRow.key] = originalRow.generation to originalRow.digest
+                                }
+                            } else {
                                 localStockCheck(original.value.allocation.quantity == body.quantity && original.value.originalValue == body.originalValue)
                                 requireStockRestoredSliceHistory(read, originalRow, event.sourceId)
                             }
