@@ -266,7 +266,7 @@ internal object Batch12Support {
                         coordinates.scope,
                         GrantEffect.ALLOW,
                         PermissionLimits(Money(Currency.EGP, 10_000_000), 10_000),
-                        OwnerAccess.OWN_ONLY,
+                        if (action == SecurityAction.ORDER_READ) OwnerAccess.ANY_OWNER else OwnerAccess.OWN_ONLY,
                         actor,
                     )
                 }

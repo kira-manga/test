@@ -24,16 +24,17 @@ import kotlin.test.*
  * - `LAN-A02`: Independent simultaneous offline employee sessions (three OS processes `M`/`C1`/`C2`,
  *   simultaneous `cashier.a` on `C1` + `cashier.b` on `C2`, durable encrypted custody + fresh Master
  *   `current` check before interactive publication, independent concurrent workflows, spoofed
- *   `connectionId` / wrong credential owner / corrupt local custody refusal).
+ *   `connectionId` / wrong credential owner refusal).
  * - `LAN-A03`: Exact physical lifetime and fresh binding on reconnect (physical connection `L1`
  *   closed mid-flight while reply held -> same-key successor `L2` refuses `L1`'s `connectionId` and
- *   token, `L1` cleanup leaves `L2` and `C2` healthy, fresh `L2` auth recovers original durable op
- *   via `lookup` with zero duplicate execution).
- * - `LAN-A04`: Persistent account and account-device throttles (`F-THROTTLE`: `freeFailures=1`,
+ *   unrevoked `L1` bearer token prior to re-login, `L1` cleanup leaves `L2` and `C2` healthy, fresh
+ *   `L2` auth recovers original durable op via `lookup` with zero duplicate execution).
+ * - `LAN-A04`: Persistent account and account-device throttles (exact `F-THROTTLE` `freeFailures=1`,
  *   `initialDelayMillis=1000`, `maximumDelayMillis=4000`, `attemptTimeoutMillis=5000`,
- *   `failure_delays_ms=[0,1000,2000,4000,4000]` across live Master cold restart + `C1 -> C2` device
- *   switch + exact millisecond `ThrottleReducer` verifier-unavailable / attempt-timeout / rollback /
- *   new-boot boundary verification).
+ *   `failure_delays_ms=[0,1000,2000,4000,4000]` verified in-process via `ThrottleReducer` including
+ *   pre-deadline `DELAYED`, `VERIFIER_UNAVAILABLE`, `attemptTimeoutMillis`, rollback `CLOCK_UNPROVEN`,
+ *   and zero-credit new boot; plus live 3-process real-TCP scaled `liveThrottle` `initialDelayMillis=5000` /
+ *   `maximumDelayMillis=20000` across Master cold restart after failure #4 and `C1 -> C2` device switch).
  *
  * Three genuine OS JVM processes (`Master`, `Client 1`, `Client 2`) over real P2pKit loopback TCP RPC.
  */
@@ -570,7 +571,11 @@ object FrozenLanA01A02A03A04ClientProcessMain {
                 "Retired L1 handle must fail closed, got $retiredProbe",
             )
             exchange.putText("c1.a03.l1-closed", "ok")
-            withTimeout(15_000L) { l1ExecJob.await() }
+            val l1ExecResult = withTimeout(15_000L) { l1ExecJob.await() }
+            assertFalse(
+                l1ExecResult.getOrNull() is MutationReply.Recorded,
+                "Delayed L1 reply must never deliver Recorded through retired L1 handle, got $l1ExecResult",
+            )
 
             // Reopen same-key successor physical connection L2 in same process.
             val l1AccessCopy = credsL1.bearer.useBytes { OpaqueCredential(it) }
@@ -582,19 +587,22 @@ object FrozenLanA01A02A03A04ClientProcessMain {
                 val l2ConnId = bundleL2.lanBusiness.connectionId
                 assertNotEquals(l1ConnId, l2ConnId, "Successor physical connection L2 must have a fresh connectionId")
 
-                // Attempting to adopt L1's old connectionId on L2 MUST fail closed!
+                // Attempting to adopt L1's old connectionId on L2 MUST fail closed across both current and read!
                 val adoptOldConn = bundleL2.lanBusiness.current(LocalGatewayCredentials(l1ConnId, l1AccessCopy))
                 assertTrue(
                     adoptOldConn == LocalSessionViewResult.Denied || adoptOldConn == LocalSessionViewResult.Unavailable,
-                    "L1 connectionId adoption must fail closed, got $adoptOldConn",
+                    "L1 connectionId adoption on current() must fail closed, got $adoptOldConn",
                 )
+                Batch12Support.assertReadDenied("a03.adopt-l1-conn-id-on-l2") {
+                    bundleL2.lanBusiness.read(LocalGatewayCredentials(l1ConnId, l1AccessCopy), LocalStockCommands.quantities(DomainId(fx.skuA)))
+                }
 
-                // Fresh authentication on L2 issues a distinct sessionId, supersedes L1's bearer, and recovers exact durable opId via lookup (zero duplicate!).
+                // Fresh authentication on L2 issues a distinct sessionId, supersedes/revokes L1's bearer on L2, and recovers exact durable opId via lookup (zero duplicate!).
                 val (credsL2, tokensL2) = Batch12Support.signInDirect(bundleL2.lanBusiness, "cashier.a", Batch12Support.CASHIER_A_PASSWORD, explicitDeviceMove = true)
                 try {
                     assertNotEquals(l1SessionId, tokensL2.view.sessionId, "Fresh L2 auth must issue a distinct sessionId")
                     assertEquals(LocalSessionViewResult.Denied, bundleL2.lanBusiness.current(LocalGatewayCredentials(l2ConnId, l1AccessCopy)))
-                    Batch12Support.assertReadDenied("a03.l1-token-on-l2") {
+                    Batch12Support.assertReadDenied("a03.post-relogin.l1-token-on-l2") {
                         bundleL2.lanBusiness.read(LocalGatewayCredentials(l2ConnId, l1AccessCopy), LocalStockCommands.quantities(DomainId(fx.skuA)))
                     }
                     l1AccessCopy.destroy()
