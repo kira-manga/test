@@ -459,8 +459,13 @@ public class RetainedOriginalReader internal constructor(
         var reused: Boolean = false
         var reusedPairResult: StoredBytes? = null
     }
+    private class LiteralLegacy(val original: RetainedCommandEvidence) {
+        var reused: Boolean = false
+    }
     private var literalBatch: MutableMap<OperationId, LiteralRoot>? = null
     private var literalBatchBytes = 0
+    private var literalLegacyBatch: MutableMap<OperationId, LiteralLegacy>? = null
+    private var literalLegacyBatchBytes = 0
 
     /**
      * A completed original in this unchanged IMMEDIATE transaction can share
@@ -472,7 +477,9 @@ public class RetainedOriginalReader internal constructor(
         loan.requireBody()
         if (literalBatch != null) return use()
         val roots = linkedMapOf<OperationId, LiteralRoot>()
+        val legacyEntries = linkedMapOf<OperationId, LiteralLegacy>()
         literalBatch = roots
+        literalLegacyBatch = legacyEntries
         try {
             val value = try {
                 use()
@@ -480,22 +487,25 @@ public class RetainedOriginalReader internal constructor(
                 if (failure is kotlin.coroutines.cancellation.CancellationException || loan.isPoisoned) throw failure
                 // A domain rejection may later become a durable no-effect
                 // result. Failed literal evidence must take precedence.
-                try { revalidateLiteralRoots(roots.values) }
+                try { revalidateLiteralRoots(roots.values, legacyEntries.values) }
                 catch (invalid: Throwable) {
                     if (invalid !== failure) invalid.addSuppressed(failure)
                     throw invalid
                 }
                 throw failure
             }
-            revalidateLiteralRoots(roots.values)
+            revalidateLiteralRoots(roots.values, legacyEntries.values)
             return value
         } finally {
             literalBatch = null
             literalBatchBytes = 0
             roots.clear()
+            literalLegacyBatch = null
+            literalLegacyBatchBytes = 0
+            legacyEntries.clear()
         }
     }
-    private suspend fun revalidateLiteralRoots(roots: Collection<LiteralRoot>) = poisonOnFailure {
+    private suspend fun revalidateLiteralRoots(roots: Collection<LiteralRoot>, legacyEntries: Collection<LiteralLegacy>) = poisonOnFailure {
         for (group in roots.filter { it.reusedPairResult != null }.chunked(LITERAL_REVALIDATION_GROUP)) {
             if (group.size == 1) {
                 val original = group.single()
@@ -509,6 +519,62 @@ public class RetainedOriginalReader internal constructor(
                 requireCurrentRoot(original.root, original.journalHash)
                 scanFragments(original.root, RetainedStreamReadKind.BATCH_CLOSE, {}, {})
             } else requireLiteralGroup(group)
+        }
+        for (group in legacyEntries.filter { it.reused }.chunked(LITERAL_REVALIDATION_GROUP)) {
+            if (group.size == 1) {
+                val entry = group.single()
+                val pair = readEntry(entry.original.operationId) ?: stockSqlUnavailableV2()
+                try { requireLiteralLegacyPair(entry.original, pair) }
+                finally { pair.operation.result.fill(0); pair.journal.envelope.fill(0) }
+            } else requireLiteralLegacyPairs(group)
+        }
+    }
+
+    private fun requireLiteralLegacyPair(original: RetainedCommandEvidence, pair: RetainedEntry) {
+        stockSqlRequireV2(!pair.isRoot && matchesLegacyPair(original, pair.operation, pair.journal))
+    }
+
+    /** Independently re-check all reused legacy original pairs against SQLite before batch exit.
+     * Every column, result byte, full SHA-256 envelope hash, settled-state binding and EOF are verified. */
+    private suspend fun requireLiteralLegacyPairs(group: List<LiteralLegacy>) {
+        val expected = group.associateBy { it.original.operationId.value }.toMutableMap()
+        stockSqlRequireV2(expected.size == group.size)
+        val requested = group.indices.joinToString(",") { "(?${it + 2})" }
+        val verifiedMeta = ArrayList<Triple<OperationId, OperationRow, JournalRow>>(group.size)
+        loan.sql("WITH wanted(operationId) AS (VALUES $requested) SELECT " +
+            pairColumns("wanted.operationId", MAX_RETAINED_ENVELOPE_BYTES) + ",wanted.operationId FROM wanted " +
+            "LEFT JOIN (SELECT CASE WHEN ${operationStorage()} THEN length(result) ELSE -1 END AS bytes,* " +
+            "FROM main.operation_result WHERE scope=?1) o ON o.operationId=wanted.operationId " +
+            "LEFT JOIN (SELECT CASE WHEN ${journalStorage()} THEN length(envelope) ELSE -1 END AS bytes,* " +
+            "FROM main.journal_envelope WHERE scope=?1) j ON j.operationId=wanted.operationId") { row ->
+            row.bindText(1, loan.scope.storageKey())
+            expected.keys.forEachIndexed { index, id -> row.bindText(index + 2, id) }
+            repeat(group.size) {
+                loan.requireBody()
+                stockSqlRequireV2(row.step())
+                val entry = expected.remove(row.getText(26)) ?: stockSqlUnavailableV2()
+                val pair = readEntryRow(row, MAX_RETAINED_ENVELOPE_BYTES) ?: stockSqlUnavailableV2()
+                try {
+                    requireLiteralLegacyPair(entry.original, pair)
+                    verifiedMeta += Triple(
+                        entry.original.operationId,
+                        pair.operation.copy(result = ByteArray(0)),
+                        pair.journal.copy(envelope = ByteArray(0)),
+                    )
+                } finally {
+                    pair.operation.result.fill(0)
+                    pair.journal.envelope.fill(0)
+                }
+            }
+            stockSqlRequireV2(expected.isEmpty() && !row.step())
+        }
+        // Check settled-state point proofs only AFTER closing the SQLite statement above
+        // (matching `readEntry`), because `requireRetainedOriginal` opens its own state-node query.
+        val settled = settledState()
+        if (settled != null) {
+            for ((operationId, opMeta, journalMeta) in verifiedMeta) {
+                settled.requireRetainedOriginal(operationId, opMeta, journalMeta)
+            }
         }
     }
 
@@ -777,17 +843,28 @@ public class RetainedOriginalReader internal constructor(
             readProfile?.parsedHit()
             return reuseParsed(operationId, reusable, selected, select)
         }
+        if (observe == null) {
+            val legacyReused = literalLegacyBatch?.get(operationId)
+            if (legacyReused != null) {
+                readProfile?.parsedHit()
+                legacyReused.reused = true
+                return RetainedOriginalV2.Legacy(legacyReused.original)
+            }
+        }
         val established = literalBatch?.get(operationId)
         val entry = readEntry(operationId)
         if (entry == null) {
-            stockSqlRequireV2(established == null)
+            stockSqlRequireV2(established == null && literalLegacyBatch?.containsKey(operationId) != true)
             return null
         }
         val (operation, journal, isRoot) = entry
         if (!isRoot) {
             stockSqlRequireV2(established == null)
-            return RetainedOriginalV2.Legacy(readLegacyPair(operationId, operation, journal))
+            val decoded = readLegacyPair(operationId, operation, journal)
+            if (observe == null && decoded.nativeOriginalProvenance == null) rememberLiteralLegacy(decoded, journal.envelope.size)
+            return RetainedOriginalV2.Legacy(decoded)
         }
+        stockSqlRequireV2(literalLegacyBatch?.containsKey(operationId) != true)
         if (reusable != null &&
             reusable.original.root.encodedEquals(journal.envelope)) {
             readProfile?.parsedHit()
@@ -990,6 +1067,17 @@ public class RetainedOriginalReader internal constructor(
         literalBatchBytes += charge
     }
 
+    private fun rememberLiteralLegacy(original: RetainedCommandEvidence, envelopeBytes: Int) {
+        val entries = literalLegacyBatch ?: return
+        val id = original.operationId
+        if (id in entries) return
+        val effects = original.aggregateWrites.size + original.claimChanges.size + original.jobs.size
+        val charge = PARSED_ORIGINAL_ENTRY_BYTES + 2L * envelopeBytes + effects * 320L
+        if (charge <= 0L || charge > LITERAL_LEGACY_BATCH_BYTES - literalLegacyBatchBytes) return
+        entries[id] = LiteralLegacy(original)
+        literalLegacyBatchBytes += charge.toInt()
+    }
+
     private suspend fun selectFrames(frames: List<RetainedCommandFrameV2>,
         select: (RetainedCommandFrameV2) -> Unit) {
         for (frame in frames) select(frame)
@@ -1044,6 +1132,7 @@ public class RetainedOriginalReader internal constructor(
         const val PARSED_ORIGINAL_BYTES = 262_144
         const val PARSED_FRAMES_BYTES = 1_048_576
         const val LITERAL_BATCH_BYTES = 128 * (2 * STOCK_JOURNAL_ROOT_BYTES_V2 + PARSED_ORIGINAL_ENTRY_BYTES)
+        const val LITERAL_LEGACY_BATCH_BYTES = 4 * 1_024 * 1_024
         const val LITERAL_REVALIDATION_GROUP = 16
     }
 

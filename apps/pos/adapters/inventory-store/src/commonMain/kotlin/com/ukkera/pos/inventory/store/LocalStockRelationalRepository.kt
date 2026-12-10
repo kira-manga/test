@@ -492,7 +492,7 @@ internal class StockReadProducerProof(
                 if (batchRevalidation && retained.replayBytes > 0L) {
                     // Within the protected batch, require the actual active loan and unchanged
                     // root on every reuse and re-establish the complete fragments before return.
-                    retained.original.requireCurrent()
+                    retained.original.requireCurrentInLiteralBatch()
                     replayedSources += id
                 } else {
                     retained.requireFreshTraversal()
@@ -649,7 +649,8 @@ internal class StockReadProducerProof(
             previous.normalized == original.normalized && previous.result == original.result,
             LocalStockFailure.STORAGE_INCONSISTENT)
         if (id in closedDirectSources) {
-            original.requireCurrent()
+            if (batchRevalidation) original.requireCurrentInLiteralBatch()
+            else original.requireCurrent()
             replayedSources += id
         } else {
             verify()

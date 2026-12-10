@@ -773,4 +773,74 @@ class RetainedFragmentPageSupportingTest {
         memo.rememberLegacy(TEST_SCOPE, op1, ev1, 1_024L)
         assertNull(memo.matchingLegacy(TEST_SCOPE, op1))
     }
+
+    @Test
+    fun legacyLiteralBatchReusesAndFailsClosedOnMutationAndRejection() = runTest {
+        val fixture = StoreFixture()
+        try {
+            fixture.seed()
+            val scope = TEST_SCOPE.storageKey()
+            val owner = fixture.store()
+            val req1 = fixture.request(996, CounterInput(id = testId(9961), delta = 1))
+            val req2 = fixture.request(997, CounterInput(id = testId(9962), delta = 2))
+            val rec1 = assertIs<MutationReply.Recorded>(owner.execute(testPrincipal(), req1))
+            val rec2 = assertIs<MutationReply.Recorded>(owner.execute(testPrincipal(), req2))
+            val op1 = req1.operationId
+            val op2 = req2.operationId
+            fixture.database.useWriterConnection { connection ->
+                requireDurableWriter(connection)
+                // 1. Clean multi-entry legacy reuse succeeds and revalidates both pairs on batch exit.
+                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                    val loan = StockSqlLoan(owner, TEST_SCOPE, testId(998), connection, currentCoroutineContext())
+                    val reader = RetainedOriginalReader(loan)
+                    val out = reader.withLiteralRevalidationBatch {
+                        val first1 = assertIs<RetainedOriginalV2.Legacy>(reader.read(op1)).evidence
+                        val first2 = assertIs<RetainedOriginalV2.Legacy>(reader.read(op2)).evidence
+                        assertSame(first1, assertIs<RetainedOriginalV2.Legacy>(reader.read(op1)).evidence)
+                        assertSame(first2, assertIs<RetainedOriginalV2.Legacy>(reader.read(op2)).evidence)
+                        assertSame(first1, assertIs<RetainedOriginalV2.Legacy>(reader.readSelectingVerifiedFrames(op1) { error("legacy has no v2 frames") }).evidence)
+                        listOf(first1.result, first2.result)
+                    }
+                    assertEquals(listOf(rec1.result, rec2.result), out)
+                    loan.prepareNormalReturn()
+                    loan.finishNow()
+                }
+
+                // 2. Single-entry & multi-entry tampering before batch exit fails closed (including precedence over domain refusal).
+                for ((multiEntry, refuse) in listOf(false to false, false to true, true to false, true to true)) {
+                    connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                        val loan = StockSqlLoan(owner, TEST_SCOPE, testId(999), connection, currentCoroutineContext())
+                        val reader = RetainedOriginalReader(loan)
+                        val refusal = IllegalArgumentException("synthetic legacy refusal")
+                        val failure = assertFailsWith<IllegalStateException> {
+                            reader.withLiteralRevalidationBatch {
+                                val first1 = assertIs<RetainedOriginalV2.Legacy>(reader.read(op1)).evidence
+                                val first2 = if (multiEntry) assertIs<RetainedOriginalV2.Legacy>(reader.read(op2)).evidence else null
+                                assertSame(first1, assertIs<RetainedOriginalV2.Legacy>(reader.read(op1)).evidence)
+                                if (first2 != null) {
+                                    assertSame(first2, assertIs<RetainedOriginalV2.Legacy>(reader.read(op2)).evidence)
+                                }
+                                connection.usePrepared("DROP TRIGGER main.journal_envelope_immutable_update") { check(!it.step()) }
+                                val targetOp = if (multiEntry) op2 else op1
+                                val changed = byteArrayOf(127)
+                                connection.usePrepared("UPDATE main.journal_envelope SET envelope=?,hash=? " +
+                                    "WHERE scope=? AND operationId=?") {
+                                    it.bindBlob(1, changed)
+                                    it.bindText(2, sha256(changed).value)
+                                    it.bindText(3, scope)
+                                    it.bindText(4, targetOp.value)
+                                    check(!it.step())
+                                }
+                                if (refuse) throw refusal
+                            }
+                        }
+                        assertEquals("Stock v2 storage unavailable", failure.message)
+                        assertEquals(if (refuse) listOf(refusal) else emptyList(), failure.suppressedExceptions)
+                        assertFailsWith<IllegalStateException> { loan.requireBody() }
+                        rollback(Unit)
+                    }
+                }
+            }
+        } finally { fixture.close() }
+    }
 }
