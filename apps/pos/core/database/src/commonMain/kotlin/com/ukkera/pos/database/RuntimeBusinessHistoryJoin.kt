@@ -2682,6 +2682,81 @@ internal class RuntimeBusinessHistoryJoin(
 
     internal suspend fun aggregateBefore(capture: CommandCapture, key: AggregateKey): StoredAggregate? =
         withBefore(RuntimeHistoryTableV2.AGGREGATE, aggregateToken(key), capture.header.sequence) { it?.let { value -> storedAggregate(value) } }
+
+    /** Pre-selects exact native BEFORE floors for a bounded set of known aggregate and
+     * claim keys using the existing audited `withBeforeKeyCut` cut. Falls back cleanly
+     * to ordinary individual lookups if cold memory headroom is tight. */
+    internal suspend fun <T> withBeforePrefetch(
+        capture: CommandCapture,
+        aggregates: List<AggregateKey>,
+        claims: List<ClaimKey>,
+        use: suspend () -> T,
+    ): T {
+        historyShapeV2(enabled && lineageClosed)
+        val store = coldStore ?: return use()
+        val sequence = capture.header.sequence
+        if (sequence <= 1L || (aggregates.isEmpty() && claims.isEmpty())) return use()
+        val limit = minOf(256, SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_COUNT)
+        val uniqueAggregates = LinkedHashSet<AggregateKey>(minOf(aggregates.size, limit))
+        for (key in aggregates) {
+            if (uniqueAggregates.size >= limit) break
+            uniqueAggregates += key
+        }
+        val remainingForClaims = limit - uniqueAggregates.size
+        val uniqueClaims = LinkedHashSet<ClaimKey>(minOf(claims.size, remainingForClaims))
+        if (remainingForClaims > 0) {
+            for (key in claims) {
+                if (uniqueClaims.size >= remainingForClaims) break
+                uniqueClaims += key
+            }
+        }
+        val count = uniqueAggregates.size + uniqueClaims.size
+        if (count == 0) return use()
+        val reserved = 256L + count.toLong() * (RuntimeHistoryProfileV2.MAX_KEY_BYTES + 256L)
+        try { store.reserveOwnedBytes(reserved) }
+        catch (failure: RuntimeHistoryFormatRejectedV2) {
+            if (failure.failure != RuntimeHistoryFormatFailureV2.CAPACITY) throw failure
+            return use()
+        }
+        val keys = ArrayList<ByteArray>(count)
+        var owned = reserved
+        var totalInputBytes = 0L
+        val maxBatchBytes = SelfOwnedNativeHistoryWorkspace.MAX_RECORD_BATCH_BYTES.toLong()
+        fun tryAddKey(encoded: ByteArray): Boolean {
+            val nextInputBytes = totalInputBytes + encoded.size.toLong() + 64L
+            if (nextInputBytes > maxBatchBytes) {
+                encoded.fill(0)
+                return false
+            }
+            keys += encoded
+            totalInputBytes = nextInputBytes
+            return true
+        }
+        try {
+            var budgetOk = true
+            for (key in uniqueAggregates) {
+                if (!tryAddKey(tokenKey(RuntimeHistoryTableV2.AGGREGATE, aggregateToken(key)))) {
+                    budgetOk = false
+                    break
+                }
+            }
+            if (budgetOk) {
+                for (key in uniqueClaims) {
+                    if (!tryAddKey(tokenKey(RuntimeHistoryTableV2.CLAIM, claimToken(key)))) break
+                }
+            }
+            if (keys.isEmpty()) return use()
+            val selectionBytes = 256L + keys.sumOf { it.size + 256L }
+            historyShapeV2(selectionBytes <= owned)
+            store.releaseOwnedBytes(owned - selectionBytes)
+            owned = selectionBytes
+            return store.withBeforeKeyCut(sequence, keys, use)
+        } finally {
+            keys.forEach { it.fill(0) }
+            keys.clear()
+            store.releaseOwnedBytes(owned)
+        }
+    }
     internal suspend fun originalBefore(capture: CommandCapture, operationId: OperationId): RetainedOriginalV2? {
         historyShapeV2(enabled && lineageClosed)
         if (coldStore != null) return pinnedEarlierOriginal(capture, operationId)?.original

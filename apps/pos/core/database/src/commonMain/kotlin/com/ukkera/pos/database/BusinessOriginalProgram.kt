@@ -45,6 +45,13 @@ public interface BusinessOriginalProgram : BusinessFactRead {
         } while (cursor != null)
     }
     public suspend fun completedNativeBusinessPublicationsBefore(): List<CompanyBusinessPublicationOutput>
+    /** Groups exact native BEFORE floor lookups into a bounded cut; every subsequent
+     * read still validates the exact row/absence and never skips any security check. */
+    public suspend fun <T> withBeforePrefetch(
+        aggregates: List<AggregateKey>,
+        claims: List<ClaimKey> = emptyList(),
+        use: suspend () -> T,
+    ): T = use()
     public suspend fun requireRequirement(expected: AuthorizationRequirement)
     public suspend fun requireLegacyReadEvidence(): StockReadObservations?
     public suspend fun requireLegacyEffects(expected: ProposedOutcome.Apply, resources: Set<RecoveryResourceKey>)
@@ -80,6 +87,11 @@ public class NativeBusinessOriginalProgram(private val value: RuntimeHistoricalC
         value.forEachClaimKey(namespace, prefix, consume)
     override suspend fun completedNativeBusinessPublicationsBefore(): List<CompanyBusinessPublicationOutput> =
         value.completedNativeBusinessPublicationsBefore()
+    override suspend fun <T> withBeforePrefetch(
+        aggregates: List<AggregateKey>,
+        claims: List<ClaimKey>,
+        use: suspend () -> T,
+    ): T = value.withBeforePrefetch(aggregates, claims, use)
     override suspend fun requireRequirement(expected: AuthorizationRequirement): Unit = value.requireRequirement(expected)
     override suspend fun requireLegacyReadEvidence(): StockReadObservations? = value.requireLegacyReadEvidence()
     override suspend fun requireLegacyEffects(expected: ProposedOutcome.Apply, resources: Set<RecoveryResourceKey>): Unit =

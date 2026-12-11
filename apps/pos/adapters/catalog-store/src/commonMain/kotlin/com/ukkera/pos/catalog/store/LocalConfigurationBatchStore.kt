@@ -480,223 +480,246 @@ internal class LocalConfigurationBatchHistoryProducer(
         check(cursorRow?.revision?.value != Long.MAX_VALUE)
 
         val sources = LocalPricingSourceReader.original(command)
-        val sharedPriceIndex = command.aggregate(
-            LocalPricingProfile.key(LocalPricingProfile.HISTORY_INDEX, command.scope.branchId),
-        )?.let { row ->
-            decodePricingValue(row, PriceHistoryIndexV1.serializer()).also {
-                requirePriceHistoryIndex(command.scope, it.second)
-            }
-        }
-        val batchModeOwner = command.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
-        val hasRetainedPublications = (sharedPriceIndex == null || batchModeOwner == null) &&
-            sources.publicationPage(null).key != null
-        if (batchModeOwner == null) {
-            var hasExistingUnitIndex = false
-            command.forEachAggregate(LocalConfigurationProfile.UNIT_INDEX) { hasExistingUnitIndex = true }
-            check(oldCursor == null && !hasRetainedPublications && !hasExistingUnitIndex)
-        } else {
-            check(batchModeOwner == command.scope.branchId)
-        }
-
-        val inBatchUnits = mutableMapOf<DomainId, CatalogUnitIndexRecordV1>()
-        val inBatchUnitCodes = mutableMapOf<String, DomainId>()
-        val inBatchClaims = mutableMapOf<ClaimKey, DomainId>()
-        val changes = mutableListOf<AggregateChange>()
-        val claims = mutableListOf<ClaimChange>()
-        if (batchModeOwner == null) {
-            inBatchClaims[BATCH_UNIT_INDEX_MODE_CLAIM] = command.scope.branchId
-            claims += ClaimChange.Acquire(BATCH_UNIT_INDEX_MODE_CLAIM, command.scope.branchId)
-        }
-        val skuChanges = mutableListOf<AggregateChange>()
-        var emittedPriceIndexInit = false
-        var maxCompanyRevision = (oldCursor?.body as? ConfigurationBody.CatalogCursor)?.latestObservedCompanyRevision
-
+        val prefetchAggregates = ArrayList<AggregateKey>(1 + request.publications.size * 3)
+        val prefetchClaims = ArrayList<ClaimKey>(1 + request.publications.size)
+        prefetchAggregates += LocalPricingProfile.key(LocalPricingProfile.HISTORY_INDEX, command.scope.branchId)
+        prefetchClaims += BATCH_UNIT_INDEX_MODE_CLAIM
+        val companyScope = command.scope.company()
         for (signed in request.publications) {
             val sku = signed.definition
-            val bytes = LocalConfigurationCodec.canonicalPublication(sku)
-            try {
-                check(sku.company == command.scope.company() &&
-                    (publications == null || publications.trust.isCatalogBatchKey(sku.company, signed.signingKeyId)) &&
-                    signatures.verify(sku.company, signed.signingKeyId, bytes, signed.signatureHex))
-            } finally {
-                bytes.fill(0)
-            }
-            val skuKey = LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, sku.skuId)
-            val before = command.aggregate(skuKey)
-            val previous = before?.let { decodeRecord(command.scope, it) }
-            val priorSigned = (previous?.body as? ConfigurationBody.Sku)?.value
-            val prior = priorSigned?.definition
-            check(previous == null || prior != null)
-            previous?.let {
-                resources += priceResource(it.id)
-                resources += priceResource(it.authorizedBy)
-                resources += companySourceResources(it, emptyList())
-            }
-            check(before?.revision?.value != Long.MAX_VALUE)
-            check(!incompatibleLocalPriceRules(sku.prices))
-            check(command.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId)) == null)
-            check(localCatalogUnitShapeRejection(sku) == null)
-            check(sku.conversions.isEmpty() && prior?.conversions.orEmpty().isEmpty())
-            check(sku.productDefinition == null && sku.variantValues == null &&
-                prior?.productDefinition == null && prior?.variantValues == null)
-
-            if (prior != null) {
-                val oldPrices = prior.prices.associateBy { it.ruleId }
-                for (price in sku.prices) {
-                    val oldPrice = oldPrices[price.ruleId] ?: continue
-                    check(price.revision >= oldPrice.revision && (price.revision != oldPrice.revision || price == oldPrice))
-                }
-                check(sku.skuRevision > prior.skuRevision && sku.catalogRevision >= prior.catalogRevision)
-                check(sku.productId == prior.productId && sku.baseUnitId == prior.baseUnitId &&
-                    sku.quantityScale == prior.quantityScale && sku.tracking == prior.tracking &&
-                    sku.fulfillment == prior.fulfillment)
-                check(prior.unitDefinitions == null || sku.unitDefinitions != null)
-            }
-
             if (sku.unitDefinitions == null) {
-                val legacyKey = LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, sku.baseUnitId)
-                val existing = inBatchUnits[sku.baseUnitId] ?: command.aggregate(legacyKey)?.let { decodeCatalogUnitIndex(command.scope, it) }
-                if (existing != null) {
-                    inBatchUnits[sku.baseUnitId] = existing
-                    check(existing.isLegacy)
-                } else {
-                    val rec = CatalogUnitIndexRecordV1(command.scope, sku.baseUnitId, isLegacy = true, definition = null)
-                    inBatchUnits[sku.baseUnitId] = rec
-                    changes += AggregateChange(
-                        legacyKey, null,
-                        LocalConfigurationProfile.schema(LocalConfigurationProfile.UNIT_INDEX),
-                        encodeValue(rec, CatalogUnitIndexRecordV1.serializer()),
-                    )
-                }
+                prefetchAggregates += LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, sku.baseUnitId)
             } else {
                 for (unit in sku.unitDefinitions) {
-                    val unitKey = LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id)
-                    val existing = inBatchUnits[unit.id] ?: command.aggregate(unitKey)?.let { decodeCatalogUnitIndex(command.scope, it) }
+                    prefetchAggregates += LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id)
+                    prefetchClaims += unitCodeClaim(unit)
+                }
+            }
+            for (price in sku.prices) {
+                val contextId = priceContextId(companyScope, sku.skuId, price.ruleId)
+                prefetchAggregates += LocalPricingProfile.key(LocalPricingProfile.POLICY_CURRENT, contextId)
+                prefetchAggregates += LocalPricingProfile.key(LocalPricingProfile.OVERRIDE_CURRENT, contextId)
+            }
+        }
+        val expected = command.withBeforePrefetch(prefetchAggregates, prefetchClaims) {
+            val sharedPriceIndex = command.aggregate(
+                LocalPricingProfile.key(LocalPricingProfile.HISTORY_INDEX, command.scope.branchId),
+            )?.let { row ->
+                decodePricingValue(row, PriceHistoryIndexV1.serializer()).also {
+                    requirePriceHistoryIndex(command.scope, it.second)
+                }
+            }
+            val batchModeOwner = command.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
+            val hasRetainedPublications = (sharedPriceIndex == null || batchModeOwner == null) &&
+                sources.publicationPage(null).key != null
+            if (batchModeOwner == null) {
+                var hasExistingUnitIndex = false
+                command.forEachAggregate(LocalConfigurationProfile.UNIT_INDEX) { hasExistingUnitIndex = true }
+                check(oldCursor == null && !hasRetainedPublications && !hasExistingUnitIndex)
+            } else {
+                check(batchModeOwner == command.scope.branchId)
+            }
+
+            val inBatchUnits = mutableMapOf<DomainId, CatalogUnitIndexRecordV1>()
+            val inBatchUnitCodes = mutableMapOf<String, DomainId>()
+            val inBatchClaims = mutableMapOf<ClaimKey, DomainId>()
+            val changes = mutableListOf<AggregateChange>()
+            val claims = mutableListOf<ClaimChange>()
+            if (batchModeOwner == null) {
+                inBatchClaims[BATCH_UNIT_INDEX_MODE_CLAIM] = command.scope.branchId
+                claims += ClaimChange.Acquire(BATCH_UNIT_INDEX_MODE_CLAIM, command.scope.branchId)
+            }
+            val skuChanges = mutableListOf<AggregateChange>()
+            var emittedPriceIndexInit = false
+            var maxCompanyRevision = (oldCursor?.body as? ConfigurationBody.CatalogCursor)?.latestObservedCompanyRevision
+
+            for (signed in request.publications) {
+                val sku = signed.definition
+                val bytes = LocalConfigurationCodec.canonicalPublication(sku)
+                try {
+                    check(sku.company == command.scope.company() &&
+                        (publications == null || publications.trust.isCatalogBatchKey(sku.company, signed.signingKeyId)) &&
+                        signatures.verify(sku.company, signed.signingKeyId, bytes, signed.signatureHex))
+                } finally {
+                    bytes.fill(0)
+                }
+                val skuKey = LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, sku.skuId)
+                val before = command.aggregate(skuKey)
+                val previous = before?.let { decodeRecord(command.scope, it) }
+                val priorSigned = (previous?.body as? ConfigurationBody.Sku)?.value
+                val prior = priorSigned?.definition
+                check(previous == null || prior != null)
+                previous?.let {
+                    resources += priceResource(it.id)
+                    resources += priceResource(it.authorizedBy)
+                    resources += companySourceResources(it, emptyList())
+                }
+                check(before?.revision?.value != Long.MAX_VALUE)
+                check(!incompatibleLocalPriceRules(sku.prices))
+                check(command.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId)) == null)
+                check(localCatalogUnitShapeRejection(sku) == null)
+                check(sku.conversions.isEmpty() && prior?.conversions.orEmpty().isEmpty())
+                check(sku.productDefinition == null && sku.variantValues == null &&
+                    prior?.productDefinition == null && prior?.variantValues == null)
+
+                if (prior != null) {
+                    val oldPrices = prior.prices.associateBy { it.ruleId }
+                    for (price in sku.prices) {
+                        val oldPrice = oldPrices[price.ruleId] ?: continue
+                        check(price.revision >= oldPrice.revision && (price.revision != oldPrice.revision || price == oldPrice))
+                    }
+                    check(sku.skuRevision > prior.skuRevision && sku.catalogRevision >= prior.catalogRevision)
+                    check(sku.productId == prior.productId && sku.baseUnitId == prior.baseUnitId &&
+                        sku.quantityScale == prior.quantityScale && sku.tracking == prior.tracking &&
+                        sku.fulfillment == prior.fulfillment)
+                    check(prior.unitDefinitions == null || sku.unitDefinitions != null)
+                }
+
+                if (sku.unitDefinitions == null) {
+                    val legacyKey = LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, sku.baseUnitId)
+                    val existing = inBatchUnits[sku.baseUnitId] ?: command.aggregate(legacyKey)?.let { decodeCatalogUnitIndex(command.scope, it) }
                     if (existing != null) {
-                        inBatchUnits[unit.id] = existing
-                        check(!existing.isLegacy && existing.definition == unit)
+                        inBatchUnits[sku.baseUnitId] = existing
+                        check(existing.isLegacy)
                     } else {
-                        val codeClaim = unitCodeClaim(unit)
-                        val existingCodeOwner = inBatchUnitCodes[unit.code.normalizedKey] ?: command.claim(codeClaim)
-                        check(existingCodeOwner == null || existingCodeOwner == unit.id)
-                        val rec = CatalogUnitIndexRecordV1(command.scope, unit.id, isLegacy = false, definition = unit)
-                        inBatchUnits[unit.id] = rec
-                        inBatchUnitCodes[unit.code.normalizedKey] = unit.id
+                        val rec = CatalogUnitIndexRecordV1(command.scope, sku.baseUnitId, isLegacy = true, definition = null)
+                        inBatchUnits[sku.baseUnitId] = rec
                         changes += AggregateChange(
-                            unitKey, null,
+                            legacyKey, null,
                             LocalConfigurationProfile.schema(LocalConfigurationProfile.UNIT_INDEX),
                             encodeValue(rec, CatalogUnitIndexRecordV1.serializer()),
                         )
-                        if (existingCodeOwner == null && codeClaim !in inBatchClaims) {
-                            inBatchClaims[codeClaim] = unit.id
-                            claims += ClaimChange.Acquire(codeClaim, unit.id)
+                    }
+                } else {
+                    for (unit in sku.unitDefinitions) {
+                        val unitKey = LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id)
+                        val existing = inBatchUnits[unit.id] ?: command.aggregate(unitKey)?.let { decodeCatalogUnitIndex(command.scope, it) }
+                        if (existing != null) {
+                            inBatchUnits[unit.id] = existing
+                            check(!existing.isLegacy && existing.definition == unit)
+                        } else {
+                            val codeClaim = unitCodeClaim(unit)
+                            val existingCodeOwner = inBatchUnitCodes[unit.code.normalizedKey] ?: command.claim(codeClaim)
+                            check(existingCodeOwner == null || existingCodeOwner == unit.id)
+                            val rec = CatalogUnitIndexRecordV1(command.scope, unit.id, isLegacy = false, definition = unit)
+                            inBatchUnits[unit.id] = rec
+                            inBatchUnitCodes[unit.code.normalizedKey] = unit.id
+                            changes += AggregateChange(
+                                unitKey, null,
+                                LocalConfigurationProfile.schema(LocalConfigurationProfile.UNIT_INDEX),
+                                encodeValue(rec, CatalogUnitIndexRecordV1.serializer()),
+                            )
+                            if (existingCodeOwner == null && codeClaim !in inBatchClaims) {
+                                inBatchClaims[codeClaim] = unit.id
+                                claims += ClaimChange.Acquire(codeClaim, unit.id)
+                            }
                         }
                     }
                 }
-            }
 
-            val append = sources.append(sku.skuId, LocalPricingIdentity.original(command), eventId = sku.publicationId)
-            val rules = (sku.prices + prior?.prices.orEmpty()).distinctBy { it.ruleId }.map { rule ->
-                CompanyPriceHistoryRuleSources(
-                    rule.ruleId,
-                    sources.policy(sku.skuId, rule.ruleId),
-                    sources.branch(sku.skuId, rule.ruleId),
+                val append = sources.append(sku.skuId, LocalPricingIdentity.original(command), eventId = sku.publicationId)
+                val rules = (sku.prices + prior?.prices.orEmpty()).distinctBy { it.ruleId }.map { rule ->
+                    CompanyPriceHistoryRuleSources(
+                        rule.ruleId,
+                        sources.policy(sku.skuId, rule.ruleId),
+                        sources.branch(sku.skuId, rule.ruleId),
+                    )
+                }
+                val prices = sku.prices.map { price ->
+                    CompanyPriceHistoryPriceSources(
+                        price,
+                        sources.version(sku.skuId, sku.publicationId, price),
+                        sources.high(sku.skuId, price.ruleId),
+                    )
+                }
+                val preparedPrice = prepareCompanyPriceHistory(
+                    command.scope, signed, prior,
+                    CompanyPriceHistoryInputs(sharedPriceIndex, append, hasRetainedPublications, rules, prices),
+                    skipIndexInit = emittedPriceIndexInit,
                 )
-            }
-            val prices = sku.prices.map { price ->
-                CompanyPriceHistoryPriceSources(
-                    price,
-                    sources.version(sku.skuId, sku.publicationId, price),
-                    sources.high(sku.skuId, price.ruleId),
+                if (preparedPrice.rejection != null) return@withBeforePrefetch null
+                if (sharedPriceIndex == null && !emittedPriceIndexInit) emittedPriceIndexInit = true
+                resources += preparedPrice.resources
+                for (c in preparedPrice.claims) {
+                    if (c is ClaimChange.Acquire) {
+                        val prevOwner = inBatchClaims.put(c.key, c.ownerId)
+                        check(prevOwner == null || prevOwner == c.ownerId)
+                        if (prevOwner == null) claims += c
+                    } else {
+                        claims += c
+                    }
+                }
+
+                for (identity in listOf("sku-code/${sku.code}") + sku.barcodes.map { "barcode/$it" }) {
+                    val claim = ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, identity)
+                    val owner = inBatchClaims[claim] ?: command.claim(claim)
+                    check(owner == null || owner == sku.skuId)
+                    if (owner == null) {
+                        inBatchClaims[claim] = sku.skuId
+                        claims += ClaimChange.Acquire(claim, sku.skuId)
+                    }
+                }
+
+                resources += RecoveryResourceKey(RecoveryResourceKind.STOCK, sku.skuId)
+                resources += priceResource(sku.skuId)
+                resources += priceResource(sku.productId)
+                resources += priceResource(sku.publicationId)
+                resources += localCatalogUnitResources(sku)
+                prior?.let {
+                    resources += localCatalogUnitResources(it)
+                    resources += priceResource(it.publicationId)
+                }
+                for (promise in listOfNotNull(sku.returnPromise, prior?.returnPromise)) resources += priceResource(promise.policyId)
+                for (price in sku.prices + prior?.prices.orEmpty()) {
+                    resources += priceResource(price.ruleId)
+                    resources += priceResource(price.tax.policyId)
+                }
+
+                val nextRev = previous?.revision?.next() ?: Revision(0)
+                val record = ConfigurationRecord(
+                    command.scope, LocalConfigurationProfile.SKU, sku.skuId, nextRev,
+                    ConfigurationBody.Sku(signed), command.actorId, command.policyRevision, command.recordedAt,
                 )
-            }
-            val preparedPrice = prepareCompanyPriceHistory(
-                command.scope, signed, prior,
-                CompanyPriceHistoryInputs(sharedPriceIndex, append, hasRetainedPublications, rules, prices),
-                skipIndexInit = emittedPriceIndexInit,
-            )
-            if (preparedPrice.rejection != null) return false
-            if (sharedPriceIndex == null && !emittedPriceIndexInit) emittedPriceIndexInit = true
-            resources += preparedPrice.resources
-            for (c in preparedPrice.claims) {
-                if (c is ClaimChange.Acquire) {
-                    val prevOwner = inBatchClaims.put(c.key, c.ownerId)
-                    check(prevOwner == null || prevOwner == c.ownerId)
-                    if (prevOwner == null) claims += c
-                } else {
-                    claims += c
+                skuChanges += AggregateChange(
+                    skuKey, before?.revision, LocalConfigurationProfile.schema(LocalConfigurationProfile.SKU),
+                    encodeValue(record, ConfigurationRecord.serializer()),
+                )
+                skuChanges += AggregateChange(
+                    LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId), null,
+                    LocalConfigurationProfile.schema(LocalConfigurationProfile.PUBLICATION),
+                    encodeValue(record.copy(kind = LocalConfigurationProfile.PUBLICATION, id = sku.publicationId, revision = Revision(0)), ConfigurationRecord.serializer()),
+                )
+                skuChanges += preparedPrice.changes(
+                    LocalPricingIdentity.original(command),
+                    LocalPricingActorAudit(command.actorId, command.policyRevision, null),
+                    command.recordedAt,
+                )
+                if (maxCompanyRevision == null || sku.catalogRevision > maxCompanyRevision) {
+                    maxCompanyRevision = sku.catalogRevision
                 }
             }
 
-            for (identity in listOf("sku-code/${sku.code}") + sku.barcodes.map { "barcode/$it" }) {
-                val claim = ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, identity)
-                val owner = inBatchClaims[claim] ?: command.claim(claim)
-                check(owner == null || owner == sku.skuId)
-                if (owner == null) {
-                    inBatchClaims[claim] = sku.skuId
-                    claims += ClaimChange.Acquire(claim, sku.skuId)
-                }
-            }
-
-            resources += RecoveryResourceKey(RecoveryResourceKind.STOCK, sku.skuId)
-            resources += priceResource(sku.skuId)
-            resources += priceResource(sku.productId)
-            resources += priceResource(sku.publicationId)
-            resources += localCatalogUnitResources(sku)
-            prior?.let {
-                resources += localCatalogUnitResources(it)
-                resources += priceResource(it.publicationId)
-            }
-            for (promise in listOfNotNull(sku.returnPromise, prior?.returnPromise)) resources += priceResource(promise.policyId)
-            for (price in sku.prices + prior?.prices.orEmpty()) {
-                resources += priceResource(price.ruleId)
-                resources += priceResource(price.tax.policyId)
-            }
-
-            val nextRev = previous?.revision?.next() ?: Revision(0)
-            val record = ConfigurationRecord(
-                command.scope, LocalConfigurationProfile.SKU, sku.skuId, nextRev,
-                ConfigurationBody.Sku(signed), command.actorId, command.policyRevision, command.recordedAt,
+            changes += skuChanges
+            val nextCursorRev = oldCursor?.revision?.next() ?: Revision(0)
+            val cursor = ConfigurationRecord(
+                command.scope, LocalConfigurationProfile.CATALOG_CURSOR, cursorKey.id, nextCursorRev,
+                ConfigurationBody.CatalogCursor(checkNotNull(maxCompanyRevision)),
+                command.actorId, command.policyRevision, command.recordedAt,
             )
-            skuChanges += AggregateChange(
-                skuKey, before?.revision, LocalConfigurationProfile.schema(LocalConfigurationProfile.SKU),
-                encodeValue(record, ConfigurationRecord.serializer()),
+            changes += AggregateChange(
+                cursorKey, cursorRow?.revision,
+                LocalConfigurationProfile.schema(LocalConfigurationProfile.CATALOG_CURSOR),
+                encodeValue(cursor, ConfigurationRecord.serializer()),
             )
-            skuChanges += AggregateChange(
-                LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, sku.publicationId), null,
-                LocalConfigurationProfile.schema(LocalConfigurationProfile.PUBLICATION),
-                encodeValue(record.copy(kind = LocalConfigurationProfile.PUBLICATION, id = sku.publicationId, revision = Revision(0)), ConfigurationRecord.serializer()),
+            ProposedOutcome.Apply(
+                encodeValue(
+                    LocalConfigurationBatchResultV1("configuration.batch.applied", request.publications.size, nextCursorRev),
+                    LocalConfigurationBatchResultV1.serializer(),
+                ),
+                changes,
+                claims,
             )
-            skuChanges += preparedPrice.changes(
-                LocalPricingIdentity.original(command),
-                LocalPricingActorAudit(command.actorId, command.policyRevision, null),
-                command.recordedAt,
-            )
-            if (maxCompanyRevision == null || sku.catalogRevision > maxCompanyRevision) {
-                maxCompanyRevision = sku.catalogRevision
-            }
-        }
-
-        changes += skuChanges
-        val nextCursorRev = oldCursor?.revision?.next() ?: Revision(0)
-        val cursor = ConfigurationRecord(
-            command.scope, LocalConfigurationProfile.CATALOG_CURSOR, cursorKey.id, nextCursorRev,
-            ConfigurationBody.CatalogCursor(checkNotNull(maxCompanyRevision)),
-            command.actorId, command.policyRevision, command.recordedAt,
-        )
-        changes += AggregateChange(
-            cursorKey, cursorRow?.revision,
-            LocalConfigurationProfile.schema(LocalConfigurationProfile.CATALOG_CURSOR),
-            encodeValue(cursor, ConfigurationRecord.serializer()),
-        )
-        val expected = ProposedOutcome.Apply(
-            encodeValue(
-                LocalConfigurationBatchResultV1("configuration.batch.applied", request.publications.size, nextCursorRev),
-                LocalConfigurationBatchResultV1.serializer(),
-            ),
-            changes,
-            claims,
-        )
+        } ?: return false
         command.requireLegacyEffects(expected, resources)
         return true
     }

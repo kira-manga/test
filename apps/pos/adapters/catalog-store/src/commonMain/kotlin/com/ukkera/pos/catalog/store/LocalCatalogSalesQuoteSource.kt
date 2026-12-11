@@ -347,7 +347,9 @@ private class OriginalRetailCatalogue(private val source: LocalCommerceOriginalR
         val row = checkNotNull(pricing(LocalPricingProfile.HISTORY_EVENT, id, PriceHistoryEventV1.serializer()))
         val value = row.second
         check(row.first.generation == Revision(1) && value.scope == source.scope && value.skuId == skuId && value.eventId == id &&
-            value.operationId.value == id.value && value.number.value >= 1 && (value.priorEventId == null) == (value.priorEventDigest == null) &&
+            (value.operationId.value == id.value ||
+                (value.kind == PriceHistoryEventKind.COMPANY_PUBLICATION && value.companyPublicationId == id)) &&
+            value.number.value >= 1 && (value.priorEventId == null) == (value.priorEventDigest == null) &&
             (value.number == Revision(1)) == (value.priorEventId == null))
         when (value.kind) {
             PriceHistoryEventKind.COMPANY_PUBLICATION, PriceHistoryEventKind.INDEXED_COMPANY_PUBLICATION ->

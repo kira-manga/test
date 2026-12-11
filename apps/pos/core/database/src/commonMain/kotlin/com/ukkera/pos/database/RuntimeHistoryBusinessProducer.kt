@@ -154,6 +154,23 @@ public class RuntimeHistoricalCommand internal constructor(
         owner.requireActive(this)
         return row
     }
+    /** Groups exact native BEFORE floor lookups for known aggregate/claim keys into a
+     * bounded cold-index cut. Individual reads still validate every returned row or absence. */
+    public suspend fun <T> withBeforePrefetch(
+        aggregates: List<AggregateKey>,
+        claims: List<ClaimKey> = emptyList(),
+        use: suspend () -> T,
+    ): T {
+        owner.requireActive(this)
+        val result = owner.withBeforePrefetch(capture, aggregates, claims) {
+            owner.requireActive(this)
+            val selected = use()
+            owner.requireActive(this)
+            selected
+        }
+        owner.requireActive(this)
+        return result
+    }
     /** Exact native BEFORE source. A present row requires its strictly earlier capture to
      * have completed the installed business join, and its literal original AFTER write must
      * match every row field. Null is only complete before-cut row absence, not empty rights. */

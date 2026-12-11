@@ -157,7 +157,9 @@ internal fun requirePriceHistoryEvent(scope: BranchScope, skuId: DomainId, id: D
     event: Pair<StoredAggregate, PriceHistoryEventV1>) {
     val (row, value) = event
     check(row.revision == Revision(1) && value.scope == scope && value.skuId == skuId && value.eventId == id)
-    check(value.operationId.value == id.value && value.number.value >= 1)
+    check((value.operationId.value == id.value ||
+        (value.kind == PriceHistoryEventKind.COMPANY_PUBLICATION && value.companyPublicationId == id)) &&
+        value.number.value >= 1)
     check((value.priorEventId == null) == (value.priorEventDigest == null))
     check((value.number == Revision(1)) == (value.priorEventId == null))
     when (value.kind) {
