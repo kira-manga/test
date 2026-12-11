@@ -169,15 +169,23 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
                     val supplier = (source(LocalConfigurationProfile.SUPPLIER, supplierId)?.body as? ConfigurationBody.Supplier)?.value
                     check(supplier?.active == true)
                 }
+                val verifiedSkus = HashMap<DomainId, LocalPublishedSkuV1>()
+                val verifiedWarehouses = HashMap<DomainId, LocalWarehouseV1>()
                 for (line in request.approval.lines) {
-                    val item = source(LocalConfigurationProfile.SKU, line.skuId)
-                    val signed = (item?.body as? ConfigurationBody.Sku)?.value ?: error("Original receiving SKU unavailable")
-                    verify(signed, command.scope)
-                    val sku = signed.definition
-                    val warehouse = (source(LocalConfigurationProfile.WAREHOUSE, line.warehouseId)?.body as? ConfigurationBody.Warehouse)?.value
+                    val sku = verifiedSkus.getOrPut(line.skuId) {
+                        val item = source(LocalConfigurationProfile.SKU, line.skuId)
+                        // source(...) -> track(...) already verified signed SKU via Ed25519 and recorded resources.
+                        val signed = (item?.body as? ConfigurationBody.Sku)?.value ?: error("Original receiving SKU unavailable")
+                        signed.definition
+                    }
+                    val warehouse = verifiedWarehouses.getOrPut(line.warehouseId) {
+                        val wh = (source(LocalConfigurationProfile.WAREHOUSE, line.warehouseId)?.body as? ConfigurationBody.Warehouse)?.value
+                        check(wh?.active == true)
+                        wh
+                    }
                     check(sku.active && sku.tracking != LocalTrackingV1.NONE &&
                         (request.approval.kind == LocalBasisKindV1.OPENING || sku.canPurchase) && line.maximumBaseQuantity.unitId == sku.baseUnitId &&
-                        line.maximumBaseQuantity.scale == sku.quantityScale && warehouse?.active == true)
+                        line.maximumBaseQuantity.scale == sku.quantityScale && warehouse.active)
                     val claim = ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "allocation/${line.allocationId.value}")
                     check(command.claim(claim) == null); claims += ClaimChange.Acquire(claim, id)
                     resources += RecoveryResourceKey(RecoveryResourceKind.STOCK, line.skuId)

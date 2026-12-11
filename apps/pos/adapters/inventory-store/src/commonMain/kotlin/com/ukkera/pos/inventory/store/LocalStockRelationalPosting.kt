@@ -294,6 +294,8 @@ public class LocalStockRelationalInspection internal constructor(
     }
 
     private var replay: Replay? = null
+    private var retainedWrites: Map<AggregateKey, RetainedAggregateWrite>? = null
+    private var compacted = false
     private var replayCharge = 0L
     private var replayConsumers = 0
     private var replayUnavailable = false
@@ -454,22 +456,22 @@ public class LocalStockRelationalInspection internal constructor(
         throw failure
     }
 
-    /** O(1) verified-write lookup on an already-closed inspection replay stream.
+    /** O(1) verified-write lookup on an already-closed inspection replay (full or write-compacted).
      * Enforces active-loan & batch root check and fails closed on any mismatch or absence. */
     internal suspend fun requireDirectWritesFromReplay(
         selected: Map<AggregateKey, StreamedSourceObservationV2.Aggregate>,
     ): Boolean {
-        val retained = replay ?: return false
+        val writes = replay?.writes ?: retainedWrites ?: return false
         selectReplayed {
             for ((key, source) in selected) {
-                val write = retained.writes[key] ?: inconsistentStock()
+                val write = writes[key] ?: inconsistentStock()
                 requireSameWrite(write, source.key, source.generation, source.schema, source.payload, source.payloadHash)
             }
         }
         return true
     }
 
-    /** O(1) verified-write lookup for a single aggregate key on an already-closed inspection replay stream. */
+    /** O(1) verified-write lookup for a single aggregate key on an already-closed inspection replay. */
     internal suspend fun requireOriginalWriteFromReplay(
         key: AggregateKey,
         generation: com.ukkera.pos.types.Revision,
@@ -477,18 +479,43 @@ public class LocalStockRelationalInspection internal constructor(
         payload: com.ukkera.pos.database.StoredBytes,
         digest: com.ukkera.pos.security.PayloadDigest,
     ): Boolean {
-        val retained = replay ?: return false
+        val writes = replay?.writes ?: retainedWrites ?: return false
         selectReplayed {
-            val write = retained.writes[key] ?: inconsistentStock()
+            val write = writes[key] ?: inconsistentStock()
             requireSameWrite(write, key, generation, schema, payload, digest)
         }
         return true
     }
 
-    /** Drops this inspection's retained stream and derived decodes and refunds its envelope. */
+    /** Compacts a completed full replay to its verified write map only, refunding all source/
+     * claim/effect/resource frame budget to [StockReplayBudget] while preserving O(1) write
+     * checks. Non-write frame scans fall back to the original full core traversal. */
+    internal fun compactToWritesOnly(): Long {
+        val current = replay ?: return 0L
+        localStockCheck(replayConsumers == 0)
+        compacted = true
+        val writes = current.writes
+        var writeCharge = 0L
+        for (write in writes.values) {
+            writeCharge += stockReplayCharge(RetainedCommandFrameV2.Write(write)) + 128L
+        }
+        localStockCheck(writeCharge <= replayCharge)
+        val freed = replayCharge - writeCharge
+        if (freed <= 0L) return 0L
+        retainedWrites = writes
+        replay = null
+        replayCharge = writeCharge
+        replayUnavailable = true
+        decodedRecords = null; decodedIntents = null; decodedBefore.clear(); ranges.clear()
+        checkedAuthoritySources = null; checkedClaimSources = null
+        traversal.releaseReplay(freed)
+        return freed
+    }
+
+    /** Drops this inspection's retained stream (full or compacted) and derived decodes and refunds its envelope. */
     internal fun releaseReplay() {
         val charge = replayCharge
-        replay = null; replayCharge = 0L; replayUnavailable = true
+        replay = null; retainedWrites = null; compacted = true; replayCharge = 0L; replayUnavailable = true
         decodedRecords = null; decodedIntents = null; decodedBefore.clear(); ranges.clear()
         checkedAuthoritySources = null; checkedClaimSources = null
         if (charge > 0) {
@@ -496,7 +523,10 @@ public class LocalStockRelationalInspection internal constructor(
             traversal.releaseReplay(charge)
         }
     }
+    internal val hasFullReplay: Boolean get() = replay != null
+    internal val hasWriteReplay: Boolean get() = replay != null || retainedWrites != null
     internal val replayBytes: Long get() = replayCharge
+    internal val canCompactReplay: Boolean get() = replay != null && !compacted && replayConsumers == 0
     internal val canReleaseReplay: Boolean get() = replayCharge > 0L && replayConsumers == 0
     private val replayCollecting: Boolean get() = replay != null || (!replayUnavailable && traversal.replayOpen)
 

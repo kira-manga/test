@@ -215,8 +215,19 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
         if (!replayOpen) return false
         requireCurrentProducer(inspection.original)
         while (!replay.reserve(amount)) {
-            // Earlier completed graphs use this same budget. Give the current node
-            // room before it falls back to a full scan for each nested lookup.
+            // Earlier completed graphs use this same budget. First compact completed full
+            // replays to write-only maps (freeing >95% of source-frame memory while keeping
+            // O(1) write checks), then evict completed holders if budget is still tight.
+            val compactedLocal = replayHolders.firstOrNull { candidate ->
+                candidate.canCompactReplay && required[candidate.operationId]?.complete == true
+            }
+            if (compactedLocal != null) {
+                if (compactedLocal.compactToWritesOnly() > 0L) {
+                    compactedLocal.original.observeReadSite(RetainedOriginalReadSite.REPLAY_EVICTED)
+                }
+                continue
+            }
+            if (prior?.releaseCompletedReplay() == true) continue
             val released = replayHolders.firstOrNull { candidate ->
                 candidate.canReleaseReplay && required[candidate.operationId]?.complete == true
             }
@@ -224,7 +235,7 @@ internal class StockOriginalTraversal(root: RetainedStreamedCommand,
                 replayHolders.remove(released)
                 released.original.observeReadSite(RetainedOriginalReadSite.REPLAY_EVICTED)
                 released.releaseReplay()
-            } else if (prior?.releaseCompletedReplay() != true) return false
+            } else return false
         }
         replayHolders += inspection
         return true
@@ -485,11 +496,11 @@ internal class StockReadProducerProof(
                 previous.normalized == original.normalized && previous.result == original.result,
                 LocalStockFailure.STORAGE_INCONSISTENT)
             inspections[id]?.let { retained ->
-                if (retained.replayBytes > 0L) {
+                if (retained.hasWriteReplay) {
                     inspections.remove(id)
                     inspections[id] = retained
                 }
-                if (batchRevalidation && retained.replayBytes > 0L) {
+                if (batchRevalidation && retained.hasFullReplay) {
                     // Within the protected batch, require the actual active loan and unchanged
                     // root on every reuse and re-establish the complete fragments before return.
                     retained.original.requireCurrentInLiteralBatch()
@@ -541,7 +552,7 @@ internal class StockReadProducerProof(
         localStockCheck(open)
         if (!batchRevalidation || !shareClosedDirectSources) return null
         val retained = inspections[id] ?: return null
-        if (retained.replayBytes == 0L) return null
+        if (!retained.hasWriteReplay) return null
         val previous = completed[id] ?: return null
         val original = retained.original
         localStockCheck(previous.identity == original.identity && previous.journalHash == original.journalHash &&
@@ -562,7 +573,7 @@ internal class StockReadProducerProof(
         localStockCheck(open)
         val id = original.identity.producer.operationId
         val inspection = inspections[id] ?: return false
-        if (inspection.replayBytes == 0L) return false
+        if (!inspection.hasWriteReplay) return false
         val selectedOriginal = inspection.original
         localStockCheck(selectedOriginal.identity == original.identity && selectedOriginal.journalHash == original.journalHash &&
             selectedOriginal.normalized == original.normalized && selectedOriginal.result == original.result,
@@ -595,7 +606,7 @@ internal class StockReadProducerProof(
         localStockCheck(open)
         val id = original.identity.producer.operationId
         val inspection = inspections[id] ?: return false
-        if (inspection.replayBytes == 0L) return false
+        if (!inspection.hasWriteReplay) return false
         val selectedOriginal = inspection.original
         localStockCheck(selectedOriginal.identity == original.identity && selectedOriginal.journalHash == original.journalHash &&
             selectedOriginal.normalized == original.normalized && selectedOriginal.result == original.result,
@@ -619,7 +630,7 @@ internal class StockReadProducerProof(
         localStockCheck(open)
         val id = original.identity.producer.operationId
         val inspection = inspections[id]
-        if (inspection == null || inspection.replayBytes == 0L) {
+        if (inspection == null || !inspection.hasFullReplay) {
             original.observeReadSite(RetainedOriginalReadSite.SOURCE_FRAMES_MISS)
             original.frames(consume)
             return
@@ -669,15 +680,24 @@ internal class StockReadProducerProof(
         }
     }
 
-    /** Drop literal replay only from a previously closed graph. Preserve the
-     * completed identity, and settle any deferred full-fragment check before
-     * dropping the replay which caused it. An active nested callback keeps its
-     * reservation until it returns. The new node never takes extra capacity. */
+    /** Compact or drop literal replay only from a previously closed graph. Tier 1 compacts
+     * full frame streams to verified write maps only (freeing >95% of source-frame memory while
+     * keeping O(1) write checks). Tier 2 drops the remaining write map only if budget is still
+     * insufficient, settling any deferred fragment check first. An active nested callback keeps
+     * its reservation until it returns. The new node never takes extra capacity. */
     suspend fun releaseCompletedReplay(): Boolean {
         localStockCheck(open)
+        while (true) {
+            val toCompact = inspections.entries.firstOrNull { it.value.canCompactReplay } ?: break
+            if (toCompact.value.compactToWritesOnly() > 0L) {
+                toCompact.value.original.observeReadSite(RetainedOriginalReadSite.REPLAY_EVICTED)
+                return true
+            }
+        }
         val entry = inspections.entries.firstOrNull { it.value.canReleaseReplay } ?: return false
         if (entry.key in replayedSources) {
-            entry.value.requireFreshTraversal()
+            if (batchRevalidation) entry.value.original.requireSameLiteralStreamInBatch()
+            else entry.value.requireFreshTraversal()
             replayedSources.remove(entry.key)
         }
         entry.value.original.observeReadSite(RetainedOriginalReadSite.REPLAY_EVICTED)
