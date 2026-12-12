@@ -260,7 +260,77 @@ public class LocalFinancialOriginalProofScope internal constructor(
     }
 
     internal suspend fun aggregate(sources: RuntimeHistoricalFinancialSources, key: AggregateKey): StoredAggregate? =
-        sources.aggregateSource(key)?.let { requireOriginal(it.original); it.row }
+        sources.aggregateSource(key)?.let { source ->
+            if (sources.checkpointAuthenticated && isCheckpointAuthenticatedShiftSource(key, source)) {
+                verifyCheckpointAuthenticatedDirectSource(source)
+            } else {
+                requireOriginal(source.original)
+            }
+            source.row
+        }
+
+    private fun isCheckpointAuthenticatedShiftSource(
+        key: AggregateKey,
+        source: RuntimeNativeLiteralAggregateSource,
+    ): Boolean = when (key.kind) {
+        CashNonSaleStoreProfile.SESSION_KIND -> when (val orig = source.original) {
+            is RetainedOriginalV2.Legacy -> orig.evidence.command in CHECKPOINT_SHIFT_SESSION_COMMANDS
+            is RetainedOriginalV2.Streamed -> false
+        }
+        LocalSalesStoreProfile.WORK_KIND -> when (val orig = source.original) {
+            is RetainedOriginalV2.Legacy -> orig.evidence.command in CHECKPOINT_SHIFT_WORK_LEGACY_COMMANDS
+            is RetainedOriginalV2.Streamed -> orig.evidence.identity.producer.command in CHECKPOINT_SHIFT_WORK_STREAMED_COMMANDS
+        }
+        else -> false
+    }
+
+    private suspend fun verifyCheckpointAuthenticatedDirectSource(
+        source: RuntimeNativeLiteralAggregateSource,
+    ) {
+        check(open && active.isNotEmpty())
+        val original = source.original
+        val identity = identity(original)
+        val parent = active.last()
+        check(
+            identity.scope == root.scope &&
+                identity.assignmentId == root.assignmentId &&
+                identity.authorityEpoch == root.authorityEpoch &&
+                identity.operationId != parent.operationId &&
+                identity.sequence < parent.sequence,
+        )
+        charge(
+            when (original) {
+                is RetainedOriginalV2.Legacy -> foodProducerReadBytes(original.evidence)
+                is RetainedOriginalV2.Streamed -> original.evidence.normalized.size.toLong() + original.evidence.result.size + 4_096L
+            },
+        )
+        sourceBudget.original(identity.operationId, identity.journalHash)
+        val expected = source.row
+        when (original) {
+            is RetainedOriginalV2.Legacy -> {
+                val ev = original.evidence
+                check(ev.nativeOriginalProvenance == null && ev.committed && ev.code == "committed")
+                val write = ev.aggregateWrites.singleOrNull { it.key == expected.key }
+                    ?: error("financial.checkpoint_source_write_missing")
+                check(
+                    write.storageGeneration == expected.revision &&
+                        write.schema == expected.schema &&
+                        write.payload == expected.payload &&
+                        write.payloadDigest == expected.digest,
+                )
+            }
+            is RetainedOriginalV2.Streamed -> {
+                val write = original.evidence.writeRow(expected.key)
+                    ?: error("financial.checkpoint_source_write_missing")
+                check(
+                    write.revision == expected.revision &&
+                        write.schema == expected.schema &&
+                        write.payload == expected.payload &&
+                        write.digest == expected.digest,
+                )
+            }
+        }
+    }
 
     internal suspend fun claim(sources: RuntimeHistoricalFinancialSources, key: ClaimKey): DomainId? {
         val source = sources.beforeClaimSources.singleOrNull { it.key == key }
@@ -288,6 +358,35 @@ public class LocalFinancialOriginalProofScope internal constructor(
             it.operationId, it.sequence, it.journalHash) }
         is RetainedOriginalV2.Streamed -> value.evidence.identity.let { Identity(it.scope, it.assignmentId, it.authorityEpoch,
             it.producer.operationId, it.sequence, value.evidence.journalHash) }
+    }
+
+    private companion object {
+        val CHECKPOINT_SHIFT_SESSION_COMMANDS: Set<CommandKey> = setOf(
+            LocalFinancialJournalProfileV3.COLLECTION_COMMAND,
+            LocalFinancialJournalProfileV3.RETURN_COMMAND,
+            LocalRetailSupervisorCodecV1.COMMAND,
+            LocalFoodPaymentProfile.COMMAND,
+            LocalFoodPaymentSupervisorCodec.COMMAND,
+            LocalFoodRefundProfile.COMMAND,
+            LocalFoodRefundSupervisorCodec.COMMAND,
+            LocalSupplierCashProfile.COMMAND,
+            LocalSupplierCashSupervisorCodec.COMMAND,
+            LocalSalesStoreProfile.COLLECTION_COMMAND,
+            LocalSalesStoreProfile.RETURN_COMMAND,
+        )
+        val CHECKPOINT_SHIFT_WORK_LEGACY_COMMANDS: Set<CommandKey> = setOf(
+            LocalSalesStoreProfile.ORDER_COMMAND,
+            LocalSalesStoreProfile.COLLECTION_COMMAND,
+            LocalSalesStoreProfile.RETURN_COMMAND,
+            LocalReturnCaseProfileV1.COMMAND,
+            LocalFoodProfileV1.COMMAND,
+            LocalFoodFinancialProfileV1.COMMAND,
+        )
+        val CHECKPOINT_SHIFT_WORK_STREAMED_COMMANDS: Set<CommandKey> = setOf(
+            StockStreamingCommandsV2.COLLECTION,
+            StockStreamingCommandsV2.RETURN,
+            StockStreamingCommandsV2.FOOD,
+        )
     }
 }
 

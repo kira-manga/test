@@ -16,6 +16,7 @@ public class RuntimeHistoricalFinancialSources internal constructor(
     absentAggregates: Set<AggregateKey>,
     absentClaims: Set<ClaimKey>,
     public val mustCommitBefore: com.ukkera.pos.types.UtcInstant?,
+    public val checkpointAuthenticated: Boolean = false,
 ) {
     public val requirement: AuthorizationRequirement = requirement.copy()
     public val beforeAggregateSources: List<RuntimeNativeLiteralAggregateSource> = aggregates.toList()

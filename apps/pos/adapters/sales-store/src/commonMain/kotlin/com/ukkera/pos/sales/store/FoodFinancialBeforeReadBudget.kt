@@ -446,11 +446,11 @@ private class FoodRetainedBeforeOwner(private val sources: RuntimeHistoricalFina
     private val immutable = FoodReadView(commerceLoan(originalLoan, stock))
     init { check(originalLoan.scope == scope) }
     override suspend fun aggregate(key: AggregateKey): StoredAggregate? {
-        val source = sources.aggregateSource(key) ?: return null
         if (key.kind in setOf(CashNonSaleStoreProfile.SESSION_KIND, LocalSalesStoreProfile.DRAWER_KIND,
-                LocalSalesStoreProfile.CUSTODIAN_KIND, LocalSalesStoreProfile.WORK_KIND))
-            financialOriginalProof(originalLoan).requireOriginal(source.original)
-        return source.row
+                LocalSalesStoreProfile.CUSTODIAN_KIND, LocalSalesStoreProfile.WORK_KIND)) {
+            return financialOriginalProof(originalLoan).aggregate(sources, key)
+        }
+        return sources.aggregateSource(key)?.row
     }
     override suspend fun claim(key: ClaimKey): DomainId? = if (key.namespace in setOf(LocalSalesStoreProfile.CONFIGURED_NAMESPACE,
             LocalSalesStoreProfile.ACTIVE_DRAWER_NAMESPACE, LocalSalesStoreProfile.ACTIVE_CUSTODIAN_NAMESPACE,

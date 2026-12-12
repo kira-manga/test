@@ -440,7 +440,8 @@ internal class RoomClosedRejectedOriginalSources(
         val authenticated = authenticateFinancialOriginal(requested, selected) ?: return sourceSelectionUnavailable()
         val cut = observedSources(selected, authenticated.capture, authenticated.retained, null)
         return RuntimeHistoricalFinancialSources(cut.evidence, cut.requirement, cut.aggregateSources,
-            cut.claimSources, cut.absentAggregates, cut.absentClaims, authenticated.deadline)
+            cut.claimSources, cut.absentAggregates, cut.absentClaims, authenticated.deadline,
+            checkpointAuthenticated = checkpointSelection && frame.rootedBusinessReads)
     }
 
     suspend fun readRecordedPaymentStock(expected: RetainedCommandEvidence,
