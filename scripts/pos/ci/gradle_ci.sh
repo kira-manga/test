@@ -19,6 +19,8 @@ daemon="${POS_GRADLE_DAEMON:-false}"
 incremental="${POS_KOTLIN_INCREMENTAL:-true}"
 test_forks="${POS_TEST_MAX_PARALLEL_FORKS:-1}"
 test_max_heap="${POS_TEST_MAX_HEAP:-}"
+test_sysprops="${POS_TEST_SYSPROPS:-}"
+test_show_streams="${POS_TEST_SHOW_STREAMS:-false}"
 extra_init="${POS_GRADLE_EXTRA_INIT:-}"
 
 cd "$pos_dir"
@@ -48,7 +50,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_max_heap" ]] || [[ "${POS_LOG_SUITES:-true}" == "true" ]]; then
+if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_max_heap" ]] || [[ -n "$test_sysprops" ]] || [[ "$test_show_streams" == "true" ]] || [[ "${POS_LOG_SUITES:-true}" == "true" ]]; then
   forks_init="$(mktemp --suffix=.init.gradle)"
   {
     echo "gradle.projectsEvaluated {"
@@ -59,6 +61,17 @@ if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_
     fi
     if [[ -n "$test_max_heap" ]]; then
       echo "            maxHeapSize = '${test_max_heap}'"
+    fi
+    if [[ -n "$test_sysprops" ]]; then
+      for kv in $test_sysprops; do
+        k="${kv%%=*}"
+        v="${kv#*=}"
+        k="${k#-D}"
+        echo "            systemProperty '${k}', '${v}'"
+      done
+    fi
+    if [[ "$test_show_streams" == "true" ]]; then
+      echo "            testLogging { showStandardStreams = true }"
     fi
     if [[ "${POS_LOG_SUITES:-true}" == "true" ]]; then
       cat <<'EOFLOG'
