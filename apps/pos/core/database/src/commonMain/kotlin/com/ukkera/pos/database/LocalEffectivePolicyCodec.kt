@@ -3,6 +3,7 @@ package com.ukkera.pos.database
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.MinorUnitsSerializer
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -69,7 +70,42 @@ internal object LocalEffectivePolicyCodec {
         } finally { baseBytes.fill(0) }
     }
 
+    private class DecodedPolicyEntry(
+        val binding: ProtectedLocalBinding,
+        val digest: PayloadDigest,
+        val value: ActivatedLocalPolicy,
+    )
+
+    private const val MAX_DECODED_CACHE_ENTRIES = 8
+
+    // Pure deterministic decode memoization keyed by exact (ProtectedLocalBinding, sha256(plaintext))
+    // after live AES-GCM opening and plaintext-size validation. ActivatedLocalPolicy is immutable
+    // (defensively copies grants on every getter). Any 1-bit change misses and runs full decode +
+    // canonical re-encode verification.
+    @Volatile
+    private var recentDecoded: List<DecodedPolicyEntry> = emptyList()
+
     fun decodePolicy(binding: ProtectedLocalBinding, plaintext: ByteArray): ActivatedLocalPolicy = guarded {
+        require(binding.table == ProtectedLocalTable.EFFECTIVE_POLICY && binding.schemaVersion == 1)
+        binding.requirePlaintextSize(plaintext.size)
+        val digest = sha256(plaintext)
+        val current = recentDecoded
+        for (entry in current) {
+            if (entry.digest == digest && entry.binding == binding) return@guarded entry.value
+        }
+        val decoded = decodePolicyUncached(binding, plaintext)
+        val updated = buildList(minOf(current.size + 1, MAX_DECODED_CACHE_ENTRIES)) {
+            add(DecodedPolicyEntry(binding, digest, decoded))
+            for (entry in current) {
+                if (size >= MAX_DECODED_CACHE_ENTRIES) break
+                if (entry.digest != digest || entry.binding != binding) add(entry)
+            }
+        }
+        recentDecoded = updated
+        decoded
+    }
+
+    private fun decodePolicyUncached(binding: ProtectedLocalBinding, plaintext: ByteArray): ActivatedLocalPolicy {
         require(binding.table == ProtectedLocalTable.EFFECTIVE_POLICY && binding.schemaVersion == 1)
         binding.requirePlaintextSize(plaintext.size)
         if (plaintext.size >= prefixV3.size && prefixV3.indices.all { plaintext[it] == prefixV3[it] }) {
@@ -81,7 +117,7 @@ internal object LocalEffectivePolicyCodec {
                     val baseBytes = wire.basePolicy.encodeToByteArray(throwOnInvalidSequence = true)
                     val base = try {
                         require(baseBytes.size < prefixV3.size || prefixV3.indices.any { baseBytes[it] != prefixV3[it] })
-                        decodePolicy(binding, baseBytes)
+                        decodePolicyUncached(binding, baseBytes)
                     } finally { baseBytes.fill(0) }
                     require(base.employeeCreationConfiguration == null)
                     val configuration = LocalEmployeeCreationConfigurationV1.decode(wire.employeeCreationConfiguration)
@@ -89,12 +125,12 @@ internal object LocalEffectivePolicyCodec {
                         base.sessionPolicy, base.throttlePolicy, base.approvalPolicy, configuration)
                     val canonical = encodePolicy(value)
                     try { require(canonical.contentEquals(snapshot)) } finally { canonical.fill(0) }
-                    return@guarded value
+                    return value
                 } finally { wire.employeeCreationConfiguration.fill(0) }
             } finally { snapshot.fill(0) }
         }
         if (plaintext.size < prefix.size || prefix.indices.any { plaintext[it] != prefix[it] }) {
-            return@guarded ProtectedLocalSecurityCodec.decodePolicy(binding, plaintext)
+            return ProtectedLocalSecurityCodec.decodePolicy(binding, plaintext)
         }
         val snapshot = plaintext.copyOf()
         try {
@@ -129,7 +165,7 @@ internal object LocalEffectivePolicyCodec {
                 base.sessionPolicy, base.throttlePolicy, approval)
             val canonical = encodePolicy(value)
             try { require(canonical.contentEquals(snapshot)) } finally { canonical.fill(0) }
-            value
+            return value
         } finally { snapshot.fill(0) }
     }
 

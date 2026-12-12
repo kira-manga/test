@@ -197,12 +197,12 @@ internal class RoomLocalAuthenticationService(
             if (bearer.refresh) return null
             val peer = capturePeer(credentials.connectionId) ?: return null
             return writer {
-                val value = store.transaction { transaction ->
+                val value = store.readOnlyTransaction { transaction ->
                     val currentCut = if (settledReadOnly) transaction.settledCurrentAuthenticationCut() else null
-                    val current = readSession(transaction, bearer, peer) ?: return@transaction null
-                    val issued = current.projection() ?: return@transaction null
+                    val current = readSession(transaction, bearer, peer) ?: return@readOnlyTransaction null
+                    val issued = current.projection() ?: return@readOnlyTransaction null
                     transaction.ensureAuthorizationHealthy()
-                    if (!peer.isCurrent() || !issued.eligible(observe())) return@transaction null
+                    if (!peer.isCurrent() || !issued.eligible(observe())) return@readOnlyTransaction null
                     transaction.attachAuthenticationFrame(
                         RoomLocalAuthenticationFrame.session(authorization, peer, currentCoroutineContext(), issued, currentCut),
                     )
@@ -317,10 +317,10 @@ internal class RoomLocalAuthenticationService(
             access to transaction.readRefresh(scope, bearer.sessionId)
         } else transaction.readAuthenticationIssuances(scope, bearer.sessionId) ?: return@withSettledAuthReads null
         if (access.deviceId != peer.deviceId || !bearer.matches(access, refresh)) return@withSettledAuthReads null
-        val admission = transaction.readAdmission(scope, peer.deviceId) ?: return@withSettledAuthReads null
-        if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) return@withSettledAuthReads null
-        val (account, configuration, policy) = transaction.readAuthenticationAccount(scope, access.actorId)
+        val (admission, accountTriple) = transaction.readAuthenticationAdmissionAndAccount(scope, peer.deviceId, access.actorId)
             ?: return@withSettledAuthReads null
+        if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) return@withSettledAuthReads null
+        val (account, configuration, policy) = accountTriple
         AuthenticationSession(access, refresh, account, admission, configuration, policy)
     }
     private suspend fun capturePeer(id: DomainId): RoomLocalAccessPeerBinding? = peers.capture(id)?.takeIf {

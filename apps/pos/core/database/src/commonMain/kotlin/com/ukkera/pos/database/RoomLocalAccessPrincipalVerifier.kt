@@ -229,11 +229,11 @@ internal class RoomLocalAccessPrincipalVerifier(
 
             stage = LocalAccessVerificationStage.NATIVE_FACTS
             val result = localSecurityLane(store.database) {
-                val facts = store.transaction { transaction ->
-                    val current = transaction.readVerifiedLocalAccessFacts(scope, bearer.sessionId) ?: return@transaction null
+                val facts = store.readOnlyTransaction { transaction ->
+                    val current = transaction.readVerifiedLocalAccessFacts(scope, bearer.sessionId) ?: return@readOnlyTransaction null
                     stage = LocalAccessVerificationStage.BINDING
                     if (current.issuance.deviceId != peer.deviceId || !peer.matchesAdmission(current.admission) ||
-                        !bearer.matches(current.issuance.tokenHash)) return@transaction null
+                        !bearer.matches(current.issuance.tokenHash)) return@readOnlyTransaction null
                     stage = LocalAccessVerificationStage.AUTHORIZATION_HEALTH
                     transaction.ensureAuthorizationHealthy()
                     current // Never return a provisional identity from the inner transaction.

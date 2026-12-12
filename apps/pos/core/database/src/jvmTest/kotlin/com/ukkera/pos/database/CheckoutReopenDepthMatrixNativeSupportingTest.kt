@@ -348,7 +348,9 @@ private class DepthLinuxOriginalOs(
     override fun elapsedMillis(): Long = elapsedRealtimeNanos() / 1_000_000
     override fun elapsedRealtimeNanos(): Long = LanProcessNativeSupport.elapsedNanos()
     override fun info(message: String) {}
-    override fun warn(message: String) {}
+    override fun warn(message: String) {
+        System.err.println("POS_DEPTH_WARN $message")
+    }
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): JvmSecureIdentityStore = identities
 }
 
@@ -534,6 +536,63 @@ internal object CheckoutReopenDepthEngine {
             return connection.prepare("SELECT COALESCE(MAX(sequence), 0) FROM operation_result").use { stmt ->
                 assertTrue(stmt.step())
                 stmt.getLong(0)
+            }
+        } finally {
+            connection.close()
+        }
+    }
+
+    private fun logStorageBreakdown(storeRoot: Path, label: String) {
+        if (!Files.exists(storeRoot)) return
+        val dbFiles = mutableListOf<Pair<String, Long>>()
+        Files.walk(storeRoot).use { stream ->
+            stream.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".db") }.forEach { p ->
+                dbFiles += storeRoot.relativize(p).toString() to Files.size(p)
+            }
+        }
+        System.err.println("POS_DEPTH_STORAGE label=$label db_files=${dbFiles.joinToString(",") { "${it.first}:${it.second}" }}")
+        val dbFile = findMasterDatabaseFile(storeRoot)
+        val connection = BundledSQLiteDriver().open(dbFile.toString())
+        try {
+            fun pragmaLong(name: String): Long = connection.prepare("PRAGMA $name").use { st ->
+                if (st.step()) st.getLong(0) else -1L
+            }
+            val pageSize = pragmaLong("page_size")
+            val pageCount = pragmaLong("page_count")
+            val freelistCount = pragmaLong("freelist_count")
+            System.err.println(
+                "POS_DEPTH_PRAGMA label=$label file_bytes=${Files.size(dbFile)} page_size=$pageSize " +
+                    "page_count=$pageCount freelist_count=$freelistCount live_pages=${pageCount - freelistCount}",
+            )
+            val tables = mutableListOf<String>()
+            connection.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").use { st ->
+                while (st.step()) tables += st.getText(0)
+            }
+            val stats = mutableListOf<Triple<String, Long, Long>>()
+            for (table in tables) {
+                val cols = mutableListOf<String>()
+                connection.prepare("PRAGMA table_info(\"$table\")").use { st ->
+                    while (st.step()) cols += st.getText(1)
+                }
+                val sumExpr = if (cols.isEmpty()) "0" else cols.joinToString(" + ") { col ->
+                    "COALESCE(length(CAST(\"$col\" AS BLOB)), 0)"
+                }
+                connection.prepare("SELECT COUNT(*), COALESCE(SUM($sumExpr), 0) FROM \"$table\"").use { st ->
+                    if (st.step()) {
+                        val rows = st.getLong(0)
+                        val bytes = st.getLong(1)
+                        if (rows > 0L || bytes > 0L) stats += Triple(table, rows, bytes)
+                    }
+                }
+            }
+            stats.sortByDescending { it.third }
+            for ((table, rows, bytes) in stats) {
+                System.err.println("POS_DEPTH_TABLE label=$label table=$table rows=$rows payload_bytes=$bytes")
+            }
+            connection.prepare("SELECT kind, COUNT(*), COALESCE(SUM(length(payload)), 0) FROM aggregate_state GROUP BY kind ORDER BY 3 DESC").use { st ->
+                while (st.step()) {
+                    System.err.println("POS_DEPTH_AGG_KIND label=$label kind=${st.getText(0)} rows=${st.getLong(1)} payload_bytes=${st.getLong(2)}")
+                }
             }
         } finally {
             connection.close()
@@ -804,7 +863,14 @@ internal object CheckoutReopenDepthEngine {
         ).value
         val signatures = NativeCompanyPublicationSignatureVerifier(publications.trust)
         val storage = DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(os, profile))
-        val physical = checkNotNull(DesktopOriginalPhysicalJournalExecutionGate.create(factory.owner, storage))
+        val physical = checkNotNull(
+            DesktopOriginalPhysicalJournalExecutionGate.create(
+                factory.owner,
+                storage,
+                retailImportSettlementWitnessOptIn = true,
+                authoritativeArchiveReopenOptIn = true,
+            ),
+        )
         val registry = LocalBranchCommerceRegistry(
             signatures,
             LocalCatalogReturnPolicySource(signatures),
@@ -1270,6 +1336,7 @@ internal object CheckoutReopenDepthEngine {
             }
             var salesSinceLastRefund = 0
 
+            var lastCheckout: ExecutedCheckout? = null
             while (paidDone < targetPaidSales || refundsDone < targetSettledRefunds) {
                 if (sessionMark.elapsedNow().inWholeMinutes >= 20) {
                     opened.refreshSessions()
@@ -1277,6 +1344,7 @@ internal object CheckoutReopenDepthEngine {
                 }
                 if (paidDone < targetPaidSales) {
                     val checkout = executePaidSaleCheckout(opened, state, catalogRev)
+                    lastCheckout = checkout
                     paidDone++
                     salesSinceLastRefund++
                     if (refundsDone < targetSettledRefunds && refundableQueue.size < 64) {
@@ -1304,9 +1372,13 @@ internal object CheckoutReopenDepthEngine {
                     val doneThisRun = (paidDone - state.priorPaidSales) + (refundsDone - state.priorSettledRefunds)
                     val rateS = if (doneThisRun > 0) round3(elapsedS / doneThisRun) else 0.0
                     val remMin = if (doneThisRun > 0) round3(((targetTotal - completed) * rateS) / 60.0) else 0.0
+                    val st = lastCheckout?.stagesMs
+                    val stageStr = if (st != null) {
+                        " last_ms=${lastCheckout.checkoutMs} stages=(c=${st.create},b=${st.begin},s=${st.start},cap=${st.capture},a=${st.apply},f=${st.finalize},r=${st.receipt1})"
+                    } else ""
                     System.err.println(
                         "POS_DEPTH_SEED paid=$paidDone/$targetPaidSales refunds=$refundsDone/$targetSettledRefunds " +
-                            "db_bytes=$dbBytes wal_bytes=$walBytes elapsed_s=$elapsedS rate_s_per_tx=$rateS eta_min=$remMin",
+                            "db_bytes=$dbBytes wal_bytes=$walBytes elapsed_s=$elapsedS rate_s_per_tx=$rateS eta_min=$remMin$stageStr",
                     )
                 }
             }
@@ -1316,6 +1388,7 @@ internal object CheckoutReopenDepthEngine {
 
         val (_, walAfterSeed) = measureStorageBytes(storeRoot)
         assertEquals(0L, walAfterSeed, "Expected closed_wal_bytes == 0 after seeding")
+        if (logProgress) logStorageBreakdown(storeRoot, "after-seed-${paidDone}paid-${refundsDone}refund")
         val maxSeq = queryMaxSequence(storeRoot)
         state = state.copy(
             bootSequence = os.currentBootSequence(),
@@ -1338,8 +1411,10 @@ internal object CheckoutReopenDepthEngine {
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
         os.nextBoot()
         val openMark = TimeSource.Monotonic.markNow()
+        System.err.println("POS_DEPTH_PHASE mode=same_warm phase=openOperational_start prior_paid=${state.priorPaidSales}")
         val opened = openOperational(storeRoot, os, enrolled = true)
         val openAndSignInMs = round3(openMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+        System.err.println("POS_DEPTH_PHASE mode=same_warm phase=openOperational_done open_ms=$openAndSignInMs")
         val sessionMark = TimeSource.Monotonic.markNow()
 
         var sameExecuted: ExecutedCheckout? = null
@@ -1447,8 +1522,10 @@ internal object CheckoutReopenDepthEngine {
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
         os.nextBoot()
         val openMark = TimeSource.Monotonic.markNow()
+        System.err.println("POS_DEPTH_PHASE mode=fresh phase=openOperational_start prior_paid=${state.priorPaidSales}")
         val opened = openOperational(storeRoot, os, enrolled = true)
         val openAndSignInMs = round3(openMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+        System.err.println("POS_DEPTH_PHASE mode=fresh phase=openOperational_done open_ms=$openAndSignInMs")
 
         val executed: ExecutedCheckout
         val invariants: List<Boolean>

@@ -106,6 +106,20 @@ internal class RoomLocalSecurityStore(
         return value.valueOrThrow()
     }
 
+    /** Strictly read-only security transaction on a native read-only Room frame (zero writes). */
+    internal suspend fun <T> readOnlyTransaction(block: suspend (RoomLocalSecurityTransaction) -> T): T {
+        currentCoroutineContext().ensureActive()
+        val value = localSecurityReadOnlyWriter(database) { connection ->
+            transactionAtWriter(connection) { transaction ->
+                val result = block(transaction)
+                transaction.requireAdministrationWriteCount(0)
+                result
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return value.valueOrThrow()
+    }
+
     /** Uses only the original owner's already acquired writer. Failure outcomes must cross
      * the full outer native settlement before they are unwrapped by the owning service. */
     internal suspend fun <T> transactionAtWriter(connection: Transactor,
@@ -746,6 +760,34 @@ internal class RoomLocalSecurityTransaction internal constructor(
         return Triple(account, configuration, policy)
     }
 
+    /** Caller already authenticated issuance for [deviceId]/[actorId]; batches all 4 rows in one openBatch. */
+    internal suspend fun readAuthenticationAdmissionAndAccount(
+        scope: BranchScope,
+        deviceId: DomainId,
+        actorId: DomainId,
+    ): Pair<LocalDeviceAdmission, Triple<ProtectedLocalAccount, LocalAuthConfiguration, ActivatedLocalPolicy>>? {
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            val records = prepareReads(listOf(
+                ProtectedLocalRecordKey.Admission(scope, deviceId),
+                ProtectedLocalRecordKey.Account(scope, actorId),
+                ProtectedLocalRecordKey.AuthConfiguration(scope, actorId),
+                ProtectedLocalRecordKey.EffectivePolicy(scope, actorId),
+            ))
+            if (records != null) {
+                val opened = openBatch(records, batchProtection)
+                return decodeRead(records[0], opened[0], ProtectedLocalSecurityCodec::decodeAdmission) to Triple(
+                    decodeRead(records[1], opened[1], ProtectedLocalSecurityCodec::decodeAccount),
+                    decodeRead(records[2], opened[2], LocalAuthenticationCodec::decodeConfiguration),
+                    decodeRead(records[3], opened[3], LocalEffectivePolicyCodec::decodePolicy),
+                )
+            }
+        }
+        val admission = readAdmission(scope, deviceId) ?: return null
+        val accountTriple = readAuthenticationAccount(scope, actorId) ?: return null
+        return admission to accountTriple
+    }
+
     /** Narrow account projection; no session is fabricated for a prospective recipient. */
     internal suspend fun readHandoffRecipient(scope: BranchScope, orderId: DomainId, actorId: DomainId,
         requirePresent: Boolean = false): LocalHandoffRecipient? {
@@ -818,6 +860,31 @@ internal class RoomLocalSecurityTransaction internal constructor(
 
     suspend fun readAuthEvent(scope: BranchScope, eventId: DomainId): LocalAuthEvent? =
         read(ProtectedLocalRecordKey.AuthEvent(scope, eventId), LocalAuthenticationCodec::decodeEvent)
+
+    /** Batched ordered auth-event read (chunks of 4) for trust-chain verification; missing row returns null. */
+    internal suspend fun readAuthEvents(scope: BranchScope, eventIds: List<DomainId>): List<LocalAuthEvent>? {
+        if (eventIds.isEmpty()) return emptyList()
+        val result = ArrayList<LocalAuthEvent>(eventIds.size)
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null) {
+            var index = 0
+            while (index < eventIds.size) {
+                val end = minOf(index + 4, eventIds.size)
+                val keys = (index until end).map { ProtectedLocalRecordKey.AuthEvent(scope, eventIds[it]) }
+                val records = prepareReads(keys) ?: return null
+                val opened = openBatch(records, batchProtection)
+                for (offset in records.indices) {
+                    result.add(decodeRead(records[offset], opened[offset], LocalAuthenticationCodec::decodeEvent))
+                }
+                index = end
+            }
+            return result
+        }
+        for (eventId in eventIds) {
+            result.add(readAuthEvent(scope, eventId) ?: return null)
+        }
+        return result
+    }
 
     suspend fun readSessionArchive(scope: BranchScope, sessionId: DomainId): LocalSessionArchive? =
         read(ProtectedLocalRecordKey.SessionArchive(scope, sessionId), LocalAuthenticationCodec::decodeArchive)
@@ -927,13 +994,32 @@ internal class RoomLocalSecurityTransaction internal constructor(
         val expected = protectedMemberCount(scope, RuntimeHistoryTableV2.ADMISSION, 256)
         val rows = operation { database.localAuthentication().deviceIds(scope.storageKey()) }
         if (rows.size > 256 || (expected != null && rows.size != expected)) refuse()
-        val admissions = ArrayList<LocalDeviceAdmission>(rows.size)
+        val ids = ArrayList<DomainId>(rows.size)
         var after: String? = null
         for (row in rows) {
             val id = validated { check(row.storageValid && (after == null || row.actorId > checkNotNull(after))); DomainId(row.actorId) }
+            ids.add(id)
+            after = id.value
+        }
+        val admissions = ArrayList<LocalDeviceAdmission>(ids.size)
+        val batchProtection = protection as? BatchedDeviceProtectedLocalStorage
+        if (batchProtection != null && ids.isNotEmpty()) {
+            var index = 0
+            while (index < ids.size) {
+                val end = minOf(index + 4, ids.size)
+                val keys = (index until end).map { ProtectedLocalRecordKey.Admission(scope, ids[it]) }
+                val records = prepareReads(keys) ?: refuse()
+                val opened = openBatch(records, batchProtection)
+                for (offset in records.indices) {
+                    admissions.add(decodeRead(records[offset], opened[offset], ProtectedLocalSecurityCodec::decodeAdmission))
+                }
+                index = end
+            }
+            return admissions.toList()
+        }
+        for (id in ids) {
             val value = readAdmission(scope, id) ?: refuse()
             admissions.add(value)
-            after = id.value
         }
         return admissions.toList()
     }
@@ -1343,6 +1429,19 @@ internal class RoomLocalSecurityTransaction internal constructor(
     }
 
     internal suspend fun readApprovalApprover(scope: BranchScope, actorId: DomainId, deviceId: DomainId): RoomApprovalApproverFacts? {
+        if (protection is BatchedDeviceProtectedLocalStorage) {
+            val records = prepareReads(listOf(
+                ProtectedLocalRecordKey.Account(scope, actorId),
+                ProtectedLocalRecordKey.EffectivePolicy(scope, actorId),
+                ProtectedLocalRecordKey.Admission(scope, deviceId),
+            )) ?: return null
+            val opened = openBatch(records, protection)
+            val account = decodeObserved(records[0], opened[0], ProtectedLocalSecurityCodec::decodeAccount)
+            val policy = decodeObserved(records[1], opened[1], LocalEffectivePolicyCodec::decodePolicy)
+            val admission = decodeObserved(records[2], opened[2], ProtectedLocalSecurityCodec::decodeAdmission)
+            return RoomApprovalApproverFacts(account.value.state, account.value.credentialRevision, account.value.credential != null,
+                policy.value, admission.value, listOf(account.fingerprint, policy.fingerprint, admission.fingerprint))
+        }
         val account = observedRead(ProtectedLocalRecordKey.Account(scope, actorId), ProtectedLocalSecurityCodec::decodeAccount) ?: return null
         val policy = observedRead(ProtectedLocalRecordKey.EffectivePolicy(scope, actorId), LocalEffectivePolicyCodec::decodePolicy) ?: return null
         val admission = observedRead(ProtectedLocalRecordKey.Admission(scope, deviceId), ProtectedLocalSecurityCodec::decodeAdmission) ?: return null

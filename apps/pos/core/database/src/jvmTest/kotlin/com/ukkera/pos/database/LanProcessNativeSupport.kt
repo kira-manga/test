@@ -86,10 +86,14 @@ internal object LanProcessNativeSupport {
             org.bouncycastle.crypto.params.ECPrivateKeyParameters(private.s, proofCurve), proofRandom))
         return try {
             val values = signer.generateSignature(digest)
-            val encoded = org.bouncycastle.asn1.DERSequence(arrayOf(
-                org.bouncycastle.asn1.ASN1Integer(values[0]), org.bouncycastle.asn1.ASN1Integer(values[1]))).encoded
-            try { JvmP256Primitives.canonicalize(JvmP256Primitives.fromDer(encoded)) }
-            finally { encoded.fill(0) }
+            fun fixed(v: java.math.BigInteger): ByteArray = ByteArray(32).also { out ->
+                val b = v.toByteArray()
+                val srcPos = maxOf(0, b.size - 32)
+                val len = minOf(32, b.size)
+                b.copyInto(out, 32 - len, srcPos, srcPos + len)
+            }
+            val raw = fixed(values[0]) + fixed(values[1])
+            try { JvmP256Primitives.canonicalize(raw) } finally { raw.fill(0) }
         } finally { digest.fill(0) }
     }
 }
@@ -97,6 +101,7 @@ internal object LanProcessNativeSupport {
 /** Immutable files with real process locking, force and exact readback. No partial-file repair. */
 internal class LanPersistentTestFiles(root: Path) {
     val directory: Path = LanProcessNativeSupport.privateDirectory(root)
+    private val directoryUid = Files.getAttribute(directory, "unix:uid", NOFOLLOW_LINKS)
     private val lockPath = directory.resolve("ownership.lock")
     private val processGate = processGates.computeIfAbsent(directory) { Any() }
 
@@ -112,7 +117,7 @@ internal class LanPersistentTestFiles(root: Path) {
         val attrs = Files.readAttributes(path, "unix:mode,uid,nlink,size", NOFOLLOW_LINKS)
         check(((attrs["mode"] as Int) and 0xf000) == 0x8000 && ((attrs["mode"] as Int) and 0x3f) == 0)
         check((attrs["nlink"] as Int) == 1 && (attrs["size"] as Long) in 0..maximum.toLong())
-        check(attrs["uid"] == Files.getAttribute(directory, "unix:uid", NOFOLLOW_LINKS))
+        check(attrs["uid"] == directoryUid)
     }
 
     fun <T> locked(body: () -> T): T = synchronized(processGate) {
@@ -239,6 +244,16 @@ internal class LanPersistentSoftwareCustody(root: Path) : DesktopKeyCustody {
     }
     override fun signP256(alias: String, message: ByteArray): ByteArray =
         LanProcessNativeSupport.signature(checkNotNull(pair(alias)), message)
+    override fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray>? {
+        val loaded = pair(alias) ?: return null
+        val point = LanProcessNativeSupport.point(loaded)
+        return try {
+            point to LanProcessNativeSupport.signature(loaded, message)
+        } catch (failure: Throwable) {
+            point.fill(0)
+            throw failure
+        }
+    }
     private fun secret(alias: String, kind: Int): ByteArray = files.locked {
         val stored = checkNotNull(read(alias))
         try {
@@ -295,6 +310,52 @@ internal class LanPersistentSoftwareCustody(root: Path) : DesktopKeyCustody {
             try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
             finally { actual.fill(0) }
             return openWithBytes(bytes, aad, nonce, ciphertext)
+        } finally { bytes.fill(0) }
+    }
+    override fun sealAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Pair<ByteArray, ByteArray>>,
+    ): List<Pair<ByteArray, ByteArray>> {
+        val bytes = secret(alias, 2)
+        val output = ArrayList<Pair<ByteArray, ByteArray>>(items.size)
+        try {
+            val actual = try { openWithBytes(bytes, proofAad, proofNonce, proofCiphertext) }
+            catch (failure: SelfOwnedFailureV1) { throw failure }
+            catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            for ((aad, plaintext) in items) output += sealWithBytes(bytes, aad, plaintext)
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { (n, c) -> n.fill(0); c.fill(0) }
+            throw failure
+        } finally { bytes.fill(0) }
+    }
+    override fun openAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Triple<ByteArray, ByteArray, ByteArray>>,
+    ): List<ByteArray> {
+        val bytes = secret(alias, 2)
+        val output = ArrayList<ByteArray>(items.size)
+        try {
+            val actual = try { openWithBytes(bytes, proofAad, proofNonce, proofCiphertext) }
+            catch (failure: SelfOwnedFailureV1) { throw failure }
+            catch (_: Exception) { selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            for ((aad, nonce, ciphertext) in items) output += openWithBytes(bytes, aad, nonce, ciphertext)
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.fill(0) }
+            throw failure
         } finally { bytes.fill(0) }
     }
     override fun createHmac(alias: String) {

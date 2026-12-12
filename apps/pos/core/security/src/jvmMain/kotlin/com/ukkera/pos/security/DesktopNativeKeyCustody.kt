@@ -61,6 +61,52 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         openWithKey(key, aad, nonce, ciphertext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
     }
 
+    override fun sealAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Pair<ByteArray, ByteArray>>,
+    ): List<Pair<ByteArray, ByteArray>> = use(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        val output = ArrayList<Pair<ByteArray, ByteArray>>(items.size)
+        try {
+            for ((aad, plaintext) in items) output += sealWithKey(key, aad, plaintext)
+            output
+        } catch (failure: Throwable) {
+            output.forEach { (nonce, ciphertext) -> nonce.fill(0); ciphertext.fill(0) }
+            throw failure
+        }
+    }
+
+    override fun openAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Triple<ByteArray, ByteArray, ByteArray>>,
+    ): List<ByteArray> = use(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+        try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        val output = ArrayList<ByteArray>(items.size)
+        try {
+            for ((aad, nonce, ciphertext) in items) {
+                output += openWithKey(key, aad, nonce, ciphertext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            }
+            output
+        } catch (failure: Throwable) {
+            output.forEach { it.fill(0) }
+            throw failure
+        }
+    }
+
     override fun hmac(alias: String, message: ByteArray): ByteArray = use(HMAC, alias) { secret -> mac(secret, message) }
 
     override fun hmacVerified(
