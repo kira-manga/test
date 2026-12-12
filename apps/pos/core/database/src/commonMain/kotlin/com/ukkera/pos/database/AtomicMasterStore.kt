@@ -2,6 +2,7 @@ package com.ukkera.pos.database
 
 import androidx.room3.Transactor
 import androidx.room3.useWriterConnection
+import kotlin.text.CharacterCodingException
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.recovery.RecoveryAdmissionPolicy
@@ -774,6 +775,7 @@ public class AtomicMasterStore internal constructor(
         val normalized = try { handler.normalize(request.payload) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: IllegalArgumentException) { return@LocalApprovalCommandPreparation null }
+        catch (_: CharacterCodingException) { return@LocalApprovalCommandPreparation null }
         if (view.originalForKernel(request.operationId) != null) return@LocalApprovalCommandPreparation null
         val digest = semanticDigest(scope, principal.actorId, request.command, normalized)
         val identity = OperationIdentity(scope.branchId, request.operationId, principal.actorId, 1, digest.value)
@@ -1102,6 +1104,8 @@ public class AtomicMasterStore internal constructor(
                 throw cancelled
             } catch (_: IllegalArgumentException) {
                 return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+            } catch (_: CharacterCodingException) {
+                return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
             }
             if (!distinct.add(selection.query to normalized)) return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
             if (!changesKeyAccepted(profile, selection.query) ||
@@ -1378,6 +1382,8 @@ public class AtomicMasterStore internal constructor(
             throw cancelled
         } catch (_: IllegalArgumentException) {
             return refused(ReadFailure.MALFORMED_REQUEST)
+        } catch (_: CharacterCodingException) {
+            return refused(ReadFailure.MALFORMED_REQUEST)
         }
         // Reference reads share a query key with administration. The installed adapter selects
         // only cashier inputs from the normalized request before any read is prepared.
@@ -1602,6 +1608,7 @@ public class AtomicMasterStore internal constructor(
             val normalized = try { handler.normalize(request.payload) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: IllegalArgumentException) { return held(DeferredReason.MALFORMED_REQUEST) }
+            catch (_: CharacterCodingException) { return held(DeferredReason.MALFORMED_REQUEST) }
             if (retailCashierPreview && (request.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command ||
                     !admitsRetailCashierPreviewCommand(handler, request.command, normalized, request.actionApprovalId, null)))
                 return held(DeferredReason.HISTORY_INCOMPLETE)
@@ -1879,6 +1886,8 @@ public class AtomicMasterStore internal constructor(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IllegalArgumentException) {
+            return deferred(DeferredReason.MALFORMED_REQUEST)
+        } catch (_: CharacterCodingException) {
             return deferred(DeferredReason.MALFORMED_REQUEST)
         }
         if (retailCashierPreview && !admitsRetailCashierPreviewCommand(handler, request.command, normalized,
@@ -2913,6 +2922,8 @@ public class AtomicMasterStore internal constructor(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IllegalArgumentException) {
+            return LocalMasterRpcAccessResult.DENIED
+        } catch (_: CharacterCodingException) {
             return LocalMasterRpcAccessResult.DENIED
         }
         return try {
