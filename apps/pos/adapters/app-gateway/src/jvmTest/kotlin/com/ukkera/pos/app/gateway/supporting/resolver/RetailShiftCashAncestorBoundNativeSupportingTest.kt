@@ -157,13 +157,55 @@ class RetailShiftCashAncestorBoundNativeSupportingTest {
 
     @Test
     fun multiSaleShiftLanAuthorizationStaysBoundedAndPreservesRefusalsAcrossReopen(): Unit = runBlocking {
-        val f = FinancialResolverNativeFixture()
+        val checkpointFlagKey = ReadKey("test.shift668.checkpoint.flag", 1)
+        val checkpointFlagRead = object : MasterReadHandler {
+            override val key: ReadKey = checkpointFlagKey
+            override fun normalize(input: StoredBytes): StoredBytes = input
+            override suspend fun prepare(
+                normalized: StoredBytes,
+                view: CommandReadView,
+                context: ReadContext,
+            ): PreparedRead {
+                val targetOp = OperationId(normalized.copyBytes().decodeToString())
+                val sources = view.financialOriginalSources(targetOp)
+                val flag = sources?.checkpointAuthenticated?.toString() ?: "null"
+                val sessionWriter = sources?.beforeAggregateSources
+                    ?.singleOrNull { it.row.key.kind == CashNonSaleStoreProfile.SESSION_KIND }
+                    ?.original
+                    ?.let {
+                        when (it) {
+                            is RetainedOriginalV2.Legacy -> it.evidence.command.name
+                            is RetainedOriginalV2.Streamed -> it.evidence.identity.producer.command.name
+                        }
+                    } ?: "none"
+                val payload = StoredBytes("checkpointAuthenticated=$flag;sessionWriter=$sessionWriter".encodeToByteArray())
+                return object : PreparedRead() {
+                    override val requirements: List<AuthorizationRequirement> = listOf(
+                        AuthorizationRequirement(
+                            permission = Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM),
+                            scope = context.scope,
+                            binding = ActionBinding(context.actorId, Revision(0), context.semanticDigest, null, "test.shift668.checkpoint.flag"),
+                            owner = OwnerConstraint.OwnerPrivate(context.actorId),
+                        ),
+                    )
+                    override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes = payload
+                }
+            }
+        }
+        val f = FinancialResolverNativeFixture(supportingReads = listOf(checkpointFlagRead))
         var owner: BranchUiSession? = null
         try {
             f.install()
             prepare(f)
             f.enrollSupervisor()
             owner = f.uiOwner()
+
+            suspend fun readCheckpointFlag(opId: OperationId): String {
+                val reply = assertIs<ReadReply.Data>(
+                    f.read(ReadRequest(checkpointFlagKey, StoredBytes(opId.value.encodeToByteArray()))),
+                )
+                return reply.payload.copyBytes().decodeToString()
+            }
 
             suspend fun stage(session: BranchUiSession, request: LocalRetailPhysicalRequest): OperationId {
                 val prepared = session.retailPhysical.prepare(request)
@@ -282,6 +324,24 @@ class RetailShiftCashAncestorBoundNativeSupportingTest {
             val lastStartId = f.originalIdentity(checkNotNull(lastStart), LocalFinancialJournalProfileV3.COLLECTION_COMMAND)
             val lastApplyId = f.originalIdentity(checkNotNull(lastApply), LocalFinancialJournalProfileV3.COLLECTION_COMMAND)
 
+            // Explicitly verify checkpointAuthenticated=true on the real operational Master (#668).
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalSalesStoreProfile.CASH_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(firstStart)),
+            )
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalFinancialJournalProfileV3.COLLECTION_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(firstApply)),
+            )
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalFinancialJournalProfileV3.COLLECTION_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(lastStart)),
+            )
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalFinancialJournalProfileV3.COLLECTION_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(lastApply)),
+            )
+
             assertEquals(LocalMasterRpcAccessResult.ALLOWED, f.authorizeLanOriginalAs(f.credentials, firstStartId))
             assertEquals(LocalMasterRpcAccessResult.ALLOWED, f.authorizeLanOriginalAs(f.credentials, firstApplyId))
             assertEquals(LocalMasterRpcAccessResult.ALLOWED, f.authorizeLanOriginalAs(f.credentials, lastStartId))
@@ -303,6 +363,14 @@ class RetailShiftCashAncestorBoundNativeSupportingTest {
             owner = null
             f.reopen()
             assertEquals(expectedTotalCash, f.expectedCash(cash))
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalFinancialJournalProfileV3.COLLECTION_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(lastStart)),
+            )
+            assertEquals(
+                "checkpointAuthenticated=true;sessionWriter=${LocalFinancialJournalProfileV3.COLLECTION_COMMAND.name}",
+                readCheckpointFlag(checkNotNull(lastApply)),
+            )
             assertEquals(LocalMasterRpcAccessResult.ALLOWED, f.authorizeLanOriginalAs(f.credentials, lastStartId))
             assertEquals(LocalMasterRpcAccessResult.ALLOWED, f.authorizeLanOriginalAs(f.credentials, lastApplyId))
             assertEquals(

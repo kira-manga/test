@@ -243,7 +243,7 @@ private class CashFinancialObservation(private val sources: RuntimeHistoricalFin
     override val scope: BranchScope get() = sources.evidence.scope
     override val evidence: RetainedCommandEvidence get() = sources.evidence
     override suspend fun aggregateSource(key: AggregateKey): CashHistoricalRow? = sources.aggregateSource(key)?.let {
-        financialOriginalProof(view).requireOriginal(it.original)
+        financialOriginalProof(view).aggregate(sources, key)
         CashHistoricalRow(it.row, it.original)
     }
     override suspend fun claim(key: ClaimKey): DomainId? = financialOriginalProof(view).claim(sources, key)

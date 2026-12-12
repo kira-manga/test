@@ -261,34 +261,44 @@ public class LocalFinancialOriginalProofScope internal constructor(
 
     internal suspend fun aggregate(sources: RuntimeHistoricalFinancialSources, key: AggregateKey): StoredAggregate? =
         sources.aggregateSource(key)?.let { source ->
-            if (sources.checkpointAuthenticated && isCheckpointAuthenticatedShiftSource(key, source)) {
-                verifyCheckpointAuthenticatedDirectSource(source)
+            if (sources.checkpointAuthenticated && isCheckpointAuthenticatedShiftSource(key, source.original)) {
+                verifyCheckpointAuthenticatedDirectSource(source.original, source.row)
             } else {
                 requireOriginal(source.original)
             }
             source.row
         }
 
-    private fun isCheckpointAuthenticatedShiftSource(
+    internal fun isCheckpointAuthenticatedShiftSource(
         key: AggregateKey,
-        source: RuntimeNativeLiteralAggregateSource,
+        original: RetainedOriginalV2,
     ): Boolean = when (key.kind) {
-        CashNonSaleStoreProfile.SESSION_KIND -> when (val orig = source.original) {
-            is RetainedOriginalV2.Legacy -> orig.evidence.command in CHECKPOINT_SHIFT_SESSION_COMMANDS
+        CashNonSaleStoreProfile.SESSION_KIND -> when (original) {
+            is RetainedOriginalV2.Legacy -> original.evidence.command in CHECKPOINT_SHIFT_SESSION_COMMANDS
             is RetainedOriginalV2.Streamed -> false
         }
-        LocalSalesStoreProfile.WORK_KIND -> when (val orig = source.original) {
-            is RetainedOriginalV2.Legacy -> orig.evidence.command in CHECKPOINT_SHIFT_WORK_LEGACY_COMMANDS
-            is RetainedOriginalV2.Streamed -> orig.evidence.identity.producer.command in CHECKPOINT_SHIFT_WORK_STREAMED_COMMANDS
+        LocalSalesStoreProfile.WORK_KIND -> when (original) {
+            is RetainedOriginalV2.Legacy -> original.evidence.command in CHECKPOINT_SHIFT_WORK_LEGACY_COMMANDS
+            is RetainedOriginalV2.Streamed -> original.evidence.identity.producer.command in CHECKPOINT_SHIFT_WORK_STREAMED_COMMANDS
         }
         else -> false
     }
 
-    private suspend fun verifyCheckpointAuthenticatedDirectSource(
-        source: RuntimeNativeLiteralAggregateSource,
+    internal suspend fun verifyCheckpointAuthenticatedDirectSource(
+        original: RetainedOriginalV2,
+        expected: StoredAggregate,
+    ) {
+        try { verifyCheckpointAuthenticatedDirectSourceChecked(original, expected) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: FinancialOriginalSourceQualificationUnavailable) { throw failure }
+        catch (failure: Exception) { throw FinancialOriginalSourceQualificationUnavailable(failure) }
+    }
+
+    private suspend fun verifyCheckpointAuthenticatedDirectSourceChecked(
+        original: RetainedOriginalV2,
+        expected: StoredAggregate,
     ) {
         check(open && active.isNotEmpty())
-        val original = source.original
         val identity = identity(original)
         val parent = active.last()
         check(
@@ -305,7 +315,6 @@ public class LocalFinancialOriginalProofScope internal constructor(
             },
         )
         sourceBudget.original(identity.operationId, identity.journalHash)
-        val expected = source.row
         when (original) {
             is RetainedOriginalV2.Legacy -> {
                 val ev = original.evidence
@@ -378,6 +387,9 @@ public class LocalFinancialOriginalProofScope internal constructor(
             LocalSalesStoreProfile.ORDER_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND,
             LocalSalesStoreProfile.RETURN_COMMAND,
+            LocalFinancialJournalProfileV3.COLLECTION_COMMAND,
+            LocalFinancialJournalProfileV3.RETURN_COMMAND,
+            LocalRetailSupervisorCodecV1.COMMAND,
             LocalReturnCaseProfileV1.COMMAND,
             LocalFoodProfileV1.COMMAND,
             LocalFoodFinancialProfileV1.COMMAND,
