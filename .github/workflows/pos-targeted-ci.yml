@@ -119,6 +119,8 @@ jobs:
           db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "6"))
           test_filter = (os.environ.get("TEST_FILTER") or "").strip()
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
+          db_outlier = "com/ukkera/pos/database/FrozenLanL02ThreeProcessNativeSupportingTest.class"
+          has_db_outlier = os.path.isfile("apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/FrozenLanL01ToL04ThreeProcessNativeSupportingTest.kt")
           targets = []
           for mod in modules:
               if test_filter:
@@ -158,15 +160,28 @@ jobs:
                       "max_heap": "1536m",
                   })
               elif mod == ":core:database" and db_shards > 1:
+                  db_iso = db_outlier if has_db_outlier else ""
                   for idx in range(db_shards):
                       targets.append({
                           "module": mod,
                           "shard_index": idx,
                           "shard_total": db_shards,
                           "mode": "normal",
-                          "isolate_class": "",
+                          "isolate_class": db_iso,
                           "label": f"{mod} [{idx + 1}/{db_shards}]",
                           "cache_tag": f"core-database-s{idx}of{db_shards}",
+                          "forks": 1,
+                          "max_heap": "",
+                      })
+                  if has_db_outlier:
+                      targets.append({
+                          "module": mod,
+                          "shard_index": 0,
+                          "shard_total": 1,
+                          "mode": "isolated",
+                          "isolate_class": db_outlier,
+                          "label": f"{mod} [lan-l02]",
+                          "cache_tag": "core-database-lan-l02",
                           "forks": 1,
                           "max_heap": "",
                       })

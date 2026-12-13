@@ -167,6 +167,59 @@ jobs:
           status="${PIPESTATUS[0]}"
           set -e
           printf '%s\n' "$status" > ../../checkout-depth-output/gradle-exit-status.txt
+          python3 - "$STORE_BASE" "../../checkout-depth-output/dbstat.txt" <<'PYDBSTAT' || true
+          import os, sqlite3, sys
+          base, out_path = sys.argv[1], sys.argv[2]
+          lines = []
+          dbs = []
+          for root, _, files in os.walk(base):
+              for f in sorted(files):
+                  p = os.path.join(root, f)
+                  sz = os.path.getsize(p)
+                  if f.endswith(".db") or f.endswith(".sqlite") or sz > 1_000_000:
+                      lines.append(f"FILE {sz:>14d} {os.path.relpath(p, base)}")
+                  if f.endswith(".db"):
+                      dbs.append(p)
+          for db_path in dbs:
+              lines.append(f"\n=== SQLITE DB: {os.path.relpath(db_path, base)} ({os.path.getsize(db_path)} bytes) ===")
+              try:
+                  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+                  cur = conn.cursor()
+                  ps = cur.execute("PRAGMA page_size").fetchone()[0]
+                  pc = cur.execute("PRAGMA page_count").fetchone()[0]
+                  fl = cur.execute("PRAGMA freelist_count").fetchone()[0]
+                  lines.append(f"page_size={ps} page_count={pc} freelist_count={fl} total_pages_bytes={ps*pc} free_bytes={ps*fl}")
+                  try:
+                      rows = cur.execute("SELECT name, COUNT(*) AS pages, SUM(pgsize) AS bytes, SUM(unused) AS unused FROM dbstat GROUP BY name ORDER BY bytes DESC").fetchall()
+                      lines.append("-- dbstat --")
+                      for name, pages, nbytes, unused in rows:
+                          lines.append(f"  {name:45s} pages={pages:>8d} bytes={nbytes:>12d} unused={unused:>10d}")
+                  except Exception as e:
+                      lines.append(f"-- dbstat unavailable: {e} --")
+                  tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()]
+                  lines.append("-- table row counts & payload bytes --")
+                  for t in tables:
+                      cols = [r[1] for r in cur.execute(f'PRAGMA table_info("{t}")').fetchall()]
+                      sum_expr = " + ".join(f'COALESCE(length(CAST("{c}" AS BLOB)), 0)' for c in cols) if cols else "0"
+                      cnt, total_b = cur.execute(f'SELECT COUNT(*), COALESCE(SUM({sum_expr}), 0) FROM "{t}"').fetchone()
+                      avg_b = (total_b // cnt) if cnt else 0
+                      lines.append(f"  {t:45s} rows={cnt:>8d} payload_bytes={total_b:>12d} avg_row={avg_b:>8d}")
+                      if total_b > 1_000_000 and cols:
+                          col_parts = []
+                          for c in cols:
+                              cb = cur.execute(f'SELECT COALESCE(SUM(COALESCE(length(CAST("{c}" AS BLOB)), 0)), 0) FROM "{t}"').fetchone()[0]
+                              if cb > 100_000:
+                                  col_parts.append(f"{c}={cb}")
+                          if col_parts:
+                              lines.append("    cols: " + ", ".join(col_parts))
+                  conn.close()
+              except Exception as e:
+                  lines.append(f"ERROR inspecting {db_path}: {e}")
+          text = "\n".join(lines) + "\n"
+          with open(out_path, "w", encoding="utf-8") as f:
+              f.write(text)
+          print(text)
+          PYDBSTAT
           df -h
           rm -rf "$STORE_BASE" || true
           exit "$status"
