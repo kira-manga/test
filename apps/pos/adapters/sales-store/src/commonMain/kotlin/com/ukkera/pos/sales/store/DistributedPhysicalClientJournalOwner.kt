@@ -367,6 +367,24 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
     public suspend fun phase(operation: DistributedPhysicalClientOperation): DistributedPhysicalClientPhase? =
         gate.withLock { operation.phase.takeIf { owns(operation) } }
 
+    /** Best-effort remote cancellation when the client abandons an in-flight physical start or
+     * resolution. Always denies locally first; sending [LocalMasterPhysicalRpcBodyV1.Deny] unblocks
+     * any awaiting Master preparation stage so the Master endpoint does not stall until its watchdog. */
+    public suspend fun denyRemote(operation: DistributedPhysicalClientOperation,
+        credentials: LocalGatewayCredentials): Unit = withContext(NonCancellable) {
+        operation.deny()
+        val invocation = gate.withLock {
+            if (owns(operation)) operation.invocationId else null
+        } ?: return@withContext
+        if (!rpc.isCurrent()) return@withContext
+        withTimeoutOrNull(2_000) {
+            runCatching {
+                rpc.exchange(credentials, LocalMasterPhysicalRpcBodyV1.Deny(invocation),
+                    operation.requestorActorId, operation.operationId, operation, operation.attempt) { false }
+            }
+        }
+    }
+
     internal fun instructionCurrent(instruction: DistributedPhysicalClientInstruction): Boolean {
         val operation = instruction.operation
         return !denied.value && !operation.denial.denied && !operation.employee.denied && rpc.isCurrent() &&

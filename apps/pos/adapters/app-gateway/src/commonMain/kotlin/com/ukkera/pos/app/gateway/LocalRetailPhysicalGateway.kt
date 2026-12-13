@@ -20,11 +20,13 @@ import com.ukkera.pos.types.OperationId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Composition-root input, not a cast of LocalMasterClient or a health/configuration Boolean.
@@ -521,7 +523,19 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         catch (failure: GatewayFailure) { return LocalRetailPhysicalReply.Unavailable(failure.problem, operationId) }
         catch (_: Exception) { return LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, operationId) }
         finally {
-            if (!returned) { candidate?.deny(); operation?.deny(); entryAttachment?.close(); sessionAttachment?.close() }
+            if (!returned) {
+                candidate?.deny()
+                operation?.deny()
+                val op = operation
+                val creds = captured?.lease?.credentials
+                if (op != null && creds != null) {
+                    withContext(NonCancellable) {
+                        runCatching { physical.native?.denyRemote(op, creds) }
+                    }
+                }
+                entryAttachment?.close()
+                sessionAttachment?.close()
+            }
             captured?.lease?.destroy()
         }
     }
@@ -547,29 +561,39 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
                         }
                         var stopped = false
+                        var retired = false
                         var previousPhase: DistributedPhysicalClientPhase? = null
-                        for (step in 0 until 128) {
-                            access.checkCurrent()
-                            if (!remote.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                            val startedStep = TimeSource.Monotonic.markNow()
-                            val phase = actual.advance(access.lease.credentials)
-                            val result = actual.result()
-                            if (result != null) {
-                                val reply = recorded(access, entry, result)
-                                actual.retire()
-                                return@withAccess reply
+                        try {
+                            for (step in 0 until 128) {
+                                access.checkCurrent()
+                                if (!remote.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                                val startedStep = TimeSource.Monotonic.markNow()
+                                val phase = actual.advance(access.lease.credentials)
+                                val result = actual.result()
+                                if (result != null) {
+                                    val reply = recorded(access, entry, result)
+                                    actual.retire()
+                                    retired = true
+                                    return@withAccess reply
+                                }
+                                if (phase == null || phase in setOf(DistributedPhysicalClientPhase.HELD, DistributedPhysicalClientPhase.UNCERTAIN)) {
+                                    stopped = true
+                                    reportLocalRetailPhysicalFailure(when (phase) {
+                                        DistributedPhysicalClientPhase.HELD -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_HELD
+                                        DistributedPhysicalClientPhase.UNCERTAIN -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_UNCERTAIN
+                                        else -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_EXCHANGE_UNAVAILABLE
+                                    }, null, null)
+                                    break
+                                }
+                                if (phase == previousPhase && startedStep.elapsedNow() < 50.milliseconds) delay(50)
+                                previousPhase = phase
                             }
-                            if (phase == null || phase in setOf(DistributedPhysicalClientPhase.HELD, DistributedPhysicalClientPhase.UNCERTAIN)) {
-                                stopped = true
-                                reportLocalRetailPhysicalFailure(when (phase) {
-                                    DistributedPhysicalClientPhase.HELD -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_HELD
-                                    DistributedPhysicalClientPhase.UNCERTAIN -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_UNCERTAIN
-                                    else -> LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_EXCHANGE_UNAVAILABLE
-                                }, null, null)
-                                break
+                        } finally {
+                            if (!retired) {
+                                withContext(NonCancellable) {
+                                    runCatching { actual.denyRemote(access.lease.credentials) }
+                                }
                             }
-                            if (phase == previousPhase && startedStep.elapsedNow() < 50.milliseconds) delay(50)
-                            previousPhase = phase
                         }
                         if (!stopped) reportLocalRetailPhysicalFailure(
                             LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_STAGE_BUDGET_EXHAUSTED, null, null)

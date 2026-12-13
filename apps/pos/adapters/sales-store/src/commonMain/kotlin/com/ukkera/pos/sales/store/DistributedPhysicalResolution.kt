@@ -46,6 +46,7 @@ public class DistributedPhysicalClientResolution internal constructor(
     public suspend fun advance(credentials: LocalGatewayCredentials): DistributedPhysicalClientPhase? = owner.advance(operation, credentials)
     public suspend fun result(): MutationReply.Recorded? = owner.startResult(operation)
     public suspend fun retire(): Boolean = owner.retireResolution(operation)
+    public suspend fun denyRemote(credentials: LocalGatewayCredentials): Unit = owner.denyRemote(operation, credentials)
     override fun toString(): String = "DistributedPhysicalClientResolution([REDACTED])"
 }
 
