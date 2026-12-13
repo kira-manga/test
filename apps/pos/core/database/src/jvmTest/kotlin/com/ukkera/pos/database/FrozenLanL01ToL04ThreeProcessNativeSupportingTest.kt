@@ -79,22 +79,22 @@ internal data class B14FixturePayload(
  * - `LAN-L01`: Malformed, oversized and unsupported protocol fails closed (exact pairing document
  *   maxima `I=16384`, `C=2113536`, `P=2048` + `max+1`/truncated/trailing/UTF-8 refusal; global
  *   query/projection `65536` and RPC wire `524288` bounds + `snapshotBatch` `>32`/`>65536` bounds;
- *   malformed JSON/UTF-8/unknown query/command/version/negative-quantity refusals with error length
+ *   malformed JSON/UTF-8/trailing bytes/unknown query/command/version refusals with error length
  *   `<= 64` bytes and zero disruption to `C2`).
- * - `LAN-L02`: Slow consumer, load and bounded reconnect ownership (`C1` runs 10 fill/drain/reconnect
- *   cycles with slow-consumer held replies and concurrent read bursts while `C2` simultaneously issues
- *   100 genuine 1-unit `SKU-A` cash sales from seeded `100` units / `400,000` carrying value -> exact
- *   gross `1,140,000`, remaining `SKU-A=0 / value=0`, `D-B=1,240,000`, `D-M=D-A=100,000`, preserved
- *   across cold Master reopen).
- * - `LAN-L03`: `CURRENT` v2 renewal without v1 auth reissuance (`Q=128`, `10s` renewable v2 `CURRENT`
- *   TTL vs `120s` v1 `LOGIN`/`REFRESH`/`LOGOUT` tombstone TTL; `130 > 128` successive `current()`
- *   reads across reclamation window without quota saturation; revoked credentials immediately `Denied`;
- *   stale v1 `refresh` token remains permanently `Denied` past the `10s` v2 window).
- * - `LAN-L04`: Compatible rolling Client updates preserve old originals (`C1` commits `op1` and stages
- *   pending `op2`, restarts as candidate process with distinct OS PID while `C2` stays connected,
- *   recovers exact `op1` via `lookup` with zero duplicate and submits retained `op2`; incompatible
- *   command/query versions refuse with zero mutation; current admission/auth/permission rules remain
- *   strict across cold Master reopen).
+ * - `LAN-L02`: Bounded reconnect ownership under concurrent load (`C1` runs 10 concurrent snapshot
+ *   burst + reconnect cycles while `C2` simultaneously issues 100 genuine 1-unit `SKU-A` cash sales
+ *   from seeded `100` units / `400,000` carrying value -> exact gross `1,140,000`, remaining
+ *   `SKU-A=0 / value=0`, `D-B=1,240,000`, `D-M=D-A=100,000`, preserved across cold Master reopen).
+ * - `LAN-L03`: `CURRENT` v2 renewal without v1 auth reissuance (`140 > 128` successive live
+ *   `current()` reads across the 10 s reclamation window without quota saturation; revoked
+ *   credentials immediately `Denied`; retired v1 `refresh` token remains permanently `Denied` past
+ *   the 10 s v2 window).
+ * - `LAN-L04`: Compatible rolling Client restart preserves old originals (`C1` commits `op1` and
+ *   durably stages pending `op2` in its encrypted actor-intent journal, restarts as candidate
+ *   process with distinct OS PID while `C2` stays connected, recovers exact `op1` via `lookup` with
+ *   zero duplicate, observes retained pending `op2` in `pending()`, and submits + acknowledges `op2`;
+ *   incompatible command version refuses with zero mutation; current admission/auth/permission rules
+ *   remain strict across cold Master reopen).
  *
  * Three genuine OS JVM processes (`Master`, `Client 1`, `Client 2`) over real P2pKit loopback TCP RPC.
  */
@@ -351,20 +351,23 @@ object FrozenLanL01ToL04ClientProcessMain {
                         assertEquals(RpcFailureKind.Unauthorized, assertIs<RpcFailure>(res.exceptionOrNull()).kind)
                     }
                 }
-                // 2. Malformed JSON / invalid UTF-8 / trailing bytes on valid query key -> fail closed (never ReadReply.Data)
-                val malformedReadReasons = setOf(ReadFailure.MALFORMED_REQUEST, ReadFailure.AUTHORIZATION_DENIED, ReadFailure.STORAGE_UNCERTAIN)
+                // 2. Malformed JSON / invalid UTF-8 / trailing bytes on valid query key:
+                //    - snapshot() uses LocalMasterChangesFailureV1 on the wire and MUST report exact MALFORMED_REQUEST (never STORAGE_UNCERTAIN).
+                //    - read() uses the frozen single-value no-data ApplicationError enum LocalMasterClientRpcErrorV1.UNAVAILABLE (mapped by the bridge
+                //      to ReadFailure.STORAGE_UNCERTAIN so no-data scopes never authorize RpcAuthorizationOperation.Success); verify it fails closed.
                 for ((label, badBytes) in listOf(
                     "truncated-json" to "{truncated".encodeToByteArray(),
                     "invalid-utf8" to byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0x7B),
                     "trailing-bytes" to "{\"kind\":\"SKU\"}trailing".encodeToByteArray(),
                 )) {
-                    val outcome = runCatching { bundle.lanBusiness.read(credsA, ReadRequest(LocalConfigurationProfile.QUERY, StoredBytes(badBytes))) }
-                    if (outcome.isSuccess) {
-                        val unavail = assertIs<ReadReply.Unavailable>(outcome.getOrThrow(), "Malformed read $label must fail closed")
-                        assertTrue(unavail.reason in malformedReadReasons, "Malformed read $label unexpected reason: ${unavail.reason}")
-                    } else {
-                        assertIs<RpcFailure>(outcome.exceptionOrNull(), "Malformed read $label unexpected exception")
-                    }
+                    val badReq = ReadRequest(LocalConfigurationProfile.QUERY, StoredBytes(badBytes))
+                    val snapReply = bundle.lanBusiness.snapshot(credsA, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, badReq, expectedCut = null)
+                    val snapUnavail = assertIs<LocalMasterChangesReplyV1.Unavailable>(snapReply, "Malformed snapshot $label must fail closed")
+                    assertEquals(LocalMasterChangesFailureV1.MALFORMED_REQUEST, snapUnavail.reason, "Malformed snapshot $label must report exact MALFORMED_REQUEST")
+
+                    val readReply = bundle.lanBusiness.read(credsA, badReq)
+                    val readUnavail = assertIs<ReadReply.Unavailable>(readReply, "Malformed read $label must fail closed")
+                    assertEquals(ReadFailure.STORAGE_UNCERTAIN, readUnavail.reason, "Malformed read $label unexpected no-data ApplicationError mapping: ${readUnavail.reason}")
                 }
                 // 3. Unknown command key & unknown version -> UNKNOWN_COMMAND or RpcFailure(Unauthorized)
                 for (badCmd in listOf(
@@ -379,15 +382,19 @@ object FrozenLanL01ToL04ClientProcessMain {
                         assertEquals(RpcFailureKind.Unauthorized, assertIs<RpcFailure>(res.exceptionOrNull()).kind)
                     }
                 }
-                // 4. Malformed command payload (truncated JSON) -> fail closed (never MutationReply.Recorded)
-                val malformedCmdReasons = setOf(DeferredReason.MALFORMED_REQUEST, DeferredReason.AUTHORIZATION_DENIED, DeferredReason.STORAGE_UNCERTAIN)
-                val badCmdOutcome = runCatching { bundle.lanBusiness.execute(credsA, MutationRequest(Batch14Support.op(), StockStreamingCommandsV2.COLLECTION, StoredBytes("{bad".encodeToByteArray()))) }
-                if (badCmdOutcome.isSuccess) {
-                    val def = assertIs<MutationReply.Deferred>(badCmdOutcome.getOrThrow(), "Malformed command must fail closed")
-                    assertTrue(def.reason in malformedCmdReasons, "Malformed command unexpected reason: ${def.reason}")
-                } else {
-                    assertIs<RpcFailure>(badCmdOutcome.exceptionOrNull(), "Malformed command unexpected exception")
-                }
+                // 4. Malformed command payload (truncated JSON) -> fail closed via no-data ApplicationError (never Recorded) and absent on lookup
+                val badCmdOpId = Batch14Support.op()
+                val badCmdReply = bundle.lanBusiness.execute(
+                    credsA,
+                    MutationRequest(badCmdOpId, StockStreamingCommandsV2.COLLECTION, StoredBytes("{bad".encodeToByteArray())),
+                )
+                val badCmdDef = assertIs<MutationReply.Deferred>(badCmdReply, "Malformed command must fail closed")
+                assertEquals(DeferredReason.STORAGE_UNCERTAIN, badCmdDef.reason, "Malformed command unexpected no-data ApplicationError mapping: ${badCmdDef.reason}")
+                val badCmdLookup = bundle.lanBusiness.lookup(
+                    credsA,
+                    OperationIdentity(bundle.scope.branchId, badCmdOpId, DomainId(fx.actorA), 1, sha256("{bad".encodeToByteArray()).value),
+                )
+                assertIs<LookupReply.AbsentAtCurrentWriter>(badCmdLookup, "Malformed command must not be persisted on Master")
                 // 5. snapshotBatch exact count & total payload bounds (0 items, 33 items > 32, > 65536 total bytes -> MALFORMED_REQUEST or RpcFailure)
                 val skuReq = ReadRequest(LocalConfigurationProfile.QUERY, LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, after = null, limit = 5)))
                 val bigPayloadReq = ReadRequest(LocalConfigurationProfile.QUERY, StoredBytes(ByteArray(32_769) { 0x20 }))
@@ -993,25 +1000,73 @@ object FrozenLanL01ToL04ClientProcessMain {
                 ),
             )
         if (role == "client1" && phase == "initial") {
+            val order1 = Batch14Support.id()
+            val op1 = Batch14Support.op()
+            val req1 = orderCmd(op1, order1)
             val (credsA, tokensA) = Batch14Support.signInDirect(bundle.lanBusiness, "cashier.a", Batch14Support.CASHIER_A_PASSWORD)
-            try {
-                val order1 = Batch14Support.id()
-                val op1 = Batch14Support.op()
-                val req1 = orderCmd(op1, order1)
-                val rec1 = Batch14Support.committed(bundle.lanBusiness.execute(credsA, req1))
-                val digest1 = semanticDigest(bundle.scope, DomainId(fx.actorA), req1.command, req1.payload)
-
-                // Retain op1 metadata + a staged-but-unsubmitted order2 original for the candidate Client restart!
-                val order2 = Batch14Support.id()
-                val op2 = Batch14Support.op()
-                exchange.putText("c1.l04.order1", order1.value)
-                exchange.putText("c1.l04.order2", order2.value)
-                exchange.putText("c1.l04.retained", "${op1.value}:${digest1.value}:${rec1.sequence.value}:${op2.value}")
-                exchange.putText("c1.l04.pre-update-done", "ok")
+            val rec1 = try {
+                Batch14Support.committed(bundle.lanBusiness.execute(credsA, req1))
             } finally {
                 runCatching { bundle.lanBusiness.logout(credsA) }
                 tokensA.destroy()
             }
+            val digest1 = semanticDigest(bundle.scope, DomainId(fx.actorA), req1.command, req1.payload)
+
+            // Genuinely stage pending op2 in C1's durable encrypted actor-intent journal (without submitting)
+            // so the candidate restart process recovers op2 directly from durable local storage.
+            val order2 = Batch14Support.id()
+            val op2 = Batch14Support.op()
+            val signedIn = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+                bundle.gateway.signIn("cashier.a", Batch14Support.CASHIER_A_PASSWORD.toCharArray(), false),
+            )
+            val session = signedIn.session
+            try {
+                val checkoutPage = assertIs<LocalReadResult.Available>(
+                    session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT)),
+                ).page
+                val createForm = checkoutPage.forms.single { it.action == LocalAction.ORDER_CREATE }
+                val catalogRev = (
+                    createForm.fields.filterIsInstance<LocalFormField.Scalar>()
+                        .single { it.field == LocalField.EXPECTED_CATALOG_REVISION }.initialValue as LocalScalarValue.Integer
+                    ).value
+                val skuRef = checkoutPage.records.single {
+                    it.reference.kind == LocalRecordKind.SKU && it.reference.id == DomainId(fx.skuA)
+                }.reference
+                val staged = session.workflows.stage(
+                    LocalCommandIntent(
+                        op2,
+                        LocalAction.ORDER_CREATE,
+                        createForm.version,
+                        null,
+                        listOf(
+                            LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(order2)),
+                            LocalScalarInput(LocalField.EXPECTED_CATALOG_REVISION, LocalScalarValue.Integer(catalogRev)),
+                            LocalScalarInput(LocalField.ACTIVITY, LocalScalarValue.Choice(LocalSalesActivity.CLOTHING.name)),
+                            LocalScalarInput(LocalField.CHANNEL, LocalScalarValue.Choice(LocalSalesChannel.COUNTER.name)),
+                        ),
+                        LocalField.LINES,
+                        listOf(
+                            LocalInputLine(
+                                DomainId.random(),
+                                listOf(
+                                    LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(skuRef)),
+                                    LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal("1")),
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+                assertIs<LocalStageResult.Staged>(staged, "LAN-L04 durable stage(op2) failed: $staged")
+                val pendingBeforeRestart = assertIs<LocalPendingResult.Available>(session.workflows.pending()).operations
+                assertTrue(pendingBeforeRestart.any { it.operationId == op2 }, "Expected staged op2 in pending() before restart")
+            } finally {
+                runCatching { session.logout() }
+                runCatching { session.close() }
+            }
+            exchange.putText("c1.l04.order1", order1.value)
+            exchange.putText("c1.l04.order2", order2.value)
+            exchange.putText("c1.l04.retained", "${op1.value}:${digest1.value}:${rec1.sequence.value}:${op2.value}")
+            exchange.putText("c1.l04.pre-update-done", "ok")
         } else if (role == "client1" && phase == "candidate") {
             val order1 = DomainId(exchange.awaitText("c1.l04.order1"))
             val order2 = DomainId(exchange.awaitText("c1.l04.order2"))
@@ -1021,17 +1076,36 @@ object FrozenLanL01ToL04ClientProcessMain {
             val seq1 = parts[2].toLong()
             val op2 = OperationId(parts[3])
 
+            // 1. Candidate Client signs in via gateway, confirms op2 survived in durable pending(),
+            // and submits + acknowledges the retained pending op2 cleanly!
+            val signedIn = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+                bundle.gateway.signIn("cashier.a", Batch14Support.CASHIER_A_PASSWORD.toCharArray(), false),
+            )
+            val session = signedIn.session
+            try {
+                val pendingAfterRestart = assertIs<LocalPendingResult.Available>(session.workflows.pending()).operations
+                assertTrue(pendingAfterRestart.any { it.operationId == op2 }, "Staged op2 must survive C1 restart in durable pending() journal")
+                assertFalse(session.workflows.lookup(op2) is LocalOperationResult.Recorded, "Staged op2 must NOT auto-submit on restart")
+                val submitted = assertIs<LocalOperationResult.Recorded>(session.workflows.submit(op2))
+                assertEquals(LocalRecordedDecision.APPLIED, submitted.decision, submitted.message.english)
+                assertIs<LocalAcknowledgementResult.Acknowledged>(session.workflows.acknowledgeRecorded(op2))
+                val pendingAfterAck = assertIs<LocalPendingResult.Available>(session.workflows.pending()).operations
+                assertTrue(pendingAfterAck.none { it.operationId == op2 }, "Acknowledged op2 must leave pending()")
+            } finally {
+                runCatching { session.logout() }
+                runCatching { session.close() }
+            }
+
             val (credsA, tokensA) = Batch14Support.signInDirect(bundle.lanBusiness, "cashier.a", Batch14Support.CASHIER_A_PASSWORD)
             try {
-                // 1. Candidate Client recovers exact original op1 via lookup with identical sequence & zero duplicate!
+                // 2. Candidate Client recovers exact original op1 via lookup with identical sequence & zero duplicate!
                 val found = assertIs<LookupReply.Found>(
                     bundle.lanBusiness.lookup(credsA, OperationIdentity(bundle.scope.branchId, op1, DomainId(fx.actorA), 1, digest1)),
                 )
                 assertTrue(found.result.committed)
                 assertEquals(seq1, found.result.sequence.value)
 
-                // 2. Submit retained pending original op2 cleanly!
-                Batch14Support.committed(bundle.lanBusiness.execute(credsA, orderCmd(op2, order2)))
+                // Both op1's order and the durably recovered + submitted op2's order are readable!
                 assertIs<ReadReply.Data>(bundle.lanBusiness.read(credsA, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order1))))
                 assertIs<ReadReply.Data>(bundle.lanBusiness.read(credsA, LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(order2))))
 
