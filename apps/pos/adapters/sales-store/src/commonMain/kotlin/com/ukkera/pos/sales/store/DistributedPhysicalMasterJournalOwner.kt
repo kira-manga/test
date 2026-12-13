@@ -130,6 +130,11 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
     private val journals = mutableMapOf<DomainId, LocalPhysicalJournal>()
     private val serviceJobs = mutableListOf<Deferred<*>>()
     private var intakeAfter: DomainId? = null
+    // In-memory scheduling skip for immutable remote originals already released with
+    // NativeOriginalIntakeDisposition.State.SETTLED during this live Master process.
+    // Starts empty on every Master restart/reopen; never skips non-settled entries or explicit acquires.
+    private val settledClientAllocations = mutableSetOf<DomainId>()
+    private val settledMasterAllocations = mutableSetOf<DomainId>()
     private val unknownOpens = mutableSetOf<DomainId>()
     private val pendingOriginals = mutableMapOf<DomainId, StoredBytes>()
     private val provisionalIntakeCustody = mutableListOf<PhysicalJournalLeaseOwnership>()
@@ -632,12 +637,22 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
                 val start = ((intakeAfter?.let(ids::indexOf) ?: -1) + 1) % ids.size
                 for (offset in ids.indices) {
                     val id = ids[(start + offset) % ids.size]
+                    if (id in settledMasterAllocations) {
+                        intakeAfter = id
+                        continue
+                    }
                     val receipt = catalogue.readExpectedReceipt(id)
                     if (receipt == null || !validMasterReceipt(receipt)) {
                         intakeAfter = id // Leave this exact suspect entry for another pass.
                         return@withLock
                     }
-                    if (selected.enqueueDiscovered(NativeOriginalIntakeLocator(receipt.binding.requirement.clientAllocationId),
+                    val clientAllocationId = receipt.binding.requirement.clientAllocationId
+                    if (clientAllocationId in settledClientAllocations) {
+                        settledMasterAllocations.add(id)
+                        intakeAfter = id
+                        continue
+                    }
+                    if (selected.enqueueDiscovered(NativeOriginalIntakeLocator(clientAllocationId),
                             NativeOriginalDiscoverySource.REMOTE) != NativeOriginalIntakeSubmission.QUEUED) break
                     intakeAfter = id
                 }
@@ -756,6 +771,9 @@ public class DistributedPhysicalMasterJournalOwner internal constructor(
             selected.ownership.release()
             if (!selected.ownership.released) { selected.uncertain = true; return@withLock PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN }
             intakes.value = intakes.value.filterNot { it === selected }
+            if (disposition.state == NativeOriginalIntakeDisposition.State.SETTLED) {
+                settledClientAllocations.add(lease.invocation.locator.clientAllocationId)
+            }
             PhysicalRecordingNativeRelease.RELEASED
         }
     }

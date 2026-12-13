@@ -332,11 +332,11 @@ internal class PairedDeviceRemotePhysicalOwners(
                         // native method independently requires the SAME complete SDK original.
                         val selected = synchronized(stateGate) { binding }
                         if (selected != null && isCurrent(selected)) {
-                            try { native.redeliverOriginals(selected.rpc) }
+                            try { native.redeliverPendingOriginals(selected.rpc) }
                             catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { /* Native custody remains retained; no success is asserted. */ }
                         }
-                        delay(RECOVERY_POLL_MILLIS)
+                        native.awaitPendingOriginal(RECOVERY_POLL_MILLIS)
                     }
                 }.also { it.start() }
             }

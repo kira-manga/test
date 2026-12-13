@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Closed native acquisition purpose; raw recovery never obtains a fresh-action lane. */
 internal enum class DistributedPhysicalClientPurpose { INTERACTIVE, RAW_ORIGINAL_RECOVERY, EXISTING_RESOLUTION }
@@ -176,6 +177,13 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
     private val recoveryOpenUnknown = mutableSetOf<DomainId>()
     private var unreturnedNativeOwner = false
     private var closing: CompletableDeferred<LocalPhysicalSpoolClose>? = null
+    // In-memory delivery wake and per-transport MASTER_ORIGINAL_RETAINED tracking so the
+    // background loop wakes immediately on new captures and skips already-confirmed immutable
+    // originals instead of re-reading and re-sending O(N) files every poll interval.
+    // Resets automatically on any new transport/reconnect or fresh owner reopen.
+    private val deliveryWake = Channel<Unit>(Channel.CONFLATED)
+    private var lastDeliveryRpc: LocalMasterPhysicalRpcClientV1? = null
+    private val acknowledgedAllocations = mutableSetOf<DomainId>()
 
     public val binding: LocalPhysicalCatalogueBinding get() = catalogue.binding
     public val storageProfile: LocalPhysicalSpoolStorageProfileV1 get() = catalogue.storageProfile
@@ -664,6 +672,7 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
                     operation.phase = DistributedPhysicalClientPhase.ORIGINAL_RETAINED
                     operation.evidence?.release()
                     if (operation.evidence?.released == true) operation.employee.releaseAfterNativeCleanup()
+                    deliveryWake.trySend(Unit)
                 } else operation.phase = DistributedPhysicalClientPhase.UNCERTAIN
                 write
             } catch (_: Exception) {
@@ -765,9 +774,40 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
 
     /** Native immutable originals only. A reconnected actual SDK owner must retain the complete
      * SAME original pairing DATA; an employee login or a copied DTO cannot select another root. */
-    public suspend fun redeliverOriginals(recoveryRpc: LocalMasterPhysicalRpcClientV1): Map<DomainId, LocalMasterPhysicalOriginalRetentionV1>? {
+    public suspend fun redeliverOriginals(recoveryRpc: LocalMasterPhysicalRpcClientV1): Map<DomainId, LocalMasterPhysicalOriginalRetentionV1>? =
+        redeliverSelectedOriginals(recoveryRpc, skipAcknowledged = false)
+
+    /**
+     * Background delivery variant that skips immutable originals already confirmed with
+     * [LocalMasterPhysicalOriginalRetentionV1.MASTER_ORIGINAL_RETAINED] on this exact live
+     * [recoveryRpc] transport. Any transport replacement resets the in-memory set so reconnect
+     * recovery still re-confirms retained originals.
+     */
+    public suspend fun redeliverPendingOriginals(
+        recoveryRpc: LocalMasterPhysicalRpcClientV1,
+    ): Map<DomainId, LocalMasterPhysicalOriginalRetentionV1>? =
+        redeliverSelectedOriginals(recoveryRpc, skipAcknowledged = true)
+
+    /** Wait up to [timeoutMillis] for a newly retained original or owner close. */
+    public suspend fun awaitPendingOriginal(timeoutMillis: Long): Unit {
+        withTimeoutOrNull(timeoutMillis) { deliveryWake.receiveCatching() }
+    }
+
+    private suspend fun redeliverSelectedOriginals(
+        recoveryRpc: LocalMasterPhysicalRpcClientV1,
+        skipAcknowledged: Boolean,
+    ): Map<DomainId, LocalMasterPhysicalOriginalRetentionV1>? {
         if (!rpc.sameNativeOriginalAs(recoveryRpc) || !recoveryRpc.isCurrent()) return null
-        val originals = retainedOriginals() ?: return null
+        val skip = if (skipAcknowledged) {
+            gate.withLock {
+                if (lastDeliveryRpc !== recoveryRpc) {
+                    acknowledgedAllocations.clear()
+                    lastDeliveryRpc = recoveryRpc
+                }
+                acknowledgedAllocations.toSet()
+            }
+        } else emptySet()
+        val originals = retainedOriginals(skip) ?: return null
         val results = linkedMapOf<DomainId, LocalMasterPhysicalOriginalRetentionV1>()
         for (snapshot in originals) {
             val requirement = snapshot.receipt.binding.requirement
@@ -778,16 +818,26 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
             val response = recoveryRpc.retainOriginal(LocalMasterPhysicalOriginalRequestV1(requirement.clientAllocationId,
                 requirement.canonicalBytes, certificate, snapshot.receipt.sourceCommitment, body)) ?: return null
             results[requirement.clientAllocationId] = response
+            if (response == LocalMasterPhysicalOriginalRetentionV1.MASTER_ORIGINAL_RETAINED) {
+                gate.withLock {
+                    if (lastDeliveryRpc === recoveryRpc) {
+                        acknowledgedAllocations.add(snapshot.receipt.binding.allocationId)
+                    }
+                }
+            }
         }
         return results.toMap()
     }
 
     /** Immutable original enumeration is native-only and creates no fresh instruction/session. */
-    internal suspend fun retainedOriginals(): List<LocalPhysicalOriginalSnapshot>? = withContext(nativeDispatcher) {
+    internal suspend fun retainedOriginals(
+        skipAllocationIds: Set<DomainId> = emptySet(),
+    ): List<LocalPhysicalOriginalSnapshot>? = withContext(nativeDispatcher) {
         gate.withLock {
             val selectors = catalogue.retainedAllocationSelectors() ?: return@withLock null
             val result = mutableListOf<LocalPhysicalOriginalSnapshot>()
             for (id in selectors) {
+                if (id in skipAllocationIds) continue
                 val receipt = catalogue.readExpectedReceipt(id) ?: return@withLock null
                 val domain = localPhysicalDomainOwners(receipt.binding.requirement).domain
                 val known = operations.firstOrNull { it.journal?.receipt?.binding?.allocationId == id }?.journal
@@ -833,6 +883,7 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
 
     public suspend fun close(): LocalPhysicalSpoolClose = withContext(NonCancellable) {
         denyNewWork()
+        deliveryWake.close()
         val selected = gate.withLock {
             closing?.let { return@withLock Pair(it, false) }
             operations.forEach { it.deny() }
