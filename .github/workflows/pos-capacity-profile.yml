@@ -113,6 +113,19 @@ jobs:
           }
           EOF
 
+          cat > "${RUNNER_TEMP}/capacity-mirror.init.gradle" <<'EOF'
+          gradle.settingsEvaluated { settings ->
+            def central = ['https://repo.maven.apache.org/maven2', 'https://repo.maven.apache.org/maven2/']
+            [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repositories ->
+              repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).each { repository ->
+                if (repository.url.toString() in central) {
+                  repository.url = java.net.URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+                }
+              }
+            }
+          }
+          EOF
+
           cd apps/pos
           set +e
           ./gradlew --no-daemon --max-workers=4 \
@@ -126,6 +139,21 @@ jobs:
             --tests "com.ukkera.pos.app.gateway.supporting.resolver.LocalBusinessWorkloadCapacityNativeSupportingTest" \
             --console=plain 2>&1 | tee ../../capacity-output/gradle.log
           status="${PIPESTATUS[0]}"
+          if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests|was not found in any of the following sources|Could not resolve all artifacts|Could not resolve all files for configuration|Read timed out|Connection reset" ../../capacity-output/gradle.log; then
+            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror after transient resolution failure)" >&2
+            ./gradlew --no-daemon --max-workers=4 \
+              -I "${RUNNER_TEMP}/capacity-log.init.gradle" \
+              -I "${RUNNER_TEMP}/capacity-mirror.init.gradle" \
+              '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
+              "-Dpos.capacity.profile=${{ inputs.profile }}" \
+              "-Dpos.capacity.minCashiers=${{ inputs.min_cashiers }}" \
+              "-Dpos.capacity.enforceProvisionalTargets=${{ inputs.enforce_provisional_targets }}" \
+              "-Dpos.source.revision=${SOURCE_REV}" \
+              :adapters:app-gateway:jvmTest --rerun \
+              --tests "com.ukkera.pos.app.gateway.supporting.resolver.LocalBusinessWorkloadCapacityNativeSupportingTest" \
+              --console=plain 2>&1 | tee ../../capacity-output/gradle.log
+            status="${PIPESTATUS[0]}"
+          fi
           set -e
           printf '%s\n' "$status" > ../../capacity-output/gradle-exit-status.txt
           if [[ -f adapters/app-gateway/build/reports/pos-capacity/local-business-workload-metrics.json ]]; then

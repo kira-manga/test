@@ -157,6 +157,19 @@ jobs:
           }
           EOF
 
+          cat > "${RUNNER_TEMP}/depth-mirror.init.gradle" <<'EOF'
+          gradle.settingsEvaluated { settings ->
+            def central = ['https://repo.maven.apache.org/maven2', 'https://repo.maven.apache.org/maven2/']
+            [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repositories ->
+              repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).each { repository ->
+                if (repository.url.toString() in central) {
+                  repository.url = java.net.URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+                }
+              }
+            }
+          }
+          EOF
+
           cd apps/pos
           set +e
           ./gradlew --no-daemon --max-workers=4 \
@@ -166,11 +179,11 @@ jobs:
             --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
             --console=plain 2>&1 | tee ../../checkout-depth-output/gradle.log
           status="${PIPESTATUS[0]}"
-          if [[ "$status" -ne 0 ]] && grep -q "was not found in any of the following sources" ../../checkout-depth-output/gradle.log; then
-            echo "Transient Gradle plugin/dependency resolution failure; retrying once with --refresh-dependencies"
-            sleep 10
-            ./gradlew --no-daemon --max-workers=4 --refresh-dependencies \
+          if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests|was not found in any of the following sources|Could not resolve all artifacts|Could not resolve all files for configuration|Read timed out|Connection reset" ../../checkout-depth-output/gradle.log; then
+            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror after transient resolution failure)" >&2
+            ./gradlew --no-daemon --max-workers=4 \
               -I "${RUNNER_TEMP}/depth-log.init.gradle" \
+              -I "${RUNNER_TEMP}/depth-mirror.init.gradle" \
               '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
               :core:database:jvmTest --rerun \
               --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
