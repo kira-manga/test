@@ -51,8 +51,8 @@ internal class RuntimeHistoricalKeyPaginationCache(private val command: RuntimeH
 
     suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage {
         require(limit in 1..100)
-        requireProtocolName(kind)
         command.ensureActive()
+        requireProtocolName(kind)
         val sorted = aggregateKeysByKind.getOrPut(kind) {
             command.aggregates(kind).map { it.key }.sortedBy { it.id.value }
         }

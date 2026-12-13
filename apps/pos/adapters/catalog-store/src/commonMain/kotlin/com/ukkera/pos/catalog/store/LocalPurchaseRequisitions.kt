@@ -1056,6 +1056,9 @@ private suspend fun loadRulePlanningInputsFromView(
     val slicesByTarget = HashMap<Pair<DomainId, DomainId>, MutableList<ExpectedReceiptSliceV1>>()
     val seenAllocations = HashSet<DomainId>()
     val (batchView, batchCache) = requisitionBatchReadView(view)
+    // Keep one PurchasingReader across all PO pages so live hydration bounds (rows/producers/bytes)
+    // match loadRulePlanningInputsFromHistory identically and never commit unreopenable requisitions.
+    val purchasingReader = PurchasingReader(batchView)
     var poCursor: DomainId? = null
     while (true) {
         val poPage = batchView.aggregateKeys(LocalPurchasingProfile.ORDER, poCursor, 50)
@@ -1066,7 +1069,6 @@ private suspend fun loadRulePlanningInputsFromView(
         batchCache.claims(LocalPurchasingProfile.DOCUMENT_CLAIM, poIds.map { purchasingClaim(LocalPurchasingProfile.ORDER, it).key })
         val pageOrders = ArrayList<PurchaseOrderV1>(poIds.size)
         val pageAllowances = ArrayList<DomainId>()
-        val purchasingReader = PurchasingReader(batchView)
         for (aggKey in poPage.keys) {
             val orderRecord = purchasingReader.order(aggKey.id) ?: continue
             val order = (orderRecord.value.body as PurchasingBody.Order).value
