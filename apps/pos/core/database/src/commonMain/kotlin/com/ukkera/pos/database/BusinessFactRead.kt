@@ -39,28 +39,82 @@ public interface BusinessFactRead {
     }
 }
 
+/**
+ * Caches sorted key lists per `(kind)` and `(namespace, prefix)` for a single immutable
+ * [RuntimeHistoricalCommand] BEFORE-cut, replacing repeated `O(N log N)` full scans per page
+ * with `O(log N + limit)` binary-search cursor pagination while re-verifying [RuntimeHistoricalCommand.ensureActive]
+ * on every call.
+ */
+internal class RuntimeHistoricalKeyPaginationCache(private val command: RuntimeHistoricalCommand) {
+    private val aggregateKeysByKind = HashMap<String, List<AggregateKey>>()
+    private val claimKeysByPrefix = HashMap<Pair<String, String>, List<ClaimKey>>()
+
+    suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage {
+        require(limit in 1..100)
+        requireProtocolName(kind)
+        command.ensureActive()
+        val sorted = aggregateKeysByKind.getOrPut(kind) {
+            command.aggregates(kind).map { it.key }.sortedBy { it.id.value }
+        }
+        command.ensureActive()
+        val start = if (after == null) 0 else upperBoundAggregate(sorted, after.value)
+        val end = minOf(sorted.size, start + limit)
+        val page = if (start < end) sorted.subList(start, end).toList() else emptyList()
+        val hasMore = start + limit < sorted.size
+        return AggregateKeyPage(page, if (hasMore) page.last().id else null)
+    }
+
+    suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage {
+        require(limit in 1..100)
+        command.ensureActive()
+        val cacheKey = namespace to prefix
+        val sorted = claimKeysByPrefix.getOrPut(cacheKey) {
+            command.claimKeys(namespace, prefix).sortedBy { it.key }
+        }
+        command.ensureActive()
+        val start = if (after == null) 0 else upperBoundClaim(sorted, after)
+        val end = minOf(sorted.size, start + limit)
+        val pageKeys = if (start < end) sorted.subList(start, end) else emptyList()
+        val entries = pageKeys.map { ClaimKeyEntry(it, checkNotNull(command.claim(it))) }
+        val hasMore = start + limit < sorted.size
+        return ClaimKeyPage(entries, if (hasMore) entries.last().key.key else null)
+    }
+
+    private fun upperBoundAggregate(sorted: List<AggregateKey>, afterValue: String): Int {
+        var lo = 0
+        var hi = sorted.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (sorted[mid].id.value <= afterValue) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
+    private fun upperBoundClaim(sorted: List<ClaimKey>, afterValue: String): Int {
+        var lo = 0
+        var hi = sorted.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (sorted[mid].key <= afterValue) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+}
+
 /** The real native owner's complete BEFORE cut for an effect calculation. Unlike a
  * CommandReadView this cannot be passed to a live handler or provide current/native ports.
  * Every present value is selected by the active core command's already joined ancestry. */
 public class RuntimeHistoricalBusinessRead(private val command: RuntimeHistoricalCommand) : BusinessFactRead {
+    private val pagination = RuntimeHistoricalKeyPaginationCache(command)
     override val scope: BranchScope get() = command.scope
     override suspend fun aggregate(key: AggregateKey): StoredAggregate? = command.aggregate(key)
     override suspend fun claim(key: ClaimKey): DomainId? = command.claim(key)
     override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? =
         (command.earlierOriginal(operationId) as? RetainedOriginalV2.Legacy)?.evidence
 
-    override suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage {
-        require(limit in 1..100)
-        val keys = command.aggregates(kind).map { it.key }
-            .filter { after == null || it.id.value > after.value }.sortedBy { it.id.value }.take(limit + 1)
-        return AggregateKeyPage(keys.take(limit), if (keys.size > limit) keys[limit - 1].id else null)
-    }
+    override suspend fun aggregateKeys(kind: String, after: DomainId?, limit: Int): AggregateKeyPage =
+        pagination.aggregateKeys(kind, after, limit)
 
-    override suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage {
-        require(limit in 1..100)
-        val keys = command.claimKeys(namespace, prefix).filter { after == null || it.key > after }
-            .sortedBy { it.key }.take(limit + 1)
-        val entries = keys.take(limit).map { ClaimKeyEntry(it, checkNotNull(command.claim(it))) }
-        return ClaimKeyPage(entries, if (keys.size > limit) entries.last().key.key else null)
-    }
+    override suspend fun claimKeys(namespace: String, prefix: String, after: String?, limit: Int): ClaimKeyPage =
+        pagination.claimKeys(namespace, prefix, after, limit)
 }

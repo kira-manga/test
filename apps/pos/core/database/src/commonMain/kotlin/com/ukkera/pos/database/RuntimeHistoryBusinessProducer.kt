@@ -148,6 +148,10 @@ public class RuntimeHistoricalCommand internal constructor(
     internal var unqualifiedFiniteApprovalAbsent: Boolean = false
         private set
 
+    internal suspend fun ensureActive() {
+        owner.requireActive(this)
+    }
+
     public suspend fun aggregate(key: AggregateKey): StoredAggregate? {
         owner.requireActive(this)
         val row = owner.aggregateBefore(capture, key)

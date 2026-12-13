@@ -1,9 +1,11 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.PurchaseOrderV1
 import com.ukkera.pos.inventory.StockCustody
 import com.ukkera.pos.inventory.store.LocalStockPlanningPositionSnapshotV1
 import com.ukkera.pos.inventory.store.LocalStockRepository
+import com.ukkera.pos.inventory.store.LocalStockStoreProfile
 import com.ukkera.pos.inventory.store.planningPositions
 import com.ukkera.pos.inventory.store.purchaseAllowanceFacts
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -961,6 +963,88 @@ private fun computeReorderSuggestion(
     )
 }
 
+private const val REQUISITION_BATCH_SIZE: Int = 100
+
+private class RequisitionBatchCache(private val delegate: CommandReadView) {
+    private val aggregateCache = HashMap<AggregateKey, StoredAggregate?>()
+    private val claimCache = HashMap<ClaimKey, DomainId?>()
+
+    suspend fun aggregate(key: AggregateKey): StoredAggregate? {
+        if (aggregateCache.containsKey(key)) return aggregateCache[key]
+        val row = delegate.aggregate(key)
+        aggregateCache[key] = row
+        return row
+    }
+
+    suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> {
+        if (ids.isEmpty()) return emptyMap()
+        val uniqueIds = ids.distinct()
+        val missing = uniqueIds.filter { !aggregateCache.containsKey(AggregateKey(kind, it)) }
+        for (chunk in missing.chunked(REQUISITION_BATCH_SIZE)) {
+            val fetched = delegate.aggregates(kind, chunk)
+            for (id in chunk) aggregateCache[AggregateKey(kind, id)] = fetched[id]
+        }
+        val out = LinkedHashMap<DomainId, StoredAggregate>(uniqueIds.size)
+        for (id in uniqueIds) aggregateCache[AggregateKey(kind, id)]?.let { out[id] = it }
+        return out
+    }
+
+    suspend fun claim(key: ClaimKey): DomainId? {
+        if (claimCache.containsKey(key)) return claimCache[key]
+        val owner = delegate.claim(key)
+        claimCache[key] = owner
+        return owner
+    }
+
+    suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> {
+        if (keys.isEmpty()) return emptyMap()
+        val uniqueKeys = keys.distinct()
+        val missing = uniqueKeys.filter { !claimCache.containsKey(ClaimKey(namespace, it)) }
+        for (chunk in missing.chunked(REQUISITION_BATCH_SIZE)) {
+            val fetched = delegate.claims(namespace, chunk)
+            for (k in chunk) claimCache[ClaimKey(namespace, k)] = fetched[k]
+        }
+        val out = LinkedHashMap<String, DomainId>(uniqueKeys.size)
+        for (k in uniqueKeys) claimCache[ClaimKey(namespace, k)]?.let { out[k] = it }
+        return out
+    }
+
+    fun clear() {
+        aggregateCache.clear()
+        claimCache.clear()
+    }
+}
+
+private class RequisitionPlainBatchReadView(
+    private val delegate: CommandReadView,
+    val cache: RequisitionBatchCache = RequisitionBatchCache(delegate),
+) : CommandReadView by delegate {
+    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = cache.aggregate(key)
+    override suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> = cache.aggregates(kind, ids)
+    override suspend fun claim(key: ClaimKey): DomainId? = cache.claim(key)
+    override suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> = cache.claims(namespace, keys)
+}
+
+private class RequisitionStockRelationalBatchReadView(
+    private val delegate: StockRelationalReadView,
+    val cache: RequisitionBatchCache = RequisitionBatchCache(delegate),
+) : StockRelationalReadView, CommandReadView by delegate {
+    override suspend fun stockRelationalAccess(): StockRelationalAccess = delegate.stockRelationalAccess()
+    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = cache.aggregate(key)
+    override suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> = cache.aggregates(kind, ids)
+    override suspend fun claim(key: ClaimKey): DomainId? = cache.claim(key)
+    override suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> = cache.claims(namespace, keys)
+}
+
+private fun requisitionBatchReadView(delegate: CommandReadView): Pair<CommandReadView, RequisitionBatchCache> =
+    if (delegate is StockRelationalReadView) {
+        val wrapped = RequisitionStockRelationalBatchReadView(delegate)
+        wrapped to wrapped.cache
+    } else {
+        val wrapped = RequisitionPlainBatchReadView(delegate)
+        wrapped to wrapped.cache
+    }
+
 private suspend fun loadRulePlanningInputsFromView(
     scope: BranchScope,
     view: CommandReadView,
@@ -971,20 +1055,39 @@ private suspend fun loadRulePlanningInputsFromView(
     val activeTargets = activeRules.mapTo(HashSet()) { it.skuId to it.warehouseId }
     val slicesByTarget = HashMap<Pair<DomainId, DomainId>, MutableList<ExpectedReceiptSliceV1>>()
     val seenAllocations = HashSet<DomainId>()
-    val purchasingReader = PurchasingReader(view)
+    val (batchView, batchCache) = requisitionBatchReadView(view)
     var poCursor: DomainId? = null
     while (true) {
-        val poPage = view.aggregateKeys(LocalPurchasingProfile.ORDER, poCursor, 50)
+        val poPage = batchView.aggregateKeys(LocalPurchasingProfile.ORDER, poCursor, 50)
         if (poPage.keys.isEmpty()) break
+        batchCache.clear()
+        val poIds = poPage.keys.map { it.id }
+        batchCache.aggregates(LocalPurchasingProfile.ORDER, poIds)
+        batchCache.claims(LocalPurchasingProfile.DOCUMENT_CLAIM, poIds.map { purchasingClaim(LocalPurchasingProfile.ORDER, it).key })
+        val pageOrders = ArrayList<PurchaseOrderV1>(poIds.size)
+        val pageAllowances = ArrayList<DomainId>()
+        val purchasingReader = PurchasingReader(batchView)
         for (aggKey in poPage.keys) {
             val orderRecord = purchasingReader.order(aggKey.id) ?: continue
             val order = (orderRecord.value.body as PurchasingBody.Order).value
+            pageOrders += order
             for (line in order.lines) {
                 seenAllocations += line.allocationId
+                if ((line.goods.skuId to line.warehouseId) in activeTargets) {
+                    pageAllowances += line.allocationId
+                }
+            }
+        }
+        if (pageAllowances.isNotEmpty()) {
+            batchCache.aggregates(LocalStockStoreProfile.ALLOWANCE, pageAllowances)
+            batchCache.claims(LocalStockStoreProfile.ALLOWANCE_CLAIM, pageAllowances.map { LocalStockStoreProfile.allowanceClaim(it).key })
+        }
+        for (order in pageOrders) {
+            for (line in order.lines) {
                 val target = line.goods.skuId to line.warehouseId
                 if (target !in activeTargets) continue
                 val orderedBase = line.goods.baseQuantity()
-                val allowance = stock.purchaseAllowanceFacts(view, line.allocationId)
+                val allowance = stock.purchaseAllowanceFacts(batchView, line.allocationId)
                 val committed = allowance?.committedQuantity?.scaled ?: 0L
                 if (allowance != null) {
                     check(allowance.committedQuantity.unitId == orderedBase.unitId &&
@@ -1008,19 +1111,36 @@ private suspend fun loadRulePlanningInputsFromView(
     }
     var basisCursor: DomainId? = null
     while (true) {
-        val basisPage = view.aggregateKeys(LocalConfigurationProfile.BASIS, basisCursor, 50)
+        val basisPage = batchView.aggregateKeys(LocalConfigurationProfile.BASIS, basisCursor, 50)
         if (basisPage.keys.isEmpty()) break
+        batchCache.clear()
+        val basisIds = basisPage.keys.map { it.id }
+        batchCache.aggregates(LocalConfigurationProfile.BASIS, basisIds)
+        val pageApprovals = ArrayList<LocalReceivingApprovalV1>(basisIds.size)
+        val pageAllowances = ArrayList<DomainId>()
         for (aggKey in basisPage.keys) {
-            val row = view.aggregate(aggKey) ?: continue
+            val row = batchView.aggregate(aggKey) ?: continue
             check(row.digest == sha256(row.payload.copyBytes())) { "Basis configuration digest mismatch" }
             val approval = (decodeRecord(scope, row).body as? ConfigurationBody.Basis)?.value ?: continue
             if (approval.kind != LocalBasisKindV1.LOCAL_PURCHASE) continue
+            pageApprovals += approval
+            for (line in approval.lines) {
+                if (line.allocationId !in seenAllocations && (line.skuId to line.warehouseId) in activeTargets) {
+                    pageAllowances += line.allocationId
+                }
+            }
+        }
+        if (pageAllowances.isNotEmpty()) {
+            batchCache.aggregates(LocalStockStoreProfile.ALLOWANCE, pageAllowances)
+            batchCache.claims(LocalStockStoreProfile.ALLOWANCE_CLAIM, pageAllowances.map { LocalStockStoreProfile.allowanceClaim(it).key })
+        }
+        for (approval in pageApprovals) {
             for (line in approval.lines) {
                 if (line.allocationId in seenAllocations) continue
                 val target = line.skuId to line.warehouseId
                 if (target !in activeTargets) continue
                 val approvedBase = line.maximumBaseQuantity
-                val allowance = stock.purchaseAllowanceFacts(view, line.allocationId)
+                val allowance = stock.purchaseAllowanceFacts(batchView, line.allocationId)
                 val committed = allowance?.committedQuantity?.scaled ?: 0L
                 if (allowance != null) {
                     check(allowance.committedQuantity.unitId == approvedBase.unitId &&
@@ -1042,6 +1162,7 @@ private suspend fun loadRulePlanningInputsFromView(
         }
         basisCursor = basisPage.nextAfter ?: break
     }
+    batchCache.clear()
     val out = LinkedHashMap<DomainId, RulePlanningInputsV1>(activeRules.size)
     for (rule in activeRules) {
         val positions = stock.planningPositions(
