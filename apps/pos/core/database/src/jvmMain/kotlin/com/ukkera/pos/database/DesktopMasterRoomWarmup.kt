@@ -7,13 +7,24 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.NativeHistoryPhysicalCellV2
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
 private val desktopMasterRoomWarmed = AtomicBoolean(false)
@@ -301,7 +312,155 @@ internal suspend fun warmDesktopMasterRoomDaos() {
                 }
             }
         }
+        // Warm pure in-memory JCE crypto (SHA-256, AES-256-GCM, ECDSA P-256), JSON codecs,
+        // RuntimeHistoryCodecV2, and RuntimeStateTreeV1 + RoomRuntimeHistoryStateNodes on this
+        // isolated :memory: DB so C1/C2 JIT compiles the Merkle/signing/codec hot paths before
+        // the first fresh-process checkout executes.
+        runCatching { warmDesktopCryptoAndCodecsInMemory(scope, aggId, blob, hashA, hashB) }
+        runCatching { warmDesktopStateTreeInMemory(db) }
     } finally {
         db.close()
+    }
+}
+
+private fun warmDesktopCryptoAndCodecsInMemory(
+    scope: String,
+    aggId: String,
+    blob: ByteArray,
+    hashA: String,
+    hashB: String,
+) {
+    val sample = ByteArray(1024) { (it * 31 + 7).toByte() }
+    repeat(256) { i ->
+        sample[0] = i.toByte()
+        sha256(sample)
+    }
+    val aesKey = SecretKeySpec(ByteArray(32) { (it + 11).toByte() }, "AES")
+    val iv = ByteArray(12) { (it + 3).toByte() }
+    val aad = "ukkera.pos.warmup/aad/v1".encodeToByteArray()
+    val enc = Cipher.getInstance("AES/GCM/NoPadding")
+    val dec = Cipher.getInstance("AES/GCM/NoPadding")
+    repeat(128) { i ->
+        iv[11] = i.toByte()
+        val spec = GCMParameterSpec(128, iv)
+        enc.init(Cipher.ENCRYPT_MODE, aesKey, spec)
+        enc.updateAAD(aad)
+        val ct = enc.doFinal(sample)
+        dec.init(Cipher.DECRYPT_MODE, aesKey, spec)
+        dec.updateAAD(aad)
+        dec.doFinal(ct)
+    }
+    val kpg = KeyPairGenerator.getInstance("EC")
+    kpg.initialize(ECGenParameterSpec("secp256r1"))
+    val kp = kpg.generateKeyPair()
+    val signer = Signature.getInstance("SHA256withECDSA")
+    val verifier = Signature.getInstance("SHA256withECDSA")
+    repeat(32) { i ->
+        sample[1] = i.toByte()
+        signer.initSign(kp.private)
+        signer.update(sample)
+        val sig = signer.sign()
+        verifier.initVerify(kp.public)
+        verifier.update(sample)
+        verifier.verify(sig)
+    }
+    val keyBytes = RuntimeHistoryRowCodecV2.encodeKey(
+        RuntimeHistoryTableV2.AGGREGATE,
+        listOf(
+            NativeHistoryPhysicalCellV2.Text(scope.encodeToByteArray()),
+            NativeHistoryPhysicalCellV2.Text("sales.order".encodeToByteArray()),
+            NativeHistoryPhysicalCellV2.Text(aggId.encodeToByteArray()),
+        ),
+    )
+    val versionRow = RuntimeHistoryRowVersionRowV2(
+        sequence = 1L,
+        ordinal = 0,
+        tableTag = RuntimeHistoryTableV2.AGGREGATE.tag,
+        key = keyBytes,
+        version = 1L,
+        previousSequence = null,
+        previousOrdinal = null,
+        previousVersion = null,
+        mutationKind = RuntimeHistoryMutationKindV2.INSERT.tag,
+        beforeRowId = null,
+        beforeDigest = null,
+        afterRowId = 1L,
+        afterDigest = hashA,
+        afterKind = RuntimeHistoryAfterKindV2.IMAGE.tag,
+        imageOffset = 0L,
+        imageBytes = blob.size,
+    )
+    repeat(128) {
+        val encoded = RuntimeHistoryCodecV2.encodeMutation(versionRow)
+        RuntimeHistoryCodecV2.decodeMutation(encoded)
+    }
+    val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    val obj = JsonObject(
+        mapOf(
+            "id" to JsonPrimitive("019ad62c-d830-7000-8000-000000000910"),
+            "digest" to JsonPrimitive(hashB),
+            "minor" to JsonPrimitive(11400L),
+            "currency" to JsonPrimitive("EGP"),
+            "committed" to JsonPrimitive(true),
+        ),
+    )
+    repeat(128) {
+        val text = json.encodeToString(JsonObject.serializer(), obj)
+        json.parseToJsonElement(text)
+    }
+}
+
+private suspend fun warmDesktopStateTreeInMemory(db: MasterRoomDatabase) {
+    db.useWriterConnection { conn ->
+        conn.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+            conn.usePrepared("DELETE FROM runtime_history_state_node_v1") { it.step() }
+            val nodes = RoomRuntimeHistoryStateNodes(conn, frameCacheEnabled = true)
+            var root = RuntimeStateTreeRootV1.EMPTY
+            val keys = ArrayList<RuntimeStateTreeKeyV1>(64)
+            val values = ArrayList<ByteArray>(64)
+            for (batch in 0 until 8) {
+                val inserts = ArrayList<RuntimeStateTreeMutationV1>(8)
+                for (j in 0 until 8) {
+                    val idx = batch * 8 + j
+                    val key = RuntimeStateTreeKeyEncoderV1.key(RuntimeStateTreeNamespaceV1.AGGREGATE) {
+                        text("sales.order")
+                        text("019ad62c-d830-7000-8000-00000001%04x".format(idx))
+                    }
+                    val value = ByteArray(96) { ((idx + it) and 0x7F).toByte() }
+                    keys += key
+                    values += value
+                    inserts += RuntimeStateTreeMutationV1.Put.insert(key, value)
+                }
+                root = nodes.applyMutations(root, inserts).newRoot
+            }
+            for (batch in 0 until 8) {
+                val updates = ArrayList<RuntimeStateTreeMutationV1>(8)
+                for (j in 0 until 8) {
+                    val idx = batch * 8 + j
+                    val nextVal = ByteArray(96) { ((idx + it + 17) and 0x7F).toByte() }
+                    updates += RuntimeStateTreeMutationV1.Put.update(keys[idx], values[idx], nextVal)
+                    values[idx] = nextVal
+                }
+                root = nodes.applyMutations(root, updates).newRoot
+            }
+            for (idx in keys.indices) {
+                nodes.readPoint(root, keys[idx])
+            }
+            val prefix = RuntimeStateTreeKeyEncoderV1.tuplePrefix(RuntimeStateTreeNamespaceV1.AGGREGATE) {
+                text("sales.order")
+            }
+            repeat(16) {
+                nodes.lastInRange(root, prefix.toRange())
+            }
+            for (batch in 0 until 4) {
+                val deletes = ArrayList<RuntimeStateTreeMutationV1>(8)
+                for (j in 0 until 8) {
+                    val idx = batch * 8 + j
+                    deletes += RuntimeStateTreeMutationV1.Delete.of(keys[idx], values[idx])
+                }
+                root = nodes.applyMutations(root, deletes).newRoot
+            }
+            nodes.clearFrameCache()
+        }
     }
 }
