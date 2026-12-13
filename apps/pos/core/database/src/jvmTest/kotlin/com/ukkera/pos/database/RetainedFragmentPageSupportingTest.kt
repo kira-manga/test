@@ -811,6 +811,49 @@ class RetainedFragmentPageSupportingTest {
     }
 
     @Test
+    fun ownerFrameMemoSlruResistsCyclicScanThrashingAndPromotesReusedEntries() = runTest {
+        // 4,800 B total -> 3,600 B protected (fits 3 entries @ ~1,167 B), 1,200 B probationary (fits 1 entry).
+        val memo = RetainedOriginalReader.OwnerFrameMemo(maxFramesBytes = 4_800)
+        fun entryAndRow(tag: Int, frameBytes: Int = 1_000): Triple<OperationId, RetainedOriginalReader.OwnerFrameMemo.Entry, JournalRow> {
+            val op = OperationId(testId(tag).value)
+            val envBytes = "env-$tag".encodeToByteArray()
+            val hash = sha256(envBytes).value
+            val normalized = StoredBytes("{\"n\":$tag}".encodeToByteArray())
+            val result = StoredBytes("{\"r\":$tag}".encodeToByteArray())
+            val frames = RetainedOriginalReader.ParsedFrames(emptyList(), LongArray(0), emptyList(), frameBytes)
+            val entry = RetainedOriginalReader.OwnerFrameMemo.Entry(StoredBytes(envBytes), hash, normalized, result, frames)
+            val row = JournalRow(TEST_SCOPE.storageKey(), tag.toLong(), op.value, TEST_AUTHORITY.assignmentId.value, 1L,
+                sha256("prev".encodeToByteArray()).value, hash, envBytes)
+            return Triple(op, entry, row)
+        }
+        val items = (1..6).map { entryAndRow(1200 + it) }
+        // Warm and promote items 0, 1, 2 into the protected segment.
+        for (i in 0..2) {
+            memo.remember(items[i].first, items[i].second)
+            assertSame(items[i].second, memo.matching(items[i].first, items[i].third))
+        }
+        // Repeated cyclic scan over unseen items 3, 4, 5 exceeds total capacity, but must
+        // evict only probationary entries and never thrash protected hot entries 0, 1, 2.
+        repeat(2) {
+            for (i in 3..5) {
+                memo.remember(items[i].first, items[i].second)
+            }
+        }
+        for (i in 0..2) {
+            assertSame(items[i].second, memo.matching(items[i].first, items[i].third))
+        }
+        // A genuinely reused probationary entry (items[5]) promotes into protected and demotes
+        // the oldest protected entry (items[0]) into probationary rather than dropping it outright.
+        assertSame(items[5].second, memo.matching(items[5].first, items[5].third))
+        assertSame(items[0].second, memo.matching(items[0].first, items[0].third))
+        // Oversized entry (> maxFramesBytes) is ignored without evicting valid resident entries.
+        val (hugeOp, hugeEntry, hugeRow) = entryAndRow(1299, frameBytes = 10_000)
+        memo.remember(hugeOp, hugeEntry)
+        assertNull(memo.matching(hugeOp, hugeRow))
+        assertSame(items[5].second, memo.matching(items[5].first, items[5].third))
+    }
+
+    @Test
     fun legacyLiteralBatchReusesAndFailsClosedOnMutationAndRejection() = runTest {
         val fixture = StoreFixture()
         try {

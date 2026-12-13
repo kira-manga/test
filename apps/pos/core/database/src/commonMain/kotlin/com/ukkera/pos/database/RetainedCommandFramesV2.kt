@@ -388,8 +388,14 @@ public class RetainedOriginalReader internal constructor(
         }
         internal class LegacyEntry(val original: RetainedCommandEvidence, val bytes: Int)
         private val lock = LocalAuthorizationObservationLock()
-        private val entries = linkedMapOf<OperationId, Entry>()
-        private var bytes = 0
+        // Scan-resistant segmented LRU (75% protected, 25% probationary): repeated
+        // hot producers promote to protected so cyclic scans larger than capacity do
+        // not evict the entire working set into a 0%-hit thrash.
+        private val protectedEntries = linkedMapOf<OperationId, Entry>()
+        private var protectedBytes = 0
+        private val probationaryEntries = linkedMapOf<OperationId, Entry>()
+        private var probationaryBytes = 0
+        private val protectedLimit: Int = if (maxFramesBytes <= 0) 0 else ((maxFramesBytes.toLong() * 3L) / 4L).toInt()
         private val legacyEntries = linkedMapOf<Pair<BranchScope, OperationId>, LegacyEntry>()
         private var legacyBytes = 0
         private var closed = false
@@ -398,24 +404,67 @@ public class RetainedOriginalReader internal constructor(
             lock.lock()
             try {
                 if (closed) return null
-                val entry = entries[id] ?: return null
+                protectedEntries[id]?.let { entry ->
+                    if (entry.journalHash != row.hash || !entry.envelope.bytes().contentEquals(row.envelope)) return null
+                    protectedEntries.remove(id)
+                    protectedEntries[id] = entry
+                    return entry
+                }
+                val entry = probationaryEntries[id] ?: return null
                 if (entry.journalHash != row.hash || !entry.envelope.bytes().contentEquals(row.envelope)) return null
-                entries.remove(id)
-                entries[id] = entry
+                if (entry.bytes <= protectedLimit) {
+                    probationaryEntries.remove(id)
+                    probationaryBytes -= entry.bytes
+                    while (protectedEntries.isNotEmpty() && entry.bytes > protectedLimit - protectedBytes) {
+                        val demotedKey = protectedEntries.keys.first()
+                        val demoted = checkNotNull(protectedEntries.remove(demotedKey))
+                        protectedBytes -= demoted.bytes
+                        probationaryEntries[demotedKey] = demoted
+                        probationaryBytes += demoted.bytes
+                    }
+                    protectedEntries[id] = entry
+                    protectedBytes += entry.bytes
+                } else {
+                    probationaryEntries.remove(id)
+                    probationaryEntries[id] = entry
+                }
                 return entry
             } finally { lock.unlock() }
         }
         internal fun remember(id: OperationId, entry: Entry) {
             lock.lock()
             try {
-                if (closed || entry.bytes > maxFramesBytes) return
-                entries.remove(id)?.let { bytes -= it.bytes }
-                while (entry.bytes > maxFramesBytes - bytes) {
-                    bytes -= checkNotNull(entries.remove(entries.keys.first())).bytes
+                if (closed || entry.bytes <= 0 || entry.bytes > maxFramesBytes) return
+                if (id in protectedEntries) {
+                    protectedBytes -= checkNotNull(protectedEntries.remove(id)).bytes
+                    if (entry.bytes <= protectedLimit) {
+                        while (protectedEntries.isNotEmpty() && entry.bytes > protectedLimit - protectedBytes) {
+                            val demotedKey = protectedEntries.keys.first()
+                            val demoted = checkNotNull(protectedEntries.remove(demotedKey))
+                            protectedBytes -= demoted.bytes
+                            probationaryEntries[demotedKey] = demoted
+                            probationaryBytes += demoted.bytes
+                        }
+                        evictFor(entry.bytes)
+                        protectedEntries[id] = entry
+                        protectedBytes += entry.bytes
+                        return
+                    }
+                } else {
+                    probationaryEntries.remove(id)?.let { probationaryBytes -= it.bytes }
                 }
-                entries[id] = entry
-                bytes += entry.bytes
+                evictFor(entry.bytes)
+                probationaryEntries[id] = entry
+                probationaryBytes += entry.bytes
             } finally { lock.unlock() }
+        }
+        private fun evictFor(neededBytes: Int) {
+            while (probationaryEntries.isNotEmpty() && neededBytes > maxFramesBytes - (probationaryBytes + protectedBytes)) {
+                probationaryBytes -= checkNotNull(probationaryEntries.remove(probationaryEntries.keys.first())).bytes
+            }
+            while (protectedEntries.isNotEmpty() && neededBytes > maxFramesBytes - (probationaryBytes + protectedBytes)) {
+                protectedBytes -= checkNotNull(protectedEntries.remove(protectedEntries.keys.first())).bytes
+            }
         }
         internal fun matchingLegacy(scope: BranchScope, id: OperationId): RetainedCommandEvidence? {
             lock.lock()
@@ -446,15 +495,17 @@ public class RetainedOriginalReader internal constructor(
             lock.lock()
             try {
                 closed = true
-                entries.clear()
-                bytes = 0
+                protectedEntries.clear()
+                protectedBytes = 0
+                probationaryEntries.clear()
+                probationaryBytes = 0
                 legacyEntries.clear()
                 legacyBytes = 0
             } finally { lock.unlock() }
         }
 
         private companion object {
-            const val OWNER_FRAMES_BYTES = 48 * 1_024 * 1_024
+            const val OWNER_FRAMES_BYTES = 96 * 1_024 * 1_024
             const val OWNER_LEGACY_BYTES = 4 * 1_024 * 1_024
         }
     }
@@ -931,7 +982,8 @@ public class RetainedOriginalReader internal constructor(
         }
         var normalized: StoredBytes? = null
         var result: StoredBytes? = null
-        val frameBytes = if (replayingFrames) null else frameMemoBytes(root)
+        val frameBudget = if (observe == null && loan.owner.retainedOriginalFrames != null) OWNER_SINGLE_FRAME_MEMO_BYTES else PARSED_FRAMES_BYTES
+        val frameBytes = if (replayingFrames) null else frameMemoBytes(root, frameBudget)
         val frames = frameBytes?.let { mutableListOf<RetainedCommandFrameV2>() }
         val expectedFrames = if (frames == null) 0 else root.counts.sum().toInt()
         val ends = frames?.let { LongArray(expectedFrames) }
@@ -1092,14 +1144,15 @@ public class RetainedOriginalReader internal constructor(
 
     /** The root has nonnegative bounded counts here; only a normally closed
      * canonical scan can publish any frames. Over budget, keep just the header. */
-    private fun frameMemoBytes(root: JournalRootV2): Int? {
-        if (root.streamBytes > PARSED_FRAMES_BYTES ||
-            root.counts.any { it > PARSED_FRAMES_BYTES / PARSED_FRAME_ENTRY_BYTES }) return null
+    private fun frameMemoBytes(root: JournalRootV2, maxBytes: Int = PARSED_FRAMES_BYTES): Int? {
+        if (root.streamBytes > maxBytes || root.fragmentCount > maxBytes / 96 ||
+            root.counts.any { it > maxBytes / PARSED_FRAME_ENTRY_BYTES }) return null
         val bytes = root.streamBytes * 2 + root.counts.sum() * PARSED_FRAME_ENTRY_BYTES + root.fragmentCount * 96
-        return bytes.toInt().takeIf { it <= PARSED_FRAMES_BYTES }
+        return bytes.toInt().takeIf { it <= maxBytes }
     }
 
     private fun rememberFrames(id: OperationId, frames: ParsedFrames) {
+        if (frames.bytes <= 0 || frames.bytes > PARSED_FRAMES_BYTES) return
         while (frames.bytes > PARSED_FRAMES_BYTES - parsedFrameBytes) {
             discardFrames(parsedFrames.keys.first())
         }
@@ -1137,6 +1190,7 @@ public class RetainedOriginalReader internal constructor(
         const val PARSED_FRAME_ENTRY_BYTES = 512
         const val PARSED_ORIGINAL_BYTES = 262_144
         const val PARSED_FRAMES_BYTES = 1_048_576
+        const val OWNER_SINGLE_FRAME_MEMO_BYTES = 4 * 1_024 * 1_024
         const val LITERAL_BATCH_BYTES = 128 * (2 * STOCK_JOURNAL_ROOT_BYTES_V2 + PARSED_ORIGINAL_ENTRY_BYTES)
         const val LITERAL_LEGACY_BATCH_BYTES = 4 * 1_024 * 1_024
         const val LITERAL_REVALIDATION_GROUP = 16
