@@ -218,6 +218,7 @@ public class LocalMasterEndpoint internal constructor(
                 submitInstallation(definition, null)
         }
     }
+    private val readRequests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val requests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val backgroundRequests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val foregroundIdleMark = MutableStateFlow<TimeSource.Monotonic.ValueTimeMark?>(null)
@@ -226,6 +227,30 @@ public class LocalMasterEndpoint internal constructor(
         val deferredSince: TimeSource.Monotonic.ValueTimeMark? = null,
     )
     private val backgroundDeferral = MutableStateFlow(BackgroundDeferralState())
+    private data class WriteDeferralState(
+        val consecutiveReads: Int = 0,
+        val deferredSince: TimeSource.Monotonic.ValueTimeMark? = null,
+    )
+    private val writeDeferral = MutableStateFlow(WriteDeferralState())
+
+    private fun noteReadSelected(writePending: Boolean) {
+        if (!writePending) {
+            writeDeferral.value = WriteDeferralState()
+            return
+        }
+        while (true) {
+            val current = writeDeferral.value
+            val next = WriteDeferralState(
+                consecutiveReads = (current.consecutiveReads + 1).coerceAtMost(MAX_READ_STREAK_BEFORE_WRITE),
+                deferredSince = current.deferredSince ?: TimeSource.Monotonic.markNow(),
+            )
+            if (writeDeferral.compareAndSet(current, next)) return
+        }
+    }
+
+    private fun noteWriteSelected() {
+        writeDeferral.value = WriteDeferralState()
+    }
 
     private fun noteForegroundSelected(backgroundPending: Boolean) {
         if (!backgroundPending) {
@@ -265,18 +290,48 @@ public class LocalMasterEndpoint internal constructor(
                     return it to false
                 }
             }
-            requests.tryReceive().getOrNull()?.let {
+            val writePending = !requests.isEmpty
+            val wDeferral = if (writePending) writeDeferral.value else {
+                if (writeDeferral.value.deferredSince != null) writeDeferral.value = WriteDeferralState()
+                WriteDeferralState()
+            }
+            val writeDeferElapsedMs = wDeferral.deferredSince?.elapsedNow()?.inWholeMilliseconds ?: 0L
+            val mustYieldToWrite = writePending && (
+                wDeferral.consecutiveReads >= MAX_READ_STREAK_BEFORE_WRITE ||
+                    (wDeferral.deferredSince != null && writeDeferElapsedMs >= MAX_WRITE_DEFER_MS)
+                )
+            if (mustYieldToWrite) {
+                requests.tryReceive().getOrNull()?.let {
+                    noteWriteSelected()
+                    noteForegroundSelected(!backgroundRequests.isEmpty)
+                    return it to true
+                }
+            }
+            readRequests.tryReceive().getOrNull()?.let {
+                noteReadSelected(!requests.isEmpty)
                 noteForegroundSelected(!backgroundRequests.isEmpty)
                 return it to true
             }
+            requests.tryReceive().getOrNull()?.let {
+                noteWriteSelected()
+                noteForegroundSelected(!backgroundRequests.isEmpty)
+                return it to true
+            }
+            val readClosed = readRequests.isClosedForReceive
             val reqClosed = requests.isClosedForReceive
             val bgClosed = backgroundRequests.isClosedForReceive
-            if (reqClosed && bgClosed) return null
-            if (reqClosed) return backgroundRequests.receiveCatching().getOrNull()?.let {
+            if (readClosed && reqClosed && bgClosed) return null
+            if (readClosed && reqClosed) return backgroundRequests.receiveCatching().getOrNull()?.let {
                 noteBackgroundSelected()
                 it to false
             }
-            if (bgClosed) return requests.receiveCatching().getOrNull()?.let {
+            if (readClosed && bgClosed) return requests.receiveCatching().getOrNull()?.let {
+                noteWriteSelected()
+                noteForegroundSelected(false)
+                it to true
+            }
+            if (reqClosed && bgClosed) return readRequests.receiveCatching().getOrNull()?.let {
+                noteReadSelected(false)
                 noteForegroundSelected(false)
                 it to true
             }
@@ -295,25 +350,42 @@ public class LocalMasterEndpoint internal constructor(
                 (MAX_BACKGROUND_DEFER_MS - currentDeferral.deferredSince.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L)
             } else Long.MAX_VALUE
             val waitGraceMs = minOf(remainingGraceMs, remainingDeferMs)
-            if (waitGraceMs > 0L) {
-                val fg = select<Work<*>?> {
-                    requests.onReceiveCatching { it.getOrNull() }
+            if (waitGraceMs > 0L && (!readClosed || !reqClosed)) {
+                val fg = select<Pair<Work<*>, Boolean>?> {
+                    if (!readClosed) readRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to true } }
+                    if (!reqClosed) requests.onReceiveCatching { it.getOrNull()?.let { w -> w to false } }
                     onTimeout(waitGraceMs) { null }
                 }
                 if (fg != null) {
+                    if (fg.second) noteReadSelected(!requests.isEmpty) else noteWriteSelected()
                     noteForegroundSelected(!backgroundRequests.isEmpty)
-                    return fg to true
+                    return fg.first to true
                 }
-                // Grace or deferral ceiling elapsed (or requests closed); re-loop to admit pending background work.
+                // Grace or deferral ceiling elapsed (or foreground channels closed); re-loop to admit pending background work.
                 continue
             }
-            val selected = select<Pair<Work<*>, Boolean>?> {
-                requests.onReceiveCatching { it.getOrNull()?.let { w -> w to true } }
-                backgroundRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to false } }
+            val selected = select<Pair<Work<*>, Int>?> {
+                if (!readClosed) readRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 0 } }
+                if (!reqClosed) requests.onReceiveCatching { it.getOrNull()?.let { w -> w to 1 } }
+                if (!bgClosed) backgroundRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 2 } }
             }
             if (selected != null) {
-                if (selected.second) noteForegroundSelected(!backgroundRequests.isEmpty) else noteBackgroundSelected()
-                return selected
+                when (selected.second) {
+                    0 -> {
+                        noteReadSelected(!requests.isEmpty)
+                        noteForegroundSelected(!backgroundRequests.isEmpty)
+                        return selected.first to true
+                    }
+                    1 -> {
+                        noteWriteSelected()
+                        noteForegroundSelected(!backgroundRequests.isEmpty)
+                        return selected.first to true
+                    }
+                    else -> {
+                        noteBackgroundSelected()
+                        return selected.first to false
+                    }
+                }
             }
         }
     }
@@ -883,6 +955,7 @@ public class LocalMasterEndpoint internal constructor(
         store.denyPhysicalRecording()
         if (mutableHealth.compareAndSet(LocalMasterEndpointHealth.ACTIVE, LocalMasterEndpointHealth.STOPPING)) {
             nativeOriginalScanScheduler?.cancel() // scheduling only; do not cancel accepted native custody work
+            readRequests.close()
             requests.close()
             backgroundRequests.close()
         }
@@ -910,7 +983,8 @@ public class LocalMasterEndpoint internal constructor(
                 work.abandon()
                 return work.notAdmitted(LocalActionApprovalNoAdmissionReason.ENDPOINT_UNAVAILABLE)
             }
-            if (!requests.trySend(work).isSuccess) {
+            val targetChannel = if (work.readOnly) readRequests else requests
+            if (!targetChannel.trySend(work).isSuccess) {
                 work.abandon()
                 return work.notAdmitted(if (mutableHealth.value == LocalMasterEndpointHealth.ACTIVE)
                     LocalActionApprovalNoAdmissionReason.QUEUE_FULL else LocalActionApprovalNoAdmissionReason.ENDPOINT_UNAVAILABLE)
@@ -947,6 +1021,7 @@ public class LocalMasterEndpoint internal constructor(
             // run synchronously. Neither Job.cancel nor a continuation is an OS-retirement fence.
             try { retirement.retire(reason) } catch (_: Throwable) { /* remain retired */ }
             try { afterMarked?.invoke() } finally {
+                readRequests.cancel(CancellationException("Local master retired"))
                 requests.cancel(CancellationException("Local master retired"))
                 backgroundRequests.cancel(CancellationException("Local master retired"))
                 serviceJob.cancel(CancellationException("Local master retired"))
@@ -956,6 +1031,7 @@ public class LocalMasterEndpoint internal constructor(
 
     private abstract inner class Work<T> {
         open val kind: WorkKind get() = WorkKind.OPERATIONAL
+        open val readOnly: Boolean get() = false
         val response = Channel<T>(1, onUndeliveredElement = { discard(it) })
         abstract fun unavailable(): T
         open fun busy(): T = unavailable()
@@ -1127,6 +1203,7 @@ public class LocalMasterEndpoint internal constructor(
     }
 
     private inner class RpcBindingWork(val credentials: LocalGatewayCredentials) : Work<RoomRpcBindingResult>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): RoomRpcBindingResult = RoomRpcBindingResult.Unavailable
         override fun denied(): RoomRpcBindingResult = RoomRpcBindingResult.Denied
         override fun busy(): RoomRpcBindingResult = RoomRpcBindingResult.Busy
@@ -1137,6 +1214,7 @@ public class LocalMasterEndpoint internal constructor(
     }
 
     private inner class CurrentWork(val credentials: LocalGatewayCredentials) : Work<LocalSessionViewResult>() {
+        override val readOnly: Boolean get() = true
         val actualCleanup = CompletableDeferred<Unit>()
         override fun unavailable(): LocalSessionViewResult = LocalSessionViewResult.Unavailable
         override fun busy(): LocalSessionViewResult = LocalSessionViewResult.Busy
@@ -1245,6 +1323,7 @@ public class LocalMasterEndpoint internal constructor(
 
     private inner class LookupWork(val credentials: LocalGatewayCredentials, val identity: OperationIdentity,
         val audience: RoomLocalDisplayRpcAudience? = null) : Work<LookupReply>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.STORAGE_UNCERTAIN)
         override fun busy(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.SERVICE_BUSY)
         override fun denied(): LookupReply = LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED)
@@ -1263,6 +1342,7 @@ public class LocalMasterEndpoint internal constructor(
         val access: LocalMasterRpcBusinessAccess, val requireRecovery: Boolean,
         val audience: RoomLocalDisplayRpcAudience?,
         val original: LocalMasterRpcResourceSession?) : Work<LocalMasterRpcAccessResult>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalMasterRpcAccessResult = LocalMasterRpcAccessResult.UNAVAILABLE
         override fun denied(): LocalMasterRpcAccessResult = LocalMasterRpcAccessResult.DENIED
         override suspend fun perform(): LocalMasterRpcAccessResult {
@@ -1302,6 +1382,7 @@ public class LocalMasterEndpoint internal constructor(
 
     private inner class ReadWork(val credentials: LocalGatewayCredentials, val request: ReadRequest,
         val audience: RoomLocalDisplayRpcAudience? = null) : Work<ReadReply>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): ReadReply = ReadReply.Unavailable(ReadFailure.STORAGE_UNCERTAIN)
         override fun busy(): ReadReply = ReadReply.Unavailable(ReadFailure.SERVICE_BUSY)
         override fun denied(): ReadReply = ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
@@ -1325,6 +1406,7 @@ public class LocalMasterEndpoint internal constructor(
         val cursor: LocalMasterChangeCursorV1?, val snapshot: Boolean,
         val audience: RoomLocalDisplayRpcAudience? = null,
         val resource: LocalMasterRpcResourceSession? = null) : Work<LocalMasterChangesReplyV1>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalMasterChangesReplyV1 =
             LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
         override fun busy(): LocalMasterChangesReplyV1 =
@@ -1361,6 +1443,7 @@ public class LocalMasterEndpoint internal constructor(
     private inner class ChangesBatchReadWork(val credentials: LocalGatewayCredentials,
         val profile: LocalMasterRpcWorkflowProfile, val selections: List<ReadRequest>,
         val resource: LocalMasterRpcResourceSession?) : Work<LocalMasterChangesBatchReplyV1>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalMasterChangesBatchReplyV1 =
             LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
         override fun busy(): LocalMasterChangesBatchReplyV1 =
@@ -1384,6 +1467,7 @@ public class LocalMasterEndpoint internal constructor(
         val profile: LocalMasterRpcWorkflowProfile, val selections: List<ReadRequest>,
         val resource: LocalMasterRpcResourceSession,
         val capacityOnly: Boolean) : Work<LocalMasterChangesRpcAuthorizationV1>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalMasterChangesRpcAuthorizationV1 =
             LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
         override fun busy(): LocalMasterChangesRpcAuthorizationV1 = unavailable()
@@ -1414,6 +1498,7 @@ public class LocalMasterEndpoint internal constructor(
     private inner class ActionApprovalPreviewWork(
         val requestor: LocalGatewayCredentials, val request: MutationRequest, val retiredApprovalId: DomainId?,
     ) : Work<LocalActionApprovalPreviewResult>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalActionApprovalPreviewResult = LocalActionApprovalPreviewResult.Unavailable
         override fun busy(): LocalActionApprovalPreviewResult = LocalActionApprovalPreviewResult.Busy
         override fun denied(): LocalActionApprovalPreviewResult = LocalActionApprovalPreviewResult.Denied
@@ -1439,6 +1524,7 @@ public class LocalMasterEndpoint internal constructor(
     private inner class ActionApprovalLookupWork(
         val approvalId: DomainId, val requestor: LocalGatewayCredentials, val confirmationDigest: PayloadDigest,
     ) : Work<LocalActionApprovalStatus>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalActionApprovalStatus = LocalActionApprovalStatus.Unavailable
         override fun busy(): LocalActionApprovalStatus = LocalActionApprovalStatus.Busy
         override fun denied(): LocalActionApprovalStatus = LocalActionApprovalStatus.Denied
@@ -1670,6 +1756,7 @@ public class LocalMasterEndpoint internal constructor(
 
     private inner class AdministrationReadWork(val operator: LocalGatewayCredentials,
         val query: LocalAdministrationQuery) : Work<LocalAdministrationReadResult>() {
+        override val readOnly: Boolean get() = true
         override fun unavailable(): LocalAdministrationReadResult = LocalAdministrationReadResult.Unavailable
         override fun busy(): LocalAdministrationReadResult = LocalAdministrationReadResult.Busy
         override fun uncertain(value: LocalAdministrationReadResult): Boolean = value is LocalAdministrationReadResult.StorageUncertain
@@ -1680,6 +1767,7 @@ public class LocalMasterEndpoint internal constructor(
 
     private inner class AdministrationLookupWork(val operator: LocalGatewayCredentials,
         val command: LocalAdministrationCommand, val cancel: Boolean = false) : Work<LocalAdministrationStatus>() {
+        override val readOnly: Boolean get() = !cancel
         override fun unavailable(): LocalAdministrationStatus = LocalAdministrationStatus.Unavailable
         override fun busy(): LocalAdministrationStatus = LocalAdministrationStatus.Busy
         override fun uncertain(value: LocalAdministrationStatus): Boolean = value is LocalAdministrationStatus.StorageUncertain
@@ -1757,6 +1845,8 @@ public class LocalMasterEndpoint internal constructor(
         const val FOREGROUND_GRACE_MS = 250L
         const val MAX_BACKGROUND_DEFER_MS = 1_000L
         const val MAX_FOREGROUND_STREAK_BEFORE_BACKGROUND = 8
+        const val MAX_WRITE_DEFER_MS = 250L
+        const val MAX_READ_STREAK_BEFORE_WRITE = 4
     }
 }
 
