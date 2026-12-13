@@ -172,7 +172,8 @@ internal class LocalMasterRpcPhysicalRegistry(
     private val endpoint = registration.client as? LocalMasterEndpoint
     private val actions = endpoint?.physicalActions
     private val nativeGate = endpoint?.physicalRemoteGate
-    private val entries = mutableListOf<Entry>()
+    private val entriesById = linkedMapOf<DomainId, Entry>()
+    private val entriesByOperationId = linkedMapOf<OperationId, Entry>()
     private var denied = false
     private var closing: CompletableDeferred<Unit>? = null
     private class PublicationAdmission(val status: LocalMasterRpcPhysicalStatus?, val work: Job? = null)
@@ -190,13 +191,13 @@ internal class LocalMasterRpcPhysicalRegistry(
         val digest = semanticDigest(origin.identity.scope, origin.identity.actorId, request.command, request.payload)
         val before = gate.withLock {
             if (denied || !origin.stateCurrent()) return@withLock LocalMasterRpcPhysicalAdmission.Held
-            entries.firstOrNull { it.request.operationId == request.operationId }?.let { existing ->
+            entriesByOperationId[request.operationId]?.let { existing ->
                 return@withLock if (!existing.sameRequest(origin, request, digest, clientNative))
                     LocalMasterRpcPhysicalAdmission.IdentityConflict
                 else if (!existing.origin.sameOriginal(origin)) LocalMasterRpcPhysicalAdmission.Held
                 else LocalMasterRpcPhysicalAdmission.Retained(existing.status())
             }
-            if (entries.size >= MAX_ENTRIES || entries.any { it.origin.sameOriginal(origin) &&
+            if (entriesById.size >= MAX_ENTRIES || entriesById.values.any { it.origin.sameOriginal(origin) &&
                     it.phase in FRESH_PHASES }) LocalMasterRpcPhysicalAdmission.Busy else null
         }
         if (before != null) return before
@@ -219,15 +220,16 @@ internal class LocalMasterRpcPhysicalRegistry(
         try {
             val result = gate.withLock {
                 if (denied || !origin.stateCurrent()) return@withLock LocalMasterRpcPhysicalAdmission.Held
-                entries.firstOrNull { it.request.operationId == request.operationId }?.let { existing ->
+                entriesByOperationId[request.operationId]?.let { existing ->
                     return@withLock if (!existing.sameRequest(origin, request, digest, clientNative))
                         LocalMasterRpcPhysicalAdmission.IdentityConflict
                     else if (!existing.origin.sameOriginal(origin)) LocalMasterRpcPhysicalAdmission.Held
                     else LocalMasterRpcPhysicalAdmission.Retained(existing.status())
                 }
-                if (entries.size >= MAX_ENTRIES || entries.any { it.origin.sameOriginal(origin) &&
+                if (entriesById.size >= MAX_ENTRIES || entriesById.values.any { it.origin.sameOriginal(origin) &&
                         it.phase in FRESH_PHASES }) return@withLock LocalMasterRpcPhysicalAdmission.Busy
-                entries.add(entry)
+                entriesById[entry.id] = entry
+                entriesByOperationId[entry.request.operationId] = entry
                 retained = true
                 LocalMasterRpcPhysicalAdmission.Retained(entry.status())
             }
@@ -257,7 +259,7 @@ internal class LocalMasterRpcPhysicalRegistry(
             is LocalMasterPhysicalRpcBodyV1.Deny -> body.invocationId
         }
         if (!valid(origin, credentials)) return null
-        val entry = gate.withLock { entries.singleOrNull { it.id == selected && it.origin.sameOriginal(origin) } }
+        val entry = gate.withLock { entriesById[selected]?.takeIf { it.origin.sameOriginal(origin) } }
             ?: return null
         if (body is LocalMasterPhysicalRpcBodyV1.Deny) {
             deny(origin, selected)
@@ -317,7 +319,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         }
         if (!valid(origin, credentials)) return null
         val delivery = gate.withLock {
-            if (!entries.any { it === entry } || denied || entry.origin !== origin && !entry.origin.sameOriginal(origin) ||
+            if (entriesById[entry.id] !== entry || denied || entry.origin !== origin && !entry.origin.sameOriginal(origin) ||
                 !origin.stateCurrent()) return@withLock null
             val retained = (entry.start?.recordedOrDeferred as? MutationReply.Recorded)?.let { result ->
                 // Restricted DATA projection of this actual retained kernel result. The private
@@ -352,7 +354,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         if (delivery.registry !== this || !delivery.origin.current()) return false
         val entry = delivery.retainedEntry as? Entry ?: return false
         if (!entry.origin.current()) return false
-        fun retained(): Boolean = !denied && !entry.denied && entries.any { it === entry } &&
+        fun retained(): Boolean = !denied && !entry.denied && entriesById[entry.id] === entry &&
             entry.origin.sameOriginal(delivery.origin) && entry.origin.stateCurrent() && delivery.origin.stateCurrent() &&
             entry.id == delivery.response.invocationId && entry.request.operationId == delivery.response.operationId &&
             entry.origin.identity.actorId == delivery.response.originalActorId
@@ -383,7 +385,7 @@ internal class LocalMasterRpcPhysicalRegistry(
      * mandatory; no DTO, supplied Boolean or cached grant can enter this private handoff. */
     private suspend fun adoptOwnedPublication(entry: Entry, actual: PhysicalPublishedInstruction) {
         val publication = gate.withLock {
-            if (denied || entry.denied || !entries.any { it === entry } || !entry.origin.stateCurrent() ||
+            if (denied || entry.denied || entriesById[entry.id] !== entry || !entry.origin.stateCurrent() ||
                 entry.phase != LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED || entry.publication !== actual)
                 return@withLock null
             entry.phase = LocalMasterRpcPhysicalPhase.PUBLICATION_TAKEN
@@ -404,14 +406,17 @@ internal class LocalMasterRpcPhysicalRegistry(
     /** No age eviction. Ask the SAME native owner only after every accepted endpoint job ends. */
     private suspend fun retireSettled() {
         val nativeOwner = nativeGate ?: return
-        val candidates = gate.withLock { entries.filter { it.jobs.all(Job::isCompleted) && it.native != null } }
+        val candidates = gate.withLock { entriesById.values.filter { it.jobs.all(Job::isCompleted) && it.native != null } }
         for (entry in candidates) {
             val native = gate.withLock { entry.native } ?: continue
             if (nativeOwner.retireRemoteInvocation(native) != PhysicalRemoteRetirement.RETIRED) continue
             gate.withLock {
-                if (entry.jobs.all(Job::isCompleted)) {
+                if (entry.jobs.all(Job::isCompleted) && entriesById[entry.id] === entry) {
                     entry.deny()
-                    entries.removeAll { it === entry }
+                    entriesById.remove(entry.id)
+                    if (entriesByOperationId[entry.request.operationId] === entry) {
+                        entriesByOperationId.remove(entry.request.operationId)
+                    }
                 }
             }
         }
@@ -421,8 +426,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         credentials: LocalGatewayCredentials, invocationId: DomainId): LocalMasterRpcPhysicalStatus? {
         if (!valid(origin, credentials)) return null
         return gate.withLock {
-            entries.firstOrNull { it.id == invocationId && it.origin.sameOriginal(origin) }
-                ?.takeIf { !denied && origin.stateCurrent() }?.status()
+            entriesById[invocationId]?.takeIf { it.origin.sameOriginal(origin) && !denied && origin.stateCurrent() }?.status()
         }
     }
 
@@ -434,7 +438,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         var handedOff = false
         try {
             val result: PublicationAdmission = gate.withLock {
-                val entry = entries.firstOrNull { it.id == invocationId && it.origin.sameOriginal(origin) }
+                val entry = entriesById[invocationId]?.takeIf { it.origin.sameOriginal(origin) }
                     ?: return@withLock PublicationAdmission(null)
                 if (denied || entry.denied || !origin.stateCurrent()) return@withLock PublicationAdmission(null)
                 if (entry.phase != LocalMasterRpcPhysicalPhase.START_RETAINED)
@@ -465,7 +469,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         credentials: LocalGatewayCredentials, invocationId: DomainId): LocalMasterRpcPhysicalPublication? {
         if (!valid(origin, credentials)) return null
         return gate.withLock {
-            val entry = entries.firstOrNull { it.id == invocationId && it.origin.sameOriginal(origin) }
+            val entry = entriesById[invocationId]?.takeIf { it.origin.sameOriginal(origin) }
                 ?: return@withLock null
             if (denied || entry.denied || !origin.stateCurrent() ||
                 entry.phase != LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED) return@withLock null
@@ -477,7 +481,7 @@ internal class LocalMasterRpcPhysicalRegistry(
 
     internal suspend fun deny(origin: LocalMasterRpcPhysicalOrigin, invocationId: DomainId) {
         gate.withLock {
-            entries.firstOrNull { it.id == invocationId && it.origin.sameOriginal(origin) }?.deny()
+            entriesById[invocationId]?.takeIf { it.origin.sameOriginal(origin) }?.deny()
         }
     }
 
@@ -485,10 +489,10 @@ internal class LocalMasterRpcPhysicalRegistry(
         val prepared = gate.withLock {
             closing?.let { return@withLock Pair(it, null) }
             denied = true
-            entries.forEach(Entry::deny)
+            entriesById.values.forEach(Entry::deny)
             val done = CompletableDeferred<Unit>()
             closing = done
-            Pair(done, entries.flatMap { it.jobs })
+            Pair(done, entriesById.values.flatMap { it.jobs })
         }
         val jobs = prepared.second
         if (jobs != null) {

@@ -251,9 +251,21 @@ internal class LocalMasterRpcPeerRegistry(
     private val environment: LocalAuthenticationEnvironment,
     private val sessionFence: LocalMasterRpcSessionFence,
 ) {
+    private class PhysicalSessionKey(val session: RpcPhysicalSession) {
+        override fun equals(other: Any?): Boolean = other is PhysicalSessionKey && other.session === session
+        override fun hashCode(): Int = session.hashCode()
+    }
+
     // Referential equality is required by compareAndSet; do not make this a data class.
-    private class Snapshot(val retired: Boolean = false,
-        val entries: List<LocalMasterRpcRegisteredPeer> = emptyList())
+    private class Snapshot(
+        val retired: Boolean = false,
+        val byConnectionId: Map<DomainId, LocalMasterRpcRegisteredPeer> = emptyMap(),
+        val byPhysicalSession: Map<PhysicalSessionKey, LocalMasterRpcRegisteredPeer> = emptyMap(),
+    ) {
+        val entries: Collection<LocalMasterRpcRegisteredPeer> get() = byConnectionId.values
+        fun containsExact(entry: LocalMasterRpcRegisteredPeer): Boolean =
+            byConnectionId[entry.nativePeer.connectionId] === entry
+    }
 
     private val atom = MutableStateFlow(Snapshot())
     // Additive irreversible denial keeps identity closed even if a bounded CAS cannot win.
@@ -740,7 +752,7 @@ internal class LocalMasterRpcPeerRegistry(
     internal fun audienceStateCurrent(entry: LocalMasterRpcRegisteredPeer): Boolean {
         val snapshot = atom.value
         return entry.registry === this && !denied.value && !snapshot.retired && entry.permitsIdentity &&
-            snapshot.entries.any { it === entry } && entry.physicalSession.closure.value == RpcPhysicalSessionClosure.Open
+            snapshot.containsExact(entry) && entry.physicalSession.closure.value == RpcPhysicalSessionClosure.Open
     }
 
     internal suspend fun awaitSessionRevocation(token: LocalMasterRpcPeerRegistration) {
@@ -755,7 +767,7 @@ internal class LocalMasterRpcPeerRegistry(
             currentCoroutineContext().ensureActive()
             return localPeer.takeIf { current }
         }
-        val entry = atom.value.entries.firstOrNull { it.nativePeer.connectionId == connectionId } ?: return null
+        val entry = atom.value.byConnectionId[connectionId] ?: return null
         val current = entry.isCurrent()
         currentCoroutineContext().ensureActive()
         return entry.nativePeer.takeIf { current }
@@ -801,7 +813,7 @@ internal class LocalMasterRpcPeerRegistry(
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token) || !physical.isConnected || physical.closure.value != RpcPhysicalSessionClosure.Open) return null
         // Existing exact entries do not compete with another peer's native admission read.
-        atom.value.entries.firstOrNull { it.physicalSession === physical }?.let {
+        atom.value.byPhysicalSession[PhysicalSessionKey(physical)]?.let {
             val current = it.isCurrent()
             currentCoroutineContext().ensureActive()
             return if (current && (!freshExisting || refreshRegisteredAssociation(token, it))) it else null
@@ -817,7 +829,7 @@ internal class LocalMasterRpcPeerRegistry(
             currentCoroutineContext().ensureActive()
             if (!ownsCurrent(token)) return null
             // An already retired exact physical object is not a new connection.
-            atom.value.entries.firstOrNull { it.physicalSession === physical }?.let {
+            atom.value.byPhysicalSession[PhysicalSessionKey(physical)]?.let {
                 val current = it.isCurrent()
                 currentCoroutineContext().ensureActive()
                 return if (current && (!freshExisting || refreshRegisteredAssociation(token, it))) it else null
@@ -852,7 +864,7 @@ internal class LocalMasterRpcPeerRegistry(
         val token = registration.value
         val before = atom.value
         if (entry.registry !== this || denied.value || before.retired || !entry.permitsIdentity ||
-            before.entries.none { it === entry }) return false
+            !before.containsExact(entry)) return false
         var failureStage = LocalMasterRpcReadStage.PEER_OWNER_ENDED
         var diagnosticFailure: Throwable? = null
         val current = try {
@@ -872,7 +884,7 @@ internal class LocalMasterRpcPeerRegistry(
             return false
         }
         val after = atom.value
-        return !denied.value && !after.retired && entry.permitsIdentity && after.entries.any { it === entry }
+        return !denied.value && !after.retired && entry.permitsIdentity && after.containsExact(entry)
     }
 
     internal fun retireAll() {
@@ -889,7 +901,7 @@ internal class LocalMasterRpcPeerRegistry(
             // Drain a registration already between settlement and publication before
             // taking the complete cleanup census. Future registrations are denied.
             registrationSlot.acquire()
-            val entries = try { atom.value.entries } finally { registrationSlot.release() }
+            val entries = try { atom.value.entries.toList() } finally { registrationSlot.release() }
             for (entry in entries) { entry.cleanup.start(); entry.cleanup.join() }
             for (entry in entries) {
                 check(entry.physicalSession.closure.value == RpcPhysicalSessionClosure.Closed) {
@@ -909,7 +921,7 @@ internal class LocalMasterRpcPeerRegistry(
         credentials: LocalGatewayCredentials): LocalSessionViewResult {
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token)) return LocalSessionViewResult.Unavailable
-        val entry = atom.value.entries.firstOrNull { it.nativePeer.connectionId == credentials.connectionId }
+        val entry = atom.value.byConnectionId[credentials.connectionId]
             ?: return LocalSessionViewResult.Unavailable
         if (!entry.isCurrent()) return LocalSessionViewResult.Unavailable
         val endpoint = token.client as? LocalMasterEndpoint ?: return LocalSessionViewResult.Unavailable
@@ -923,7 +935,7 @@ internal class LocalMasterRpcPeerRegistry(
         val caller = currentCoroutineContext()
         caller.ensureActive()
         if (!ownsCurrent(token)) return null
-        val entry = atom.value.entries.firstOrNull { it.nativePeer.connectionId == credentials.connectionId } ?: return null
+        val entry = atom.value.byConnectionId[credentials.connectionId] ?: return null
         if (!entry.isCurrent()) return null
         val endpoint = token.client as? LocalMasterEndpoint ?: return null
         val result = endpoint.authenticateRpcBinding(credentials) as? RoomRpcBindingResult.Authenticated ?: return null
@@ -939,7 +951,7 @@ internal class LocalMasterRpcPeerRegistry(
         credentials: LocalGatewayCredentials): Long? {
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token)) return null
-        val entry = atom.value.entries.firstOrNull { it.nativePeer.connectionId == credentials.connectionId } ?: return null
+        val entry = atom.value.byConnectionId[credentials.connectionId] ?: return null
         if (!entry.isCurrent()) return null
         val before = environment.observe() ?: return null
         val current = token.client.current(credentials) as? LocalSessionViewResult.Current ?: return null
@@ -957,13 +969,22 @@ internal class LocalMasterRpcPeerRegistry(
     }
 
     private fun publish(entry: LocalMasterRpcRegisteredPeer): Boolean {
+        val connId = entry.nativePeer.connectionId
+        val physKey = PhysicalSessionKey(entry.physicalSession)
         for (attempt in 0 until MAX_CAS_ATTEMPTS) {
             val before = atom.value
-            if (denied.value || before.retired || before.entries.size >= MAX_ENTRIES ||
-                entry.nativePeer.connectionId == localPeer.connectionId ||
-                before.entries.any { it.physicalSession === entry.physicalSession ||
-                    it.nativePeer.connectionId == entry.nativePeer.connectionId }) return false
-            if (atom.compareAndSet(before, Snapshot(false, before.entries + entry))) return true
+            if (denied.value || before.retired || before.byConnectionId.size >= MAX_ENTRIES ||
+                connId == localPeer.connectionId ||
+                connId in before.byConnectionId || physKey in before.byPhysicalSession) return false
+            val nextByConn = LinkedHashMap<DomainId, LocalMasterRpcRegisteredPeer>(before.byConnectionId.size + 1).apply {
+                putAll(before.byConnectionId)
+                put(connId, entry)
+            }
+            val nextByPhys = LinkedHashMap<PhysicalSessionKey, LocalMasterRpcRegisteredPeer>(before.byPhysicalSession.size + 1).apply {
+                putAll(before.byPhysicalSession)
+                put(physKey, entry)
+            }
+            if (atom.compareAndSet(before, Snapshot(false, nextByConn, nextByPhys))) return true
         }
         denyIdentity()
         return false
@@ -989,10 +1010,18 @@ internal class LocalMasterRpcPeerRegistry(
     private fun removeClosed(entry: LocalMasterRpcRegisteredPeer) {
         if (entry.physicalSession.closure.value != RpcPhysicalSessionClosure.Closed) return
         entry.invalidate()
+        val connId = entry.nativePeer.connectionId
+        val physKey = PhysicalSessionKey(entry.physicalSession)
         for (attempt in 0 until MAX_CAS_ATTEMPTS) {
             val before = atom.value
-            if (before.entries.none { it === entry }) return
-            if (atom.compareAndSet(before, Snapshot(before.retired, before.entries.filterNot { it === entry }))) return
+            if (!before.containsExact(entry)) return
+            val nextByConn = LinkedHashMap<DomainId, LocalMasterRpcRegisteredPeer>(before.byConnectionId).apply {
+                remove(connId)
+            }
+            val nextByPhys = LinkedHashMap<PhysicalSessionKey, LocalMasterRpcRegisteredPeer>(before.byPhysicalSession).apply {
+                remove(physKey)
+            }
+            if (atom.compareAndSet(before, Snapshot(before.retired, nextByConn, nextByPhys))) return
         }
         denyIdentity()
     }
@@ -1003,7 +1032,7 @@ internal class LocalMasterRpcPeerRegistry(
         for (attempt in 0 until MAX_CAS_ATTEMPTS) {
             val before = atom.value
             if (before.retired) return
-            if (atom.compareAndSet(before, Snapshot(true, before.entries))) return
+            if (atom.compareAndSet(before, Snapshot(true, before.byConnectionId, before.byPhysicalSession))) return
         }
     }
 

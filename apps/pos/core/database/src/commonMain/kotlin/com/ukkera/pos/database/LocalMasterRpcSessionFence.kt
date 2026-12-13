@@ -189,7 +189,11 @@ internal class LocalMasterRpcSessionFence {
         val identityCandidate: LocalMasterRpcSessionIdentity? = null,
         val active: MutableStateFlow<Boolean> = MutableStateFlow(true),
     )
-    private val sessions = mutableListOf<Entry>()
+    private class SessionKey(val session: RpcApplicationSession) {
+        override fun equals(other: Any?): Boolean = other is SessionKey && other.session === session
+        override fun hashCode(): Int = session.hashCode()
+    }
+    private val sessions = linkedMapOf<SessionKey, Entry>()
 
     internal fun bind(token: Any) {
         origin.value?.let { check(it === token); return }
@@ -230,8 +234,9 @@ internal class LocalMasterRpcSessionFence {
         if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
             session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
         val current = gate.withLock {
-            !denied.value && origin.value === token && sessions.any {
-                it.session === session && it.identity == identity && it.exchangeDevice == null &&
+            if (denied.value || origin.value !== token) false else {
+                val it = sessions[SessionKey(session)]
+                it != null && it.identity == identity && it.exchangeDevice == null &&
                     !it.resourceDisclosure && it.active.value
             }
         }
@@ -264,7 +269,8 @@ internal class LocalMasterRpcSessionFence {
                 false
             }
             else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.exchangeDevice == null && existing.identity == identity &&
                         existing.resourceDisclosure == resourceDisclosure && existing.active.value.also { active ->
@@ -274,7 +280,7 @@ internal class LocalMasterRpcSessionFence {
                         refusal = LocalMasterRpcReadStage.RESOURCE_CENSUS_FULL
                         false
                     }
-                    else -> { sessions.add(Entry(session, identity, resourceDisclosure = resourceDisclosure)); true }
+                    else -> { sessions[key] = Entry(session, identity, resourceDisclosure = resourceDisclosure); true }
                 }
             }
         }
@@ -295,12 +301,13 @@ internal class LocalMasterRpcSessionFence {
             session.principal != candidate.actorId.value || session.sessionId != candidate.sessionId.value) return false
         val prepared = gate.withLock {
             if (denied.value || origin.value !== token) false else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.active.value && existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.resourceCandidate == candidate && existing.identity == null
                     sessions.size >= MAXIMUM_SESSIONS -> false
-                    else -> { sessions.add(Entry(session, null, resourceDisclosure = true, resourceCandidate = candidate)); true }
+                    else -> { sessions[key] = Entry(session, null, resourceDisclosure = true, resourceCandidate = candidate); true }
                 }
             }
         }
@@ -317,12 +324,12 @@ internal class LocalMasterRpcSessionFence {
         if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
             session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
         val completed = gate.withLock {
-            val index = sessions.indexOfFirst { it.session === session }
-            if (denied.value || origin.value !== token || index < 0) false else {
-                val existing = sessions[index]
+            val key = SessionKey(session)
+            val existing = sessions[key]
+            if (denied.value || origin.value !== token || existing == null) false else {
                 if (!existing.active.value || !existing.resourceDisclosure || existing.exchangeDevice != null ||
                     existing.resourceCandidate != identity || existing.identity != null) false
-                else { sessions[index] = existing.copy(identity = identity); true }
+                else { sessions[key] = existing.copy(identity = identity); true }
             }
         }
         currentCoroutineContext().ensureActive()
@@ -338,12 +345,13 @@ internal class LocalMasterRpcSessionFence {
             session.principal != candidate.actorId.value || session.sessionId != candidate.sessionId.value) return false
         val prepared = gate.withLock {
             if (denied.value || origin.value !== token) false else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.identityCandidate == candidate && existing.identity == null
                     sessions.size >= MAXIMUM_SESSIONS -> false
-                    else -> { sessions.add(Entry(session, null, resourceDisclosure = false, identityCandidate = candidate)); true }
+                    else -> { sessions[key] = Entry(session, null, resourceDisclosure = false, identityCandidate = candidate); true }
                 }
             }
         }
@@ -360,12 +368,12 @@ internal class LocalMasterRpcSessionFence {
         if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
             session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
         val completed = gate.withLock {
-            val index = sessions.indexOfFirst { it.session === session }
-            if (denied.value || origin.value !== token || index < 0) false else {
-                val existing = sessions[index]
+            val key = SessionKey(session)
+            val existing = sessions[key]
+            if (denied.value || origin.value !== token || existing == null) false else {
                 if (!existing.active.value || existing.resourceDisclosure || existing.exchangeDevice != null ||
                     existing.identityCandidate != identity || existing.identity != null) false
-                else { sessions[index] = existing.copy(identity = identity); true }
+                else { sessions[key] = existing.copy(identity = identity); true }
             }
         }
         currentCoroutineContext().ensureActive()
@@ -378,8 +386,9 @@ internal class LocalMasterRpcSessionFence {
         currentCoroutineContext().ensureActive()
         val result = gate.withLock {
             if (denied.value || origin.value !== token) null
-            else sessions.firstOrNull { it.session === session && it.resourceDisclosure &&
-                it.exchangeDevice == null && it.active.value }?.let { entry ->
+            else sessions[SessionKey(session)]?.takeIf {
+                it.resourceDisclosure && it.exchangeDevice == null && it.active.value
+            }?.let { entry ->
                 entry.identity?.let { LocalMasterRpcResourceSession(it, session, entry.active, denied) }
             }
         }
@@ -402,11 +411,12 @@ internal class LocalMasterRpcSessionFence {
         val retained = gate.withLock {
             if (denied.value || origin.value !== token || !observed.matches(this, token, epoch)) false
             else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.exchangeDevice == device
                     sessions.size >= MAXIMUM_SESSIONS -> false
-                    else -> { sessions.add(Entry(session, null, exchangeDevice = device)); true }
+                    else -> { sessions[key] = Entry(session, null, exchangeDevice = device); true }
                 }
             }
         }
@@ -420,8 +430,9 @@ internal class LocalMasterRpcSessionFence {
         device: LocalMasterRpcExchangeDeviceIdentity): Boolean {
         currentCoroutineContext().ensureActive()
         return gate.withLock {
-            !denied.value && origin.value === token && session.isActive && sessions.any {
-                it.session === session && it.active.value && !it.resourceDisclosure && it.identity == null && it.resultCandidate == null &&
+            if (denied.value || origin.value !== token || !session.isActive) false else {
+                val it = sessions[SessionKey(session)]
+                it != null && it.active.value && !it.resourceDisclosure && it.identity == null && it.resultCandidate == null &&
                     it.exchangeDevice == device && it.pendingExchangeOrigin == null
             }
         }
@@ -434,13 +445,14 @@ internal class LocalMasterRpcSessionFence {
         val prepared = gate.withLock {
             if (denied.value || this.origin.value !== token) false
             else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeOrigin === origin && existing.exchangeDevice != null ||
                             existing.identity == null && existing.pendingExchangeOrigin === origin)
                     sessions.size >= MAXIMUM_SESSIONS -> false
-                    else -> { sessions.add(Entry(session, null, pendingExchangeOrigin = origin)); true }
+                    else -> { sessions[key] = Entry(session, null, pendingExchangeOrigin = origin); true }
                 }
             }
         }
@@ -454,16 +466,16 @@ internal class LocalMasterRpcSessionFence {
         currentCoroutineContext().ensureActive()
         if (!session.isActive) return false
         val completed = gate.withLock {
-            val index = sessions.indexOfFirst { it.session === session }
-            if (denied.value || this.origin.value !== token || index < 0) false
+            val key = SessionKey(session)
+            val existing = sessions[key]
+            if (denied.value || this.origin.value !== token || existing == null) false
             else {
-                val existing = sessions[index]
                 when {
                     !existing.active.value || existing.resourceDisclosure -> false
                     existing.exchangeOrigin === origin -> existing.exchangeDevice == device
                     existing.identity != null || existing.pendingExchangeOrigin !== origin || existing.exchangeDevice != null -> false
                     else -> {
-                        sessions[index] = existing.copy(exchangeDevice = device, exchangeOrigin = origin, pendingExchangeOrigin = null)
+                        sessions[key] = existing.copy(exchangeDevice = device, exchangeOrigin = origin, pendingExchangeOrigin = null)
                         true
                     }
                 }
@@ -480,13 +492,14 @@ internal class LocalMasterRpcSessionFence {
         val prepared = gate.withLock {
             if (denied.value || origin.value !== token) false
             else {
-                val existing = sessions.firstOrNull { it.session === session }
+                val key = SessionKey(session)
+                val existing = sessions[key]
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeDevice == device || existing.identity == null &&
                             existing.pendingExchangeDevice == device)
                     sessions.size >= MAXIMUM_SESSIONS -> false
-                    else -> { sessions.add(Entry(session, null, pendingExchangeDevice = device)); true }
+                    else -> { sessions[key] = Entry(session, null, pendingExchangeDevice = device); true }
                 }
             }
         }
@@ -500,16 +513,16 @@ internal class LocalMasterRpcSessionFence {
         currentCoroutineContext().ensureActive()
         if (!session.isActive) return false
         val completed = gate.withLock {
-            val index = sessions.indexOfFirst { it.session === session }
-            if (denied.value || origin.value !== token || index < 0) false
+            val key = SessionKey(session)
+            val existing = sessions[key]
+            if (denied.value || origin.value !== token || existing == null) false
             else {
-                val existing = sessions[index]
                 when {
                     !existing.active.value || existing.resourceDisclosure -> false
                     existing.exchangeDevice == device -> true
                     existing.identity != null || existing.pendingExchangeDevice != device -> false
                     else -> {
-                        sessions[index] = existing.copy(exchangeDevice = device, pendingExchangeDevice = null)
+                        sessions[key] = existing.copy(exchangeDevice = device, pendingExchangeDevice = null)
                         true
                     }
                 }
@@ -538,13 +551,13 @@ internal class LocalMasterRpcSessionFence {
         val attached = gate.withLock {
             if (denied.value || origin.value !== token || !observed.matches(this, token, epoch)) false
             else {
-                val index = sessions.indexOfFirst { it.session === session }
-                if (index < 0) false else {
-                    val original = sessions[index]
+                val key = SessionKey(session)
+                val original = sessions[key]
+                if (original == null) false else {
                     when {
                         original.exchangeDevice != device -> false
                         original.identity != null -> original.identity == identity
-                        else -> { sessions[index] = original.copy(identity = identity); true }
+                        else -> { sessions[key] = original.copy(identity = identity); true }
                     }
                 }
             }
@@ -570,14 +583,14 @@ internal class LocalMasterRpcSessionFence {
             candidate.admissionRevision != device.admissionRevision) return false
         val prepared = gate.withLock {
             if (denied.value || origin.value !== token) false else {
-                val index = sessions.indexOfFirst { it.session === session }
-                if (index < 0) false else {
-                    val original = sessions[index]
+                val key = SessionKey(session)
+                val original = sessions[key]
+                if (original == null) false else {
                     when {
                         !original.active.value || original.exchangeDevice != device || original.resourceDisclosure -> false
                         original.identity != null && original.identity != candidate -> false
                         original.resultCandidate != null -> original.resultCandidate == candidate
-                        else -> { sessions[index] = original.copy(resultCandidate = candidate); true }
+                        else -> { sessions[key] = original.copy(resultCandidate = candidate); true }
                     }
                 }
             }
@@ -599,14 +612,14 @@ internal class LocalMasterRpcSessionFence {
         if (!session.isActive) return false
         val attached = gate.withLock {
             if (denied.value || origin.value !== token) false else {
-                val index = sessions.indexOfFirst { it.session === session }
-                if (index < 0) false else {
-                    val original = sessions[index]
+                val key = SessionKey(session)
+                val original = sessions[key]
+                if (original == null) false else {
                     when {
                         !original.active.value || original.exchangeDevice != device || original.resourceDisclosure ||
                             original.resultCandidate != identity -> false
                         original.identity != null -> original.identity == identity
-                        else -> { sessions[index] = original.copy(identity = identity); true }
+                        else -> { sessions[key] = original.copy(identity = identity); true }
                     }
                 }
             }
@@ -633,7 +646,7 @@ internal class LocalMasterRpcSessionFence {
             }
             epoch++
             // A prior uncertain revoke cannot disappear behind a later empty/unrelated selection.
-            sessions.filter {
+            sessions.values.filter {
                 denied.value || it.identity?.let { identity ->
                     if (it.resourceDisclosure) invalidation.invalidatesResource(identity)
                     else invalidation.invalidates(identity)
@@ -654,7 +667,7 @@ internal class LocalMasterRpcSessionFence {
     /** Denial precedes the complete snapshot, including a retention already holding the gate. */
     internal suspend fun awaitSessionRevocation() {
         deny()
-        val captured = gate.withLock { sessions.map { it.session } }
+        val captured = gate.withLock { sessions.values.map { it.session } }
         revokeCaptured(captured)
         gate.withLock {
             check(sessions.isEmpty()) { "Original RPC session revocation is unresolved" }
@@ -664,8 +677,11 @@ internal class LocalMasterRpcSessionFence {
     private suspend fun revokeCaptured(captured: List<RpcApplicationSession>) {
         // Publish irreversible audience retirement before invoking the SDK. An unresolved
         // revoke retains its census entry, but can never revive an already captured audience.
-        gate.withLock { sessions.filter { entry -> captured.any { it === entry.session } }
-            .forEach { it.active.value = false } }
+        gate.withLock {
+            for (session in captured) {
+                sessions[SessionKey(session)]?.active?.value = false
+            }
+        }
         val caller = currentCoroutineContext()
         withContext(NonCancellable) {
             var unresolved = false
@@ -673,7 +689,7 @@ internal class LocalMasterRpcSessionFence {
             for (session in captured) {
                 try {
                     session.revoke()
-                    gate.withLock { sessions.removeAll { it.session === session } }
+                    gate.withLock { sessions.remove(SessionKey(session)) }
                 } catch (_: CancellationException) {
                     deny()
                     cancelled = true
