@@ -212,6 +212,34 @@ jobs:
                                   col_parts.append(f"{c}={cb}")
                           if col_parts:
                               lines.append("    cols: " + ", ".join(col_parts))
+                  # Detailed per-kind / per-command / compressibility attribution (#693)
+                  import zlib
+                  try:
+                      lines.append("-- aggregate_state by kind --")
+                      for kind, cnt, raw_b, avg_b, max_b in cur.execute("SELECT kind, COUNT(*), SUM(length(payload)), AVG(length(payload)), MAX(length(payload)) FROM aggregate_state GROUP BY kind ORDER BY SUM(length(payload)) DESC").fetchall():
+                          lines.append(f"  {kind:45s} rows={cnt:>6d} payload={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
+                      lines.append("-- journal_envelope by command --")
+                      for cmd, cnt, raw_b, avg_b, max_b in cur.execute("SELECT o.command, COUNT(*), SUM(length(j.envelope)), AVG(length(j.envelope)), MAX(length(j.envelope)) FROM journal_envelope j JOIN operation_result o ON o.scope=j.scope AND o.operationId=j.operationId GROUP BY o.command ORDER BY SUM(length(j.envelope)) DESC").fetchall():
+                          lines.append(f"  {cmd:45s} rows={cnt:>6d} bytes={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
+                      lines.append("-- journal_fragment_v2 by command --")
+                      for cmd, cnt, raw_b, avg_b, max_b in cur.execute("SELECT o.command, COUNT(*), SUM(length(f.payload)), AVG(length(f.payload)), MAX(length(f.payload)) FROM journal_fragment_v2 f JOIN operation_result o ON o.scope=f.scope AND o.operationId=f.operationId GROUP BY o.command ORDER BY SUM(length(f.payload)) DESC").fetchall():
+                          lines.append(f"  {cmd:45s} frags={cnt:>6d} bytes={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
+                      lines.append("-- runtime_history_row_version_v2 by tableTag --")
+                      for tag, cnt, raw_b in cur.execute("SELECT tableTag, COUNT(*), SUM(length(key)+COALESCE(length(beforeDigest),0)+COALESCE(length(afterDigest),0)) FROM runtime_history_row_version_v2 GROUP BY tableTag ORDER BY COUNT(*) DESC").fetchall():
+                          lines.append(f"  tableTag={tag:>3d} rows={cnt:>7d} meta_bytes={raw_b:>10d}")
+                      lines.append("-- zlib compressibility check (level 6) --")
+                      for tbl, col in [("runtime_history_chunk_v2", "bytes"), ("journal_fragment_v2", "payload"), ("journal_envelope", "envelope"), ("aggregate_state", "payload"), ("runtime_history_state_node_v1", "bytes")]:
+                          raw_sum = 0
+                          z_sum = 0
+                          for (blob,) in cur.execute(f'SELECT "{col}" FROM "{tbl}"'):
+                              if blob:
+                                  b = bytes(blob)
+                                  raw_sum += len(b)
+                                  z_sum += len(zlib.compress(b, 6))
+                          ratio = (100.0 * z_sum / raw_sum) if raw_sum else 0.0
+                          lines.append(f"  {tbl}.{col:15s} raw={raw_sum:>10d} zlib={z_sum:>10d} ({ratio:.1f}%)")
+                  except Exception as e:
+                      lines.append(f"-- detailed attribution error: {e} --")
                   conn.close()
               except Exception as e:
                   lines.append(f"ERROR inspecting {db_path}: {e}")
