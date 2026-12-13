@@ -155,7 +155,14 @@ public class DesktopMasterSetupNativeServices(
         val storage = try { platform.clientJournals?.invoke() } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { null }
         serviceStorage = storage
-        val physical = storage?.let { DesktopOriginalPhysicalJournalExecutionGate.create(platform.factory.owner, it) }
+        val physical = storage?.let {
+            DesktopOriginalPhysicalJournalExecutionGate.create(
+                platform.factory.owner,
+                it,
+                retailImportSettlementWitnessOptIn = true,
+                authoritativeArchiveReopenOptIn = true,
+            )
+        }
         val commerce = LocalBranchCommerceRegistry(signatures, LocalCatalogReturnPolicySource(signatures),
             UnavailableSalesRecordingCapacity, UnavailableSalesPhysicalRecordingCapacityV2,
             retailParticipants = physical ?: UnavailableRetailJournalParticipantsSource,

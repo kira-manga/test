@@ -195,14 +195,15 @@ internal class StockRelationalProjection(private val codec: StockCanonicalProjec
         for (kind in StockRelationalKindsV2.indexed.sorted()) {
             var after: DomainId? = null
             do {
-                val keys = dao.aggregateKeys(kind, after)
-                for (key in keys) {
-                    val aggregate = dao.aggregate(key) ?: stockSqlUnavailableV2()
-                    val projected = project(dao.scope, aggregate) ?: stockSqlUnavailableV2()
-                    stockSqlRequireV2(dao.index(key) == projected)
+                val aggregateRows = dao.aggregatePage(kind, after)
+                val indexRows = dao.indexPageByKind(kind, after)
+                stockSqlRequireV2(aggregateRows.size == indexRows.size)
+                for (i in aggregateRows.indices) {
+                    val projected = project(dao.scope, aggregateRows[i]) ?: stockSqlUnavailableV2()
+                    stockSqlRequireV2(indexRows[i] == projected)
                     aggregates = stockCheckedAddV2(aggregates, 1)
                 }
-                after = if (keys.size == STOCK_SQL_PAGE_V2) keys.last().id else null
+                after = if (aggregateRows.size == STOCK_SQL_PAGE_V2) aggregateRows.last().key.id else null
             } while (after != null)
         }
         // Each distinct aggregate matched exactly one selector. Equal counts also reject

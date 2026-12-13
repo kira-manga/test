@@ -174,11 +174,22 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         var total = 0L
         for (table in StockIndexTableV2.entries) {
             var after: Long? = null
+            var scannedScopeCount = 0L
             while (true) {
-                val ids = metadata(table, if (after == null) "1=1" else "rowid>?",
-                    after?.let { listOf(StockSqlScalar.Number(it)) } ?: emptyList(), "rowid", STOCK_SQL_PAGE_V2)
-                for (id in ids) { hydrate(table, id, requireOwnerScope = false); after = id }
-                if (ids.size < STOCK_SQL_PAGE_V2) break
+                val rows = selectIndexPage(
+                    table,
+                    if (after == null) "1=1" else "rowid>?",
+                    after?.let { listOf(StockSqlScalar.Number(it)) } ?: emptyList(),
+                    "rowid",
+                    STOCK_SQL_PAGE_V2,
+                    requireOwnerScope = false,
+                )
+                for ((id, rowScope, _) in rows) {
+                    stockSqlRequireV2(after == null || id > checkNotNull(after))
+                    after = id
+                    if (rowScope == scope) scannedScopeCount = stockCheckedAddV2(scannedScopeCount, 1)
+                }
+                if (rows.size < STOCK_SQL_PAGE_V2) break
             }
             val count = loan.sql("SELECT count(*) FROM main.${table.table} WHERE scope=?") { statement ->
                 statement.bindText(1, scope.storageKey())
@@ -187,6 +198,7 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
                 stockSqlRequireV2(!statement.step())
                 value
             }
+            stockSqlRequireV2(count == scannedScopeCount)
             total = stockCheckedAddV2(total, count)
         }
         return total
@@ -244,27 +256,57 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         }
     }
 
-    suspend fun aggregate(key: AggregateKey): StoredAggregate? {
-        val metadata = loan.sql("SELECT CASE WHEN ${stockAggregateStorageV2()} THEN 1 ELSE 0 END, COALESCE(length(payload),-1) " +
-            "FROM main.aggregate_state WHERE scope=? AND kind=? AND id=?") { statement ->
+    suspend fun aggregate(key: AggregateKey): StoredAggregate? =
+        loan.sql(
+            "SELECT CASE WHEN ${stockAggregateStorageV2()} AND length(payload)<=$MAX_STORED_BYTES THEN 1 ELSE 0 END," +
+                "COALESCE(length(payload),-1),scope,kind,id,revision,schema," +
+                "CASE WHEN typeof(payload)='blob' AND length(payload)<=$MAX_STORED_BYTES THEN payload ELSE NULL END,payloadHash " +
+                "FROM main.aggregate_state WHERE scope=? AND kind=? AND id=?"
+        ) { statement ->
             bindKey(statement, key)
             if (!statement.step()) null else {
-                stockSqlRequireV2(statement.getLong(0) == 1L && statement.getLong(1) in 0L..MAX_STORED_BYTES.toLong())
+                stockSqlRequireV2(statement.getLong(0) == 1L)
                 val count = statement.getLong(1)
-                stockSqlRequireV2(!statement.step())
-                count
+                stockSqlRequireV2(count in 0L..MAX_STORED_BYTES.toLong())
+                stockSqlRequireV2(statement.getText(2) == scope.storageKey() && statement.getText(3) == key.kind && statement.getText(4) == key.id.value)
+                val revision = Revision(statement.getLong(5))
+                val schema = statement.getText(6).also(::requireProtocolName)
+                val bytes = statement.getBlob(7)
+                val digest = PayloadDigest(statement.getText(8))
+                stockSqlRequireV2(revision.value >= 1 && bytes.size.toLong() == count && sha256(bytes) == digest && !statement.step())
+                StoredAggregate(key, revision, schema, StoredBytes(bytes), digest)
             }
-        } ?: return null
-        return loan.sql("SELECT scope,kind,id,revision,schema,payload,payloadHash FROM main.aggregate_state WHERE scope=? AND kind=? AND id=?") { statement ->
-            bindKey(statement, key)
-            stockSqlRequireV2(statement.step())
-            stockSqlRequireV2(statement.getText(0) == scope.storageKey() && statement.getText(1) == key.kind && statement.getText(2) == key.id.value)
-            val revision = Revision(statement.getLong(3))
-            val schema = statement.getText(4).also(::requireProtocolName)
-            val bytes = statement.getBlob(5)
-            val digest = PayloadDigest(statement.getText(6))
-            stockSqlRequireV2(revision.value >= 1 && bytes.size.toLong() == metadata && sha256(bytes) == digest && !statement.step())
-            StoredAggregate(key, revision, schema, StoredBytes(bytes), digest)
+        }
+
+    suspend fun aggregatePage(kind: String, after: DomainId?): List<StoredAggregate> {
+        requireProtocolName(kind)
+        return loan.sql(
+            "SELECT CASE WHEN ${stockAggregateStorageV2()} AND length(payload)<=$MAX_STORED_BYTES THEN 1 ELSE 0 END," +
+                "COALESCE(length(payload),-1),scope,kind,id,revision,schema," +
+                "CASE WHEN typeof(payload)='blob' AND length(payload)<=$MAX_STORED_BYTES THEN payload ELSE NULL END,payloadHash " +
+                "FROM main.aggregate_state WHERE scope=? AND kind=?" + (if (after != null) " AND id>?" else "") +
+                " ORDER BY id LIMIT $STOCK_SQL_PAGE_V2"
+        ) { statement ->
+            statement.bindText(1, scope.storageKey()); statement.bindText(2, kind); after?.let { statement.bindText(3, it.value) }
+            val result = mutableListOf<StoredAggregate>()
+            var previous = after?.value
+            while (statement.step()) {
+                stockSqlRequireV2(result.size < STOCK_SQL_PAGE_V2 && statement.getLong(0) == 1L)
+                val count = statement.getLong(1)
+                stockSqlRequireV2(count in 0L..MAX_STORED_BYTES.toLong())
+                stockSqlRequireV2(statement.getText(2) == scope.storageKey() && statement.getText(3) == kind)
+                val idText = statement.getText(4)
+                stockSqlRequireV2(previous == null || checkNotNull(previous) < idText)
+                val key = AggregateKey(kind, DomainId(idText))
+                val revision = Revision(statement.getLong(5))
+                val schema = statement.getText(6).also(::requireProtocolName)
+                val bytes = statement.getBlob(7)
+                val digest = PayloadDigest(statement.getText(8))
+                stockSqlRequireV2(revision.value >= 1 && bytes.size.toLong() == count && sha256(bytes) == digest)
+                result += StoredAggregate(key, revision, schema, StoredBytes(bytes), digest)
+                previous = idText
+            }
+            result
         }
     }
 
@@ -302,10 +344,31 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
 
     suspend fun index(key: AggregateKey): StockIndexRecordV2? {
         val table = StockIndexTableV2.forKind(key.kind)
-        val ids = metadata(table, "scope=? AND recordKind=? AND recordId=?", listOf(
+        val rows = selectIndexPage(table, "scope=? AND recordKind=? AND recordId=?", listOf(
             StockSqlScalar.Text(scope.storageKey()), StockSqlScalar.Text(key.kind), StockSqlScalar.Text(key.id.value)), "rowid", 2)
-        stockSqlRequireV2(ids.size <= 1)
-        return ids.singleOrNull()?.let { hydrate(table, it) }
+        stockSqlRequireV2(rows.size <= 1)
+        return rows.singleOrNull()?.third
+    }
+
+    suspend fun indexPageByKind(kind: String, after: DomainId?): List<StockIndexRecordV2> {
+        requireProtocolName(kind)
+        val table = StockIndexTableV2.forKind(kind)
+        val where = "scope=? AND recordKind=?" + (if (after != null) " AND recordId>?" else "")
+        val arguments = buildList {
+            add(StockSqlScalar.Text(scope.storageKey()))
+            add(StockSqlScalar.Text(kind))
+            after?.let { add(StockSqlScalar.Text(it.value)) }
+        }
+        val rows = selectIndexPage(table, where, arguments, "recordId", STOCK_SQL_PAGE_V2)
+        var previous = after?.value
+        val result = ArrayList<StockIndexRecordV2>(rows.size)
+        for ((_, _, record) in rows) {
+            val id = record.identity.key.id.value
+            stockSqlRequireV2(record.identity.key.kind == kind && (previous == null || checkNotNull(previous) < id))
+            previous = id
+            result += record
+        }
+        return result
     }
 
     suspend fun page(query: StockQueryV2, after: StockPageCursor?): StockIndexPage {
@@ -318,8 +381,7 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
             where += " AND (${selection.order.joinToString(",")}) > (${selection.order.joinToString(",") { "?" }})"
             arguments += after.order
         }
-        val ids = metadata(selection.table, where, arguments, selection.order.joinToString(","), STOCK_SQL_PAGE_V2)
-        val rows = ids.map { hydrate(selection.table, it) }
+        val rows = selectIndexPage(selection.table, where, arguments, selection.order.joinToString(","), STOCK_SQL_PAGE_V2).map { it.third }
         var previous = after?.order
         for (row in rows) {
             if (query is StockQueryV2.ReservingPositionMembers) {
@@ -360,37 +422,42 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         loan.sql("SELECT changes()") { stockSqlRequireV2(it.step() && it.getLong(0) == 1L && !it.step()) }
     }
 
-    private suspend fun metadata(table: StockIndexTableV2, where: String, arguments: List<StockSqlScalar>, order: String, limit: Int): List<Long> =
-        loan.sql("SELECT rowid,CASE WHEN ${storage(table)} THEN 1 ELSE 0 END FROM main.${table.table} WHERE $where ORDER BY $order LIMIT $limit") { statement ->
+    private suspend fun selectIndexPage(
+        table: StockIndexTableV2,
+        where: String,
+        arguments: List<StockSqlScalar>,
+        order: String,
+        limit: Int,
+        requireOwnerScope: Boolean = true,
+    ): List<Triple<Long, BranchScope, StockIndexRecordV2>> =
+        loan.sql(
+            "SELECT rowid,CASE WHEN ${storage(table)} THEN 1 ELSE 0 END," +
+                table.allColumns.joinToString(",") { "`$it`" } +
+                " FROM main.${table.table} WHERE $where ORDER BY $order LIMIT $limit"
+        ) { statement ->
             arguments.forEachIndexed { index, value -> statement.bindStockScalar(index + 1, value) }
-            val result = mutableListOf<Long>()
+            val result = mutableListOf<Triple<Long, BranchScope, StockIndexRecordV2>>()
             while (statement.step()) {
                 stockSqlRequireV2(result.size < limit && statement.getLong(1) == 1L)
-                result += statement.getLong(0)
-            }
-            result
-        }
-
-    private suspend fun hydrate(table: StockIndexTableV2, rowId: Long, requireOwnerScope: Boolean = true): StockIndexRecordV2 =
-        loan.sql("SELECT ${table.allColumns.joinToString(",") { "`$it`" }} FROM main.${table.table} WHERE rowid=?") { statement ->
-            statement.bindLong(1, rowId); stockSqlRequireV2(statement.step())
-            val rowScope = stockScopeStorageKeyV2(statement.getText(0))
-            stockSqlRequireV2(!requireOwnerScope || rowScope == scope)
-            val identity = StockIndexIdentityV2(AggregateKey(statement.getText(1), DomainId(statement.getText(2))),
-                Revision(statement.getLong(3)), OperationId(statement.getText(4)), PayloadDigest(statement.getText(5)))
-            val result = when (table) {
-                StockIndexTableV2.POSITION -> StockIndexRecordV2.Position(identity, statement.id(6), statement.id(7), statement.tag(8),
-                    statement.optionalId(9), statement.tag(10), statement.optionalId(11), statement.optionalId(12), statement.optionalLong(13)).also {
-                    stockSqlRequireV2(it.expiryOrder == statement.getLong(14))
+                val rowId = statement.getLong(0)
+                val rowScope = stockScopeStorageKeyV2(statement.getText(2))
+                stockSqlRequireV2(!requireOwnerScope || rowScope == scope)
+                val identity = StockIndexIdentityV2(AggregateKey(statement.getText(3), DomainId(statement.getText(4))),
+                    Revision(statement.getLong(5)), OperationId(statement.getText(6)), PayloadDigest(statement.getText(7)))
+                val record = when (table) {
+                    StockIndexTableV2.POSITION -> StockIndexRecordV2.Position(identity, statement.id(8), statement.id(9), statement.tag(10),
+                        statement.optionalId(11), statement.tag(12), statement.optionalId(13), statement.optionalId(14), statement.optionalLong(15)).also {
+                        stockSqlRequireV2(it.expiryOrder == statement.getLong(16))
+                    }
+                    StockIndexTableV2.ALLOCATION -> StockIndexRecordV2.Allocation(identity, statement.id(8), statement.optionalId(9),
+                        statement.optionalId(10), statement.optionalId(11), statement.tag(12))
+                    StockIndexTableV2.RESERVATION -> StockIndexRecordV2.Reservation(identity, statement.id(8), statement.id(9), statement.id(10),
+                        statement.tag(11), statement.tag(12), statement.optionalLong(13))
+                    StockIndexTableV2.VALUE -> StockIndexRecordV2.Value(identity, statement.id(8), statement.id(9), statement.optionalId(10),
+                        statement.optionalId(11), statement.optionalId(12), statement.optionalId(13), statement.getLong(14))
                 }
-                StockIndexTableV2.ALLOCATION -> StockIndexRecordV2.Allocation(identity, statement.id(6), statement.optionalId(7),
-                    statement.optionalId(8), statement.optionalId(9), statement.tag(10))
-                StockIndexTableV2.RESERVATION -> StockIndexRecordV2.Reservation(identity, statement.id(6), statement.id(7), statement.id(8),
-                    statement.tag(9), statement.tag(10), statement.optionalLong(11))
-                StockIndexTableV2.VALUE -> StockIndexRecordV2.Value(identity, statement.id(6), statement.id(7), statement.optionalId(8),
-                    statement.optionalId(9), statement.optionalId(10), statement.optionalId(11), statement.getLong(12))
+                result += Triple(rowId, rowScope, record)
             }
-            stockSqlRequireV2(!statement.step())
             result
         }
 

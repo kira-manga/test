@@ -30,8 +30,8 @@ internal open class DesktopOriginalPhysicalJournalExecutionGate protected constr
         fun create(
             host: SelfOwnedMasterHostOwner,
             storage: DesktopClientJournalStorage,
-            retailImportSettlementWitnessOptIn: Boolean = false,
-            authoritativeArchiveReopenOptIn: Boolean = false,
+            retailImportSettlementWitnessOptIn: Boolean = true,
+            authoritativeArchiveReopenOptIn: Boolean = true,
         ): DesktopOriginalPhysicalJournalExecutionGate? {
             val custody = storage.masterService ?: return null
             return DesktopOriginalPhysicalJournalExecutionGate(
