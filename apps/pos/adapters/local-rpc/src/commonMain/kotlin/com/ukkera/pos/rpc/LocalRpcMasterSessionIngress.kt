@@ -46,6 +46,7 @@ import com.ukkera.pos.database.LocalMasterRpcExecuteResponseV1
 import com.ukkera.pos.database.LocalMasterRpcLookupRequestV1
 import com.ukkera.pos.database.LocalMasterRpcLookupResponseV1
 import com.ukkera.pos.database.LocalMasterPhysicalRpcProtocolV1
+import com.ukkera.pos.database.LocalMasterPhysicalRpcBodyV1
 import com.ukkera.pos.database.LocalMasterPhysicalRpcRequestV1
 import com.ukkera.pos.database.LocalMasterPhysicalRpcResponseV1
 import com.ukkera.pos.security.PayloadDigest
@@ -409,6 +410,7 @@ internal class LocalRpcMasterSessionIngress(
         businessBearerDigest: PayloadDigest? = null,
         creation: Boolean = false,
         physicalInteractive: Boolean = false,
+        physicalContinuation: Boolean = false,
     ): RpcAuthorizationScope? {
         val scoped = creation || physicalInteractive
         var bearer: OpaqueCredential? = null
@@ -448,10 +450,17 @@ internal class LocalRpcMasterSessionIngress(
             }
             // A native continuation needs a current resource through its owned operation.
             // Keep the original finite SDK lifetime and leave previous replies/custody intact;
-            // a nearly expired pool entry cannot admit a new physical invocation. A fresh
-            // scope still passes all original principal, epoch and protected resource checks.
-            val existing = if (physicalInteractive) candidates.lastOrNull {
-                it.binding.canAdmitResource(RESOURCE_ADMISSION_BUDGET)
+            // a nearly expired pool entry cannot admit a new physical Begin invocation. However,
+            // a continuation (Next/NativeResult/Publish/Deny) for an already-admitted invocation
+            // must be able to reuse an active binding with remaining finite SDK lifetime without
+            // calling remainingSessionLifetimeMillis on the single-worker LocalMasterEndpoint
+            // (which may currently be awaiting that continuation — AB-BA deadlock, #685). Fresh
+            // bearer, principal, and physicalInteractiveSessionCurrent checks still run below.
+            val existing = if (physicalInteractive) {
+                candidates.lastOrNull { it.binding.canAdmitResource(RESOURCE_ADMISSION_BUDGET) }
+                    ?: if (physicalContinuation) candidates.lastOrNull {
+                        it.binding.canAdmitResource(1.milliseconds)
+                    } else null
             } else candidates.firstOrNull()
             if (physicalInteractive && candidates.isNotEmpty() && existing == null)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.RESOURCE_RETENTION, null)
@@ -1283,8 +1292,14 @@ internal class LocalRpcMasterSessionIngress(
         }) { withAuthenticationAdmission(context) {
             val temporary = LocalRpcCurrentIdentityRequest(request.useBearer { it.copyOf() })
             try {
-                val base = authenticateOwned(context, temporary, PHYSICAL_RESOURCE,
-                    request.useBearer(::sha256), physicalInteractive = true) ?: return@withAuthenticationAdmission null
+                val base = authenticateOwned(
+                    context,
+                    temporary,
+                    PHYSICAL_RESOURCE,
+                    request.useBearer(::sha256),
+                    physicalInteractive = true,
+                    physicalContinuation = request.body !is LocalMasterPhysicalRpcBodyV1.Begin,
+                ) ?: return@withAuthenticationAdmission null
                 val entry = gate.withLock { entries.firstOrNull {
                     it.physicalInteractive && it.scope.session === base.session && it.physical === context.physicalSession
                 } } ?: return@withAuthenticationAdmission null
