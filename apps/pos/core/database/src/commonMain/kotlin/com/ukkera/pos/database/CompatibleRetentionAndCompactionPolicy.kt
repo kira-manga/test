@@ -187,15 +187,18 @@ public data class MasterHistoryCompactionResultV1(
 )
 
 /**
- * Checkpoint-anchored multi-segment compaction planner and executor (#693).
+ * In-memory checkpoint-anchored multi-segment compaction planner and coverage-transition validator (#693).
  *
  * - Partitions [AvailableHistorySource.VERIFIED_LOCAL_INDEX] ranges below the protected hot tail
- *   into fixed-size closed segments (`segmentSize`, default 10,000 sequences).
+ *   into fixed-size closed segments (`segmentSize`, default 10,000 sequences) within
+ *   [EpochHistoryCoverage]'s bounded range limit.
  * - Delegates every segment transition through [CompatibleRetentionCompactionPolicy] so retention
  *   windows, active holds/obligations, open custody/remedy barriers, hot-tail protection, and
  *   verified protected-archive proofs are enforced without destructive resets.
- * - Re-verifies [HistoryCoveragePolicy.assess] after all transitions to confirm unbroken
- *   [CoverageAssessment.VERIFIED_COMPLETE] coverage across archived and hot-index segments.
+ * - Fail-closed on both pre- and post-compaction [HistoryCoveragePolicy.assess] checks so invalid
+ *   or incomplete coverage never yields mutated coverage or reported compacted ranges.
+ * - Note: this class validates coverage transitions in memory only; physical SQLite/archive
+ *   pruning wiring is tracked separately under #693.
  */
 public class MasterHistoryCompactionPlannerV1(
     private val profile: LocalEvidenceRetentionProfileV1,
@@ -216,18 +219,26 @@ public class MasterHistoryCompactionPlannerV1(
             val headSeq = epoch.checkpoint.position.sequence.value
             val maxArchivable = (headSeq - profile.minimumHotIndexTailCount).coerceAtLeast(0L)
             if (maxArchivable <= 0L) continue
-            for (available in epoch.availableRanges) {
+            // Splitting a local range into k archived segments + at most 1 remaining tail range
+            // adds up to k extra ranges; cap below EpochHistoryCoverage's 4096-range limit.
+            val maxNewRanges = (MAX_EPOCH_AVAILABLE_RANGES - epoch.availableRanges.size - 1).coerceAtLeast(0)
+            var addedForEpoch = 0
+            val sortedAvailable = epoch.availableRanges.sortedBy { it.range.first.value }
+            for (available in sortedAvailable) {
+                if (addedForEpoch >= maxNewRanges) break
                 if (available.source != AvailableHistorySource.VERIFIED_LOCAL_INDEX) continue
                 val first = available.range.first.value
                 val last = minOf(available.range.last.value, maxArchivable)
                 if (first > last) continue
                 var cursor = first
-                while (cursor <= last) {
-                    val segEnd = minOf(last, cursor + segmentSize - 1L)
+                while (cursor <= last && addedForEpoch < maxNewRanges) {
+                    val segEnd = if (last - cursor < segmentSize) last else cursor + (segmentSize - 1L)
                     plans += CompactionSegmentPlanV1(
                         authority = epoch.authority,
                         range = SequenceRange(JournalSequence(cursor), JournalSequence(segEnd)),
                     )
+                    addedForEpoch++
+                    if (segEnd == last) break
                     cursor = segEnd + 1L
                 }
             }
@@ -237,8 +248,9 @@ public class MasterHistoryCompactionPlannerV1(
 
     /**
      * Applies [CompatibleRetentionCompactionPolicy.compactSegment] across [candidates] in
-     * deterministic `(epoch, firstSequence)` order, recording both compacted ranges and refused
-     * segments, then proves final [CoverageAssessment] against [observation].
+     * deterministic `(epoch, assignmentId, firstSequence, lastSequence)` order, failing closed
+     * with unmutated [coverage] and empty `compactedRanges` if either pre- or post-compaction
+     * [HistoryCoveragePolicy.assess] is not [CoverageAssessment.VERIFIED_COMPLETE].
      */
     public fun executeCompaction(
         coverage: HistoryCoverage,
@@ -247,14 +259,30 @@ public class MasterHistoryCompactionPlannerV1(
         observation: CoordinatedLookupObservation,
         now: UtcInstant,
     ): MasterHistoryCompactionResultV1 {
+        val initialAssessment = coveragePolicy.assess(coverage, observation)
+        if (initialAssessment != CoverageAssessment.VERIFIED_COMPLETE) {
+            return MasterHistoryCompactionResultV1(
+                updatedCoverage = coverage,
+                compactedRanges = emptyList(),
+                skippedRefusals = emptyList(),
+                coverageAssessment = initialAssessment,
+            )
+        }
         var currentCoverage = coverage
         val compacted = mutableListOf<AvailableHistoryRange>()
         val refusals = mutableListOf<CompactionRefusalReasonV1>()
         val ordered = candidates.sortedWith(
             compareBy<CompactionCandidateSegmentV1> { it.authority.epoch.value }
-                .thenBy { it.range.first.value },
+                .thenBy { it.authority.assignmentId.value }
+                .thenBy { it.range.first.value }
+                .thenBy { it.range.last.value },
         )
         for (candidate in ordered) {
+            val epoch = currentCoverage.epochs.find { it.authority == candidate.authority }
+            if (epoch != null && epoch.availableRanges.size + 2 > MAX_EPOCH_AVAILABLE_RANGES) {
+                refusals += CompactionRefusalReasonV1.SEGMENT_NOT_IN_LOCAL_INDEX
+                continue
+            }
             when (val outcome = policy.compactSegment(currentCoverage, admission, candidate, now)) {
                 is CompatibleCompactionOutcomeV1.CompactedToProtectedArchive -> {
                     currentCoverage = outcome.updatedCoverage
@@ -266,11 +294,23 @@ public class MasterHistoryCompactionPlannerV1(
             }
         }
         val assessment = coveragePolicy.assess(currentCoverage, observation)
+        if (assessment != CoverageAssessment.VERIFIED_COMPLETE) {
+            return MasterHistoryCompactionResultV1(
+                updatedCoverage = coverage,
+                compactedRanges = emptyList(),
+                skippedRefusals = refusals,
+                coverageAssessment = assessment,
+            )
+        }
         return MasterHistoryCompactionResultV1(
             updatedCoverage = currentCoverage,
             compactedRanges = compacted,
             skippedRefusals = refusals,
             coverageAssessment = assessment,
         )
+    }
+
+    private companion object {
+        private const val MAX_EPOCH_AVAILABLE_RANGES = 4096
     }
 }

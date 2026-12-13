@@ -100,9 +100,12 @@ internal class LocalFoodRefundApplicationFirstRefusal private constructor(
             sources.applicationVacancy(attempt.id); sources.finish()
             val all = base + literal.financialResources
             if (all.size > 512) return@withOriginalProofs pending(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, all)
-            val evidence = financial.evidence(producer) // exact installed sealing/encoding before evaluate
+            val evidence = financial.evidence(producer, compressed = true) // exact installed sealing/encoding before evaluate
             try {
                 foodRefundBeforeOutput(original, selected, fact, cut, cash, cashInput, evidence)
+                // Preserve exact cold-upgrade verification for pre-#701 rejected commands whose
+                // uncompressed read evidence exceeded late capacity before LZ4 compression existed.
+                foodRefundBeforeOutput(original, selected, fact, cut, cash, cashInput, financial.evidence(producer, compressed = false))
                 null // All reads and attempted exact output fit; a Pending result cannot fit.
             } catch (_: FoodCapacityExceeded) {
                 lateCapacity(original, resolve, slot, cut.value, phase, all)

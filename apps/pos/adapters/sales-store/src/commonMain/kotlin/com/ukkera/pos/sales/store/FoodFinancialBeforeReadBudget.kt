@@ -70,8 +70,8 @@ internal class FoodFinancialBeforeReadBudget private constructor(private val bef
             observed[key] = source; observedBytes += encoded.size + 4
         } finally { encoded.fill(0) }
     }
-    fun evidence(producer: StreamedProducerIdentityV2): List<AggregateChange> =
-        StockReadEvidenceV1.proposedChanges(scope, producer, observed.values.toList())
+    fun evidence(producer: StreamedProducerIdentityV2, compressed: Boolean = true): List<AggregateChange> =
+        StockReadEvidenceV1.proposedChanges(scope, producer, observed.values.toList(), compressed = compressed)
     fun observations(producer: StreamedProducerIdentityV2): StockReadObservations =
         checkNotNull(StockReadEvidenceV1.decodeChanges(scope, producer, evidence(producer)))
     suspend fun aggregate(key: AggregateKey): StoredAggregate? {

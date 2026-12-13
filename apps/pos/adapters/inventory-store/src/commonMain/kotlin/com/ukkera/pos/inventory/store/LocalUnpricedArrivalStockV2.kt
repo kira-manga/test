@@ -345,7 +345,8 @@ internal suspend fun arrivalStockProfileBeforeV2(command: RuntimeHistoricalComma
  * Reconstructs only DATA for the exact proposed live capture; refused originals need no AFTER
  * custody, documentary row or trace. No authority DTO, fake current view or access is created. */
 internal suspend fun observeArrivalStockBeforeV2(command: RuntimeHistoricalCommand,
-    lines: List<LocalArrivalLineV2>, slices: List<ArrivalSliceV1>): ArrivalStockCutV2 {
+    lines: List<LocalArrivalLineV2>, slices: List<ArrivalSliceV1>,
+    compressedReadEvidence: Boolean? = null): ArrivalStockCutV2 {
     val (skuIds, lots) = arrivalSelectedStockV2(lines, slices)
     val items = linkedMapOf<DomainId, ArrivalStockItemFactV2?>()
     val positions = linkedMapOf<AggregateKey, ArrivalStockPositionFactV2>()
@@ -432,7 +433,9 @@ internal suspend fun observeArrivalStockBeforeV2(command: RuntimeHistoricalComma
     val cut = ArrivalStockCutV2(command.scope, profile, activation, items, positions.values.toList(), lots)
     if (profile == ArrivalStockProfileV2.LEGACY) return cut
     val originalEvidence = (command.original as? RetainedOriginalV2.Legacy)?.evidence
-    val compressed = originalEvidence?.let { StockReadEvidenceV1.usesCompressedFormat(it.aggregateWrites) } ?: true
+    val compressed = compressedReadEvidence
+        ?: originalEvidence?.let { StockReadEvidenceV1.usesCompressedFormat(it.aggregateWrites) }
+        ?: true
     val changes = StockReadEvidenceV1.proposedChanges(command.scope, StreamedProducerIdentityV2(command.operationId,
         command.command, command.actorId, command.semanticDigest), trace, compressed = compressed)
     return cut.withReadEvidence(changes)

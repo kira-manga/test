@@ -166,9 +166,13 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         suspend fun evaluate(
             checkBulkOpeningConflicts: Boolean,
             allowHistoricalPre565SupersededConflict: Boolean = false,
+            compressedReadEvidence: Boolean? = null,
         ): ArrivalOriginalDecisionV2? =
-            if (request != null) recordBefore(command, request, checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict)
-            else transitionBefore(command, checkNotNull(transition), checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict)
+            if (request != null) recordBefore(command, request, checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict, compressedReadEvidence)
+            else transitionBefore(command, checkNotNull(transition), checkBulkOpeningConflicts, allowHistoricalPre565SupersededConflict, compressedReadEvidence)
+        var usedBulkOpeningChecks = true
+        var usedPre565SupersededConflict = false
+        var usedLegacyUncompressed = false
         var decision = evaluate(checkBulkOpeningConflicts = true) ?: return false
         var failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else decision.failure
         if (failure == LocalArrivalFailureV2.SOURCE_ALREADY_USED) {
@@ -182,6 +186,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 // Preserve exact cold-upgrade verification for pre-#560 V2 arrivals that predated
                 // bulk-opening slice reservation checks.
                 val legacyDecision = evaluate(checkBulkOpeningConflicts = false) ?: return false
+                usedBulkOpeningChecks = false
                 decision = legacyDecision
                 failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else decision.failure
             }
@@ -202,20 +207,75 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                     allowHistoricalPre565SupersededConflict = true,
                 )
                 if (pre565Decision != null && pre565Decision.failure == LocalArrivalFailureV2.SOURCE_ALREADY_USED) {
+                    usedPre565SupersededConflict = true
                     decision = pre565Decision
                     failure = if (command.policyRevision != expectedPolicy) LocalArrivalFailureV2.STALE_REQUESTER_POLICY else pre565Decision.failure
                 }
             }
         }
-        val resources = decision.resources + command.originalApproval?.let { approval ->
-            setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, approval.approverId),
-                RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, approval.approvalId))
-        }.orEmpty()
+        if (!retained.committed) {
+            val mismatchWithRetained = failure == null || run {
+                val expectedCurrent = arrivalRejectV2(action, id, eventId, failure)
+                expectedCurrent.code != retained.code || expectedCurrent.result != retained.result
+            }
+            if (mismatchWithRetained) {
+                // Preserve exact cold-upgrade verification for pre-#701 rejected commands whose
+                // aggregateWrites is empty and whose uncompressed read evidence exceeded capacity.
+                val uncompressedDecision = evaluate(
+                    checkBulkOpeningConflicts = usedBulkOpeningChecks,
+                    allowHistoricalPre565SupersededConflict = usedPre565SupersededConflict,
+                    compressedReadEvidence = false,
+                )
+                if (uncompressedDecision != null) {
+                    val uncompressedFailure = if (command.policyRevision != expectedPolicy) {
+                        LocalArrivalFailureV2.STALE_REQUESTER_POLICY
+                    } else {
+                        uncompressedDecision.failure
+                    }
+                    if (uncompressedFailure != null) {
+                        val expectedUncompressed = arrivalRejectV2(action, id, eventId, uncompressedFailure)
+                        if (expectedUncompressed.code == retained.code && expectedUncompressed.result == retained.result) {
+                            usedLegacyUncompressed = true
+                            decision = uncompressedDecision
+                            failure = uncompressedFailure
+                        }
+                    }
+                }
+            }
+        }
+        fun rejectionResources(target: ArrivalOriginalDecisionV2): Set<RecoveryResourceKey> =
+            target.resources + command.originalApproval?.let { approval ->
+                setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, approval.approverId),
+                    RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, approval.approvalId))
+            }.orEmpty()
+        val resources = rejectionResources(decision)
         if (failure != null) {
             if (retained.committed) return false
             val rejected = arrivalRejectV2(action, id, eventId, failure)
-            if (command.originalApproval != null) command.requireApprovedLegacyRejection(rejected, resources)
-            else command.requireUnpricedArrivalRejection(rejected, resources)
+            suspend fun verifyRejection(expectedResources: Set<RecoveryResourceKey>) {
+                if (command.originalApproval != null) command.requireApprovedLegacyRejection(rejected, expectedResources)
+                else command.requireUnpricedArrivalRejection(rejected, expectedResources)
+            }
+            try {
+                verifyRejection(resources)
+            } catch (mismatch: IllegalStateException) {
+                if (usedLegacyUncompressed) throw mismatch
+                // Pre-#701 rejected commands with >60,000 B uncompressed read evidence recorded
+                // additional PURCHASE_CUSTODY chunk keys in their resource set.
+                val uncompressedDecision = evaluate(
+                    checkBulkOpeningConflicts = usedBulkOpeningChecks,
+                    allowHistoricalPre565SupersededConflict = usedPre565SupersededConflict,
+                    compressedReadEvidence = false,
+                ) ?: throw mismatch
+                val uncompressedFailure = if (command.policyRevision != expectedPolicy) {
+                    LocalArrivalFailureV2.STALE_REQUESTER_POLICY
+                } else {
+                    uncompressedDecision.failure
+                }
+                val uncompressedResources = rejectionResources(uncompressedDecision)
+                if (uncompressedFailure != failure || uncompressedResources == resources) throw mismatch
+                verifyRejection(uncompressedResources)
+            }
             return true
         }
         if (!retained.committed) return false
@@ -237,7 +297,8 @@ public class LocalUnpricedArrivalHistoryProducerV2(
 
     private suspend fun recordBefore(command: RuntimeHistoricalCommand,
         request: LocalRecordUnpricedArrivalV2, checkBulkOpeningConflicts: Boolean,
-        allowHistoricalPre565SupersededConflict: Boolean = false): ArrivalOriginalDecisionV2? {
+        allowHistoricalPre565SupersededConflict: Boolean = false,
+        compressedReadEvidence: Boolean? = null): ArrivalOriginalDecisionV2? {
         val reader = ArrivalReaderV2(stock, command)
         val base = arrivalRequestResourcesV2(command.scope, request)
         fun refuse(failure: LocalArrivalFailureV2, extras: Set<RecoveryResourceKey> = emptySet()) =
@@ -287,7 +348,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
         ) return refuse(LocalArrivalFailureV2.SOURCE_ALREADY_USED, preStock)
         val beforeGuards = linkedMapOf<AggregateKey, ArrivalHistoricalV2?>()
         for ((key, row) in guards) beforeGuards[key] = row?.let { reader.historical(it) }
-        val stockCut = observeArrivalStockBeforeV2(command, request.lines, selected)
+        val stockCut = observeArrivalStockBeforeV2(command, request.lines, selected, compressedReadEvidence)
         val stockResources = arrivalStockResourcesV2(stockCut)
         val facts = try { physical.wire(stockCut, request, selected, null) }
         catch (failure: ArrivalRejectedV2) { return refuse(failure.failure, preStock + stockResources) }
@@ -320,7 +381,8 @@ public class LocalUnpricedArrivalHistoryProducerV2(
 
     private suspend fun transitionBefore(command: RuntimeHistoricalCommand,
         request: ArrivalTransitionInputV2, checkBulkOpeningConflicts: Boolean,
-        allowHistoricalPre565SupersededConflict: Boolean = false): ArrivalOriginalDecisionV2? {
+        allowHistoricalPre565SupersededConflict: Boolean = false,
+        compressedReadEvidence: Boolean? = null): ArrivalOriginalDecisionV2? {
         val reader = ArrivalReaderV2(stock, command)
         val cut = reader.arrival(request.arrivalId)
         val base = arrivalTransitionResourcesV2(request) + cut?.request?.let { arrivalRequestResourcesV2(command.scope, it) }.orEmpty()
@@ -379,7 +441,7 @@ public class LocalUnpricedArrivalHistoryProducerV2(
             ?: return null
         val sourceResources = physical.resources(request.evidence)
         physical.primaryFailure?.let { return refuse(it, interlocks + sourceResources) }
-        val stockCut = observeArrivalStockBeforeV2(command, cut.request.lines, listOf(changed))
+        val stockCut = observeArrivalStockBeforeV2(command, cut.request.lines, listOf(changed), compressedReadEvidence)
         val stockResources = arrivalStockResourcesV2(stockCut)
         val facts = try { physical.wire(stockCut, cut.request, listOf(changed), original) }
         catch (failure: ArrivalRejectedV2) { return refuse(failure.failure, interlocks + sourceResources + stockResources) }

@@ -200,7 +200,17 @@ public object StockReadEvidenceV1 {
                 var at = 0
                 for (part in parts) { val value = checkNotNull(part); value.copyInto(packed, at); at += value.size }
                 stockSqlRequireV2(at == packed.size && sha256(packed) == packedHash)
-                DeterministicBlockCodecV1.decompress(packed, checkNotNull(total), MAX_BYTES)
+                val decompressed = DeterministicBlockCodecV1.decompress(packed, checkNotNull(total), MAX_BYTES)
+                val canonical = DeterministicBlockCodecV1.compress(decompressed)
+                try {
+                    stockSqlRequireV2(canonical.contentEquals(packed))
+                } catch (failure: Throwable) {
+                    decompressed.fill(0)
+                    throw failure
+                } finally {
+                    canonical.fill(0)
+                }
+                decompressed
             } finally {
                 packed.fill(0)
                 parts.forEach { it?.fill(0) }

@@ -135,7 +135,7 @@ internal object DeterministicBlockCodecV1 {
     }
 
     internal fun decompress(input: ByteArray, expectedLength: Int, maxOutputBytes: Int): ByteArray {
-        stockSqlRequireV2(expectedLength in 0..maxOutputBytes)
+        stockSqlRequireV2(maxOutputBytes >= 0 && expectedLength in 0..maxOutputBytes)
         if (expectedLength == 0) {
             stockSqlRequireV2(input.isEmpty())
             return ByteArray(0)
@@ -147,26 +147,29 @@ internal object DeterministicBlockCodecV1 {
         val inLen = input.size
         try {
             while (inPos < inLen) {
+                stockSqlRequireV2(outPos < expectedLength)
                 val token = input[inPos++].toInt() and 0xFF
                 var litLen = token ushr 4
+                val remainingOut = expectedLength - outPos
+                stockSqlRequireV2(litLen <= remainingOut)
                 if (litLen == 15) {
                     while (true) {
                         stockSqlRequireV2(inPos < inLen)
                         val add = input[inPos++].toInt() and 0xFF
+                        stockSqlRequireV2(add <= remainingOut - litLen)
                         litLen += add
-                        stockSqlRequireV2(litLen <= expectedLength - outPos)
                         if (add != 255) break
                     }
                 }
-                stockSqlRequireV2(litLen <= inLen - inPos && litLen <= expectedLength - outPos)
+                stockSqlRequireV2(litLen <= inLen - inPos && litLen <= remainingOut)
                 if (litLen > 0) {
                     input.copyInto(out, outPos, inPos, inPos + litLen)
                     inPos += litLen
                     outPos += litLen
                 }
                 if (inPos == inLen) {
-                    // Valid LZ4 block ends immediately after the final literal sequence.
-                    stockSqlRequireV2((token and 0x0F) == 0)
+                    // Valid canonical LZ4 block ends immediately after a non-empty final literal sequence.
+                    stockSqlRequireV2((token and 0x0F) == 0 && litLen > 0)
                     break
                 }
                 stockSqlRequireV2(inLen - inPos >= 2)
@@ -175,16 +178,18 @@ internal object DeterministicBlockCodecV1 {
                 stockSqlRequireV2(offset in 1..outPos)
 
                 var matchLen = (token and 0x0F) + MIN_MATCH
+                val remainingMatchOut = expectedLength - outPos
+                stockSqlRequireV2(matchLen <= remainingMatchOut)
                 if ((token and 0x0F) == 15) {
                     while (true) {
                         stockSqlRequireV2(inPos < inLen)
                         val add = input[inPos++].toInt() and 0xFF
+                        stockSqlRequireV2(add <= remainingMatchOut - matchLen)
                         matchLen += add
-                        stockSqlRequireV2(matchLen <= expectedLength - outPos)
                         if (add != 255) break
                     }
                 }
-                stockSqlRequireV2(matchLen <= expectedLength - outPos)
+                stockSqlRequireV2(matchLen <= remainingMatchOut)
                 var ref = outPos - offset
                 repeat(matchLen) {
                     out[outPos++] = out[ref++]
