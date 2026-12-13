@@ -197,11 +197,24 @@ internal class DesktopClientJournalNative(
     }
 
     override fun exists(name: String): Boolean = !absent(directory.resolve(name))
+    override fun archiveExists(name: String): Boolean = !absent(archiveDirectory.resolve(name))
 
     override fun journalNames(): Set<String> = names(directory)
 
     override fun archiveNames(visit: (String) -> Unit) { names(archiveDirectory).forEach(visit) }
     override fun archiveDirectoryState(): Any? = if (archiveHeld) stamp(archiveDirectory) else null
+
+    override fun deleteArchiveIfPresent(name: String) {
+        work.requireActive()
+        assertBase()
+        val path = archiveDirectory.resolve(name)
+        if (absent(path)) return
+        val before = stamp(path)
+        requireFile(before, MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES, allowEmpty = false)
+        Files.delete(path)
+        syncDirectory(archiveDirectory)
+        assertBase()
+    }
 
     override fun archiveHasTwoLinks(name: String): Boolean = stamp(archiveDirectory.resolve(name)).links == 2
     override fun archiveLinkedWithTemporary(name: String): Boolean =

@@ -290,6 +290,187 @@ class ClientIntentJournalArchiveCensusSupportingTest {
         assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
     }
 
+    @Test
+    fun sharedCoreCompactsLooseArchivesIntoSealedSegmentsSupportsLookupDuplicateDetectionAndFailsClosedOnSegmentTamper(): Unit = runBlocking {
+        val root = tempRoot("pos-shared-compact-")
+        val keys = MemoryDesktopKeys()
+        val facts = object : DesktopJournalPlatformFacts {
+            override val targetDigest = "c".repeat(64)
+            override val volumeId = "0123abcd-0000-4000-8000-00000000abcf"
+            override fun requireCurrent() = Unit
+        }
+        val journalId = id(211)
+        val keyId = id(212)
+        val archiveDir = root.resolve("compact-journals").resolve(journalId.value).resolve(ClientJournalFileCore.ARCHIVE)
+
+        fun openShared(enroll: Boolean): Pair<TestIntentFile, AndroidEncryptedClientIntentJournal>? {
+            val work = ClientJournalWork(checkNotNull(ClientJournalProcessLease.acquire(journalId)), JvmClientJournalProcess())
+            val binding = object : ClientJournalBindingFacts {
+                override fun isCurrent() = true
+                override fun permitsEnrollment() = enroll
+                override fun requireCoordinates(
+                    owner: LocalClientDeviceIdentity,
+                    actor: DomainId?,
+                    journalId: DomainId,
+                    keyId: DomainId,
+                    protection: SelfOwnedKeyProtectionV1,
+                ) = Unit
+                override val rootName = "compact-journals"
+                override val keyAliasNamespace = "compact.journal-key/"
+                override val headAliasNamespace = "compact.journal-head/"
+                override val aeadDomain = "ukkera.desktop.compact-aead/v1"
+                override val headDigestDomain = "ukkera.desktop.compact-head/v1"
+                override val fixedKind = ClientJournalKind.INTENTS
+                override val employeeEnrollmentCommitment: String? = null
+                override val pairedDeviceEnrollmentCommitment: String? = null
+                override val pairedActorEnrollmentCommitment: String? = null
+            }
+            val file = TestIntentFile(
+                LocalClientDeviceIdentity(scope, deviceId),
+                actorId,
+                journalId,
+                keyId,
+                work,
+                binding,
+                DesktopClientJournalNative(root, work, keys, facts),
+            )
+            val outcome = runBlocking {
+                work.run {
+                    object : ClientJournalTask<Unit> {
+                        override fun execute() {
+                            file.openNative(enroll = enroll, recoverWrites = false)
+                            AndroidEncryptedClientIntentJournal.validateExisting(file)
+                            file.admitNativeHead(enroll)
+                            file.assertContinuity()
+                        }
+                        override fun discard(value: Unit) { file.closeNative() }
+                        override fun clearInputs() = Unit
+                    }
+                }
+            }
+            return if (outcome is ClientJournalOutcome.Value) {
+                file to AndroidEncryptedClientIntentJournal.fromExisting(file)
+            } else {
+                runCatching { runBlocking { file.closeOwner() } }
+                null
+            }
+        }
+
+        val totalOps = ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT + 5
+        val ops = List(totalOps) { OperationId.random() }
+        val (file1, journal1) = assertNotNull(openShared(enroll = true))
+        try {
+            for (op in ops) recordAndAck(journal1, op)
+            val archiveNames = Files.list(archiveDir).use { stream ->
+                stream.map { it.fileName.toString() }.toList().sorted()
+            }
+            val segName = ClientArchiveSegmentCodecV2.segmentName(1L)
+            assertEquals(true, segName in archiveNames)
+            assertEquals(6, archiveNames.size) // 1 sealed segment (256 entries) + 5 loose archives
+
+            // Lookup across sealed segment and loose archives.
+            val firstRetained = assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal1.find(ops.first())).value
+            assertNotNull(firstRetained)
+            assertEquals(true, firstRetained.acknowledged)
+            val lastRetained = assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal1.find(ops.last())).value
+            assertNotNull(lastRetained)
+            assertEquals(true, lastRetained.acknowledged)
+
+            // Duplicate stage with different payload against a compacted operation MUST fail with IDENTITY_CONFLICT.
+            val (conflicting, _) = intentAndResult(ops.first())
+            assertEquals(JournalWrite.IDENTITY_CONFLICT, journal1.stage(conflicting))
+        } finally {
+            file1.closeOwner()
+        }
+
+        // Reopen cleanly, verify sealed-segment index lookup + duplicate rejection + fresh write after reopen.
+        val (file2, journal2) = assertNotNull(openShared(enroll = false))
+        try {
+            val midOp = ops[128]
+            val foundMid = assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(midOp)).value
+            assertNotNull(foundMid)
+            assertEquals(true, foundMid.acknowledged)
+            val (conflictingAfterReopen, _) = intentAndResult(midOp)
+            assertEquals(JournalWrite.IDENTITY_CONFLICT, journal2.stage(conflictingAfterReopen))
+            recordAndAck(journal2, OperationId.random())
+        } finally {
+            file2.closeOwner()
+        }
+
+        // Tampering a byte in the sealed segment while closed MUST fail closed on reopen.
+        val segPath = archiveDir.resolve(ClientArchiveSegmentCodecV2.segmentName(1L))
+        val backup = Files.readAllBytes(segPath)
+        val tampered = backup.copyOf()
+        tampered[tampered.size - 1] = (tampered[tampered.size - 1].toInt() xor 1).toByte()
+        Files.write(segPath, tampered)
+        Files.setPosixFilePermissions(segPath, PosixFilePermissions.fromString("rw-------"))
+        assertEquals(null, openShared(enroll = false))
+
+        // Deleting the sealed segment while closed MUST also fail closed on reopen.
+        Files.delete(segPath)
+        assertEquals(null, openShared(enroll = false))
+
+        // Restoring the exact sealed segment allows clean reopen again.
+        Files.write(segPath, backup)
+        Files.setPosixFilePermissions(segPath, PosixFilePermissions.fromString("rw-------"))
+        val (file3, journal3) = assertNotNull(openShared(enroll = false))
+        try {
+            val restored = assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal3.find(ops.first())).value
+            assertNotNull(restored)
+            assertEquals(true, restored.acknowledged)
+        } finally {
+            file3.closeOwner()
+        }
+    }
+
+    @Test
+    fun jvmEncryptedIntentJournalCompactsLooseArchivesIntoSealedSegmentsAndFailsClosedOnSegmentTamper(): Unit = runBlocking {
+        val dir = tempRoot("pos-jvm-compact-")
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val journalId = id(311)
+        val keyId = id(312)
+        val processContext = DomainId.random()
+        val custody = JvmClientJournalCustody {
+            JvmClientJournalCustodyView(dir, owner, journalId, keyId, processContext, key) { true }
+        }
+        val totalOps = ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT + 4
+        val ops = List(totalOps) { OperationId.random() }
+        val archiveDir = dir.resolve("archive")
+        val segName = ClientArchiveSegmentCodecV2.segmentName(1L)
+
+        val opened1 = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.createNew(custody)).journal
+        try {
+            for (op in ops) recordAndAck(opened1, op)
+            val archiveNames = Files.list(archiveDir).use { stream ->
+                stream.map { it.fileName.toString() }.toList().sorted()
+            }
+            assertEquals(true, segName in archiveNames)
+            assertEquals(5, archiveNames.size) // 1 sealed segment (256 entries) + 4 loose archives
+            val (conflicting, _) = intentAndResult(ops.first())
+            assertEquals(JournalWrite.IDENTITY_CONFLICT, opened1.stage(conflicting))
+        } finally {
+            opened1.close()
+        }
+
+        val opened2 = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.openExisting(custody)).journal
+        try {
+            for (index in listOf(0, 127, 255, totalOps - 1)) {
+                val retained = assertIs<JournalRead.Value<StoredClientIntentV1?>>(opened2.find(ops[index])).value
+                assertNotNull(retained)
+                assertEquals(true, retained.acknowledged)
+            }
+        } finally {
+            opened2.close()
+        }
+
+        val segPath = archiveDir.resolve(segName)
+        val corrupted = Files.readAllBytes(segPath)
+        corrupted[corrupted.size - 1] = (corrupted[corrupted.size - 1].toInt() xor 1).toByte()
+        Files.write(segPath, corrupted)
+        Files.setPosixFilePermissions(segPath, PosixFilePermissions.fromString("rw-------"))
+        assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
+    }
+
     private class TestIntentFile(
         owner: LocalClientDeviceIdentity,
         actor: DomainId,

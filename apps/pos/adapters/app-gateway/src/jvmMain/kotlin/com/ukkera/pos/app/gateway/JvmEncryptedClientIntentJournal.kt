@@ -90,12 +90,16 @@ public class JvmEncryptedClientIntentJournal private constructor(
     private val random = SecureRandom()
     private var expectedHead: PayloadDigest? = null
     private var verifiedArchiveStamp: ArchiveDirectoryStamp? = null
+    private var sealedArchiveIndex: HashMap<OperationId, String> = HashMap()
 
     private data class ArchiveDirectoryStamp(
         val fileKey: Any,
         val lastModifiedNanos: Long,
         val ctimeNanos: Long?,
         val archivedCount: Long,
+        val sealedSegmentCount: Long,
+        val sealedArchivedCount: Long,
+        val sealedHeadDigest: String?,
         val duplicates: Long,
         val manifestHead: PayloadDigest,
         val sourceRecords: List<StoredClientDocumentarySourceV1>,
@@ -226,14 +230,17 @@ public class JvmEncryptedClientIntentJournal private constructor(
                 archivedCount = Math.addExact(manifest.archivedCount, 1))
             val previousStamp = verifiedArchiveStamp
             writeManifest(nextManifest)
-            verifiedArchiveStamp = if (archived == null && previousStamp != null && previousStamp.duplicates == 0L &&
+            val preCompactNames = if (archived == null && previousStamp != null && previousStamp.duplicates == 0L &&
                 previousStamp.sourceRecords == nextManifest.sourceRecords &&
                 nextManifest.sourceFor(operationId) == null
             ) {
-                val expectedNames = previousStamp.archiveNames + (operationId.value + ARCHIVE_SUFFIX)
-                if (archiveNamesEqual(expectedNames)) {
-                    captureArchiveStamp(nextManifest, checkNotNull(expectedHead), 0L, expectedNames)
-                } else null
+                previousStamp.archiveNames + (operationId.value + ARCHIVE_SUFFIX)
+            } else null
+            val compacted = maybeCompactLooseArchives(nextManifest, preCompactNames)
+            val finalManifest = compacted.first
+            val finalNames = compacted.second
+            verifiedArchiveStamp = if (finalNames != null && archiveNamesEqual(finalNames)) {
+                captureArchiveStamp(finalManifest, checkNotNull(expectedHead), 0L, finalNames)
             } else null
         }
         JournalWrite.DURABLE
@@ -304,6 +311,9 @@ public class JvmEncryptedClientIntentJournal private constructor(
             expectedHead = newHead
             verifiedArchiveStamp = if (previousStamp != null && previousStamp.duplicates == 0L &&
                 previousStamp.archivedCount == value.archivedCount &&
+                previousStamp.sealedSegmentCount == value.sealedSegmentCountOrZero &&
+                previousStamp.sealedArchivedCount == value.sealedArchivedCountOrZero &&
+                previousStamp.sealedHeadDigest == value.sealedHeadDigest &&
                 previousStamp.sourceRecords == value.sourceRecords
             ) {
                 previousStamp.copy(manifestHead = newHead)
@@ -314,6 +324,9 @@ public class JvmEncryptedClientIntentJournal private constructor(
     private fun isArchiveStampCurrent(manifest: ManifestV1, manifestHead: PayloadDigest): Boolean {
         val stamp = verifiedArchiveStamp ?: return false
         if (stamp.manifestHead != manifestHead || stamp.archivedCount != manifest.archivedCount ||
+            stamp.sealedSegmentCount != manifest.sealedSegmentCountOrZero ||
+            stamp.sealedArchivedCount != manifest.sealedArchivedCountOrZero ||
+            stamp.sealedHeadDigest != manifest.sealedHeadDigest ||
             stamp.duplicates != 0L || stamp.sourceRecords != manifest.sourceRecords
         ) return false
         val current = captureArchiveStamp(manifest, manifestHead, 0L, stamp.archiveNames)
@@ -348,7 +361,19 @@ public class JvmEncryptedClientIntentJournal private constructor(
             (Files.getAttribute(archiveDir, "unix:ctime", LinkOption.NOFOLLOW_LINKS) as? java.nio.file.attribute.FileTime)
                 ?.to(java.util.concurrent.TimeUnit.NANOSECONDS)
         } catch (_: Exception) { null }
-        return ArchiveDirectoryStamp(key, mtime, ctime, manifest.archivedCount, duplicates, manifestHead, manifest.sourceRecords, archiveNames)
+        return ArchiveDirectoryStamp(
+            fileKey = key,
+            lastModifiedNanos = mtime,
+            ctimeNanos = ctime,
+            archivedCount = manifest.archivedCount,
+            sealedSegmentCount = manifest.sealedSegmentCountOrZero,
+            sealedArchivedCount = manifest.sealedArchivedCountOrZero,
+            sealedHeadDigest = manifest.sealedHeadDigest,
+            duplicates = duplicates,
+            manifestHead = manifestHead,
+            sourceRecords = manifest.sourceRecords,
+            archiveNames = archiveNames,
+        )
     }
 
     private fun encodeManifest(value: ManifestV1): ByteArray {
@@ -360,9 +385,12 @@ public class JvmEncryptedClientIntentJournal private constructor(
 
     /** Every retained archive participates, including an interrupted acknowledgement duplicate. */
     private fun validateArchives(manifest: ManifestV1): Pair<Long, Set<String>> {
-        var count = 0L
+        var looseCount = 0L
         var duplicates = 0L
         val names = HashSet<String>()
+        val looseIds = HashSet<OperationId>()
+        val activeById = manifest.entries.associateBy { it.operationId }
+        val segments = ArrayList<Pair<Long, String>>()
         val requiredCompletions = buildMap<OperationId, StoredClientDocumentarySourceV1> {
             manifest.sourceRecords.forEach { source -> source.priorCompletionOperationIds.forEach { put(it, source) } }
         }
@@ -371,35 +399,152 @@ public class JvmEncryptedClientIntentJournal private constructor(
             check(source.hasClosedStaleCompletion(entry))
             observedCompletions += entry.operationId
         } }
-        Files.newDirectoryStream(directory.resolve(ARCHIVE_DIRECTORY)).use { archives ->
+        val archiveDir = directory.resolve(ARCHIVE_DIRECTORY)
+        Files.newDirectoryStream(archiveDir).use { archives ->
             for (path in archives) {
                 val name = path.fileName.toString()
-                check(name.endsWith(ARCHIVE_SUFFIX))
-                val operationId = OperationId(name.removeSuffix(ARCHIVE_SUFFIX))
-                check(path == archivePath(operationId))
-                val archived = readArchive(operationId) ?: error("client.archive.required")
-                manifest.validateSource(archived)
-                requiredCompletions[operationId]?.let { source ->
-                    check(source.hasClosedStaleCompletion(archived))
-                    observedCompletions += operationId
+                val segIndex = ClientArchiveSegmentCodecV2.parseSegmentIndex(name)
+                if (segIndex != null) {
+                    check(names.add(name))
+                    segments += segIndex to name
+                } else {
+                    check(name.endsWith(ARCHIVE_SUFFIX))
+                    val operationId = OperationId(name.removeSuffix(ARCHIVE_SUFFIX))
+                    check(path == archivePath(operationId))
+                    val archived = readLooseArchive(operationId) ?: error("client.archive.required")
+                    manifest.validateSource(archived)
+                    requiredCompletions[operationId]?.let { source ->
+                        check(source.hasClosedStaleCompletion(archived))
+                        observedCompletions += operationId
+                    }
+                    val active = activeById[operationId]
+                    if (active != null) {
+                        check(active.recorded != null && !active.acknowledged && archived == active.copy(acknowledged = true))
+                        duplicates = Math.addExact(duplicates, 1L)
+                    }
+                    check(looseIds.add(operationId))
+                    check(names.add(name))
+                    looseCount = Math.addExact(looseCount, 1L)
                 }
-                val active = manifest.entries.singleOrNull { it.operationId == operationId }
-                if (active != null) {
-                    check(active.recorded != null && !active.acknowledged && archived == active.copy(acknowledged = true))
-                    duplicates = Math.addExact(duplicates, 1L)
-                }
-                names += name
-                count = Math.addExact(count, 1L)
             }
         }
-        check(count == Math.addExact(manifest.archivedCount, duplicates))
+        segments.sortBy { it.first }
+        val newSealedIndex = HashMap<OperationId, String>(segments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        var expectedPrevDigest: String? = null
+        for (i in segments.indices) {
+            val (segIndex, segName) = segments[i]
+            check(segIndex == (i + 1).toLong())
+            val segPath = archiveDir.resolve(segName)
+            val segDigest = readFile(segPath, MAX_SEGMENT_ENVELOPE_BYTES).useWiped { encrypted ->
+                val digestHex = sha256(encrypted).value
+                decrypt(encrypted, "archive-segment/$segName", ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                    val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
+                    check(parsed.previousSegmentDigest == expectedPrevDigest)
+                    for (opId in parsed.operationIds) {
+                        check(opId !in looseIds && opId !in activeById && manifest.sourceFor(opId) == null)
+                        check(newSealedIndex.put(opId, segName) == null)
+                    }
+                }
+                digestHex
+            }
+            expectedPrevDigest = segDigest
+        }
+        check(segments.size.toLong() == manifest.sealedSegmentCountOrZero)
+        check(newSealedIndex.size.toLong() == manifest.sealedArchivedCountOrZero)
+        check(expectedPrevDigest == manifest.sealedHeadDigest)
+        val totalCount = Math.addExact(looseCount, newSealedIndex.size.toLong())
+        check(totalCount == Math.addExact(manifest.archivedCount, duplicates))
         check(observedCompletions == requiredCompletions.keys)
+        sealedArchiveIndex = newSealedIndex
         return duplicates to names
+    }
+
+    private fun maybeCompactLooseArchives(
+        manifest: ManifestV1,
+        currentNames: Set<String>?,
+    ): Pair<ManifestV1, Set<String>?> {
+        val archiveDir = directory.resolve(ARCHIVE_DIRECTORY)
+        val documentaryOps = manifest.sourceRecords.flatMapTo(HashSet()) { it.operationIds }
+        val activeOps = manifest.entries.mapTo(HashSet()) { it.operationId }
+        val allNames = currentNames ?: buildSet {
+            Files.newDirectoryStream(archiveDir).use { stream ->
+                for (path in stream) add(path.fileName.toString())
+            }
+        }
+        val candidates = ArrayList<OperationId>()
+        for (name in allNames) {
+            if (name.endsWith(ARCHIVE_SUFFIX) && !ClientArchiveSegmentCodecV2.isSegmentName(name)) {
+                val opId = OperationId(name.removeSuffix(ARCHIVE_SUFFIX))
+                if (opId !in documentaryOps && opId !in activeOps) candidates += opId
+            }
+        }
+        if (candidates.size < ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) return manifest to currentNames
+        candidates.sortBy { it.value }
+        val nextSegmentIndex = Math.addExact(manifest.sealedSegmentCountOrZero, 1L)
+        val headerBaseBytes = 4 + 8 + 1 + (if (manifest.sealedHeadDigest != null) 32 else 0) + 4
+        val batch = ArrayList<Pair<OperationId, ByteArray>>(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        var runningBytes = headerBaseBytes
+        try {
+            for (opId in candidates) {
+                if (batch.size >= ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) break
+                val path = archivePath(opId)
+                val plainBytes = readFile(path, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_OVERHEAD).useWiped { encrypted ->
+                    decrypt(encrypted, "archive/${opId.value}", MAX_CLIENT_ENTRY_BYTES)
+                }
+                val entry = try {
+                    journalJson.decodeFromString(
+                        StoredClientIntentV1.serializer(),
+                        plainBytes.decodeToString(throwOnInvalidSequence = true),
+                    ).also { decoded ->
+                        check(decoded.operationId == opId && decoded.acknowledged && decoded.recorded != null)
+                        encodeEntry(decoded).useWiped { check(it.contentEquals(plainBytes)) }
+                    }
+                } catch (failure: Throwable) {
+                    plainBytes.fill(0)
+                    throw failure
+                }
+                if (entry.documentaryCommand()) {
+                    plainBytes.fill(0)
+                    continue
+                }
+                val addedBytes = 44 + plainBytes.size
+                if (runningBytes + addedBytes > ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES) {
+                    plainBytes.fill(0)
+                    break
+                }
+                batch += opId to plainBytes
+                runningBytes += addedBytes
+            }
+            if (batch.isEmpty()) return manifest to currentNames
+            val segName = ClientArchiveSegmentCodecV2.segmentName(nextSegmentIndex)
+            val segPath = archiveDir.resolve(segName)
+            check(Files.notExists(segPath, LinkOption.NOFOLLOW_LINKS))
+            val segDigest = ClientArchiveSegmentCodecV2.encode(nextSegmentIndex, manifest.sealedHeadDigest, batch).useWiped { plain ->
+                encrypt(plain, "archive-segment/$segName").useWiped { encrypted ->
+                    atomicWrite(segPath, encrypted)
+                    sha256(encrypted).value
+                }
+            }
+            val updatedManifest = manifest.withSealedSegment(nextSegmentIndex, batch.size.toLong(), segDigest)
+            writeManifest(updatedManifest)
+            val compactedFileNames = HashSet<String>(batch.size * 2)
+            for ((opId, _) in batch) {
+                val looseName = opId.value + ARCHIVE_SUFFIX
+                Files.delete(archiveDir.resolve(looseName))
+                compactedFileNames += looseName
+                sealedArchiveIndex[opId] = segName
+            }
+            forceDirectory(archiveDir)
+            val updatedNames = currentNames?.let { (it - compactedFileNames) + segName }
+            return updatedManifest to updatedNames
+        } finally {
+            batch.forEach { it.second.fill(0) }
+        }
     }
 
     private fun archivePath(operationId: OperationId): Path = directory.resolve(ARCHIVE_DIRECTORY).resolve(operationId.value + ARCHIVE_SUFFIX)
 
-    private fun readArchive(operationId: OperationId): StoredClientIntentV1? {
+    private fun readLooseArchive(operationId: OperationId): StoredClientIntentV1? {
         val path = archivePath(operationId)
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             // Distinguish an actual missing name from a permission/provider failure.
@@ -408,13 +553,32 @@ public class JvmEncryptedClientIntentJournal private constructor(
         }
         return readFile(path, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_OVERHEAD).useWiped { encrypted ->
             decrypt(encrypted, "archive/${operationId.value}", MAX_CLIENT_ENTRY_BYTES).useWiped { plain ->
-                journalJson.decodeFromString(StoredClientIntentV1.serializer(), plain.decodeToString(throwOnInvalidSequence = true)).also { entry ->
-                    check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
-                    encodeEntry(entry).useWiped { check(it.contentEquals(plain)) }
-                }
+                decodeArchivedEntry(operationId, plain)
             }
         }
     }
+
+    private fun readArchive(operationId: OperationId): StoredClientIntentV1? {
+        readLooseArchive(operationId)?.let { return it }
+        val segName = sealedArchiveIndex[operationId] ?: return null
+        val segPath = directory.resolve(ARCHIVE_DIRECTORY).resolve(segName)
+        return readFile(segPath, MAX_SEGMENT_ENVELOPE_BYTES).useWiped { encrypted ->
+            decrypt(encrypted, "archive-segment/$segName", ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                val extracted = ClientArchiveSegmentCodecV2.extractEntry(
+                    plain,
+                    operationId,
+                    ClientArchiveSegmentCodecV2.parseSegmentIndex(segName),
+                ) ?: error("client.archive.unavailable")
+                extracted.useWiped { decodeArchivedEntry(operationId, it) }
+            }
+        }
+    }
+
+    private fun decodeArchivedEntry(operationId: OperationId, plain: ByteArray): StoredClientIntentV1 =
+        journalJson.decodeFromString(StoredClientIntentV1.serializer(), plain.decodeToString(throwOnInvalidSequence = true)).also { entry ->
+            check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
+            encodeEntry(entry).useWiped { check(it.contentEquals(plain)) }
+        }
 
     private fun writeArchive(value: StoredClientIntentV1) {
         val path = archivePath(value.operationId)
@@ -580,12 +744,28 @@ private data class ManifestV1(
     /** No source was recorded in ordinary v1 legacy journals; reads retain their exact bytes. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val documentarySources: List<StoredClientDocumentarySourceV1>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedSegmentCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedArchivedCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedHeadDigest: String? = null,
 ) {
     val sourceRecords: List<StoredClientDocumentarySourceV1> get() = documentarySources.orEmpty()
+    val sealedSegmentCountOrZero: Long get() = sealedSegmentCount ?: 0L
+    val sealedArchivedCountOrZero: Long get() = sealedArchivedCount ?: 0L
 
     fun validate(owner: LocalClientIdentity, journalId: DomainId, keyId: DomainId) {
         check(version == 1 && this.owner == owner && this.journalId == journalId && this.keyId == keyId)
         check(revision >= 0 && archivedCount >= 0 && entries.size <= MAX_CLIENT_PENDING)
+        if (sealedSegmentCount == null) {
+            check(sealedArchivedCount == null && sealedHeadDigest == null)
+        } else {
+            check(sealedSegmentCount >= 1L)
+            check(sealedArchivedCount != null && sealedArchivedCount in sealedSegmentCount..archivedCount)
+            check(sealedHeadDigest != null && sealedHeadDigest.length == 64 &&
+                sealedHeadDigest.all { it in '0'..'9' || it in 'a'..'f' })
+        }
         check(entries.map { it.operationId }.distinct().size == entries.size && entries.none { it.acknowledged })
         check(documentarySources == null || sourceRecords.size in 1..MAX_CLIENT_DOCUMENTARY_SOURCES)
         sourceRecords.forEach { it.validate(owner) }
@@ -613,6 +793,13 @@ private data class ManifestV1(
     }
     fun next(entries: List<StoredClientIntentV1>, archivedCount: Long = this.archivedCount): ManifestV1 =
         copy(revision = Math.addExact(revision, 1), archivedCount = archivedCount, entries = entries)
+    fun withSealedSegment(segmentCount: Long, addedArchivedCount: Long, headDigest: String): ManifestV1 =
+        copy(
+            revision = Math.addExact(revision, 1L),
+            sealedSegmentCount = segmentCount,
+            sealedArchivedCount = Math.addExact(sealedArchivedCountOrZero, addedArchivedCount),
+            sealedHeadDigest = headDigest,
+        )
     fun replace(entry: StoredClientIntentV1): ManifestV1 {
         check(entries.count { it.operationId == entry.operationId } == 1)
         return next(entries.map { if (it.operationId == entry.operationId) entry else it })
@@ -625,6 +812,7 @@ private const val ARCHIVE_DIRECTORY = "archive"
 private const val ARCHIVE_SUFFIX = ".v1.enc"
 private const val MAX_MANIFEST_BYTES = MAX_CLIENT_INTENT_MANIFEST_BYTES
 private const val ENVELOPE_OVERHEAD = 32 // magic 4 + nonce 12 + GCM tag 16
+private const val MAX_SEGMENT_ENVELOPE_BYTES = ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES + ENVELOPE_OVERHEAD
 private const val MAGIC = 0x55434931
 
 private fun StoredClientIntentV1.documentaryCommand(): Boolean =

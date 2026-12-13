@@ -54,6 +54,10 @@ internal class IosSimulatorFixtureNamespace private constructor(
     fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> =
         lease.listJournalFileNames(journalScope, prefix)
 
+    fun deleteJournalFileIfPresent(journalScope: String, name: String) {
+        lease.deleteJournalFileIfPresent(journalScope, name)
+    }
+
     fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
         lease.readLegacyRootJournalFile(name, maximumBytes)
 
@@ -67,6 +71,10 @@ internal class IosSimulatorFixtureNamespace private constructor(
 
     fun listLegacyRootJournalFileNames(prefix: String = IosPrivateNamespaceLease.LEGACY_INTENT_ARCHIVE_PREFIX): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
+
+    fun deleteLegacyRootJournalFileIfPresent(name: String) {
+        lease.deleteLegacyRootJournalFileIfPresent(name)
+    }
 
     fun assertContinuity() {
         lease.assertContinuity()

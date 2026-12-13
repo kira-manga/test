@@ -1482,6 +1482,8 @@ public class IosOriginalTargetCustody internal constructor(
         lease.createExclusiveJournalFile(journalScope, name, bytes, maximumBytes)
     public fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> =
         lease.listJournalFileNames(journalScope, prefix)
+    public fun deleteJournalFileIfPresent(journalScope: String, name: String): Unit =
+        lease.deleteJournalFileIfPresent(journalScope, name)
     public fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
         lease.readLegacyRootJournalFile(name, maximumBytes)
     public fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int): Unit =
@@ -1490,6 +1492,8 @@ public class IosOriginalTargetCustody internal constructor(
         lease.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
     public fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
+    public fun deleteLegacyRootJournalFileIfPresent(name: String): Unit =
+        lease.deleteLegacyRootJournalFileIfPresent(name)
 
     public fun approveInstallationAsHead(
         headLogin: String,
@@ -2340,6 +2344,11 @@ public class IosClientPairingTarget private constructor(
         lease.listJournalFileNames(journalScope, prefix)
     }
 
+    public fun deleteJournalFileIfPresent(journalScope: String, name: String): Unit = lock.withRecursiveLock {
+        check(!closed) { "iOS Client pairing target is closed" }
+        lease.deleteJournalFileIfPresent(journalScope, name)
+    }
+
     public fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? = lock.withRecursiveLock {
         check(!closed) { "iOS Client pairing target is closed" }
         lease.readLegacyRootJournalFile(name, maximumBytes)
@@ -2358,6 +2367,11 @@ public class IosClientPairingTarget private constructor(
     public fun listLegacyRootJournalFileNames(prefix: String = ""): List<String> = lock.withRecursiveLock {
         check(!closed) { "iOS Client pairing target is closed" }
         lease.listLegacyRootJournalFileNames(prefix)
+    }
+
+    public fun deleteLegacyRootJournalFileIfPresent(name: String): Unit = lock.withRecursiveLock {
+        check(!closed) { "iOS Client pairing target is closed" }
+        lease.deleteLegacyRootJournalFileIfPresent(name)
     }
 
     public fun close(): Unit = lock.withRecursiveLock {

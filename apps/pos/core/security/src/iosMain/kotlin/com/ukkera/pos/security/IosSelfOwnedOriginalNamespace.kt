@@ -140,6 +140,11 @@ public class IosSelfOwnedOriginalNamespace private constructor(
     public fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> =
         lease.listJournalFileNames(journalScope, prefix)
 
+    /** Deletes one per-owner Client journal archive file if present and fsyncs its scope directory (#692). */
+    public fun deleteJournalFileIfPresent(journalScope: String, name: String) {
+        lease.deleteJournalFileIfPresent(journalScope, name)
+    }
+
     /** Reads a legacy slot-root encrypted Client journal file up to [SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES] (#438, #439). */
     public fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
         lease.readLegacyRootJournalFile(name, maximumBytes)
@@ -157,6 +162,11 @@ public class IosSelfOwnedOriginalNamespace private constructor(
     /** Lists legacy slot-root Client journal archive filenames matching [prefix] (#438, #439). */
     public fun listLegacyRootJournalFileNames(prefix: String = IosPrivateNamespaceLease.LEGACY_INTENT_ARCHIVE_PREFIX): List<String> =
         lease.listLegacyRootJournalFileNames(prefix)
+
+    /** Deletes one legacy slot-root Client journal archive file if present and fsyncs the root directory (#692). */
+    public fun deleteLegacyRootJournalFileIfPresent(name: String) {
+        lease.deleteLegacyRootJournalFileIfPresent(name)
+    }
 
     /** Brackets boot continuity, descriptor inodes, uid, volume, backup exclusion, and observed Data Protection (#443). */
     public fun assertContinuity() {
@@ -433,6 +443,27 @@ internal class IosPrivateNamespaceLease private constructor(
         }
     }
 
+    fun deleteJournalFileIfPresent(journalScope: String, name: String) = withLifecycleLock {
+        requireSafeJournalScope(journalScope)
+        requireSafeFileName(name)
+        assertContinuity()
+        val scopeDirFd = openExistingJournalScopeDir(journalScope)
+        if (scopeDirFd < 0) {
+            assertContinuity()
+            return@withLifecycleLock
+        }
+        try {
+            val destPath = "$rootPath/$JOURNALS_DIR/$journalScope/$name"
+            if (unlink(destPath) != 0) {
+                check(errno == ENOENT) { "iOS per-owner journal file delete failed: errno=$errno" }
+            }
+            fsyncChecked(scopeDirFd)
+            assertContinuity()
+        } finally {
+            closeChecked(scopeDirFd)
+        }
+    }
+
     fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
         val allowedMax = legacyRootJournalMaximumBytes(name)
         require(maximumBytes in 1..allowedMax) {
@@ -458,10 +489,19 @@ internal class IosPrivateNamespaceLease private constructor(
     }
 
     fun listLegacyRootJournalFileNames(prefix: String = LEGACY_INTENT_ARCHIVE_PREFIX): List<String> {
-        require(prefix == LEGACY_INTENT_ARCHIVE_PREFIX) {
-            "Legacy iOS root journal listing is restricted to canonical intent archive prefix"
+        require(prefix == LEGACY_INTENT_ARCHIVE_PREFIX || prefix == LEGACY_INTENT_SEGMENT_PREFIX) {
+            "Legacy iOS root journal listing is restricted to canonical intent archive/segment prefixes"
         }
         return listFileNames(prefix)
+    }
+
+    fun deleteLegacyRootJournalFileIfPresent(name: String) = withLifecycleLock {
+        requireSafeFileName(name)
+        require(name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX)) {
+            "Legacy iOS root journal delete is restricted to loose intent archives"
+        }
+        legacyRootJournalMaximumBytes(name)
+        deleteFileIfPresent(name)
     }
 
     private fun openExistingJournalScopeDir(journalScope: String): Int {
@@ -974,7 +1014,9 @@ internal class IosPrivateNamespaceLease private constructor(
         internal const val LEGACY_INTENT_MANIFEST_FILE: String = "ios-client-intents.manifest.enc"
         internal const val LEGACY_INTENT_OWNER_MARKER_FILE: String = "ios-client-intents.legacy-owner.enc"
         internal const val LEGACY_INTENT_ARCHIVE_PREFIX: String = "ios-client-intent-archive-"
+        internal const val LEGACY_INTENT_SEGMENT_PREFIX: String = "ios-client-intent-seg-"
         internal const val LEGACY_INTENT_ARCHIVE_SUFFIX: String = ".enc"
+        internal const val LEGACY_INTENT_SEGMENT_SUFFIX: String = ".v2.enc"
         internal const val LEGACY_CREDENTIAL_MANIFEST_FILE: String = "ios-client-credentials.manifest.enc"
         internal const val LEGACY_CREDENTIAL_OWNER_MARKER_FILE: String = "ios-client-credentials.legacy-owner.enc"
 
@@ -982,6 +1024,8 @@ internal class IosPrivateNamespaceLease private constructor(
             21_237_760 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         private const val LEGACY_INTENT_ARCHIVE_MAX_FILE_BYTES: Int =
             256 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
+        private const val LEGACY_INTENT_SEGMENT_MAX_FILE_BYTES: Int =
+            1_048_576 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         private const val LEGACY_CREDENTIAL_MANIFEST_MAX_FILE_BYTES: Int =
             4 * 1024 * 1024 + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         private const val LEGACY_OWNER_MARKER_MAX_FILE_BYTES: Int =
@@ -1000,6 +1044,13 @@ internal class IosPrivateNamespaceLease private constructor(
                         it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' || it == '-' || it == '_'
                     }) { "Invalid legacy iOS client intent archive filename" }
                     LEGACY_INTENT_ARCHIVE_MAX_FILE_BYTES
+                }
+                name.startsWith(LEGACY_INTENT_SEGMENT_PREFIX) && name.endsWith(LEGACY_INTENT_SEGMENT_SUFFIX) -> {
+                    val hex = name.removePrefix(LEGACY_INTENT_SEGMENT_PREFIX).removeSuffix(LEGACY_INTENT_SEGMENT_SUFFIX)
+                    require(hex.length == 16 && hex.all { it in '0'..'9' || it in 'a'..'f' }) {
+                        "Invalid legacy iOS client intent segment filename"
+                    }
+                    LEGACY_INTENT_SEGMENT_MAX_FILE_BYTES
                 }
                 else -> throw IllegalArgumentException(
                     "Unrecognized iOS legacy slot-root journal filename; unrelated state files are capped at 256 KiB",

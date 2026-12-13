@@ -23,16 +23,20 @@ import kotlinx.serialization.Serializable
 private const val IOS_LEGACY_INTENT_MANIFEST_FILE = "ios-client-intents.manifest.enc"
 private const val IOS_LEGACY_INTENT_OWNER_MARKER_FILE = "ios-client-intents.legacy-owner.enc"
 private const val IOS_LEGACY_INTENT_ARCHIVE_PREFIX = "ios-client-intent-archive-"
+private const val IOS_LEGACY_INTENT_SEGMENT_PREFIX = "ios-client-intent-seg-"
 private const val IOS_SCOPED_MANIFEST_FILE = "manifest.enc"
 private const val IOS_SCOPED_ARCHIVE_PREFIX = "archive-"
+private const val IOS_SCOPED_SEGMENT_PREFIX = ClientArchiveSegmentCodecV2.SEGMENT_PREFIX
 private const val IOS_INTENT_ARCHIVE_SUFFIX = ".enc"
+private const val IOS_INTENT_SEGMENT_SUFFIX = ClientArchiveSegmentCodecV2.SEGMENT_SUFFIX
 private const val IOS_LEGACY_CREDENTIAL_MANIFEST_FILE = "ios-client-credentials.manifest.enc"
 private const val IOS_LEGACY_CREDENTIAL_OWNER_MARKER_FILE = "ios-client-credentials.legacy-owner.enc"
 private const val IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES = 4 * 1024
-private const val IOS_CLIENT_MAX_ARCHIVES_V1 = 4096
 private const val IOS_ENVELOPE_OVERHEAD_BYTES = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_INTENT_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_INTENT_MANIFEST_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_INTENT_ENTRY_MAX_FILE_BYTES = MAX_CLIENT_ENTRY_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_INTENT_SEGMENT_MAX_FILE_BYTES =
+    ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_CREDENTIAL_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES = IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 
@@ -60,10 +64,12 @@ internal interface IosJournalNamespaceAccess {
     fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int)
     fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int)
     fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String>
+    fun deleteJournalFileIfPresent(journalScope: String, name: String)
     fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray?
     fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int)
     fun createExclusiveLegacyRootJournalFile(name: String, bytes: ByteArray, maximumBytes: Int)
     fun listLegacyRootJournalFileNames(prefix: String = ""): List<String>
+    fun deleteLegacyRootJournalFileIfPresent(name: String)
 }
 
 private fun IosSelfOwnedOriginalNamespace.asJournalNamespaceAccess(): IosJournalNamespaceAccess =
@@ -77,6 +83,8 @@ private fun IosSelfOwnedOriginalNamespace.asJournalNamespaceAccess(): IosJournal
             this@asJournalNamespaceAccess.createExclusiveJournalFile(journalScope, name, bytes, maximumBytes)
         override fun listJournalFileNames(journalScope: String, prefix: String): List<String> =
             this@asJournalNamespaceAccess.listJournalFileNames(journalScope, prefix)
+        override fun deleteJournalFileIfPresent(journalScope: String, name: String) =
+            this@asJournalNamespaceAccess.deleteJournalFileIfPresent(journalScope, name)
         override fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
             this@asJournalNamespaceAccess.readLegacyRootJournalFile(name, maximumBytes)
         override fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) =
@@ -85,6 +93,8 @@ private fun IosSelfOwnedOriginalNamespace.asJournalNamespaceAccess(): IosJournal
             this@asJournalNamespaceAccess.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
         override fun listLegacyRootJournalFileNames(prefix: String): List<String> =
             this@asJournalNamespaceAccess.listLegacyRootJournalFileNames(prefix)
+        override fun deleteLegacyRootJournalFileIfPresent(name: String) =
+            this@asJournalNamespaceAccess.deleteLegacyRootJournalFileIfPresent(name)
     }
 
 /**
@@ -114,6 +124,20 @@ public class IosEncryptedClientIntentJournal private constructor(
     internal val ownerScope: String = iosIntentJournalScope(owner)
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
+    private var verifiedCensus: IosVerifiedArchiveCensus? = null
+
+    private data class IosVerifiedArchiveCensus(
+        val manifestDigest: String,
+        val archivedCount: Long,
+        val sealedSegmentCount: Long,
+        val sealedArchivedCount: Long,
+        val sealedHeadDigest: String?,
+        val sourceRecords: List<StoredClientDocumentarySourceV1>,
+        val looseArchiveNames: List<String>,
+        val looseArchiveNameSet: Set<String>,
+        val segmentNames: List<String>,
+        val sealedArchiveIndex: HashMap<OperationId, String>,
+    )
 
     override internal suspend fun find(operationId: OperationId): JournalRead<StoredClientIntentV1?> =
         ioMutex.withLock {
@@ -209,8 +233,6 @@ public class IosEncryptedClientIntentJournal private constructor(
                         captured.iosDocumentaryCommand() && source == null -> JournalWrite.IDENTITY_CONFLICT
                         existing != null -> if (existing.sameIntent(captured)) JournalWrite.DURABLE else JournalWrite.IDENTITY_CONFLICT
                         state.manifest.entries.size >= MAX_CLIENT_PENDING -> JournalWrite.NO_CAPACITY
-                        state.manifest.archivedCount + state.manifest.entries.size >= IOS_CLIENT_MAX_ARCHIVES_V1 ->
-                            JournalWrite.NO_CAPACITY
                         else -> {
                             writeManifest(state.manifest.next(state.manifest.entries + captured))
                             JournalWrite.DURABLE
@@ -307,6 +329,7 @@ public class IosEncryptedClientIntentJournal private constructor(
                     }
                     if (active.recorded != captured || active.acknowledged) return@useWiped JournalWrite.IDENTITY_CONFLICT
                     val retained = active.copy(acknowledged = true)
+                    val previousCensus = verifiedCensus
                     if (archived != null) {
                         check(archived == retained)
                     } else {
@@ -315,10 +338,27 @@ public class IosEncryptedClientIntentJournal private constructor(
                             createExclusiveArchive(operationId, sealed)
                         }
                     }
-                    writeManifest(state.manifest.next(
+                    val nextManifest = state.manifest.next(
                         entries = state.manifest.entries.filterNot { it.operationId == operationId },
                         archivedCount = state.manifest.archivedCount + 1L,
-                    ))
+                    )
+                    val nextDigest = writeManifest(nextManifest)
+                    if (archived == null && previousCensus != null &&
+                        previousCensus.sourceRecords == nextManifest.sourceRecords &&
+                        nextManifest.sourceFor(operationId) == null
+                    ) {
+                        val addedName = archiveFilename(operationId)
+                        val updatedLoose = (previousCensus.looseArchiveNames + addedName).sorted()
+                        verifiedCensus = previousCensus.copy(
+                            manifestDigest = nextDigest,
+                            archivedCount = nextManifest.archivedCount,
+                            looseArchiveNames = updatedLoose,
+                            looseArchiveNameSet = updatedLoose.toHashSet(),
+                        )
+                    } else {
+                        verifiedCensus = null
+                    }
+                    maybeCompactLooseArchives(nextManifest)
                     JournalWrite.DURABLE
                 }
             }
@@ -359,6 +399,7 @@ public class IosEncryptedClientIntentJournal private constructor(
     private fun readState(selectedId: OperationId? = null, checkOperations: Set<OperationId> = emptySet()): ReadState {
         val sealedManifest = readManifestBytes()
             ?: error("iOS client intent manifest missing")
+        val manifestDigest = sha256(sealedManifest).value
         val manifest = storageKey.openJournal(sealedManifest, manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES).useWiped { bytes ->
             journalJson.decodeFromString(
                 IosClientIntentManifestV1.serializer(),
@@ -368,9 +409,39 @@ public class IosEncryptedClientIntentJournal private constructor(
                 encodeManifest(decoded).useWiped { check(it.contentEquals(bytes)) }
             }
         }
+        val archiveFiles = listArchiveNames()
+        val segmentFiles = listSegmentNames()
+        val census = verifiedCensus
+        if (census != null &&
+            census.manifestDigest == manifestDigest &&
+            census.archivedCount == manifest.archivedCount &&
+            census.sealedSegmentCount == manifest.sealedSegmentCountOrZero &&
+            census.sealedArchivedCount == manifest.sealedArchivedCountOrZero &&
+            census.sealedHeadDigest == manifest.sealedHeadDigest &&
+            census.sourceRecords == manifest.sourceRecords &&
+            census.looseArchiveNames == archiveFiles &&
+            census.segmentNames == segmentFiles &&
+            manifest.entries.none { archiveFilename(it.operationId) in census.looseArchiveNameSet || it.operationId in census.sealedArchiveIndex }
+        ) {
+            var selected: StoredClientIntentV1? = null
+            if (selectedId != null) {
+                selected = readArchiveFromCensus(selectedId, census, manifest)
+            }
+            var operationConflict = manifest.entries.any { it.operationId in checkOperations }
+            for (opId in checkOperations) {
+                if (archiveFilename(opId) in census.looseArchiveNameSet || opId in census.sealedArchiveIndex) {
+                    check(readArchiveFromCensus(opId, census, manifest) != null)
+                    operationConflict = true
+                }
+            }
+            return ReadState(manifest, selected, operationConflict)
+        }
+
+        verifiedCensus = null
         var selected: StoredClientIntentV1? = null
         var duplicates = 0L
         var operationConflict = manifest.entries.any { it.operationId in checkOperations }
+        val activeById = manifest.entries.associateBy { it.operationId }
         val requiredCompletions = buildMap<OperationId, StoredClientDocumentarySourceV1> {
             manifest.sourceRecords.forEach { source -> source.priorCompletionOperationIds.forEach { put(it, source) } }
         }
@@ -382,8 +453,8 @@ public class IosEncryptedClientIntentJournal private constructor(
             }
         }
         val archivePrefix = archivePrefix()
-        val archiveFiles = listArchiveNames()
-        var count = 0L
+        val looseIds = HashSet<OperationId>(archiveFiles.size * 2 + 1)
+        var looseCount = 0L
         for (name in archiveFiles) {
             check(name.endsWith(IOS_INTENT_ARCHIVE_SUFFIX))
             val rawOp = name.removePrefix(archivePrefix).removeSuffix(IOS_INTENT_ARCHIVE_SUFFIX)
@@ -400,7 +471,7 @@ public class IosEncryptedClientIntentJournal private constructor(
                 observedCompletions += operationId
             }
             if (operationId in checkOperations) operationConflict = true
-            val active = manifest.entries.singleOrNull { it.operationId == operationId }
+            val active = activeById[operationId]
             if (active != null) {
                 check(active.recorded != null && !active.acknowledged && entry == active.copy(acknowledged = true))
                 duplicates += 1L
@@ -409,17 +480,197 @@ public class IosEncryptedClientIntentJournal private constructor(
                 check(selected == null)
                 selected = entry
             }
-            count += 1L
+            check(looseIds.add(operationId))
+            looseCount += 1L
         }
-        check(count == manifest.archivedCount + duplicates)
+        val parsedSegments = segmentFiles.map { segName ->
+            val segIndex = parseSegmentIndex(segName)
+                ?: error("Invalid iOS client intent segment filename")
+            segIndex to segName
+        }.sortedBy { it.first }
+        val newSealedIndex = HashMap<OperationId, String>(parsedSegments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        var expectedPrevDigest: String? = null
+        for (i in parsedSegments.indices) {
+            val (segIndex, segName) = parsedSegments[i]
+            check(segIndex == (i + 1).toLong())
+            val sealed = readSegmentBytes(segName)
+                ?: error("iOS client intent segment missing during scan")
+            val segDigest = sha256(sealed).value
+            storageKey.openJournal(sealed, segmentAad(segName), ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                val index = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
+                check(index.previousSegmentDigest == expectedPrevDigest)
+                for (opId in index.operationIds) {
+                    check(opId !in looseIds && opId !in activeById && manifest.sourceFor(opId) == null)
+                    check(newSealedIndex.put(opId, segName) == null)
+                    if (opId in checkOperations) operationConflict = true
+                    if (opId == selectedId) {
+                        check(selected == null)
+                        val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, segIndex)
+                            ?: error("iOS client intent segment missing indexed operation")
+                        selected = extracted.useWiped { entryBytes ->
+                            val decoded = decodeEntry(entryBytes)
+                            check(decoded.operationId == opId && decoded.acknowledged && decoded.recorded != null)
+                            decoded
+                        }
+                    }
+                }
+            }
+            expectedPrevDigest = segDigest
+        }
+        check(parsedSegments.size.toLong() == manifest.sealedSegmentCountOrZero)
+        check(newSealedIndex.size.toLong() == manifest.sealedArchivedCountOrZero)
+        check(expectedPrevDigest == manifest.sealedHeadDigest)
+        check(looseCount + newSealedIndex.size.toLong() == manifest.archivedCount + duplicates)
         check(observedCompletions == requiredCompletions.keys)
+        if (duplicates == 0L) {
+            verifiedCensus = IosVerifiedArchiveCensus(
+                manifestDigest = manifestDigest,
+                archivedCount = manifest.archivedCount,
+                sealedSegmentCount = manifest.sealedSegmentCountOrZero,
+                sealedArchivedCount = manifest.sealedArchivedCountOrZero,
+                sealedHeadDigest = manifest.sealedHeadDigest,
+                sourceRecords = manifest.sourceRecords,
+                looseArchiveNames = archiveFiles,
+                looseArchiveNameSet = archiveFiles.toHashSet(),
+                segmentNames = segmentFiles,
+                sealedArchiveIndex = newSealedIndex,
+            )
+        }
         return ReadState(manifest, selected, operationConflict)
     }
 
-    private fun writeManifest(manifest: IosClientIntentManifestV1) {
-        encodeManifest(manifest).useWiped { plain ->
+    private fun readArchiveFromCensus(
+        operationId: OperationId,
+        census: IosVerifiedArchiveCensus,
+        manifest: IosClientIntentManifestV1,
+    ): StoredClientIntentV1? {
+        val looseName = archiveFilename(operationId)
+        if (looseName in census.looseArchiveNameSet) {
+            val sealed = readArchiveBytes(looseName)
+                ?: error("iOS client intent archive missing during census lookup")
+            val entry = storageKey.openJournal(sealed, archiveAad(operationId), MAX_CLIENT_ENTRY_BYTES).useWiped(::decodeEntry)
+            check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
+            val source = manifest.sourceFor(operationId)
+            check(!entry.iosDocumentaryCommand() || source != null)
+            source?.let { check(it.accepts(entry)) }
+            return entry
+        }
+        val segName = census.sealedArchiveIndex[operationId] ?: return null
+        val segIndex = parseSegmentIndex(segName) ?: error("Invalid iOS client intent segment filename")
+        val sealed = readSegmentBytes(segName)
+            ?: error("iOS client intent segment missing during census lookup")
+        return storageKey.openJournal(sealed, segmentAad(segName), ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+            val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, operationId, segIndex)
+                ?: error("iOS client intent segment missing indexed operation")
+            extracted.useWiped { entryBytes ->
+                val entry = decodeEntry(entryBytes)
+                check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
+                check(!entry.iosDocumentaryCommand() && manifest.sourceFor(operationId) == null)
+                entry
+            }
+        }
+    }
+
+    private fun maybeCompactLooseArchives(manifest: IosClientIntentManifestV1) {
+        val documentaryOps = manifest.sourceRecords.flatMapTo(HashSet()) { it.operationIds }
+        val activeOps = manifest.entries.mapTo(HashSet()) { it.operationId }
+        val archivePrefix = archivePrefix()
+        val archiveFiles = verifiedCensus?.looseArchiveNames ?: listArchiveNames()
+        val candidates = ArrayList<Pair<OperationId, String>>()
+        for (name in archiveFiles) {
+            if (!name.endsWith(IOS_INTENT_ARCHIVE_SUFFIX)) continue
+            val opId = OperationId(name.removePrefix(archivePrefix).removeSuffix(IOS_INTENT_ARCHIVE_SUFFIX))
+            if (opId !in documentaryOps && opId !in activeOps) {
+                candidates += opId to name
+            }
+        }
+        if (candidates.size < ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) return
+        candidates.sortBy { it.first.value }
+        val nextSegmentIndex = manifest.sealedSegmentCountOrZero + 1L
+        val headerBaseBytes = 4 + 8 + 1 + (if (manifest.sealedHeadDigest != null) 32 else 0) + 4
+        val batch = ArrayList<Pair<OperationId, ByteArray>>(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        val batchFileNames = ArrayList<String>(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        var runningBytes = headerBaseBytes
+        try {
+            for ((opId, fileName) in candidates) {
+                if (batch.size >= ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) break
+                val sealed = readArchiveBytes(fileName)
+                    ?: error("iOS client intent archive missing during compaction")
+                val plainBytes = storageKey.openJournal(sealed, archiveAad(opId), MAX_CLIENT_ENTRY_BYTES)
+                val entry = try {
+                    decodeEntry(plainBytes).also { decoded ->
+                        check(decoded.operationId == opId && decoded.acknowledged && decoded.recorded != null)
+                    }
+                } catch (failure: Throwable) {
+                    plainBytes.fill(0)
+                    throw failure
+                }
+                if (entry.iosDocumentaryCommand()) {
+                    plainBytes.fill(0)
+                    continue
+                }
+                val addedBytes = 44 + plainBytes.size
+                if (runningBytes + addedBytes > ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES) {
+                    plainBytes.fill(0)
+                    break
+                }
+                batch += opId to plainBytes
+                batchFileNames += fileName
+                runningBytes += addedBytes
+            }
+            if (batch.isEmpty()) return
+            val segName = segmentFilename(nextSegmentIndex)
+            val segDigest = ClientArchiveSegmentCodecV2.encode(nextSegmentIndex, manifest.sealedHeadDigest, batch).useWiped { plain ->
+                val sealed = storageKey.sealJournal(plain, segmentAad(segName), ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES)
+                createExclusiveSegment(segName, sealed)
+                sha256(sealed).value
+            }
+            val updatedManifest = manifest.withSealedSegment(nextSegmentIndex, batch.size.toLong(), segDigest)
+            val updatedDigest = writeManifest(updatedManifest)
+            for (fileName in batchFileNames) {
+                deleteArchiveFile(fileName)
+            }
+            val prev = verifiedCensus
+            if (prev != null) {
+                val removedSet = batchFileNames.toHashSet()
+                val remainingLoose = prev.looseArchiveNames.filterNot { it in removedSet }
+                val updatedSegs = (prev.segmentNames + segName).sorted()
+                val updatedIndex = HashMap(prev.sealedArchiveIndex)
+                for ((opId, _) in batch) updatedIndex[opId] = segName
+                verifiedCensus = IosVerifiedArchiveCensus(
+                    manifestDigest = updatedDigest,
+                    archivedCount = updatedManifest.archivedCount,
+                    sealedSegmentCount = updatedManifest.sealedSegmentCountOrZero,
+                    sealedArchivedCount = updatedManifest.sealedArchivedCountOrZero,
+                    sealedHeadDigest = updatedManifest.sealedHeadDigest,
+                    sourceRecords = updatedManifest.sourceRecords,
+                    looseArchiveNames = remainingLoose,
+                    looseArchiveNameSet = remainingLoose.toHashSet(),
+                    segmentNames = updatedSegs,
+                    sealedArchiveIndex = updatedIndex,
+                )
+            }
+        } finally {
+            batch.forEach { it.second.fill(0) }
+        }
+    }
+
+    private fun writeManifest(manifest: IosClientIntentManifestV1): String {
+        val previousCensus = verifiedCensus
+        return encodeManifest(manifest).useWiped { plain ->
             val sealed = storageKey.sealJournal(plain, manifestAad(), MAX_CLIENT_INTENT_MANIFEST_BYTES)
             replaceManifestBytes(sealed)
+            val newDigest = sha256(sealed).value
+            verifiedCensus = if (previousCensus != null &&
+                previousCensus.archivedCount == manifest.archivedCount &&
+                previousCensus.sealedSegmentCount == manifest.sealedSegmentCountOrZero &&
+                previousCensus.sealedArchivedCount == manifest.sealedArchivedCountOrZero &&
+                previousCensus.sealedHeadDigest == manifest.sealedHeadDigest &&
+                previousCensus.sourceRecords == manifest.sourceRecords
+            ) {
+                previousCensus.copy(manifestDigest = newDigest)
+            } else null
+            newDigest
         }
     }
 
@@ -444,11 +695,32 @@ public class IosEncryptedClientIntentJournal private constructor(
             namespace.createExclusiveLegacyRootJournalFile(archiveFilename(operationId), sealed, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
     }
 
+    private fun createExclusiveSegment(segName: String, sealed: ByteArray) = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.createExclusiveJournalFile(ownerScope, segName, sealed, IOS_INTENT_SEGMENT_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.createExclusiveLegacyRootJournalFile(segName, sealed, IOS_INTENT_SEGMENT_MAX_FILE_BYTES)
+    }
+
+    private fun deleteArchiveFile(name: String) = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.deleteJournalFileIfPresent(ownerScope, name)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.deleteLegacyRootJournalFileIfPresent(name)
+    }
+
     private fun readArchiveBytes(name: String): ByteArray? = when (storageLocation) {
         IosJournalStorageLocation.PER_OWNER_SCOPE ->
             namespace.readJournalFile(ownerScope, name, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
         IosJournalStorageLocation.LEGACY_ROOT ->
             namespace.readLegacyRootJournalFile(name, IOS_INTENT_ENTRY_MAX_FILE_BYTES)
+    }
+
+    private fun readSegmentBytes(name: String): ByteArray? = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.readJournalFile(ownerScope, name, IOS_INTENT_SEGMENT_MAX_FILE_BYTES)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.readLegacyRootJournalFile(name, IOS_INTENT_SEGMENT_MAX_FILE_BYTES)
     }
 
     private fun listArchiveNames(): List<String> = when (storageLocation) {
@@ -458,9 +730,35 @@ public class IosEncryptedClientIntentJournal private constructor(
             namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_ARCHIVE_PREFIX)
     }
 
+    private fun listSegmentNames(): List<String> = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE ->
+            namespace.listJournalFileNames(ownerScope, IOS_SCOPED_SEGMENT_PREFIX)
+        IosJournalStorageLocation.LEGACY_ROOT ->
+            namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_SEGMENT_PREFIX)
+    }
+
     private fun archivePrefix(): String = when (storageLocation) {
         IosJournalStorageLocation.PER_OWNER_SCOPE -> IOS_SCOPED_ARCHIVE_PREFIX
         IosJournalStorageLocation.LEGACY_ROOT -> IOS_LEGACY_INTENT_ARCHIVE_PREFIX
+    }
+
+    private fun segmentPrefix(): String = when (storageLocation) {
+        IosJournalStorageLocation.PER_OWNER_SCOPE -> IOS_SCOPED_SEGMENT_PREFIX
+        IosJournalStorageLocation.LEGACY_ROOT -> IOS_LEGACY_INTENT_SEGMENT_PREFIX
+    }
+
+    private fun segmentFilename(index: Long): String {
+        check(index >= 1L)
+        return "${segmentPrefix()}${index.toString(16).padStart(16, '0')}$IOS_INTENT_SEGMENT_SUFFIX"
+    }
+
+    private fun parseSegmentIndex(name: String): Long? {
+        val prefix = segmentPrefix()
+        if (name.length != prefix.length + 16 + IOS_INTENT_SEGMENT_SUFFIX.length) return null
+        if (!name.startsWith(prefix) || !name.endsWith(IOS_INTENT_SEGMENT_SUFFIX)) return null
+        val hex = name.substring(prefix.length, prefix.length + 16)
+        if (!hex.all { it in '0'..'9' || it in 'a'..'f' }) return null
+        return hex.toLongOrNull(16)?.takeIf { it >= 1L }
     }
 
     private fun manifestAad(): ByteArray =
@@ -469,6 +767,10 @@ public class IosEncryptedClientIntentJournal private constructor(
 
     private fun archiveAad(operationId: OperationId): ByteArray =
         "ukkera.ios.client-intents/v1|archive|${owner.scope.canonicalKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}|${operationId.value}"
+            .encodeToByteArray()
+
+    private fun segmentAad(segmentName: String): ByteArray =
+        "ukkera.ios.client-intents/v1|archive-segment|${owner.scope.canonicalKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}|$segmentName"
             .encodeToByteArray()
 
     private fun archiveFilename(operationId: OperationId): String =
@@ -646,6 +948,9 @@ public class IosEncryptedClientIntentJournal private constructor(
             check(namespace.listJournalFileNames(ownerScope, IOS_SCOPED_ARCHIVE_PREFIX).isEmpty()) {
                 "iOS client intent archive remnants exist before creation for this owner"
             }
+            check(namespace.listJournalFileNames(ownerScope, IOS_SCOPED_SEGMENT_PREFIX).isEmpty()) {
+                "iOS client intent archive segment remnants exist before creation for this owner"
+            }
             // Preserve existing owner-bound legacy slot-root journals (#439): never treat failed
             // AES-GCM authentication as proof of a different owner. Allow coexisting per-owner
             // enrollment on a slot that holds a legacy root journal ONLY when an authenticated
@@ -653,7 +958,9 @@ public class IosEncryptedClientIntentJournal private constructor(
             val legacyPresent = namespace.readLegacyRootJournalFile(
                 IOS_LEGACY_INTENT_MANIFEST_FILE,
                 IOS_INTENT_MANIFEST_MAX_FILE_BYTES,
-            ) != null || namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_ARCHIVE_PREFIX).isNotEmpty()
+            ) != null ||
+                namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_ARCHIVE_PREFIX).isNotEmpty() ||
+                namespace.listLegacyRootJournalFileNames(IOS_LEGACY_INTENT_SEGMENT_PREFIX).isNotEmpty()
             if (legacyPresent) {
                 val verifiedLegacyOwner = readLegacyIntentOwnerMarker(owner.scope, owner.deviceId, namespace, storageKey)
                     ?: error(
@@ -809,14 +1116,30 @@ private data class IosClientIntentManifestV1(
     val entries: List<StoredClientIntentV1>,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val documentarySources: List<StoredClientDocumentarySourceV1>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedSegmentCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedArchivedCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedHeadDigest: String? = null,
 ) {
     val sourceRecords: List<StoredClientDocumentarySourceV1> get() = documentarySources.orEmpty()
+    val sealedSegmentCountOrZero: Long get() = sealedSegmentCount ?: 0L
+    val sealedArchivedCountOrZero: Long get() = sealedArchivedCount ?: 0L
 
     fun validate(expectedOwner: LocalClientIdentity, expectedJournalId: DomainId, expectedKeyId: DomainId) {
         check(profile == "ukkera.ios.client-intents/v1" && owner == expectedOwner &&
             journalId == expectedJournalId && keyId == expectedKeyId)
-        check(revision >= 0L && archivedCount in 0L..IOS_CLIENT_MAX_ARCHIVES_V1.toLong() &&
-            entries.size <= MAX_CLIENT_PENDING && archivedCount + entries.size <= IOS_CLIENT_MAX_ARCHIVES_V1)
+        check(revision >= 0L && archivedCount >= 0L &&
+            entries.size <= MAX_CLIENT_PENDING && archivedCount <= Long.MAX_VALUE - entries.size)
+        if (sealedSegmentCount == null) {
+            check(sealedArchivedCount == null && sealedHeadDigest == null)
+        } else {
+            check(sealedSegmentCount >= 1L)
+            check(sealedArchivedCount != null && sealedArchivedCount in sealedSegmentCount..archivedCount)
+            check(sealedHeadDigest != null && sealedHeadDigest.length == 64 &&
+                sealedHeadDigest.all { it in '0'..'9' || it in 'a'..'f' })
+        }
         check(entries.map { it.operationId }.toSet().size == entries.size && entries.none { it.acknowledged })
         check(documentarySources == null || sourceRecords.size in 1..MAX_CLIENT_DOCUMENTARY_SOURCES)
         check(sourceRecords.map { it.documentId }.toSet().size == sourceRecords.size)
@@ -834,6 +1157,16 @@ private data class IosClientIntentManifestV1(
     fun next(entries: List<StoredClientIntentV1>, archivedCount: Long = this.archivedCount): IosClientIntentManifestV1 {
         check(revision < Long.MAX_VALUE)
         return copy(revision = revision + 1L, archivedCount = archivedCount, entries = entries)
+    }
+
+    fun withSealedSegment(segmentCount: Long, addedArchivedCount: Long, headDigest: String): IosClientIntentManifestV1 {
+        check(revision < Long.MAX_VALUE && sealedArchivedCountOrZero <= Long.MAX_VALUE - addedArchivedCount)
+        return copy(
+            revision = revision + 1L,
+            sealedSegmentCount = segmentCount,
+            sealedArchivedCount = sealedArchivedCountOrZero + addedArchivedCount,
+            sealedHeadDigest = headDigest,
+        )
     }
 
     fun replace(entry: StoredClientIntentV1): IosClientIntentManifestV1 {

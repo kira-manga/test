@@ -136,6 +136,8 @@ class IosMasterClientCompositionNativeSupportingTest {
                 this@asJournalAccess.createExclusiveJournalFile(journalScope, name, bytes, maximumBytes)
             override fun listJournalFileNames(journalScope: String, prefix: String): List<String> =
                 this@asJournalAccess.listJournalFileNames(journalScope, prefix)
+            override fun deleteJournalFileIfPresent(journalScope: String, name: String) =
+                this@asJournalAccess.deleteJournalFileIfPresent(journalScope, name)
             override fun readLegacyRootJournalFile(name: String, maximumBytes: Int): ByteArray? =
                 this@asJournalAccess.readLegacyRootJournalFile(name, maximumBytes)
             override fun replaceLegacyRootJournalFileAtomic(name: String, bytes: ByteArray, maximumBytes: Int) =
@@ -144,6 +146,8 @@ class IosMasterClientCompositionNativeSupportingTest {
                 this@asJournalAccess.createExclusiveLegacyRootJournalFile(name, bytes, maximumBytes)
             override fun listLegacyRootJournalFileNames(prefix: String): List<String> =
                 this@asJournalAccess.listLegacyRootJournalFileNames(prefix)
+            override fun deleteLegacyRootJournalFileIfPresent(name: String) =
+                this@asJournalAccess.deleteLegacyRootJournalFileIfPresent(name)
         }
 
     private fun syntheticTokenBytes(prefix: String, sessionId: DomainId, fillSeed: Byte): ByteArray {

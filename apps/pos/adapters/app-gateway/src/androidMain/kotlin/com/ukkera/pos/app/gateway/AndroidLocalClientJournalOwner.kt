@@ -694,6 +694,7 @@ internal class AndroidClientJournalNative(
     }
 
     override fun exists(name: String): Boolean = !absent(File(directory, name))
+    override fun archiveExists(name: String): Boolean = !absent(File(archiveDirectory, name))
 
     override fun journalNames(): Set<String> {
         val found = mutableSetOf<String>()
@@ -702,6 +703,19 @@ internal class AndroidClientJournalNative(
     }
 
     override fun archiveNames(visit: (String) -> Unit) = eachName(archiveDirectory, visit)
+    override fun archiveDirectoryState(): Any? =
+        if (archiveHeld) stamp(Os.fstat(heldDirectories.getValue(archiveDirectory).first.fd)) else null
+    override fun deleteArchiveIfPresent(name: String) {
+        work.requireActive()
+        assertBase()
+        val path = File(archiveDirectory, name)
+        if (absent(path)) return
+        val before = stamp(Os.lstat(path.path))
+        requireFile(before, MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES, allowEmpty = false)
+        Os.remove(path.path)
+        Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
+        assertBase()
+    }
     override fun archiveHasTwoLinks(name: String): Boolean = stamp(Os.lstat(File(archiveDirectory, name).path)).links == 2L
     override fun archiveLinkedWithTemporary(name: String): Boolean =
         stamp(Os.lstat(File(archiveDirectory, name).path)).sameFile(stamp(Os.lstat(File(directory, TEMPORARY).path)))

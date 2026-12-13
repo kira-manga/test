@@ -111,7 +111,7 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                     existing != null -> if (existing.sameIntent(captured))
                         JournalWrite.DURABLE else JournalWrite.IDENTITY_CONFLICT
                     state.manifest.entries.size >= MAX_CLIENT_PENDING -> JournalWrite.NO_CAPACITY
-                    state.manifest.archivedCount + state.manifest.entries.size >= CLIENT_JOURNAL_MAX_ARCHIVES_V1 ->
+                    file.archiveFileCount() + state.manifest.entries.size >= CLIENT_JOURNAL_MAX_ARCHIVES_V1 ->
                         JournalWrite.NO_CAPACITY
                     else -> {
                         writeManifest(state.manifest.next(state.manifest.entries + captured))
@@ -197,7 +197,13 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                 if (active.recorded != captured || active.acknowledged) return@task JournalWrite.IDENTITY_CONFLICT
                 val retained = active.copy(acknowledged = true)
                 val hadVerifiedCensus = archived == null &&
-                    file.hasVerifiedArchiveCensus(state.manifest.archivedCount, state.manifest.sourceRecords)
+                    file.hasVerifiedArchiveCensus(
+                        state.manifest.archivedCount,
+                        state.manifest.sealedSegmentCountOrZero,
+                        state.manifest.sealedArchivedCountOrZero,
+                        state.manifest.sealedHeadDigest,
+                        state.manifest.sourceRecords,
+                    )
                 if (archived != null) {
                     // readState already verified every duplicate, not only this selected result.
                     check(archived == retained)
@@ -210,8 +216,15 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                     entries = state.manifest.entries.filterNot { it.operationId == operationId },
                     archivedCount = Math.addExact(state.manifest.archivedCount, 1L))
                 writeManifest(nextManifest)
-                if (hadVerifiedCensus && nextManifest.sourceFor(operationId) == null) {
-                    file.recordVerifiedArchiveCensus(nextManifest.archivedCount, nextManifest.sourceRecords)
+                val finalManifest = maybeCompactLooseArchives(nextManifest)
+                if (hadVerifiedCensus && finalManifest.sourceFor(operationId) == null) {
+                    file.recordVerifiedArchiveCensus(
+                        finalManifest.archivedCount,
+                        finalManifest.sealedSegmentCountOrZero,
+                        finalManifest.sealedArchivedCountOrZero,
+                        finalManifest.sealedHeadDigest,
+                        finalManifest.sourceRecords,
+                    )
                 } else {
                     file.invalidateVerifiedArchiveCensus()
                 }
@@ -237,7 +250,13 @@ public class AndroidEncryptedClientIntentJournal private constructor(
                 encodeManifest(decoded).useWiped { check(it.contentEquals(bytes)) }
             }
         }
-        if (file.hasVerifiedArchiveCensus(manifest.archivedCount, manifest.sourceRecords) &&
+        if (file.hasVerifiedArchiveCensus(
+                manifest.archivedCount,
+                manifest.sealedSegmentCountOrZero,
+                manifest.sealedArchivedCountOrZero,
+                manifest.sealedHeadDigest,
+                manifest.sourceRecords,
+            ) &&
             manifest.entries.none { file.hasArchive(it.operationId) }
         ) {
             var selected: StoredClientIntentV1? = null
@@ -267,6 +286,7 @@ public class AndroidEncryptedClientIntentJournal private constructor(
         var selected: StoredClientIntentV1? = null
         var duplicates = 0L
         var operationConflict = manifest.entries.any { it.operationId in checkOperations }
+        val activeById = manifest.entries.associateBy { it.operationId }
         val requiredCompletions = buildMap<OperationId, StoredClientDocumentarySourceV1> {
             manifest.sourceRecords.forEach { source -> source.priorCompletionOperationIds.forEach { put(it, source) } }
         }
@@ -275,38 +295,109 @@ public class AndroidEncryptedClientIntentJournal private constructor(
             check(source.hasClosedStaleCompletion(entry))
             observedCompletions += entry.operationId
         } }
-        val count = file.visitArchives { operationId, bytes ->
-            val entry = decodeEntry(bytes)
-            check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
-            val source = manifest.sourceFor(operationId)
-            check(!entry.documentaryCommand() || source != null)
-            source?.let { check(it.accepts(entry)) }
-            requiredCompletions[operationId]?.let { retained ->
-                check(retained.hasClosedStaleCompletion(entry))
-                observedCompletions += operationId
-            }
-            if (operationId in checkOperations) operationConflict = true
-            val active = manifest.entries.singleOrNull { it.operationId == operationId }
-            if (active != null) {
-                check(active.recorded != null && !active.acknowledged &&
-                    entry == active.copy(acknowledged = true))
-                duplicates = Math.addExact(duplicates, 1L)
-            }
-            if (operationId == selectedId) {
-                check(selected == null)
+        val summary = file.visitArchiveInventory(
+            visitLoose = { operationId, bytes ->
+                val entry = decodeEntry(bytes)
+                check(entry.operationId == operationId && entry.acknowledged && entry.recorded != null)
+                val source = manifest.sourceFor(operationId)
+                check(!entry.documentaryCommand() || source != null)
+                source?.let { check(it.accepts(entry)) }
+                requiredCompletions[operationId]?.let { retained ->
+                    check(retained.hasClosedStaleCompletion(entry))
+                    observedCompletions += operationId
+                }
+                if (operationId in checkOperations) operationConflict = true
+                val active = activeById[operationId]
+                if (active != null) {
+                    check(active.recorded != null && !active.acknowledged &&
+                        entry == active.copy(acknowledged = true))
+                    duplicates = Math.addExact(duplicates, 1L)
+                }
+                if (operationId == selectedId) {
+                    check(selected == null)
+                    selected = entry
+                }
+            },
+            onSealedOperation = { operationId ->
+                check(operationId !in activeById)
+                check(manifest.sourceFor(operationId) == null)
+                if (operationId in checkOperations) operationConflict = true
+            },
+        )
+        check(summary.sealedSegmentCount == manifest.sealedSegmentCountOrZero)
+        check(summary.sealedArchivedCount == manifest.sealedArchivedCountOrZero)
+        check(summary.sealedHeadDigest == manifest.sealedHeadDigest)
+        // All original archives count, not merely a requested archive or active duplicates.
+        // An archive forced before interrupted active removal contributes exactly one duplicate.
+        check(summary.totalCount == Math.addExact(manifest.archivedCount, duplicates))
+        check(observedCompletions == requiredCompletions.keys)
+        if (selectedId != null && selected == null && file.hasArchive(selectedId)) {
+            file.readArchiveIfPresent(selectedId) { bytes ->
+                val entry = decodeEntry(bytes)
+                check(entry.operationId == selectedId && entry.acknowledged && entry.recorded != null)
+                val source = manifest.sourceFor(selectedId)
+                check(!entry.documentaryCommand() || source != null)
+                source?.let { check(it.accepts(entry)) }
                 selected = entry
             }
         }
-        // All original archives count, not merely a requested archive or active duplicates.
-        // An archive forced before interrupted active removal contributes exactly one duplicate.
-        check(count == Math.addExact(manifest.archivedCount, duplicates))
-        check(observedCompletions == requiredCompletions.keys)
         if (duplicates == 0L) {
-            file.recordVerifiedArchiveCensus(manifest.archivedCount, manifest.sourceRecords)
+            file.recordVerifiedArchiveCensus(
+                manifest.archivedCount,
+                manifest.sealedSegmentCountOrZero,
+                manifest.sealedArchivedCountOrZero,
+                manifest.sealedHeadDigest,
+                manifest.sourceRecords,
+            )
         } else {
             file.invalidateVerifiedArchiveCensus()
         }
         return ReadState(manifest, selected, operationConflict)
+    }
+
+    private fun maybeCompactLooseArchives(manifest: AndroidClientIntentManifestV1): AndroidClientIntentManifestV1 {
+        val documentaryOps = manifest.sourceRecords.flatMapTo(HashSet()) { it.operationIds }
+        val activeOps = manifest.entries.mapTo(HashSet()) { it.operationId }
+        val looseCandidates = file.looseArchiveOperationIds()
+            .filter { it !in documentaryOps && it !in activeOps }
+        if (looseCandidates.size < ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) return manifest
+        val nextSegmentIndex = Math.addExact(manifest.sealedSegmentCountOrZero, 1L)
+        val headerBaseBytes = 4 + 8 + 1 + (if (manifest.sealedHeadDigest != null) 32 else 0) + 4
+        val batch = ArrayList<Pair<OperationId, ByteArray>>(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        var runningBytes = headerBaseBytes
+        try {
+            for (opId in looseCandidates) {
+                if (batch.size >= ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) break
+                var capturedBytes: ByteArray? = null
+                file.readLooseArchiveIfPresent(opId) { plain ->
+                    val entry = decodeEntry(plain)
+                    check(entry.operationId == opId && entry.acknowledged && entry.recorded != null)
+                    if (!entry.documentaryCommand()) {
+                        capturedBytes = plain.copyOf()
+                    }
+                }
+                val entryBytes = capturedBytes ?: continue
+                val addedBytes = 44 + entryBytes.size
+                if (runningBytes + addedBytes > ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES) {
+                    entryBytes.fill(0)
+                    break
+                }
+                batch += opId to entryBytes
+                runningBytes += addedBytes
+            }
+            if (batch.isEmpty()) return manifest
+            val segmentName = ClientArchiveSegmentCodecV2.segmentName(nextSegmentIndex)
+            val batchIds = batch.map { it.first }
+            val segmentPlain = ClientArchiveSegmentCodecV2.encode(nextSegmentIndex, manifest.sealedHeadDigest, batch)
+            val segmentDigest = segmentPlain.useWiped { plain ->
+                file.compactArchives(segmentName, batchIds, plain) { digestHex ->
+                    encodeManifest(manifest.withSealedSegment(nextSegmentIndex, batch.size.toLong(), digestHex))
+                }
+            }
+            return manifest.withSealedSegment(nextSegmentIndex, batch.size.toLong(), segmentDigest)
+        } finally {
+            batch.forEach { it.second.fill(0) }
+        }
     }
 
     private fun writeManifest(manifest: AndroidClientIntentManifestV1) {
@@ -426,14 +517,30 @@ private data class AndroidClientIntentManifestV1(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val documentarySources: List<StoredClientDocumentarySourceV1>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedSegmentCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedArchivedCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sealedHeadDigest: String? = null,
 ) {
     val sourceRecords: List<StoredClientDocumentarySourceV1> get() = documentarySources.orEmpty()
+    val sealedSegmentCountOrZero: Long get() = sealedSegmentCount ?: 0L
+    val sealedArchivedCountOrZero: Long get() = sealedArchivedCount ?: 0L
 
     fun validate(expectedOwner: LocalClientIdentity, expectedJournalId: DomainId, expectedKeyId: DomainId) {
         check(profile == "ukkera.android.client-intents/v1" && owner == expectedOwner &&
             journalId == expectedJournalId && keyId == expectedKeyId)
-        check(revision >= 0 && archivedCount in 0L..CLIENT_JOURNAL_MAX_ARCHIVES_V1.toLong() &&
-            entries.size <= MAX_CLIENT_PENDING && archivedCount + entries.size <= CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        check(revision >= 0 && archivedCount >= 0L &&
+            entries.size <= MAX_CLIENT_PENDING && archivedCount <= Long.MAX_VALUE - entries.size)
+        if (sealedSegmentCount == null) {
+            check(sealedArchivedCount == null && sealedHeadDigest == null)
+        } else {
+            check(sealedSegmentCount >= 1L)
+            check(sealedArchivedCount != null && sealedArchivedCount in sealedSegmentCount..archivedCount)
+            check(sealedHeadDigest != null && sealedHeadDigest.length == 64 &&
+                sealedHeadDigest.all { it in '0'..'9' || it in 'a'..'f' })
+        }
         check(entries.map { it.operationId }.toSet().size == entries.size && entries.none { it.acknowledged })
         check(documentarySources == null || sourceRecords.size in 1..MAX_CLIENT_DOCUMENTARY_SOURCES)
         check(sourceRecords.map { it.documentId }.toSet().size == sourceRecords.size)
@@ -450,6 +557,14 @@ private data class AndroidClientIntentManifestV1(
 
     fun next(entries: List<StoredClientIntentV1>, archivedCount: Long = this.archivedCount): AndroidClientIntentManifestV1 =
         copy(revision = Math.addExact(revision, 1L), archivedCount = archivedCount, entries = entries)
+
+    fun withSealedSegment(segmentCount: Long, addedArchivedCount: Long, headDigest: String): AndroidClientIntentManifestV1 =
+        copy(
+            revision = Math.addExact(revision, 1L),
+            sealedSegmentCount = segmentCount,
+            sealedArchivedCount = Math.addExact(sealedArchivedCountOrZero, addedArchivedCount),
+            sealedHeadDigest = headDigest,
+        )
 
     fun replace(entry: StoredClientIntentV1): AndroidClientIntentManifestV1 {
         check(entries.count { it.operationId == entry.operationId } == 1)
