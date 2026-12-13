@@ -431,8 +431,10 @@ internal suspend fun observeArrivalStockBeforeV2(command: RuntimeHistoricalComma
     }
     val cut = ArrivalStockCutV2(command.scope, profile, activation, items, positions.values.toList(), lots)
     if (profile == ArrivalStockProfileV2.LEGACY) return cut
+    val originalEvidence = (command.original as? RetainedOriginalV2.Legacy)?.evidence
+    val compressed = originalEvidence?.let { StockReadEvidenceV1.usesCompressedFormat(it.aggregateWrites) } ?: true
     val changes = StockReadEvidenceV1.proposedChanges(command.scope, StreamedProducerIdentityV2(command.operationId,
-        command.command, command.actorId, command.semanticDigest), trace)
+        command.command, command.actorId, command.semanticDigest), trace, compressed = compressed)
     return cut.withReadEvidence(changes)
 }
 

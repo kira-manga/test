@@ -127,7 +127,8 @@ public class LocalExchangeHistoryProducer : RuntimeHistoryBusinessProducer {
         val observed = checkNotNull(command.requireLegacyReadEvidence()) { "Original exchange collection reads required" }
         NormalizedPaymentSources(observed).also { it.collection(current, order, session); it.finish(stock = false) }
         val readEvidence = StockReadEvidenceV1.proposedChanges(command.scope,
-            StreamedProducerIdentityV2(command.operationId, command.command, command.actorId, command.semanticDigest), observed.sources)
+            StreamedProducerIdentityV2(command.operationId, command.command, command.actorId, command.semanticDigest),
+            observed.sources, compressed = observed.usesCompressedFormat)
         val amount = request.slices.fold(Money(current.quote.payable.currency, 0L)) { sum, slice ->
             check(slice.amount.currency == sum.currency && slice.amount.minor <= Long.MAX_VALUE - sum.minor)
             Money(sum.currency, sum.minor + slice.amount.minor)

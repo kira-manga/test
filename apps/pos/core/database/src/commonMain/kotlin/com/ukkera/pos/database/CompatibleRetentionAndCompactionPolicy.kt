@@ -163,3 +163,114 @@ public class CompatibleRetentionCompactionPolicy(
         )
     }
 }
+
+/**
+ * Planned verified archive-backed compaction segment derived from an epoch's
+ * [AvailableHistorySource.VERIFIED_LOCAL_INDEX] range (#693).
+ */
+@Serializable
+public data class CompactionSegmentPlanV1(
+    public val authority: AuthorityIdentity,
+    public val range: SequenceRange,
+)
+
+/**
+ * Outcome of applying [MasterHistoryCompactionPlannerV1] across eligible closed segments
+ * while proving [CoverageAssessment.VERIFIED_COMPLETE] via [HistoryCoveragePolicy].
+ */
+@Serializable
+public data class MasterHistoryCompactionResultV1(
+    public val updatedCoverage: HistoryCoverage,
+    public val compactedRanges: List<AvailableHistoryRange>,
+    public val skippedRefusals: List<CompactionRefusalReasonV1>,
+    public val coverageAssessment: CoverageAssessment,
+)
+
+/**
+ * Checkpoint-anchored multi-segment compaction planner and executor (#693).
+ *
+ * - Partitions [AvailableHistorySource.VERIFIED_LOCAL_INDEX] ranges below the protected hot tail
+ *   into fixed-size closed segments (`segmentSize`, default 10,000 sequences).
+ * - Delegates every segment transition through [CompatibleRetentionCompactionPolicy] so retention
+ *   windows, active holds/obligations, open custody/remedy barriers, hot-tail protection, and
+ *   verified protected-archive proofs are enforced without destructive resets.
+ * - Re-verifies [HistoryCoveragePolicy.assess] after all transitions to confirm unbroken
+ *   [CoverageAssessment.VERIFIED_COMPLETE] coverage across archived and hot-index segments.
+ */
+public class MasterHistoryCompactionPlannerV1(
+    private val profile: LocalEvidenceRetentionProfileV1,
+    private val verifier: RecoveryEvidenceVerifier,
+    private val segmentSize: Long = 10_000L,
+) {
+    init {
+        require(segmentSize in 1L..1_000_000L) { "Compaction segment size must be 1..1_000_000" }
+    }
+
+    private val policy: CompatibleRetentionCompactionPolicy = CompatibleRetentionCompactionPolicy(profile, verifier)
+    private val coveragePolicy: HistoryCoveragePolicy = HistoryCoveragePolicy(verifier)
+
+    /** Lists contiguous local-index segments strictly below each epoch's protected hot tail. */
+    public fun planEligibleHotTailSegments(coverage: HistoryCoverage): List<CompactionSegmentPlanV1> {
+        val plans = mutableListOf<CompactionSegmentPlanV1>()
+        for (epoch in coverage.epochs) {
+            val headSeq = epoch.checkpoint.position.sequence.value
+            val maxArchivable = (headSeq - profile.minimumHotIndexTailCount).coerceAtLeast(0L)
+            if (maxArchivable <= 0L) continue
+            for (available in epoch.availableRanges) {
+                if (available.source != AvailableHistorySource.VERIFIED_LOCAL_INDEX) continue
+                val first = available.range.first.value
+                val last = minOf(available.range.last.value, maxArchivable)
+                if (first > last) continue
+                var cursor = first
+                while (cursor <= last) {
+                    val segEnd = minOf(last, cursor + segmentSize - 1L)
+                    plans += CompactionSegmentPlanV1(
+                        authority = epoch.authority,
+                        range = SequenceRange(JournalSequence(cursor), JournalSequence(segEnd)),
+                    )
+                    cursor = segEnd + 1L
+                }
+            }
+        }
+        return plans
+    }
+
+    /**
+     * Applies [CompatibleRetentionCompactionPolicy.compactSegment] across [candidates] in
+     * deterministic `(epoch, firstSequence)` order, recording both compacted ranges and refused
+     * segments, then proves final [CoverageAssessment] against [observation].
+     */
+    public fun executeCompaction(
+        coverage: HistoryCoverage,
+        admission: RecoveryAdmissionState,
+        candidates: List<CompactionCandidateSegmentV1>,
+        observation: CoordinatedLookupObservation,
+        now: UtcInstant,
+    ): MasterHistoryCompactionResultV1 {
+        var currentCoverage = coverage
+        val compacted = mutableListOf<AvailableHistoryRange>()
+        val refusals = mutableListOf<CompactionRefusalReasonV1>()
+        val ordered = candidates.sortedWith(
+            compareBy<CompactionCandidateSegmentV1> { it.authority.epoch.value }
+                .thenBy { it.range.first.value },
+        )
+        for (candidate in ordered) {
+            when (val outcome = policy.compactSegment(currentCoverage, admission, candidate, now)) {
+                is CompatibleCompactionOutcomeV1.CompactedToProtectedArchive -> {
+                    currentCoverage = outcome.updatedCoverage
+                    compacted += outcome.archivedRange
+                }
+                is CompatibleCompactionOutcomeV1.Refused -> {
+                    refusals += outcome.reason
+                }
+            }
+        }
+        val assessment = coveragePolicy.assess(currentCoverage, observation)
+        return MasterHistoryCompactionResultV1(
+            updatedCoverage = currentCoverage,
+            compactedRanges = compacted,
+            skippedRefusals = refusals,
+            coverageAssessment = assessment,
+        )
+    }
+}

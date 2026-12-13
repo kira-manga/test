@@ -13,6 +13,7 @@ public object StockReadEvidenceV1 {
     public const val MAX_BYTES: Int = 524_288
     private const val CHUNK_BYTES: Int = 60_000
     private const val FORMAT: String = "ukkera.stock/payment-read/v1"
+    private const val FORMAT_LZ4: String = "ukkera.stock/payment-read/v1+lz4"
     internal const val MAX_SOURCES: Int = 4096
 
     internal fun requiredChangeCount(byteCount: Int): Int {
@@ -26,20 +27,54 @@ public object StockReadEvidenceV1 {
         return AggregateKey(KIND, DomainId("${hex.take(8)}-${hex.substring(8, 12)}-4${hex.substring(13, 16)}-a${hex.substring(17, 20)}-${hex.substring(20, 32)}"))
     }
 
-    internal fun changes(context: CommandContext, stream: ByteArray): List<AggregateChange> = changes(context.scope,
-        StreamedProducerIdentityV2(context.operationId, context.key, context.originalActorId, context.semanticDigest), stream)
+    internal fun changes(context: CommandContext, stream: ByteArray, compressed: Boolean = true): List<AggregateChange> = changes(context.scope,
+        StreamedProducerIdentityV2(context.operationId, context.key, context.originalActorId, context.semanticDigest), stream, compressed)
 
-    private fun changes(scope: BranchScope, producer: StreamedProducerIdentityV2, stream: ByteArray): List<AggregateChange> {
+    private fun changes(scope: BranchScope, producer: StreamedProducerIdentityV2, stream: ByteArray, compressed: Boolean = true): List<AggregateChange> {
         stockSqlRequireV2(stream.isNotEmpty() && stream.size <= MAX_BYTES)
+        val rawHash = sha256(stream)
+        val packed = if (compressed) {
+            val candidate = DeterministicBlockCodecV1.compress(stream)
+            if (candidate.isNotEmpty() && candidate.size < stream.size) candidate else {
+                candidate.fill(0)
+                null
+            }
+        } else null
+        if (packed != null) {
+            try {
+                val count = requiredChangeCount(packed.size)
+                val packedHash = sha256(packed)
+                return (0 until count).map { ordinal ->
+                    val part = packed.copyOfRange(ordinal * CHUNK_BYTES, minOf(packed.size, (ordinal + 1) * CHUNK_BYTES))
+                    val bytes = StockFrameWriterV2(MAX_STORED_BYTES).run {
+                        text(FORMAT_LZ4, 48); scope(scope); producer(producer)
+                        int(ordinal); int(count); int(stream.size); digest(rawHash)
+                        int(packed.size); digest(packedHash); bytes(part, CHUNK_BYTES); finish()
+                    }
+                    AggregateChange(key(producer.operationId, ordinal), null, SCHEMA, StoredBytes(bytes))
+                }
+            } finally {
+                packed.fill(0)
+            }
+        }
         val count = requiredChangeCount(stream.size)
-        val hash = sha256(stream)
         return (0 until count).map { ordinal ->
             val part = stream.copyOfRange(ordinal * CHUNK_BYTES, minOf(stream.size, (ordinal + 1) * CHUNK_BYTES))
             val bytes = StockFrameWriterV2(MAX_STORED_BYTES).run {
                 text(FORMAT, 48); scope(scope); producer(producer)
-                int(ordinal); int(count); int(stream.size); digest(hash); bytes(part, CHUNK_BYTES); finish()
+                int(ordinal); int(count); int(stream.size); digest(rawHash); bytes(part, CHUNK_BYTES); finish()
             }
             AggregateChange(key(producer.operationId, ordinal), null, SCHEMA, StoredBytes(bytes))
+        }
+    }
+
+    /** Returns true if retained [KIND] writes use the deterministic LZ4 format (`v1+lz4`). */
+    public fun usesCompressedFormat(writes: List<RetainedAggregateWrite>): Boolean {
+        val first = writes.firstOrNull { it.key.kind == KIND } ?: return true
+        return StockFrameReaderV2(first.payload.copyBytes(), MAX_STORED_BYTES).run {
+            val format = text(48)
+            stockSqlRequireV2(format == FORMAT || format == FORMAT_LZ4)
+            format == FORMAT_LZ4
         }
     }
 
@@ -48,7 +83,7 @@ public object StockReadEvidenceV1 {
      * The live writer still accepts ONLY its actual loan-owned sealed capture; the historical
      * owner independently compares every proposed observation/effect with its native cut. */
     public fun proposedChanges(scope: BranchScope, producer: StreamedProducerIdentityV2,
-        sources: List<StreamedSourceObservationV2>): List<AggregateChange> {
+        sources: List<StreamedSourceObservationV2>, compressed: Boolean = true): List<AggregateChange> {
         val frames = linkedMapOf<Pair<String, String>, ByteArray>()
         var size = 0
         try {
@@ -82,7 +117,7 @@ public object StockReadEvidenceV1 {
                     bytes.copyInto(stream, at); at += bytes.size
                 }
                 stockSqlRequireV2(at == size)
-                return changes(scope, producer, stream)
+                return changes(scope, producer, stream, compressed)
             } finally { stream.fill(0) }
         } finally { frames.values.forEach { it.fill(0) } }
     }
@@ -125,28 +160,63 @@ public object StockReadEvidenceV1 {
         val writes = all.filter { it.key.kind == KIND }
         if (writes.isEmpty()) return null
         stockSqlRequireV2(writes.size in 1..9)
+        var format: String? = null
         var total: Int? = null
         var hash: PayloadDigest? = null
+        var packedTotal: Int? = null
+        var packedHash: PayloadDigest? = null
         val parts = arrayOfNulls<ByteArray>(writes.size)
         for (write in writes) {
             stockSqlRequireV2(write.schema == SCHEMA && write.storageGeneration == Revision(1) && sha256(write.payload.copyBytes()) == write.payloadDigest)
             StockFrameReaderV2(write.payload.copyBytes(), MAX_STORED_BYTES).run {
-                stockSqlRequireV2(text(48) == FORMAT && scope() == scope && producer() == expected)
+                val chunkFormat = text(48)
+                stockSqlRequireV2((chunkFormat == FORMAT || chunkFormat == FORMAT_LZ4) &&
+                    (format == null || format == chunkFormat) && scope() == scope && producer() == expected)
+                format = chunkFormat
                 val ordinal = int(); val count = int(); val length = int(); val digest = digest()
+                val storedLength: Int
+                if (chunkFormat == FORMAT_LZ4) {
+                    val pLen = int(); val pHash = digest()
+                    stockSqlRequireV2(pLen in 1 until length && length in 1..MAX_BYTES &&
+                        (packedTotal == null || packedTotal == pLen) && (packedHash == null || packedHash == pHash))
+                    packedTotal = pLen; packedHash = pHash; storedLength = pLen
+                } else {
+                    stockSqlRequireV2(length in 1..MAX_BYTES)
+                    storedLength = length
+                }
                 stockSqlRequireV2(count == writes.size && ordinal in parts.indices && parts[ordinal] == null &&
-                    write.key == key(expected.operationId, ordinal) && length in 1..MAX_BYTES &&
-                    count == (length + CHUNK_BYTES - 1) / CHUNK_BYTES)
+                    write.key == key(expected.operationId, ordinal) &&
+                    count == (storedLength + CHUNK_BYTES - 1) / CHUNK_BYTES)
                 stockSqlRequireV2(total == null || total == length); stockSqlRequireV2(hash == null || hash == digest)
                 total = length; hash = digest
                 val part = bytes(CHUNK_BYTES)
-                stockSqlRequireV2(part.size == minOf(CHUNK_BYTES, length - ordinal * CHUNK_BYTES))
+                stockSqlRequireV2(part.size == minOf(CHUNK_BYTES, storedLength - ordinal * CHUNK_BYTES))
                 parts[ordinal] = part; end()
             }
         }
-        val stream = ByteArray(checkNotNull(total))
-        var at = 0
-        for (part in parts) { val value = checkNotNull(part); value.copyInto(stream, at); at += value.size }
-        stockSqlRequireV2(at == stream.size && sha256(stream) == hash)
+        val stream = if (format == FORMAT_LZ4) {
+            val packed = ByteArray(checkNotNull(packedTotal))
+            try {
+                var at = 0
+                for (part in parts) { val value = checkNotNull(part); value.copyInto(packed, at); at += value.size }
+                stockSqlRequireV2(at == packed.size && sha256(packed) == packedHash)
+                DeterministicBlockCodecV1.decompress(packed, checkNotNull(total), MAX_BYTES)
+            } finally {
+                packed.fill(0)
+                parts.forEach { it?.fill(0) }
+            }
+        } else {
+            val raw = ByteArray(checkNotNull(total))
+            try {
+                var at = 0
+                for (part in parts) { val value = checkNotNull(part); value.copyInto(raw, at); at += value.size }
+                stockSqlRequireV2(at == raw.size)
+                raw
+            } finally {
+                parts.forEach { it?.fill(0) }
+            }
+        }
+        stockSqlRequireV2(stream.size == total && sha256(stream) == hash)
         val sources = mutableListOf<StreamedSourceObservationV2>()
         var previous: Pair<String, String>? = null
         try {
@@ -166,14 +236,18 @@ public object StockReadEvidenceV1 {
                 sources += frame.value
                 bytes.fill(0)
             }
-        } finally { stream.fill(0); parts.forEach { it?.fill(0) } }
+        } finally { stream.fill(0) }
         stockSqlRequireV2(sources.isNotEmpty())
-        return StockReadObservations(scope, sources).also { it.requireRanges() }
+        return StockReadObservations(scope, sources, usesCompressedFormat = format == FORMAT_LZ4).also { it.requireRanges() }
     }
 }
 
 /** Read-only literal original rows/claims and complete member streams; no lifetime or authority is minted. */
-public class StockReadObservations internal constructor(public val scope: BranchScope, sources: List<StreamedSourceObservationV2>) {
+public class StockReadObservations internal constructor(
+    public val scope: BranchScope,
+    sources: List<StreamedSourceObservationV2>,
+    public val usesCompressedFormat: Boolean = true,
+) {
     private val values = sources.toList()
     public val sources: List<StreamedSourceObservationV2> get() = values.toList()
     /** Exact canonical bytes of one literal member of THIS finite capture. This is only
