@@ -84,9 +84,10 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
             ~/.gradle/caches/build-cache-1
-          key: pos-depth-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}
+          key: pos-depth-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-core-database-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-comp-core-database-
+            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-fast-
             pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-
 
       - name: Cache Android compile SDK 37 metadata
@@ -165,6 +166,17 @@ jobs:
             --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
             --console=plain 2>&1 | tee ../../checkout-depth-output/gradle.log
           status="${PIPESTATUS[0]}"
+          if [[ "$status" -ne 0 ]] && grep -q "was not found in any of the following sources" ../../checkout-depth-output/gradle.log; then
+            echo "Transient Gradle plugin/dependency resolution failure; retrying once with --refresh-dependencies"
+            sleep 10
+            ./gradlew --no-daemon --max-workers=4 --refresh-dependencies \
+              -I "${RUNNER_TEMP}/depth-log.init.gradle" \
+              '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
+              :core:database:jvmTest --rerun \
+              --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
+              --console=plain 2>&1 | tee ../../checkout-depth-output/gradle.log
+            status="${PIPESTATUS[0]}"
+          fi
           set -e
           printf '%s\n' "$status" > ../../checkout-depth-output/gradle-exit-status.txt
           python3 - "$STORE_BASE" "../../checkout-depth-output/dbstat.txt" <<'PYDBSTAT' || true
