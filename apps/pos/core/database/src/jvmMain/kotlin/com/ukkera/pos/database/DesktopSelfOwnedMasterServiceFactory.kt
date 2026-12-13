@@ -55,6 +55,23 @@ public class DesktopSelfOwnedMasterServiceFactory(
             nativeOriginalImports, stockProjection, historyProducer)
     }
 
+    /**
+     * Explicit O(1) settled-checkpoint operational open for clean, settled, issuer-acknowledged
+     * RUN stores (#681 / #280). Every business/stock read verifies against the OS-signed
+     * RuntimeStateTreeRootV1 Merkle root; uninitialized or purchasing-order stores fall back
+     * cleanly to the full audited startup scan.
+     */
+    public suspend fun fromSettledCheckpointOperational(context: SelfOwnedLocalSecurityContext,
+        handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
+        physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,
+        stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer,
+    ): AndroidSelfOwnedMasterOpenResult {
+        warmDesktopCheckoutClasses(handlers + reads + nativeOriginalImports + listOf(physical, stockProjection, historyProducer))
+        warmDesktopMasterRoomDaos()
+        return AndroidSelfOwnedMasterService.fromSettledCheckpointOperational(owner, context, handlers, reads, physical,
+            nativeOriginalImports, stockProjection, historyProducer)
+    }
+
     internal suspend fun fromSettledCheckpointRetailCashierPreview(context: SelfOwnedLocalSecurityContext,
         handlers: List<MasterCommandHandler>, reads: List<MasterReadHandler>,
         physical: PhysicalRecordingExecutionGate, nativeOriginalImports: List<NativeOriginalImportInterpreter>,

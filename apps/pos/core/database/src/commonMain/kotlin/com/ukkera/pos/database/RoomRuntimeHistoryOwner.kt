@@ -977,10 +977,11 @@ internal class RoomOriginalHistoryAdmission private constructor(
     private val checkpointProfile: CheckpointProfile? = null,
 ) {
     /** Fixed by the minting factory only; there is no public selector or Boolean. */
-    private enum class CheckpointProfile { HELD, RETAIL_CASHIER_PREVIEW }
+    private enum class CheckpointProfile { HELD, RETAIL_CASHIER_PREVIEW, OPERATIONAL }
     init { check((checkpointDelivery == null) == (checkpointProfile == null)) }
     val permitsOperationalOpen: Boolean get() =
-        checkpointDelivery == null || checkpointProfile == CheckpointProfile.RETAIL_CASHIER_PREVIEW
+        checkpointDelivery == null || checkpointProfile == CheckpointProfile.RETAIL_CASHIER_PREVIEW ||
+            checkpointProfile == CheckpointProfile.OPERATIONAL
     /** Admitted from the native one-shot checkpoint delivery instead of the full audit. */
     val checkpointAdmitted: Boolean get() = checkpointDelivery != null
     /** HELD internal settled-checkpoint retail cashier preview; see [RoomRuntimeHistoryOwner.retailCashierPreview]. */
@@ -1092,6 +1093,34 @@ internal class RoomOriginalHistoryAdmission private constructor(
             check(verified.employeeEnrollmentSequences.isEmpty())
             return RoomOriginalHistoryAdmission(original, membership, null, checkpointDelivery = delivery,
                 checkpointProfile = CheckpointProfile.RETAIL_CASHIER_PREVIEW)
+        }
+
+        /**
+         * Qualified O(1) settled-checkpoint operational admission for clean settled RUN stores.
+         * Requires the exact same schema, boundary, state-tree root, external company-ledger,
+         * receipt-membership, and native post-close reobservation proofs as preview admission,
+         * without restricting to single-cohost stores or cashier-preview lanes.
+         */
+        fun afterSettledCheckpointVerificationForOperational(
+            verified: RuntimeHistoryVerifiedCheckpointLedgers,
+            delivery: SelfOwnedNativeCheckpointReadDelivery,
+        ): RoomOriginalHistoryAdmission {
+            val original = delivery.original
+            val record = original.record
+            check(verified.originalRecordDigest == original.recordDigest &&
+                verified.settledHead == record.parent &&
+                !verified.hasPurchasingOrders &&
+                verified.hasStockActivation &&
+                record.nativeDatabase != null && record.pending == null && record.parent != null &&
+                record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
+                record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+                record.retiredAttempts.all { it.issuerRetirementDigest != null } &&
+                record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
+            val membership = checkNotNull(verified.receiptMembership).also {
+                check(it.stateRoot == verified.stateRoot && it.matchesOpenedOriginal(original))
+            }
+            return RoomOriginalHistoryAdmission(original, membership, null, checkpointDelivery = delivery,
+                checkpointProfile = CheckpointProfile.OPERATIONAL)
         }
     }
 }

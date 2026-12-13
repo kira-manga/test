@@ -192,6 +192,14 @@ public class SelfOwnedNativeHistoryCustody internal constructor(
     public fun admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(
         delivery: SelfOwnedNativeCheckpointReadDelivery,
     ): Unit = controller.admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(delivery)
+
+    /** Operational settled-checkpoint admission for clean settled RUN stores. Consumes the exact
+     * one-shot checkpoint delivery token, admits all reobserved external company ledgers,
+     * requires the original RUN role intent, and arms one native Room driver with rooted business
+     * reads enabled and full operational native lanes available. */
+    public fun admitOriginalRoomAfterSettledCheckpointReadForOperational(
+        delivery: SelfOwnedNativeCheckpointReadDelivery,
+    ): Unit = controller.admitOriginalRoomAfterSettledCheckpointReadForOperational(delivery)
     /**
      * Rebind only an ALREADY native-settled original C1 completion to this retained owner,
      * after the concrete startup's full semantic scan and actual watched native read close.
@@ -482,6 +490,9 @@ public class SelfOwnedNativeCheckpointReadDelivery internal constructor(
     /** Set only by the native owner's separately named cashier-preview admission, under its
      * delivery gate, at the same instant it consumes this token. */
     internal var retailCashierPreview: Boolean = false
+    /** Set only by the native owner's separately named operational admission, under its
+     * delivery gate, at the same instant it consumes this token. */
+    internal var operational: Boolean = false
     override fun toString(): String = "SelfOwnedNativeCheckpointReadDeliveryV1([REDACTED])"
 }
 
@@ -628,6 +639,9 @@ internal interface SelfOwnedNativeHistoryController {
     fun admitOriginalRoomAfterSettledCheckpointRead(delivery: SelfOwnedNativeCheckpointReadDelivery): Unit =
         throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     fun admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(
+        delivery: SelfOwnedNativeCheckpointReadDelivery,
+    ): Unit = throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+    fun admitOriginalRoomAfterSettledCheckpointReadForOperational(
         delivery: SelfOwnedNativeCheckpointReadDelivery,
     ): Unit = throw NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
     suspend fun prepareOriginalAcknowledgementRecovery(afterClose: OriginalNativeHistorySnapshot)

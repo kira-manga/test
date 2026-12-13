@@ -513,6 +513,8 @@ public class AtomicMasterStore internal constructor(
                     return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_PARENT_MISMATCH)
                 if (domain == NativeOriginalDomain.RETAIL_PAYMENT_V3) {
                     view.bindNativeRetailCaptureCheckpoint(frame)
+                } else if (frame.rootedBusinessReads) {
+                    view.bindNativeOriginalCaptureCheckpoint(frame, domain)
                 }
                 val historicalStart = nativeOriginalStart(view, native, projection)
                     ?: return@originalBody held(RuntimeHistoryDiagnosticStage.PHYSICAL_ORIGINAL_START_UNAVAILABLE)
@@ -1801,7 +1803,7 @@ public class AtomicMasterStore internal constructor(
                         val retailRefundStart = start.command == NativeOriginalDomain.RETAIL_REFUND_V3.command &&
                             start.startKind == PhysicalRecordingStartKind.REFUND
                         if (retailPaymentStart) view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
-                        if (retailPaymentStart || retailRefundStart) {
+                        if (retailPaymentStart || retailRefundStart || database.runtimeHistoryOwner?.rootedBusinessReads == true) {
                             view.bindStockPreparationCheckpoint()
                             view.bindBusinessPointCheckpoint()
                         }
@@ -2343,8 +2345,13 @@ public class AtomicMasterStore internal constructor(
                                 return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
                             }
                             val branch = dao.branch(scope.storageKey()) ?: return@transactionBody KernelReply.Deferred(DeferredReason.WRITER_NOT_QUALIFIED)
-                            if (!preflight && physicalAction == null && handler is MasterStreamingCommandHandler &&
-                                (request.command == StockStreamingCommandsV2.STOCK || request.command == StockStreamingCommandsV2.COLLECTION)) {
+                            val streamingPlanCommand = !preflight && physicalAction == null && handler is MasterStreamingCommandHandler &&
+                                (request.command == StockStreamingCommandsV2.STOCK ||
+                                    request.command == StockStreamingCommandsV2.COLLECTION ||
+                                    (database.runtimeHistoryOwner?.rootedBusinessReads == true &&
+                                        request.command in StockStreamingCommandsV2.all &&
+                                        request.command != StockStreamingCommandsV2.RETURN))
+                            if (streamingPlanCommand) {
                                 view.bindStockPlanCheckpoint()
                             }
                             // Prove the current inputs of guarded replay and command preparation
@@ -2442,8 +2449,12 @@ public class AtomicMasterStore internal constructor(
                                 stockProjection?.recordedStartDirectReceivingWriter(normalized, request.operationId) == true) {
                                 view.bindDirectReceivingStockPlan(request.operationId)
                             }
+                            var stockPreparationBound = false
                             if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command) {
-                                if (request.actionApprovalId == null) view.bindStockPreparationCheckpoint()
+                                if (request.actionApprovalId == null) {
+                                    view.bindStockPreparationCheckpoint()
+                                    stockPreparationBound = true
+                                }
                                 if (physicalAction == null && !preflight)
                                     view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
                                 else if (physicalAction?.isStart() == true && physicalAction.startKind() == PhysicalRecordingStartKind.PAYMENT)
@@ -2452,18 +2463,24 @@ public class AtomicMasterStore internal constructor(
                                 request.actionApprovalId == null && rpcAudience == null &&
                                 (physicalAction == PhysicalRecordingAction.START_REFUND || physicalAction == null && !preflight)) {
                                 view.bindStockPreparationCheckpoint()
+                                stockPreparationBound = true
                             } else if (request.actionApprovalId == null && physicalAction == null &&
                                 (request.command == RuntimeRetailCustomerReceiptMembershipProfile.COMMAND ||
                                     request.command == RETURN_CASE_WRITER || request.command == StockStreamingCommandsV2.RETURN)) {
                                 val retailReturn = request.command == StockStreamingCommandsV2.RETURN && recovery.holds.isEmpty()
                                 view.bindStockPreparationCheckpoint(retailReturn = retailReturn, retailReturnIssueCut = retailReturn &&
                                     retailReturnIssueHistory == RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD)
+                                stockPreparationBound = true
                                 if (request.command == RETURN_CASE_WRITER && recovery.holds.isEmpty() &&
                                     retailReturnEntitlementWitness == RetailReturnEntitlementWitnessProfile.COMMIT_WITNESS_HELD)
                                     view.bindReturnEntitlementWitness()
                                 if (request.command == RETURN_CASE_WRITER && recovery.holds.isEmpty() &&
                                     retailReturnEntitlementReplay == RetailReturnEntitlementReplayProfile.WITNESS_REPLAY_HELD)
                                     view.bindReturnEntitlementWitnessReplay()
+                            }
+                            if (!streamingPlanCommand && !stockPreparationBound &&
+                                database.runtimeHistoryOwner?.rootedBusinessReads == true) {
+                                view.bindStockPreparationCheckpoint()
                             }
                             // Held diagnostics only: which gate this CASE writer's witness/replay binding took.
                             if (request.command == RETURN_CASE_WRITER && retainedOriginalReadProfileEnabled())
@@ -2560,8 +2577,9 @@ public class AtomicMasterStore internal constructor(
                                 // Only the bounded ordinary retail commands, never under approval, retain
                                 // the rooted parent proof into their commit phase. Every other domain
                                 // keeps refusing unproved rooted reads there; exhaustive owners unchanged.
-                                val rootedCommitPhase = approval == null && request.actionApprovalId == null &&
-                                    request.command in ROOTED_COMMIT_PHASE_COMMANDS
+                                val rootedCommitPhase = !retailCashierPreview ||
+                                    (approval == null && request.actionApprovalId == null &&
+                                        request.command in ROOTED_COMMIT_PHASE_COMMANDS)
                                 if (prepared is PreparedStreamingMutation) {
                                     // Return preparation still reads its selected paid input while authoring the TEMP plan.
                                     if (request.command != StockStreamingCommandsV2.RETURN)
@@ -4287,9 +4305,13 @@ internal class TransactionView private constructor(
     }
 
     internal suspend fun bindNativeRetailCaptureCheckpoint(frame: RoomRuntimeHistoryFrame) {
+        bindNativeOriginalCaptureCheckpoint(frame, NativeOriginalDomain.RETAIL_PAYMENT_V3)
+    }
+
+    internal suspend fun bindNativeOriginalCaptureCheckpoint(frame: RoomRuntimeHistoryFrame, domain: NativeOriginalDomain) {
         ensureBody()
         check(writer == null && nativeOriginalFrame === frame && businessPointCheckpoint == null)
-        val state = frame.nativeRetailCaptureState(this)
+        val state = frame.nativeOriginalCaptureState(this, domain)
         businessPointCheckpoint = state
         // Rooted owners only: native Capture's stock rows, claims, originals and supported
         // complete ranges prove against this SAME empty-capture cut instead of a raw census.

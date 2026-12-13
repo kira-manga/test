@@ -980,16 +980,19 @@ internal class RoomRuntimeHistoryFrame internal constructor(
 
     /** Authenticate selected live retail Capture reads before the owner stages any write.
      * The same native ingress lease and denial checks own the cut and its delivery. */
-    internal suspend fun nativeRetailCaptureState(caller: TransactionView): RuntimeHistoryCheckoutState {
-        val parent = requireNativeRetailCaptureCut(caller)
+    internal suspend fun nativeRetailCaptureState(caller: TransactionView): RuntimeHistoryCheckoutState =
+        nativeOriginalCaptureState(caller, NativeOriginalDomain.RETAIL_PAYMENT_V3)
+
+    internal suspend fun nativeOriginalCaptureState(
+        caller: TransactionView,
+        domain: NativeOriginalDomain,
+    ): RuntimeHistoryCheckoutState {
+        val parent = requireNativeOriginalCut(caller, domain)
         val root = RuntimeHistoryStateValues.requireRoot(readStateCheckpoint(parent))
         return RuntimeHistoryCheckoutState(root, checkpointPointNodes) {
-            check(requireNativeRetailCaptureCut(caller) == parent)
+            check(requireNativeOriginalCut(caller, domain) == parent)
         }
     }
-
-    private suspend fun requireNativeRetailCaptureCut(caller: TransactionView): NativeHistoryRecordedHeadV2 =
-        requireNativeOriginalCut(caller, NativeOriginalDomain.RETAIL_PAYMENT_V3)
 
     private suspend fun requireNativeOriginalCut(
         caller: TransactionView,

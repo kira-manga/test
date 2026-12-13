@@ -23,6 +23,8 @@ internal data class RuntimeHistoryVerifiedCheckpointLedgers(
     val businessPublicationSequences: List<Long>,
     val hasCompanyLedgerContainer: Boolean,
     val receiptMembership: RuntimeRetailCustomerReceiptMembershipAuthority.CheckpointRoot? = null,
+    val hasPurchasingOrders: Boolean = false,
+    val hasStockActivation: Boolean = false,
 )
 
 /**
@@ -76,7 +78,7 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
         custody: SelfOwnedNativeHistoryCustody,
         receiptClassifier: RuntimeRetailCustomerReceiptEventClassifier? = null,
     ): Pair<RuntimeHistoryVerifiedCheckpointLedgers, RoomOriginalHistoryAdmission> =
-        admitSettledCheckpointAs(custody, receiptClassifier, CheckpointAdmissionLane.HELD)
+        checkNotNull(admitSettledCheckpointAs(custody, receiptClassifier, CheckpointAdmissionLane.HELD))
 
     /**
      * HELD internal settled-checkpoint retail cashier preview. The identical bounded read,
@@ -90,15 +92,31 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
         custody: SelfOwnedNativeHistoryCustody,
         receiptClassifier: RuntimeRetailCustomerReceiptEventClassifier,
     ): Pair<RuntimeHistoryVerifiedCheckpointLedgers, RoomOriginalHistoryAdmission> =
-        admitSettledCheckpointAs(custody, receiptClassifier, CheckpointAdmissionLane.RETAIL_CASHIER_PREVIEW)
+        checkNotNull(admitSettledCheckpointAs(custody, receiptClassifier, CheckpointAdmissionLane.RETAIL_CASHIER_PREVIEW))
 
-    private enum class CheckpointAdmissionLane { HELD, RETAIL_CASHIER_PREVIEW }
+    /**
+     * Qualified O(1) settled-checkpoint operational admission for clean settled RUN stores.
+     * Verifies schema census, boundary, state-tree root, all 4 external company ledgers,
+     * receipt membership, actual watched close, and native all-ledger reobservation.
+     *
+     * Returns `null` ONLY after a clean authenticated observation that the store contains
+     * purchasing-order aggregate history (`local.purchasing.order`), which requires the full
+     * audit scan for finite-approval held-source classification (#279 FPH-010). Any schema,
+     * boundary, root, ledger, or cryptographic failure fails closed immediately.
+     */
+    internal suspend fun tryAdmitSettledCheckpointForOperational(
+        custody: SelfOwnedNativeHistoryCustody,
+        receiptClassifier: RuntimeRetailCustomerReceiptEventClassifier,
+    ): Pair<RuntimeHistoryVerifiedCheckpointLedgers, RoomOriginalHistoryAdmission>? =
+        admitSettledCheckpointAs(custody, receiptClassifier, CheckpointAdmissionLane.OPERATIONAL)
+
+    private enum class CheckpointAdmissionLane { HELD, RETAIL_CASHIER_PREVIEW, OPERATIONAL }
 
     private suspend fun admitSettledCheckpointAs(
         custody: SelfOwnedNativeHistoryCustody,
         receiptClassifier: RuntimeRetailCustomerReceiptEventClassifier?,
         lane: CheckpointAdmissionLane,
-    ): Pair<RuntimeHistoryVerifiedCheckpointLedgers, RoomOriginalHistoryAdmission> = custody.runRoomWork(block = {
+    ): Pair<RuntimeHistoryVerifiedCheckpointLedgers, RoomOriginalHistoryAdmission>? = custody.runRoomWork(block = {
         custody.recoverOriginalRollbackPager()
         var read: SelfOwnedNativeHistoryCheckpointReadSession? = null
         var closeStarted = false
@@ -111,6 +129,13 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
                 requireFoundingCohost = lane == CheckpointAdmissionLane.RETAIL_CASHIER_PREVIEW)
             closeStarted = true
             val closed = withContext(NonCancellable) { session.closeCheckpointRead() }
+            if (lane == CheckpointAdmissionLane.OPERATIONAL && (verified.hasPurchasingOrders || !verified.hasStockActivation)) {
+                val after = custody.reobserveCheckpointReadAfterActualClose(closed)
+                check(after.recordDigest == session.original.recordDigest &&
+                    after.lifetimeId == session.original.lifetimeId &&
+                    after.record.nativeDatabase == session.original.record.nativeDatabase)
+                return@runRoomWork null
+            }
             val delivery = custody.reobserveCheckpointReadForAdmissionAfterActualClose(closed)
             delivered = delivery
             val after = delivery.original
@@ -126,6 +151,14 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
                         .also {
                             check(it.retailCashierPreview && it.permitsOperationalOpen && it.checkpointAdmitted)
                             custody.admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(delivery)
+                        }
+                }
+                CheckpointAdmissionLane.OPERATIONAL -> {
+                    checkNotNull(receiptClassifier)
+                    RoomOriginalHistoryAdmission.afterSettledCheckpointVerificationForOperational(verified, delivery)
+                        .also {
+                            check(!it.retailCashierPreview && it.permitsOperationalOpen && it.checkpointAdmitted)
+                            custody.admitOriginalRoomAfterSettledCheckpointReadForOperational(delivery)
                         }
                 }
             }
@@ -264,6 +297,16 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
             session.hasEmployeePolicyHistoryTraversal ||
             session.hasDeviceAdmissionHistoryTraversal ||
             session.hasBusinessPublicationObservationTraversal
+        val hasPurchasingOrders = RuntimeStateTreeV1.get(
+            root,
+            RuntimeHistoryStateValues.aggregateKindSpanKey("local.purchasing.order"),
+            nodes,
+        ) is RuntimeStateTreePointResultV1.Present
+        val hasStockActivation = RuntimeStateTreeV1.get(
+            root,
+            RuntimeHistoryStateValues.aggregateKindSpanKey(StockRelationalKindsV2.ACTIVATION),
+            nodes,
+        ) is RuntimeStateTreePointResultV1.Present
         return RuntimeHistoryVerifiedCheckpointLedgers(
             originalRecordDigest = original.recordDigest,
             settledHead = parent,
@@ -276,6 +319,8 @@ internal object RuntimeHistoryCheckpointLedgerVerifier {
             receiptMembership = receiptClassifier?.let {
                 RuntimeRetailCustomerReceiptMembershipAuthority.CheckpointRoot.verifySettledProfile(session, root, nodes, it)
             },
+            hasPurchasingOrders = hasPurchasingOrders,
+            hasStockActivation = hasStockActivation,
         )
     }
 

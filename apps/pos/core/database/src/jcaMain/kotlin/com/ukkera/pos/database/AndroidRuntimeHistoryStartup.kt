@@ -52,6 +52,25 @@ internal object AndroidRuntimeHistoryStartup {
             is RuntimeHistoryStartup.Selection.AcknowledgementPending -> error("Cashier preview selection unavailable")
         }
     }
+    /** Explicit O(1) settled-checkpoint operational startup (#681 / #280); [select] stays the default. */
+    suspend fun selectSettledCheckpointOperational(platform: SelfOwnedMasterPlatform,
+        custody: SelfOwnedNativeHistoryCustody, producer: RuntimeHistoryBusinessProducer?,
+        stockCodec: StockCanonicalProjectionV2?): Selection {
+        return when (val selected = RuntimeHistoryStartup.selectSettledCheckpointOperational(custody, producer, stockCodec)) {
+            is RuntimeHistoryStartup.Selection.Allocation -> Selection.Allocation(selected.original)
+            is RuntimeHistoryStartup.Selection.Ready -> {
+                check(!selected.admission.retailCashierPreview)
+                Selection.Opened(openDatabase(platform, custody, selected.admission))
+            }
+            is RuntimeHistoryStartup.Selection.AcknowledgementPending -> Selection.AcknowledgementPending(selected.original)
+            is RuntimeHistoryStartup.Selection.Held -> {
+                try { platform.diagnostics.warn("Original history settled operational startup held: " +
+                    selected.holds.map { it.name }.sorted().joinToString(",")) }
+                catch (_: Throwable) { /* Fixed enum diagnostics never change admission. */ }
+                Selection.Held(selected.holds, selected.heldFinitePurchaseApprovalSource)
+            }
+        }
+    }
     suspend fun openFirst(platform: SelfOwnedMasterPlatform,custody: SelfOwnedNativeHistoryCustody): RoomRuntimeHistoryOwner {
         RuntimeHistoryStartup.requireFirstRoomOpen(custody)
         return openDatabase(platform,custody,null)

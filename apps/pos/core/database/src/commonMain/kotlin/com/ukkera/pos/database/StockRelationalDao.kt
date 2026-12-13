@@ -324,21 +324,26 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
         }
     }
 
-    suspend fun aggregateKeys(kind: String, after: DomainId?): List<AggregateKey> {
+    suspend fun aggregateKeys(kind: String, after: DomainId?): List<AggregateKey> =
+        aggregateKeyPage(kind, after).keys
+
+    suspend fun aggregateKeyPage(kind: String, after: DomainId?): AggregateKeyPage {
         requireProtocolName(kind)
         return loan.sql("SELECT CASE WHEN ${stockTextStorageV2("id", 36, 36)} THEN id ELSE NULL END " +
             "FROM main.aggregate_state WHERE scope=? AND kind=?" + (if (after != null) " AND id>?" else "") +
-            " ORDER BY id LIMIT $STOCK_SQL_PAGE_V2") { statement ->
+            " ORDER BY id LIMIT ${STOCK_SQL_PAGE_V2 + 1}") { statement ->
             statement.bindText(1, scope.storageKey()); statement.bindText(2, kind); after?.let { statement.bindText(3, it.value) }
             val result = mutableListOf<AggregateKey>()
             var previous = after?.value
             while (statement.step()) {
-                stockSqlRequireV2(result.size < STOCK_SQL_PAGE_V2 && !statement.isNull(0))
+                stockSqlRequireV2(result.size <= STOCK_SQL_PAGE_V2 && !statement.isNull(0))
                 val id = DomainId(statement.getText(0))
                 stockSqlRequireV2(previous == null || checkNotNull(previous) < id.value)
                 result += AggregateKey(kind, id); previous = id.value
             }
-            result
+            val selected = result.take(STOCK_SQL_PAGE_V2)
+            val next = if (result.size > STOCK_SQL_PAGE_V2) selected.last().id else null
+            AggregateKeyPage(selected, next)
         }
     }
 

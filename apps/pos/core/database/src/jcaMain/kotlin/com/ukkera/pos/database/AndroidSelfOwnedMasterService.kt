@@ -239,6 +239,7 @@ public class AndroidSelfOwnedMasterService private constructor(
     private val installationOnly: Boolean,
     private val originalMaterial: SelfOwnedNativeMaterialView,
     private val retailCashierPreview: Boolean,
+    private val settledCheckpointOperational: Boolean = false,
     // Held qualification only; FULL_HISTORY except through the named issue-cut qualification route.
     private val retailReturnIssueHistory: RetailReturnIssueHistoryProfile,
     // Held qualification only; null except through the named deadline-archive qualification hooks.
@@ -1287,9 +1288,13 @@ public class AndroidSelfOwnedMasterService private constructor(
             if (busy) SelfOwnedInstallationFailureV1.BUSY else SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
 
     private suspend fun start() {
-        val selection = if (retailCashierPreview) AndroidRuntimeHistoryStartup.selectSettledCheckpointRetailCashierPreview(
-            platform, custody, historyProducer, stockProjection)
-        else AndroidRuntimeHistoryStartup.select(platform, custody, historyProducer, stockProjection)
+        val selection = when {
+            retailCashierPreview -> AndroidRuntimeHistoryStartup.selectSettledCheckpointRetailCashierPreview(
+                platform, custody, historyProducer, stockProjection)
+            settledCheckpointOperational -> AndroidRuntimeHistoryStartup.selectSettledCheckpointOperational(
+                platform, custody, historyProducer, stockProjection)
+            else -> AndroidRuntimeHistoryStartup.select(platform, custody, historyProducer, stockProjection)
+        }
         when (selection) {
             is AndroidRuntimeHistoryStartup.Selection.Allocation -> life.value=LocalMasterLifecycleMode.ALLOCATION_ONLY
             is AndroidRuntimeHistoryStartup.Selection.Held -> {
@@ -2068,6 +2073,21 @@ public class AndroidSelfOwnedMasterService private constructor(
             open(application,selfOwnedMasterPlatform(application),context,handlers,reads,physical,nativeOriginalImports,stockProjection,historyProducer,installationOnly=false)
 
         /**
+         * Explicit O(1) settled-checkpoint operational open for clean, settled, issuer-acknowledged
+         * RUN stores (#681 / #280). Every business/stock read verifies against the OS-signed
+         * RuntimeStateTreeRootV1 Merkle root; uninitialized or purchasing-order stores fall back
+         * cleanly to the full audited startup scan.
+         */
+        public suspend fun fromSettledCheckpointOperational(application: SelfOwnedMasterHostOwner,
+            context: SelfOwnedLocalSecurityContext, handlers: List<MasterCommandHandler>,
+            reads: List<MasterReadHandler>, physical: PhysicalRecordingExecutionGate = UnavailablePhysicalRecordingExecutionGate,
+            nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
+            stockProjection: StockCanonicalProjectionV2, historyProducer: RuntimeHistoryBusinessProducer): AndroidSelfOwnedMasterOpenResult =
+            open(application, selfOwnedMasterPlatform(application), context, handlers, reads, physical,
+                nativeOriginalImports, stockProjection, historyProducer,
+                installationOnly = false, settledCheckpointOperational = true)
+
+        /**
          * Held real-fixture qualification only: [fromOriginalContext] on the actual owned store with
          * ordinary Returns selecting RetailReturnIssueHistoryProfile.SETTLED_WRITER_CUT_HELD (the
          * before/warm pass that writes the progressive Return history). Internal; never public
@@ -2136,12 +2156,15 @@ public class AndroidSelfOwnedMasterService private constructor(
             nativeOriginalImports: List<NativeOriginalImportInterpreter>,stockProjection: StockCanonicalProjectionV2?,
             historyProducer: RuntimeHistoryBusinessProducer?,
             installationOnly: Boolean, retailCashierPreview: Boolean = false,
+            settledCheckpointOperational: Boolean = false,
             retailReturnIssueHistory: RetailReturnIssueHistoryProfile = RetailReturnIssueHistoryProfile.FULL_HISTORY,
             nativeDeadlineArchive: RuntimeNativeDeadlineArchiveProfileV1? = null,
             retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
             retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
         ): AndroidSelfOwnedMasterOpenResult {
+            require(!(retailCashierPreview && settledCheckpointOperational))
             require(!retailCashierPreview || (!installationOnly && stockProjection != null && historyProducer != null))
+            require(!settledCheckpointOperational || (!installationOnly && stockProjection != null && historyProducer != null))
             require(retailReturnIssueHistory == RetailReturnIssueHistoryProfile.FULL_HISTORY ||
                 (!installationOnly && stockProjection != null && historyProducer != null))
             require(nativeDeadlineArchive == null || (!installationOnly && stockProjection != null && historyProducer != null))
@@ -2158,7 +2181,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             try {
                 val candidate=AndroidSelfOwnedMasterService(ownerToken,platform,claim.custody,handlers.toList(),reads.toList(),physical,
                     nativeOriginalImports.toList(),stockProjection,historyProducer,installationOnly,context.materialAtOpen,
-                    retailCashierPreview,retailReturnIssueHistory, nativeDeadlineArchive, retailReturnEntitlementWitness, retailReturnEntitlementReplay)
+                    retailCashierPreview,settledCheckpointOperational,retailReturnIssueHistory, nativeDeadlineArchive, retailReturnEntitlementWitness, retailReturnEntitlementReplay)
                 service=candidate
                 candidate.start()
                 currentCoroutineContext().ensureActive()

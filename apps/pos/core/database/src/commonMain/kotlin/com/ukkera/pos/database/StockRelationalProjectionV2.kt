@@ -324,8 +324,9 @@ public class StockRelationalAccess internal constructor(
     public suspend fun page(query: StockQueryV2, after: StockPageCursor? = null): StockIndexPage {
         loan.requireBody()
         if (after != null) stockSqlRequireV2(after.loan === loan && after.query == query)
-        val state = (checkoutState ?: planCheckpoint ?: preparationCheckpoint ?: commitPhaseCheckpoint)?.takeIf { RuntimeStockStateTreeProjectionV1.supports(query) &&
-            query != StockQueryV2.AllReservations }
+        val state = (checkoutState ?: planCheckpoint ?: preparationCheckpoint ?: commitPhaseCheckpoint)?.takeIf {
+            RuntimeStockStateTreeProjectionV1.supports(query)
+        }
         if (state == null) requireCensus() else traceCensusDependencies()
         loan.physicalTrace?.stockPageStart(query, after)
         loan.readCapture?.pageStart(query, after)
@@ -490,7 +491,7 @@ public class StockRelationalAccess internal constructor(
             verifyCheckout { reservingPositionPage(state, query, after) }
         } else {
             val rooted = if (loan.owner.rootedBusinessReadsRequired) state?.takeIf {
-                RuntimeStockStateTreeProjectionV1.supports(query) && query != StockQueryV2.AllReservations
+                RuntimeStockStateTreeProjectionV1.supports(query)
             } else null
             if (loan.owner.rootedBusinessReadsRequired && rooted == null) requireRootedFallbackAbsent()
             dao.page(query, after).also { page -> if (rooted != null) verifyCheckout { rooted.requirePage(query, after, page) } }
@@ -590,11 +591,16 @@ public class StockRelationalAccess internal constructor(
     public suspend fun keys(kind: String, after: DomainId? = null): List<AggregateKey> {
         loan.requireBody()
         stockSqlRequireV2(kind in StockRelationalKindsV2.all)
-        requireCensus()
+        val state = planCheckpoint ?: checkoutState ?: preparationCheckpoint ?: commitPhaseCheckpoint
+        if (state == null) requireCensus() else traceCensusDependencies()
         stockSqlRequireV2(loan.readCapture?.collecting != true)
         loan.physicalTrace?.stockKeysStart(kind, after)
-        return dao.aggregateKeys(kind, after).also { loan.physicalTrace?.stockKeysEnd(kind,
-            if (it.size == STOCK_SQL_PAGE_V2) it.last().id else null) }
+        val page = dao.aggregateKeyPage(kind, after)
+        if (state != null) verifyCheckout {
+            state.requireAggregateKeys(kind, after, STOCK_SQL_PAGE_V2, page)
+        }
+        loan.physicalTrace?.stockKeysEnd(kind, if (page.keys.size == STOCK_SQL_PAGE_V2) page.keys.last().id else null)
+        return page.keys
     }
 
     /** Actual fixed-query traversal, including the genuine terminal page. No supplied EOF flag. */

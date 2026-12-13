@@ -250,6 +250,59 @@ internal object RuntimeHistoryStartup {
         return Selection.Ready(admission)
     }
 
+    /**
+     * Explicit O(1) settled-checkpoint operational startup for clean, settled, issuer-acknowledged
+     * RUN stores with an installed receipt classifier and stock codec (#681 / #280).
+     *
+     * Verifies schema, branch_authority, zero stray sequence tails, OS-signed RuntimeStateTreeRootV1,
+     * all four external company ledgers, and receipt membership root in O(1), admitting Room with
+     * `rootedBusinessReads = true` and `retailCashierPreview = false`. Any schema, boundary, root,
+     * company-ledger, or receipt-membership violation fails closed immediately; uninitialized stores
+     * (`commandSequence == 0` / missing stock activation), pending/unacknowledged states, and stores
+     * with purchasing-order history (for #279 FPH-010 held-source classification) fall back cleanly
+     * to the full audited [select] route.
+     */
+    suspend fun selectSettledCheckpointOperational(custody: SelfOwnedNativeHistoryCustody,
+        producer: RuntimeHistoryBusinessProducer?, stockCodec: StockCanonicalProjectionV2?): Selection {
+        val observed = custody.snapshotOriginal()
+        val record = observed.record
+        val original = if (record.pending?.ordinarySubmission in setOf(NativeOrdinaryRoomSubmission.RESERVED,
+                NativeOrdinaryRoomSubmission.SUBMISSION_ALLOWED) &&
+            record.nativeDatabase != null && record.parent != null && record.firstChild != null &&
+            record.receipt != null && record.issuerAcknowledgement != null &&
+            record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+            record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN &&
+            record.retiredAttempts.all { it.issuerRetirementDigest != null }) {
+            recoverNormalPendingOrder(custody, observed, producer, stockCodec) ?: return unresolvedOriginal()
+        } else observed
+        val operationalClassifier = producer?.retailCustomerReceiptEventClassifier
+        val settledOperationalEligible = original.record.nativeDatabase != null &&
+            original.record.pending == null &&
+            (original.record.parent?.commandSequence ?: 0L) > 0L &&
+            original.record.firstChild != null &&
+            original.record.receipt != null &&
+            original.record.issuerAcknowledgement != null &&
+            original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
+            original.record.retiredAttempts.all { it.issuerRetirementDigest != null } &&
+            original.record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN &&
+            operationalClassifier != null &&
+            stockCodec != null
+        if (settledOperationalEligible) {
+            val checkpointAdmitted = RuntimeHistoryCheckpointLedgerVerifier.tryAdmitSettledCheckpointForOperational(
+                custody,
+                checkNotNull(operationalClassifier),
+            )
+            if (checkpointAdmitted != null) {
+                val (verified, admission) = checkpointAdmitted
+                check(!admission.retailCashierPreview && admission.permitsOperationalOpen &&
+                    admission.checkpointAdmitted && verified.receiptMembership != null &&
+                    admission.original.recordDigest == verified.originalRecordDigest)
+                return Selection.Ready(admission)
+            }
+        }
+        return select(custody, producer, stockCodec)
+    }
+
     private fun unresolvedOriginal() =
         Selection.Held(setOf(RuntimeHistoryReadHold.ORIGINAL_INSTALLATION_NATIVE_COMPLETION_UNRESOLVED))
 

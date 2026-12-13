@@ -149,6 +149,84 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
     }
 
     @Test
+    fun checkoutReopenSettledCheckpointOperationalWarmSameAndFreshPassAllInvariants(): Unit = runBlocking {
+        assumeTrue("Linux POSIX test OS required", System.getProperty("os.name") == "Linux")
+        val root = Files.createTempDirectory(
+            Path.of(System.getProperty("user.home")),
+            "pos-checkout-depth-settled-",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+        )
+        try {
+            val report = CheckoutReopenDepthEngine.executeMatrix(
+                workRoot = root,
+                storeDir = root.resolve("store"),
+                targetPaidSales = 4,
+                targetSettledRefunds = 1,
+                modes = listOf("same", "warm", "fresh"),
+                seedOnly = false,
+                preserveStore = false,
+                scope = "checkout-reopen-settled-checkpoint-operational",
+                sourceRevision = cfg("pos.checkoutDepth.sourceRevision", "POS_CHECKOUT_DEPTH_SOURCE_REVISION", "local")!!,
+                sourceTree = cfg("pos.checkoutDepth.sourceTree", "POS_CHECKOUT_DEPTH_SOURCE_TREE", "local")!!,
+                logProgress = false,
+                settledCheckpointOperational = true,
+            )
+            assertEquals(3, report.matrix.size)
+            val byMode = report.matrix.associateBy { it.mode }
+            assertEquals(1, byMode.getValue("warm").distinctProcesses)
+            assertEquals(1, byMode.getValue("same").distinctProcesses)
+            assertEquals(2, byMode.getValue("fresh").distinctProcesses)
+            assertNotEquals(byMode.getValue("fresh").parentPid, byMode.getValue("fresh").probePid)
+            for (row in report.matrix) {
+                assertTrue(row.exactFinalizationReplayVerified, "${row.mode}: replay verification failed")
+                assertTrue(row.receiptVerified, "${row.mode}: receipt verification failed")
+                assertTrue(row.cashSessionTotalsVerified, "${row.mode}: cash totals verification failed")
+                assertTrue(row.stockTotalsVerified, "${row.mode}: stock totals verification failed")
+                assertEquals(0L, row.closedWalBytes, "${row.mode}: expected closed_wal_bytes == 0")
+                assertTrue((row.databaseBytes ?: 0L) > 0L, "${row.mode}: expected database_bytes > 0")
+            }
+            // Tampering branch_authority on disk must fail closed under fromSettledCheckpointOperational.
+            val storeDir = root.resolve("store")
+            val dbFile = Files.walk(storeDir).use { paths ->
+                paths.filter { it.fileName.toString() == "master.db" }.toList()
+            }.single()
+            BundledSQLiteDriver().open(
+                dbFile.toString(),
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+            ).use { raw ->
+                raw.prepare("BEGIN IMMEDIATE").use { it.step() }
+                try {
+                    val triggers = raw.prepare(
+                        "SELECT name,sql FROM sqlite_master WHERE type='trigger' AND tbl_name='branch_authority' ORDER BY name",
+                    ).use { stmt -> buildList { while (stmt.step()) add(stmt.getText(0) to stmt.getText(1)) } }
+                    for ((name, _) in triggers) {
+                        raw.prepare("DROP TRIGGER `" + name.replace("`", "``") + "`").use { it.step() }
+                    }
+                    raw.prepare(
+                        "INSERT INTO branch_authority " +
+                            "SELECT ?,assignmentId,deviceId,epoch,revision,sequence,journalHash,writable,recoveryJson " +
+                            "FROM branch_authority LIMIT 1",
+                    ).use {
+                        it.bindText(1, "${DomainId.random().value}/${DomainId.random().value}/${DomainId.random().value}")
+                        it.step()
+                    }
+                    for ((_, ddl) in triggers) raw.prepare(ddl).use { it.step() }
+                    raw.prepare("COMMIT").use { it.step() }
+                } catch (failure: Throwable) {
+                    raw.prepare("ROLLBACK").use { it.step() }
+                    throw failure
+                }
+            }
+            assertTrue(
+                CheckoutReopenDepthEngine.tryOpenSettledCheckpointOperationalReturnsUnresolved(storeDir),
+                "Tampered branch_authority must fail closed under fromSettledCheckpointOperational",
+            )
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkoutReopenDepthConfiguredMatrix(): Unit = runBlocking {
         assumeTrue("Linux POSIX test OS required", System.getProperty("os.name") == "Linux")
         assumeTrue(
@@ -160,6 +238,11 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
         val seedOnly = cfgBool("pos.checkoutDepth.seedOnly", "POS_CHECKOUT_DEPTH_SEED_ONLY", false)
         val preserveStore = cfgBool("pos.checkoutDepth.preserveStore", "POS_CHECKOUT_DEPTH_PRESERVE_STORE", false)
         val enforceSla = cfgBool("pos.checkoutDepth.enforceSla", "POS_CHECKOUT_DEPTH_ENFORCE_SLA", true)
+        val settledCheckpointOperational = cfgBool(
+            "pos.checkoutDepth.settledCheckpointOperational",
+            "POS_CHECKOUT_DEPTH_SETTLED_CHECKPOINT_OPERATIONAL",
+            true,
+        )
         val modes = cfg("pos.checkoutDepth.modes", "POS_CHECKOUT_DEPTH_MODES", "same,warm,fresh")!!
             .split(",")
             .map { it.trim() }
@@ -190,6 +273,7 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
                 sourceRevision = sourceRevision,
                 sourceTree = sourceTree,
                 logProgress = true,
+                settledCheckpointOperational = settledCheckpointOperational,
             )
             val json = CheckoutReopenDepthEngine.prettyJson.encodeToString(DepthMatrixReport.serializer(), report)
             if (reportPath != null) {
@@ -788,10 +872,59 @@ internal object CheckoutReopenDepthEngine {
         return initialState
     }
 
+    internal suspend fun tryOpenSettledCheckpointOperationalReturnsUnresolved(storeRoot: Path): Boolean {
+        val state = readCheckpoint(storeRoot)
+        val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
+        os.nextBoot()
+        val profile = SelfOwnedNativeProfileV1.LIVE
+        val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
+        val reopened = when (val open = DesktopSelfOwnedInstallationOwner.open(os, profile)) {
+            is SelfOwnedNativeOpenResult.Opened -> open
+            is SelfOwnedNativeOpenResult.Unresolved -> return true
+        }
+        val publications = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>>(
+            reopened.context.readOriginalBusinessPublications(),
+        ).value
+        val purchasingPolicies = assertIs<LocalCompanyAuthorityResult.Value<LocalCompanyPurchasingPolicies>>(
+            reopened.context.readOriginalPurchasingPolicies(),
+        ).value
+        val signatures = NativeCompanyPublicationSignatureVerifier(publications.trust)
+        val storage = DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(os, profile))
+        val physical = checkNotNull(DesktopOriginalPhysicalJournalExecutionGate.create(factory.owner, storage))
+        val registry = LocalBranchCommerceRegistry(
+            signatures,
+            LocalCatalogReturnPolicySource(signatures),
+            UnavailableSalesRecordingCapacity,
+            UnavailableSalesPhysicalRecordingCapacityV2,
+            retailParticipants = physical,
+            purchasingPolicyTrust = purchasingPolicies.trust,
+            nativePublications = publications,
+        )
+        return when (
+            val opened = factory.fromSettledCheckpointOperational(
+                reopened.context,
+                registry.commands,
+                registry.reads,
+                physical,
+                registry.nativeOriginalImports,
+                registry.stockProjection,
+                registry.historyProducer,
+            )
+        ) {
+            is AndroidSelfOwnedMasterOpenResult.Unresolved -> true
+            is AndroidSelfOwnedMasterOpenResult.Opened -> {
+                val mode = opened.service.mode.value
+                opened.service.quiesceAndClose()
+                mode == LocalMasterLifecycleMode.UNRESOLVED
+            }
+        }
+    }
+
     private suspend fun openOperational(
         storeRoot: Path,
         os: DepthLinuxOriginalOs,
         enrolled: Boolean,
+        settledCheckpointOperational: Boolean = false,
     ): OpenedMaster {
         val profile = SelfOwnedNativeProfileV1.LIVE
         val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
@@ -815,15 +948,27 @@ internal object CheckoutReopenDepthEngine {
             nativePublications = publications,
         )
         val opened = assertIs<AndroidSelfOwnedMasterOpenResult.Opened>(
-            factory.fromOriginalContext(
-                reopened.context,
-                registry.commands,
-                registry.reads,
-                physical,
-                registry.nativeOriginalImports,
-                registry.stockProjection,
-                registry.historyProducer,
-            ),
+            if (settledCheckpointOperational) {
+                factory.fromSettledCheckpointOperational(
+                    reopened.context,
+                    registry.commands,
+                    registry.reads,
+                    physical,
+                    registry.nativeOriginalImports,
+                    registry.stockProjection,
+                    registry.historyProducer,
+                )
+            } else {
+                factory.fromOriginalContext(
+                    reopened.context,
+                    registry.commands,
+                    registry.reads,
+                    physical,
+                    registry.nativeOriginalImports,
+                    registry.stockProjection,
+                    registry.historyProducer,
+                )
+            },
             "Operational open failed",
         )
         assertEquals(LocalMasterLifecycleMode.OPERATIONAL, opened.service.mode.value, "Master must open in OPERATIONAL mode")
@@ -1239,6 +1384,7 @@ internal object CheckoutReopenDepthEngine {
         targetPaidSales: Int,
         targetSettledRefunds: Int,
         logProgress: Boolean,
+        settledCheckpointOperational: Boolean = false,
     ): DepthCheckpointState {
         require(targetSettledRefunds <= targetPaidSales) {
             "targetSettledRefunds ($targetSettledRefunds) cannot exceed targetPaidSales ($targetPaidSales)"
@@ -1254,7 +1400,7 @@ internal object CheckoutReopenDepthEngine {
 
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
         os.nextBoot()
-        val opened = openOperational(storeRoot, os, enrolled = true)
+        val opened = openOperational(storeRoot, os, enrolled = true, settledCheckpointOperational = settledCheckpointOperational)
         val seedMark = TimeSource.Monotonic.markNow()
         var sessionMark = TimeSource.Monotonic.markNow()
         var paidDone = state.priorPaidSales
@@ -1333,12 +1479,13 @@ internal object CheckoutReopenDepthEngine {
         runSame: Boolean,
         runWarm: Boolean,
         parentPid: Long,
+        settledCheckpointOperational: Boolean = false,
     ): List<DepthProbeRow> {
         val state = readCheckpoint(storeRoot)
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
         os.nextBoot()
         val openMark = TimeSource.Monotonic.markNow()
-        val opened = openOperational(storeRoot, os, enrolled = true)
+        val opened = openOperational(storeRoot, os, enrolled = true, settledCheckpointOperational = settledCheckpointOperational)
         val openAndSignInMs = round3(openMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
         val sessionMark = TimeSource.Monotonic.markNow()
 
@@ -1442,12 +1589,16 @@ internal object CheckoutReopenDepthEngine {
         return rows
     }
 
-    internal suspend fun probeFreshSingleModeInCurrentJvm(storeRoot: Path, parentPid: Long): DepthProbeRow {
+    internal suspend fun probeFreshSingleModeInCurrentJvm(
+        storeRoot: Path,
+        parentPid: Long,
+        settledCheckpointOperational: Boolean = false,
+    ): DepthProbeRow {
         val state = readCheckpoint(storeRoot)
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
         os.nextBoot()
         val openMark = TimeSource.Monotonic.markNow()
-        val opened = openOperational(storeRoot, os, enrolled = true)
+        val opened = openOperational(storeRoot, os, enrolled = true, settledCheckpointOperational = settledCheckpointOperational)
         val openAndSignInMs = round3(openMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
 
         val executed: ExecutedCheckout
@@ -1499,7 +1650,11 @@ internal object CheckoutReopenDepthEngine {
         )
     }
 
-    private fun launchFreshChildJvmProbe(storeRoot: Path, workRoot: Path): DepthProbeRow {
+    private fun launchFreshChildJvmProbe(
+        storeRoot: Path,
+        workRoot: Path,
+        settledCheckpointOperational: Boolean = false,
+    ): DepthProbeRow {
         val parentPid = ProcessHandle.current().pid()
         val resultFile = workRoot.resolve("fresh-probe-result.json")
         val logFile = workRoot.resolve("fresh-probe.log").toFile()
@@ -1508,6 +1663,7 @@ internal object CheckoutReopenDepthEngine {
             javaBin,
             "-Xmx1536m",
             "-Djava.io.tmpdir=${System.getProperty("java.io.tmpdir")}",
+            "-Dpos.checkoutDepth.settledCheckpointOperational=$settledCheckpointOperational",
             "-cp",
             System.getProperty("java.class.path"),
             CheckoutReopenDepthFreshJvmRunner::class.java.name,
@@ -1548,8 +1704,9 @@ internal object CheckoutReopenDepthEngine {
         sourceRevision: String,
         sourceTree: String,
         logProgress: Boolean,
+        settledCheckpointOperational: Boolean = false,
     ): DepthMatrixReport {
-        val state = seedStoreToTarget(storeDir, targetPaidSales, targetSettledRefunds, logProgress)
+        val state = seedStoreToTarget(storeDir, targetPaidSales, targetSettledRefunds, logProgress, settledCheckpointOperational)
         val totalTx = state.priorPaidSales + state.priorSettledRefunds
         if (seedOnly) {
             return DepthMatrixReport(
@@ -1571,10 +1728,16 @@ internal object CheckoutReopenDepthEngine {
         // Always reopen the genuine original installation directory in-place (never copy/clone,
         // respecting DesktopSelfOwnedInstallationOwner's path/inode anti-clone protection).
         if (wantSame || wantWarm) {
-            rows += probeSameAndWarmOnDirectory(storeDir, runSame = wantSame, runWarm = wantWarm, parentPid = parentPid)
+            rows += probeSameAndWarmOnDirectory(
+                storeDir,
+                runSame = wantSame,
+                runWarm = wantWarm,
+                parentPid = parentPid,
+                settledCheckpointOperational = settledCheckpointOperational,
+            )
         }
         if (wantFresh) {
-            rows += launchFreshChildJvmProbe(storeDir, workRoot)
+            rows += launchFreshChildJvmProbe(storeDir, workRoot, settledCheckpointOperational)
         }
 
         val orderedRows = listOf("warm", "same", "fresh").mapNotNull { m -> rows.firstOrNull { it.mode == m } }
@@ -1597,7 +1760,13 @@ internal object CheckoutReopenDepthFreshJvmRunner {
         val storeRoot = Path.of(args[0])
         val parentPid = args[1].toLong()
         val resultFile = Path.of(args[2])
-        val row = CheckoutReopenDepthEngine.probeFreshSingleModeInCurrentJvm(storeRoot, parentPid)
+        val settledCheckpointOperational =
+            System.getProperty("pos.checkoutDepth.settledCheckpointOperational")?.equals("true", ignoreCase = true) == true
+        val row = CheckoutReopenDepthEngine.probeFreshSingleModeInCurrentJvm(
+            storeRoot,
+            parentPid,
+            settledCheckpointOperational = settledCheckpointOperational,
+        )
         Files.writeString(
             resultFile,
             CheckoutReopenDepthEngine.prettyJson.encodeToString(DepthProbeRow.serializer(), row) + "\n",

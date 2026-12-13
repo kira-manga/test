@@ -1138,7 +1138,9 @@ internal class AndroidSelfOwnedInstallationLifetime(
         val path = requireNotNull(namespace).prepareRoomDatabaseFile(original.record)
         AndroidSelfOwnedRoomDriver(this, work, requireNotNull(namespace), anchor, path).also {
             val preview = admittedCheckpoint?.retailCashierPreview == true
-            checkpointRoomAdmissionHeld.set(admittedCheckpoint != null && !preview)
+            val operational = admittedCheckpoint?.operational == true
+            check(!(preview && operational))
+            checkpointRoomAdmissionHeld.set(admittedCheckpoint != null && !preview && !operational)
             checkpointRoomRetailCashierPreview.set(preview)
             roomDriver = it
         }
@@ -2644,13 +2646,21 @@ internal class AndroidSelfOwnedInstallationLifetime(
     }
 
     override fun admitOriginalRoomAfterSettledCheckpointRead(delivery: SelfOwnedNativeCheckpointReadDelivery): Unit =
-        admitSettledCheckpointRoomRead(delivery, retailCashierPreview = false)
+        admitSettledCheckpointRoomRead(delivery, retailCashierPreview = false, operational = false)
     // Separately named HELD lane: same exact consumed delivery and all-ledger admission, plus
     // the original's RUN role intent. The resulting one-shot driver is cashier-preview custody.
     override fun admitOriginalRoomAfterSettledCheckpointReadForRetailCashierPreview(
         delivery: SelfOwnedNativeCheckpointReadDelivery,
-    ): Unit = admitSettledCheckpointRoomRead(delivery, retailCashierPreview = true)
-    private fun admitSettledCheckpointRoomRead(delivery: SelfOwnedNativeCheckpointReadDelivery, retailCashierPreview: Boolean) {
+    ): Unit = admitSettledCheckpointRoomRead(delivery, retailCashierPreview = true, operational = false)
+    override fun admitOriginalRoomAfterSettledCheckpointReadForOperational(
+        delivery: SelfOwnedNativeCheckpointReadDelivery,
+    ): Unit = admitSettledCheckpointRoomRead(delivery, retailCashierPreview = false, operational = true)
+    private fun admitSettledCheckpointRoomRead(
+        delivery: SelfOwnedNativeCheckpointReadDelivery,
+        retailCashierPreview: Boolean,
+        operational: Boolean,
+    ) {
+        check(!(retailCashierPreview && operational))
         synchronized(historyDeliveryGate) {
             work.requireActive()
             val afterClose = delivery.original
@@ -2664,7 +2674,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 record.firstChild != null && record.receipt != null && record.issuerAcknowledgement != null &&
                 record.attempt?.phase == NativeHistoryAttemptPhaseV2.COMPLETED &&
                 record.retiredAttempts.all { it.issuerRetirementDigest != null })
-            if (retailCashierPreview) check(record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
+            if (retailCashierPreview || operational) check(record.roleIntent?.role == NativeHistoryDesiredRoleV2.RUN)
             val employees = delivery.employeeSelection
             if (employees != null) requireNotNull(employeeEnrollmentsNative).admitOriginalHistory(employees, afterClose)
             else check(employeeEnrollmentsNative == null)
@@ -2677,6 +2687,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
             else check(deviceAdmissionsNative == null)
             delivery.consumed = true
             delivery.retailCashierPreview = retailCashierPreview
+            delivery.operational = operational
             checkpointHistoryDelivery = null
             admittedCheckpointRoomRead = delivery
         }
