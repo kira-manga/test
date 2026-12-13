@@ -694,7 +694,7 @@ internal abstract class ClientJournalFileCore(
         assertContinuity()
         known(headAdmitted)
         val retained = requireNotNull(archiveStamps)
-        known(segmentName !in retained && retained.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        known(segmentName !in retained && retained.size <= CLIENT_JOURNAL_MAX_ARCHIVES_V1)
         val compactedNames = compactedOperationIds.map(::archiveName).sorted()
         known(compactedNames.size == compactedOperationIds.size && compactedNames.all { it in retained })
         val compactedNameSet = compactedNames.toHashSet()
@@ -1019,13 +1019,9 @@ internal abstract class ClientJournalFileCore(
             val linked = native.archiveHasTwoLinks(write.segmentName)
             val segSnap = native.readSnapshot(write.segmentName, true, MAX_SEGMENT_ENVELOPE_BYTES, allowTwoLinks = linked)
             try { known(segSnap.bytes.contentEquals(write.segmentCiphertext)) } finally { segSnap.clear() }
-            if (native.exists(TEMPORARY)) {
-                val tempSnap = native.readSnapshot(TEMPORARY, false, maxOf(MAX_SEGMENT_ENVELOPE_BYTES, maximumManifest + ENVELOPE_BYTES), allowTwoLinks = linked)
-                val tempIsSegment = try { tempSnap.bytes.contentEquals(write.segmentCiphertext) } finally { tempSnap.clear() }
-                if (tempIsSegment) {
-                    native.removePublishedTemporary(write.segmentName, true, write.segmentCiphertext, MAX_SEGMENT_ENVELOPE_BYTES) {
-                        requireNotNull(head).requireCurrent(write.nextDigest)
-                    }
+            if (linked) {
+                native.removePublishedTemporary(write.segmentName, true, write.segmentCiphertext, MAX_SEGMENT_ENVELOPE_BYTES) {
+                    requireNotNull(head).requireCurrent(write.nextDigest)
                 }
             }
         }

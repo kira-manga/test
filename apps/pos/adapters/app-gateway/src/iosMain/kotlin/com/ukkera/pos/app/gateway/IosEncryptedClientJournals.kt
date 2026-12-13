@@ -453,7 +453,7 @@ public class IosEncryptedClientIntentJournal private constructor(
             }
         }
         val archivePrefix = archivePrefix()
-        val looseIds = HashSet<OperationId>(archiveFiles.size * 2 + 1)
+        val looseIds = HashMap<OperationId, StoredClientIntentV1>(archiveFiles.size * 2 + 1)
         var looseCount = 0L
         for (name in archiveFiles) {
             check(name.endsWith(IOS_INTENT_ARCHIVE_SUFFIX))
@@ -480,7 +480,7 @@ public class IosEncryptedClientIntentJournal private constructor(
                 check(selected == null)
                 selected = entry
             }
-            check(looseIds.add(operationId))
+            check(looseIds.put(operationId, entry) == null)
             looseCount += 1L
         }
         val parsedSegments = segmentFiles.map { segName ->
@@ -488,11 +488,17 @@ public class IosEncryptedClientIntentJournal private constructor(
                 ?: error("Invalid iOS client intent segment filename")
             segIndex to segName
         }.sortedBy { it.first }
-        val newSealedIndex = HashMap<OperationId, String>(parsedSegments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        val committedSegmentCount = manifest.sealedSegmentCountOrZero
+        val hasExtraCandidate = parsedSegments.size.toLong() == committedSegmentCount + 1L
+        check(parsedSegments.size.toLong() == committedSegmentCount || hasExtraCandidate)
+        val committedEnd = committedSegmentCount.toInt()
+        val newSealedIndex = HashMap<OperationId, String>(committedEnd.coerceAtLeast(1) * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        val staleCompactedLoose = HashSet<OperationId>()
         var expectedPrevDigest: String? = null
-        for (i in parsedSegments.indices) {
+        for (i in 0 until committedEnd) {
             val (segIndex, segName) = parsedSegments[i]
             check(segIndex == (i + 1).toLong())
+            val isLatestCommitted = segIndex == committedSegmentCount
             val sealed = readSegmentBytes(segName)
                 ?: error("iOS client intent segment missing during scan")
             val segDigest = sha256(sealed).value
@@ -500,10 +506,23 @@ public class IosEncryptedClientIntentJournal private constructor(
                 val index = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
                 check(index.previousSegmentDigest == expectedPrevDigest)
                 for (opId in index.operationIds) {
-                    check(opId !in looseIds && opId !in activeById && manifest.sourceFor(opId) == null)
+                    check(opId !in activeById && manifest.sourceFor(opId) == null)
+                    val matchingLoose = looseIds[opId]
+                    if (matchingLoose != null) {
+                        // Tolerate crash after manifest commit (Step 2) before loose cleanup (Step 3)
+                        // ONLY for the latest committed segment and ONLY when the loose file matches identically.
+                        check(isLatestCommitted)
+                        val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, segIndex)
+                            ?: error("iOS client intent segment missing indexed operation")
+                        extracted.useWiped { entryBytes ->
+                            val decoded = decodeEntry(entryBytes)
+                            check(decoded == matchingLoose)
+                        }
+                        staleCompactedLoose += opId
+                    }
                     check(newSealedIndex.put(opId, segName) == null)
                     if (opId in checkOperations) operationConflict = true
-                    if (opId == selectedId) {
+                    if (opId == selectedId && matchingLoose == null) {
                         check(selected == null)
                         val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, segIndex)
                             ?: error("iOS client intent segment missing indexed operation")
@@ -517,10 +536,46 @@ public class IosEncryptedClientIntentJournal private constructor(
             }
             expectedPrevDigest = segDigest
         }
-        check(parsedSegments.size.toLong() == manifest.sealedSegmentCountOrZero)
         check(newSealedIndex.size.toLong() == manifest.sealedArchivedCountOrZero)
         check(expectedPrevDigest == manifest.sealedHeadDigest)
-        check(looseCount + newSealedIndex.size.toLong() == manifest.archivedCount + duplicates)
+        var effectiveSegmentFiles = segmentFiles
+        if (hasExtraCandidate) {
+            // Tolerate crash after segment creation (Step 1) before manifest update (Step 2)
+            // ONLY when the extra segment is at exact next index, chains from manifest.sealedHeadDigest,
+            // authenticates under AEAD, and every entry is still intact as a matching loose file.
+            check(staleCompactedLoose.isEmpty())
+            val (extraIndex, extraName) = parsedSegments[committedEnd]
+            check(extraIndex == committedSegmentCount + 1L)
+            val sealed = readSegmentBytes(extraName)
+                ?: error("iOS client intent segment missing during scan")
+            storageKey.openJournal(sealed, segmentAad(extraName), ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                val index = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = extraIndex)
+                check(index.previousSegmentDigest == manifest.sealedHeadDigest)
+                check(index.operationIds.isNotEmpty())
+                for (opId in index.operationIds) {
+                    val matchingLoose = looseIds[opId] ?: error("iOS uncommitted segment missing loose archive")
+                    check(opId !in activeById && opId !in newSealedIndex && manifest.sourceFor(opId) == null)
+                    val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, extraIndex)
+                        ?: error("iOS client intent segment missing indexed operation")
+                    extracted.useWiped { entryBytes ->
+                        val decoded = decodeEntry(entryBytes)
+                        check(decoded == matchingLoose)
+                    }
+                }
+            }
+            deleteArchiveFile(extraName)
+            effectiveSegmentFiles = segmentFiles.filterNot { it == extraName }
+        }
+        val effectiveLooseCount = looseCount - staleCompactedLoose.size.toLong()
+        check(effectiveLooseCount + newSealedIndex.size.toLong() == manifest.archivedCount + duplicates)
+        var effectiveArchiveFiles = archiveFiles
+        if (staleCompactedLoose.isNotEmpty()) {
+            val staleFileNames = staleCompactedLoose.mapTo(HashSet()) { archiveFilename(it) }
+            for (staleName in staleFileNames) {
+                deleteArchiveFile(staleName)
+            }
+            effectiveArchiveFiles = archiveFiles.filterNot { it in staleFileNames }
+        }
         check(observedCompletions == requiredCompletions.keys)
         if (duplicates == 0L) {
             verifiedCensus = IosVerifiedArchiveCensus(
@@ -530,9 +585,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                 sealedArchivedCount = manifest.sealedArchivedCountOrZero,
                 sealedHeadDigest = manifest.sealedHeadDigest,
                 sourceRecords = manifest.sourceRecords,
-                looseArchiveNames = archiveFiles,
-                looseArchiveNameSet = archiveFiles.toHashSet(),
-                segmentNames = segmentFiles,
+                looseArchiveNames = effectiveArchiveFiles,
+                looseArchiveNameSet = effectiveArchiveFiles.toHashSet(),
+                segmentNames = effectiveSegmentFiles,
                 sealedArchiveIndex = newSealedIndex,
             )
         }
@@ -625,12 +680,12 @@ public class IosEncryptedClientIntentJournal private constructor(
                 createExclusiveSegment(segName, sealed)
                 sha256(sealed).value
             }
+            val prev = verifiedCensus
             val updatedManifest = manifest.withSealedSegment(nextSegmentIndex, batch.size.toLong(), segDigest)
             val updatedDigest = writeManifest(updatedManifest)
             for (fileName in batchFileNames) {
                 deleteArchiveFile(fileName)
             }
-            val prev = verifiedCensus
             if (prev != null) {
                 val removedSet = batchFileNames.toHashSet()
                 val remainingLoose = prev.looseArchiveNames.filterNot { it in removedSet }

@@ -4,6 +4,8 @@ import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalCommandIntent
 import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.catalog.store.LocalBeginPurchasingDocumentV1
+import com.ukkera.pos.catalog.store.LocalCompletePurchasingDocumentV1
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.sales.store.LocalCashCommandCodec
 import com.ukkera.pos.sales.store.LocalCashEvidenceV1
@@ -11,7 +13,10 @@ import com.ukkera.pos.sales.store.LocalCashRequestV1
 import com.ukkera.pos.sales.store.LocalSalesStoreProfile
 import com.ukkera.pos.sales.store.NonSaleCashKind
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.PurchasingEvidenceMediaV1
+import com.ukkera.pos.security.PurchasingEvidencePurposeV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.JournalSequence
@@ -19,6 +24,7 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -468,6 +474,393 @@ class ClientIntentJournalArchiveCensusSupportingTest {
         corrupted[corrupted.size - 1] = (corrupted[corrupted.size - 1].toInt() xor 1).toByte()
         Files.write(segPath, corrupted)
         Files.setPosixFilePermissions(segPath, PosixFilePermissions.fromString("rw-------"))
+        assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
+    }
+
+    @Test
+    fun sharedCoreCompactionCrashRecoveryMultiSegmentChainingAndDocumentaryPreservation(): Unit = runBlocking {
+        val root = tempRoot("pos-shared-compact-recovery-")
+        val keys = MemoryDesktopKeys()
+        val facts = object : DesktopJournalPlatformFacts {
+            override val targetDigest = "d".repeat(64)
+            override val volumeId = "0123abcd-0000-4000-8000-00000000abd0"
+            override fun requireCurrent() = Unit
+        }
+        val journalId = id(411)
+        val keyId = id(412)
+        val journalDir = root.resolve("compact-recovery-journals").resolve(journalId.value)
+        val archiveDir = journalDir.resolve(ClientJournalFileCore.ARCHIVE)
+
+        fun openShared(
+            enroll: Boolean,
+            recoverWrites: Boolean,
+            wrapNative: (ClientJournalNative) -> ClientJournalNative = { it },
+        ): Pair<TestIntentFile, AndroidEncryptedClientIntentJournal>? {
+            val work = ClientJournalWork(checkNotNull(ClientJournalProcessLease.acquire(journalId)), JvmClientJournalProcess())
+            val binding = object : ClientJournalBindingFacts {
+                override fun isCurrent() = true
+                override fun permitsEnrollment() = enroll
+                override fun requireCoordinates(
+                    owner: LocalClientDeviceIdentity,
+                    actor: DomainId?,
+                    journalId: DomainId,
+                    keyId: DomainId,
+                    protection: SelfOwnedKeyProtectionV1,
+                ) = Unit
+                override val rootName = "compact-recovery-journals"
+                override val keyAliasNamespace = "compact.rec-key/"
+                override val headAliasNamespace = "compact.rec-head/"
+                override val aeadDomain = "ukkera.desktop.compact-rec-aead/v1"
+                override val headDigestDomain = "ukkera.desktop.compact-rec-head/v1"
+                override val fixedKind = ClientJournalKind.INTENTS
+                override val employeeEnrollmentCommitment: String? = null
+                override val pairedDeviceEnrollmentCommitment: String? = null
+                override val pairedActorEnrollmentCommitment: String? = null
+            }
+            val file = TestIntentFile(
+                LocalClientDeviceIdentity(scope, deviceId),
+                actorId,
+                journalId,
+                keyId,
+                work,
+                binding,
+                wrapNative(DesktopClientJournalNative(root, work, keys, facts)),
+            )
+            val outcome = runBlocking {
+                work.run {
+                    object : ClientJournalTask<Unit> {
+                        override fun execute() {
+                            file.openNative(enroll = enroll, recoverWrites = recoverWrites)
+                            AndroidEncryptedClientIntentJournal.validateExisting(file)
+                            file.admitNativeHead(enroll)
+                            file.assertContinuity()
+                        }
+                        override fun discard(value: Unit) { file.closeNative() }
+                        override fun clearInputs() = Unit
+                    }
+                }
+            }
+            return if (outcome is ClientJournalOutcome.Value) {
+                file to AndroidEncryptedClientIntentJournal.fromExisting(file)
+            } else {
+                runCatching { runBlocking { file.closeOwner() } }
+                null
+            }
+        }
+
+        // 1. Save a genuine documentary source and acknowledge its begin operation, plus 255 ordinary ops.
+        //    Then inject a Step B crash leaving a 0-byte write.pending (TEMPORARY) right after segment 1 publishes.
+        val docBytes = "synthetic-invoice-pdf-bytes".encodeToByteArray()
+        val docId = id(420)
+        val beginOp = OperationId.random()
+        val chunkOp = OperationId.random()
+        val completeOp = OperationId.random()
+        val docSource = StoredClientDocumentarySourceV1.prepare(
+            owner = owner,
+            beginOperationId = beginOp,
+            begin = LocalBeginPurchasingDocumentV1(
+                documentId = docId,
+                supplierId = id(421),
+                expectedSupplierRevision = Revision(1),
+                supplierReferenceOriginal = "INV-COMPACT-001",
+                documentDate = null,
+                purpose = PurchasingEvidencePurposeV1.SUPPLIER_INVOICE,
+                media = PurchasingEvidenceMediaV1.PDF,
+                originalFileName = "inv-compact-001.pdf",
+                byteLength = docBytes.size,
+                exactBytesDigest = sha256(docBytes),
+                chunkDigests = listOf(sha256(docBytes)),
+            ),
+            chunkOperationIds = listOf(chunkOp),
+            completeOperationId = completeOp,
+            complete = LocalCompletePurchasingDocumentV1(docId, beginOp),
+            originalBytes = docBytes,
+        )
+        val seg1Ops = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) { OperationId.random() }
+        var injectedStepBCrash = false
+        val (file1, journal1) = assertNotNull(
+            openShared(enroll = true, recoverWrites = false) { base ->
+                object : ClientJournalNative by base {
+                    override fun publishPrepared(
+                        name: String,
+                        archive: Boolean,
+                        ciphertext: ByteArray,
+                        maximum: Int,
+                        beforePublish: () -> Unit,
+                    ) {
+                        if (!archive && name == ClientJournalFileCore.MANIFEST &&
+                            base.archiveExists(ClientArchiveSegmentCodecV2.segmentName(1L)) &&
+                            !injectedStepBCrash
+                        ) {
+                            injectedStepBCrash = true
+                            val tempPath = journalDir.resolve(ClientJournalFileCore.TEMPORARY)
+                            Files.createFile(tempPath, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+                            throw IllegalStateException("injected.step_b.zero_byte_temporary")
+                        }
+                        base.publishPrepared(name, archive, ciphertext, maximum, beforePublish)
+                    }
+                }
+            },
+        )
+        try {
+            assertEquals(JournalWrite.DURABLE, journal1.saveDocumentarySource(docSource))
+            val docBeginIntent = StoredClientIntentV1.staged(
+                owner = owner,
+                intent = LocalCommandIntent(beginOp, LocalAction.PURCHASING_DOCUMENT_CAPTURE, 1, null, emptyList()),
+                request = docSource.beginRequest(),
+                label = LocalText("Doc begin", "Doc begin"),
+                summary = listOf(LocalRecordValue(LocalText("Doc", "Doc"), LocalText(docId.value, docId.value))),
+            )
+            val docBeginRecorded = StoredKernelResultV1(
+                operationId = beginOp,
+                originalActorId = actorId,
+                committed = true,
+                code = "COMMITTED",
+                payloadHex = "7b7d",
+                authorityEpoch = Revision(1),
+                sequence = JournalSequence(nextSeq++),
+                recordedAt = UtcInstant.parseCanonical("2026-11-18T00:00:01Z"),
+            )
+            assertEquals(JournalWrite.DURABLE, journal1.stage(docBeginIntent))
+            assertEquals(JournalWrite.DURABLE, journal1.markDispatched(beginOp))
+            assertEquals(JournalWrite.DURABLE, journal1.remember(beginOp, docBeginRecorded))
+            assertEquals(JournalWrite.DURABLE, journal1.acknowledge(beginOp, docBeginRecorded))
+
+            for (i in 0 until seg1Ops.lastIndex) {
+                recordAndAck(journal1, seg1Ops[i])
+            }
+            // The 256th non-documentary archive triggers compaction; Step B crashes with a 0-byte write.pending.
+            val lastSeg1 = seg1Ops.last()
+            val (stagedLast, recordedLast) = intentAndResult(lastSeg1)
+            assertEquals(JournalWrite.DURABLE, journal1.stage(stagedLast))
+            assertEquals(JournalWrite.DURABLE, journal1.markDispatched(lastSeg1))
+            assertEquals(JournalWrite.DURABLE, journal1.remember(lastSeg1, recordedLast))
+            assertEquals(JournalWrite.UNAVAILABLE, journal1.acknowledge(lastSeg1, recordedLast))
+            assertEquals(true, injectedStepBCrash)
+            assertEquals(true, Files.exists(journalDir.resolve(ClientJournalWriteCodecV1.FILE_NAME)))
+            assertEquals(0L, Files.size(journalDir.resolve(ClientJournalFileCore.TEMPORARY)))
+        } finally {
+            file1.closeOwner()
+        }
+
+        // 2. Recover cleanly with recoverWrites=true; verify seg-1 committed, write.pending/write.ahead removed,
+        //    documentary begin archive stayed loose, and then drive seg-2 with a Step C crash mid-deletion.
+        val seg2Ops = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT + 4) { OperationId.random() }
+        var deletedInSeg2 = 0
+        var injectedStepCCrash = false
+        val (file2, journal2) = assertNotNull(
+            openShared(enroll = false, recoverWrites = true) { base ->
+                object : ClientJournalNative by base {
+                    override fun deleteArchiveIfPresent(name: String) {
+                        if (base.archiveExists(ClientArchiveSegmentCodecV2.segmentName(2L)) && !injectedStepCCrash) {
+                            if (deletedInSeg2 >= 5) {
+                                injectedStepCCrash = true
+                                throw IllegalStateException("injected.step_c.partial_loose_delete")
+                            }
+                            deletedInSeg2++
+                        }
+                        base.deleteArchiveIfPresent(name)
+                    }
+                }
+            },
+        )
+        try {
+            assertEquals(false, Files.exists(journalDir.resolve(ClientJournalWriteCodecV1.FILE_NAME)))
+            assertEquals(false, Files.exists(journalDir.resolve(ClientJournalFileCore.TEMPORARY)))
+            val afterSeg1Names = Files.list(archiveDir).use { s -> s.map { it.fileName.toString() }.toList().sorted() }
+            // Exactly seg-1 + documentary begin archive (still loose!).
+            assertEquals(
+                listOf(beginOp.value + ".v1.enc", ClientArchiveSegmentCodecV2.segmentName(1L)).sorted(),
+                afterSeg1Names,
+            )
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(beginOp)).value)
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(seg1Ops.first())).value)
+
+            // Drive 256 more non-documentary ops -> triggers seg-2 compaction -> Step C crashes after 5 deletions.
+            for (i in 0 until ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT - 1) {
+                recordAndAck(journal2, seg2Ops[i])
+            }
+            val triggerOp = seg2Ops[ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT - 1]
+            val (stagedTrigger, recordedTrigger) = intentAndResult(triggerOp)
+            assertEquals(JournalWrite.DURABLE, journal2.stage(stagedTrigger))
+            assertEquals(JournalWrite.DURABLE, journal2.markDispatched(triggerOp))
+            assertEquals(JournalWrite.DURABLE, journal2.remember(triggerOp, recordedTrigger))
+            assertEquals(JournalWrite.UNAVAILABLE, journal2.acknowledge(triggerOp, recordedTrigger))
+            assertEquals(true, injectedStepCCrash)
+            assertEquals(true, Files.exists(journalDir.resolve(ClientJournalWriteCodecV1.FILE_NAME)))
+        } finally {
+            file2.closeOwner()
+        }
+
+        // 3. Recover seg-2 compaction, commit 4 trailing loose ops, verify multi-segment lookups + duplicate conflicts,
+        //    and verify tampering earlier segment 1 (chained into segment 2) fails closed.
+        val (file3, journal3) = assertNotNull(openShared(enroll = false, recoverWrites = true))
+        try {
+            for (i in ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT until seg2Ops.size) {
+                recordAndAck(journal3, seg2Ops[i])
+            }
+            val finalNames = Files.list(archiveDir).use { s -> s.map { it.fileName.toString() }.toList().sorted() }
+            assertEquals(true, ClientArchiveSegmentCodecV2.segmentName(1L) in finalNames)
+            assertEquals(true, ClientArchiveSegmentCodecV2.segmentName(2L) in finalNames)
+            assertEquals(true, (beginOp.value + ".v1.enc") in finalNames) // documentary still loose
+            assertEquals(7, finalNames.size) // seg-1 + seg-2 + 1 documentary loose + 4 trailing loose
+
+            for (op in listOf(beginOp, seg1Ops.first(), seg1Ops.last(), seg2Ops.first(), seg2Ops.last())) {
+                val found = assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal3.find(op)).value
+                assertNotNull(found)
+                assertEquals(true, found.acknowledged)
+            }
+            val (dupSeg1, _) = intentAndResult(seg1Ops[17])
+            assertEquals(JournalWrite.IDENTITY_CONFLICT, journal3.stage(dupSeg1))
+            val (dupSeg2, _) = intentAndResult(seg2Ops[17])
+            assertEquals(JournalWrite.IDENTITY_CONFLICT, journal3.stage(dupSeg2))
+        } finally {
+            file3.closeOwner()
+        }
+
+        // Tampering with earlier segment 1 must break hash chain and fail closed on reopen.
+        val seg1Path = archiveDir.resolve(ClientArchiveSegmentCodecV2.segmentName(1L))
+        val seg1Backup = Files.readAllBytes(seg1Path)
+        val seg1Tampered = seg1Backup.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }
+        Files.write(seg1Path, seg1Tampered)
+        Files.setPosixFilePermissions(seg1Path, PosixFilePermissions.fromString("rw-------"))
+        assertEquals(null, openShared(enroll = false, recoverWrites = true))
+
+        // Deleting earlier segment 1 must also fail closed.
+        Files.delete(seg1Path)
+        assertEquals(null, openShared(enroll = false, recoverWrites = true))
+
+        // Restoring seg-1 restores clean reopen.
+        Files.write(seg1Path, seg1Backup)
+        Files.setPosixFilePermissions(seg1Path, PosixFilePermissions.fromString("rw-------"))
+        val (file4, journal4) = assertNotNull(openShared(enroll = false, recoverWrites = true))
+        try {
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal4.find(seg1Ops.first())).value)
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal4.find(seg2Ops.first())).value)
+        } finally {
+            file4.closeOwner()
+        }
+    }
+
+    @Test
+    fun jvmEncryptedIntentJournalRecoversInterruptedCompactionStep1AndStep2AndRejectsTamper(): Unit = runBlocking {
+        val dir = tempRoot("pos-jvm-compact-crash-")
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val journalId = id(511)
+        val keyId = id(512)
+        val processContext = DomainId.random()
+        val custody = JvmClientJournalCustody {
+            JvmClientJournalCustodyView(dir, owner, journalId, keyId, processContext, key) { true }
+        }
+        val archiveDir = dir.resolve("archive")
+        val ops = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT + 4) { OperationId.random() }
+        val savedLooseBytes = LinkedHashMap<OperationId, ByteArray>()
+
+        val opened1 = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.createNew(custody)).journal
+        try {
+            for (i in 0 until ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT - 1) {
+                recordAndAck(opened1, ops[i])
+            }
+            // Capture 8 genuine encrypted loose archives before compaction deletes them.
+            for (i in 0 until 8) {
+                savedLooseBytes[ops[i]] = Files.readAllBytes(archiveDir.resolve(ops[i].value + ".v1.enc"))
+            }
+            for (i in ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT - 1 until ops.size) {
+                recordAndAck(opened1, ops[i])
+            }
+        } finally {
+            opened1.close()
+        }
+
+        val seg1Name = ClientArchiveSegmentCodecV2.segmentName(1L)
+        val seg1Path = archiveDir.resolve(seg1Name)
+        val seg1Digest = sha256(Files.readAllBytes(seg1Path)).value
+
+        // 1. Simulate Step 2/3 crash: manifest has seg-1 committed, but 8 compacted loose files remain on disk.
+        for ((opId, bytes) in savedLooseBytes) {
+            val loosePath = archiveDir.resolve(opId.value + ".v1.enc")
+            Files.write(loosePath, bytes)
+            Files.setPosixFilePermissions(loosePath, PosixFilePermissions.fromString("rw-------"))
+        }
+        val openedStep2 = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.openExisting(custody)).journal
+        try {
+            val namesAfterRecovery = Files.list(archiveDir).use { s -> s.map { it.fileName.toString() }.toList().sorted() }
+            assertEquals(5, namesAfterRecovery.size) // seg-1 + 4 trailing loose; all 8 stale loose deleted
+            for (opId in savedLooseBytes.keys) {
+                assertEquals(false, Files.exists(archiveDir.resolve(opId.value + ".v1.enc")))
+                assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(openedStep2.find(opId)).value)
+            }
+        } finally {
+            openedStep2.close()
+        }
+
+        // Tampered leftover loose file must STILL fail closed on reopen.
+        val tamperedOp = savedLooseBytes.keys.first()
+        val tamperedPath = archiveDir.resolve(tamperedOp.value + ".v1.enc")
+        val tamperedLoose = savedLooseBytes.getValue(tamperedOp).copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }
+        Files.write(tamperedPath, tamperedLoose)
+        Files.setPosixFilePermissions(tamperedPath, PosixFilePermissions.fromString("rw-------"))
+        assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
+        Files.delete(tamperedPath)
+
+        // 2. Simulate Step 1 crash: uncommitted seg-2 exists alongside the 4 intact loose files while manifest
+        //    still has sealedSegmentCount = 1 and sealedHeadDigest = seg1Digest.
+        val seg2Name = ClientArchiveSegmentCodecV2.segmentName(2L)
+        val seg2Path = archiveDir.resolve(seg2Name)
+        fun jvmAad(purpose: String): ByteArray = listOf(
+            "ukkera.client-intents/v1",
+            owner.scope.organizationId.value,
+            owner.scope.companyId.value,
+            owner.scope.branchId.value,
+            owner.actorId.value,
+            owner.deviceId.value,
+            journalId.value,
+            keyId.value,
+            purpose,
+        ).joinToString("\n").encodeToByteArray()
+
+        fun jvmDecrypt(encrypted: ByteArray, purpose: String): ByteArray {
+            val nonce = encrypted.copyOfRange(4, 16)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce))
+            cipher.updateAAD(jvmAad(purpose))
+            return cipher.doFinal(encrypted, 16, encrypted.size - 16)
+        }
+
+        fun jvmEncrypt(plain: ByteArray, purpose: String): ByteArray {
+            val nonce = ByteArray(12).also { SecureRandom().nextBytes(it) }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, nonce))
+            cipher.updateAAD(jvmAad(purpose))
+            val ct = cipher.doFinal(plain)
+            return ByteBuffer.allocate(4 + nonce.size + ct.size).putInt(0x55434931).put(nonce).put(ct).array()
+        }
+
+        val trailingOps = ops.takeLast(4).sortedBy { it.value }
+        val seg2Entries = trailingOps.map { opId ->
+            val enc = Files.readAllBytes(archiveDir.resolve(opId.value + ".v1.enc"))
+            opId to jvmDecrypt(enc, "archive/${opId.value}")
+        }
+        val seg2Plain = ClientArchiveSegmentCodecV2.encode(2L, seg1Digest, seg2Entries)
+        val seg2Cipher = jvmEncrypt(seg2Plain, "archive-segment/$seg2Name")
+        Files.write(seg2Path, seg2Cipher)
+        Files.setPosixFilePermissions(seg2Path, PosixFilePermissions.fromString("rw-------"))
+
+        val openedStep1 = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.openExisting(custody)).journal
+        try {
+            assertEquals(false, Files.exists(seg2Path)) // uncommitted segment cleaned up
+            for (opId in trailingOps) {
+                assertEquals(true, Files.exists(archiveDir.resolve(opId.value + ".v1.enc")))
+                assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(openedStep1.find(opId)).value)
+            }
+        } finally {
+            openedStep1.close()
+        }
+
+        // Tampered uncommitted seg-2 must fail closed on reopen.
+        val badSeg2 = seg2Cipher.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() }
+        Files.write(seg2Path, badSeg2)
+        Files.setPosixFilePermissions(seg2Path, PosixFilePermissions.fromString("rw-------"))
         assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
     }
 

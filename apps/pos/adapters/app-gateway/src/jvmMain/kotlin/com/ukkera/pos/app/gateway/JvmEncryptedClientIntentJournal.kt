@@ -429,11 +429,17 @@ public class JvmEncryptedClientIntentJournal private constructor(
             }
         }
         segments.sortBy { it.first }
-        val newSealedIndex = HashMap<OperationId, String>(segments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        val committedSegmentCount = manifest.sealedSegmentCountOrZero
+        val hasExtraCandidate = segments.size.toLong() == committedSegmentCount + 1L
+        check(segments.size.toLong() == committedSegmentCount || hasExtraCandidate)
+        val newSealedIndex = HashMap<OperationId, String>(committedSegmentCount.toInt().coerceAtLeast(1) * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
+        val staleCompactedLoose = HashSet<OperationId>()
         var expectedPrevDigest: String? = null
-        for (i in segments.indices) {
+        val committedEnd = committedSegmentCount.toInt()
+        for (i in 0 until committedEnd) {
             val (segIndex, segName) = segments[i]
             check(segIndex == (i + 1).toLong())
+            val isLatestCommitted = segIndex == committedSegmentCount
             val segPath = archiveDir.resolve(segName)
             val segDigest = readFile(segPath, MAX_SEGMENT_ENVELOPE_BYTES).useWiped { encrypted ->
                 val digestHex = sha256(encrypted).value
@@ -441,7 +447,23 @@ public class JvmEncryptedClientIntentJournal private constructor(
                     val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
                     check(parsed.previousSegmentDigest == expectedPrevDigest)
                     for (opId in parsed.operationIds) {
-                        check(opId !in looseIds && opId !in activeById && manifest.sourceFor(opId) == null)
+                        check(opId !in activeById && manifest.sourceFor(opId) == null)
+                        if (opId in looseIds) {
+                            // Tolerate crash after manifest commit (Step 2) before loose cleanup (Step 3)
+                            // ONLY for the latest committed segment, and ONLY when the loose file matches byte-for-byte.
+                            check(isLatestCommitted)
+                            val looseEntry = readLooseArchive(opId) ?: error("client.archive.required")
+                            val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, segIndex)
+                                ?: error("client.archive.segment_missing_entry")
+                            extracted.useWiped { segEntryBytes ->
+                                val segEntry = journalJson.decodeFromString(
+                                    StoredClientIntentV1.serializer(),
+                                    segEntryBytes.decodeToString(throwOnInvalidSequence = true),
+                                )
+                                check(segEntry == looseEntry)
+                            }
+                            staleCompactedLoose += opId
+                        }
                         check(newSealedIndex.put(opId, segName) == null)
                     }
                 }
@@ -449,11 +471,50 @@ public class JvmEncryptedClientIntentJournal private constructor(
             }
             expectedPrevDigest = segDigest
         }
-        check(segments.size.toLong() == manifest.sealedSegmentCountOrZero)
         check(newSealedIndex.size.toLong() == manifest.sealedArchivedCountOrZero)
         check(expectedPrevDigest == manifest.sealedHeadDigest)
-        val totalCount = Math.addExact(looseCount, newSealedIndex.size.toLong())
+        if (hasExtraCandidate) {
+            // Tolerate crash after segment creation (Step 1) before manifest update (Step 2)
+            // ONLY when the extra segment is at exact next index, chains from manifest.sealedHeadDigest,
+            // authenticates under AEAD, and every entry is still intact as a matching loose file.
+            check(staleCompactedLoose.isEmpty())
+            val (extraIndex, extraName) = segments[committedEnd]
+            check(extraIndex == committedSegmentCount + 1L)
+            val extraPath = archiveDir.resolve(extraName)
+            readFile(extraPath, MAX_SEGMENT_ENVELOPE_BYTES).useWiped { encrypted ->
+                decrypt(encrypted, "archive-segment/$extraName", ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                    val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = extraIndex)
+                    check(parsed.previousSegmentDigest == manifest.sealedHeadDigest)
+                    check(parsed.operationIds.isNotEmpty())
+                    for (opId in parsed.operationIds) {
+                        check(opId in looseIds && opId !in activeById && opId !in newSealedIndex && manifest.sourceFor(opId) == null)
+                        val looseEntry = readLooseArchive(opId) ?: error("client.archive.required")
+                        val extracted = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, extraIndex)
+                            ?: error("client.archive.segment_missing_entry")
+                        extracted.useWiped { segEntryBytes ->
+                            val segEntry = journalJson.decodeFromString(
+                                StoredClientIntentV1.serializer(),
+                                segEntryBytes.decodeToString(throwOnInvalidSequence = true),
+                            )
+                            check(segEntry == looseEntry)
+                        }
+                    }
+                }
+            }
+            Files.delete(extraPath)
+            forceDirectory(archiveDir)
+            names.remove(extraName)
+        }
+        val effectiveLooseCount = looseCount - staleCompactedLoose.size.toLong()
+        val totalCount = Math.addExact(effectiveLooseCount, newSealedIndex.size.toLong())
         check(totalCount == Math.addExact(manifest.archivedCount, duplicates))
+        if (staleCompactedLoose.isNotEmpty()) {
+            for (opId in staleCompactedLoose) {
+                Files.delete(archivePath(opId))
+                names.remove(opId.value + ARCHIVE_SUFFIX)
+            }
+            forceDirectory(archiveDir)
+        }
         check(observedCompletions == requiredCompletions.keys)
         sealedArchiveIndex = newSealedIndex
         return duplicates to names
