@@ -3007,19 +3007,36 @@ public class AtomicMasterStore internal constructor(
                             val policy = AuthorizationPolicy(provider)
                             if (policy.currentIdentityDenial(principal) != null) return@checkAccess refusedAccess()
                             val branch = dao.branch(scope.storageKey()) ?: return@checkAccess refusedAccess()
-                            val observed = observe(branch, recoveryState(branch))
+                            val recovery = recoveryState(branch)
+                            val observed = observe(branch, recovery)
                             if (!branch.writable || observed.authority != authority ||
                                 runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) return@checkAccess refusedAccess()
-                            view.bindStockPreparationCheckpoint()
                             view.bindBusinessPointCheckpoint()
+                            val ordinaryLanBusiness = !retailCashierPreview &&
+                                profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                                rpcAudience == null &&
+                                recovery.holds.isEmpty() &&
+                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
                             val requirements: List<AuthorizationRequirement> = when (access) {
                                 is LocalMasterRpcBusinessAccess.Read -> {
+                                    view.bindStockPreparationCheckpoint()
                                     val request = access.request
                                     val handler = readHandlers[request.query] ?: return@checkAccess refusedAccess()
                                     val normalized = checkNotNull(selectedNormalized)
+                                    if (ordinaryLanBusiness && request.query == RETAIL_CHECKOUT_STOCK_READ) {
+                                        view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
+                                    }
+                                    if (ordinaryLanBusiness && request.query in ORDINARY_RECORDED_PAYMENT_READS) {
+                                        view.bindCashierRecordedPaymentRead()
+                                    }
+                                    if (ordinaryLanBusiness && request.query == RETAIL_ACCEPTED_RETURN_READ &&
+                                        handler.supportsRecordedAcceptedReturnRead(normalized)) {
+                                        view.bindAcceptedReturnPaymentRead(principal.actorId)
+                                    }
                                     val digest = queryDigest(scope, principal.actorId, request.query, normalized)
-                                    val ready = when (val prepared = prepareAuthorizedRead(principal, request, handler,
-                                        normalized, digest, view, policy)) {
+                                    val ready = when (val prepared = view.withLiteralRevalidationBatch {
+                                        prepareAuthorizedRead(principal, request, handler, normalized, digest, view, policy)
+                                    }) {
                                         is AuthorizedReadPreparation.Ready -> prepared
                                         AuthorizedReadPreparation.Denied -> return@checkAccess refusedAccess()
                                         AuthorizedReadPreparation.CapacityExceeded -> error("Single-query requirement budget unavailable")
@@ -3053,13 +3070,17 @@ public class AtomicMasterStore internal constructor(
                                         profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE ||
                                         profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) view.settledOriginalForKernel(request.operationId) else null
                                     if (retained != null) {
+                                        view.bindStockPreparationCheckpoint()
                                         // A retained original uses its current typed disclosure rights;
                                         // the original mutation is never prepared again for disclosure.
                                         if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
                                             if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
                                                 principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            lanBusinessRpcExecuteResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, request.command, normalized) ?: return@checkAccess refusedAccess()
+                                            if (ordinaryLanBusiness) view.bindCashierRecordedPaymentRead()
+                                            view.withLiteralRevalidationBatch {
+                                                lanBusinessRpcExecuteResultRequirements(retained, request.operationId,
+                                                    principal.actorId, digest, view, request.command, normalized)
+                                            } ?: return@checkAccess refusedAccess()
                                         } else if (profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
                                             if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
                                                 principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
@@ -3106,11 +3127,23 @@ public class AtomicMasterStore internal constructor(
                                         } else stockRpcRetainedResultRequirements(retained, request.operationId,
                                             principal.actorId, digest, normalized) ?: return@checkAccess refusedAccess()
                                     } else {
+                                        if (handler is MasterStreamingCommandHandler &&
+                                            (request.command == StockStreamingCommandsV2.STOCK ||
+                                                request.command == StockStreamingCommandsV2.COLLECTION)) {
+                                            view.bindStockPlanCheckpoint()
+                                        } else {
+                                            view.bindStockPreparationCheckpoint()
+                                        }
                                         val commandContext = CommandContext(scope, principal.actorId, request.operationId, request.command, digest)
                                         view.bindStockCommand(commandContext)
-                                        if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command &&
-                                            handler.physicalRecordingAction(normalized) == null) {
-                                            view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
+                                        val physicalAction = handler.physicalRecordingAction(normalized)
+                                        if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command) {
+                                            if (physicalAction == null) {
+                                                view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
+                                            } else if (physicalAction.isStart() &&
+                                                physicalAction.startKind() == PhysicalRecordingStartKind.PAYMENT) {
+                                                view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
+                                            }
                                         }
                                         val prepared = view.withLiteralRevalidationBatch {
                                             handler.prepare(normalized, view, commandContext)
@@ -3125,6 +3158,7 @@ public class AtomicMasterStore internal constructor(
                                     }
                                 }
                                 is LocalMasterRpcBusinessAccess.Lookup -> {
+                                    view.bindStockPreparationCheckpoint()
                                     val identity = access.identity
                                     if (identity.branchId != scope.branchId || identity.originalActorId != principal.actorId ||
                                         identity.semanticDigestVersion != 1) return@checkAccess refusedAccess()
@@ -3133,8 +3167,11 @@ public class AtomicMasterStore internal constructor(
                                     if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
                                         val original = view.settledOriginalForKernel(identity.operationId)
                                             ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = lanBusinessRpcRetainedResultRequirements(original, identity.operationId,
-                                            identity.originalActorId, PayloadDigest(identity.semanticSha256), view) ?: return@checkAccess refusedAccess()
+                                        if (ordinaryLanBusiness) view.bindCashierRecordedPaymentRead()
+                                        val requirements = view.withLiteralRevalidationBatch {
+                                            lanBusinessRpcRetainedResultRequirements(original, identity.operationId,
+                                                identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
+                                        } ?: return@checkAccess refusedAccess()
                                         return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
                                     }
                                     if (profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
