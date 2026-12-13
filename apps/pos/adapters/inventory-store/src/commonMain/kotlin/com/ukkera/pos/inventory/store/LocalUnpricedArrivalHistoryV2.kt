@@ -256,26 +256,26 @@ public class LocalUnpricedArrivalHistoryProducerV2(
                 if (command.originalApproval != null) command.requireApprovedLegacyRejection(rejected, expectedResources)
                 else command.requireUnpricedArrivalRejection(rejected, expectedResources)
             }
-            try {
-                verifyRejection(resources)
-            } catch (mismatch: IllegalStateException) {
-                if (usedLegacyUncompressed) throw mismatch
-                // Pre-#701 rejected commands with >60,000 B uncompressed read evidence recorded
-                // additional PURCHASE_CUSTODY chunk keys in their resource set.
-                val uncompressedDecision = evaluate(
-                    checkBulkOpeningConflicts = usedBulkOpeningChecks,
-                    allowHistoricalPre565SupersededConflict = usedPre565SupersededConflict,
-                    compressedReadEvidence = false,
-                ) ?: throw mismatch
-                val uncompressedFailure = if (command.policyRevision != expectedPolicy) {
-                    LocalArrivalFailureV2.STALE_REQUESTER_POLICY
-                } else {
-                    uncompressedDecision.failure
-                }
-                val uncompressedResources = rejectionResources(uncompressedDecision)
-                if (uncompressedFailure != failure || uncompressedResources == resources) throw mismatch
-                verifyRejection(uncompressedResources)
-            }
+            verifyArrivalRejectionWithLegacyEvidenceFallback(
+                resources = resources,
+                usedLegacyUncompressed = usedLegacyUncompressed,
+                verifyRejection = ::verifyRejection,
+                resolveLegacyUncompressedResources = {
+                    // Pre-#701 rejected commands with >60,000 B uncompressed read evidence recorded
+                    // additional PURCHASE_CUSTODY chunk keys in their resource set.
+                    val uncompressedDecision = evaluate(
+                        checkBulkOpeningConflicts = usedBulkOpeningChecks,
+                        allowHistoricalPre565SupersededConflict = usedPre565SupersededConflict,
+                        compressedReadEvidence = false,
+                    ) ?: return@verifyArrivalRejectionWithLegacyEvidenceFallback null
+                    val uncompressedFailure = if (command.policyRevision != expectedPolicy) {
+                        LocalArrivalFailureV2.STALE_REQUESTER_POLICY
+                    } else {
+                        uncompressedDecision.failure
+                    }
+                    if (uncompressedFailure != failure) null else rejectionResources(uncompressedDecision)
+                },
+            )
             return true
         }
         if (!retained.committed) return false
@@ -517,6 +517,22 @@ public class LocalUnpricedArrivalHistoryProducerV2(
     private fun wrapperResources(command: RuntimeHistoricalCommand): Set<RecoveryResourceKey> = setOf(
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId),
         RecoveryResourceKey(RecoveryResourceKind.PURCHASE_CUSTODY, DomainId(command.operationId.value)))
+}
+
+internal suspend fun verifyArrivalRejectionWithLegacyEvidenceFallback(
+    resources: Set<RecoveryResourceKey>,
+    usedLegacyUncompressed: Boolean,
+    verifyRejection: suspend (Set<RecoveryResourceKey>) -> Unit,
+    resolveLegacyUncompressedResources: suspend () -> Set<RecoveryResourceKey>?,
+) {
+    try {
+        verifyRejection(resources)
+    } catch (mismatch: IllegalArgumentException) {
+        if (usedLegacyUncompressed) throw mismatch
+        val uncompressedResources = resolveLegacyUncompressedResources() ?: throw mismatch
+        if (uncompressedResources == resources) throw mismatch
+        verifyRejection(uncompressedResources)
+    }
 }
 
 private class ArrivalOriginalDecisionV2(val failure: LocalArrivalFailureV2?, val resources: Set<RecoveryResourceKey>, val outcome: ProposedOutcome.Apply?)
