@@ -476,6 +476,10 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal suspend fun <T> writerLoan(block: suspend (Transactor) -> T): T = loans.withLock {
         writerLoanLocked(null, block)
     }
+    /** Strictly read-only loan on the sole writer; native custody refuses any prepared child. */
+    internal suspend fun <T> readOnlyWriterLoan(block: suspend (Transactor) -> T): T = loans.withLock {
+        writerLoanLocked(null, block, readOnly = true)
+    }
     /** The creation coordinator borrows only this actual owner's writer. A fresh
      * Inserted result requires this SAME frame's native COMMITTED child/final decision;
      * no returned callback value or public receipt substitutes for that observation. */
@@ -556,7 +560,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 NativeOriginalSettledAncestryVerification.Reason.OWNER_UNAVAILABLE)
         }
         val outcome: Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?> = try {
-            writerLoan<Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?>> { connection ->
+            readOnlyWriterLoan<Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?>> { connection ->
                 connection.withTransaction<Pair<NativeOriginalSettledAncestryVerification.Reason?, RoomRuntimeHistoryFrame.VerifiedSettledAncestryPoint?>>(
                     Transactor.SQLiteTransactionType.DEFERRED,
                 ) {
@@ -1096,6 +1100,11 @@ internal suspend fun <T> MasterRoomDatabase.runtimeWriterConnection(block: suspe
     val owner = runtimeHistoryOwner
     // Nullable callback results still belong to the original settled loan.
     return if (owner != null) owner.writerLoan(block) else useWriterConnection(block)
+}
+
+internal suspend fun <T> MasterRoomDatabase.runtimeReadOnlyWriterConnection(block: suspend (Transactor) -> T): T {
+    val owner = runtimeHistoryOwner
+    return if (owner != null) owner.readOnlyWriterLoan(block) else useWriterConnection(block)
 }
 
 internal suspend fun <T> MasterRoomDatabase.runtimeApprovedWriterConnection(operationId: com.ukkera.pos.types.OperationId?,

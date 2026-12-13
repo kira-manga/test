@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
@@ -38,6 +39,7 @@ class LocalMasterEndpointBackgroundFairnessTest {
         private val retainedLocator: NativeOriginalIntakeLocator,
         private val blockNextAcquire: CompletableDeferred<Unit>? = null,
     ) : PhysicalRecordingExecutionGate, PhysicalRecordingInteractiveGate, NativeOriginalIntakeSource {
+        val armed = AtomicBoolean(false)
         val intakeRef = AtomicReference<NativeOriginalIntake?>(null)
         val scanCalls = AtomicInteger(0)
         val acquireCalls = AtomicInteger(0)
@@ -49,6 +51,7 @@ class LocalMasterEndpointBackgroundFairnessTest {
             intakeRef.compareAndSet(null, intake)
 
         override suspend fun enqueueRetainedOriginals() {
+            if (!armed.get()) return
             scanCalls.incrementAndGet()
             val intake = intakeRef.get() ?: return
             intake.enqueueDiscovered(retainedLocator, NativeOriginalDiscoverySource.COHOST)
@@ -201,6 +204,7 @@ class LocalMasterEndpointBackgroundFairnessTest {
             )
             tokens = auth.tokens
             val credentials = LocalGatewayCredentials(connId, auth.tokens.access)
+            gate.armed.set(true)
             block(opened.service, endpoint, credentials) {
                 tokens?.destroy()
                 tokens = null
@@ -253,24 +257,28 @@ class LocalMasterEndpointBackgroundFairnessTest {
         val locatorB = NativeOriginalIntakeLocator(DomainId("42600000-0000-4000-8000-000000000011"))
         val releaseAcquire = CompletableDeferred<Unit>()
         val gate = ControlledOriginalGate(locatorA, blockNextAcquire = releaseAcquire)
-        openOperationalWithGate(gate) { service, endpoint, credentials, _ ->
-            val intake = checkNotNull(endpoint.nativeOriginalIntake)
-            // Wait until the single worker is actively holding locatorA in acquireOriginal.
-            withTimeout(10_000L) { gate.acquireEntered.await() }
-            // Occupy BOTH queues while the single worker is busy:
-            // 1) background queue via discovery source
-            val bgQueued = intake.enqueueDiscovered(locatorB, NativeOriginalDiscoverySource.REMOTE)
-            assertEquals(NativeOriginalIntakeSubmission.QUEUED, bgQueued)
-            // 2) foreground queue via current()
-            val fgPending = async { endpoint.current(credentials) }
-            delay(50)
-            // Release the active worker and retire/close immediately while both queues are occupied.
+        try {
+            openOperationalWithGate(gate) { service, endpoint, credentials, _ ->
+                val intake = checkNotNull(endpoint.nativeOriginalIntake)
+                // Wait until the single worker is actively holding locatorA in acquireOriginal.
+                withTimeout(10_000L) { gate.acquireEntered.await() }
+                // Occupy BOTH queues while the single worker is busy:
+                // 1) background queue via discovery source
+                val bgQueued = intake.enqueueDiscovered(locatorB, NativeOriginalDiscoverySource.REMOTE)
+                assertEquals(NativeOriginalIntakeSubmission.QUEUED, bgQueued)
+                // 2) foreground queue via current()
+                val fgPending = async { endpoint.current(credentials) }
+                delay(50)
+                // Release the active worker and retire/close immediately while both queues are occupied.
+                releaseAcquire.complete(Unit)
+                val closed = withTimeout(15_000L) { service.quiesceAndClose() }
+                assertTrue(closed, "Endpoint must quiesce and close cleanly with both queues occupied")
+                // Queued foreground request must settle (either completed or unavailable), never hang.
+                val fgResult = withTimeout(5_000L) { fgPending.await() }
+                assertTrue(fgResult is LocalSessionViewResult.Current || fgResult is LocalSessionViewResult.Unavailable)
+            }
+        } finally {
             releaseAcquire.complete(Unit)
-            val closed = withTimeout(15_000L) { service.quiesceAndClose() }
-            assertTrue(closed, "Endpoint must quiesce and close cleanly with both queues occupied")
-            // Queued foreground request must settle (either completed or unavailable), never hang.
-            val fgResult = withTimeout(5_000L) { fgPending.await() }
-            assertTrue(fgResult is LocalSessionViewResult.Current || fgResult is LocalSessionViewResult.Unavailable)
         }
     }
 }

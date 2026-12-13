@@ -17,6 +17,16 @@ internal interface DesktopKeyCustody {
     fun createP256(alias: String): ByteArray
     /** ECDSA P-256 / SHA-256 over [message]; raw 64-byte r||s. */
     fun signP256(alias: String, message: ByteArray): ByteArray
+    /** Single-lookup uncompressed P-256 point + ECDSA P-256 / SHA-256 signature over [message]. */
+    fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray>? {
+        val point = p256Point(alias) ?: return null
+        return try {
+            point to signP256(alias, message)
+        } catch (failure: Throwable) {
+            point.fill(0)
+            throw failure
+        }
+    }
 
     /** Creates a fresh non-exportable AES-256-GCM key. */
     fun createAes(alias: String)
@@ -67,6 +77,48 @@ internal interface DesktopKeyCustody {
         try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
         finally { actual.fill(0) }
         return openAes(alias, aad, nonce, ciphertext)
+    }
+
+    /** Bounded batch variant of [sealAesVerified]: single key lookup and key-proof verification. */
+    fun sealAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Pair<ByteArray, ByteArray>>,
+    ): List<Pair<ByteArray, ByteArray>> {
+        val output = ArrayList<Pair<ByteArray, ByteArray>>(items.size)
+        try {
+            for ((aad, plaintext) in items) {
+                output += sealAesVerified(alias, proofAad, proofNonce, proofCiphertext, expectedProofPlaintext, aad, plaintext)
+            }
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { (nonce, ciphertext) -> nonce.fill(0); ciphertext.fill(0) }
+            throw failure
+        }
+    }
+
+    /** Bounded batch variant of [openAesVerified]: single key lookup and key-proof verification. */
+    fun openAesBatchVerified(
+        alias: String,
+        proofAad: ByteArray,
+        proofNonce: ByteArray,
+        proofCiphertext: ByteArray,
+        expectedProofPlaintext: ByteArray,
+        items: List<Triple<ByteArray, ByteArray, ByteArray>>,
+    ): List<ByteArray> {
+        val output = ArrayList<ByteArray>(items.size)
+        try {
+            for ((aad, nonce, ciphertext) in items) {
+                output += openAesVerified(alias, proofAad, proofNonce, proofCiphertext, expectedProofPlaintext, aad, nonce, ciphertext)
+            }
+            return output
+        } catch (failure: Throwable) {
+            output.forEach { it.fill(0) }
+            throw failure
+        }
     }
 
     /** Creates a fresh non-exportable HMAC-SHA256 secret. */

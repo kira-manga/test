@@ -1113,12 +1113,13 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeWriterConnection { connection ->
+            val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext)
+                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
                         readVerification = verified
                         verified.principal
@@ -1129,7 +1130,14 @@ public class AtomicMasterStore internal constructor(
                             // This snapshot is confined to this exact original writer/view.
                             // Every requirement is evaluated separately; the original final
                             // protected reread/current sample still qualifies the whole reply.
-                            val current = authorizationSource.current(principal, view)
+                            val borrowed = readVerification
+                            val source = authorizationSource
+                            val current = if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                database.runtimeHistoryOwner != null) {
+                                view.currentLocalAuthorization(source, principal, borrowed)
+                            } else {
+                                authorizationSource.current(principal, view)
+                            }
                             val policy = AuthorizationPolicy(CurrentAuthorizationProvider { selected ->
                                 if (selected === principal) current else null
                             })
@@ -1285,12 +1293,13 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeWriterConnection { connection ->
+            val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext)
+                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(LocalMasterChangesRpcAccessResultV1.DENIED)
                         readVerification = verified
                         verified.principal
@@ -1298,7 +1307,18 @@ public class AtomicMasterStore internal constructor(
                     val view = transactionView(connection, principal)
                     try {
                         val allowed = run identityBody@ {
-                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { authorizationSource.current(it, view) })
+                            var initialRead = readVerification
+                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { actor ->
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                    database.runtimeHistoryOwner != null) {
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                } else {
+                                    source.current(actor, view)
+                                }
+                            })
                             if (policy.currentIdentityDenial(principal) != null) return@identityBody false
                             val branch = dao.branch(scope.storageKey()) ?: return@identityBody false
                             val observed = observe(branch, recoveryState(branch))
@@ -1394,13 +1414,13 @@ public class AtomicMasterStore internal constructor(
         val callerContext = currentCoroutineContext()
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
-            val result = database.runtimeWriterConnection { connection ->
+            val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authenticateOriginalRead(connection, authentication, callerContext,
-                            captureInitialCommandCut = true)
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(refused(ReadFailure.AUTHORIZATION_DENIED))
                         verification = verified
                         verified.principal
@@ -1416,7 +1436,8 @@ public class AtomicMasterStore internal constructor(
                                 val borrowed = initialRead
                                 initialRead = null
                                 val source = authorizationSource
-                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource) {
+                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                    database.runtimeHistoryOwner != null) {
                                     view.currentLocalAuthorization(source, actor, borrowed)
                                 } else {
                                     source.current(actor, view)
@@ -1734,7 +1755,7 @@ public class AtomicMasterStore internal constructor(
         val binding = ticket.binding
         val start = binding.committedStart
         val origin = binding.origin
-        val result = database.runtimeWriterConnection { connection ->
+        val result = database.runtimeReadOnlyWriterConnection { connection ->
             requireDurableWriter(connection)
             connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
@@ -2694,13 +2715,14 @@ public class AtomicMasterStore internal constructor(
         val caller = currentCoroutineContext()
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
-            val result = database.runtimeWriterConnection { connection ->
+            val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
-                            authentication.credentials, caller)
+                            authentication.credentials, caller,
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
                         verification = verified
                         verified.principal
@@ -2711,7 +2733,18 @@ public class AtomicMasterStore internal constructor(
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run transactionBody@ {
-                            val provider = CurrentAuthorizationProvider { authorizationSource.current(it, view) }
+                            var initialRead = verification
+                            val provider = CurrentAuthorizationProvider { actor ->
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                    database.runtimeHistoryOwner != null) {
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                } else {
+                                    source.current(actor, view)
+                                }
+                            }
                             if (AuthorizationPolicy(provider).currentIdentityDenial(principal) != null) {
                                 return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
                             }
@@ -2918,12 +2951,13 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeWriterConnection { connection ->
+            val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext)
+                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(LocalMasterRpcAccessResult.DENIED)
                         readVerification = verified
                         verified.principal
@@ -2932,7 +2966,18 @@ public class AtomicMasterStore internal constructor(
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val allowed = run checkAccess@ {
-                            val provider = CurrentAuthorizationProvider { authorizationSource.current(it, view) }
+                            var initialRead = readVerification
+                            val provider = CurrentAuthorizationProvider { actor ->
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                    database.runtimeHistoryOwner != null) {
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                } else {
+                                    source.current(actor, view)
+                                }
+                            }
                             val policy = AuthorizationPolicy(provider)
                             if (policy.currentIdentityDenial(principal) != null) return@checkAccess refusedAccess()
                             val branch = dao.branch(scope.storageKey()) ?: return@checkAccess refusedAccess()

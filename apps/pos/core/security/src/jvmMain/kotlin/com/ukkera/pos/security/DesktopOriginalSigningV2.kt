@@ -201,7 +201,6 @@ internal class DesktopOriginalSigningV2(
         requireJournalFrame(aad, v2.nonce, v2.ciphertext)
         val original = guard()
         val point = checkedPoint()
-        material.assertOriginalPepperKey()
         try {
             val message = SelfOwnedNativeInstallationWireV2.stateSignature(aad, v2.nonce, v2.ciphertext)
             try { if (!JvmP256Primitives.verify(point, message, v2.signature)) keyFailure() } finally { message.fill(0) }
@@ -237,16 +236,17 @@ internal class DesktopOriginalSigningV2(
         initial: AndroidOriginalCompanionInitialization?,
         ordinaryTransition: Boolean,
         captureEncodedDigest: Boolean,
+        possessionBracketed: Boolean,
         readOriginalBytes: () -> ByteArray,
     ): OriginalHistoryEnvelopeRead {
-        if (!ordinaryTransition || initial != null) {
+        if (initial != null) {
             return super<SelfOwnedOriginalSigning>.readHistoryEnvelope(
-                binding, initial, ordinaryTransition, captureEncodedDigest, readOriginalBytes,
+                binding, initial, ordinaryTransition, captureEncodedDigest, possessionBracketed, readOriginalBytes,
             )
         }
         requireHistoryAcquisition(null)
         val original = guard()
-        val point = checkedPoint()
+        val point = if (possessionBracketed) verifiedCompletePoint(original) else checkedPoint()
         return try {
             validateBindingAtPoint(binding, original, point)
             val allocation = historyAllocationData(binding, original, point)
@@ -438,14 +438,40 @@ internal class DesktopOriginalSigningV2(
         } finally { point.fill(0) }
     }
 
+    /** Exact COMPLETE target key inside a caller-bracketed live possession window. */
+    private fun verifiedCompletePoint(original: SelfOwnedNativeIntentV2): ByteArray {
+        val intent = original.key(role)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE || intent.security != security) keyFailure()
+        val point = custody.p256Point(alias(original, role)) ?: keyFailure()
+        try {
+            if (!intent.proof.same(point) || guard() !== original) keyFailure()
+            return point
+        } catch (failure: Throwable) { point.fill(0); throw failure }
+    }
+
     /** Exact COMPLETE target key: present, same point as its retained proof, fresh possession. */
     private fun checkedPoint(): ByteArray {
         val original = guard(); val intent = original.key(role)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE || intent.security != security) keyFailure()
-        val point = custody.p256Point(alias(original, role)) ?: keyFailure()
+        val binding = SelfOwnedNativeInstallationWireV2.keyBinding(original, role)
+        val nonce = JvmP256Primitives.randomBytes(32)
+        val message = try {
+            selfOwnedEncode(FRESH_POSSESSION, SelfOwnedNativeIdentityProfileV2.MAXIMUM_CONTROL_FRAME_BYTES) {
+                field(binding); field(nonce)
+            }
+        } finally { binding.fill(0); nonce.fill(0) }
+        val (point, raw) = try {
+            try { custody.signP256WithPoint(alias(original, role), message) }
+            catch (failure: SelfOwnedFailureV1) { throw failure } catch (_: Exception) { keyFailure() }
+                ?: keyFailure()
+        } catch (failure: Throwable) { message.fill(0); throw failure }
         try {
-            if (!intent.proof.same(point)) keyFailure()
-            prove(original, point)
+            try {
+                if (!intent.proof.same(point)) keyFailure()
+                val signature = JvmP256Primitives.canonicalize(raw)
+                try { if (!JvmP256Primitives.verifyFresh(point, message, signature)) keyFailure() }
+                finally { signature.fill(0) }
+            } finally { raw.fill(0); message.fill(0) }
             if (guard() !== original) keyFailure()
             return point
         } catch (failure: Throwable) { point.fill(0); throw failure }
@@ -635,6 +661,35 @@ internal class DesktopOriginalDataKeysV2(
         return AndroidSelfOwnedCiphertext(nonce, ciphertext)
     }
 
+    override fun sealStorageBatch(
+        items: List<Pair<ByteArray, ByteArray>>,
+        contractFailure: SelfOwnedInstallationFailureV1,
+    ): List<AndroidSelfOwnedCiphertext> {
+        val original = guard()
+        val sp = storageProof(original)
+        val sealed = custody.sealAesBatchVerified(
+            sp.alias, sp.binding, sp.nonce, sp.ciphertext, sp.expectedHash, items,
+        )
+        val output = ArrayList<AndroidSelfOwnedCiphertext>(sealed.size)
+        try {
+            if (guard() !== original || sealed.size != items.size) keyFailure()
+            for (index in items.indices) {
+                val (nonce, ciphertext) = sealed[index]
+                val plaintextSize = items[index].second.size
+                if (nonce.size != ProtectedLocalStorageFormat.NONCE_BYTES ||
+                    ciphertext.size != plaintextSize + ProtectedLocalStorageFormat.TAG_BYTES) {
+                    selfOwnedFail(contractFailure)
+                }
+                output += AndroidSelfOwnedCiphertext(nonce, ciphertext)
+            }
+            return output
+        } catch (failure: Throwable) {
+            sealed.forEach { (nonce, ciphertext) -> nonce.fill(0); ciphertext.fill(0) }
+            output.forEach { it.clear() }
+            throw failure
+        }
+    }
+
     override fun openStorage(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
         val original = guard()
         val sp = storageProof(original)
@@ -643,6 +698,19 @@ internal class DesktopOriginalDataKeysV2(
         )
         if (guard() !== original) { plaintext.fill(0); keyFailure() }
         return plaintext
+    }
+
+    override fun openStorageBatch(items: List<Triple<ByteArray, ByteArray, ByteArray>>): List<ByteArray> {
+        val original = guard()
+        val sp = storageProof(original)
+        val plaintexts = custody.openAesBatchVerified(
+            sp.alias, sp.binding, sp.nonce, sp.ciphertext, sp.expectedHash, items,
+        )
+        if (guard() !== original) {
+            plaintexts.forEach { it.fill(0) }
+            keyFailure()
+        }
+        return plaintexts
     }
 
     override fun pepperTag(message: ByteArray): ByteArray {

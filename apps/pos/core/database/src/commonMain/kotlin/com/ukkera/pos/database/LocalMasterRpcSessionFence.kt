@@ -184,6 +184,9 @@ internal class LocalMasterRpcSessionFence {
         // Denial-only resource identity staged BEFORE a fresh protected principal read.
         // identity stays null until completion, so this cannot serve a resource.
         val resourceCandidate: LocalMasterRpcSessionIdentity? = null,
+        // Denial-only identity-only session staged BEFORE a fresh protected principal read.
+        // identity stays null until completion, and resourceDisclosure stays false.
+        val identityCandidate: LocalMasterRpcSessionIdentity? = null,
         val active: MutableStateFlow<Boolean> = MutableStateFlow(true),
     )
     private val sessions = mutableListOf<Entry>()
@@ -319,6 +322,49 @@ internal class LocalMasterRpcSessionFence {
                 val existing = sessions[index]
                 if (!existing.active.value || !existing.resourceDisclosure || existing.exchangeDevice != null ||
                     existing.resourceCandidate != identity || existing.identity != null) false
+                else { sessions[index] = existing.copy(identity = identity); true }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return completed && session.isActive && !denied.value
+    }
+
+    /** Stage an exact identity-only SDK object for selective denial, never for resource disclosure.
+     * The registry must freshly verify its principal AFTER this call and before completing it. */
+    internal suspend fun prepareIdentityApplicationSession(token: Any, session: RpcApplicationSession,
+        candidate: LocalMasterRpcSessionIdentity): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!session.isActive || candidate.purpose != AuthenticationPurpose.INTERACTIVE ||
+            session.principal != candidate.actorId.value || session.sessionId != candidate.sessionId.value) return false
+        val prepared = gate.withLock {
+            if (denied.value || origin.value !== token) false else {
+                val existing = sessions.firstOrNull { it.session === session }
+                when {
+                    existing != null -> existing.active.value && !existing.resourceDisclosure &&
+                        existing.exchangeDevice == null && existing.identityCandidate == candidate && existing.identity == null
+                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    else -> { sessions.add(Entry(session, null, resourceDisclosure = false, identityCandidate = candidate)); true }
+                }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return prepared && session.isActive && !denied.value
+    }
+
+    /** Complete only the staged identity-only session after the registry's fresh protected read.
+     * An intervening relevant mutation irreversibly cuts the candidate; unrelated epoch changes
+     * cannot turn that fresh read into a false authentication refusal. */
+    internal suspend fun completeIdentityApplicationSession(token: Any, session: RpcApplicationSession,
+        identity: LocalMasterRpcSessionIdentity): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!session.isActive || identity.purpose != AuthenticationPurpose.INTERACTIVE ||
+            session.principal != identity.actorId.value || session.sessionId != identity.sessionId.value) return false
+        val completed = gate.withLock {
+            val index = sessions.indexOfFirst { it.session === session }
+            if (denied.value || origin.value !== token || index < 0) false else {
+                val existing = sessions[index]
+                if (!existing.active.value || existing.resourceDisclosure || existing.exchangeDevice != null ||
+                    existing.identityCandidate != identity || existing.identity != null) false
                 else { sessions[index] = existing.copy(identity = identity); true }
             }
         }
@@ -598,7 +644,8 @@ internal class LocalMasterRpcSessionFence {
                         invalidation !is LocalMasterRpcSessionInvalidation.Account &&
                         invalidation !is LocalMasterRpcSessionInvalidation.Policy ||
                     it.resultCandidate?.let(invalidation::invalidatesResource) == true ||
-                    it.resourceCandidate?.let(invalidation::invalidatesResource) == true
+                    it.resourceCandidate?.let(invalidation::invalidatesResource) == true ||
+                    it.identityCandidate?.let(invalidation::invalidates) == true
             }.map { it.session }
         }
         revokeCaptured(captured)

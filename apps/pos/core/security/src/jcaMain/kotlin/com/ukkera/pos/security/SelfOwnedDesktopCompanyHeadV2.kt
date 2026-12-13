@@ -314,19 +314,50 @@ internal class SelfOwnedDesktopCompanyHeadV2(
 
     // ---- Authenticated container custody (same rules as SelfOwnedDesktopProvisionerV2) ----
 
-    private fun readCompany(company: LocalCompanyAuthorityBootstrapV2): LocalCompanyAuthorityStateV2? {
+    private class VerifiedCompanyContainer(
+        val envelope: SelfOwnedOctetsV1,
+        val bootstrap: LocalCompanyAuthorityBootstrapV2,
+        val bootOrdinal: Int,
+        val state: LocalCompanyAuthorityStateV2,
+    )
+
+    private var verifiedCompany: VerifiedCompanyContainer? = null
+
+    private fun readCompany(
+        company: LocalCompanyAuthorityBootstrapV2,
+        allowVerifiedReuse: Boolean = true,
+    ): LocalCompanyAuthorityStateV2? {
         val original = registry.bootstrapRecordV2() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         if (!SelfOwnedProvisionerRegistryV2.sameBootstrap(company.original, original)) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        val bytes = registry.registryEnvelopeBytes() ?: return null
+        val bytes = registry.registryEnvelopeBytes() ?: run {
+            verifiedCompany = null
+            return null
+        }
+        val bootOrdinal = currentBoot().ordinal
         return try {
-            SelfOwnedCompanyAuthorityV2.read(company, bytes, companyKeys, currentBoot().ordinal)
+            val previous = if (allowVerifiedReuse) verifiedCompany else null
+            if (previous != null && previous.bootOrdinal == bootOrdinal &&
+                previous.bootstrap == company && previous.envelope.same(bytes)) {
+                companyKeys.assertAllCompanyKeys()
+                previous.state
+            } else {
+                val decoded = SelfOwnedCompanyAuthorityV2.read(company, bytes, companyKeys, bootOrdinal)
+                verifiedCompany = VerifiedCompanyContainer(
+                    SelfOwnedOctetsV1(bytes, SelfOwnedNativeOriginalProfileV2.MAXIMUM_REGISTRY_ENVELOPE_BYTES),
+                    company,
+                    bootOrdinal,
+                    decoded,
+                )
+                decoded
+            }
         } finally { bytes.fill(0); registry.assertContinuity() }
     }
 
     private fun retainCompany(company: LocalCompanyAuthorityBootstrapV2, previous: LocalCompanyAuthorityStateV2,
         next: LocalCompanyAuthorityStateV2): LocalCompanyAuthorityStateV2 {
         requireOwned()
-        val actual = readCompany(company)
+        verifiedCompany = null
+        val actual = readCompany(company, allowVerifiedReuse = false)
         val expected = SelfOwnedNativeProvisionerWireV2.encodeCompanyState(previous)
         val observed = actual?.let { SelfOwnedNativeProvisionerWireV2.encodeCompanyState(it) }
         try { if (observed == null || !expected.contentEquals(observed)) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT) }
@@ -334,8 +365,9 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         SelfOwnedCompanyAuthorityV2.requireTransition(actual, next)
         val bytes = SelfOwnedCompanyAuthorityV2.seal(company, next, companyKeys, currentBoot().ordinal)
         try { registry.replaceRegistryEnvelope(bytes) } finally { bytes.fill(0) }
+        verifiedCompany = null
         // Actual authenticated readback, not an in-memory acknowledgement.
-        val readback = readCompany(company) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val readback = readCompany(company, allowVerifiedReuse = false) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         val a = SelfOwnedNativeProvisionerWireV2.encodeCompanyState(next); val b = SelfOwnedNativeProvisionerWireV2.encodeCompanyState(readback)
         try { if (!a.contentEquals(b)) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) } finally { a.fill(0); b.fill(0) }
         return readback

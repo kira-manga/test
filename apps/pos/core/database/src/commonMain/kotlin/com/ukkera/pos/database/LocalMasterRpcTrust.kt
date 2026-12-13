@@ -151,13 +151,16 @@ internal class RoomLocalMasterRpcTrust(
                     requireSameAdmission(checkNotNull(byDevice[owner.originalAuthority.deviceId]), cohost)
                     val pins = LinkedHashSet<PeerFingerprint>()
                     var selected: LocalDeviceAdmissionReceiptPermit? = null
+                    val allEventIds = chains.values.flatMap { chain -> chain.map { it.requested.request.requestId } }
+                    val allEvents = transaction.readAuthEvents(owner.originalScope, allEventIds)
+                        ?: protectedLocalUnavailable()
+                    var eventOffset = 0
                     for ((device, chain) in chains) {
                         // Keep EVERY original/event in the proof. The latest actual
                         // terminal receipt is selected only after the whole chain agrees.
                         for (originalReceipt in chain) {
                             val requested = originalReceipt.requested
-                            val event = transaction.readAuthEvent(owner.originalScope, requested.request.requestId)
-                                ?: protectedLocalUnavailable()
+                            val event = allEvents[eventOffset++]
                             val encoded = LocalAuthenticationCodec.encodeEvent(event)
                             try { check(sha256(encoded) == originalReceipt.expectedEventDigest) } finally { encoded.fill(0) }
                             check(event.kind == LocalAuthEventKind.DEVICE_ADMITTED && event.targetId == device &&

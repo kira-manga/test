@@ -1044,6 +1044,31 @@ internal class AndroidSelfOwnedInstallationLifetime(
         body()
     }
 
+    /** Read-only frame task whose body already performs full before/after native anchor proofs
+     * (`snapshotOriginal()`) with no subsequent I/O before returning. */
+    private suspend fun <T> runReadOnlyHistoryTask(dispose: (T) -> Unit = {}, body: () -> T): T = when (val result = work.run {
+        object : AndroidOwnedTask<T> {
+            override fun execute(): T {
+                requireNotNull(environment).requireExistingOriginalObservation()
+                if (dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                val result = body()
+                try {
+                    work.requireActive()
+                    if (dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                    return result
+                } catch (failure: Throwable) {
+                    dispose(result)
+                    throw failure
+                }
+            }
+            override fun discard(value: T) = dispose(value)
+            override fun clearInputs() = Unit
+        }
+    }) {
+        is AndroidOwnedResult.Value -> result.value
+        is AndroidOwnedResult.Unavailable -> throw NativeHistoryUnavailable(result.reason)
+    }
+
     private suspend fun <T> runHistoryTask(dispose: (T) -> Unit = {}, body: () -> T): T = when(val result=work.run {
         object: AndroidOwnedTask<T> {
             override fun execute(): T {
@@ -1286,7 +1311,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
             requireNotRetailCashierPreview()
         }
         work.roomCoroutines.drainBeforeNative()
-        val frame = runHistoryTask {
+        val body: () -> SelfOwnedNativeRoomFrame = {
             if (approvedOperationId != null) requireDataNative()
             check(historyClaimed.get())
             check(roomFrame == null && historyStorage == null && historyPager == null)
@@ -1311,6 +1336,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 requireNotNull(roomDriver).attach(it); roomFrame = it
             }
         }
+        val frame = if (readOnly) runReadOnlyHistoryTask(body = body) else runHistoryTask(body = body)
         work.roomCoroutines.resumeQueriesAfterNative()
         return frame
     }
@@ -1528,13 +1554,15 @@ internal class AndroidSelfOwnedInstallationLifetime(
         // Drain its real children/NonCancellable scopes/runnable tails before touching raw SQL
         // or publishing native settlement; never join the idle Room supervisor here.
         work.roomCoroutines.drainBeforeNative()
-        return historyOperation {
+        val body: () -> SelfOwnedNativeRoomSettlement = {
+            check(historyClaimed.get())
             check(roomFrame === frame); requireNotNull(roomDriver).requireAttached(frame)
             requireNotNull(roomDriver).releaseAfterOuter(frame)
             val result = requireNotNull(historyAnchor).settleRoomAfterActualOuter(frame)
             if (frame.readOnly) {
                 check(
                     frame.preparedChild == null &&
+                        frame.installationChild == null &&
                         result.original.record.pending == null &&
                         result.original.record.parent == frame.original.record.parent,
                 )
@@ -1548,6 +1576,7 @@ internal class AndroidSelfOwnedInstallationLifetime(
                 result.original.record.pending == null && result.original.record.parent == frame.preparedChild) result else null
             result
         }
+        return if (frame.readOnly) runReadOnlyHistoryTask(body = body) else historyOperation(body = body)
     }
     override fun retainUnknownRoomFrame(frame: SelfOwnedNativeRoomFrame) {
         check(roomFrame === frame && frame.ownerIdentity === ownerToken)

@@ -83,11 +83,15 @@ internal interface SelfOwnedOriginalDatabaseNamespace {
     fun retainIntent(bytes: ByteArray)
     fun retainState(bytes: ByteArray)
     fun readHistoryAnchorBytes(): ByteArray?
+    /** Interior anchor read already bracketed by synchronous [assertContinuity] before and after. */
+    fun readHistoryAnchorBytesInBracket(): ByteArray? = readHistoryAnchorBytes()
     fun retainHistoryAnchorBytes(bytes: ByteArray)
     fun retainHistoryOriginIntent(allocation: PayloadDigest)
     fun prepareRoomDatabaseFile(original: NativeHistoryAnchorRecordV2): String
     fun observeRoomDatabaseIdentity(path: String, roomIdentity: String): NativeHistoryDatabaseIdentity
     fun historyNamespaceDigest(): PayloadDigest
+    /** Interior namespace digest already bracketed by synchronous [assertContinuity] before and after. */
+    fun historyNamespaceDigestInBracket(): PayloadDigest = historyNamespaceDigest()
     fun pinOriginalDatabase(binding: NativeHistoryDatabaseIdentity, use: OriginalDatabaseUse): OriginalDatabasePin
     fun assertOriginalDatabasePin(pin: OriginalDatabasePin)
     /** After SQLite's actual first read, report an owned inactive journal that the
@@ -129,6 +133,7 @@ internal interface SelfOwnedOriginalSigning {
         initial: AndroidOriginalCompanionInitialization?,
         ordinaryTransition: Boolean,
         captureEncodedDigest: Boolean,
+        possessionBracketed: Boolean = false,
         readOriginalBytes: () -> ByteArray,
     ): OriginalHistoryEnvelopeRead {
         val allocation = originalHistoryAllocation(binding, initial)

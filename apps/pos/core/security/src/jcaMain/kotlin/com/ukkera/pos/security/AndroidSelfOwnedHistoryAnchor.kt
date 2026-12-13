@@ -418,8 +418,10 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val binding = before.originalBinding
         var pendingEnvelopeDigest: PayloadDigest? = null
         fun readInterior(): OriginalNativeHistorySnapshot {
-            val selected = signing.readHistoryEnvelope(binding, initialization, ordinaryTransition, observeEnvelope != null) {
-                namespace.readHistoryAnchorBytes() ?: uncertain()
+            val selected = signing.readHistoryEnvelope(
+                binding, initialization, ordinaryTransition, observeEnvelope != null, possessionBracketed = interior,
+            ) {
+                (if (interior) namespace.readHistoryAnchorBytesInBracket() else namespace.readHistoryAnchorBytes()) ?: uncertain()
             }
             val allocation = selected.allocation
             val envelope = selected.envelope
@@ -432,8 +434,11 @@ internal class AndroidSelfOwnedHistoryAnchor(
                 known(record.allocation.digest == allocation.digest &&
                     record.allocation.originalNativeBindingDigest == allocation.originalNativeBindingDigest)
                 requireOriginalMasterSdkAssociation(record, allocation, initialization, fullProof = !interior)
-                record.nativeDatabase?.let { known(it.boundNamespaceDigest == namespace.historyNamespaceDigest()) }
-                verifyOriginalProofs(record, fullProof = !interior, verifiedAllocation = allocation.takeIf { ordinaryTransition })
+                record.nativeDatabase?.let {
+                    val expectedDigest = if (interior) namespace.historyNamespaceDigestInBracket() else namespace.historyNamespaceDigest()
+                    known(it.boundNamespaceDigest == expectedDigest)
+                }
+                verifyOriginalProofs(record, fullProof = !interior, verifiedAllocation = allocation.takeIf { interior })
                 val result = OriginalNativeHistorySnapshot(ownerIdentity, Any(), lifetimeId, binding, record, sha256(bytes), bytes.size)
                 material.assertOriginalDataKeys()
                 if (observeEnvelope != null) {

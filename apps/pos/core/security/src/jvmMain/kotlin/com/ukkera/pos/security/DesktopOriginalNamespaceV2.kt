@@ -64,8 +64,8 @@ internal class DesktopOriginalNamespaceV2(
 
     override fun identity(): SelfOwnedOriginalNamespaceIdentity = SelfOwnedOriginalNamespaceIdentity.V2(identityV2())
 
-    private fun identityV2(): SelfOwnedNativeNamespaceV2 {
-        assertContinuity()
+    private fun identityV2(checkContinuity: Boolean = true): SelfOwnedNativeNamespaceV2 {
+        if (checkContinuity) assertContinuity() else desktopKnown(phase == Phase.OPEN)
         val opened = requireNotNull(directory)
         return files.targetNamespace(opened.path, opened.volume, opened.directory, opened.lock, requireNotNull(databaseStamp))
     }
@@ -81,6 +81,15 @@ internal class DesktopOriginalNamespaceV2(
 
     override fun readHistoryAnchorBytes(): ByteArray? {
         assertContinuity()
+        return readHistoryAnchorBytesChecked()
+    }
+
+    override fun readHistoryAnchorBytesInBracket(): ByteArray? {
+        desktopKnown(phase == Phase.OPEN)
+        return readHistoryAnchorBytesChecked()
+    }
+
+    private fun readHistoryAnchorBytesChecked(): ByteArray? {
         val actual = requireNotNull(directory).read(HISTORY_V2, maximum(HISTORY_V2))
         try {
             val expected = snapshots[HISTORY_V2]
@@ -156,8 +165,12 @@ internal class DesktopOriginalNamespaceV2(
         return identity
     }
 
-    override fun historyNamespaceDigest(): PayloadDigest {
-        val value = identityV2()
+    override fun historyNamespaceDigest(): PayloadDigest = computeHistoryNamespaceDigest(checkContinuity = true)
+
+    override fun historyNamespaceDigestInBracket(): PayloadDigest = computeHistoryNamespaceDigest(checkContinuity = false)
+
+    private fun computeHistoryNamespaceDigest(checkContinuity: Boolean): PayloadDigest {
+        val value = identityV2(checkContinuity = checkContinuity)
         val writer = NativeHistoryWriterV2(4096)
         return try {
             writer.string("ukkera.original-history-namespace/desktop-v2")

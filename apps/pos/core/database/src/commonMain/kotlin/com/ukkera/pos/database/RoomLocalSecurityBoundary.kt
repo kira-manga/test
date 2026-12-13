@@ -42,13 +42,26 @@ internal fun <T> RoomLocalSecurityOutcome<T>.valueOrThrow(): T = when (this) {
 }
 
 /** Only a clean, unborrowed F35 entry is supported; outer cleanup remains supervised for F36. */
-internal suspend fun <T> localSecurityWriter(database: MasterRoomDatabase, block: suspend (Transactor) -> T): T {
+internal suspend fun <T> localSecurityWriter(database: MasterRoomDatabase, block: suspend (Transactor) -> T): T =
+    localSecurityWriterInternal(database, readOnly = false, block = block)
+
+/** Strictly read-only security entry on the same sole writer; native custody forbids any write. */
+internal suspend fun <T> localSecurityReadOnlyWriter(database: MasterRoomDatabase, block: suspend (Transactor) -> T): T =
+    localSecurityWriterInternal(database, readOnly = true, block = block)
+
+private suspend fun <T> localSecurityWriterInternal(
+    database: MasterRoomDatabase,
+    readOnly: Boolean,
+    block: suspend (Transactor) -> T,
+): T {
     currentCoroutineContext().ensureActive()
     val result = try {
-        database.runtimeWriterConnection { connection ->
+        val invoke: suspend (Transactor) -> RoomLocalSecurityOutcome<T> = { connection ->
             requireDurableWriter(connection)
             localSecurityBody { block(connection) }
         }
+        if (readOnly) database.runtimeReadOnlyWriterConnection(invoke)
+        else database.runtimeWriterConnection(invoke)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {

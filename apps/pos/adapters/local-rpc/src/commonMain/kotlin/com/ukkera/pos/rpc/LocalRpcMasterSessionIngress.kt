@@ -500,10 +500,12 @@ internal class LocalRpcMasterSessionIngress(
             stage = LocalMasterRpcReadStage.RESOURCE_RETENTION
             if (creation || physicalInteractive) {
                 // The creation service itself re-checks ADMINISTER and current state per call.
-                if (!registration.retainResourceApplicationSession(epoch, scope.session, original)) return null
+                if (!registration.retainResourceApplicationSession(epoch, scope.session, original) &&
+                    !registration.retainVerifiedQueryApplicationSession(credentials, scope.session, peer, original)) return null
                 if (creation && registration.employeeCreationService() == null) return null
                 if (physicalInteractive && !registration.physicalInteractiveSessionCurrent(credentials, peer, scope.session)) return null
-            } else if (!registration.retainApplicationSession(epoch, scope.session, original)) return null
+            } else if (!registration.retainApplicationSession(epoch, scope.session, original) &&
+                !registration.retainVerifiedIdentityApplicationSession(credentials, scope.session, peer, original)) return null
             stage = LocalMasterRpcReadStage.PUBLICATION
             val published = gate.withLock {
                 if (isRetired() || !peer.isCurrent() || !scope.session.isActive || entries.size >= MAXIMUM_LOGINS) null
@@ -645,7 +647,9 @@ internal class LocalRpcMasterSessionIngress(
             // continuously fenced; the protected authorization below freshly rejoins
             // this exact original identity and current operation requirements.
             stage = LocalMasterRpcReadStage.RESOURCE_RETENTION
-            if (existing == null && !registration.retainResourceApplicationSession(epoch, base.session, original)) return null
+            if (existing == null &&
+                !registration.retainResourceApplicationSession(epoch, base.session, original) &&
+                !registration.retainVerifiedQueryApplicationSession(credentials, base.session, peer, original)) return null
             stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
             val operationAdmission = retainedProtected
             val allowed = if (operationAdmission) registration.authorizeChangesBusiness(credentials, access.profile,
