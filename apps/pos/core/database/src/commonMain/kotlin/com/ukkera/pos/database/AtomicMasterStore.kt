@@ -1145,28 +1145,50 @@ public class AtomicMasterStore internal constructor(
                                 return@batchBody refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
                             val branch = dao.branch(scope.storageKey())
                                 ?: return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
-                            val observed = observe(branch, recoveryState(branch))
+                            val recovery = recoveryState(branch)
+                            val observed = observe(branch, recovery)
                             if (!branch.writable || observed.authority != authority ||
                                 runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED)
                                 return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
                             view.bindStockPreparationCheckpoint()
                             view.bindBusinessPointCheckpoint()
+                            val ordinaryLanBusinessBatch = !retailCashierPreview &&
+                                profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                                recovery.holds.isEmpty() &&
+                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
                             var remaining = LOCAL_MASTER_CHANGES_BATCH_MAX_REQUIREMENTS_V1
                             val prepared = mutableListOf<AuthorizedReadPreparation.Ready>()
-                            for (selection in normalizedSelections) {
-                                when (val ready = prepareAuthorizedRead(principal, selection.request, selection.handler,
-                                    selection.normalized, queryDigest(scope, principal.actorId, selection.request.query, selection.normalized),
-                                    view, policy, remaining)) {
-                                    AuthorizedReadPreparation.Denied ->
-                                        return@batchBody refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-                                    AuthorizedReadPreparation.CapacityExceeded ->
-                                        return@batchBody refused(LocalMasterChangesFailureV1.CAPACITY_EXCEEDED)
-                                    is AuthorizedReadPreparation.Ready -> {
-                                        remaining -= ready.grants.size
-                                        prepared += ready
+                            val batchError = view.withLiteralRevalidationBatch {
+                                for (selection in normalizedSelections) {
+                                    val query = selection.request.query
+                                    val ready = view.withBatchReadSelectionCut(
+                                        selectedCheckoutRead = CheckoutReadScope.STOCK_RESERVATION.takeIf {
+                                            ordinaryLanBusinessBatch && query == RETAIL_CHECKOUT_STOCK_READ
+                                        },
+                                        cashierRecordedPayment = ordinaryLanBusinessBatch && query in ORDINARY_RECORDED_PAYMENT_READS,
+                                        acceptedReturnActor = principal.actorId.takeIf {
+                                            ordinaryLanBusinessBatch && query == RETAIL_ACCEPTED_RETURN_READ &&
+                                                selection.handler.supportsRecordedAcceptedReturnRead(selection.normalized)
+                                        },
+                                    ) {
+                                        prepareAuthorizedRead(principal, selection.request, selection.handler,
+                                            selection.normalized, queryDigest(scope, principal.actorId, query, selection.normalized),
+                                            view, policy, remaining)
+                                    }
+                                    when (ready) {
+                                        AuthorizedReadPreparation.Denied ->
+                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.AUTHORIZATION_DENIED
+                                        AuthorizedReadPreparation.CapacityExceeded ->
+                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.CAPACITY_EXCEEDED
+                                        is AuthorizedReadPreparation.Ready -> {
+                                            remaining -= ready.grants.size
+                                            prepared += ready
+                                        }
                                     }
                                 }
+                                null
                             }
+                            if (batchError != null) return@batchBody refused(batchError)
                             val now = clock.now().also(::requireEvidenceV1Time)
                             view.armLocalDisplaySupport()
                             val snapshots = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
@@ -1456,10 +1478,14 @@ public class AtomicMasterStore internal constructor(
                             }
                             view.bindStockPreparationCheckpoint()
                             view.bindBusinessPointCheckpoint()
-                            if (request.query == RETAIL_CHECKOUT_STOCK_READ && rpcAudience == null && changes == null)
+                            val lanBusinessChanges = changes?.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS
+                            if (request.query == RETAIL_CHECKOUT_STOCK_READ && rpcAudience == null &&
+                                (changes == null || lanBusinessChanges))
                                 view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
-                            // Ordinary cashier reads can use the same recorded source on this authenticated writer cut.
-                            val ordinaryCashierRead = rpcAudience == null && changes == null && recovery.holds.isEmpty() &&
+                            // Ordinary cashier reads (including authenticated LAN_BUSINESS client reads)
+                            // can use the same recorded source on this authenticated writer cut.
+                            val ordinaryCashierRead = rpcAudience == null && (changes == null || lanBusinessChanges) &&
+                                recovery.holds.isEmpty() &&
                                 principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
                             if ((retailCashierPreview && request.query in CASHIER_RECORDED_PAYMENT_READS &&
                                     handler.supportsSettledCheckpointRetailCashierPreview(normalized)) ||
@@ -4202,6 +4228,25 @@ internal class TransactionView private constructor(
     internal suspend fun bindAcceptedReturnPaymentRead(actor: DomainId) {
         ensureBody()
         stockAccess?.bindAcceptedReturnPaymentRead(actor)
+    }
+
+    internal suspend fun <T> withBatchReadSelectionCut(
+        selectedCheckoutRead: CheckoutReadScope?,
+        cashierRecordedPayment: Boolean,
+        acceptedReturnActor: DomainId?,
+        block: suspend () -> T,
+    ): T {
+        ensureBody()
+        check(checkoutRead == null)
+        if (selectedCheckoutRead != null) bindCheckoutRead(selectedCheckoutRead)
+        if (cashierRecordedPayment) bindCashierRecordedPaymentRead()
+        if (acceptedReturnActor != null) bindAcceptedReturnPaymentRead(acceptedReturnActor)
+        return try {
+            block()
+        } finally {
+            checkoutRead = null
+            stockAccess?.clearBatchReadSelectionCuts()
+        }
     }
 
     internal suspend fun bindNativeRetailCaptureCheckpoint(frame: RoomRuntimeHistoryFrame) {

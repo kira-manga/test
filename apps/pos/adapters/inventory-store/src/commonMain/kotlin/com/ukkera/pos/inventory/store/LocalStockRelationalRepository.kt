@@ -1209,6 +1209,8 @@ public class LocalStockRelationalRead internal constructor(
     internal suspend fun retainedStockOriginal(operationId: OperationId): RetainedStreamedCommand =
         (access.originals.read(operationId) as? RetainedOriginalV2.Streamed)?.evidence ?: unavailableProducer()
 
+    internal suspend fun canSelectSettledReadPoolPredecessor(): Boolean = access.requireSettledReadPoolCut()
+
     private suspend fun qualifiedOriginal(operationId: OperationId): RetainedStreamedCommand {
         val reused = stockReadProducerProof?.reusableBatchOriginal(operationId)
         if (reused != null) {

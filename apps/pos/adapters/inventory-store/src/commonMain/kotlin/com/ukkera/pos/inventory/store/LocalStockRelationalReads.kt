@@ -183,11 +183,25 @@ private suspend fun relationalCosts(read: LocalStockRelationalRead, normalized: 
             selectPage(ids, LocalStockRelationalProfileV2.poolKey(p.key.pool).id, request.after, request.limit)
     }
     val rows = mutableListOf<StockCostReadWire>()
+    val settledReadCut = read.canSelectSettledReadPoolPredecessor()
     for (id in ids.take(request.limit)) {
         val row = read.record(AggregateKey(StockRelationalKindsV2.POOL, id)) ?: inconsistentStock()
         val pool = (row.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
         localStockCheck(pool.key.skuId == skuId)
-        requireStockPoolHistory(read, pool)
+        if (settledReadCut) {
+            val previous = read.original(row.producer.operationId)
+            val event = requireRetainedPoolPredecessor(previous, row)
+            val before = read.record(event.key) ?: inconsistentStock()
+            requireSamePoolPredecessor(before, event)
+            var quantity = stockZeroQuantity(pool.onHand)
+            read.query(StockQueryV2.Positions(pool.key.skuId, pool.key.warehouseId)) { index ->
+                val position = (read.record(index.identity.key)?.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+                if (position.key.pool == pool.key) quantity += position.onHand
+            }
+            localStockCheck(quantity == pool.onHand, LocalStockFailure.STORAGE_INCONSISTENT)
+        } else {
+            requireStockPoolHistory(read, pool)
+        }
         rows += StockCostReadWire(id, pool.key.warehouseId, row.generation, pool.revision, pool.onHand, pool.carryingValue)
     }
     return stockReadProjection(context, listOf(SecurityAction.INVENTORY_QUANTITY_READ, SecurityAction.INVENTORY_COST_READ).map {

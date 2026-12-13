@@ -463,6 +463,25 @@ public class StockRelationalAccess internal constructor(
         retailReturnIssueCut = false
     }
 
+    /** Reset per-selection read-cut flags between selections inside one readChangesBatch frame. */
+    internal fun clearBatchReadSelectionCuts() {
+        cashierRecordedPaymentRead = false
+        acceptedReturnReader = null
+    }
+
+    /** Allows an ordinary read-only stock cost query to prove the pool's exact retained
+     * valuation predecessor instead of replaying every historical event when a settled
+     * preparation checkpoint and ordinary cashier/recorded-payment read cut are active. */
+    public suspend fun requireSettledReadPoolCut(): Boolean {
+        loan.requireBody()
+        if (!cashierRecordedPaymentRead) return false
+        val state = preparationCheckpoint ?: return false
+        stockSqlRequireV2(checkoutState == null && planCheckpoint == null &&
+            loan.commandContext == null && loan.physicalTrace == null && loan.readCapture == null)
+        verifyCheckout { state.requireCut() }
+        return true
+    }
+
     internal suspend fun revalidateCapturedPage(query: StockQueryV2, after: StockPageCursor?): StockIndexPage {
         loan.requireBody()
         // commitPhaseCheckpoint is set only on rooted owners, so exhaustive owners are unchanged.
