@@ -187,19 +187,23 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
             val unknownDetail = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(unknownId))
             assertTrue(unknownDetail.configured && unknownDetail.tables.isEmpty() && unknownDetail.floor == null)
 
-            // FFD-009: Duplicate-label table never collapses by display name; selecting by ID returns only
-            // the requested table/floor definition with zero bill/order/owner fields.
+            // FFD-009: Duplicate-label table sharing exact English+Arabic names with T-010 ("Table 002" / "طاولة ٠٠٢")
+            // never collapses by display name; selecting by ID returns only the requested table/floor definition
+            // with zero bill/order/owner fields.
             val dupLabelTableId = id(31)
             val (dupRec, dupRes) = saveTable(
                 f,
                 f.credentials,
                 null,
-                LocalFoodTableDefinitionV1(dupLabelTableId, floorA, LocalNamesV1("Table 10", "طاولة ١٠"), 9001, true),
+                LocalFoodTableDefinitionV1(dupLabelTableId, floorA, LocalNamesV1("Table 002", "طاولة ٠٠٢"), 9001, true),
             )
             assertTrue(dupRec.committed && dupRes.revision == Revision(1))
             val dupDetail = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(dupLabelTableId))
+            assertEquals(t010Detail.tables.single().definition.names, dupDetail.tables.single().definition.names)
             assertEquals(dupLabelTableId, dupDetail.tables.single().definition.id)
             assertEquals(table010, readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(table010)).tables.single().definition.id)
+            val faTablesWithDup = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Tables(floorA, null, 20))
+            assertEquals(listOf(table010, table030, dupLabelTableId), faTablesWithDup.tables.map { it.definition.id })
 
             // FFD-004 & FFD-005: Name UTF-16 160-unit & layoutOrder 0..9999 boundaries + rejections.
             assertFails { LocalFoodFloorDefinitionV1(floorC, LocalNamesV1("a".repeat(161), ""), 0, true) }
