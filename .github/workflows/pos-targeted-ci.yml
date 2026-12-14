@@ -28,10 +28,10 @@ on:
         options: ['4', '2', '1']
         default: '4'
       database_shards:
-        description: Parallel runner shards for :core:database:jvmTest (6 for fast parallel CI, 1 for unfiltered single-runner run)
+        description: Parallel runner shards for :core:database:jvmTest (8 for fast parallel CI, 1 for unfiltered single-runner run)
         type: choice
-        options: ['6', '5', '4', '3', '2', '1']
-        default: '6'
+        options: ['8', '6', '5', '4', '3', '2', '1']
+        default: '8'
       test_filter:
         description: Optional Gradle --tests filter for targeted component-lane runs (disables sharding when set)
         type: string
@@ -116,7 +116,7 @@ jobs:
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
           gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "4"))
-          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "6"))
+          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "8"))
           test_filter = (os.environ.get("TEST_FILTER") or "").strip()
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
           db_outlier = "com/ukkera/pos/database/FrozenLanL02ThreeProcessNativeSupportingTest.class"
