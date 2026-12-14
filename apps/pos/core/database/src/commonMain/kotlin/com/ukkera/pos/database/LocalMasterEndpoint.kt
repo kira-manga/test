@@ -126,7 +126,7 @@ public class LocalMasterEndpoint internal constructor(
     watchdogDispatcher: CoroutineDispatcher,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     workers: Int = 4,
-    maximumQueuedRequests: Int = 32,
+    maximumQueuedRequests: Int = 192,
     private val maximumRequestMillis: Long = 30_000,
     private val installationInitializer: LocalBranchInitializer? = null,
     private val administration: LocalAdministrationService? = null,

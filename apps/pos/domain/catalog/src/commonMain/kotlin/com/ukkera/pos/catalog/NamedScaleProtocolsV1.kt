@@ -295,6 +295,12 @@ public object StandardEan13ScaleLabelRulesV1 {
     }
 }
 
+private fun stripSingleTrailingLineTerminator(raw: String): String = when {
+    raw.endsWith("\r\n") -> raw.substring(0, raw.length - 2)
+    raw.endsWith("\n") || raw.endsWith("\r") -> raw.substring(0, raw.length - 1)
+    else -> raw
+}
+
 private fun decodeCleanFrameText(rawBytes: ByteArray, maxBytes: Int): String? {
     if (rawBytes.isEmpty() || rawBytes.size > maxBytes) return null
     val raw = try {
@@ -302,7 +308,10 @@ private fun decodeCleanFrameText(rawBytes: ByteArray, maxBytes: Int): String? {
     } catch (_: CharacterCodingException) {
         return null
     }
-    val trimmed = raw.trimEnd('\r', '\n').trim()
+    val singleLine = stripSingleTrailingLineTerminator(raw)
+    // Fail closed on any interior control character (\r, \n, \t, C0/DEL/C1) to prevent split multi-line frames.
+    if (singleLine.any { it.code < 0x20 || it.code == 0x7F || it.code in 0x80..0x9F }) return null
+    val trimmed = singleLine.trim(' ')
     return trimmed.ifEmpty { null }
 }
 
@@ -317,8 +326,10 @@ private fun classifyRawFailure(rawBytes: ByteArray, maxBytes: Int): ScaleDecodeR
         )
     }
     return try {
-        val text = rawBytes.decodeToString(throwOnInvalidSequence = true).trimEnd('\r', '\n').trim()
-        if (text.isEmpty()) {
+        val singleLine = stripSingleTrailingLineTerminator(rawBytes.decodeToString(throwOnInvalidSequence = true))
+        if (singleLine.any { it.code < 0x20 || it.code == 0x7F || it.code in 0x80..0x9F }) {
+            ScaleDecodeResultV1.Rejected(ScaleDecodeFailureV1.MALFORMED_FRAME, "Scale frame contains embedded control character")
+        } else if (singleLine.trim(' ').isEmpty()) {
             ScaleDecodeResultV1.Rejected(ScaleDecodeFailureV1.EMPTY_FRAME, "Whitespace-only scale frame")
         } else {
             ScaleDecodeResultV1.Rejected(ScaleDecodeFailureV1.MALFORMED_FRAME, "Malformed scale frame")
@@ -447,13 +458,14 @@ private fun convertToMicroKilograms(microUnits: Long, unit: ScaleWeightUnitV1): 
             part1 + (part2Num + 50_000_000L) / 100_000_000L
         }
         ScaleWeightUnitV1.OUNCE -> {
-            // 1 oz = 1/16 lb = 28,349.523125 micro-kg per oz
+            // 1 oz = 1/16 lb = 28,349.523125 micro-kg per oz = 226,796,185 / 8,000 micro-kg per oz.
+            // Exact half-up scaling: multiply numerator & denominator by 8 (max <= 4.41e15 << Long.MAX_VALUE).
             val whole = microUnits / 1_000_000L
             val rem = microUnits % 1_000_000L
             val part1 = whole * 28_349L
             val frac1 = whole * 523_125L // in 10^-6 micro-kg
-            val part2Num = rem * 28_349_523L + frac1 * 1_000L
-            part1 + (part2Num + 500_000_000L) / 1_000_000_000L
+            val part2Num = rem * 226_796_185L + frac1 * 8_000L
+            part1 + (part2Num + 4_000_000_000L) / 8_000_000_000L
         }
     }
 }

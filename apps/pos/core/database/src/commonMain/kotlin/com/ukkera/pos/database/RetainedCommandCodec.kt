@@ -71,8 +71,25 @@ private fun decodeRetainedPair(
         RetainedCommandIssue.INVALID_METADATA)
     val journalHash = PayloadDigest(journal.hash)
     expectRetained(sha256(journal.envelope) == journalHash, RetainedCommandIssue.HASH_MISMATCH)
-    val fields = retainedFields(RetainedSlice(journal.envelope), 21)
-    expectRetained(fields.isNotEmpty(), RetainedCommandIssue.INVALID_FRAME)
+    val outerFields = retainedFields(RetainedSlice(journal.envelope), 21)
+    expectRetained(outerFields.isNotEmpty(), RetainedCommandIssue.INVALID_FRAME)
+    val fields = if (outerFields[0].text(64) == StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG) {
+        expectRetained(outerFields.size == 3, RetainedCommandIssue.INVALID_FRAME)
+        val rawLength = outerFields[1].counter(minimum = 1)
+        expectRetained(rawLength <= MAX_RETAINED_ENVELOPE_BYTES.toLong(), RetainedCommandIssue.LIMIT_EXCEEDED)
+        val compressedBytes = outerFields[2].bytes.copyOfRange(outerFields[2].start, outerFields[2].end)
+        val plain = try {
+            DeterministicBlockCodecV1.decompress(compressedBytes, rawLength.toInt(), MAX_RETAINED_ENVELOPE_BYTES)
+        } catch (_: Exception) {
+            throw InvalidRetainedCommand(RetainedCommandIssue.INVALID_FRAME)
+        } finally {
+            compressedBytes.fill(0)
+        }
+        expectRetained(journal.envelope.size < plain.size, RetainedCommandIssue.INVALID_FRAME)
+        val inner = retainedFields(RetainedSlice(plain), 21)
+        expectRetained(inner.isNotEmpty() && inner[0].text(64) == "ukkera.journal/v1", RetainedCommandIssue.UNSUPPORTED_VERSION)
+        inner
+    } else outerFields
     val nativeOriginal = when (fields[0].text(64)) {
         "ukkera.journal/v1" -> false
         NativeOriginalRetainedCodecV1.JOURNAL_TAG -> true

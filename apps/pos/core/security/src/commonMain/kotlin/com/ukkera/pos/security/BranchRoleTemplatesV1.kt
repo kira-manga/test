@@ -1,0 +1,262 @@
+package com.ukkera.pos.security
+
+import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.Revision
+import kotlinx.serialization.Serializable
+
+/**
+ * Reusable, Branch-Manager-customizable role & permission template model (#300 / #715).
+ *
+ * Roles are **editable permission templates**, never hardcoded static authority boundaries.
+ * Any employee's effective [ActivatedLocalPolicy] is composed from a store-customized role
+ * template plus optional per-employee grant additions, removals, or monetary ceiling overrides,
+ * then enforced solely by [Authorization] on the Master.
+ *
+ * Security invariants preserved unconditionally:
+ * - Only local-realm actions ([Authorization.localRealmAllows]) may appear in a branch role template.
+ * - Monetary/percentage actions fail closed unless explicit finite ceilings or explicit
+ *   [NoMonetaryCeiling] are declared (absence of a limit never means infinity).
+ * - Self-approval actions are explicit per template/employee policy (empty by default).
+ */
+@Serializable
+public data class BranchRoleGrantTemplateV1(
+    public val action: SecurityAction,
+    public val verb: PermissionVerb,
+    public val effect: GrantEffect = GrantEffect.ALLOW,
+    public val ownerAccess: OwnerAccess = OwnerAccess.OWN_ONLY,
+    public val maximumAmountCurrency: Currency? = null,
+    public val maximumAmountMinor: Long? = null,
+    public val noMonetaryCeilingCurrency: Currency? = null,
+    public val maximumPercentageBasisPoints: Int? = null,
+) {
+    init {
+        require(AuthorizationEvaluator.localRealmAllows(action)) {
+            "Branch role template cannot include non-local-realm action $action"
+        }
+        require((maximumAmountCurrency == null) == (maximumAmountMinor == null)) {
+            "maximumAmountCurrency and maximumAmountMinor must be provided together"
+        }
+        require(maximumAmountMinor == null || maximumAmountMinor >= 0L) {
+            "maximumAmountMinor must be non-negative"
+        }
+        require(maximumAmountMinor == null || noMonetaryCeilingCurrency == null) {
+            "Choose a finite monetary ceiling or explicit noMonetaryCeilingCurrency, not both"
+        }
+        require(maximumPercentageBasisPoints == null || maximumPercentageBasisPoints in 0..10_000) {
+            "maximumPercentageBasisPoints must be in 0..10000"
+        }
+        if (effect == GrantEffect.ALLOW) {
+            when (action.requiredLimits) {
+                RequiredLimits.NONE -> Unit
+                RequiredLimits.AMOUNT -> require(maximumAmountMinor != null || noMonetaryCeilingCurrency != null) {
+                    "Action $action requires an explicit finite monetary ceiling or explicit noMonetaryCeilingCurrency"
+                }
+                RequiredLimits.AMOUNT_AND_PERCENTAGE -> {
+                    require(maximumAmountMinor != null || noMonetaryCeilingCurrency != null) {
+                        "Action $action requires an explicit finite monetary ceiling or explicit noMonetaryCeilingCurrency"
+                    }
+                    require(maximumPercentageBasisPoints != null) {
+                        "Action $action requires an explicit maximumPercentageBasisPoints"
+                    }
+                }
+            }
+        }
+    }
+
+    public fun toPermissionGrant(scope: BranchScope, actorId: DomainId): PermissionGrant {
+        val limits = PermissionLimits(
+            maximumAmount = if (maximumAmountCurrency != null && maximumAmountMinor != null) {
+                Money(maximumAmountCurrency, maximumAmountMinor)
+            } else null,
+            maximumPercentageBasisPoints = maximumPercentageBasisPoints,
+            noMonetaryCeiling = noMonetaryCeilingCurrency?.let(::NoMonetaryCeiling),
+        )
+        return PermissionGrant(
+            permission = Permission(action, verb),
+            scope = scope,
+            effect = effect,
+            limits = limits,
+            ownerAccess = ownerAccess,
+            namedSubjectId = actorId,
+        )
+    }
+}
+
+@Serializable
+public data class BranchRoleTemplateV1(
+    public val templateId: DomainId,
+    public val displayName: String,
+    public val revision: Revision,
+    public val grants: List<BranchRoleGrantTemplateV1>,
+    public val maximumConcurrentSessions: Int = 1,
+    public val approvalValidityMillis: Long = 60_000L,
+    public val namedSelfApprovalActions: Set<SecurityAction> = emptySet(),
+    public val archived: Boolean = false,
+) {
+    init {
+        val trimmed = displayName.trim()
+        require(trimmed.length in 1..128) { "Role displayName must be 1..128 non-blank chars" }
+        require(grants.size <= 1024) { "Role template cannot exceed 1024 grants" }
+        require(maximumConcurrentSessions in 1..16) { "maximumConcurrentSessions must be in 1..16" }
+        require(approvalValidityMillis in 1L..600_000L) { "approvalValidityMillis must be in 1..600000 ms" }
+        require(namedSelfApprovalActions.size <= 256) { "namedSelfApprovalActions exceeds bound" }
+        require(namedSelfApprovalActions.all(AuthorizationEvaluator::localRealmAllows)) {
+            "Self-approval actions must be within local branch realm"
+        }
+    }
+
+    /** Returns an updated template with [grant] added or replacing any existing entry for the same action+verb. */
+    public fun withGrant(grant: BranchRoleGrantTemplateV1, nextRevision: Revision = revision.next()): BranchRoleTemplateV1 {
+        val filtered = grants.filterNot { it.action == grant.action && it.verb == grant.verb }
+        return copy(revision = nextRevision, grants = filtered + grant)
+    }
+
+    /** Returns an updated template with [action]+[verb] removed. */
+    public fun withoutGrant(
+        action: SecurityAction,
+        verb: PermissionVerb,
+        nextRevision: Revision = revision.next(),
+    ): BranchRoleTemplateV1 = copy(
+        revision = nextRevision,
+        grants = grants.filterNot { it.action == action && it.verb == verb },
+    )
+}
+
+/**
+ * Composes an employee's next [ActivatedLocalPolicy] from a store-customized [BranchRoleTemplateV1]
+ * plus optional per-employee additions, revocations, or ceiling overrides (#300 / #715).
+ */
+public object BranchRolePolicyComposerV1 {
+    public fun composeNextPolicy(
+        scope: BranchScope,
+        actorId: DomainId,
+        previousPolicyRevision: Revision,
+        roleTemplate: BranchRoleTemplateV1,
+        additionalGrants: List<BranchRoleGrantTemplateV1> = emptyList(),
+        revokedPermissions: Set<Permission> = emptySet(),
+        throttlePolicy: ThrottlePolicy = ThrottlePolicy(),
+        employeeCreationConfiguration: LocalEmployeeCreationConfigurationV1? = null,
+    ): ActivatedLocalPolicy {
+        require(!roleTemplate.archived) { "Cannot compose employee policy from archived role template ${roleTemplate.templateId}" }
+        val merged = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>()
+        for (g in roleTemplate.grants) {
+            val key = Permission(g.action, g.verb)
+            if (key !in revokedPermissions) merged[key] = g
+        }
+        for (g in additionalGrants) {
+            val key = Permission(g.action, g.verb)
+            if (key !in revokedPermissions) merged[key] = g
+        }
+        val effectiveGrants = merged.values.map { it.toPermissionGrant(scope, actorId) }
+        val approvalPolicy = LocalApprovalPolicy(
+            validForMillis = roleTemplate.approvalValidityMillis,
+            namedSelfApprovalActions = roleTemplate.namedSelfApprovalActions,
+        )
+        return ActivatedLocalPolicy(
+            scope = scope,
+            actorId = actorId,
+            revision = previousPolicyRevision.next(),
+            grants = effectiveGrants,
+            sessionPolicy = LocalSessionPolicy(roleTemplate.maximumConcurrentSessions),
+            throttlePolicy = throttlePolicy,
+            approvalPolicy = approvalPolicy,
+            employeeCreationConfiguration = employeeCreationConfiguration,
+        )
+    }
+}
+
+/**
+ * Sensible editable starter templates per Decision #3 (#300).
+ * Branch Managers may freely customize, add, remove, or adjust ceilings on any template per store.
+ */
+public object BranchRoleTemplateDefaultsV1 {
+    public fun cashierTemplate(
+        templateId: DomainId,
+        currency: Currency = Currency.EGP,
+        defaultCollectionCeilingMinor: Long = 500_000L,
+        allowDirectReturnAcceptance: Boolean = false,
+        directReturnCeilingMinor: Long? = null,
+    ): BranchRoleTemplateV1 {
+        val base = mutableListOf(
+            BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_OPEN, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_MOVE, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_TRANSFER, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_RECEIVE, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_CLOSE, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_BEGIN, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_ATTEST, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_FINALIZE, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_FINALIZE_ZERO, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
+        )
+        if (allowDirectReturnAcceptance) {
+            val ceiling = requireNotNull(directReturnCeilingMinor) {
+                "Direct return acceptance requires an explicit monetary ceiling"
+            }
+            base += BranchRoleGrantTemplateV1(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM)
+            base += BranchRoleGrantTemplateV1(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM)
+            base += BranchRoleGrantTemplateV1(
+                SecurityAction.RETURN_ACCEPT,
+                PermissionVerb.PERFORM,
+                maximumAmountCurrency = currency,
+                maximumAmountMinor = ceiling,
+            )
+            base += BranchRoleGrantTemplateV1(
+                SecurityAction.REFUND_RECORD,
+                PermissionVerb.PERFORM,
+                maximumAmountCurrency = currency,
+                maximumAmountMinor = ceiling,
+            )
+        }
+        return BranchRoleTemplateV1(
+            templateId = templateId,
+            displayName = if (allowDirectReturnAcceptance) "Cashier (Direct Returns)" else "Cashier",
+            revision = Revision(1),
+            grants = base,
+            maximumConcurrentSessions = 1,
+        )
+    }
+
+    public fun branchManagerTemplate(
+        templateId: DomainId,
+        currency: Currency = Currency.EGP,
+        defaultMonetaryCeilingMinor: Long = 5_000_000L,
+        defaultMaxDiscountBasisPoints: Int = 5_000,
+    ): BranchRoleTemplateV1 = BranchRoleTemplateV1(
+        templateId = templateId,
+        displayName = "Branch Manager",
+        revision = Revision(1),
+        grants = listOf(
+            BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_COST_READ, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_REASSIGN, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.DISCOUNT, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor, maximumPercentageBasisPoints = defaultMaxDiscountBasisPoints),
+            BranchRoleGrantTemplateV1(SecurityAction.DISCOUNT, PermissionVerb.APPROVE, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor, maximumPercentageBasisPoints = defaultMaxDiscountBasisPoints),
+            BranchRoleGrantTemplateV1(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.RETURN_ACCEPT, PermissionVerb.APPROVE, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.REFUND_RECORD, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_REVIEW, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.BRANCH_REPORT, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+            BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
+            BranchRoleGrantTemplateV1(SecurityAction.RECOVERY_ACTIVATION, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.RECOVERY_RECONCILIATION, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
+        ),
+        maximumConcurrentSessions = 2,
+    )
+}

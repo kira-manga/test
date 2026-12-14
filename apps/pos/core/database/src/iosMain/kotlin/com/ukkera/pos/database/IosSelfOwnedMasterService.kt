@@ -637,7 +637,7 @@ public class IosSelfOwnedMasterService private constructor(
                     entropy = IosLocalAuthenticationEntropy,
                     environment = { LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis())) },
                     peers = peerSource,
-                    maximumConcurrentAuthentication = 4,
+                    maximumConcurrentAuthentication = 8,
                 )
                 val authority = AuthorityIdentity(c.assignmentId, c.deviceId, Revision(1L))
                 val composition = RoomLocalMasterComposition(
@@ -653,7 +653,7 @@ public class IosSelfOwnedMasterService private constructor(
                     watchdogDispatcher = Dispatchers.Default,
                     dispatcher = dispatcher,
                     workers = 2,
-                    maximumQueuedRequests = 64,
+                    maximumQueuedRequests = 192,
                     maximumRequestMillis = 15_000L,
                     physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
                     stockProjection = if (lifecycleOnly) null else stockProjection,

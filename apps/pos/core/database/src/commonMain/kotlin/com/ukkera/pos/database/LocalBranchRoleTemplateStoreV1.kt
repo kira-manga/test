@@ -1,0 +1,264 @@
+package com.ukkera.pos.database
+
+import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.security.*
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Durable Master-side command & read handlers for Branch-Manager-customizable role templates
+ * (#300 / #715).
+ *
+ * Stored in `aggregate_state` under kind [AGGREGATE_KIND] (zero Room schema migration; survives
+ * cold Master reopen). Authorization is enforced purely by the current employee's activated
+ * [SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION] / [PermissionVerb.ADMINISTER] grant — never by
+ * hardcoded job titles.
+ */
+public object LocalBranchRoleTemplateProfileV1 {
+    public val WRITE_COMMAND: CommandKey = CommandKey("local.security.role-template.write", 1)
+    public val READ_QUERY: ReadKey = ReadKey("local.security.role-template.read", 1)
+    public const val AGGREGATE_KIND: String = "local.security.role_template"
+    public const val SCHEMA_TAG: String = "local.security.role_template/v1"
+    public val json: Json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+}
+
+@Serializable
+public sealed interface LocalBranchRoleTemplateCommandV1 {
+    public val templateId: DomainId
+
+    @Serializable
+    @SerialName("UPSERT_TEMPLATE")
+    public data class Upsert(
+        public val template: BranchRoleTemplateV1,
+        public val expectedRevision: Revision?,
+    ) : LocalBranchRoleTemplateCommandV1 {
+        override val templateId: DomainId get() = template.templateId
+    }
+
+    @Serializable
+    @SerialName("ARCHIVE_TEMPLATE")
+    public data class Archive(
+        override val templateId: DomainId,
+        public val expectedRevision: Revision,
+    ) : LocalBranchRoleTemplateCommandV1
+}
+
+@Serializable
+public sealed interface LocalBranchRoleTemplateReadRequestV1 {
+    @Serializable
+    @SerialName("GET_BY_ID")
+    public data class GetById(public val templateId: DomainId) : LocalBranchRoleTemplateReadRequestV1
+
+    @Serializable
+    @SerialName("LIST_ALL")
+    public data class ListAll(public val includeArchived: Boolean = false) : LocalBranchRoleTemplateReadRequestV1
+}
+
+@Serializable
+public data class LocalBranchRoleTemplateReadResponseV1(
+    public val templates: List<BranchRoleTemplateV1>,
+)
+
+@Serializable
+public data class LocalBranchRoleTemplateWriteResultV1(
+    public val template: BranchRoleTemplateV1,
+    public val updatedBy: DomainId,
+    public val updatedAt: UtcInstant,
+)
+
+public class LocalBranchRoleTemplateCommandHandlerV1 : MasterCommandHandler {
+    override val key: CommandKey = LocalBranchRoleTemplateProfileV1.WRITE_COMMAND
+    override val writableKinds: Set<String> = setOf(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND)
+    override val claimNamespaces: Set<String> = emptySet()
+
+    override fun normalize(input: StoredBytes): StoredBytes {
+        val text = input.copyBytes().decodeToString(throwOnInvalidSequence = true)
+        val cmd = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateCommandV1>(text)
+        return StoredBytes(LocalBranchRoleTemplateProfileV1.json.encodeToString(cmd).encodeToByteArray())
+    }
+
+    override suspend fun prepare(
+        normalized: StoredBytes,
+        view: CommandReadView,
+        context: CommandContext,
+    ): PreparedMutation {
+        val cmd = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateCommandV1>(
+            normalized.copyBytes().decodeToString(throwOnInvalidSequence = true),
+        )
+        val aggregateKey = AggregateKey(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, cmd.templateId)
+        val existing = view.aggregate(aggregateKey)
+        val existingTemplate = existing?.let {
+            LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
+                it.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
+            )
+        }
+        val expectedRev = when (cmd) {
+            is LocalBranchRoleTemplateCommandV1.Upsert -> cmd.expectedRevision
+            is LocalBranchRoleTemplateCommandV1.Archive -> cmd.expectedRevision
+        }
+        val bindingRev = expectedRev ?: Revision(0)
+        val reason = when (cmd) {
+            is LocalBranchRoleTemplateCommandV1.Upsert -> "security.role_template.upsert"
+            is LocalBranchRoleTemplateCommandV1.Archive -> "security.role_template.archive"
+        }
+
+        return object : PreparedMutation() {
+            override val requirement: AuthorizationRequirement = AuthorizationRequirement(
+                permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                scope = view.scope,
+                binding = ActionBinding(cmd.templateId, bindingRev, context.semanticDigest, context.operationId, reason),
+            )
+            override val affectedResources: Set<RecoveryResourceKey> = setOf(
+                RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId),
+            )
+
+            override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
+                if (existing == null) {
+                    if (cmd !is LocalBranchRoleTemplateCommandV1.Upsert || expectedRev != null) {
+                        return ProposedOutcome.Reject(
+                            "role_template.revision_conflict",
+                            StoredBytes("role_template.revision_conflict".encodeToByteArray()),
+                        )
+                    }
+                    if (cmd.template.revision != Revision(1)) {
+                        return ProposedOutcome.Reject(
+                            "role_template.initial_revision_invalid",
+                            StoredBytes("role_template.initial_revision_invalid".encodeToByteArray()),
+                        )
+                    }
+                    val storedPayload = StoredBytes(
+                        LocalBranchRoleTemplateProfileV1.json.encodeToString(cmd.template).encodeToByteArray(),
+                    )
+                    val resultPayload = StoredBytes(
+                        LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                            LocalBranchRoleTemplateWriteResultV1(cmd.template, authorization.actorId, recordedAt),
+                        ).encodeToByteArray(),
+                    )
+                    return ProposedOutcome.Apply(
+                        resultPayload,
+                        listOf(AggregateChange(aggregateKey, null, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
+                    )
+                }
+
+                if (expectedRev == null || existing.revision != expectedRev || existingTemplate == null) {
+                    return ProposedOutcome.Reject(
+                        "role_template.revision_conflict",
+                        StoredBytes("role_template.revision_conflict".encodeToByteArray()),
+                    )
+                }
+                val nextTemplate = when (cmd) {
+                    is LocalBranchRoleTemplateCommandV1.Upsert -> {
+                        if (cmd.template.revision != existing.revision.next()) {
+                            return ProposedOutcome.Reject(
+                                "role_template.next_revision_mismatch",
+                                StoredBytes("role_template.next_revision_mismatch".encodeToByteArray()),
+                            )
+                        }
+                        cmd.template
+                    }
+                    is LocalBranchRoleTemplateCommandV1.Archive -> existingTemplate.copy(
+                        revision = existing.revision.next(),
+                        archived = true,
+                    )
+                }
+                val storedPayload = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString(nextTemplate).encodeToByteArray(),
+                )
+                val resultPayload = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                        LocalBranchRoleTemplateWriteResultV1(nextTemplate, authorization.actorId, recordedAt),
+                    ).encodeToByteArray(),
+                )
+                return ProposedOutcome.Apply(
+                    resultPayload,
+                    listOf(AggregateChange(aggregateKey, existing.revision, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
+                )
+            }
+        }
+    }
+}
+
+public class LocalBranchRoleTemplateReadHandlerV1 : MasterReadHandler {
+    override val key: ReadKey = LocalBranchRoleTemplateProfileV1.READ_QUERY
+
+    override fun normalize(input: StoredBytes): StoredBytes {
+        val text = input.copyBytes().decodeToString(throwOnInvalidSequence = true)
+        val req = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateReadRequestV1>(text)
+        return StoredBytes(LocalBranchRoleTemplateProfileV1.json.encodeToString(req).encodeToByteArray())
+    }
+
+    override suspend fun prepare(
+        normalized: StoredBytes,
+        view: CommandReadView,
+        context: ReadContext,
+    ): PreparedRead {
+        val req = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateReadRequestV1>(
+            normalized.copyBytes().decodeToString(throwOnInvalidSequence = true),
+        )
+        val templates = when (req) {
+            is LocalBranchRoleTemplateReadRequestV1.GetById -> {
+                val row = view.aggregate(AggregateKey(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, req.templateId))
+                if (row == null) emptyList() else listOf(
+                    LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
+                        row.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
+                    ),
+                )
+            }
+            is LocalBranchRoleTemplateReadRequestV1.ListAll -> {
+                val collected = mutableListOf<BranchRoleTemplateV1>()
+                var cursor: DomainId? = null
+                while (collected.size < 256) {
+                    val page = view.aggregateKeys(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, after = cursor, limit = 50)
+                    if (page.keys.isEmpty()) break
+                    val ids = page.keys.map { it.id }
+                    val rows = view.aggregates(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, ids)
+                    for (id in ids) {
+                        val stored = rows[id] ?: continue
+                        val parsed = LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
+                            stored.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
+                        )
+                        if (req.includeArchived || !parsed.archived) collected += parsed
+                    }
+                    cursor = page.nextAfter ?: break
+                }
+                collected.sortedBy { it.templateId.value }
+            }
+        }
+        val targetId = when (req) {
+            is LocalBranchRoleTemplateReadRequestV1.GetById -> req.templateId
+            is LocalBranchRoleTemplateReadRequestV1.ListAll -> context.scope.branchId
+        }
+        val required = AuthorizationRequirement(
+            permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+            scope = view.scope,
+            binding = ActionBinding(
+                documentId = targetId,
+                revision = Revision(0),
+                payloadDigest = context.semanticDigest,
+                operationId = null,
+                reasonCode = "security.role_template.read",
+            ),
+        )
+        return object : PreparedRead() {
+            override val requirements: List<AuthorizationRequirement> = listOf(required)
+
+            override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes {
+                check(
+                    authorizations.size == 1 &&
+                        authorizations.single().principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
+                        authorizations.single().isBoundTo(required, context.actorId),
+                )
+                return StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                        LocalBranchRoleTemplateReadResponseV1(templates),
+                    ).encodeToByteArray(),
+                )
+            }
+        }
+    }
+}

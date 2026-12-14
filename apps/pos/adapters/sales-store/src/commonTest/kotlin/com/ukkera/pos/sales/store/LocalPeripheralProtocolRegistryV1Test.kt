@@ -69,5 +69,13 @@ class LocalPeripheralProtocolRegistryV1Test {
                 printerTransport = LocalPeripheralTransportV1.LAN,
             )
         }
+        // Orphaned printerTransport without printerProtocol rejected fail-closed
+        assertFailsWith<IllegalArgumentException> {
+            LocalStationPeripheralProfileV1(
+                stationId = stationId,
+                printerProtocol = null,
+                printerTransport = LocalPeripheralTransportV1.LAN,
+            )
+        }
     }
 }

@@ -109,12 +109,23 @@ public class HidKeyboardWedgeDecoderV1(
             pendingCr = false
             if (config.terminator == ScannerLineTerminatorV1.CRLF) {
                 if (ch == '\n') return finalizeFrame()
-                // Missing LF after CR in strict CRLF mode -> treat previous CR as invalid control char
+                // Missing LF after CR in strict CRLF mode -> reject previous broken frame
+                // WITHOUT dropping `ch` so the next valid scan cannot be silently truncated or poisoned.
                 val rejected = ScannerDecodeResultV1.Rejected(
                     ScannerDecodeFailureV1.INVALID_CHARACTER,
                     "Expected LF after CR in strict CRLF framing",
                 )
                 reset()
+                if (ch == '\r') {
+                    pendingCr = true
+                } else {
+                    lastEventMillis = event.timestampMillis
+                    if (buffer.length >= maxRawLength) {
+                        overflowed = true
+                    } else {
+                        buffer.append(ch)
+                    }
+                }
                 return rejected
             }
             if (config.terminator == ScannerLineTerminatorV1.CR_OR_LF && ch == '\n') {
@@ -348,10 +359,10 @@ internal fun validateAndExtractBarcode(
             "Scanner payload length ${payload.length} exceeds limit ${config.maxPayloadLength}",
         )
     }
-    if (payload.any { it.code < 0x20 || it.code == 0x7F }) {
+    if (payload.any { it.code < 0x20 || it.code == 0x7F || it.code in 0x80..0x9F }) {
         return ScannerDecodeResultV1.Rejected(
             ScannerDecodeFailureV1.INVALID_CHARACTER,
-            "Scanner payload contains non-printable ASCII control character",
+            "Scanner payload contains non-printable control character",
         )
     }
     val barcode = try {

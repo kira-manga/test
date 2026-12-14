@@ -67,6 +67,37 @@ class NamedScannerAndScaleProtocolsV1Test {
             ScannerKeystrokeEventV1('\r', 7_100L)
         val overflow = assertIs<ScannerDecodeResultV1.Rejected>(smallDecoder.decodeBurst(overEvents))
         assertEquals(ScannerDecodeFailureV1.BUFFER_OVERFLOW, overflow.reason)
+
+        // Strict CRLF recovery: missing LF after CR rejects the broken frame without dropping
+        // the next scan's leading character or poisoning the buffer on \r\r\n.
+        val crlfDecoder = HidKeyboardWedgeDecoderV1(
+            ScannerFramingConfigV1(
+                protocol = ScannerProtocolV1.HID_KEYBOARD_WEDGE,
+                terminator = ScannerLineTerminatorV1.CRLF,
+            ),
+        )
+        val stream1 = "123\r00456\r\n".mapIndexedNotNull { i, c ->
+            crlfDecoder.onKeystroke(ScannerKeystrokeEventV1(c, 8_000L + i * 5L))
+        }
+        assertEquals(2, stream1.size)
+        assertEquals(ScannerDecodeFailureV1.INVALID_CHARACTER, assertIs<ScannerDecodeResultV1.Rejected>(stream1[0]).reason)
+        assertEquals("00456", assertIs<ScannerDecodeResultV1.Decoded>(stream1[1]).barcode.original)
+
+        val stream2 = "123\r\r\n00456\r\n".mapIndexedNotNull { i, c ->
+            crlfDecoder.onKeystroke(ScannerKeystrokeEventV1(c, 9_000L + i * 5L))
+        }
+        assertEquals(3, stream2.size)
+        assertEquals(ScannerDecodeFailureV1.INVALID_CHARACTER, assertIs<ScannerDecodeResultV1.Rejected>(stream2[0]).reason)
+        assertEquals(ScannerDecodeFailureV1.EMPTY_FRAME, assertIs<ScannerDecodeResultV1.Rejected>(stream2[1]).reason)
+        assertEquals("00456", assertIs<ScannerDecodeResultV1.Decoded>(stream2[2]).barcode.original)
+
+        // Unicode C1 control char (U+0085) rejected fail-closed
+        val c1Events = "0012\u008534".mapIndexed { i, c -> ScannerKeystrokeEventV1(c, 10_000L + i * 5L) } +
+            ScannerKeystrokeEventV1('\r', 10_100L) + ScannerKeystrokeEventV1('\n', 10_105L)
+        assertEquals(
+            ScannerDecodeFailureV1.INVALID_CHARACTER,
+            assertIs<ScannerDecodeResultV1.Rejected>(crlfDecoder.decodeBurst(c1Events)).reason,
+        )
     }
 
     @Test
@@ -102,6 +133,11 @@ class NamedScannerAndScaleProtocolsV1Test {
         assertEquals(2, overResults.size)
         assertEquals(ScannerDecodeFailureV1.BUFFER_OVERFLOW, assertIs<ScannerDecodeResultV1.Rejected>(overResults[0]).reason)
         assertEquals("00999", assertIs<ScannerDecodeResultV1.Decoded>(overResults[1]).barcode.original)
+
+        // Unicode C1 control char (UTF-8 C2 85 = U+0085) rejected fail-closed
+        val c1Results = decoder.feed("0012\u008534\r\n".encodeToByteArray())
+        assertEquals(1, c1Results.size)
+        assertEquals(ScannerDecodeFailureV1.INVALID_CHARACTER, assertIs<ScannerDecodeResultV1.Rejected>(c1Results[0]).reason)
     }
 
     @Test
@@ -126,6 +162,32 @@ class NamedScannerAndScaleProtocolsV1Test {
             CasSerialScaleProtocolV1.parseFrame("ST,NT,+  2.000lb\r\n".encodeToByteArray(), kgUnitId),
         )
         assertEquals(Quantity(kgUnitId, 907_185L, 6), lbRes.reading.canonicalKgQuantity)
+
+        // Stable oz -> exact integer half-up kg (9.646 oz = 0.27345950006375 kg -> 273,460 micro-kg;
+        // 16.000 oz = 1 lb = 0.45359237 kg -> 453,592 micro-kg; 52.739 oz -> 1,495,126 micro-kg)
+        val ozEdge = assertIs<ScaleDecodeResultV1.StableWeight>(
+            CasSerialScaleProtocolV1.parseFrame("ST,NT,+  9.646oz\r\n".encodeToByteArray(), kgUnitId),
+        )
+        assertEquals(ScaleWeightUnitV1.OUNCE, ozEdge.reading.unit)
+        assertEquals(Quantity(kgUnitId, 273_460L, 6), ozEdge.reading.canonicalKgQuantity)
+        val ozPound = assertIs<ScaleDecodeResultV1.StableWeight>(
+            CasSerialScaleProtocolV1.parseFrame("ST,NT,+ 16.000oz\r\n".encodeToByteArray(), kgUnitId),
+        )
+        assertEquals(Quantity(kgUnitId, 453_592L, 6), ozPound.reading.canonicalKgQuantity)
+        val ozEdge2 = assertIs<ScaleDecodeResultV1.StableWeight>(
+            CasSerialScaleProtocolV1.parseFrame("ST,NT,+ 52.739oz\r\n".encodeToByteArray(), kgUnitId),
+        )
+        assertEquals(Quantity(kgUnitId, 1_495_126L, 6), ozEdge2.reading.canonicalKgQuantity)
+
+        // Embedded control characters / split multi-line frames -> rejected fail-closed as MALFORMED_FRAME
+        for (malformed in listOf("ST,GS,+ 1.250\r\nkg\r\n", "ST,\nGS,+1.250 kg\r\n", "ST,GS,+1.250\tkg\r\n")) {
+            assertEquals(
+                ScaleDecodeFailureV1.MALFORMED_FRAME,
+                assertIs<ScaleDecodeResultV1.Rejected>(
+                    CasSerialScaleProtocolV1.parseFrame(malformed.encodeToByteArray(), kgUnitId),
+                ).reason,
+            )
+        }
 
         // Unstable -> rejected
         val us = assertIs<ScaleDecodeResultV1.Rejected>(
@@ -182,37 +244,106 @@ class NamedScannerAndScaleProtocolsV1Test {
             ScaleDecodeFailureV1.SCALE_NOT_EXECUTABLE,
             assertIs<ScaleDecodeResultV1.Rejected>(ToledoSicsScaleProtocolV1.parseFrame("S I\r\n".encodeToByteArray(), kgUnitId)).reason,
         )
+        // Embedded newline / tab inside MT-SICS frame -> rejected fail-closed as MALFORMED_FRAME
+        assertEquals(
+            ScaleDecodeFailureV1.MALFORMED_FRAME,
+            assertIs<ScaleDecodeResultV1.Rejected>(
+                ToledoSicsScaleProtocolV1.parseFrame("S S 1.250\r\n kg\r\n".encodeToByteArray(), kgUnitId),
+            ).reason,
+        )
+    }
+
+    private fun ean13WithCheckDigit(first12: String): String {
+        require(first12.length == 12 && first12.all { it in '0'..'9' })
+        var sum = 0
+        for (i in 0 until 12) {
+            val offsetFromRight = 11 - i
+            sum += (first12[i] - '0') * if (offsetFromRight % 2 == 0) 3 else 1
+        }
+        val check = (10 - sum % 10) % 10
+        return first12 + check.toString()
     }
 
     @Test
     fun standardEan13ScaleLabelRulesEnforcePrefixRangeAndResolveViaCatalogWeightedBarcodes() {
-        val company = CompanyScope(
-            DomainId("00000000-0000-4000-8000-000000000001"),
-            DomainId("00000000-0000-4000-8000-000000000002"),
-        )
-        val nsId = DomainId("00000000-0000-4000-8000-000000000010")
-        val ruleId = DomainId("00000000-0000-4000-8000-000000000020")
+        val ean13Ns = CatalogBarcodeNamespace(cid(860), Code.exact("ean13-scale"), BarcodeFormat.EAN_13)
+        val ruleWeightId = cid(861)
+        val rulePriceId = cid(862)
+        val rulePriceInternalCheckId = cid(863)
 
         // Prefix outside 20..29 rejected
         assertFailsWith<IllegalArgumentException> {
-            StandardEan13ScaleLabelRulesV1.embeddedWeightRule(ruleId, company, nsId, "19", kgUnitId)
+            StandardEan13ScaleLabelRulesV1.embeddedWeightRule(ruleWeightId, CF.company, ean13Ns.id, "19", CF.kg.id)
         }
         assertFailsWith<IllegalArgumentException> {
-            StandardEan13ScaleLabelRulesV1.embeddedPriceRule(ruleId, company, nsId, "30", Currency.EGP)
+            StandardEan13ScaleLabelRulesV1.embeddedPriceRule(rulePriceId, CF.company, ean13Ns.id, "30", Currency.EGP)
         }
 
-        val weightRule = StandardEan13ScaleLabelRulesV1.embeddedWeightRule(ruleId, company, nsId, "21", kgUnitId, payloadScale = 3)
-        assertEquals("21", weightRule.prefixDigits)
-        assertEquals(2, weightRule.itemCodeStart)
-        assertEquals(5, weightRule.itemCodeLength)
-        assertEquals(7, weightRule.payloadStart)
-        assertEquals(5, weightRule.payloadLength)
+        val weightRule = StandardEan13ScaleLabelRulesV1.embeddedWeightRule(ruleWeightId, CF.company, ean13Ns.id, "21", CF.kg.id, payloadScale = 3)
+        val priceRule = StandardEan13ScaleLabelRulesV1.embeddedPriceRule(rulePriceId, CF.company, ean13Ns.id, "28", Currency.EGP)
+        val priceInternalCheckRule = StandardEan13ScaleLabelRulesV1.embeddedPriceRule(
+            rulePriceInternalCheckId, CF.company, ean13Ns.id, "29", Currency.EGP, hasInternalPayloadCheckDigit = true,
+        )
         assertEquals(WeightedBarcodePayloadKind.WEIGHT_MILLIKILOGRAMS, weightRule.payloadKind)
-
-        val priceRule = StandardEan13ScaleLabelRulesV1.embeddedPriceRule(ruleId, company, nsId, "28", Currency.EGP)
-        assertEquals("28", priceRule.prefixDigits)
         assertEquals(WeightedBarcodePayloadKind.PRICE_MINOR, priceRule.payloadKind)
-        assertEquals(Currency.EGP, priceRule.currency)
         assertNull(priceRule.weightUnitId)
+        assertEquals(8, priceInternalCheckRule.payloadStart)
+        assertEquals(4, priceInternalCheckRule.payloadLength)
+
+        val product = CF.product(cid(870))
+        val sku = CatalogSku(
+            id = cid(871),
+            revision = Revision(1),
+            productId = product.id,
+            key = Code.exact("00412"), // leading zeros preserved!
+            baseUnitId = CF.kg.id,
+            quantityScale = 3,
+            capabilities = CF.retail.copy(measured = true),
+        )
+        val catalog = CF.valid(
+            CF.definition(
+                units = listOf(CF.each, CF.kg),
+                products = listOf(product),
+                skus = listOf(sku),
+                prices = listOf(
+                    CF.price(cid(872), target = CatalogPriceTarget.Sku(sku.id), amount = "320", quantity = CatalogPriceQuantityRange(Quantity(CF.kg.id, 0, 3))),
+                ),
+                namespaces = listOf(ean13Ns),
+            ),
+        )
+        val rules = listOf(weightRule, priceRule, priceInternalCheckRule)
+
+        // 1. Valid EAN-13 embedded weight (prefix 21 + item 00412 + 01250 = 1.250 kg)
+        val validWeightScan = Barcode.exact(ean13WithCheckDigit("210041201250"))
+        val resolvedWeight = assertIs<WeightedBarcodeResult.Resolved>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, validWeightScan, rules, CF.now),
+        ).scan
+        assertEquals(sku.id, resolvedWeight.skuId)
+        assertEquals("00412", resolvedWeight.itemCode)
+        assertEquals(Quantity(CF.kg.id, 1_250L, 3), resolvedWeight.resolvedQuantity?.baseQuantity)
+
+        // 2. Tampered EAN-13 check digit -> rejected fail-closed
+        val badCheckDigit = validWeightScan.original.dropLast(1) + (((validWeightScan.original.last() - '0') + 1) % 10)
+        val badWeight = assertIs<WeightedBarcodeResult.Rejected>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, Barcode.exact(badCheckDigit), rules, CF.now),
+        )
+        assertEquals(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, badWeight.reason)
+
+        // 3. Valid EAN-13 embedded price WITH internal payload check digit (prefix 29 + item 00412 + C_int + 4500)
+        val internalCheck = CatalogWeightedBarcodes.computeInternalCheckDigit("4500")
+        val validPriceScan = Barcode.exact(ean13WithCheckDigit("2900412${internalCheck}4500"))
+        val resolvedPrice = assertIs<WeightedBarcodeResult.Resolved>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, validPriceScan, rules, CF.now),
+        ).scan
+        assertEquals(sku.id, resolvedPrice.skuId)
+        assertEquals(Money(Currency.EGP, 4_500L), resolvedPrice.embeddedPrice)
+
+        // 4. Tampered internal payload check digit (even with valid outer EAN-13 check digit) -> rejected fail-closed
+        val badInternal = (internalCheck + 1) % 10
+        val badInternalScan = Barcode.exact(ean13WithCheckDigit("2900412${badInternal}4500"))
+        val rejectedInternal = assertIs<WeightedBarcodeResult.Rejected>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, badInternalScan, rules, CF.now),
+        )
+        assertEquals(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, rejectedInternal.reason)
     }
 }

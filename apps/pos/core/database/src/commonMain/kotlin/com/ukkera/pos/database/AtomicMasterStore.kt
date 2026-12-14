@@ -3945,10 +3945,29 @@ public class AtomicMasterStore internal constructor(
         }
         fault.at(StoreFaultPoint.AFTER_EFFECTS)
         val jobs = (outcome as? ProposedOutcome.Apply)?.jobs.orEmpty()
-        val envelope = frame(listOf("ukkera.journal/v1", scope.storageKey(), authority.assignmentId.value, authority.epoch.value.toString(), next.value.toString(),
+        val rawEnvelope = frame(listOf("ukkera.journal/v1", scope.storageKey(), authority.assignmentId.value, authority.epoch.value.toString(), next.value.toString(),
             request.operationId.value, principal.actorId.value, request.command.name, request.command.version.toString(),
             business.authenticationId.value, policyRevision.value.toString(), digest.value, row.outcome, row.committedAt, row.resultHash, branch.journalHash).map(String::encodeToByteArray) +
             listOf(normalized.copyBytes(), result.copyBytes(), frame(effectFrames), frame(jobs.map { frame(listOf(it.kind.encodeToByteArray(), it.body.copyBytes())) })))
+        val envelope = if (rawEnvelope.size >= StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_MIN_BYTES) {
+            val compressed = DeterministicBlockCodecV1.compress(rawEnvelope)
+            val wrapped = try {
+                frame(listOf(
+                    StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG.encodeToByteArray(),
+                    rawEnvelope.size.toString().encodeToByteArray(),
+                    compressed,
+                ))
+            } finally {
+                compressed.fill(0)
+            }
+            if (wrapped.size < rawEnvelope.size) {
+                rawEnvelope.fill(0)
+                wrapped
+            } else {
+                wrapped.fill(0)
+                rawEnvelope
+            }
+        } else rawEnvelope
         val envelopeHash = sha256(envelope)
         dao.insertJournal(JournalRow(scope.storageKey(), next.value, request.operationId.value, authority.assignmentId.value, authority.epoch.value,
             branch.journalHash, envelopeHash.value, envelope))

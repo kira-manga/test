@@ -75,7 +75,10 @@ public data class LocalStationPeripheralProfileV1(
                 "ESC/POS cash drawer kick requires an ESC/POS printer route"
             }
         }
-        if (printerProtocol != null && printerTransport != null) {
+        if (printerTransport != null) {
+            require(printerProtocol != null) {
+                "printerTransport ($printerTransport) requires a matching printerProtocol"
+            }
             val expectedTransport = when (printerProtocol) {
                 LocalPrinterProtocolV1.ESC_POS_TCP_9100, LocalPrinterProtocolV1.LAN_KITCHEN_KDS -> LocalPeripheralTransportV1.LAN
                 LocalPrinterProtocolV1.ESC_POS_USB -> LocalPeripheralTransportV1.USB

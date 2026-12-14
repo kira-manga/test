@@ -136,8 +136,15 @@ private val setupPermissionSets = listOf(
             Permission(SecurityAction.TENDER_CONFIGURE, PermissionVerb.ADMINISTER),
             Permission(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER),
         )),
-    SetupPermissionSet("Local administration: employees and device admission",
-        "الإدارة المحلية: الموظفون وقبول الأجهزة", listOf(
+    SetupPermissionSet("Returns & refunds (branch-configurable per employee)",
+        "المرتجعات والاستردادات (قابلة للتخصيص لكل موظف حسب الفرع)", listOf(
+            Permission(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
+            Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
+            Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+            Permission(SecurityAction.REFUND_RECORD, PermissionVerb.PERFORM),
+        )),
+    SetupPermissionSet("Local administration: employees, role templates and device admission",
+        "الإدارة المحلية: الموظفون وقوالب الصلاحيات وقبول الأجهزة", listOf(
             Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
             Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
             // Explicit local-master STOP/RESUME authority is separate from account/device

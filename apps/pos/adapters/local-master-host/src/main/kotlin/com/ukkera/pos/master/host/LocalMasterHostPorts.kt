@@ -95,7 +95,7 @@ public class LocalMasterServiceComposition(
     public val clock: MasterClock,
     public val dispatcher: CoroutineDispatcher,
     public val workers: Int = 4,
-    public val maximumQueuedRequests: Int = 32,
+    public val maximumQueuedRequests: Int = 192,
     public val maximumRequestMillis: Long = 30_000,
     public val maximumCloseMillis: Long = 30_000,
 ) {

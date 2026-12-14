@@ -2646,12 +2646,18 @@ internal class RuntimeBusinessHistoryJoin(
                         withImage(fragment) { row ->
                             historyShapeV2(row.text("scope") == scope.storageKey() &&
                                 row.text("operationId") == captured.producer.operationId.value && row.number("ordinal") == ordinal)
-                            val bytes = row.bytes("payload")
+                            val stored = row.bytes("payload")
+                            var decoded: ByteArray? = null
                             try {
+                                val bytes = StorageBlobCompressionV1.decodeHistoryChunk(stored, maxOutputBytes = STOCK_JOURNAL_FRAGMENT_BYTES_V2)
+                                decoded = bytes
                                 historyShapeV2(bytes.size.toLong() == row.number("byteCount") && sha256(bytes).value == row.text("payloadHash"))
                                 feed(bytes)
                                 pendingCopy?.append(bytes)
-                            } finally { bytes.fill(0) }
+                            } finally {
+                                if (decoded != null && decoded !== stored) decoded.fill(0)
+                                stored.fill(0)
+                            }
                         }
                     }
                 }

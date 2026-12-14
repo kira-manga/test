@@ -713,9 +713,14 @@ public class RetainedOriginalReader internal constructor(
                     stockSqlRequireV2(row.step() && row.getText(0) == root.identity.producer.operationId.value &&
                         row.getLong(1) == ordinal && row.getLong(3) == 1L)
                     val hash = PayloadDigest(row.getText(4))
-                    val bytes = row.getBlob(5)
+                    val expectedByteCount = row.getLong(2)
+                    val raw = row.getBlob(5)
+                    val bytes = try {
+                        StorageBlobCompressionV1.decode(raw, STOCK_JOURNAL_FRAGMENT_BYTES_V2, expectedLength = expectedByteCount.toInt())
+                    } catch (failure: Throwable) { raw.fill(0); throw failure }
+                    if (bytes !== raw) raw.fill(0)
                     try {
-                        stockSqlRequireV2(bytes.size.toLong() == row.getLong(2) &&
+                        stockSqlRequireV2(bytes.size.toLong() == expectedByteCount &&
                             (ordinal == root.fragmentCount - 1L || bytes.size == STOCK_JOURNAL_FRAGMENT_BYTES_V2))
                         readProfile?.fragment(bytes.size)
                         chain.append(ordinal, bytes, hash)
@@ -850,7 +855,7 @@ public class RetainedOriginalReader internal constructor(
 
     private fun fragmentStorage(): String = listOf(stockTextStorageV2("scope", 110, 110), stockTextStorageV2("operationId", 36, 36),
         "typeof(ordinal)='integer' AND ordinal>=0", "typeof(byteCount)='integer' AND byteCount BETWEEN 1 AND $STOCK_JOURNAL_FRAGMENT_BYTES_V2",
-        "typeof(payload)='blob' AND length(payload)=byteCount", stockTextStorageV2("payloadHash", 64, 64)).joinToString(" AND ") { "($it)" }
+        "typeof(payload)='blob' AND length(payload) BETWEEN 1 AND byteCount", stockTextStorageV2("payloadHash", 64, 64)).joinToString(" AND ") { "($it)" }
 
     public suspend fun read(operationId: OperationId): RetainedOriginalV2? = poisonOnFailure {
         readChecked(operationId)
@@ -1357,7 +1362,11 @@ public class RetainedOriginalReader internal constructor(
                     val ordinal = statement.getLong(0)
                     val bytes = statement.getLong(1)
                     val hash = PayloadDigest(statement.getText(3))
-                    val payload = statement.getBlob(4)
+                    val raw = statement.getBlob(4)
+                    val payload = try {
+                        StorageBlobCompressionV1.decode(raw, STOCK_JOURNAL_FRAGMENT_BYTES_V2, expectedLength = bytes.toInt())
+                    } catch (failure: Throwable) { raw.fill(0); throw failure }
+                    if (payload !== raw) raw.fill(0)
                     rows += Fragment(ordinal, payload, hash)
                     stockSqlRequireV2(payload.size.toLong() == bytes)
                 }
