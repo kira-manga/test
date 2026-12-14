@@ -112,6 +112,7 @@ jobs:
         id: depth
         env:
           POS_CHECKOUT_DEPTH_RUN: 'true'
+          POS_HISTORY_PROFILE: '1'
           POS_CHECKOUT_DEPTH_PRIOR_PAID_SALES: ${{ inputs.prior_paid_sales }}
           POS_CHECKOUT_DEPTH_PRIOR_SETTLED_REFUNDS: ${{ inputs.prior_settled_refunds }}
           POS_CHECKOUT_DEPTH_MODES: ${{ inputs.modes }}
@@ -120,7 +121,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkout-depth-output
-          SOURCE_REV="$(tr -d '\r\n' < SOURCE-REVISION.txt)"
+          SOURCE_REV="$(grep -E '^commit=' SOURCE-REVISION.txt | head -n1 | cut -d= -f2 | tr -d '\r\n')"
+          if [[ -z "$SOURCE_REV" ]]; then
+            SOURCE_REV="$(head -n1 SOURCE-REVISION.txt | tr -d '\r\n')"
+          fi
           SOURCE_TREE="$(git rev-parse HEAD:apps/pos)"
           export POS_CHECKOUT_DEPTH_SOURCE_REVISION="$SOURCE_REV"
           export POS_CHECKOUT_DEPTH_SOURCE_TREE="$SOURCE_TREE"
