@@ -265,32 +265,43 @@ public class MasterHistoryCompactionExecutorV1(
             val resultBytes: Long,
         )
 
-        val rows = database.useReaderConnection { connection ->
-            connection.usePrepared(
-                """
-                SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
-                FROM journal_envelope j
-                JOIN operation_result o
-                  ON o.scope = j.scope AND o.operationId = j.operationId
-                WHERE j.scope = ? AND j.epoch = ?
-                ORDER BY j.sequence ASC
-                """.trimIndent(),
-            ) { stmt ->
-                stmt.bindText(1, scopeKey)
-                stmt.bindLong(2, epoch)
-                buildList {
-                    while (stmt.step()) {
-                        add(
-                            SeqRow(
-                                sequence = stmt.getLong(0),
-                                operationId = stmt.getText(1),
-                                committedAt = stmt.getText(2),
-                                envelopeBytes = stmt.getLong(3),
-                                resultBytes = stmt.getLong(4),
-                            ),
-                        )
+        val (rows, pendingOutboxOpIds) = database.useReaderConnection { connection ->
+            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                val seqRows = usePrepared(
+                    """
+                    SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
+                    FROM journal_envelope j
+                    JOIN operation_result o
+                      ON o.scope = j.scope AND o.operationId = j.operationId
+                    WHERE j.scope = ? AND j.epoch = ?
+                    ORDER BY j.sequence ASC
+                    """.trimIndent(),
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindLong(2, epoch)
+                    buildList {
+                        while (stmt.step()) {
+                            add(
+                                SeqRow(
+                                    sequence = stmt.getLong(0),
+                                    operationId = stmt.getText(1),
+                                    committedAt = stmt.getText(2),
+                                    envelopeBytes = stmt.getLong(3),
+                                    resultBytes = stmt.getLong(4),
+                                ),
+                            )
+                        }
                     }
                 }
+                val outboxOpIds = usePrepared(
+                    "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    buildSet {
+                        while (stmt.step()) add(stmt.getText(0))
+                    }
+                }
+                seqRows to outboxOpIds
             }
         }
 
@@ -333,7 +344,9 @@ public class MasterHistoryCompactionExecutorV1(
             }
         }
 
-        val protectedIdStrings = protectedOperationIds.mapTo(HashSet()) { it.value }
+        val protectedIdStrings = protectedOperationIds.mapTo(HashSet()) { it.value }.apply {
+            addAll(pendingOutboxOpIds)
+        }
         var openFloor = openRecordSequenceFloor ?: (headSequence + 1L)
         for (row in rows) {
             if (row.operationId in protectedIdStrings && row.sequence < openFloor) {
@@ -407,100 +420,119 @@ public class MasterHistoryCompactionExecutorV1(
         val range = eligibility.eligibleRange
             ?: return MasterPhysicalCompactionOutcomeV1.NothingEligible(eligibility)
 
+        // Fail closed BEFORE archiving or invoking backupEvidenceFactory when branch mismatch,
+        // active holds, open custody/shifts, or active remedies/claims forbid compaction.
+        val preRefusalReason = when {
+            admission.branchId != scope.branchId -> CompactionRefusalReasonV1.WRONG_BRANCH
+            admission.holds.isNotEmpty() -> CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE
+            coversOpenCustodyOrShift || referencedByActiveRemedyOrClaim ->
+                CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE
+            else -> null
+        }
+        if (preRefusalReason != null) {
+            return MasterPhysicalCompactionOutcomeV1.Refused(
+                reason = preRefusalReason,
+                eligibility = eligibility,
+                coverageAssessment = CoverageAssessment.VERIFIED_COMPLETE,
+            )
+        }
+
         val scopeKey = scope.storageKey()
         val epoch = authority.epoch.value
 
         val archivedRecords = database.useReaderConnection { connection ->
-            val ops = connection.usePrepared(
-                """
-                SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
-                       o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
-                       o.resultHash, o.committedAt, o.result
-                FROM journal_envelope j
-                JOIN operation_result o
-                  ON o.scope = j.scope AND o.operationId = j.operationId
-                WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
-                ORDER BY j.sequence ASC
-                """.trimIndent(),
-            ) { stmt ->
-                stmt.bindText(1, scopeKey)
-                stmt.bindLong(2, epoch)
-                stmt.bindLong(3, range.first.value)
-                stmt.bindLong(4, range.last.value)
-                buildList {
-                    while (stmt.step()) {
-                        val seq = stmt.getLong(0)
-                        val opId = stmt.getText(1)
-                        val prevHash = stmt.getText(2)
-                        val jHash = stmt.getText(3)
-                        val envBytes = stmt.getBlob(4)
-                        val actorId = stmt.getText(5)
-                        val cmd = stmt.getText(6)
-                        val cmdVer = stmt.getLong(7).toInt()
-                        val digest = stmt.getText(8)
-                        val outcome = stmt.getText(9)
-                        val resHash = stmt.getText(10)
-                        val committedAt = stmt.getText(11)
-                        val resBytes = stmt.getBlob(12)
-                        check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
-                        check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
-                        val tombstone = CompactedOperationTombstoneV1(
-                            scope = scopeKey,
-                            operationId = opId,
-                            epoch = epoch,
-                            sequence = seq,
-                            actorId = actorId,
-                            command = cmd,
-                            commandVersion = cmdVer,
-                            semanticDigest = digest,
-                            outcome = outcome,
-                            resultHash = resHash,
-                            journalHash = jHash,
-                            previousJournalHash = prevHash,
-                            committedAt = committedAt,
-                        )
-                        add(Triple(tombstone, resBytes, envBytes))
-                    }
-                }
-            }
-
-            ops.map { (tombstone, resBytes, envBytes) ->
-                val fragments = connection.usePrepared(
+            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                val ops = usePrepared(
                     """
-                    SELECT ordinal, byteCount, payload, payloadHash
-                    FROM journal_fragment_v2
-                    WHERE scope = ? AND operationId = ?
-                    ORDER BY ordinal ASC
+                    SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                           o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                           o.resultHash, o.committedAt, o.result
+                    FROM journal_envelope j
+                    JOIN operation_result o
+                      ON o.scope = j.scope AND o.operationId = j.operationId
+                    WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+                    ORDER BY j.sequence ASC
                     """.trimIndent(),
                 ) { stmt ->
                     stmt.bindText(1, scopeKey)
-                    stmt.bindText(2, tombstone.operationId)
+                    stmt.bindLong(2, epoch)
+                    stmt.bindLong(3, range.first.value)
+                    stmt.bindLong(4, range.last.value)
                     buildList {
                         while (stmt.step()) {
-                            val ordinal = stmt.getLong(0)
-                            val byteCount = stmt.getLong(1)
-                            val plainPayload = stmt.getBlob(2)
-                            val payloadHash = stmt.getText(3)
-                            check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
-                                "compaction.source.fragment_hash_mismatch"
-                            }
-                            add(
-                                ArchivedFragmentRecordV1(
-                                    ordinal = ordinal,
-                                    byteCount = byteCount,
-                                    payloadHex = compactionBytesToHex(plainPayload),
-                                    payloadHash = payloadHash,
-                                ),
+                            val seq = stmt.getLong(0)
+                            val opId = stmt.getText(1)
+                            val prevHash = stmt.getText(2)
+                            val jHash = stmt.getText(3)
+                            val envBytes = stmt.getBlob(4)
+                            val actorId = stmt.getText(5)
+                            val cmd = stmt.getText(6)
+                            val cmdVer = stmt.getLong(7).toInt()
+                            val digest = stmt.getText(8)
+                            val outcome = stmt.getText(9)
+                            val resHash = stmt.getText(10)
+                            val committedAt = stmt.getText(11)
+                            val resBytes = stmt.getBlob(12)
+                            check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
+                            check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
+                            val tombstone = CompactedOperationTombstoneV1(
+                                scope = scopeKey,
+                                operationId = opId,
+                                epoch = epoch,
+                                sequence = seq,
+                                actorId = actorId,
+                                command = cmd,
+                                commandVersion = cmdVer,
+                                semanticDigest = digest,
+                                outcome = outcome,
+                                resultHash = resHash,
+                                journalHash = jHash,
+                                previousJournalHash = prevHash,
+                                committedAt = committedAt,
                             )
+                            add(Triple(tombstone, resBytes, envBytes))
                         }
                     }
                 }
-                ArchivedOperationRecordV1(
-                    tombstone = tombstone,
-                    resultHex = compactionBytesToHex(resBytes),
-                    envelopeHex = compactionBytesToHex(envBytes),
-                    fragments = fragments,
-                )
+
+                ops.map { (tombstone, resBytes, envBytes) ->
+                    val fragments = usePrepared(
+                        """
+                        SELECT ordinal, byteCount, payload, payloadHash
+                        FROM journal_fragment_v2
+                        WHERE scope = ? AND operationId = ?
+                        ORDER BY ordinal ASC
+                        """.trimIndent(),
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        stmt.bindText(2, tombstone.operationId)
+                        buildList {
+                            while (stmt.step()) {
+                                val ordinal = stmt.getLong(0)
+                                val byteCount = stmt.getLong(1)
+                                val plainPayload = stmt.getBlob(2)
+                                val payloadHash = stmt.getText(3)
+                                check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                    "compaction.source.fragment_hash_mismatch"
+                                }
+                                add(
+                                    ArchivedFragmentRecordV1(
+                                        ordinal = ordinal,
+                                        byteCount = byteCount,
+                                        payloadHex = compactionBytesToHex(plainPayload),
+                                        payloadHash = payloadHash,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    ArchivedOperationRecordV1(
+                        tombstone = tombstone,
+                        resultHex = compactionBytesToHex(resBytes),
+                        envelopeHex = compactionBytesToHex(envBytes),
+                        fragments = fragments,
+                    )
+                }
             }
         }
 
@@ -621,6 +653,45 @@ public class MasterHistoryCompactionExecutorV1(
             val scope: String, val operationId: String, val ordinal: Long,
             val kind: String, val body: ByteArray, val bodyHash: String,
         )
+        data class StockPositionSnapshot(
+            val scope: String, val recordKind: String, val recordId: String,
+            val aggregateGeneration: Long, val producerOperationId: String, val payloadHash: String,
+            val skuId: String, val warehouseId: String, val ownership: Long, val ownerId: String,
+            val custody: Long, val lotId: String, val serialId: String, val expiryMillis: Long?, val expiryOrder: Long,
+        )
+        data class StockAllocationSnapshot(
+            val scope: String, val recordKind: String, val recordId: String,
+            val aggregateGeneration: Long, val producerOperationId: String, val payloadHash: String,
+            val reservationId: String, val allocationId: String, val lineId: String,
+            val positionId: String, val holdReason: Long,
+        )
+        data class StockReservationSnapshot(
+            val scope: String, val recordKind: String, val recordId: String,
+            val aggregateGeneration: Long, val producerOperationId: String, val payloadHash: String,
+            val orderId: String, val collectionId: String, val originalActorId: String,
+            val status: Long, val exposure: Long, val expiresAtMillis: Long?,
+        )
+        data class StockValueSnapshot(
+            val scope: String, val recordKind: String, val recordId: String,
+            val aggregateGeneration: Long, val producerOperationId: String, val payloadHash: String,
+            val poolId: String, val sourceId: String, val parentEventId: String,
+            val issueId: String, val allocationId: String, val linkedPoolId: String, val eventOrdinal: Long,
+        )
+        data class ProtectedTwoKeySnapshot(
+            val scope: String, val id: String,
+            val schemaVersion: Long, val formatVersion: Long, val algorithm: String,
+            val revision: Long, val keyId: String, val nonce: ByteArray, val ciphertextAndTag: ByteArray,
+        )
+        data class ProtectedThrottleSnapshot(
+            val scope: String, val actorId: String, val dimensionKey: String,
+            val schemaVersion: Long, val formatVersion: Long, val algorithm: String,
+            val revision: Long, val keyId: String, val nonce: ByteArray, val ciphertextAndTag: ByteArray,
+        )
+        data class ProtectedAuthConfigSnapshot(
+            val scope: String, val actorId: String, val loginKey: String,
+            val schemaVersion: Long, val formatVersion: Long, val algorithm: String,
+            val revision: Long, val keyId: String, val nonce: ByteArray, val ciphertextAndTag: ByteArray,
+        )
 
         var branch: BranchSnapshot? = null
         val aggregates = mutableListOf<AggregateSnapshot>()
@@ -629,105 +700,231 @@ public class MasterHistoryCompactionExecutorV1(
         val hotJournals = mutableListOf<HotJournalSnapshot>()
         val hotFragments = mutableListOf<HotFragmentSnapshot>()
         val hotAudits = mutableListOf<HotAuditSnapshot>()
-        val hotOutboxes = mutableListOf<HotOutboxSnapshot>()
+        val allOutboxes = mutableListOf<HotOutboxSnapshot>()
+        val stockPositions = mutableListOf<StockPositionSnapshot>()
+        val stockAllocations = mutableListOf<StockAllocationSnapshot>()
+        val stockReservations = mutableListOf<StockReservationSnapshot>()
+        val stockValues = mutableListOf<StockValueSnapshot>()
+        val protectedAccounts = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedPolicies = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedAdmissions = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedThrottles = mutableListOf<ProtectedThrottleSnapshot>()
+        val protectedAccessIssuances = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedAuthConfigs = mutableListOf<ProtectedAuthConfigSnapshot>()
+        val protectedRefreshIssuances = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedAuthEvents = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedSessionArchives = mutableListOf<ProtectedTwoKeySnapshot>()
+        val protectedActionApprovals = mutableListOf<ProtectedTwoKeySnapshot>()
 
         source.useReaderConnection { conn ->
-            conn.usePrepared(
-                "SELECT scope, assignmentId, deviceId, revision, epoch, sequence, journalHash, writable, recoveryJson FROM branch_authority WHERE scope = ?",
-            ) { s ->
-                s.bindText(1, scopeKey)
-                if (s.step()) {
-                    branch = BranchSnapshot(
-                        s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
-                        s.getLong(4), s.getLong(5), s.getText(6), s.getLong(7), s.getText(8),
-                    )
-                }
-            }
-            conn.usePrepared(
-                "SELECT scope, kind, id, revision, schema, payload, payloadHash FROM aggregate_state WHERE scope = ?",
-            ) { s ->
-                s.bindText(1, scopeKey)
-                while (s.step()) {
-                    aggregates += AggregateSnapshot(
-                        s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
-                        s.getText(4), s.getBlob(5), s.getText(6),
-                    )
-                }
-            }
-            conn.usePrepared(
-                "SELECT scope, namespace, `key`, ownerId FROM unique_claim WHERE scope = ?",
-            ) { s ->
-                s.bindText(1, scopeKey)
-                while (s.step()) {
-                    claims += ClaimSnapshot(s.getText(0), s.getText(1), s.getText(2), s.getText(3))
-                }
-            }
-            conn.usePrepared(
-                """
-                SELECT scope, operationId, actorId, command, commandVersion, digest, outcome, result, resultHash,
-                       sequence, epoch, committedAt, authenticationId, policyRevision
-                FROM operation_result
-                WHERE scope = ? AND (epoch != ? OR sequence > ?)
-                ORDER BY epoch ASC, sequence ASC
-                """.trimIndent(),
-            ) { s ->
-                s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
-                while (s.step()) {
-                    hotOps += HotOperationSnapshot(
-                        s.getText(0), s.getText(1), s.getText(2), s.getText(3), s.getLong(4),
-                        s.getText(5), s.getText(6), s.getBlob(7), s.getText(8), s.getLong(9),
-                        s.getLong(10), s.getText(11), s.getText(12), s.getLong(13),
-                    )
-                }
-            }
-            conn.usePrepared(
-                """
-                SELECT scope, sequence, operationId, assignmentId, epoch, previousHash, hash, envelope
-                FROM journal_envelope
-                WHERE scope = ? AND (epoch != ? OR sequence > ?)
-                ORDER BY epoch ASC, sequence ASC
-                """.trimIndent(),
-            ) { s ->
-                s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
-                while (s.step()) {
-                    hotJournals += HotJournalSnapshot(
-                        s.getText(0), s.getLong(1), s.getText(2), s.getText(3),
-                        s.getLong(4), s.getText(5), s.getText(6), s.getBlob(7),
-                    )
-                }
-            }
-            val hotOpIdSet = hotOps.mapTo(HashSet()) { it.operationId }
-            for (opId in hotOpIdSet) {
-                conn.usePrepared(
-                    "SELECT scope, operationId, ordinal, byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+            conn.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                usePrepared(
+                    "SELECT scope, assignmentId, deviceId, revision, epoch, sequence, journalHash, writable, recoveryJson FROM branch_authority WHERE scope = ?",
                 ) { s ->
-                    s.bindText(1, scopeKey); s.bindText(2, opId)
-                    while (s.step()) {
-                        hotFragments += HotFragmentSnapshot(
-                            s.getText(0), s.getText(1), s.getLong(2),
-                            s.getLong(3), s.getBlob(4), s.getText(5),
+                    s.bindText(1, scopeKey)
+                    if (s.step()) {
+                        branch = BranchSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
+                            s.getLong(4), s.getLong(5), s.getText(6), s.getLong(7), s.getText(8),
                         )
                     }
                 }
-                conn.usePrepared(
-                    "SELECT id, scope, operationId, kind, actorId, originalActorId, policyRevision, recordedAt, digest FROM audit_event WHERE scope = ? AND operationId = ?",
+                usePrepared(
+                    "SELECT scope, kind, id, revision, schema, payload, payloadHash FROM aggregate_state WHERE scope = ?",
                 ) { s ->
-                    s.bindText(1, scopeKey); s.bindText(2, opId)
+                    s.bindText(1, scopeKey)
                     while (s.step()) {
-                        hotAudits += HotAuditSnapshot(
-                            s.getText(0), s.getText(1), s.getText(2), s.getText(3),
-                            s.getText(4), s.getText(5), s.getLong(6), s.getText(7), s.getText(8),
+                        aggregates += AggregateSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
+                            s.getText(4), s.getBlob(5), s.getText(6),
                         )
                     }
                 }
-                conn.usePrepared(
-                    "SELECT scope, operationId, ordinal, kind, body, bodyHash FROM outbox_intent WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                usePrepared(
+                    "SELECT scope, namespace, `key`, ownerId FROM unique_claim WHERE scope = ?",
                 ) { s ->
-                    s.bindText(1, scopeKey); s.bindText(2, opId)
+                    s.bindText(1, scopeKey)
                     while (s.step()) {
-                        hotOutboxes += HotOutboxSnapshot(
+                        claims += ClaimSnapshot(s.getText(0), s.getText(1), s.getText(2), s.getText(3))
+                    }
+                }
+                usePrepared(
+                    """
+                    SELECT scope, operationId, actorId, command, commandVersion, digest, outcome, result, resultHash,
+                           sequence, epoch, committedAt, authenticationId, policyRevision
+                    FROM operation_result
+                    WHERE scope = ? AND (epoch != ? OR sequence > ?)
+                    ORDER BY epoch ASC, sequence ASC
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
+                    while (s.step()) {
+                        hotOps += HotOperationSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getText(3), s.getLong(4),
+                            s.getText(5), s.getText(6), s.getBlob(7), s.getText(8), s.getLong(9),
+                            s.getLong(10), s.getText(11), s.getText(12), s.getLong(13),
+                        )
+                    }
+                }
+                usePrepared(
+                    """
+                    SELECT scope, sequence, operationId, assignmentId, epoch, previousHash, hash, envelope
+                    FROM journal_envelope
+                    WHERE scope = ? AND (epoch != ? OR sequence > ?)
+                    ORDER BY epoch ASC, sequence ASC
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
+                    while (s.step()) {
+                        hotJournals += HotJournalSnapshot(
+                            s.getText(0), s.getLong(1), s.getText(2), s.getText(3),
+                            s.getLong(4), s.getText(5), s.getText(6), s.getBlob(7),
+                        )
+                    }
+                }
+                val hotOpIdSet = hotOps.mapTo(HashSet()) { it.operationId }
+                for (opId in hotOpIdSet) {
+                    usePrepared(
+                        "SELECT scope, operationId, ordinal, byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, opId)
+                        while (s.step()) {
+                            hotFragments += HotFragmentSnapshot(
+                                s.getText(0), s.getText(1), s.getLong(2),
+                                s.getLong(3), s.getBlob(4), s.getText(5),
+                            )
+                        }
+                    }
+                    usePrepared(
+                        "SELECT id, scope, operationId, kind, actorId, originalActorId, policyRevision, recordedAt, digest FROM audit_event WHERE scope = ? AND operationId = ?",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, opId)
+                        while (s.step()) {
+                            hotAudits += HotAuditSnapshot(
+                                s.getText(0), s.getText(1), s.getText(2), s.getText(3),
+                                s.getText(4), s.getText(5), s.getLong(6), s.getText(7), s.getText(8),
+                            )
+                        }
+                    }
+                }
+                // Copy ALL pending outbox_intent rows for scope (never drop pending outbox intents).
+                usePrepared(
+                    "SELECT scope, operationId, ordinal, kind, body, bodyHash FROM outbox_intent WHERE scope = ? ORDER BY operationId ASC, ordinal ASC",
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        val row = HotOutboxSnapshot(
                             s.getText(0), s.getText(1), s.getLong(2),
                             s.getText(3), s.getBlob(4), s.getText(5),
+                        )
+                        check(row.operationId in hotOpIdSet) { "compaction.replica.orphaned_outbox_intent" }
+                        allOutboxes += row
+                    }
+                }
+                // Copy all 4 derived relational stock index tables.
+                usePrepared(
+                    """
+                    SELECT scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                           skuId, warehouseId, ownership, ownerId, custody, lotId, serialId, expiryMillis, expiryOrder
+                    FROM stock_position_index_v2 WHERE scope = ?
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        stockPositions += StockPositionSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
+                            s.getText(6), s.getText(7), s.getLong(8), s.getText(9), s.getLong(10),
+                            s.getText(11), s.getText(12), if (s.isNull(13)) null else s.getLong(13), s.getLong(14),
+                        )
+                    }
+                }
+                usePrepared(
+                    """
+                    SELECT scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                           reservationId, allocationId, lineId, positionId, holdReason
+                    FROM stock_allocation_index_v2 WHERE scope = ?
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        stockAllocations += StockAllocationSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
+                            s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getLong(10),
+                        )
+                    }
+                }
+                usePrepared(
+                    """
+                    SELECT scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                           orderId, collectionId, originalActorId, status, exposure, expiresAtMillis
+                    FROM stock_reservation_index_v2 WHERE scope = ?
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        stockReservations += StockReservationSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
+                            s.getText(6), s.getText(7), s.getText(8), s.getLong(9), s.getLong(10),
+                            if (s.isNull(11)) null else s.getLong(11),
+                        )
+                    }
+                }
+                usePrepared(
+                    """
+                    SELECT scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                           poolId, sourceId, parentEventId, issueId, allocationId, linkedPoolId, eventOrdinal
+                    FROM stock_value_index_v2 WHERE scope = ?
+                    """.trimIndent(),
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        stockValues += StockValueSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
+                            s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getText(10), s.getText(11), s.getLong(12),
+                        )
+                    }
+                }
+                // Copy all 10 protected_* security tables.
+                suspend fun readTwoKey(table: String, idCol: String, dest: MutableList<ProtectedTwoKeySnapshot>) {
+                    usePrepared(
+                        "SELECT scope, `$idCol`, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag FROM `$table` WHERE scope = ?",
+                    ) { s ->
+                        s.bindText(1, scopeKey)
+                        while (s.step()) {
+                            dest += ProtectedTwoKeySnapshot(
+                                s.getText(0), s.getText(1), s.getLong(2), s.getLong(3),
+                                s.getText(4), s.getLong(5), s.getText(6), s.getBlob(7), s.getBlob(8),
+                            )
+                        }
+                    }
+                }
+                readTwoKey("protected_local_account", "actorId", protectedAccounts)
+                readTwoKey("protected_effective_policy", "actorId", protectedPolicies)
+                readTwoKey("protected_device_admission", "deviceId", protectedAdmissions)
+                readTwoKey("protected_local_access_issuance", "sessionId", protectedAccessIssuances)
+                readTwoKey("protected_local_refresh_issuance", "sessionId", protectedRefreshIssuances)
+                readTwoKey("protected_local_auth_event", "eventId", protectedAuthEvents)
+                readTwoKey("protected_local_session_archive", "sessionId", protectedSessionArchives)
+                readTwoKey("protected_local_action_approval", "approvalId", protectedActionApprovals)
+                usePrepared(
+                    "SELECT scope, actorId, dimensionKey, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag FROM protected_login_throttle WHERE scope = ?",
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        protectedThrottles += ProtectedThrottleSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getLong(4),
+                            s.getText(5), s.getLong(6), s.getText(7), s.getBlob(8), s.getBlob(9),
+                        )
+                    }
+                }
+                usePrepared(
+                    "SELECT scope, actorId, loginKey, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag FROM protected_local_auth_configuration WHERE scope = ?",
+                ) { s ->
+                    s.bindText(1, scopeKey)
+                    while (s.step()) {
+                        protectedAuthConfigs += ProtectedAuthConfigSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getLong(4),
+                            s.getText(5), s.getLong(6), s.getText(7), s.getBlob(8), s.getBlob(9),
                         )
                     }
                 }
@@ -815,13 +1012,149 @@ public class MasterHistoryCompactionExecutorV1(
                         s.step()
                     }
                 }
-                for (o in hotOutboxes) {
+                for (o in allOutboxes) {
                     usePrepared(
                         "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
                     ) { s ->
                         s.bindText(1, o.scope); s.bindText(2, o.operationId); s.bindLong(3, o.ordinal)
                         s.bindText(4, o.kind); s.bindBlob(5, o.body); s.bindText(6, o.bodyHash)
                         s.step()
+                    }
+                }
+                for (sp in stockPositions) {
+                    usePrepared(
+                        """
+                        INSERT INTO stock_position_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                            skuId, warehouseId, ownership, ownerId, custody, lotId, serialId, expiryMillis, expiryOrder)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, sp.scope); s.bindText(2, sp.recordKind); s.bindText(3, sp.recordId)
+                        s.bindLong(4, sp.aggregateGeneration); s.bindText(5, sp.producerOperationId); s.bindText(6, sp.payloadHash)
+                        s.bindText(7, sp.skuId); s.bindText(8, sp.warehouseId); s.bindLong(9, sp.ownership)
+                        s.bindText(10, sp.ownerId); s.bindLong(11, sp.custody); s.bindText(12, sp.lotId)
+                        s.bindText(13, sp.serialId)
+                        if (sp.expiryMillis == null) s.bindNull(14) else s.bindLong(14, sp.expiryMillis)
+                        s.bindLong(15, sp.expiryOrder)
+                        s.step()
+                    }
+                }
+                for (sa in stockAllocations) {
+                    usePrepared(
+                        """
+                        INSERT INTO stock_allocation_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                              reservationId, allocationId, lineId, positionId, holdReason)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, sa.scope); s.bindText(2, sa.recordKind); s.bindText(3, sa.recordId)
+                        s.bindLong(4, sa.aggregateGeneration); s.bindText(5, sa.producerOperationId); s.bindText(6, sa.payloadHash)
+                        s.bindText(7, sa.reservationId); s.bindText(8, sa.allocationId); s.bindText(9, sa.lineId)
+                        s.bindText(10, sa.positionId); s.bindLong(11, sa.holdReason)
+                        s.step()
+                    }
+                }
+                for (sr in stockReservations) {
+                    usePrepared(
+                        """
+                        INSERT INTO stock_reservation_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                               orderId, collectionId, originalActorId, status, exposure, expiresAtMillis)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, sr.scope); s.bindText(2, sr.recordKind); s.bindText(3, sr.recordId)
+                        s.bindLong(4, sr.aggregateGeneration); s.bindText(5, sr.producerOperationId); s.bindText(6, sr.payloadHash)
+                        s.bindText(7, sr.orderId); s.bindText(8, sr.collectionId); s.bindText(9, sr.originalActorId)
+                        s.bindLong(10, sr.status); s.bindLong(11, sr.exposure)
+                        if (sr.expiresAtMillis == null) s.bindNull(12) else s.bindLong(12, sr.expiresAtMillis)
+                        s.step()
+                    }
+                }
+                for (sv in stockValues) {
+                    usePrepared(
+                        """
+                        INSERT INTO stock_value_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                         poolId, sourceId, parentEventId, issueId, allocationId, linkedPoolId, eventOrdinal)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, sv.scope); s.bindText(2, sv.recordKind); s.bindText(3, sv.recordId)
+                        s.bindLong(4, sv.aggregateGeneration); s.bindText(5, sv.producerOperationId); s.bindText(6, sv.payloadHash)
+                        s.bindText(7, sv.poolId); s.bindText(8, sv.sourceId); s.bindText(9, sv.parentEventId)
+                        s.bindText(10, sv.issueId); s.bindText(11, sv.allocationId); s.bindText(12, sv.linkedPoolId)
+                        s.bindLong(13, sv.eventOrdinal)
+                        s.step()
+                    }
+                }
+                suspend fun writeTwoKeyDirect(table: String, idCol: String, rows: List<ProtectedTwoKeySnapshot>) {
+                    for (r in rows) {
+                        usePrepared(
+                            "INSERT INTO `$table`(scope, `$idCol`, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?)",
+                        ) { s ->
+                            s.bindText(1, r.scope); s.bindText(2, r.id); s.bindLong(3, r.schemaVersion)
+                            s.bindLong(4, r.formatVersion); s.bindText(5, r.algorithm); s.bindLong(6, r.revision)
+                            s.bindText(7, r.keyId); s.bindBlob(8, r.nonce); s.bindBlob(9, r.ciphertextAndTag)
+                            s.step()
+                        }
+                    }
+                }
+                writeTwoKeyDirect("protected_local_account", "actorId", protectedAccounts)
+                writeTwoKeyDirect("protected_effective_policy", "actorId", protectedPolicies)
+                writeTwoKeyDirect("protected_device_admission", "deviceId", protectedAdmissions)
+                writeTwoKeyDirect("protected_local_access_issuance", "sessionId", protectedAccessIssuances)
+                writeTwoKeyDirect("protected_local_refresh_issuance", "sessionId", protectedRefreshIssuances)
+                writeTwoKeyDirect("protected_local_auth_event", "eventId", protectedAuthEvents)
+                writeTwoKeyDirect("protected_local_session_archive", "sessionId", protectedSessionArchives)
+                for (t in protectedThrottles) {
+                    usePrepared(
+                        "INSERT INTO protected_login_throttle(scope, actorId, dimensionKey, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, t.scope); s.bindText(2, t.actorId); s.bindText(3, t.dimensionKey)
+                        s.bindLong(4, t.schemaVersion); s.bindLong(5, t.formatVersion); s.bindText(6, t.algorithm)
+                        s.bindLong(7, t.revision); s.bindText(8, t.keyId); s.bindBlob(9, t.nonce); s.bindBlob(10, t.ciphertextAndTag)
+                        s.step()
+                    }
+                }
+                // Respect protected_local_auth_configuration_revision_insert (initial revision=0) + sequential +1 update guard.
+                for (cfg in protectedAuthConfigs) {
+                    usePrepared(
+                        "INSERT INTO protected_local_auth_configuration(scope, actorId, loginKey, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, cfg.scope); s.bindText(2, cfg.actorId); s.bindText(3, cfg.loginKey)
+                        s.bindLong(4, cfg.schemaVersion); s.bindLong(5, cfg.formatVersion); s.bindText(6, cfg.algorithm)
+                        s.bindLong(7, 0L); s.bindText(8, cfg.keyId); s.bindBlob(9, cfg.nonce); s.bindBlob(10, cfg.ciphertextAndTag)
+                        s.step()
+                    }
+                    for (rev in 1L..cfg.revision) {
+                        usePrepared(
+                            "UPDATE protected_local_auth_configuration SET schemaVersion = ?, formatVersion = ?, algorithm = ?, revision = ?, keyId = ?, nonce = ?, ciphertextAndTag = ? WHERE scope = ? AND actorId = ?",
+                        ) { s ->
+                            s.bindLong(1, cfg.schemaVersion); s.bindLong(2, cfg.formatVersion); s.bindText(3, cfg.algorithm)
+                            s.bindLong(4, rev); s.bindText(5, cfg.keyId); s.bindBlob(6, cfg.nonce); s.bindBlob(7, cfg.ciphertextAndTag)
+                            s.bindText(8, cfg.scope); s.bindText(9, cfg.actorId)
+                            s.step()
+                        }
+                    }
+                }
+                // Respect protected_local_action_approval_revision_insert (initial revision=0) + optional 0->1 consumption guard.
+                for (app in protectedActionApprovals) {
+                    usePrepared(
+                        "INSERT INTO protected_local_action_approval(scope, approvalId, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, app.scope); s.bindText(2, app.id); s.bindLong(3, app.schemaVersion)
+                        s.bindLong(4, app.formatVersion); s.bindText(5, app.algorithm); s.bindLong(6, 0L)
+                        s.bindText(7, app.keyId); s.bindBlob(8, app.nonce); s.bindBlob(9, app.ciphertextAndTag)
+                        s.step()
+                    }
+                    if (app.revision == 1L) {
+                        usePrepared(
+                            "UPDATE protected_local_action_approval SET schemaVersion = ?, formatVersion = ?, algorithm = ?, revision = 1, keyId = ?, nonce = ?, ciphertextAndTag = ? WHERE scope = ? AND approvalId = ?",
+                        ) { s ->
+                            s.bindLong(1, app.schemaVersion); s.bindLong(2, app.formatVersion); s.bindText(3, app.algorithm)
+                            s.bindText(4, app.keyId); s.bindBlob(5, app.nonce); s.bindBlob(6, app.ciphertextAndTag)
+                            s.bindText(7, app.scope); s.bindText(8, app.id)
+                            s.step()
+                        }
                     }
                 }
             }

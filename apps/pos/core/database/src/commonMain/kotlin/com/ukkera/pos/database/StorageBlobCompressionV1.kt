@@ -63,7 +63,8 @@ internal object StorageBlobCompressionV1 {
     }
 
     /**
-     * Decodes a potentially LZ4-compressed storage blob (such as `journal_fragment_v2.payload`).
+     * Decodes a potentially LZ4-compressed storage blob (such as self-delimiting archive blobs;
+     * `journal_fragment_v2.payload` and `runtime_history_chunk_v2.bytes` remain raw on disk).
      * Legacy uncompressed blobs pass through unchanged. Throws [IllegalStateException] fail-closed
      * on any structural corruption or mismatch against [expectedLength].
      */

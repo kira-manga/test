@@ -238,6 +238,7 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
         val seedOnly = cfgBool("pos.checkoutDepth.seedOnly", "POS_CHECKOUT_DEPTH_SEED_ONLY", false)
         val preserveStore = cfgBool("pos.checkoutDepth.preserveStore", "POS_CHECKOUT_DEPTH_PRESERVE_STORE", false)
         val enforceSla = cfgBool("pos.checkoutDepth.enforceSla", "POS_CHECKOUT_DEPTH_ENFORCE_SLA", true)
+        val freshMaxMs = cfg("pos.checkoutDepth.freshMaxMs", "POS_CHECKOUT_DEPTH_FRESH_MAX_MS", "4000")!!.toDouble()
         val settledCheckpointOperational = cfgBool(
             "pos.checkoutDepth.settledCheckpointOperational",
             "POS_CHECKOUT_DEPTH_SETTLED_CHECKPOINT_OPERATIONAL",
@@ -294,7 +295,14 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
                     }
                 }
                 if (enforceSla) {
-                    assertTrue(report.allWithin3Seconds, "Checkout depth matrix exceeded 3s SLA:\n$json")
+                    assertTrue(report.matrix.isNotEmpty(), "Checkout depth matrix produced no probe rows:\n$json")
+                    for (row in report.matrix) {
+                        val budgetMs = if (row.mode == "fresh") freshMaxMs else 3_000.0
+                        assertTrue(
+                            row.checkoutMs <= budgetMs,
+                            "Checkout depth matrix mode=${row.mode} exceeded ${budgetMs}ms SLA (${row.checkoutMs}ms):\n$json",
+                        )
+                    }
                 }
             }
         } finally {

@@ -502,6 +502,12 @@ internal class RoomLocalAdministrationService(
         LocalCredentialAdministrationResult.Unavailable,
         LocalCredentialAdministrationResult.StorageUncertain,
     ) {
+        // Signed self-owned runtime-history Masters require the signed native company-authority
+        // ceremony (`activateOriginalEmployeePolicy` -> RuntimeEmployeePolicyActivationHistoryJoin);
+        // never emit an unjoinable ACCOUNT_ADMINISTRATION event into signed runtime history.
+        if (store.database.runtimeHistoryOwner != null) {
+            return@bounded LocalCredentialAdministrationResult.Unavailable
+        }
         if (nextPolicy.scope != scope || nextPolicy.revision.value == 0L) {
             return@bounded LocalCredentialAdministrationResult.Denied
         }
@@ -560,6 +566,16 @@ internal class RoomLocalAdministrationService(
                 val previousPolicy = transaction.readPolicy(scope, nextPolicy.actorId) ?: return@transaction false
                 if (previousPolicy.revision.value == Long.MAX_VALUE ||
                     previousPolicy.revision.next() != nextPolicy.revision
+                ) {
+                    return@transaction false
+                }
+                if (!BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                        scope = scope,
+                        operatorId = principal.actorId,
+                        operatorPolicy = permitted.facts.policy,
+                        previousPolicy = previousPolicy,
+                        nextPolicy = nextPolicy,
+                    )
                 ) {
                     return@transaction false
                 }

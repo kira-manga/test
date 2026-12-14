@@ -576,6 +576,7 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
         val deviceId = TEST_AUTHORITY.deviceId
         val managerConn = testId(942)
         val cashierConn = testId(943)
+        val cashierConn2 = testId(951)
         val storageRef = ProtectedStorageKeyReference(testId(944))
         val pepperRef = ProtectedPepperReference(testId(945))
         val issuerContextId = testId(946)
@@ -600,6 +601,7 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
         val peerMap = mapOf(
             managerConn to LocalAuthenticatedPeer(managerConn, TEST_SCOPE, deviceId, "dev-key-1", "fp-1") { peerCurrent },
             cashierConn to LocalAuthenticatedPeer(cashierConn, TEST_SCOPE, deviceId, "dev-key-1", "fp-1") { peerCurrent },
+            cashierConn2 to LocalAuthenticatedPeer(cashierConn2, TEST_SCOPE, deviceId, "dev-key-1", "fp-1") { peerCurrent },
         )
         var monoMs = 10_000L
         val deps = LocalMasterSecurityDependencies(
@@ -618,6 +620,8 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
 
         var managerTokens: LocalSessionTokens? = null
         var cashierTokens: LocalSessionTokens? = null
+        var cashierTokens2: LocalSessionTokens? = null
+        var cashierTokensAfterCap: LocalSessionTokens? = null
         try {
             fixture.seed()
             val security = LocalMasterSecurity(fixture.database, TEST_SCOPE, deps)
@@ -677,15 +681,19 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
             // Close provisioning ceremony permanently — from here on, ONLY Branch Manager runtime authority exists!
             ceremonyOpen = false
 
-            // 2. Real interactive login for both Manager and Cashier
+            // 2. Real interactive login for Manager and TWO concurrent Cashier sessions (session cap = 2)
             managerTokens = assertIs<LocalAuthenticationResult.Authenticated>(
                 endpoint.signIn(managerConn, LocalLoginIdentifier("manager.a"), "mgr-pass-2026".toCharArray()),
             ).tokens
             cashierTokens = assertIs<LocalAuthenticationResult.Authenticated>(
                 endpoint.signIn(cashierConn, LocalLoginIdentifier("cashier.a"), "cash-pass-2026".toCharArray()),
             ).tokens
+            cashierTokens2 = assertIs<LocalAuthenticationResult.Authenticated>(
+                endpoint.signIn(cashierConn2, LocalLoginIdentifier("cashier.a"), "cash-pass-2026".toCharArray()),
+            ).tokens
             val managerCreds = LocalGatewayCredentials(managerConn, managerTokens.access)
             val cashierCreds = LocalGatewayCredentials(cashierConn, cashierTokens.access)
+            val cashierCreds2 = LocalGatewayCredentials(cashierConn2, cashierTokens2.access)
 
             // 3. Manager persists Store A customized Cashier role template granting direct RETURN_ACCEPT (50,000 EGP)
             val customCashierTemplate = BranchRoleTemplateDefaultsV1.cashierTemplate(
@@ -723,7 +731,105 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 LocalCredentialAdministrationResult.Denied,
                 endpoint.updateEmployeePolicy(managerCreds, DomainId.random(), selfPolicy),
             )
-            // 4c. Branch Manager updates Cashier's policy -> APPLIED in real encrypted RoomLocalSecurityStore!
+            // 4b-bis. Strict non-escalation & realm/limit/delegation bounds -> ALL DENIED!
+            fun attemptEscalation(
+                grants: List<PermissionGrant> = nextCashierPolicy.grants,
+                approvalPolicy: LocalApprovalPolicy? = nextCashierPolicy.approvalPolicy,
+                creationConfig: LocalEmployeeCreationConfigurationV1? = null,
+            ): LocalCredentialAdministrationResult = runBlocking {
+                endpoint.updateEmployeePolicy(
+                    managerCreds,
+                    DomainId.random(),
+                    ActivatedLocalPolicy(
+                        scope = TEST_SCOPE,
+                        actorId = cashierId,
+                        revision = Revision(1),
+                        grants = grants,
+                        sessionPolicy = LocalSessionPolicy(1),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = approvalPolicy,
+                        employeeCreationConfiguration = creationConfig,
+                    ),
+                )
+            }
+            // (i) Action not held by Manager (CASH_CONFIGURE)
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(listOf(PermissionGrant(Permission(SecurityAction.CASH_CONFIGURE, PermissionVerb.PERFORM), TEST_SCOPE, GrantEffect.ALLOW))),
+            )
+            // (ii) Exceeding Manager's monetary ceiling (10,000,000 EGP > Manager's 5,000,000 EGP)
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(
+                    listOf(
+                        PermissionGrant(
+                            Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                            TEST_SCOPE,
+                            GrantEffect.ALLOW,
+                            limits = PermissionLimits(maximumAmount = Money(Currency.EGP, 10_000_000L)),
+                        ),
+                    ),
+                ),
+            )
+            // (iii) CompanyScope grant
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(listOf(PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), TEST_SCOPE.company(), GrantEffect.ALLOW))),
+            )
+            // (iv) Central-realm action (COMPANY_POLICY)
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(listOf(PermissionGrant(Permission(SecurityAction.COMPANY_POLICY, PermissionVerb.ADMINISTER), TEST_SCOPE, GrantEffect.ALLOW))),
+            )
+            // (v) Missing required monetary ceiling on RETURN_ACCEPT
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(listOf(PermissionGrant(Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM), TEST_SCOPE, GrantEffect.ALLOW))),
+            )
+            // (vi) Two-step accomplice self-escalation: granting LOCAL_ACCOUNT_ADMINISTRATION to Cashier
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(listOf(PermissionGrant(Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER), TEST_SCOPE, GrantEffect.ALLOW))),
+            )
+            // (vii) Minting onward delegationCeiling
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(
+                    listOf(
+                        PermissionGrant(
+                            Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+                            TEST_SCOPE,
+                            GrantEffect.ALLOW,
+                            delegationCeiling = PermissionLimits(),
+                        ),
+                    ),
+                ),
+            )
+            // (viii) Adding self-approval action not held by Manager
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(
+                    approvalPolicy = LocalApprovalPolicy(60_000L, setOf(SecurityAction.RETURN_ACCEPT)),
+                ),
+            )
+            // (ix) Minting employeeCreationConfiguration
+            val forgedCreationCfg = LocalEmployeeCreationConfigurationV1.capture(
+                listOf(
+                    LocalEmployeeCreationAuthenticationProfileV1(
+                        sessionPolicy = LocalSessionPolicy(1),
+                        throttlePolicy = ThrottlePolicy(),
+                        tokenPolicy = tokenPolicy,
+                        approvalPolicy = null,
+                        namedRecipientId = cashierId,
+                    ),
+                ),
+            )
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                attemptEscalation(creationConfig = forgedCreationCfg),
+            )
+
+            // 4c. Branch Manager updates Cashier's policy (lowering session cap 2 -> 1 while 2 sessions are active!) -> APPLIED!
             val policyReqId = DomainId.random()
             val applied = assertIs<LocalCredentialAdministrationResult.Applied>(
                 endpoint.updateEmployeePolicy(managerCreds, policyReqId, nextCashierPolicy),
@@ -735,8 +841,15 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 endpoint.updateEmployeePolicy(managerCreds, policyReqId, nextCashierPolicy),
             )
 
-            // 5. Verify live Cashier session immediately sees Revision(1) with RETURN_ACCEPT granted!
-            val liveView = assertIs<LocalSessionViewResult.Current>(endpoint.current(cashierCreds)).view
+            // 5. Lowering session cap 2 -> 1 immediately revoked BOTH prior active Cashier sessions!
+            assertEquals(LocalSessionViewResult.Denied, endpoint.current(cashierCreds))
+            assertEquals(LocalSessionViewResult.Denied, endpoint.current(cashierCreds2))
+            // Cashier re-authenticates cleanly under Revision(1) with RETURN_ACCEPT granted!
+            cashierTokensAfterCap = assertIs<LocalAuthenticationResult.Authenticated>(
+                endpoint.signIn(cashierConn, LocalLoginIdentifier("cashier.a"), "cash-pass-2026".toCharArray()),
+            ).tokens
+            val freshCashierCreds = LocalGatewayCredentials(cashierConn, cashierTokensAfterCap.access)
+            val liveView = assertIs<LocalSessionViewResult.Current>(endpoint.current(freshCashierCreds)).view
             assertEquals(Revision(1), liveView.policy.revision)
             assertTrue(liveView.policy.grants.any { it.permission == Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM) && it.effect == GrantEffect.ALLOW })
 
@@ -778,7 +891,7 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                     workers = 1,
                     administration = reopenedSecurity.administration,
                 )
-                val reopenedCashierView = assertIs<LocalSessionViewResult.Current>(reopenedEndpoint.current(cashierCreds)).view
+                val reopenedCashierView = assertIs<LocalSessionViewResult.Current>(reopenedEndpoint.current(freshCashierCreds)).view
                 assertEquals(Revision(1), reopenedCashierView.policy.revision)
                 assertTrue(reopenedCashierView.policy.grants.any { it.permission == Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM) })
 
@@ -802,6 +915,8 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
         } finally {
             managerTokens?.destroy()
             cashierTokens?.destroy()
+            cashierTokens2?.destroy()
+            cashierTokensAfterCap?.destroy()
             fixture.close()
         }
     }

@@ -28,6 +28,10 @@ class LocalBranchRoleTemplateRegistryWiringSupportingTest {
             "LocalBranchCommerceRegistry must register ${LocalBranchRoleTemplateProfileV1.WRITE_COMMAND}",
         )
         assertTrue(
+            LocalBranchRoleTemplateProfileV1.WRITE_COMMAND in registry.historyProducer.commands,
+            "LocalBranchCommerceRegistry.historyProducer must register ${LocalBranchRoleTemplateProfileV1.WRITE_COMMAND}",
+        )
+        assertTrue(
             registry.reads.any { it.key == LocalBranchRoleTemplateProfileV1.READ_QUERY },
             "LocalBranchCommerceRegistry must register ${LocalBranchRoleTemplateProfileV1.READ_QUERY}",
         )

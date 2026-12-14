@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import androidx.room3.Transactor
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import com.ukkera.pos.recovery.AvailableHistoryRange
 import com.ukkera.pos.recovery.AvailableHistorySource
@@ -140,6 +141,63 @@ class MasterHistoryCompactionExecutorV1Test {
                     ) { s ->
                         s.bindText(1, prevHash); s.bindText(2, scopeKey); s.step()
                     }
+                    // Seed relational stock index row, hot outbox_intent, and protected security rows
+                    // to verify materializeCompactedHotReplica preserves ALL non-pruned Room v10 state!
+                    val posPayload = "{\"stock\":\"ok\"}".encodeToByteArray()
+                    val posPayloadHash = sha256(posPayload).value
+                    val posId = testId(801).value
+                    usePrepared(
+                        "INSERT INTO aggregate_state(scope, kind, id, revision, schema, payload, payloadHash) VALUES(?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "stock.position"); s.bindText(3, posId)
+                        s.bindLong(4, 1L); s.bindText(5, "stock.position/v2"); s.bindBlob(6, posPayload); s.bindText(7, posPayloadHash)
+                        s.step()
+                    }
+                    usePrepared(
+                        """
+                        INSERT INTO stock_position_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                            skuId, warehouseId, ownership, ownerId, custody, lotId, serialId, expiryMillis, expiryOrder)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "stock.position"); s.bindText(3, posId)
+                        s.bindLong(4, 1L); s.bindText(5, opIdsBySeq.getValue(4_200L).value); s.bindText(6, posPayloadHash)
+                        s.bindText(7, testId(802).value); s.bindText(8, testId(803).value); s.bindLong(9, 1L)
+                        s.bindText(10, ""); s.bindLong(11, 1L); s.bindText(12, ""); s.bindText(13, "")
+                        s.bindNull(14); s.bindLong(15, Long.MAX_VALUE)
+                        s.step()
+                    }
+                    val outboxBody = "{\"deliver\":\"hot-intent\"}".encodeToByteArray()
+                    usePrepared(
+                        "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, opIdsBySeq.getValue(101L).value); s.bindLong(3, 0L)
+                        s.bindText(4, "central.export"); s.bindBlob(5, outboxBody); s.bindText(6, sha256(outboxBody).value)
+                        s.step()
+                    }
+                    val nonce = ByteArray(12) { 7 }
+                    val ct = ByteArray(32) { 9 }
+                    usePrepared(
+                        "INSERT INTO protected_effective_policy(scope, actorId, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, actorId.value); s.bindLong(3, 1L); s.bindLong(4, 1L)
+                        s.bindText(5, "AES-GCM-256"); s.bindLong(6, 2L); s.bindText(7, testId(804).value)
+                        s.bindBlob(8, nonce); s.bindBlob(9, ct)
+                        s.step()
+                    }
+                    usePrepared(
+                        "INSERT INTO protected_local_auth_configuration(scope, actorId, loginKey, schemaVersion, formatVersion, algorithm, revision, keyId, nonce, ciphertextAndTag) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, actorId.value); s.bindText(3, "cashier.compaction")
+                        s.bindLong(4, 1L); s.bindLong(5, 1L); s.bindText(6, "AES-GCM-256"); s.bindLong(7, 0L)
+                        s.bindText(8, testId(804).value); s.bindBlob(9, nonce); s.bindBlob(10, ct)
+                        s.step()
+                    }
+                    usePrepared(
+                        "UPDATE protected_local_auth_configuration SET revision = 1 WHERE scope = ? AND actorId = ?",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, actorId.value); s.step()
+                    }
                 }
             }
 
@@ -240,13 +298,18 @@ class MasterHistoryCompactionExecutorV1Test {
                     ),
                 ),
             )
+            var heldFactoryCalls = 0
             val heldRefusal = assertIs<MasterPhysicalCompactionOutcomeV1.Refused>(
                 executor.executeArchiveCompaction(
                     sourceFixture.database, TEST_SCOPE, authority, coverage, heldAdmission, observation, now,
-                    backupEvidenceFactory = { verifiedArchiveEv },
+                    backupEvidenceFactory = {
+                        heldFactoryCalls++
+                        verifiedArchiveEv
+                    },
                 ),
             )
             assertEquals(CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE, heldRefusal.reason)
+            assertEquals(0, heldFactoryCalls, "backupEvidenceFactory must NEVER be invoked when active holds forbid compaction")
 
             // 5. Verified backup-gated compaction of the exact cold prefix (seq 1..100)!
             val compacted = assertIs<MasterPhysicalCompactionOutcomeV1.Compacted>(
@@ -314,6 +377,16 @@ class MasterHistoryCompactionExecutorV1Test {
             )
             assertEquals(4_100L, targetFixture.count("operation_result"))
             assertEquals(4_100L, targetFixture.count("journal_envelope"))
+            assertEquals(1L, targetFixture.count("outbox_intent"))
+            suspend fun targetCount(table: String): Long = targetFixture.database.useReaderConnection { conn ->
+                conn.usePrepared("SELECT COUNT(*) FROM `$table`") { s ->
+                    assertTrue(s.step())
+                    s.getLong(0)
+                }
+            }
+            assertEquals(1L, targetCount("stock_position_index_v2"))
+            assertEquals(1L, targetCount("protected_effective_policy"))
+            assertEquals(1L, targetCount("protected_local_auth_configuration"))
         } finally {
             sourceFixture.close()
             targetFixture.close()

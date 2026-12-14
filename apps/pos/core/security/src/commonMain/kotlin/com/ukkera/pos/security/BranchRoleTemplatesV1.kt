@@ -191,6 +191,136 @@ public object BranchRolePolicyComposerV1 {
 }
 
 /**
+ * Pure non-escalation review for Branch-Manager runtime employee policy updates (#300 / #715).
+ * Enforces exact branch scope, local-realm actions only, explicit required limits, strict operator
+ * grant/limit/ownerAccess containment, no administrative/recovery/setup/lifecycle grant expansion,
+ * no onward delegationCeiling or employeeCreationConfiguration minting, and operator-bounded
+ * self-approval actions. The actual Master writer must invoke this inside its serialized security
+ * transaction against the operator's CURRENT protected policy.
+ */
+public object BranchEmployeePolicyUpdateReviewV1 {
+    private val RESTRICTED_ACTIONS: Set<SecurityAction> = setOf(
+        SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION,
+        SecurityAction.DEVICE_ADMINISTRATION,
+        SecurityAction.RECOVERY_ACTIVATION,
+        SecurityAction.RECOVERY_RECONCILIATION,
+        SecurityAction.MASTER_LIFECYCLE,
+        SecurityAction.SETUP_BUSINESS_GO_LIVE,
+        SecurityAction.SETUP_CONFIGURATION_SETTLE,
+        SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
+        SecurityAction.SETUP_OPENING_SETTLE,
+        SecurityAction.SETUP_RESULT_DELIVERY_ACKNOWLEDGE,
+    )
+
+    public fun isPermitted(
+        scope: BranchScope,
+        operatorId: DomainId,
+        operatorPolicy: ActivatedLocalPolicy,
+        previousPolicy: ActivatedLocalPolicy,
+        nextPolicy: ActivatedLocalPolicy,
+    ): Boolean {
+        if (nextPolicy.scope != scope || previousPolicy.scope != scope || nextPolicy.actorId != previousPolicy.actorId) {
+            return false
+        }
+        val nextCreationCfg = nextPolicy.employeeCreationConfiguration
+        if (nextCreationCfg != null && nextCreationCfg.contentDigest != previousPolicy.employeeCreationConfiguration?.contentDigest) {
+            return false
+        }
+        val operatorSelfApprovals = operatorPolicy.approvalPolicy?.namedSelfApprovalActions.orEmpty()
+        val nextSelfApprovals = nextPolicy.approvalPolicy?.namedSelfApprovalActions.orEmpty()
+        if (!nextSelfApprovals.all { it in operatorSelfApprovals && AuthorizationEvaluator.localRealmAllows(it) }) {
+            return false
+        }
+        val operatorGrants = operatorPolicy.grants.filter {
+            scopeCovers(it.scope, scope) && (it.namedSubjectId == null || it.namedSubjectId == operatorId)
+        }
+        val previousGrants = previousPolicy.grants.filter {
+            scopeCovers(it.scope, scope) && (it.namedSubjectId == null || it.namedSubjectId == nextPolicy.actorId)
+        }
+        for (grant in nextPolicy.grants) {
+            if (grant.scope != scope) return false
+            if (!AuthorizationEvaluator.localRealmAllows(grant.permission.action)) return false
+            if (grant.namedSubjectId != null && grant.namedSubjectId != nextPolicy.actorId) return false
+            if (grant.effect == GrantEffect.DENY) continue
+            if (grant.delegationCeiling != null) return false
+            when (grant.permission.action.requiredLimits) {
+                RequiredLimits.NONE -> Unit
+                RequiredLimits.AMOUNT -> {
+                    if (grant.limits.maximumAmount == null && grant.limits.noMonetaryCeiling == null) return false
+                }
+                RequiredLimits.AMOUNT_AND_PERCENTAGE -> {
+                    if ((grant.limits.maximumAmount == null && grant.limits.noMonetaryCeiling == null) ||
+                        grant.limits.maximumPercentageBasisPoints == null
+                    ) {
+                        return false
+                    }
+                }
+            }
+            if (grant.permission.action in RESTRICTED_ACTIONS) {
+                val prevMatching = previousGrants.filter { it.permission == grant.permission }
+                if (prevMatching.any { it.effect == GrantEffect.DENY && targetsOverlap(it, grant) }) return false
+                if (prevMatching.none { it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope) }) return false
+            }
+            val opMatching = operatorGrants.filter { it.permission == grant.permission }
+            if (opMatching.any { it.effect == GrantEffect.DENY && targetsOverlap(it, grant) }) return false
+            if (opMatching.none { it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope) }) return false
+        }
+        return true
+    }
+
+    private fun scopeCovers(parent: TenantScope, child: BranchScope): Boolean = when (parent) {
+        is BranchScope -> parent == child
+        is CompanyScope -> parent == child.company()
+    }
+
+    private fun grantCovers(parent: PermissionGrant, child: PermissionGrant, branchScope: BranchScope): Boolean {
+        if (!scopeCovers(parent.scope, branchScope)) return false
+        if (!targetsContain(parent, child)) return false
+        if (child.ownerAccess == OwnerAccess.ANY_OWNER && parent.ownerAccess != OwnerAccess.ANY_OWNER) return false
+        return limitsContain(parent.limits, child.limits, child.permission.action.requiredLimits)
+    }
+
+    private fun targetsContain(parent: PermissionGrant, child: PermissionGrant): Boolean {
+        val parentTargets = parent.targetIds ?: return true
+        val childTargets = child.targetIds ?: return false
+        return parentTargets.containsAll(childTargets)
+    }
+
+    private fun targetsOverlap(left: PermissionGrant, right: PermissionGrant): Boolean {
+        val leftTargets = left.targetIds ?: return true
+        val rightTargets = right.targetIds ?: return true
+        return leftTargets.any { it in rightTargets }
+    }
+
+    private fun limitsContain(
+        upper: PermissionLimits,
+        lower: PermissionLimits,
+        required: RequiredLimits,
+    ): Boolean {
+        val amount = lower.maximumAmount
+        val noCeiling = lower.noMonetaryCeiling
+        if (required != RequiredLimits.NONE || amount != null || noCeiling != null) {
+            if (amount != null) {
+                val maximum = upper.maximumAmount
+                if (maximum != null) {
+                    if (maximum.currency != amount.currency || amount.minor > maximum.minor) return false
+                } else if (upper.noMonetaryCeiling?.currency != amount.currency) {
+                    return false
+                }
+            } else {
+                if (noCeiling == null || upper.noMonetaryCeiling?.currency != noCeiling.currency) return false
+            }
+        }
+        if (required == RequiredLimits.AMOUNT_AND_PERCENTAGE || lower.maximumPercentageBasisPoints != null) {
+            val lowerPercentage = lower.maximumPercentageBasisPoints ?: return false
+            val upperPercentage = upper.maximumPercentageBasisPoints ?: return false
+            if (lowerPercentage > upperPercentage) return false
+        }
+        return true
+    }
+}
+
+/**
  * Sensible editable starter templates per Decision #3 (#300).
  * Branch Managers may freely customize, add, remove, or adjust ceilings on any template per store.
  */
@@ -264,7 +394,18 @@ public object BranchRoleTemplateDefaultsV1 {
             BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER),
+            BranchRoleGrantTemplateV1(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_REASSIGN, PermissionVerb.PERFORM),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_READ, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_OPEN, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_MOVE, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_TRANSFER, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_RECEIVE, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.CASH_CLOSE, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_BEGIN, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_ATTEST, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_FINALIZE, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
+            BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_FINALIZE_ZERO, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
             BranchRoleGrantTemplateV1(SecurityAction.DISCOUNT, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor, maximumPercentageBasisPoints = defaultMaxDiscountBasisPoints),
             BranchRoleGrantTemplateV1(SecurityAction.DISCOUNT, PermissionVerb.APPROVE, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor, maximumPercentageBasisPoints = defaultMaxDiscountBasisPoints),
             BranchRoleGrantTemplateV1(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),

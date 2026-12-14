@@ -5,6 +5,7 @@ import com.ukkera.pos.database.AggregateKey
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.LocalBranchRoleTemplateCommandHandlerV1
+import com.ukkera.pos.database.LocalBranchRoleTemplateHistoryProducerV1
 import com.ukkera.pos.database.LocalBranchRoleTemplateReadHandlerV1
 import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.MasterReadHandler
@@ -217,7 +218,8 @@ public class LocalBranchCommerceRegistry(
         supplierSettlement.history, purchasingPolicies.history, catalogReleases.history, serialRegistrations.history, openingSupplierObligations.history, purchaseRequisitions.history, supplierReturns.history, bulkOpeningBatches.history, branchActivities.history,
         returnRightsPolicies.history, documentaryIntake.history, LocalSetupResultHistoryProducer(setupCheckpoints.prerequisites),
         LocalSetupCheckpointHistoryProducer(signatures, stock),
-        LocalUnpricedArrivalHistoryProducerV2(stock, LocalCatalogUnpricedArrivalOriginalSourcesV2(configuration, purchasingPolicyTrust, nativePublications)))
+        LocalUnpricedArrivalHistoryProducerV2(stock, LocalCatalogUnpricedArrivalOriginalSourcesV2(configuration, purchasingPolicyTrust, nativePublications)),
+        LocalBranchRoleTemplateHistoryProducerV1())
     private val supervisorReviewHistory = LocalSupervisorReviewHistoryProducer(tenderPolicies)
     /** The actual registry's signature-backed configuration and complete installed stock/
      * commerce producers, not a structural verifier or a replacement current read view. */

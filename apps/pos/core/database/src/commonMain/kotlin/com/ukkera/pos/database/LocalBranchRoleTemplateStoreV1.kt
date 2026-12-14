@@ -292,3 +292,96 @@ public class LocalBranchRoleTemplateReadHandlerV1 : MasterReadHandler {
         }
     }
 }
+
+/**
+ * Signed runtime-history restart/reopen producer for [LocalBranchRoleTemplateProfileV1.WRITE_COMMAND].
+ * Verifies the exact retained employee requirement (`LOCAL_ACCOUNT_ADMINISTRATION / ADMINISTER`),
+ * canonical command normalization, before-cut revision linkage, and exact immutable aggregate/result
+ * pair so cold reopen on self-owned native-history Masters joins role-template writes cleanly.
+ */
+public class LocalBranchRoleTemplateHistoryProducerV1 : RuntimeHistoryBusinessProducer {
+    override val commands: Set<CommandKey> = setOf(LocalBranchRoleTemplateProfileV1.WRITE_COMMAND)
+
+    override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
+        if (command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND) return false
+        val evidence = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
+        if (!evidence.committed || evidence.nativeOriginalProvenance != null ||
+            evidence.command != LocalBranchRoleTemplateProfileV1.WRITE_COMMAND
+        ) {
+            return false
+        }
+        val normalizedBytes = evidence.normalized.copyBytes()
+        val cmd = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateCommandV1>(
+            normalizedBytes.decodeToString(throwOnInvalidSequence = true),
+        )
+        val canonicalNormalized = LocalBranchRoleTemplateProfileV1.json.encodeToString(cmd).encodeToByteArray()
+        if (!normalizedBytes.contentEquals(canonicalNormalized)) return false
+
+        val result = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateWriteResultV1>(
+            evidence.result.copyBytes().decodeToString(throwOnInvalidSequence = true),
+        )
+        if (result.updatedBy != command.actorId || result.updatedAt != command.recordedAt) return false
+
+        val aggregateKey = AggregateKey(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, cmd.templateId)
+        val existing = command.aggregate(aggregateKey)
+        val expectedRev = when (cmd) {
+            is LocalBranchRoleTemplateCommandV1.Upsert -> cmd.expectedRevision
+            is LocalBranchRoleTemplateCommandV1.Archive -> cmd.expectedRevision
+        }
+        val bindingRev = expectedRev ?: Revision(0)
+        val reason = when (cmd) {
+            is LocalBranchRoleTemplateCommandV1.Upsert -> "security.role_template.upsert"
+            is LocalBranchRoleTemplateCommandV1.Archive -> "security.role_template.archive"
+        }
+
+        val expectedTemplate = if (existing == null) {
+            if (cmd !is LocalBranchRoleTemplateCommandV1.Upsert || expectedRev != null ||
+                cmd.template.revision != Revision(1)
+            ) {
+                return false
+            }
+            cmd.template
+        } else {
+            if (expectedRev == null || existing.revision != expectedRev) return false
+            val existingTemplate = LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
+                existing.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
+            )
+            when (cmd) {
+                is LocalBranchRoleTemplateCommandV1.Upsert -> {
+                    if (cmd.template.revision != existing.revision.next()) return false
+                    cmd.template
+                }
+                is LocalBranchRoleTemplateCommandV1.Archive -> existingTemplate.copy(
+                    revision = existing.revision.next(),
+                    archived = true,
+                )
+            }
+        }
+        if (result.template != expectedTemplate) return false
+
+        command.requireRequirement(
+            AuthorizationRequirement(
+                permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                scope = command.scope,
+                binding = ActionBinding(cmd.templateId, bindingRev, command.semanticDigest, command.operationId, reason),
+            ),
+        )
+        val storedPayload = StoredBytes(
+            LocalBranchRoleTemplateProfileV1.json.encodeToString(expectedTemplate).encodeToByteArray(),
+        )
+        val resultPayload = StoredBytes(
+            LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                LocalBranchRoleTemplateWriteResultV1(expectedTemplate, command.actorId, command.recordedAt),
+            ).encodeToByteArray(),
+        )
+        val expectedOutcome = ProposedOutcome.Apply(
+            resultPayload,
+            listOf(AggregateChange(aggregateKey, existing?.revision, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
+        )
+        command.requireLegacyEffects(
+            expectedOutcome,
+            setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)),
+        )
+        return true
+    }
+}

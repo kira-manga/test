@@ -197,11 +197,19 @@ public interface LocalAdministrationService : LocalEmployeeCreationServiceV1 {
     public suspend fun cancelAdministration(operator: LocalGatewayCredentials, command: LocalAdministrationCommand): LocalAdministrationStatus
     /**
      * Branch-Manager-authorized update of another employee's [ActivatedLocalPolicy] (e.g. composed
-     * from a store-customized [BranchRoleTemplateV1], #300 / #715). Requires current
+     * from a store-customized [BranchRoleTemplateV1], #300 / #715). Requires current interactive
      * [SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION] / [PermissionVerb.ADMINISTER], forbids
-     * self-escalation (`nextPolicy.actorId == operator`), enforces exact revision increment,
-     * revokes active sessions if the session cap is lowered, and persists atomically with a
+     * self-escalation (`nextPolicy.actorId == operator`), enforces strict non-escalation against
+     * the operator's own active authority (exact branch scope, local-realm actions only, explicit
+     * required limits, no new administrative/recovery/setup/lifecycle grants, no onward delegation
+     * ceiling or `employeeCreationConfiguration` minting, and self-approval actions bounded by the
+     * operator's active self-approval policy), enforces exact revision increment, revokes active
+     * sessions if the session cap is lowered, and persists atomically with a
      * [LocalAuthEventKind.POLICY_ACTIVATED] audit event.
+     *
+     * On self-owned signed-runtime-history Masters (`runtimeHistoryOwner != null`), returns
+     * [LocalCredentialAdministrationResult.Unavailable] because signed runtime history requires
+     * the native company-authority policy activation ceremony (`activateOriginalEmployeePolicy`).
      */
     public suspend fun updateEmployeePolicy(
         operator: LocalGatewayCredentials,
