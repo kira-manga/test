@@ -134,18 +134,37 @@ class FrozenLanL01ToL04RemainingVariantsSupportingTest {
         }
         assertTrue(limitEx.message?.contains("LIMIT_EXCEEDED") == true, "Expected LIMIT_EXCEEDED, got ${limitEx.message}")
 
-        // 4. Malformed JSON / duplicate keys / deep nesting / integer overflow / unknown enum / trailing bytes
-        //    across read, execute, lookup, and pull RPC request serializers.
+        // 4. Malformed JSON / duplicate keys on otherwise-valid payload / deep nesting / integer overflow /
+        //    unknown enum / trailing bytes across read, execute, lookup, and pull RPC request serializers.
+        val strictJson = Json { ignoreUnknownKeys = false }
+        val validBearer = OpaqueCredential(ByteArray(LocalMasterClientRpcProtocolV1.ACCESS_BEARER_BYTES) { (it + 1).toByte() })
+        val validCreds = LocalGatewayCredentials(DomainId.random(), validBearer)
+        val validReadJson = try {
+            strictJson.encodeToString(
+                LocalMasterRpcReadRequestV1.serializer(),
+                LocalMasterRpcReadRequestV1.capture(validCreds, ReadRequest(ReadKey("lan.l01.probe", 1), StoredBytes(byteArrayOf(1, 2, 3)))),
+            )
+        } finally {
+            validBearer.destroy()
+        }
+        // Baseline positive check: valid JSON decodes cleanly; duplicating its "access" key MUST fail!
+        val baselineDecoded = strictJson.decodeFromString(LocalMasterRpcReadRequestV1.serializer(), validReadJson)
+        baselineDecoded.destroy()
+        val accessFieldPrefix = validReadJson.substring(1, validReadJson.indexOf(",\"request\":"))
+        val duplicateKeyValidReadJson = "{$accessFieldPrefix,$accessFieldPrefix,${validReadJson.substring(validReadJson.indexOf("\"request\":"))}"
+        assertFailsWith<SerializationException>("Duplicate 'access' key on otherwise-valid READ JSON must fail") {
+            strictJson.decodeFromString(LocalMasterRpcReadRequestV1.serializer(), duplicateKeyValidReadJson)
+        }
+
         val deepNested = "[".repeat(200) + "]".repeat(200)
         val badPayloads = listOf(
             "{not-valid-json",
-            """{"access":"a","access":"b"}""",
+            duplicateKeyValidReadJson,
             deepNested,
             """{"version":99999999999999999999999999999}""",
             """{"kind":"UNKNOWN_ENUM_VALUE_999"}""",
             """{} trailing-garbage""",
         )
-        val strictJson = Json { ignoreUnknownKeys = false }
         for (bad in badPayloads) {
             assertFails("READ must reject: $bad") { strictJson.decodeFromString(LocalMasterRpcReadRequestV1.serializer(), bad) }
             assertFails("EXECUTE must reject: $bad") { strictJson.decodeFromString(LocalMasterRpcExecuteRequestV1.serializer(), bad) }

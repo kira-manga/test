@@ -202,6 +202,7 @@ public object BranchEmployeePolicyUpdateReviewV1 {
     private val RESTRICTED_ACTIONS: Set<SecurityAction> = setOf(
         SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION,
         SecurityAction.DEVICE_ADMINISTRATION,
+        SecurityAction.RECOVERY_COPY,
         SecurityAction.RECOVERY_ACTIVATION,
         SecurityAction.RECOVERY_RECONCILIATION,
         SecurityAction.MASTER_LIFECYCLE,
@@ -209,6 +210,8 @@ public object BranchEmployeePolicyUpdateReviewV1 {
         SecurityAction.SETUP_CONFIGURATION_SETTLE,
         SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
         SecurityAction.SETUP_OPENING_SETTLE,
+        SecurityAction.SETUP_RESULT_READ,
+        SecurityAction.SETUP_CHECKPOINTS_READ,
         SecurityAction.SETUP_RESULT_DELIVERY_ACKNOWLEDGE,
     )
 
@@ -277,7 +280,11 @@ public object BranchEmployeePolicyUpdateReviewV1 {
         if (!scopeCovers(parent.scope, branchScope)) return false
         if (!targetsContain(parent, child)) return false
         if (child.ownerAccess == OwnerAccess.ANY_OWNER && parent.ownerAccess != OwnerAccess.ANY_OWNER) return false
-        return limitsContain(parent.limits, child.limits, child.permission.action.requiredLimits)
+        val required = child.permission.action.requiredLimits
+        if (!limitsContain(parent.limits, child.limits, required)) return false
+        val ceiling = parent.delegationCeiling
+        if (ceiling != null && !limitsContain(ceiling, child.limits, required)) return false
+        return true
     }
 
     private fun targetsContain(parent: PermissionGrant, child: PermissionGrant): Boolean {

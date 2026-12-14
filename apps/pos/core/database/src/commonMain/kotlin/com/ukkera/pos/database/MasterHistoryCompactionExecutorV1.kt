@@ -8,6 +8,7 @@ import com.ukkera.pos.recovery.AvailableHistoryRange
 import com.ukkera.pos.recovery.CoordinatedLookupObservation
 import com.ukkera.pos.recovery.CoverageAssessment
 import com.ukkera.pos.recovery.HistoryCoverage
+import com.ukkera.pos.recovery.HistoryCoveragePolicy
 import com.ukkera.pos.recovery.RecoveryAdmissionState
 import com.ukkera.pos.recovery.RecoveryEvidenceRef
 import com.ukkera.pos.recovery.RecoveryEvidenceVerifier
@@ -433,7 +434,7 @@ public class MasterHistoryCompactionExecutorV1(
             return MasterPhysicalCompactionOutcomeV1.Refused(
                 reason = preRefusalReason,
                 eligibility = eligibility,
-                coverageAssessment = CoverageAssessment.VERIFIED_COMPLETE,
+                coverageAssessment = HistoryCoveragePolicy(verifier).assess(coverage, observation),
             )
         }
 

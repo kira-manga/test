@@ -8,6 +8,7 @@ import com.ukkera.pos.types.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,11 +20,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Wave 5 Batch 20 (#223): Whole-case real Room v10 native Master supporting qualification covering
- * all 29 frozen Food Floor Directory cases (`FFD-001`–`FFD-029`) and all 5 supplemental Native
- * Food Floor Directory cases (`NFFD-001`–`NFFD-005`) against genuine `DesktopSelfOwnedInstallationOwner`,
- * `AndroidSelfOwnedMasterService`, `LocalBranchCommerceRegistry`, `LocalFoodFloorConfigurationHandler`,
- * `LocalFoodFloorReadHandler`, real OS-isolated custody, cold native reopen, and SQLite readback.
+ * Wave 5 Batch 20 (#223): Real Room v10 native Master supporting qualification covering the
+ * non-device Master/storage/codec/concurrency/history/authorization scope of the Food Floor
+ * Directory (`FFD-001`–`FFD-029`) and Native Food Floor Directory (`NFFD-001`–`NFFD-005`)
+ * freezes against genuine `DesktopSelfOwnedInstallationOwner`, `AndroidSelfOwnedMasterService`,
+ * `LocalBranchCommerceRegistry`, `LocalFoodFloorConfigurationHandler`, `LocalFoodFloorReadHandler`,
+ * real OS-isolated custody, cold native reopen, and SQLite readback.
+ *
+ * Full encrypted backup/restore (`FFD-024`) is qualified separately in
+ * `LocalMasterBackupRestoreNativeSupportingTest`, and installed UI recomposition/accessibility
+ * (`FFD-028`) remains in `FoodFloorDirectoryFrozenControllerSlicesTest` and device issues `#63`/`#61`.
  */
 class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
     private fun id(n: Int): DomainId = DomainId("a2000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}")
@@ -181,6 +187,20 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
             val unknownDetail = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(unknownId))
             assertTrue(unknownDetail.configured && unknownDetail.tables.isEmpty() && unknownDetail.floor == null)
 
+            // FFD-009: Duplicate-label table never collapses by display name; selecting by ID returns only
+            // the requested table/floor definition with zero bill/order/owner fields.
+            val dupLabelTableId = id(31)
+            val (dupRec, dupRes) = saveTable(
+                f,
+                f.credentials,
+                null,
+                LocalFoodTableDefinitionV1(dupLabelTableId, floorA, LocalNamesV1("Table 10", "طاولة ١٠"), 9001, true),
+            )
+            assertTrue(dupRec.committed && dupRes.revision == Revision(1))
+            val dupDetail = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(dupLabelTableId))
+            assertEquals(dupLabelTableId, dupDetail.tables.single().definition.id)
+            assertEquals(table010, readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(table010)).tables.single().definition.id)
+
             // FFD-004 & FFD-005: Name UTF-16 160-unit & layoutOrder 0..9999 boundaries + rejections.
             assertFails { LocalFoodFloorDefinitionV1(floorC, LocalNamesV1("a".repeat(161), ""), 0, true) }
             assertFails { LocalFoodFloorDefinitionV1(floorC, LocalNamesV1("😀".repeat(80) + "x", ""), 0, true) }
@@ -293,12 +313,29 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
         try {
             f.install()
 
-            // FFD-006 & FFD-025: Seed full CAPACITY (16 floors, 100 disabled tables across F-01 (45) and F-02 (55)).
+            // FFD-006, FFD-014 & FFD-025: Seed 15 floors first, then run a real concurrent FFD-014
+            // last-slot (15 -> 16) capacity race before seeding 100 disabled tables across F-01 (45) and F-02 (55).
             val floorIds = (1..16).map { id(100 + it) }
-            for ((idx, fid) in floorIds.withIndex()) {
+            for ((idx, fid) in floorIds.take(15).withIndex()) {
                 val (rec, res) = saveFloor(f, f.credentials, null, LocalFoodFloorDefinitionV1(fid, LocalNamesV1("Floor ${idx + 1}", "صالة ${idx + 1}"), 9999 - idx, idx < 2))
                 assertTrue(rec.committed && res.revision == Revision(1))
             }
+            val slot16CandidateA = floorIds[15]
+            val slot16CandidateB = id(198)
+            val slot16Race = coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, null, LocalFoodFloorDefinitionV1(slot16CandidateA, LocalNamesV1("Floor 16 A", "صالة ١٦ أ"), 100, false))
+                    },
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, null, LocalFoodFloorDefinitionV1(slot16CandidateB, LocalNamesV1("Floor 16 B", "صالة ١٦ ب"), 101, false))
+                    },
+                ).awaitAll()
+            }
+            assertEquals(1, slot16Race.count { it.first.committed && it.second.revision == Revision(1) })
+            assertEquals(1, slot16Race.count { !it.first.committed && it.second.code == "food.floor.capacity" })
+            val winning16thId = checkNotNull(slot16Race.single { it.first.committed }.second.id)
+            val expectedFloorIds = (floorIds.take(15) + winning16thId).sortedBy { it.value }
             val f01 = floorIds[0]
             val f02 = floorIds[1]
             val tableIds = (1..100).map { id(200 + it) }
@@ -319,7 +356,7 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
             // FFD-025: Exact ID-keyset pagination (16 floors; F-01: 20,20,5; F-02: 20,20,15; limit=1; invalid limits 0/21/-1).
             val allFloors = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Floors(null, 20))
             assertEquals(16, allFloors.floors.size)
-            assertEquals(floorIds, allFloors.floors.map { it.definition.id })
+            assertEquals(expectedFloorIds, allFloors.floors.map { it.definition.id })
             assertNull(allFloors.nextAfter)
 
             val f01p1 = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Tables(f01, null, 20))
@@ -354,19 +391,31 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
             assertEquals(Revision(2), f01p2Fresh.floor?.storageRevision)
             assertEquals(Revision(2), f01p2Fresh.tables.first().storageRevision)
 
-            // FFD-013: Same-target competing updates on F-01 (rev 2) -> 1 saved rev 3 + 1 food.floor.stale!
-            val raceResults = listOf(
-                saveFloor(f, f.credentials, Revision(2), LocalFoodFloorDefinitionV1(f01, LocalNamesV1("Race A", ""), 11, true)),
-                saveFloor(f, f.credentials, Revision(2), LocalFoodFloorDefinitionV1(f01, LocalNamesV1("Race B", ""), 12, true)),
-            )
+            // FFD-013: Real concurrent same-target competing updates on F-01 (rev 2) -> 1 saved rev 3 + 1 food.floor.stale!
+            val raceResults = coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, Revision(2), LocalFoodFloorDefinitionV1(f01, LocalNamesV1("Race A", ""), 11, true))
+                    },
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, Revision(2), LocalFoodFloorDefinitionV1(f01, LocalNamesV1("Race B", ""), 12, true))
+                    },
+                ).awaitAll()
+            }
             assertEquals(1, raceResults.count { it.first.committed && it.second.revision == Revision(3) })
             assertEquals(1, raceResults.count { !it.first.committed && it.second.code == "food.floor.stale" })
 
-            // FFD-015 & FFD-020: Parent disable vs child enable competition on F-02 (rev 1) + T-046 (rev 1) -> never active child under disabled parent!
-            val parentChildRace = listOf(
-                saveFloor(f, f.credentials, Revision(1), LocalFoodFloorDefinitionV1(f02, LocalNamesV1("F-02 Disabled", ""), 50, false)),
-                saveTable(f, f.credentials, Revision(1), LocalFoodTableDefinitionV1(tableIds[45], f02, LocalNamesV1("T-046 Active", ""), 50, true)),
-            )
+            // FFD-015 & FFD-020: Real concurrent parent disable vs child enable competition on F-02 (rev 1) + T-046 (rev 1) -> never active child under disabled parent!
+            val parentChildRace = coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, Revision(1), LocalFoodFloorDefinitionV1(f02, LocalNamesV1("F-02 Disabled", ""), 50, false))
+                    },
+                    async(Dispatchers.Default) {
+                        saveTable(f, f.credentials, Revision(1), LocalFoodTableDefinitionV1(tableIds[45], f02, LocalNamesV1("T-046 Active", ""), 50, true))
+                    },
+                ).awaitAll()
+            }
             assertEquals(1, parentChildRace.count { it.first.committed })
             assertEquals(1, parentChildRace.count { !it.first.committed && it.second.code in setOf("food.floor.active_tables", "food.table.floor_required") })
             val cutCheck = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Table(tableIds[45]))
@@ -417,6 +466,35 @@ class FrozenFoodFloorDirectoryAll29And5NffdNativeSupportingTest {
             assertEquals(1, verifyPage.floors.size)
             assertEquals(Revision(1), verifyPage.floors.single().storageRevision)
             assertEquals("Authorized Floor", verifyPage.floors.single().definition.names.english)
+
+            // FFD-014 (same-ID concurrent creation race) & FFD-028 (non-device editor-identity & active=false persistence):
+            val sameIdTarget = id(702)
+            val sameIdRace = coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, null, LocalFoodFloorDefinitionV1(sameIdTarget, LocalNamesV1("Same ID A", "أ"), 10, true))
+                    },
+                    async(Dispatchers.Default) {
+                        saveFloor(f, f.credentials, null, LocalFoodFloorDefinitionV1(sameIdTarget, LocalNamesV1("Same ID B", "ب"), 20, true))
+                    },
+                ).awaitAll()
+            }
+            assertEquals(1, sameIdRace.count { it.first.committed && it.second.revision == Revision(1) })
+            assertEquals(1, sameIdRace.count { !it.first.committed && it.second.code == "food.floor.stale" })
+
+            // Unchecking ACTIVE persists explicit active=false (not omitted/retained true) and survives cold reopen (FFD-024 / FFD-028).
+            val (disableRec, disableRes) = saveFloor(
+                f,
+                f.credentials,
+                Revision(1),
+                LocalFoodFloorDefinitionV1(floorA, LocalNamesV1("Authorized Floor", "صالة معتمدة"), 1, false),
+            )
+            assertTrue(disableRec.committed && disableRes.revision == Revision(2))
+            f.reopen()
+            val afterReopen = readFloorPage(f, f.credentials, LocalFoodFloorQueryV1.Floors(null, 20))
+            val floorAAfter = afterReopen.floors.single { it.definition.id == floorA }
+            assertEquals(Revision(2), floorAAfter.storageRevision)
+            assertFalse(floorAAfter.definition.active)
         } finally {
             f.close()
         }

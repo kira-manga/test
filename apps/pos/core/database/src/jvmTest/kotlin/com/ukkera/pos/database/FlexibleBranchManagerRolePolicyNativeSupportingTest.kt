@@ -828,6 +828,114 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 LocalCredentialAdministrationResult.Denied,
                 attemptEscalation(creationConfig = forgedCreationCfg),
             )
+            // (x) Operator delegationCeiling enforcement & RESTRICTED_ACTIONS (RECOVERY_COPY / SETUP_*_READ) non-expansion
+            val cappedOperatorId = testId(998)
+            val cappedOperatorPolicy = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = cappedOperatorId,
+                revision = Revision(0),
+                grants = listOf(
+                    PermissionGrant(
+                        Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                    ),
+                    PermissionGrant(
+                        Permission(SecurityAction.RECOVERY_COPY, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                    ),
+                    PermissionGrant(
+                        Permission(SecurityAction.SETUP_RESULT_READ, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                    ),
+                    PermissionGrant(
+                        Permission(SecurityAction.SETUP_CHECKPOINTS_READ, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                    ),
+                    PermissionGrant(
+                        Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                        limits = PermissionLimits(maximumAmount = Money(Currency.EGP, 5_000_000L)),
+                        delegationCeiling = PermissionLimits(maximumAmount = Money(Currency.EGP, 50_000L)),
+                    ),
+                ),
+                sessionPolicy = LocalSessionPolicy(1),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            val withinCeilingTarget = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = cashierId,
+                revision = Revision(1),
+                grants = listOf(
+                    PermissionGrant(
+                        Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                        limits = PermissionLimits(maximumAmount = Money(Currency.EGP, 50_000L)),
+                    ),
+                ),
+                sessionPolicy = LocalSessionPolicy(1),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            val aboveCeilingTarget = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = cashierId,
+                revision = Revision(1),
+                grants = listOf(
+                    PermissionGrant(
+                        Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                        limits = PermissionLimits(maximumAmount = Money(Currency.EGP, 100_000L)),
+                    ),
+                ),
+                sessionPolicy = LocalSessionPolicy(1),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            assertTrue(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = cappedOperatorId,
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = withinCeilingTarget,
+                ),
+                "Grant within operator delegationCeiling must be permitted",
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = cappedOperatorId,
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = aboveCeilingTarget,
+                ),
+                "Grant exceeding operator delegationCeiling (100,000 > 50,000) must be denied even when below operator limits (5,000,000)",
+            )
+            for (restricted in listOf(SecurityAction.RECOVERY_COPY, SecurityAction.SETUP_RESULT_READ, SecurityAction.SETUP_CHECKPOINTS_READ)) {
+                val expandedRestricted = ActivatedLocalPolicy(
+                    scope = TEST_SCOPE,
+                    actorId = cashierId,
+                    revision = Revision(1),
+                    grants = listOf(PermissionGrant(Permission(restricted, PermissionVerb.PERFORM), TEST_SCOPE, GrantEffect.ALLOW)),
+                    sessionPolicy = LocalSessionPolicy(1),
+                    throttlePolicy = ThrottlePolicy(),
+                )
+                assertFalse(
+                    BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                        scope = TEST_SCOPE,
+                        operatorId = cappedOperatorId,
+                        operatorPolicy = cappedOperatorPolicy,
+                        previousPolicy = cashierInitialPolicy,
+                        nextPolicy = expandedRestricted,
+                    ),
+                    "Restricted action $restricted must never be expanded onto another employee",
+                )
+            }
 
             // 4c. Branch Manager updates Cashier's policy (lowering session cap 2 -> 1 while 2 sessions are active!) -> APPLIED!
             val policyReqId = DomainId.random()
