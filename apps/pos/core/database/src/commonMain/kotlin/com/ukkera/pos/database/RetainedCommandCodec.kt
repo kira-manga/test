@@ -73,6 +73,8 @@ private fun decodeRetainedPair(
     expectRetained(sha256(journal.envelope) == journalHash, RetainedCommandIssue.HASH_MISMATCH)
     val outerFields = retainedFields(RetainedSlice(journal.envelope), 21)
     expectRetained(outerFields.isNotEmpty(), RetainedCommandIssue.INVALID_FRAME)
+    var plainEnvelopeToZero: ByteArray? = null
+    return try {
     val fields = if (outerFields[0].text(64) == StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG) {
         expectRetained(outerFields.size == 3, RetainedCommandIssue.INVALID_FRAME)
         val rawLength = outerFields[1].counter(minimum = 1)
@@ -85,6 +87,7 @@ private fun decodeRetainedPair(
         } finally {
             compressedBytes.fill(0)
         }
+        plainEnvelopeToZero = plain
         expectRetained(journal.envelope.size < plain.size, RetainedCommandIssue.INVALID_FRAME)
         val inner = retainedFields(RetainedSlice(plain), 21)
         expectRetained(inner.isNotEmpty() && inner[0].text(64) == "ukkera.journal/v1", RetainedCommandIssue.UNSUPPORTED_VERSION)
@@ -180,9 +183,12 @@ private fun decodeRetainedPair(
     val nativeProvenance = if (nativeOriginal) NativeOriginalRetainedCodecV1.validate(fields[20].stored(),
         scope, operationId, actor, command, assignment, epoch, sequence, at, authentication,
         policyRevision, digest, code, normalized, result, writes, claims, jobs) else null
-    return RetainedCommandEvidence(scope, operationId, actor, command, assignment, epoch, sequence, at,
+    RetainedCommandEvidence(scope, operationId, actor, command, assignment, epoch, sequence, at,
         authentication, policyRevision, digest, code, normalized, result, resultHash, previousHash, journalHash,
         writes, claims, jobs, nativeProvenance)
+    } finally {
+        plainEnvelopeToZero?.fill(0)
+    }
 }
 
 private fun orderedBefore(left: Pair<String, String>, right: Pair<String, String>): Boolean =

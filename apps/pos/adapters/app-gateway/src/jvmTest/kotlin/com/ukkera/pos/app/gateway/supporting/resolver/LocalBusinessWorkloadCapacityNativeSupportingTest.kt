@@ -46,10 +46,13 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
         creds: LocalGatewayCredentials,
         request: MutationRequest,
         latenciesMs: MutableList<Double>,
+        kindBucket: MutableList<Double>? = null,
     ): MutationReply.Recorded {
         val t0 = System.nanoTime()
         val reply = committed(f.executeAs(creds, request))
-        latenciesMs += (System.nanoTime() - t0) / 1_000_000.0
+        val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
+        latenciesMs += elapsedMs
+        kindBucket?.add(elapsedMs)
         return reply
     }
 
@@ -58,10 +61,13 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
         creds: LocalGatewayCredentials,
         request: ReadRequest,
         latenciesMs: MutableList<Double>,
+        kindBucket: MutableList<Double>? = null,
     ): StoredBytes {
         val t0 = System.nanoTime()
         val reply = assertIs<ReadReply.Data>(f.readAs(creds, request), request.query.toString())
-        latenciesMs += (System.nanoTime() - t0) / 1_000_000.0
+        val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
+        latenciesMs += elapsedMs
+        kindBucket?.add(elapsedMs)
         return reply.payload
     }
 
@@ -357,6 +363,12 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
 
             // 2. Q-PERF-01: Genuine client-to-durable mixed business commands.
             val commandLatenciesMs = mutableListOf<Double>()
+            val retailCreateMs = mutableListOf<Double>()
+            val retailReplaceMs = mutableListOf<Double>()
+            val retailBeginMs = mutableListOf<Double>()
+            val foodDraftMs = mutableListOf<Double>()
+            val foodAddMs = mutableListOf<Double>()
+            val stockTransferMs = mutableListOf<Double>()
             val retailOrders = mutableListOf<Pair<DomainId, CashierLane>>()
             val foodOrders = mutableListOf<Pair<DomainId, CashierLane>>()
             val reservedPerSku = stockedRetailSkus.associateWith { 0L }.toMutableMap()
@@ -374,14 +386,14 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                 val act = if (i % 2 == 0) LocalSalesActivity.CLOTHING else LocalSalesActivity.SUPERMARKET
                 val orderId = id()
                 val sel1 = LocalOrderSelectionV1(act, LocalSalesChannel.COUNTER, Currency.EGP, catalogRevision, listOf(LocalOrderLineV1(id(), id(), sku, qty(each, 1))))
-                val r1 = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(orderId, sel1)), commandLatenciesMs)
+                val r1 = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(orderId, sel1)), commandLatenciesMs, retailCreateMs)
                 if (firstMeasuredSeq == null) firstMeasuredSeq = r1.sequence.value
                 lastMeasuredSeq = r1.sequence.value
                 var expectedOrderRev = Revision(0)
                 var reservedCount = 1L
                 if (i < replaceCount) {
                     val sel2 = LocalOrderSelectionV1(act, LocalSalesChannel.COUNTER, Currency.EGP, catalogRevision, listOf(LocalOrderLineV1(id(), id(), sku, qty(each, 2))))
-                    val rEdit = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.ReplaceUnlockedOrder(orderId, Revision(0), sel2)), commandLatenciesMs)
+                    val rEdit = timedExecute(f, creds, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.ReplaceUnlockedOrder(orderId, Revision(0), sel2)), commandLatenciesMs, retailReplaceMs)
                     lastMeasuredSeq = rEdit.sequence.value
                     expectedOrderRev = Revision(1)
                     reservedCount = 2L
@@ -391,6 +403,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                     creds,
                     LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.Begin(orderId, expectedOrderRev, lane.cashSessionId, Revision(0), id(), id())),
                     commandLatenciesMs,
+                    retailBeginMs,
                 )
                 lastMeasuredSeq = rBegin.sequence.value
                 reservedPerSku[sku] = reservedPerSku.getValue(sku) + reservedCount
@@ -413,6 +426,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                         ),
                     ),
                     commandLatenciesMs,
+                    foodDraftMs,
                 )
                 lastMeasuredSeq = rDraft.sequence.value
                 val rAdd = timedExecute(
@@ -428,6 +442,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                         ),
                     ),
                     commandLatenciesMs,
+                    foodAddMs,
                 )
                 lastMeasuredSeq = rAdd.sequence.value
                 foodOrders += foodOrderId to lane
@@ -452,6 +467,7 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
                         ),
                     ),
                     commandLatenciesMs,
+                    stockTransferMs,
                 )
                 lastMeasuredSeq = rXfer.sequence.value
                 transferredPerSku[sku] = transferredPerSku.getValue(sku) + 5L
@@ -499,29 +515,50 @@ class LocalBusinessWorkloadCapacityNativeSupportingTest {
 
             // 3b. Separate non-lookup operational reads (stock quantities + retail/food order reads).
             val operationalReadLatenciesMs = mutableListOf<Double>()
+            val stockReadMs = mutableListOf<Double>()
+            val retailReadMs = mutableListOf<Double>()
+            val foodReadMs = mutableListOf<Double>()
             for (i in 0 until 20) {
                 val sku = stockedRetailSkus[i % stockedRetailSkus.size]
-                val qView = LocalStockQueries.decodeQuantities(timedRead(f, f.credentials, LocalStockCommands.quantities(sku), operationalReadLatenciesMs))
+                val qView = LocalStockQueries.decodeQuantities(timedRead(f, f.credentials, LocalStockCommands.quantities(sku), operationalReadLatenciesMs, stockReadMs))
                 assertEquals(initialStockQty - transferredPerSku.getValue(sku), qView.rows.single { it.position.warehouseId == whMain }.onHand.scaled)
             }
             for (i in 0 until minOf(10, retailOrders.size)) {
                 val (orderId, lane) = retailOrders[i]
-                val view = LocalOrderReadCodecV2.decode(timedRead(f, credsFor(lane), LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId)), operationalReadLatenciesMs))
+                val view = LocalOrderReadCodecV2.decode(timedRead(f, credsFor(lane), LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId)), operationalReadLatenciesMs, retailReadMs))
                 assertEquals(orderId, view.orders.single().order.orderId)
             }
             for (i in 0 until minOf(10, foodOrders.size)) {
                 val (foodOrderId, lane) = foodOrders[i % foodOrders.size]
-                val detail = LocalFoodReadCodecV1.result(timedRead(f, credsFor(lane), LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)), operationalReadLatenciesMs)).detail
+                val detail = LocalFoodReadCodecV1.result(timedRead(f, credsFor(lane), LocalFoodReadCodecV1.read(LocalFoodQueryV1.Order(foodOrderId)), operationalReadLatenciesMs, foodReadMs)).detail
                 assertNotNull(detail)
                 assertEquals(money(11_400), detail.originalQuotedTotal)
             }
+            fun fmtBucket(name: String, values: List<Double>): String {
+                if (values.isEmpty()) return "$name(n=0)"
+                val s = LocalCapacityQualificationCodec.summarize(values)
+                return "$name(n=${s.count},p50=${"%.1f".format(s.p50Ms)},p95=${"%.1f".format(s.p95Ms)},max=${"%.1f".format(s.maxMs)})"
+            }
+            println(
+                "LOAD_METRICS_BREAKDOWN " + listOf(
+                    fmtBucket("retail_create", retailCreateMs),
+                    fmtBucket("retail_replace", retailReplaceMs),
+                    fmtBucket("retail_begin", retailBeginMs),
+                    fmtBucket("food_draft", foodDraftMs),
+                    fmtBucket("food_add", foodAddMs),
+                    fmtBucket("stock_xfer", stockTransferMs),
+                    fmtBucket("stock_read", stockReadMs),
+                    fmtBucket("retail_read", retailReadMs),
+                    fmtBucket("food_read", foodReadMs),
+                ).joinToString(" "),
+            )
             val expectedOperationalReads = 20 + minOf(10, retailOrders.size) + minOf(10, foodOrders.size)
             assertEquals(expectedOperationalReads, operationalReadLatenciesMs.size)
 
             // 4. Same-JVM quiesce + synthetic nextBoot + operational reopen lifecycle measurement
-            //    (kept distinct from the P1 after-process-launch Q-PERF-07 target verdict).
+            //    using the qualified O(1) settled-checkpoint operational route (#198 / #280 / #681).
             val reopenStart = System.nanoTime()
-            f.reopen()
+            f.reopen(settledCheckpointOperational = true)
             val reopenMs = (System.nanoTime() - reopenStart) / 1_000_000.0
             if (requiredCashiers >= 2) {
                 supervisorCreds = f.supervisorCredentials(replaceExisting = true)

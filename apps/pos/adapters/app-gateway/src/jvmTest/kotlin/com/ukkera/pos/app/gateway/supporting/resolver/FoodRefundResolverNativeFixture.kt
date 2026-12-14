@@ -136,6 +136,7 @@ internal class FoodRefundResolverNativeFixture(
     private suspend fun openOperational(
         signatures: CompanyPublicationSignatureVerifier?,
         overrideCommands: ((LocalBranchCommerceRegistry) -> List<MasterCommandHandler>)? = null,
+        settledCheckpointOperational: Boolean = false,
     ) {
         System.err.println("Desktop native fixture operational open entered")
         val reopened = assertIs<SelfOwnedNativeOpenResult.Opened>(DesktopSelfOwnedInstallationOwner.open(os, profile))
@@ -148,8 +149,13 @@ internal class FoodRefundResolverNativeFixture(
             UnavailableSalesRecordingCapacity, UnavailableSalesPhysicalRecordingCapacityV2,
             retailParticipants = physical, nativePublications = publications)
         val commands = overrideCommands?.invoke(registry) ?: registry.commands
-        val opened = factory.fromOriginalContext(reopened.context, commands, registry.reads, physical,
-            registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer)
+        val opened = if (settledCheckpointOperational) {
+            factory.fromSettledCheckpointOperational(reopened.context, commands, registry.reads, physical,
+                registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer)
+        } else {
+            factory.fromOriginalContext(reopened.context, commands, registry.reads, physical,
+                registry.nativeOriginalImports, registry.stockProjection, registry.historyProducer)
+        }
         val operational = assertIs<AndroidSelfOwnedMasterOpenResult.Opened>(opened, "Operational open: $opened")
         service = operational.service
         assertEquals(LocalMasterLifecycleMode.OPERATIONAL, operational.service.mode.value, "Whole original history must qualify operational startup")
@@ -169,13 +175,13 @@ internal class FoodRefundResolverNativeFixture(
         System.err.println("Resolver native fixture operational open completed")
     }
 
-    suspend fun reopen() {
+    suspend fun reopen(settledCheckpointOperational: Boolean = false) {
         System.err.println("Desktop native fixture cold reopen entered")
         runtime?.close(); runtime = null
         assertTrue(checkNotNull(service).quiesceAndClose())
         service = null
         os.nextBoot()
-        openOperational(null)
+        openOperational(null, settledCheckpointOperational = settledCheckpointOperational)
     }
 
     suspend fun login() {

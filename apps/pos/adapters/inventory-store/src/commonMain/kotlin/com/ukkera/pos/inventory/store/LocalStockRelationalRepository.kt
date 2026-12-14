@@ -531,7 +531,7 @@ internal class StockReadProducerProof(
                 val size = 512L + evidence.normalized.size + evidence.result.size
                 // A fixed count discarded qualified small roots long before reaching
                 // the byte budget. Charge every identity and both retained bodies.
-                if (size <= 8L * 1_024 * 1_024 - bytes) {
+                if (size <= 32L * 1_024 * 1_024 - bytes) {
                     completed[operationId] = evidence
                     inspections[operationId] = value
                     bytes += size
@@ -578,7 +578,7 @@ internal class StockReadProducerProof(
         localStockCheck(selectedOriginal.identity == original.identity && selectedOriginal.journalHash == original.journalHash &&
             selectedOriginal.normalized == original.normalized && selectedOriginal.result == original.result,
             LocalStockFailure.STORAGE_INCONSISTENT)
-        localStockCheck(sources.isNotEmpty() && sources.size <= 16)
+        localStockCheck(sources.isNotEmpty() && sources.size <= 64)
         val selected = linkedMapOf<AggregateKey, StreamedSourceObservationV2.Aggregate>()
         for (source in sources) {
             val prior = selected.put(source.key, source)
@@ -1014,15 +1014,22 @@ public class LocalStockRelationalRead internal constructor(
     }
 
     private suspend fun reservationMembers(source: StockRelationalRecordV2,
-        allocation: suspend (InventoryAllocationRecord) -> Unit, hold: suspend (InventoryHoldRecord) -> Unit) {
+        allocation: suspend (InventoryAllocationRecord) -> Unit, hold: suspend (InventoryHoldRecord) -> Unit,
+        alreadyVerifiedAllocation: StockRelationalRecordV2? = null) {
         val header = (source.body as StockRelationalBody.Reservation).value
         val reservationId = header.id
         var allocations = 0L; var holds = 0L
         query(StockQueryV2.ReservationMembers(reservationId)) { index ->
-            val record = record(index.identity.key) ?: inconsistentStock()
+            val record = if (alreadyVerifiedAllocation != null &&
+                index.identity.key == alreadyVerifiedAllocation.key &&
+                index.identity.generation == alreadyVerifiedAllocation.generation) {
+                alreadyVerifiedAllocation
+            } else {
+                record(index.identity.key) ?: inconsistentStock()
+            }
             when (val body = record.body) {
                 is StockRelationalBody.Allocation -> {
-                    requireAllocation(source.body, body.value)
+                    if (record !== alreadyVerifiedAllocation) requireAllocation(source.body, body.value)
                     allocations = stockCheckedAdd(allocations, 1); allocation(body.value)
                 }
                 is StockRelationalBody.Hold -> {
@@ -1126,12 +1133,12 @@ public class LocalStockRelationalRead internal constructor(
                         val collected = mutableListOf<InventoryHoldRecord>()
                         reservationMembers(reservation, { }, { hold ->
                             if (hold.hold.position == collectHoldsForPosition) collected += hold
-                        })
+                        }, alreadyVerifiedAllocation = row)
                         collected
                     } else {
                         // Prove every competing reservation's complete membership using the
-                        // already-verified reservation record without re-reading the header row.
-                        reservationMembers(reservation, { }, { })
+                        // already-verified reservation and allocation records without re-reading them.
+                        reservationMembers(reservation, { }, { }, alreadyVerifiedAllocation = row)
                         emptyList()
                     }
                     consume(header, body.value, holds)
@@ -1184,7 +1191,8 @@ public class LocalStockRelationalRead internal constructor(
         val value = LocalStockRelationalCodecV2.decode(scope, row)
         if (!access.hasVerifiedCheckoutPoint(key)) {
             val original = if (key.kind != StockRelationalKindsV2.ACTIVATION &&
-                (access.requireReturnPreparationCut() || access.requireDirectReceivingPlanCut()))
+                (access.requireReturnPreparationCut() || access.requireDirectReceivingPlanCut() ||
+                    (key.kind in directCollectionStockPointKinds && access.requireDirectCollectionPlanCut())))
                 retainedStockOriginal(value.producer.operationId)
             else original(value.producer.operationId)
             localStockCheck(original.identity.producer == value.producer, LocalStockFailure.STORAGE_INCONSISTENT)
@@ -1339,7 +1347,7 @@ public class LocalStockRelationalRead internal constructor(
             // Oversized single frames keep their existing envelope rather than becoming
             // an artificial row refusal; the following frame first drains that singleton.
             val size = source.payload.size.toLong()
-            if (sources.isNotEmpty() && (sources.size == 16 || bytes + size > 1_048_576L)) flush()
+            if (sources.isNotEmpty() && (sources.size == 64 || bytes + size > 4_194_304L)) flush()
             sources += source; bytes += size
         }
         flush()
@@ -1355,12 +1363,20 @@ public class LocalStockRelationalRead internal constructor(
     }
 }
 
+private val directCollectionStockPointKinds = setOf(
+    StockRelationalKindsV2.ITEM,
+    StockRelationalKindsV2.POSITION,
+    StockRelationalKindsV2.RESERVATION,
+    StockRelationalKindsV2.ALLOCATION,
+    StockRelationalKindsV2.HOLD,
+)
+
 /** A finite batch may repeat an identical source observation. Its producer still
  * has exactly one matching write per selected key; contradictory observations,
  * missing writes and duplicate producer writes all refuse. */
 internal suspend fun requireDirectOriginalWrites(sources: List<StreamedSourceObservationV2.Aggregate>,
     frames: suspend (suspend (RetainedCommandFrameV2) -> Unit) -> Unit) {
-    localStockCheck(sources.isNotEmpty() && sources.size <= 16)
+    localStockCheck(sources.isNotEmpty() && sources.size <= 64)
     val selected = linkedMapOf<AggregateKey, StreamedSourceObservationV2.Aggregate>()
     for (source in sources) {
         val prior = selected.put(source.key, source)

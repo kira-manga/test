@@ -278,6 +278,7 @@ public class StockRelationalAccess internal constructor(
     private var nativeRecordedPaymentStart: RetainedCommandEvidence? = null
     private var planCheckpoint: RuntimeHistoryCheckoutState? = null
     private var directReceivingOperation: OperationId? = null
+    private var directCollectionOperation: OperationId? = null
     private var preparationCheckpoint: RuntimeHistoryCheckoutState? = null
     private var cashierRecordedPaymentRead = false
     private var acceptedReturnReader: DomainId? = null
@@ -393,6 +394,15 @@ public class StockRelationalAccess internal constructor(
         stockSqlRequireV2(directReceivingOperation == null && command.operationId == operationId &&
             command.key == StockStreamingCommandsV2.STOCK && !command.actionApprovalRequested)
         directReceivingOperation = operationId
+    }
+
+    internal suspend fun bindDirectCollectionPlan(operationId: OperationId) {
+        loan.requireBody()
+        if (planCheckpoint == null) return
+        val command = checkNotNull(loan.commandContext)
+        stockSqlRequireV2(directCollectionOperation == null && command.operationId == operationId &&
+            command.key == StockStreamingCommandsV2.COLLECTION && !command.actionApprovalRequested)
+        directCollectionOperation = operationId
     }
 
     /** Authenticate point and fixed-range reads during retail payment and receipt
@@ -515,6 +525,19 @@ public class StockRelationalAccess internal constructor(
         val receiving = directReceivingOperation ?: return false
         val command = checkNotNull(loan.commandContext)
         stockSqlRequireV2(command.operationId == receiving && command.key == StockStreamingCommandsV2.STOCK &&
+            !command.actionApprovalRequested && loan.physicalTrace == null && loan.readCapture == null)
+        verifyCheckout { checkNotNull(planCheckpoint).requireCut() }
+        return true
+    }
+
+    /** Exact pre-mutation plan cut for the installed ordinary collection command when its
+     * settled plan checkpoint is active and recovery holds are absent. Point rows still prove
+     * against both the settled checkpoint and their literal producer write in SQLite. */
+    public suspend fun requireDirectCollectionPlanCut(): Boolean {
+        loan.requireBody()
+        val collection = directCollectionOperation ?: return false
+        val command = checkNotNull(loan.commandContext)
+        stockSqlRequireV2(command.operationId == collection && command.key == StockStreamingCommandsV2.COLLECTION &&
             !command.actionApprovalRequested && loan.physicalTrace == null && loan.readCapture == null)
         verifyCheckout { checkNotNull(planCheckpoint).requireCut() }
         return true

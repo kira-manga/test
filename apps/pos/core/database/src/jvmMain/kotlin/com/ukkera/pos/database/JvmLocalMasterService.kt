@@ -161,7 +161,7 @@ public fun openLocalMasterService(
     clock: MasterClock = MasterClock { UtcInstant(Clock.System.now()) },
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     workers: Int = 4,
-    maximumQueuedRequests: Int = 32,
+    maximumQueuedRequests: Int = 192,
     maximumRequestMillis: Long = 30_000,
     maximumCloseMillis: Long = 30_000,
     physicalRecordingGate: PhysicalRecordingExecutionGate = UnavailablePhysicalRecordingExecutionGate,

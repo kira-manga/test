@@ -1,24 +1,28 @@
 package com.ukkera.pos.database
 
 /**
- * Self-identifying, bit-for-bit deterministic LZ4 storage-blob wrapper (`commonMain`) for
- * Room v10 `journal_fragment_v2` payloads and large `journal_envelope` (`>= 64 KiB`) records
- * (#693 Phase 1 / #717).
+ * Self-identifying, bit-for-bit deterministic LZ4 storage-blob codec (`commonMain`) for
+ * large Room v10 `journal_envelope` (`>= 64 KiB`) records using explicit length-prefixed frame
+ * tag [JOURNAL_ENVELOPE_LZ4_TAG] (`"ukkera.journal/lz4/v1"`), and for compacted history archive
+ * segments in [MasterHistoryCompactionExecutorV1] (#693 Phase 1+2 / #717).
  *
- * Note: `runtime_history_chunk_v2.bytes` intentionally stays uncompressed on disk so `core/security`'s
- * OS-isolated random-access `ImageSlice` (`substr(bytes, offset, len)`) reader continues to verify
- * and slice physical history rows directly without trusting `core/database`.
+ * Raw-storage compatibility boundaries (intentionally uncompressed on disk):
+ * - `runtime_history_chunk_v2.bytes` stays uncompressed so `core/security`'s OS-isolated
+ *   random-access `ImageSlice` (`substr(bytes, offset, len)`) reader verifies and slices physical
+ *   history rows directly without trusting `core/database`.
+ * - `journal_fragment_v2.payload` stays uncompressed so frozen independent Android census suites
+ *   reading SQLite rows directly (`bytes.size == byteCount && sha256(bytes) == payloadHash`) see
+ *   raw `ukkera.journal/frame/v2` streams without magic-prefix ambiguity on arbitrary byte slices.
  *
- * Wire layout (when compressed):
+ * Wire layout for self-delimiting [encodeIfSmaller]/[decode] archive blobs:
  * - bytes `0..7`: 8-byte magic `"UKZ4\u0001\u0000\u0000\u0000"` (`0x55, 0x4B, 0x5A, 0x34, 0x01, 0x00, 0x00, 0x00`)
  * - bytes `8..11`: 4-byte big-endian unsigned uncompressed length (`1..maxOutputBytes`)
  * - bytes `12..end`: [DeterministicBlockCodecV1.compress] output
  *
  * Guarantees:
- * - Only stores compressed form when `12 + compressed.size < plain.size` (strictly smaller on disk,
- *   so SQLite BLOB size never exceeds the uncompressed column/frame bound).
- * - 100% backward-compatible with legacy uncompressed Room v10 rows (rows without the 8-byte
- *   magic pass through untouched).
+ * - Only stores compressed form when strictly smaller on disk, so SQLite BLOB size never exceeds
+ *   the uncompressed column/frame bound.
+ * - 100% backward-compatible with legacy uncompressed Room v10 rows (`"ukkera.journal/v1"`).
  * - Fail-closed on truncated header, invalid length, non-shrinking wrapper, corrupt LZ4 stream,
  *   trailing bytes, or length mismatch.
  */
@@ -68,6 +72,10 @@ internal object StorageBlobCompressionV1 {
         maxOutputBytes: Int,
         expectedLength: Int? = null,
     ): ByteArray {
+        // encodeIfSmaller only emits a wrapped blob strictly smaller than plain; when the caller
+        // provides expectedLength and stored.size == expectedLength, the blob is unconditionally raw
+        // even if its first bytes happen to equal MAGIC.
+        if (expectedLength != null && stored.size == expectedLength) return stored
         if (!isCompressed(stored)) return stored
         val uncompressedLength = readUncompressedLength(stored)
         stockSqlRequireV2(uncompressedLength in 1..maxOutputBytes)

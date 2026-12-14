@@ -1,0 +1,870 @@
+package com.ukkera.pos.database
+
+import androidx.room3.Transactor
+import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
+import com.ukkera.pos.recovery.AuthorityIdentity
+import com.ukkera.pos.recovery.AvailableHistoryRange
+import com.ukkera.pos.recovery.CoordinatedLookupObservation
+import com.ukkera.pos.recovery.CoverageAssessment
+import com.ukkera.pos.recovery.HistoryCoverage
+import com.ukkera.pos.recovery.RecoveryAdmissionState
+import com.ukkera.pos.recovery.RecoveryEvidenceRef
+import com.ukkera.pos.recovery.RecoveryEvidenceVerifier
+import com.ukkera.pos.recovery.SequenceRange
+import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.security.sha256
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JournalSequence
+import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/**
+ * Binding Owner Decision #6 (#303 / #693 Phase 2) operational compaction retention guard.
+ *
+ * Enforces:
+ * - `>= 90 days` full hot operational & return/warranty evidence retention,
+ * - Full `4,096`-position AND `4 MiB` `journal_envelope` cursor-lag window (preserving `LAN-C11`/`C12`/`C16`),
+ * - Indefinite protection of any open/unsettled/held records (`openSequenceFloor`, `protectedOperationIds`,
+ *   and active holds/recovery obligations).
+ */
+@Serializable
+public data class BranchOperationalCompactionPolicyV1(
+    public val retentionProfile: LocalEvidenceRetentionProfileV1 = LocalEvidenceRetentionProfileV1(
+        receiptRemedyWindowDays = MINIMUM_OPERATIONAL_HOT_DAYS,
+        accountingRecordWindowDays = MINIMUM_OPERATIONAL_HOT_DAYS,
+        legalClaimWindowDays = MINIMUM_OPERATIONAL_HOT_DAYS,
+        minimumHotIndexTailCount = MINIMUM_CURSOR_LAG_POSITIONS,
+    ),
+    public val minimumCursorLagPositions: Long = MINIMUM_CURSOR_LAG_POSITIONS,
+    public val minimumCursorLagBytes: Long = MINIMUM_CURSOR_LAG_BYTES,
+    public val segmentSize: Long = DEFAULT_SEGMENT_SIZE,
+) {
+    init {
+        require(retentionProfile.effectiveRetentionWindowDays >= MINIMUM_OPERATIONAL_HOT_DAYS) {
+            "Operational hot retention must be >= $MINIMUM_OPERATIONAL_HOT_DAYS days (Decision #6 / #303)"
+        }
+        require(retentionProfile.minimumHotIndexTailCount >= MINIMUM_CURSOR_LAG_POSITIONS) {
+            "Hot tail count must be >= $MINIMUM_CURSOR_LAG_POSITIONS positions (LAN-C11/C12/C16)"
+        }
+        require(minimumCursorLagPositions >= MINIMUM_CURSOR_LAG_POSITIONS) {
+            "Cursor-lag position floor must be >= $MINIMUM_CURSOR_LAG_POSITIONS"
+        }
+        require(minimumCursorLagBytes >= MINIMUM_CURSOR_LAG_BYTES) {
+            "Cursor-lag byte floor must be >= $MINIMUM_CURSOR_LAG_BYTES bytes (4 MiB)"
+        }
+        require(segmentSize in 1L..1_000_000L)
+    }
+
+    public companion object {
+        public const val MINIMUM_OPERATIONAL_HOT_DAYS: Int = 90
+        public const val MINIMUM_CURSOR_LAG_POSITIONS: Long = 4_096L
+        public const val MINIMUM_CURSOR_LAG_BYTES: Long = 4_194_304L
+        public const val DEFAULT_SEGMENT_SIZE: Long = 10_000L
+    }
+}
+
+/**
+ * Immutable operation-ID tombstone & cryptographic digest preserved across history compaction
+ * so duplicate submissions (`operationId`) are always detected and never re-executed (#693 Phase 2).
+ */
+@Serializable
+public data class CompactedOperationTombstoneV1(
+    public val scope: String,
+    public val operationId: String,
+    public val epoch: Long,
+    public val sequence: Long,
+    public val actorId: String,
+    public val command: String,
+    public val commandVersion: Int,
+    public val semanticDigest: String,
+    public val outcome: String,
+    public val resultHash: String,
+    public val journalHash: String,
+    public val previousJournalHash: String,
+    public val committedAt: String,
+)
+
+@Serializable
+public sealed interface TombstoneMatchV1 {
+    @Serializable
+    public data object NotCompacted : TombstoneMatchV1
+
+    @Serializable
+    public data class ExactReplay(public val tombstone: CompactedOperationTombstoneV1) : TombstoneMatchV1
+
+    @Serializable
+    public data class IdentityConflict(public val tombstone: CompactedOperationTombstoneV1) : TombstoneMatchV1
+}
+
+/**
+ * Fail-closed immutable tombstone index for duplicate-after-compaction verification.
+ */
+@Serializable
+public data class CompactedTombstoneIndexV1(
+    public val scope: String,
+    public val tombstones: List<CompactedOperationTombstoneV1>,
+) {
+    private val byOperationId: Map<String, CompactedOperationTombstoneV1> by lazy {
+        tombstones.associateBy { it.operationId }
+    }
+
+    public fun verifyDuplicate(
+        operationId: OperationId,
+        actorId: DomainId,
+        command: CommandKey,
+        semanticDigest: PayloadDigest,
+    ): TombstoneMatchV1 {
+        val row = byOperationId[operationId.value] ?: return TombstoneMatchV1.NotCompacted
+        val exact = row.actorId == actorId.value &&
+            row.command == command.name &&
+            row.commandVersion == command.version &&
+            row.semanticDigest == semanticDigest.value
+        return if (exact) TombstoneMatchV1.ExactReplay(row) else TombstoneMatchV1.IdentityConflict(row)
+    }
+}
+
+/**
+ * Deterministic LZ4-compressed, SHA-256-sealed protected archive segment emitted by
+ * [MasterHistoryCompactionExecutorV1] before any hot-tail pruning is authorized.
+ */
+@Serializable
+public data class CompactedArchiveSegmentV1(
+    public val schemaVersion: Int = 1,
+    public val scope: String,
+    public val authority: AuthorityIdentity,
+    public val firstSequence: Long,
+    public val lastSequence: Long,
+    public val firstPreviousJournalHash: String,
+    public val lastJournalHash: String,
+    public val rawPayloadBytes: Int,
+    public val compressedPayloadHex: String,
+    public val rawPayloadSha256: String,
+    public val compressedPayloadSha256: String,
+    public val tombstones: List<CompactedOperationTombstoneV1>,
+    public val fragmentRowCount: Int,
+) {
+    /** Verifies SHA-256 digests, decompresses deterministically, and returns the exact archived payload JSON. */
+    public fun verifyAndDecompress(maxOutputBytes: Int = 64 * 1_024 * 1_024): String {
+        val compressed = compactionHexToBytes(compressedPayloadHex)
+        check(sha256(compressed).value == compressedPayloadSha256) { "compaction.archive.compressed_digest_mismatch" }
+        val raw = DeterministicBlockCodecV1.decompress(compressed, rawPayloadBytes, maxOutputBytes)
+        check(sha256(raw).value == rawPayloadSha256) { "compaction.archive.raw_digest_mismatch" }
+        return raw.decodeToString()
+    }
+}
+
+@Serializable
+private data class ArchivedOperationRecordV1(
+    val tombstone: CompactedOperationTombstoneV1,
+    val resultHex: String,
+    val envelopeHex: String,
+    val fragments: List<ArchivedFragmentRecordV1>,
+)
+
+@Serializable
+private data class ArchivedFragmentRecordV1(
+    val ordinal: Long,
+    val byteCount: Long,
+    val payloadHex: String,
+    val payloadHash: String,
+)
+
+@Serializable
+public data class CompactionEligibilityWindowV1(
+    public val headSequence: Long,
+    public val positionProtectedFloor: Long,
+    public val byteProtectedFloor: Long,
+    public val ageProtectedFloor: Long,
+    public val openRecordProtectedFloor: Long,
+    public val effectiveProtectedFloor: Long,
+    public val eligibleRange: SequenceRange?,
+    public val eligibleOperationCount: Long,
+    public val eligibleRawBytes: Long,
+)
+
+@Serializable
+public sealed interface MasterPhysicalCompactionOutcomeV1 {
+    @Serializable
+    public data class Compacted(
+        public val eligibility: CompactionEligibilityWindowV1,
+        public val coverageResult: MasterHistoryCompactionResultV1,
+        public val archiveSegment: CompactedArchiveSegmentV1,
+        public val tombstoneIndex: CompactedTombstoneIndexV1,
+        public val archivedRange: AvailableHistoryRange,
+    ) : MasterPhysicalCompactionOutcomeV1
+
+    @Serializable
+    public data class NothingEligible(
+        public val eligibility: CompactionEligibilityWindowV1,
+    ) : MasterPhysicalCompactionOutcomeV1
+
+    @Serializable
+    public data class Refused(
+        public val reason: CompactionRefusalReasonV1,
+        public val eligibility: CompactionEligibilityWindowV1,
+        public val coverageAssessment: CoverageAssessment,
+    ) : MasterPhysicalCompactionOutcomeV1
+}
+
+/**
+ * Checkpoint- and backup-gated Master history compaction executor (#693 Phase 2 / #303 Decision #6).
+ *
+ * Reads the real Room v10 `MasterRoomDatabase` (`operation_result`, `journal_envelope`,
+ * `journal_fragment_v2`) inside a read-only connection, enforces every retention, cursor-lag,
+ * open-record, hold/obligation, and verified-archive-proof boundary, seals a deterministic LZ4
+ * archive segment with immutable operation-ID tombstones, and transitions [HistoryCoverage]
+ * through [MasterHistoryCompactionPlannerV1] with fail-closed [CoverageAssessment.VERIFIED_COMPLETE].
+ *
+ * Live Room v10 immutable-fact SQLite triggers are NEVER weakened or bypassed in-place; physical
+ * SQLite page reclamation operates via [materializeCompactedReplica] on an isolated compacted
+ * database image + `VACUUM`.
+ */
+public class MasterHistoryCompactionExecutorV1(
+    private val policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    private val verifier: RecoveryEvidenceVerifier,
+) {
+    private val planner: MasterHistoryCompactionPlannerV1 =
+        MasterHistoryCompactionPlannerV1(policy.retentionProfile, verifier, policy.segmentSize)
+
+    private val json: Json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = false
+    }
+
+    /**
+     * Scans the Room v10 journal tail in read-only mode to compute the exact eligible cold prefix
+     * strictly respecting:
+     * 1. `>= 90 days` hot operational retention,
+     * 2. `>= 4,096` protected trailing sequences,
+     * 3. `>= 4 MiB` protected trailing `journal_envelope` bytes,
+     * 4. Indefinite protection for `openRecordSequenceFloor` and `protectedOperationIds`.
+     */
+    internal suspend fun computeEligibility(
+        database: MasterRoomDatabase,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        now: UtcInstant,
+        openRecordSequenceFloor: Long? = null,
+        protectedOperationIds: Set<OperationId> = emptySet(),
+    ): CompactionEligibilityWindowV1 {
+        val scopeKey = scope.storageKey()
+        val epoch = authority.epoch.value
+        val cutoffMillis = now.value.toEpochMilliseconds() - policy.retentionProfile.effectiveRetentionWindowMillis
+
+        data class SeqRow(
+            val sequence: Long,
+            val operationId: String,
+            val committedAt: String,
+            val envelopeBytes: Long,
+            val resultBytes: Long,
+        )
+
+        val rows = database.useReaderConnection { connection ->
+            connection.usePrepared(
+                """
+                SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
+                FROM journal_envelope j
+                JOIN operation_result o
+                  ON o.scope = j.scope AND o.operationId = j.operationId
+                WHERE j.scope = ? AND j.epoch = ?
+                ORDER BY j.sequence ASC
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindLong(2, epoch)
+                buildList {
+                    while (stmt.step()) {
+                        add(
+                            SeqRow(
+                                sequence = stmt.getLong(0),
+                                operationId = stmt.getText(1),
+                                committedAt = stmt.getText(2),
+                                envelopeBytes = stmt.getLong(3),
+                                resultBytes = stmt.getLong(4),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (rows.isEmpty()) {
+            return CompactionEligibilityWindowV1(
+                headSequence = 0L,
+                positionProtectedFloor = 1L,
+                byteProtectedFloor = 1L,
+                ageProtectedFloor = 1L,
+                openRecordProtectedFloor = openRecordSequenceFloor ?: 1L,
+                effectiveProtectedFloor = 1L,
+                eligibleRange = null,
+                eligibleOperationCount = 0L,
+                eligibleRawBytes = 0L,
+            )
+        }
+
+        val headSequence = rows.last().sequence
+        val positionProtectedFloor = (headSequence - policy.minimumCursorLagPositions + 1L).coerceAtLeast(1L)
+
+        // Walk backward from headSequence to protect the full >= 4 MiB trailing journal_envelope window.
+        var tailBytes = 0L
+        var byteProtectedFloor = rows.first().sequence
+        for (idx in rows.lastIndex downTo 0) {
+            tailBytes += rows[idx].envelopeBytes
+            byteProtectedFloor = rows[idx].sequence
+            if (tailBytes >= policy.minimumCursorLagBytes) break
+        }
+        if (tailBytes < policy.minimumCursorLagBytes) {
+            byteProtectedFloor = rows.first().sequence
+        }
+
+        // First sequence whose committedAt is within the >= 90-day hot window (cannot be pruned).
+        var ageProtectedFloor = headSequence + 1L
+        for (row in rows) {
+            val committedMillis = UtcInstant.parseCanonical(row.committedAt).value.toEpochMilliseconds()
+            if (committedMillis > cutoffMillis) {
+                ageProtectedFloor = row.sequence
+                break
+            }
+        }
+
+        val protectedIdStrings = protectedOperationIds.mapTo(HashSet()) { it.value }
+        var openFloor = openRecordSequenceFloor ?: (headSequence + 1L)
+        for (row in rows) {
+            if (row.operationId in protectedIdStrings && row.sequence < openFloor) {
+                openFloor = row.sequence
+                break
+            }
+        }
+
+        val effectiveProtectedFloor = minOf(positionProtectedFloor, byteProtectedFloor, ageProtectedFloor, openFloor)
+        val eligibleRows = rows.filter { it.sequence < effectiveProtectedFloor }
+        if (eligibleRows.isEmpty()) {
+            return CompactionEligibilityWindowV1(
+                headSequence = headSequence,
+                positionProtectedFloor = positionProtectedFloor,
+                byteProtectedFloor = byteProtectedFloor,
+                ageProtectedFloor = ageProtectedFloor,
+                openRecordProtectedFloor = openFloor,
+                effectiveProtectedFloor = effectiveProtectedFloor,
+                eligibleRange = null,
+                eligibleOperationCount = 0L,
+                eligibleRawBytes = 0L,
+            )
+        }
+
+        val firstSeq = eligibleRows.first().sequence
+        val lastSeq = eligibleRows.last().sequence
+        val totalRawBytes = eligibleRows.sumOf { it.envelopeBytes + it.resultBytes }
+        return CompactionEligibilityWindowV1(
+            headSequence = headSequence,
+            positionProtectedFloor = positionProtectedFloor,
+            byteProtectedFloor = byteProtectedFloor,
+            ageProtectedFloor = ageProtectedFloor,
+            openRecordProtectedFloor = openFloor,
+            effectiveProtectedFloor = effectiveProtectedFloor,
+            eligibleRange = SequenceRange(JournalSequence(firstSeq), JournalSequence(lastSeq)),
+            eligibleOperationCount = eligibleRows.size.toLong(),
+            eligibleRawBytes = totalRawBytes,
+        )
+    }
+
+    /**
+     * Executes checkpoint-/backup-gated archive compaction for the eligible cold prefix of [database].
+     *
+     * [backupEvidenceFactory] receives the sealed [CompactedArchiveSegmentV1] (including its
+     * SHA-256 digests and exact sequence bounds) and returns the [RecoveryEvidenceRef] proving that
+     * the encrypted backup/archive has been durably stored; returning `null` or an unverified ref
+     * causes fail-closed refusal with [CompactionRefusalReasonV1.ARCHIVE_PROOF_REQUIRED].
+     */
+    internal suspend fun executeArchiveCompaction(
+        database: MasterRoomDatabase,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        coverage: HistoryCoverage,
+        admission: RecoveryAdmissionState,
+        observation: CoordinatedLookupObservation,
+        now: UtcInstant,
+        openRecordSequenceFloor: Long? = null,
+        protectedOperationIds: Set<OperationId> = emptySet(),
+        coversOpenCustodyOrShift: Boolean = false,
+        referencedByActiveRemedyOrClaim: Boolean = false,
+        backupEvidenceFactory: suspend (CompactedArchiveSegmentV1) -> RecoveryEvidenceRef?,
+    ): MasterPhysicalCompactionOutcomeV1 {
+        val eligibility = computeEligibility(
+            database = database,
+            scope = scope,
+            authority = authority,
+            now = now,
+            openRecordSequenceFloor = openRecordSequenceFloor,
+            protectedOperationIds = protectedOperationIds,
+        )
+        val range = eligibility.eligibleRange
+            ?: return MasterPhysicalCompactionOutcomeV1.NothingEligible(eligibility)
+
+        val scopeKey = scope.storageKey()
+        val epoch = authority.epoch.value
+
+        val archivedRecords = database.useReaderConnection { connection ->
+            val ops = connection.usePrepared(
+                """
+                SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                       o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                       o.resultHash, o.committedAt, o.result
+                FROM journal_envelope j
+                JOIN operation_result o
+                  ON o.scope = j.scope AND o.operationId = j.operationId
+                WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+                ORDER BY j.sequence ASC
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindLong(2, epoch)
+                stmt.bindLong(3, range.first.value)
+                stmt.bindLong(4, range.last.value)
+                buildList {
+                    while (stmt.step()) {
+                        val seq = stmt.getLong(0)
+                        val opId = stmt.getText(1)
+                        val prevHash = stmt.getText(2)
+                        val jHash = stmt.getText(3)
+                        val envBytes = stmt.getBlob(4)
+                        val actorId = stmt.getText(5)
+                        val cmd = stmt.getText(6)
+                        val cmdVer = stmt.getLong(7).toInt()
+                        val digest = stmt.getText(8)
+                        val outcome = stmt.getText(9)
+                        val resHash = stmt.getText(10)
+                        val committedAt = stmt.getText(11)
+                        val resBytes = stmt.getBlob(12)
+                        check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
+                        check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
+                        val tombstone = CompactedOperationTombstoneV1(
+                            scope = scopeKey,
+                            operationId = opId,
+                            epoch = epoch,
+                            sequence = seq,
+                            actorId = actorId,
+                            command = cmd,
+                            commandVersion = cmdVer,
+                            semanticDigest = digest,
+                            outcome = outcome,
+                            resultHash = resHash,
+                            journalHash = jHash,
+                            previousJournalHash = prevHash,
+                            committedAt = committedAt,
+                        )
+                        add(Triple(tombstone, resBytes, envBytes))
+                    }
+                }
+            }
+
+            ops.map { (tombstone, resBytes, envBytes) ->
+                val fragments = connection.usePrepared(
+                    """
+                    SELECT ordinal, byteCount, payload, payloadHash
+                    FROM journal_fragment_v2
+                    WHERE scope = ? AND operationId = ?
+                    ORDER BY ordinal ASC
+                    """.trimIndent(),
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindText(2, tombstone.operationId)
+                    buildList {
+                        while (stmt.step()) {
+                            val ordinal = stmt.getLong(0)
+                            val byteCount = stmt.getLong(1)
+                            val plainPayload = stmt.getBlob(2)
+                            val payloadHash = stmt.getText(3)
+                            check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                "compaction.source.fragment_hash_mismatch"
+                            }
+                            add(
+                                ArchivedFragmentRecordV1(
+                                    ordinal = ordinal,
+                                    byteCount = byteCount,
+                                    payloadHex = compactionBytesToHex(plainPayload),
+                                    payloadHash = payloadHash,
+                                ),
+                            )
+                        }
+                    }
+                }
+                ArchivedOperationRecordV1(
+                    tombstone = tombstone,
+                    resultHex = compactionBytesToHex(resBytes),
+                    envelopeHex = compactionBytesToHex(envBytes),
+                    fragments = fragments,
+                )
+            }
+        }
+
+        check(archivedRecords.isNotEmpty()) { "compaction.source.empty_segment" }
+        // Verify contiguous hash-chain linkage across the archived prefix.
+        for (idx in 1 until archivedRecords.size) {
+            val prev = archivedRecords[idx - 1].tombstone
+            val curr = archivedRecords[idx].tombstone
+            check(curr.sequence == prev.sequence + 1L && curr.previousJournalHash == prev.journalHash) {
+                "compaction.source.broken_journal_chain"
+            }
+        }
+
+        val rawPayloadBytes = json.encodeToString(archivedRecords).encodeToByteArray()
+        val compressedBytes = DeterministicBlockCodecV1.compress(rawPayloadBytes)
+        val segment = CompactedArchiveSegmentV1(
+            scope = scopeKey,
+            authority = authority,
+            firstSequence = archivedRecords.first().tombstone.sequence,
+            lastSequence = archivedRecords.last().tombstone.sequence,
+            firstPreviousJournalHash = archivedRecords.first().tombstone.previousJournalHash,
+            lastJournalHash = archivedRecords.last().tombstone.journalHash,
+            rawPayloadBytes = rawPayloadBytes.size,
+            compressedPayloadHex = compactionBytesToHex(compressedBytes),
+            rawPayloadSha256 = sha256(rawPayloadBytes).value,
+            compressedPayloadSha256 = sha256(compressedBytes).value,
+            tombstones = archivedRecords.map { it.tombstone },
+            fragmentRowCount = archivedRecords.sumOf { it.fragments.size },
+        )
+
+        val newestCommittedAt = UtcInstant.parseCanonical(archivedRecords.last().tombstone.committedAt)
+        val backupRef = backupEvidenceFactory(segment)
+        val candidate = CompactionCandidateSegmentV1(
+            authority = authority,
+            range = range,
+            newestCommittedAt = newestCommittedAt,
+            coversOpenCustodyOrShift = coversOpenCustodyOrShift,
+            referencedByActiveRemedyOrClaim = referencedByActiveRemedyOrClaim,
+            protectedArchiveEvidence = backupRef,
+        )
+
+        val result = planner.executeCompaction(
+            coverage = coverage,
+            admission = admission,
+            candidates = listOf(candidate),
+            observation = observation,
+            now = now,
+        )
+        if (result.coverageAssessment != CoverageAssessment.VERIFIED_COMPLETE || result.compactedRanges.isEmpty()) {
+            val reason = result.skippedRefusals.firstOrNull() ?: CompactionRefusalReasonV1.ARCHIVE_PROOF_REQUIRED
+            return MasterPhysicalCompactionOutcomeV1.Refused(
+                reason = reason,
+                eligibility = eligibility,
+                coverageAssessment = result.coverageAssessment,
+            )
+        }
+
+        return MasterPhysicalCompactionOutcomeV1.Compacted(
+            eligibility = eligibility,
+            coverageResult = result,
+            archiveSegment = segment,
+            tombstoneIndex = CompactedTombstoneIndexV1(scope = scopeKey, tombstones = segment.tombstones),
+            archivedRange = result.compactedRanges.single(),
+        )
+    }
+
+    /**
+     * Materializes a freshly vacuumed compacted Room v10 replica database retaining:
+     * - Exact `branch_authority`, `aggregate_state`, `unique_claim`, and `outbox_intent` rows for hot/live state,
+     * - Full `operation_result`, `journal_envelope`, `journal_fragment_v2`, and `audit_event` rows for every
+     *   hot sequence strictly above [compacted.archiveSegment.lastSequence],
+     * - Physical space reclamation via `VACUUM` without altering or weakening any live Room v10 trigger.
+     */
+    internal suspend fun materializeCompactedHotReplica(
+        source: MasterRoomDatabase,
+        target: MasterRoomDatabase,
+        compacted: MasterPhysicalCompactionOutcomeV1.Compacted,
+    ): CompactedReplicaSummaryV1 {
+        val scopeKey = compacted.archiveSegment.scope
+        val epoch = compacted.archiveSegment.authority.epoch.value
+        val prunedThroughSeq = compacted.archiveSegment.lastSequence
+
+        // Snapshot all rows to preserve from the source database inside a consistent read transaction.
+        data class BranchSnapshot(
+            val scope: String, val assignmentId: String, val deviceId: String,
+            val revision: Long, val epoch: Long, val sequence: Long,
+            val journalHash: String, val writable: Long, val recoveryJson: String,
+        )
+        data class AggregateSnapshot(
+            val scope: String, val kind: String, val id: String,
+            val revision: Long, val schema: String, val payload: ByteArray, val payloadHash: String,
+        )
+        data class ClaimSnapshot(
+            val scope: String, val namespace: String, val key: String, val ownerId: String,
+        )
+        data class HotOperationSnapshot(
+            val scope: String, val operationId: String, val actorId: String,
+            val command: String, val commandVersion: Long, val digest: String,
+            val outcome: String, val result: ByteArray, val resultHash: String,
+            val sequence: Long, val epoch: Long, val committedAt: String,
+            val authenticationId: String, val policyRevision: Long,
+        )
+        data class HotJournalSnapshot(
+            val scope: String, val sequence: Long, val operationId: String,
+            val assignmentId: String, val epoch: Long, val previousHash: String,
+            val hash: String, val envelope: ByteArray,
+        )
+        data class HotFragmentSnapshot(
+            val scope: String, val operationId: String, val ordinal: Long,
+            val byteCount: Long, val payload: ByteArray, val payloadHash: String,
+        )
+        data class HotAuditSnapshot(
+            val id: String, val scope: String, val operationId: String, val kind: String,
+            val actorId: String, val originalActorId: String, val policyRevision: Long,
+            val recordedAt: String, val digest: String,
+        )
+        data class HotOutboxSnapshot(
+            val scope: String, val operationId: String, val ordinal: Long,
+            val kind: String, val body: ByteArray, val bodyHash: String,
+        )
+
+        var branch: BranchSnapshot? = null
+        val aggregates = mutableListOf<AggregateSnapshot>()
+        val claims = mutableListOf<ClaimSnapshot>()
+        val hotOps = mutableListOf<HotOperationSnapshot>()
+        val hotJournals = mutableListOf<HotJournalSnapshot>()
+        val hotFragments = mutableListOf<HotFragmentSnapshot>()
+        val hotAudits = mutableListOf<HotAuditSnapshot>()
+        val hotOutboxes = mutableListOf<HotOutboxSnapshot>()
+
+        source.useReaderConnection { conn ->
+            conn.usePrepared(
+                "SELECT scope, assignmentId, deviceId, revision, epoch, sequence, journalHash, writable, recoveryJson FROM branch_authority WHERE scope = ?",
+            ) { s ->
+                s.bindText(1, scopeKey)
+                if (s.step()) {
+                    branch = BranchSnapshot(
+                        s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
+                        s.getLong(4), s.getLong(5), s.getText(6), s.getLong(7), s.getText(8),
+                    )
+                }
+            }
+            conn.usePrepared(
+                "SELECT scope, kind, id, revision, schema, payload, payloadHash FROM aggregate_state WHERE scope = ?",
+            ) { s ->
+                s.bindText(1, scopeKey)
+                while (s.step()) {
+                    aggregates += AggregateSnapshot(
+                        s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
+                        s.getText(4), s.getBlob(5), s.getText(6),
+                    )
+                }
+            }
+            conn.usePrepared(
+                "SELECT scope, namespace, `key`, ownerId FROM unique_claim WHERE scope = ?",
+            ) { s ->
+                s.bindText(1, scopeKey)
+                while (s.step()) {
+                    claims += ClaimSnapshot(s.getText(0), s.getText(1), s.getText(2), s.getText(3))
+                }
+            }
+            conn.usePrepared(
+                """
+                SELECT scope, operationId, actorId, command, commandVersion, digest, outcome, result, resultHash,
+                       sequence, epoch, committedAt, authenticationId, policyRevision
+                FROM operation_result
+                WHERE scope = ? AND (epoch != ? OR sequence > ?)
+                ORDER BY epoch ASC, sequence ASC
+                """.trimIndent(),
+            ) { s ->
+                s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
+                while (s.step()) {
+                    hotOps += HotOperationSnapshot(
+                        s.getText(0), s.getText(1), s.getText(2), s.getText(3), s.getLong(4),
+                        s.getText(5), s.getText(6), s.getBlob(7), s.getText(8), s.getLong(9),
+                        s.getLong(10), s.getText(11), s.getText(12), s.getLong(13),
+                    )
+                }
+            }
+            conn.usePrepared(
+                """
+                SELECT scope, sequence, operationId, assignmentId, epoch, previousHash, hash, envelope
+                FROM journal_envelope
+                WHERE scope = ? AND (epoch != ? OR sequence > ?)
+                ORDER BY epoch ASC, sequence ASC
+                """.trimIndent(),
+            ) { s ->
+                s.bindText(1, scopeKey); s.bindLong(2, epoch); s.bindLong(3, prunedThroughSeq)
+                while (s.step()) {
+                    hotJournals += HotJournalSnapshot(
+                        s.getText(0), s.getLong(1), s.getText(2), s.getText(3),
+                        s.getLong(4), s.getText(5), s.getText(6), s.getBlob(7),
+                    )
+                }
+            }
+            val hotOpIdSet = hotOps.mapTo(HashSet()) { it.operationId }
+            for (opId in hotOpIdSet) {
+                conn.usePrepared(
+                    "SELECT scope, operationId, ordinal, byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                ) { s ->
+                    s.bindText(1, scopeKey); s.bindText(2, opId)
+                    while (s.step()) {
+                        hotFragments += HotFragmentSnapshot(
+                            s.getText(0), s.getText(1), s.getLong(2),
+                            s.getLong(3), s.getBlob(4), s.getText(5),
+                        )
+                    }
+                }
+                conn.usePrepared(
+                    "SELECT id, scope, operationId, kind, actorId, originalActorId, policyRevision, recordedAt, digest FROM audit_event WHERE scope = ? AND operationId = ?",
+                ) { s ->
+                    s.bindText(1, scopeKey); s.bindText(2, opId)
+                    while (s.step()) {
+                        hotAudits += HotAuditSnapshot(
+                            s.getText(0), s.getText(1), s.getText(2), s.getText(3),
+                            s.getText(4), s.getText(5), s.getLong(6), s.getText(7), s.getText(8),
+                        )
+                    }
+                }
+                conn.usePrepared(
+                    "SELECT scope, operationId, ordinal, kind, body, bodyHash FROM outbox_intent WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                ) { s ->
+                    s.bindText(1, scopeKey); s.bindText(2, opId)
+                    while (s.step()) {
+                        hotOutboxes += HotOutboxSnapshot(
+                            s.getText(0), s.getText(1), s.getLong(2),
+                            s.getText(3), s.getBlob(4), s.getText(5),
+                        )
+                    }
+                }
+            }
+        }
+
+        val b = checkNotNull(branch) { "compaction.replica.missing_branch_authority" }
+        target.useWriterConnection { conn ->
+            conn.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                usePrepared(
+                    "INSERT INTO branch_authority(scope, assignmentId, deviceId, revision, epoch, sequence, journalHash, writable, recoveryJson) VALUES(?,?,?,?,?,?,?,?,?)",
+                ) { s ->
+                    s.bindText(1, b.scope); s.bindText(2, b.assignmentId); s.bindText(3, b.deviceId)
+                    s.bindLong(4, b.revision); s.bindLong(5, b.epoch); s.bindLong(6, b.sequence)
+                    s.bindText(7, b.journalHash); s.bindLong(8, b.writable); s.bindText(9, b.recoveryJson)
+                    s.step()
+                }
+                for (agg in aggregates) {
+                    // Respect aggregate_revision_insert (initial revision=1) and advance sequentially if >1.
+                    usePrepared(
+                        "INSERT INTO aggregate_state(scope, kind, id, revision, schema, payload, payloadHash) VALUES(?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, agg.scope); s.bindText(2, agg.kind); s.bindText(3, agg.id)
+                        s.bindLong(4, 1L); s.bindText(5, agg.schema); s.bindBlob(6, agg.payload); s.bindText(7, agg.payloadHash)
+                        s.step()
+                    }
+                    for (rev in 2L..agg.revision) {
+                        usePrepared(
+                            "UPDATE aggregate_state SET revision = ?, schema = ?, payload = ?, payloadHash = ? WHERE scope = ? AND kind = ? AND id = ?",
+                        ) { s ->
+                            s.bindLong(1, rev); s.bindText(2, agg.schema); s.bindBlob(3, agg.payload); s.bindText(4, agg.payloadHash)
+                            s.bindText(5, agg.scope); s.bindText(6, agg.kind); s.bindText(7, agg.id)
+                            s.step()
+                        }
+                    }
+                }
+                for (c in claims) {
+                    usePrepared("INSERT INTO unique_claim(scope, namespace, `key`, ownerId) VALUES(?,?,?,?)") { s ->
+                        s.bindText(1, c.scope); s.bindText(2, c.namespace); s.bindText(3, c.key); s.bindText(4, c.ownerId)
+                        s.step()
+                    }
+                }
+                for (op in hotOps) {
+                    usePrepared(
+                        """
+                        INSERT INTO operation_result(scope, operationId, actorId, command, commandVersion, digest, outcome, result, resultHash,
+                                                     sequence, epoch, committedAt, authenticationId, policyRevision)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, op.scope); s.bindText(2, op.operationId); s.bindText(3, op.actorId)
+                        s.bindText(4, op.command); s.bindLong(5, op.commandVersion); s.bindText(6, op.digest)
+                        s.bindText(7, op.outcome); s.bindBlob(8, op.result); s.bindText(9, op.resultHash)
+                        s.bindLong(10, op.sequence); s.bindLong(11, op.epoch); s.bindText(12, op.committedAt)
+                        s.bindText(13, op.authenticationId); s.bindLong(14, op.policyRevision)
+                        s.step()
+                    }
+                }
+                for (j in hotJournals) {
+                    usePrepared(
+                        "INSERT INTO journal_envelope(scope, sequence, operationId, assignmentId, epoch, previousHash, hash, envelope) VALUES(?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, j.scope); s.bindLong(2, j.sequence); s.bindText(3, j.operationId)
+                        s.bindText(4, j.assignmentId); s.bindLong(5, j.epoch); s.bindText(6, j.previousHash)
+                        s.bindText(7, j.hash); s.bindBlob(8, j.envelope)
+                        s.step()
+                    }
+                }
+                for (f in hotFragments) {
+                    usePrepared(
+                        "INSERT INTO journal_fragment_v2(scope, operationId, ordinal, byteCount, payload, payloadHash) VALUES(?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, f.scope); s.bindText(2, f.operationId); s.bindLong(3, f.ordinal)
+                        s.bindLong(4, f.byteCount); s.bindBlob(5, f.payload); s.bindText(6, f.payloadHash)
+                        s.step()
+                    }
+                }
+                for (a in hotAudits) {
+                    usePrepared(
+                        "INSERT INTO audit_event(id, scope, operationId, kind, actorId, originalActorId, policyRevision, recordedAt, digest) VALUES(?,?,?,?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, a.id); s.bindText(2, a.scope); s.bindText(3, a.operationId); s.bindText(4, a.kind)
+                        s.bindText(5, a.actorId); s.bindText(6, a.originalActorId); s.bindLong(7, a.policyRevision)
+                        s.bindText(8, a.recordedAt); s.bindText(9, a.digest)
+                        s.step()
+                    }
+                }
+                for (o in hotOutboxes) {
+                    usePrepared(
+                        "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, o.scope); s.bindText(2, o.operationId); s.bindLong(3, o.ordinal)
+                        s.bindText(4, o.kind); s.bindBlob(5, o.body); s.bindText(6, o.bodyHash)
+                        s.step()
+                    }
+                }
+            }
+            conn.usePrepared("VACUUM") { it.step() }
+        }
+
+        return CompactedReplicaSummaryV1(
+            retainedHotOperations = hotOps.size,
+            retainedHotJournals = hotJournals.size,
+            retainedHotFragments = hotFragments.size,
+            retainedAggregates = aggregates.size,
+            prunedOperations = compacted.archiveSegment.tombstones.size,
+        )
+    }
+}
+
+@Serializable
+public data class CompactedReplicaSummaryV1(
+    public val retainedHotOperations: Int,
+    public val retainedHotJournals: Int,
+    public val retainedHotFragments: Int,
+    public val retainedAggregates: Int,
+    public val prunedOperations: Int,
+)
+
+private fun compactionBytesToHex(bytes: ByteArray): String {
+    val hexChars = "0123456789abcdef"
+    val out = CharArray(bytes.size * 2)
+    for (i in bytes.indices) {
+        val v = bytes[i].toInt() and 0xFF
+        out[i * 2] = hexChars[v ushr 4]
+        out[i * 2 + 1] = hexChars[v and 0x0F]
+    }
+    return out.concatToString()
+}
+
+private fun compactionHexToBytes(hex: String): ByteArray {
+    require(hex.length % 2 == 0) { "Invalid hex length" }
+    val out = ByteArray(hex.length / 2)
+    for (i in out.indices) {
+        val hi = hex[i * 2].digitToInt(16)
+        val lo = hex[i * 2 + 1].digitToInt(16)
+        out[i] = ((hi shl 4) or lo).toByte()
+    }
+    return out
+}

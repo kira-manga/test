@@ -28,6 +28,7 @@ internal class RoomLocalAccountAdministrationFrame(
     retainedSessionRefresh: LocalRefreshIssuance? = null,
     resolutionPolicy: ActivatedLocalPolicy? = null,
     resolutionConfiguration: LocalAuthConfiguration? = null,
+    nextPolicy: ActivatedLocalPolicy? = null,
 ) {
     private enum class Phase { NEW, INITIALIZING, BODY, PREPARING, PREPARED, FINISHED, CLOSED }
     private var phase = Phase.NEW
@@ -42,6 +43,7 @@ internal class RoomLocalAccountAdministrationFrame(
     private val archiveId = archiveBefore?.session?.sessionId
     private val archiveDigest = archiveBefore?.let { accountAdministrationDigest(LocalAuthenticationCodec.encodeArchive(it)) }
     private val targetPolicyDigest = resolutionPolicy?.let { accountAdministrationDigest(LocalEffectivePolicyCodec.encodePolicy(it)) }
+    private val nextPolicyDigest = nextPolicy?.let { accountAdministrationDigest(LocalEffectivePolicyCodec.encodePolicy(it)) }
     private val targetConfigurationDigest = resolutionConfiguration?.let { accountAdministrationDigest(LocalAuthenticationCodec.encodeConfiguration(it)) }
     private var historyRevocation: RuntimeSessionRevocationHistoryCapture? = null
 
@@ -117,6 +119,20 @@ internal class RoomLocalAccountAdministrationFrame(
                     ?: protectedLocalUnavailable()
                 ProtectedLocalAccount(next, targetBefore.credentialRevision, targetBefore.credential)
             }
+            LocalAuthEventKind.POLICY_ACTIVATED -> {
+                check(event.sessionId == null && archiveBefore == null && targetId != principal.actorId &&
+                    resolutionPolicy != null && nextPolicy != null &&
+                    resolutionPolicy.scope == before.scope && resolutionPolicy.actorId == targetId &&
+                    nextPolicy.scope == before.scope && nextPolicy.actorId == targetId &&
+                    resolutionPolicy.revision.value < Long.MAX_VALUE &&
+                    nextPolicy.revision == resolutionPolicy.revision.next())
+                val revokeSessions = before.sessions.count { it.status == SessionStatus.ACTIVE } >
+                    nextPolicy.sessionPolicy.maximumConcurrentSessions
+                val nextState = if (revokeSessions) {
+                    (LocalSessions.revokeAll(before) as? SessionTransition.Applied)?.state ?: protectedLocalUnavailable()
+                } else before
+                ProtectedLocalAccount(nextState, targetBefore.credentialRevision, targetBefore.credential)
+            }
             else -> protectedLocalUnavailable()
         }
         check(afterDigest == accountAdministrationDigest(ProtectedLocalSecurityCodec.encodeAccount(expected)))
@@ -191,7 +207,12 @@ internal class RoomLocalAccountAdministrationFrame(
         if (expectedOperator?.sameDependencies(actual) != true) transaction.refuse()
         val target = transaction.readProtectedAccount(principal.scope, targetId) ?: transaction.refuse()
         if (accountAdministrationDigest(ProtectedLocalSecurityCodec.encodeAccount(target)) != afterDigest) transaction.refuse()
-        checkResolutionDependencies(transaction)
+        if (nextPolicyDigest != null) {
+            val actualPolicy = transaction.readPolicy(principal.scope, targetId) ?: transaction.refuse()
+            if (accountAdministrationDigest(LocalEffectivePolicyCodec.encodePolicy(actualPolicy)) != nextPolicyDigest) transaction.refuse()
+        } else {
+            checkResolutionDependencies(transaction)
+        }
         checkArchive(transaction)
         checkRetainedIssuances(transaction)
         val recorded = transaction.readAuthEvent(principal.scope, event.eventId) ?: transaction.refuse()

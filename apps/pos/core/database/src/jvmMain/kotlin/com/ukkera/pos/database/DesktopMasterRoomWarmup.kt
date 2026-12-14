@@ -462,5 +462,12 @@ private suspend fun warmDesktopStateTreeInMemory(db: MasterRoomDatabase) {
             }
             nodes.clearFrameCache()
         }
+        // Warm LZ4 storage-blob compression/decompression JIT paths (#717 / #198).
+        val sample = ByteArray(4096) { ((it / 16) and 0x3F).toByte() }
+        repeat(16) {
+            val encoded = StorageBlobCompressionV1.encodeIfSmaller(sample, minInputBytes = 512)
+            val decoded = StorageBlobCompressionV1.decode(encoded, maxOutputBytes = 8192, expectedLength = sample.size)
+            check(decoded.size == sample.size)
+        }
     }
 }

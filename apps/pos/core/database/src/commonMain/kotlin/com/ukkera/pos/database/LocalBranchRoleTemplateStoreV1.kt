@@ -56,12 +56,21 @@ public sealed interface LocalBranchRoleTemplateReadRequestV1 {
 
     @Serializable
     @SerialName("LIST_ALL")
-    public data class ListAll(public val includeArchived: Boolean = false) : LocalBranchRoleTemplateReadRequestV1
+    public data class ListAll(
+        public val includeArchived: Boolean = false,
+        public val after: DomainId? = null,
+        public val limit: Int = 50,
+    ) : LocalBranchRoleTemplateReadRequestV1 {
+        init {
+            require(limit in 1..50) { "limit must be in 1..50" }
+        }
+    }
 }
 
 @Serializable
 public data class LocalBranchRoleTemplateReadResponseV1(
     public val templates: List<BranchRoleTemplateV1>,
+    public val nextAfter: DomainId? = null,
 )
 
 @Serializable
@@ -200,33 +209,54 @@ public class LocalBranchRoleTemplateReadHandlerV1 : MasterReadHandler {
         val req = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateReadRequestV1>(
             normalized.copyBytes().decodeToString(throwOnInvalidSequence = true),
         )
-        val templates = when (req) {
+        val (templates, nextAfter) = when (req) {
             is LocalBranchRoleTemplateReadRequestV1.GetById -> {
                 val row = view.aggregate(AggregateKey(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, req.templateId))
-                if (row == null) emptyList() else listOf(
+                val found = if (row == null) emptyList() else listOf(
                     LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
                         row.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
                     ),
                 )
+                found to null
             }
             is LocalBranchRoleTemplateReadRequestV1.ListAll -> {
                 val collected = mutableListOf<BranchRoleTemplateV1>()
-                var cursor: DomainId? = null
-                while (collected.size < 256) {
+                var cursor: DomainId? = req.after
+                var scannedPages = 0
+                var resumeAfter: DomainId? = null
+                val maxScanPages = 4
+                while (scannedPages < maxScanPages) {
                     val page = view.aggregateKeys(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, after = cursor, limit = 50)
-                    if (page.keys.isEmpty()) break
+                    scannedPages++
+                    if (page.keys.isEmpty()) {
+                        resumeAfter = null
+                        break
+                    }
                     val ids = page.keys.map { it.id }
                     val rows = view.aggregates(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, ids)
-                    for (id in ids) {
+                    var hitLimit = false
+                    for (idx in ids.indices) {
+                        val id = ids[idx]
                         val stored = rows[id] ?: continue
                         val parsed = LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
                             stored.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
                         )
-                        if (req.includeArchived || !parsed.archived) collected += parsed
+                        if (req.includeArchived || !parsed.archived) {
+                            collected += parsed
+                            if (collected.size == req.limit) {
+                                val hasMoreInPage = idx + 1 < ids.size
+                                resumeAfter = if (hasMoreInPage || page.nextAfter != null) id else null
+                                hitLimit = true
+                                break
+                            }
+                        }
                     }
-                    cursor = page.nextAfter ?: break
+                    if (hitLimit) break
+                    cursor = page.nextAfter
+                    resumeAfter = cursor
+                    if (cursor == null) break
                 }
-                collected.sortedBy { it.templateId.value }
+                collected.toList() to resumeAfter
             }
         }
         val targetId = when (req) {
@@ -255,7 +285,7 @@ public class LocalBranchRoleTemplateReadHandlerV1 : MasterReadHandler {
                 )
                 return StoredBytes(
                     LocalBranchRoleTemplateProfileV1.json.encodeToString(
-                        LocalBranchRoleTemplateReadResponseV1(templates),
+                        LocalBranchRoleTemplateReadResponseV1(templates, nextAfter),
                     ).encodeToByteArray(),
                 )
             }

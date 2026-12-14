@@ -46,7 +46,7 @@ class RetainedFragmentPageSupportingTest {
             }
             val fragment = writer.finish()
             val commitment = StockFragmentChainV2().also { it.append(0, fragment) }.finish()
-            val operations = (2_000 until 3_024).map { OperationId(testId(it).value) }
+            val operations = (2_000 until 7_000).map { OperationId(testId(it).value) }
             val owner = fixture.store()
             fixture.database.useWriterConnection { connection ->
                 requireDurableWriter(connection)
@@ -116,7 +116,7 @@ class RetainedFragmentPageSupportingTest {
                         var reused = false
                         suspend fun afterParseEviction() = reader.withLiteralRevalidationBatch {
                             val first = assertIs<RetainedOriginalV2.Streamed>(reader.read(operation)).evidence
-                            for (other in operations.drop(1).take(300)) {
+                            for (other in operations.drop(1).take(4_800)) {
                                 assertIs<RetainedOriginalV2.Streamed>(reader.read(other))
                             }
                             val selected = assertIs<RetainedOriginalV2.Streamed>(reader.read(operation)).evidence
@@ -760,11 +760,11 @@ class RetainedFragmentPageSupportingTest {
         val ev1 = sampleEvidence(op1)
         val ev2 = sampleEvidence(op2)
         // Scope isolation & basic hit.
-        memo.rememberLegacy(TEST_SCOPE, op1, ev1, 2_500_000L)
+        memo.rememberLegacy(TEST_SCOPE, op1, ev1, 20_000_000L)
         assertSame(ev1, memo.matchingLegacy(TEST_SCOPE, op1))
         assertNull(memo.matchingLegacy(otherScope, op1))
-        // 4 MiB bound evicts LRU entry cleanly.
-        memo.rememberLegacy(TEST_SCOPE, op2, ev2, 2_500_000L)
+        // 32 MiB bound evicts LRU entry cleanly.
+        memo.rememberLegacy(TEST_SCOPE, op2, ev2, 20_000_000L)
         assertNull(memo.matchingLegacy(TEST_SCOPE, op1))
         assertSame(ev2, memo.matchingLegacy(TEST_SCOPE, op2))
         // Close clears and rejects subsequent inserts.

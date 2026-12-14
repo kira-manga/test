@@ -466,16 +466,14 @@ internal class TransactionPlanSpool private constructor(
         suspend fun flush() {
             if (used == 0) return
             val bytes = buffer.copyOf(used)
-            val stored = StorageBlobCompressionV1.encodeIfSmaller(bytes)
             try {
                 loan.sql("INSERT INTO main.journal_fragment_v2(scope,operationId,ordinal,byteCount,payload,payloadHash) VALUES(?,?,?,?,?,?)") { statement ->
                     statement.bindText(1, context.scope.storageKey()); statement.bindText(2, context.operationId.value); statement.bindLong(3, ordinal)
-                    statement.bindLong(4, bytes.size.toLong()); statement.bindBlob(5, stored); statement.bindText(6, sha256(bytes).value)
+                    statement.bindLong(4, bytes.size.toLong()); statement.bindBlob(5, bytes); statement.bindText(6, sha256(bytes).value)
                     stockSqlRequireV2(!statement.step())
                 }
                 chain.append(ordinal, bytes); ordinal = stockCheckedAddV2(ordinal, 1); used = 0
             } finally {
-                if (stored !== bytes) stored.fill(0)
                 bytes.fill(0)
             }
         }

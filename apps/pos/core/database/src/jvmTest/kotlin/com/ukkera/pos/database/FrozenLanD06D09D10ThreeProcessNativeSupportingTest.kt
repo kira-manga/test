@@ -885,6 +885,7 @@ class FrozenLanD06D09D10ThreeProcessNativeSupportingTest {
                 assertEquals("CARD", paid1.tenders.single().tender.kind)
             }
             assertEquals(100_000L, master.readCashSession("cashier.a", CASHIER_A_PASSWORD, cashA).expectedCash.minor, "External sale must have cash_delta=0 (drawer stays 100,000)")
+            awaitKeyCheckingProcesses(exchange, "client2.d06-converged-11", c.procC1, c.procC2)
             exchange.putText("master.d06-sale1-verified", "ok")
 
             // Variant 3: C1 reconnected cleanly right before sale2 so latestAcceptedConnectionIndex() IS C1's exact connection!
@@ -2207,7 +2208,7 @@ internal object FrozenLanD06D09D10ClientProcess {
                     skuId = skuA,
                     stages = listOf(
                         "12" to { exchange.putText("client2.d06-watching-12", "12") },
-                        "11" to { },
+                        "11" to { exchange.putText("client2.d06-converged-11", "11") },
                         "10" to { exchange.putText("client2.d06-converged-10", "10") },
                     ),
                 )

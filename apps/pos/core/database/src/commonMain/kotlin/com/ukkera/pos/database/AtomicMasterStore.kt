@@ -1169,7 +1169,8 @@ public class AtomicMasterStore internal constructor(
                                     val query = selection.request.query
                                     val ready = view.withBatchReadSelectionCut(
                                         selectedCheckoutRead = CheckoutReadScope.STOCK_RESERVATION.takeIf {
-                                            ordinaryLanBusinessBatch && query == RETAIL_CHECKOUT_STOCK_READ
+                                            ordinaryLanBusinessBatch &&
+                                                (query == RETAIL_CHECKOUT_STOCK_READ || query in STOCK_QUANTITY_CHECKOUT_READS)
                                         },
                                         cashierRecordedPayment = ordinaryLanBusinessBatch && query in ORDINARY_RECORDED_PAYMENT_READS,
                                         acceptedReturnActor = principal.actorId.takeIf {
@@ -1487,8 +1488,9 @@ public class AtomicMasterStore internal constructor(
                             view.bindStockPreparationCheckpoint()
                             view.bindBusinessPointCheckpoint()
                             val lanBusinessChanges = changes?.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS
-                            if (request.query == RETAIL_CHECKOUT_STOCK_READ && rpcAudience == null &&
-                                (changes == null || lanBusinessChanges))
+                            if ((request.query == RETAIL_CHECKOUT_STOCK_READ ||
+                                    (recovery.holds.isEmpty() && request.query in STOCK_QUANTITY_CHECKOUT_READS)) &&
+                                rpcAudience == null && (changes == null || lanBusinessChanges))
                                 view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
                             // Ordinary cashier reads (including authenticated LAN_BUSINESS client reads)
                             // can use the same recorded source on this authenticated writer cut.
@@ -2458,6 +2460,10 @@ public class AtomicMasterStore internal constructor(
                                 stockProjection?.recordedStartDirectReceivingWriter(normalized, request.operationId) == true) {
                                 view.bindDirectReceivingStockPlan(request.operationId)
                             }
+                            if (!preflight && request.actionApprovalId == null && physicalAction == null && rpcAudience == null &&
+                                recovery.holds.isEmpty() && request.command == StockStreamingCommandsV2.COLLECTION) {
+                                view.bindDirectCollectionStockPlan(request.operationId)
+                            }
                             var stockPreparationBound = false
                             if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command) {
                                 if (request.actionApprovalId == null) {
@@ -3052,7 +3058,8 @@ public class AtomicMasterStore internal constructor(
                                     val request = access.request
                                     val handler = readHandlers[request.query] ?: return@checkAccess refusedAccess()
                                     val normalized = checkNotNull(selectedNormalized)
-                                    if (ordinaryLanBusiness && request.query == RETAIL_CHECKOUT_STOCK_READ) {
+                                    if (ordinaryLanBusiness &&
+                                        (request.query == RETAIL_CHECKOUT_STOCK_READ || request.query in STOCK_QUANTITY_CHECKOUT_READS)) {
                                         view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
                                     }
                                     if (ordinaryLanBusiness && request.query in ORDINARY_RECORDED_PAYMENT_READS) {
@@ -4298,6 +4305,11 @@ internal class TransactionView private constructor(
         stockAccess?.bindDirectReceivingPlan(operationId)
     }
 
+    internal suspend fun bindDirectCollectionStockPlan(operationId: OperationId) {
+        ensureBody()
+        stockAccess?.bindDirectCollectionPlan(operationId)
+    }
+
     internal suspend fun bindStockPreparationCheckpoint(retailReturn: Boolean = false, retailReturnIssueCut: Boolean = false) {
         ensureBody()
         val access = stockAccess ?: return
@@ -5203,6 +5215,10 @@ internal val ROOTED_COMMIT_PHASE_COMMANDS: Set<CommandKey> = setOf(
  */
 private val RETAIL_CASHIER_REFERENCE_READ = ReadKey("local.configuration.read", 1)
 private val RETAIL_CHECKOUT_STOCK_READ = ReadKey("sales.collection.stock", 2)
+private val STOCK_QUANTITY_CHECKOUT_READS = setOf(
+    ReadKey("stock.quantities", 1),
+    ReadKey("stock.quantity.position", 1),
+)
 private val CASHIER_COLLECTION_READ = ReadKey("sales.collection.read", 1)
 private val CASHIER_CUSTOMER_RECEIPT_READ = ReadKey("sales.customer-receipt.read", 1)
 private val CASHIER_FINANCIAL_OBSERVATION_READ = ReadKey("sales.financial-observation.read", 3)

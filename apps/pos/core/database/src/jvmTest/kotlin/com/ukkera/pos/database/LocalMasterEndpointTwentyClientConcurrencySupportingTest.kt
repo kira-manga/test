@@ -4,16 +4,22 @@ import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import dev.p2pkit.core.PeerFingerprint
+import dev.p2pkit.rpc.RpcApplicationSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Verifies #714 / #298 / #198: default production queue & concurrency sizing on
@@ -238,11 +244,15 @@ class LocalMasterEndpointTwentyClientConcurrencySupportingTest {
             }
             firstEntered.await()
 
+            val totalBurstJobs = (clientCount * writesPerClient - 1) + (clientCount * readsPerClient)
+            val enteredCount = AtomicInteger(0)
+            val allSubmitted = CompletableDeferred<Unit>()
             val writeJobs = clients.flatMapIndexed { clientIdx, entry ->
                 val countForClient = if (clientIdx == 0) writesPerClient - 1 else writesPerClient
                 (1..countForClient).map {
                     async(Dispatchers.Default) {
                         val creds = LocalGatewayCredentials(entry.connectionId, OpaqueCredential(ByteArray(32) { entry.tokenByte }))
+                        if (enteredCount.incrementAndGet() == totalBurstJobs) allSubmitted.complete(Unit)
                         endpoint.execute(
                             creds,
                             MutationRequest(OperationId.random(), burstWriteHandler.key, StoredBytes(DomainId.random().value.encodeToByteArray())),
@@ -256,13 +266,16 @@ class LocalMasterEndpointTwentyClientConcurrencySupportingTest {
                         val creds = LocalGatewayCredentials(entry.connectionId, OpaqueCredential(ByteArray(32) { entry.tokenByte }))
                         val payload = "read-${entry.deviceId.value}-$readIdx"
                         val expected = "${entry.actorId.value}:$payload"
+                        if (enteredCount.incrementAndGet() == totalBurstJobs) allSubmitted.complete(Unit)
                         expected to endpoint.read(creds, ReadRequest(burstReadHandler.key, StoredBytes(payload.encodeToByteArray())))
                     }
                 }
             }
 
-            // Release the barrier once all 20 clients' burst submissions are queued.
-            kotlinx.coroutines.delay(150)
+            // Deterministically wait until all 139 burst coroutines are launched and queued behind
+            // the held firstWrite before releasing the barrier.
+            allSubmitted.await()
+            repeat(5) { yield() }
             releaseBarrier.complete(Unit)
 
             val allWriteReplies = listOf(firstWrite.await()) + writeJobs.awaitAll()
@@ -293,5 +306,71 @@ class LocalMasterEndpointTwentyClientConcurrencySupportingTest {
         } finally {
             fixture.close()
         }
+    }
+
+    @Test
+    fun twentyConcurrentClientSessionsRetainedAndSelectivelyInvalidatedInRpcSessionFence() = runBlocking {
+        val fence = LocalMasterRpcSessionFence()
+        val originToken = Any()
+        fence.bind(originToken)
+        val epoch = assertNotNull(fence.captureSessionEpoch(originToken))
+
+        val sessions = (1..20).map { idx ->
+            val actorId = testId(800 + idx)
+            val deviceId = testId(850 + idx)
+            val sessionId = testId(900 + idx)
+            val fpChar = ('a' + (idx - 1))
+            // Canonical 256-bit RFC 4648 Base32 (52 chars; final char's low 4 padding bits must be 0, e.g. 'a')
+            val fp = PeerFingerprint("p2f1-" + fpChar.toString().repeat(51) + "a")
+            val identity = LocalMasterRpcSessionIdentity(
+                scope = TEST_SCOPE,
+                actorId = actorId,
+                deviceId = deviceId,
+                sessionId = sessionId,
+                generation = SessionGeneration(1),
+                admissionRevision = Revision(1),
+                purpose = AuthenticationPurpose.INTERACTIVE,
+            )
+            val sdkSession = RpcApplicationSession(fp, actorId.value, sessionId.value, 60.seconds)
+            assertTrue(
+                fence.retainResourceApplicationSession(originToken, epoch, sdkSession, identity),
+                "Client #$idx resource session must retain cleanly in LocalMasterRpcSessionFence",
+            )
+            identity to sdkSession
+        }
+
+        // All 20 concurrent client sessions are active simultaneously.
+        assertEquals(20, sessions.count { it.second.isActive })
+
+        // Policy invalidation for client #7 cuts ONLY client #7's resource session; the other 19 stay active!
+        val targetActor = sessions[6].first.actorId
+        fence.beforeProtectedWrite(LocalMasterRpcSessionInvalidation.Policy(TEST_SCOPE, targetActor))
+        assertFalse(sessions[6].second.isActive, "Policy-updated client #7 resource session must be cut")
+        sessions.forEachIndexed { idx, (_, sdkSession) ->
+            if (idx != 6) {
+                assertTrue(sdkSession.isActive, "Unrelated client #${idx + 1} session must remain active")
+            }
+        }
+
+        // Verify 8-slot auth concurrency budget is accepted by LocalMasterSecurityDependencies
+        val authDeps = LocalMasterSecurityDependencies(
+            protection = UnavailableDeviceProtectedLocalStorage,
+            storageKey = ProtectedStorageKeyReference(testId(990)),
+            passwords = object : LocalPasswordHasher {
+                override suspend fun create(password: CharArray, binding: CredentialBinding, pepperReference: ProtectedPepperReference) =
+                    PasswordHashingResult.Unavailable(PasswordFailure.PROVIDER_UNAVAILABLE)
+                override suspend fun verify(password: CharArray, expectedBinding: CredentialBinding, record: PasswordHashRecord) =
+                    PasswordVerificationResult.Unavailable(PasswordFailure.PROVIDER_UNAVAILABLE)
+            },
+            pepperReference = ProtectedPepperReference(testId(991)),
+            entropy = LocalAuthenticationEntropy { it.fill(1) },
+            environment = LocalAuthenticationEnvironment { null },
+            peers = LocalAuthenticatedPeerSource { null },
+            maximumConcurrentAuthentication = 8,
+        )
+        assertEquals(8, authDeps.maximumConcurrentAuthentication)
+
+        // Clean up remaining SDK sessions
+        sessions.forEach { (_, s) -> if (s.isActive) s.revoke() }
     }
 }

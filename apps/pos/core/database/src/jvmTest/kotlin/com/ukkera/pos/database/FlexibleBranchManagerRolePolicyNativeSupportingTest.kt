@@ -2,13 +2,19 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import java.security.SecureRandom
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -386,6 +392,417 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 maximumAmountMinor = 5_000L,
                 maximumPercentageBasisPoints = null,
             )
+        }
+        // Duplicate (action, verb) grants inside a template rejected
+        assertFailsWith<IllegalArgumentException> {
+            BranchRoleTemplateV1(
+                templateId = testId(910),
+                displayName = "Duplicate Grants",
+                revision = Revision(1),
+                grants = listOf(
+                    BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM, GrantEffect.DENY),
+                    BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM, GrantEffect.ALLOW),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun composeNextPolicyEnforcesStrictExplicitDenyWinsOverAllowAndRevocation() {
+        val templateWithDeny = BranchRoleTemplateV1(
+            templateId = testId(911),
+            displayName = "Restricted Cashier",
+            revision = Revision(1),
+            grants = listOf(
+                BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM, GrantEffect.ALLOW),
+                BranchRoleGrantTemplateV1(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM, GrantEffect.DENY),
+                BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM, GrantEffect.ALLOW),
+            ),
+        )
+        // 1. additionalGrants ALLOW cannot overwrite a template DENY, and revokedPermissions cannot strip DENY!
+        val policy1 = BranchRolePolicyComposerV1.composeNextPolicy(
+            scope = TEST_SCOPE,
+            actorId = testId(912),
+            previousPolicyRevision = Revision(0),
+            roleTemplate = templateWithDeny,
+            additionalGrants = listOf(
+                BranchRoleGrantTemplateV1(
+                    SecurityAction.RETURN_ACCEPT,
+                    PermissionVerb.PERFORM,
+                    GrantEffect.ALLOW,
+                    maximumAmountCurrency = Currency.EGP,
+                    maximumAmountMinor = 50_000L,
+                ),
+                BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM, GrantEffect.DENY),
+            ),
+            revokedPermissions = setOf(
+                Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+            ),
+        )
+        val byPerm = policy1.grants.associateBy { it.permission }
+        // Template DENY wins over additionalGrants ALLOW and survives revokedPermissions
+        assertEquals(GrantEffect.DENY, byPerm[Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM)]?.effect)
+        // additionalGrants DENY wins over template ALLOW
+        assertEquals(GrantEffect.DENY, byPerm[Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM)]?.effect)
+        // Pure ALLOW revoked via revokedPermissions is removed (fail-closed ungranted)
+        assertNull(byPerm[Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM)])
+    }
+
+    @Test
+    fun listAllRoleTemplatesPaginatesCleanlyWithCursorWithoutTruncation() = runBlocking {
+        val fixture = StoreFixture()
+        val roleWriteHandler = LocalBranchRoleTemplateCommandHandlerV1()
+        val roleReadHandler = LocalBranchRoleTemplateReadHandlerV1()
+        val managerId = testId(920)
+        val managerConn = testId(921)
+        val managerPolicy = BranchRolePolicyComposerV1.composeNextPolicy(
+            scope = TEST_SCOPE,
+            actorId = managerId,
+            previousPolicyRevision = Revision(0),
+            roleTemplate = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(922)),
+        )
+        val verifier = object : PrincipalVerifier {
+            override suspend fun verifyLocal(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? =
+                if (credentials.connectionId == managerConn) {
+                    VerifiedLocalIdentity(managerId, TEST_SCOPE, TEST_AUTHORITY.deviceId, testId(923), SessionGeneration(1), Revision(1), AuthenticationPurpose.INTERACTIVE)
+                } else null
+            override suspend fun verifyCentral(credentials: CentralGatewayCredentials): VerifiedCentralIdentity? = null
+            override suspend fun verifyDevice(credentials: DeviceGatewayCredentials): VerifiedDeviceIdentity? = null
+            override suspend fun verifyService(credentials: ServiceGatewayCredentials): VerifiedServiceIdentity? = null
+        }
+        val auth = TransactionAuthorizationSource { principal, view ->
+            if (view.aggregate(AUTH_KEY) == null || principal.subjectId != managerId) null else {
+                AuthorizationSnapshot(
+                    principal.subjectId, principal.kind, principal.scope, principal.authenticationId,
+                    principal.generation, principal.deviceId, principal.admissionRevision, managerPolicy.revision,
+                    true, true, true, AuthenticationPurpose.INTERACTIVE, managerPolicy.grants,
+                )
+            }
+        }
+        val managerCreds = LocalGatewayCredentials(managerConn, OpaqueCredential(ByteArray(32) { 7 }))
+        try {
+            fixture.seed()
+            val store = AtomicMasterStore(
+                fixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(roleWriteHandler), auth,
+                fixture.runtime, MasterClock { fixture.clockValue }, readHandlers = listOf(roleReadHandler),
+            )
+            val endpoint = LocalMasterEndpoint(
+                store = store,
+                principals = TrustedPrincipalFactory(verifier),
+                authentication = object : LocalAuthenticationService {
+                    override suspend fun signIn(connectionId: DomainId, login: LocalLoginIdentifier, password: CharArray, explicitDeviceMove: Boolean) = LocalAuthenticationResult.Unavailable
+                    override suspend fun refresh(credentials: LocalGatewayCredentials) = LocalAuthenticationResult.Unavailable
+                    override suspend fun current(credentials: LocalGatewayCredentials) = LocalSessionViewResult.Unavailable
+                    override suspend fun logout(credentials: LocalGatewayCredentials) = LocalSignOutResult.Unavailable
+                },
+                credentials = object : LocalCredentialAdministration {
+                    override suspend fun provisionAccount(requestId: DomainId, definition: LocalAccountProvisioning, password: CharArray?) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun admitDevice(requestId: DomainId, admission: LocalDeviceAdmission) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun revokeDevice(operator: LocalGatewayCredentials, requestId: DomainId, deviceId: DomainId, expectedRevision: Revision) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun lookupAccountProvisioning(requestId: DomainId, definition: LocalAccountProvisioning, credentialWasProvided: Boolean) = LocalProvisioningStatus.Unavailable
+                    override suspend fun lookupDeviceAdmission(requestId: DomainId, admission: LocalDeviceAdmission) = LocalProvisioningStatus.Unavailable
+                    override suspend fun activatePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun lookupPolicyActivation(requestId: DomainId, nextPolicy: ActivatedLocalPolicy) = LocalProvisioningStatus.Unavailable
+                    override suspend fun reactivateAccount(requestId: DomainId, target: LocalAccountReactivation) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun lookupAccountReactivation(requestId: DomainId, target: LocalAccountReactivation) = LocalProvisioningStatus.Unavailable
+                    override suspend fun resetCredential(operator: LocalGatewayCredentials, actorId: DomainId, expectedRevision: Revision, newPassword: CharArray) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun revokeSession(operator: LocalGatewayCredentials, actorId: DomainId, sessionId: DomainId, expectedRevision: Revision) = LocalCredentialAdministrationResult.Unavailable
+                    override suspend fun disableAccount(operator: LocalGatewayCredentials, actorId: DomainId, expectedRevision: Revision) = LocalCredentialAdministrationResult.Unavailable
+                },
+                approvals = object : LocalActionApprovalService {
+                    override suspend fun preview(requestor: LocalGatewayCredentials, request: MutationRequest, retiredApprovalId: DomainId?) = LocalActionApprovalPreviewResult.Unavailable
+                    override suspend fun issue(approvalId: DomainId, requestor: LocalGatewayCredentials, request: MutationRequest, confirmationDigest: PayloadDigest, approverLogin: LocalLoginIdentifier, approverPassword: CharArray, retiredApprovalId: DomainId?) = LocalActionApprovalIssueResult.Unavailable
+                    override suspend fun lookup(approvalId: DomainId, requestor: LocalGatewayCredentials, confirmationDigest: PayloadDigest) = LocalActionApprovalStatus.Unavailable
+                    override suspend fun retire(approvalId: DomainId, requestor: LocalGatewayCredentials, request: MutationRequest, confirmationDigest: PayloadDigest) = LocalActionApprovalRetireResult.Denied
+                },
+                retirement = LocalMasterRetirement { },
+                watchdogDispatcher = Dispatchers.Default,
+                dispatcher = Dispatchers.Default,
+                workers = 1,
+            )
+            // Insert 5 distinct templates, archive 1 of them, and paginate with limit = 2!
+            val ids = (1..5).map { testId(930 + it) }
+            for ((idx, id) in ids.withIndex()) {
+                val tmpl = BranchRoleTemplateDefaultsV1.cashierTemplate(id).copy(displayName = "Role-$idx")
+                val payload = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString<LocalBranchRoleTemplateCommandV1>(
+                        LocalBranchRoleTemplateCommandV1.Upsert(tmpl, expectedRevision = null),
+                    ).encodeToByteArray(),
+                )
+                assertTrue(assertIs<MutationReply.Recorded>(endpoint.execute(managerCreds, MutationRequest(OperationId.random(), LocalBranchRoleTemplateProfileV1.WRITE_COMMAND, payload))).committed)
+            }
+            // Archive index 2
+            val archivePayload = StoredBytes(
+                LocalBranchRoleTemplateProfileV1.json.encodeToString<LocalBranchRoleTemplateCommandV1>(
+                    LocalBranchRoleTemplateCommandV1.Archive(ids[2], expectedRevision = Revision(1)),
+                ).encodeToByteArray(),
+            )
+            assertTrue(assertIs<MutationReply.Recorded>(endpoint.execute(managerCreds, MutationRequest(OperationId.random(), LocalBranchRoleTemplateProfileV1.WRITE_COMMAND, archivePayload))).committed)
+
+            // Paginate active-only with limit = 2 -> must collect all 4 active templates across pages cleanly
+            val collected = mutableListOf<DomainId>()
+            var after: DomainId? = null
+            var pages = 0
+            do {
+                val reqBytes = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString<LocalBranchRoleTemplateReadRequestV1>(
+                        LocalBranchRoleTemplateReadRequestV1.ListAll(includeArchived = false, after = after, limit = 2),
+                    ).encodeToByteArray(),
+                )
+                val data = assertIs<ReadReply.Data>(endpoint.read(managerCreds, ReadRequest(LocalBranchRoleTemplateProfileV1.READ_QUERY, reqBytes)))
+                val resp = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateReadResponseV1>(data.payload.copyBytes().decodeToString())
+                assertTrue(resp.templates.size <= 2)
+                collected += resp.templates.map { it.templateId }
+                after = resp.nextAfter
+                pages++
+                assertTrue(pages <= 5)
+            } while (after != null)
+            assertEquals(4, collected.size)
+            assertEquals(setOf(ids[0], ids[1], ids[3], ids[4]), collected.toSet())
+
+            endpoint.stopAccepting()
+            endpoint.awaitQuiescence()
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun branchManagerUpdatesEmployeePolicyViaRealRoomLocalAdministrationServiceAndSurvivesColdReopen() = runBlocking {
+        val fixture = StoreFixture()
+        val managerId = testId(940)
+        val cashierId = testId(941)
+        val deviceId = TEST_AUTHORITY.deviceId
+        val managerConn = testId(942)
+        val cashierConn = testId(943)
+        val storageRef = ProtectedStorageKeyReference(testId(944))
+        val pepperRef = ProtectedPepperReference(testId(945))
+        val issuerContextId = testId(946)
+        val bootId = testId(950)
+        val roleTemplateId = testId(947)
+        val keyBytes = ByteArray(32) { (it + 33).toByte() }
+        val pepperBytes = ByteArray(32) { (it + 55).toByte() }
+        val pepperKey = SecretKeySpec(pepperBytes, "HmacSHA256")
+        val pepper = object : DeviceProtectedPepper {
+            override val protectionStatus: KeyProtectionStatus = KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT
+            override suspend fun hmacSha256(reference: ProtectedPepperReference, message: ByteArray): PepperMacResult {
+                val mac = Mac.getInstance("HmacSHA256")
+                mac.init(pepperKey)
+                return PepperMacResult.Authenticated(mac.doFinal(message))
+            }
+        }
+        var ceremonyOpen = true
+        val provisioning = LocalProvisioningAuthority { request ->
+            if (ceremonyOpen) LocalProvisioningPermit(request) { ceremonyOpen } else null
+        }
+        var peerCurrent = true
+        val peerMap = mapOf(
+            managerConn to LocalAuthenticatedPeer(managerConn, TEST_SCOPE, deviceId, "dev-key-1", "fp-1") { peerCurrent },
+            cashierConn to LocalAuthenticatedPeer(cashierConn, TEST_SCOPE, deviceId, "dev-key-1", "fp-1") { peerCurrent },
+        )
+        var monoMs = 10_000L
+        val deps = LocalMasterSecurityDependencies(
+            protection = TestLocalStorageAead(storageRef, keyBytes),
+            storageKey = storageRef,
+            passwords = JvmLocalPasswordHasher(pepper, PasswordHashParameters()),
+            pepperReference = pepperRef,
+            entropy = LocalAuthenticationEntropy { out -> SecureRandom().nextBytes(out) },
+            environment = LocalAuthenticationEnvironment { LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, monoMs)) },
+            peers = LocalAuthenticatedPeerSource { id -> peerMap[id] },
+            maximumConcurrentAuthentication = 8,
+            provisioning = provisioning,
+        )
+        val roleWriteHandler = LocalBranchRoleTemplateCommandHandlerV1()
+        val roleReadHandler = LocalBranchRoleTemplateReadHandlerV1()
+
+        var managerTokens: LocalSessionTokens? = null
+        var cashierTokens: LocalSessionTokens? = null
+        try {
+            fixture.seed()
+            val security = LocalMasterSecurity(fixture.database, TEST_SCOPE, deps)
+            val store = AtomicMasterStore(
+                fixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(roleWriteHandler),
+                security.authorization, fixture.runtime, MasterClock { fixture.clockValue },
+                readHandlers = listOf(roleReadHandler),
+            )
+            val endpoint = LocalMasterEndpoint(
+                store = store,
+                principals = security.principalFactory,
+                authentication = security.authentication,
+                credentials = security.credentials,
+                approvals = security.createApprovalService(store.approvalCommandPreparation()),
+                retirement = LocalMasterRetirement { },
+                watchdogDispatcher = Dispatchers.Default,
+                dispatcher = Dispatchers.Default,
+                workers = 1,
+                administration = security.administration,
+            )
+
+            // 1. Provision device + Branch Manager + Cashier via real RoomLocalCredentialAdministration
+            val admission = LocalDeviceAdmission(TEST_SCOPE, deviceId, Revision(0), true, "dev-key-1", "fp-1", setOf("pos.local"))
+            assertIs<LocalCredentialAdministrationResult.Applied>(endpoint.admitDevice(DomainId.random(), admission))
+
+            val tokenPolicy = LocalTokenPolicy(accessLifetimeMillis = 3_600_000L, workLifetimeMillis = 7_200_000L)
+            val managerInitialPolicy = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = managerId,
+                revision = Revision(0),
+                grants = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(948)).grants.map { it.toPermissionGrant(TEST_SCOPE, managerId) },
+                sessionPolicy = LocalSessionPolicy(2),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            val cashierInitialPolicy = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = cashierId,
+                revision = Revision(0),
+                grants = BranchRoleTemplateDefaultsV1.cashierTemplate(testId(949), allowDirectReturnAcceptance = false).grants.map { it.toPermissionGrant(TEST_SCOPE, cashierId) },
+                sessionPolicy = LocalSessionPolicy(2),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            assertIs<LocalCredentialAdministrationResult.Applied>(
+                endpoint.provisionAccount(
+                    DomainId.random(),
+                    LocalAccountProvisioning(managerId, LocalLoginIdentifier("manager.a"), managerInitialPolicy, tokenPolicy, setOf(deviceId)),
+                    "mgr-pass-2026".toCharArray(),
+                ),
+            )
+            assertIs<LocalCredentialAdministrationResult.Applied>(
+                endpoint.provisionAccount(
+                    DomainId.random(),
+                    LocalAccountProvisioning(cashierId, LocalLoginIdentifier("cashier.a"), cashierInitialPolicy, tokenPolicy, setOf(deviceId)),
+                    "cash-pass-2026".toCharArray(),
+                ),
+            )
+            // Close provisioning ceremony permanently — from here on, ONLY Branch Manager runtime authority exists!
+            ceremonyOpen = false
+
+            // 2. Real interactive login for both Manager and Cashier
+            managerTokens = assertIs<LocalAuthenticationResult.Authenticated>(
+                endpoint.signIn(managerConn, LocalLoginIdentifier("manager.a"), "mgr-pass-2026".toCharArray()),
+            ).tokens
+            cashierTokens = assertIs<LocalAuthenticationResult.Authenticated>(
+                endpoint.signIn(cashierConn, LocalLoginIdentifier("cashier.a"), "cash-pass-2026".toCharArray()),
+            ).tokens
+            val managerCreds = LocalGatewayCredentials(managerConn, managerTokens.access)
+            val cashierCreds = LocalGatewayCredentials(cashierConn, cashierTokens.access)
+
+            // 3. Manager persists Store A customized Cashier role template granting direct RETURN_ACCEPT (50,000 EGP)
+            val customCashierTemplate = BranchRoleTemplateDefaultsV1.cashierTemplate(
+                templateId = roleTemplateId,
+                allowDirectReturnAcceptance = true,
+                directReturnCeilingMinor = 50_000L,
+            )
+            val upsertBytes = StoredBytes(
+                LocalBranchRoleTemplateProfileV1.json.encodeToString<LocalBranchRoleTemplateCommandV1>(
+                    LocalBranchRoleTemplateCommandV1.Upsert(customCashierTemplate, expectedRevision = null),
+                ).encodeToByteArray(),
+            )
+            assertTrue(assertIs<MutationReply.Recorded>(endpoint.execute(managerCreds, MutationRequest(OperationId.random(), LocalBranchRoleTemplateProfileV1.WRITE_COMMAND, upsertBytes))).committed)
+
+            // 4. Compose Cashier's Revision(1) policy from the stored template and activate via REAL RoomLocalAdministrationService!
+            val nextCashierPolicy = BranchRolePolicyComposerV1.composeNextPolicy(
+                scope = TEST_SCOPE,
+                actorId = cashierId,
+                previousPolicyRevision = Revision(0),
+                roleTemplate = customCashierTemplate,
+            )
+            // 4a. Unprivileged Cashier attempting updateEmployeePolicy -> DENIED
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                endpoint.updateEmployeePolicy(cashierCreds, DomainId.random(), nextCashierPolicy),
+            )
+            // 4b. Manager attempting self-escalation -> DENIED
+            val selfPolicy = BranchRolePolicyComposerV1.composeNextPolicy(
+                scope = TEST_SCOPE,
+                actorId = managerId,
+                previousPolicyRevision = Revision(0),
+                roleTemplate = customCashierTemplate,
+            )
+            assertEquals(
+                LocalCredentialAdministrationResult.Denied,
+                endpoint.updateEmployeePolicy(managerCreds, DomainId.random(), selfPolicy),
+            )
+            // 4c. Branch Manager updates Cashier's policy -> APPLIED in real encrypted RoomLocalSecurityStore!
+            val policyReqId = DomainId.random()
+            val applied = assertIs<LocalCredentialAdministrationResult.Applied>(
+                endpoint.updateEmployeePolicy(managerCreds, policyReqId, nextCashierPolicy),
+            )
+            assertEquals(policyReqId, applied.eventId)
+            // Idempotent replay with identical requestId + nextPolicy succeeds cleanly
+            assertEquals(
+                LocalCredentialAdministrationResult.Applied(policyReqId),
+                endpoint.updateEmployeePolicy(managerCreds, policyReqId, nextCashierPolicy),
+            )
+
+            // 5. Verify live Cashier session immediately sees Revision(1) with RETURN_ACCEPT granted!
+            val liveView = assertIs<LocalSessionViewResult.Current>(endpoint.current(cashierCreds)).view
+            assertEquals(Revision(1), liveView.policy.revision)
+            assertTrue(liveView.policy.grants.any { it.permission == Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM) && it.effect == GrantEffect.ALLOW })
+
+            // 6. Cold Master reopen preserves BOTH the persisted role template AND Cashier's activated Revision(1) policy!
+            endpoint.stopAccepting()
+            endpoint.awaitQuiescence()
+            val dbPath = fixture.path
+            fixture.close()
+
+            val reopened = StoreFixture(path = dbPath)
+            try {
+                monoMs += 5_000L
+                val reopenedDeps = LocalMasterSecurityDependencies(
+                    protection = TestLocalStorageAead(storageRef, keyBytes),
+                    storageKey = storageRef,
+                    passwords = JvmLocalPasswordHasher(pepper, PasswordHashParameters()),
+                    pepperReference = pepperRef,
+                    entropy = LocalAuthenticationEntropy { out -> SecureRandom().nextBytes(out) },
+                    environment = LocalAuthenticationEnvironment { LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, monoMs)) },
+                    peers = LocalAuthenticatedPeerSource { id -> peerMap[id] },
+                    maximumConcurrentAuthentication = 8,
+                    provisioning = UnavailableLocalProvisioningAuthority,
+                )
+                val reopenedSecurity = LocalMasterSecurity(reopened.database, TEST_SCOPE, reopenedDeps)
+                val reopenedStore = AtomicMasterStore(
+                    reopened.database, TEST_SCOPE, TEST_AUTHORITY, listOf(roleWriteHandler),
+                    reopenedSecurity.authorization, reopened.runtime, MasterClock { reopened.clockValue },
+                    readHandlers = listOf(roleReadHandler),
+                )
+                val reopenedEndpoint = LocalMasterEndpoint(
+                    store = reopenedStore,
+                    principals = reopenedSecurity.principalFactory,
+                    authentication = reopenedSecurity.authentication,
+                    credentials = reopenedSecurity.credentials,
+                    approvals = reopenedSecurity.createApprovalService(reopenedStore.approvalCommandPreparation()),
+                    retirement = LocalMasterRetirement { },
+                    watchdogDispatcher = Dispatchers.Default,
+                    dispatcher = Dispatchers.Default,
+                    workers = 1,
+                    administration = reopenedSecurity.administration,
+                )
+                val reopenedCashierView = assertIs<LocalSessionViewResult.Current>(reopenedEndpoint.current(cashierCreds)).view
+                assertEquals(Revision(1), reopenedCashierView.policy.revision)
+                assertTrue(reopenedCashierView.policy.grants.any { it.permission == Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM) })
+
+                val readReq = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString<LocalBranchRoleTemplateReadRequestV1>(
+                        LocalBranchRoleTemplateReadRequestV1.GetById(roleTemplateId),
+                    ).encodeToByteArray(),
+                )
+                val readResp = assertIs<ReadReply.Data>(reopenedEndpoint.read(managerCreds, ReadRequest(LocalBranchRoleTemplateProfileV1.READ_QUERY, readReq)))
+                val loaded = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateReadResponseV1>(readResp.payload.copyBytes().decodeToString())
+                assertEquals(1, loaded.templates.size)
+                assertEquals(roleTemplateId, loaded.templates.single().templateId)
+                assertFalse(loaded.templates.single().archived)
+                assertNull(loaded.nextAfter)
+
+                reopenedEndpoint.stopAccepting()
+                reopenedEndpoint.awaitQuiescence()
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            managerTokens?.destroy()
+            cashierTokens?.destroy()
+            fixture.close()
         }
     }
 }

@@ -492,6 +492,123 @@ internal class RoomLocalAdministrationService(
         if (applied) LocalCredentialAdministrationResult.Applied(command.requestId) else LocalCredentialAdministrationResult.Denied
     }
 
+    override suspend fun updateEmployeePolicy(
+        operator: LocalGatewayCredentials,
+        requestId: DomainId,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalCredentialAdministrationResult = bounded(
+        LocalCredentialAdministrationResult.Busy,
+        LocalCredentialAdministrationResult.Denied,
+        LocalCredentialAdministrationResult.Unavailable,
+        LocalCredentialAdministrationResult.StorageUncertain,
+    ) {
+        if (nextPolicy.scope != scope || nextPolicy.revision.value == 0L) {
+            return@bounded LocalCredentialAdministrationResult.Denied
+        }
+        val (principal, peer) = authenticate(operator)
+        // Forbid self-escalation and require an interactive Branch Manager / Admin session.
+        if (nextPolicy.actorId == principal.actorId ||
+            principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE
+        ) {
+            return@bounded LocalCredentialAdministrationResult.Denied
+        }
+        val encodedNext = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
+        val policyDigest = try { sha256(encodedNext) } finally { encodedNext.fill(0) }
+        val digest = digestText(
+            "ukkera.local-branch-employee-policy-update/v1",
+            scope.organizationId.value,
+            scope.companyId.value,
+            scope.branchId.value,
+            principal.actorId.value,
+            requestId.value,
+            nextPolicy.actorId.value,
+            nextPolicy.revision.value.toString(),
+            policyDigest.value,
+        )
+        localSecurityLane(store.database) {
+            var mutation: RoomLocalAccountAdministrationFrame? = null
+            var recovered: RoomLocalAdministrationObservationFrame? = null
+            val applied = store.transaction { transaction ->
+                val before = transaction.readProtectedAccount(scope, nextPolicy.actorId) ?: return@transaction false
+                val req = AuthorizationRequirement(
+                    Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                    scope,
+                    ActionBinding(
+                        nextPolicy.actorId,
+                        before.state.revision,
+                        digest,
+                        OperationId(requestId.value),
+                        "local-credential-administration",
+                    ),
+                )
+                val permitted = authorize(transaction, principal, peer, req)
+                val prior = transaction.readAuthEvent(scope, requestId)
+                if (prior != null) {
+                    val same = prior.scope == scope &&
+                        prior.eventId == requestId &&
+                        prior.kind == LocalAuthEventKind.POLICY_ACTIVATED &&
+                        prior.targetId == nextPolicy.actorId &&
+                        prior.operatorId == principal.actorId &&
+                        prior.sessionId == null &&
+                        prior.contentDigest == digest
+                    if (!same) return@transaction false
+                    val frame = readFrame(principal, peer, permitted)
+                    recovered = frame
+                    transaction.attachAdministrationObservationFrame(frame)
+                    return@transaction true
+                }
+                val previousPolicy = transaction.readPolicy(scope, nextPolicy.actorId) ?: return@transaction false
+                if (previousPolicy.revision.value == Long.MAX_VALUE ||
+                    previousPolicy.revision.next() != nextPolicy.revision
+                ) {
+                    return@transaction false
+                }
+                var nextState = before.state
+                val revokeSessions = nextState.sessions.count { it.status == SessionStatus.ACTIVE } >
+                    nextPolicy.sessionPolicy.maximumConcurrentSessions
+                if (revokeSessions) {
+                    val revoked = LocalSessions.revokeAll(nextState) as? SessionTransition.Applied ?: transaction.refuse()
+                    nextState = revoked.state
+                }
+                val after = ProtectedLocalAccount(nextState, before.credentialRevision, before.credential)
+                val event = LocalAuthEvent(
+                    scope = scope,
+                    eventId = requestId,
+                    kind = LocalAuthEventKind.POLICY_ACTIVATED,
+                    targetId = nextPolicy.actorId,
+                    operatorId = principal.actorId,
+                    sessionId = null,
+                    accountRevision = nextState.revision,
+                    at = source.observeCurrent(currentCoroutineContext()).moment,
+                    contentDigest = digest,
+                )
+                val frame = RoomLocalAccountAdministrationFrame(
+                    principal = principal,
+                    original = permitted.facts,
+                    authorization = permitted.authorization,
+                    source = source,
+                    peer = peer,
+                    context = currentCoroutineContext(),
+                    targetBefore = before,
+                    targetAfter = after,
+                    event = event,
+                    resolutionPolicy = previousPolicy,
+                    nextPolicy = nextPolicy,
+                )
+                mutation = frame
+                transaction.attachAccountAdministrationFrame(frame)
+                if (!transaction.replacePolicy(previousPolicy.revision, nextPolicy)) transaction.refuse()
+                if (revokeSessions && !transaction.replaceAccount(before.state.revision, nextState)) transaction.refuse()
+                transaction.insertAuthEvent(event)
+                true
+            }
+            if (applied && (mutation?.finishAfterCommit(currentCoroutineContext()) ?: recovered?.finishAfterCommit(currentCoroutineContext())) != true) {
+                protectedLocalUnavailable()
+            }
+            if (applied) LocalCredentialAdministrationResult.Applied(requestId) else LocalCredentialAdministrationResult.Denied
+        }
+    }
+
     private suspend fun directory(transaction: RoomLocalSecurityTransaction, principal: LocalEmployeePrincipal,
         facts: RoomLocalAuthorizationFacts, query: LocalAdministrationQuery): LocalAdministrationReadResult {
         val cursor = query.cursor

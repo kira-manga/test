@@ -2890,15 +2890,11 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 try { historyShapeV2(sha256(bytes).value == row.text("bodyHash")) } finally { bytes.fill(0) }
             }
             RuntimeHistoryTableV2.JOURNAL_FRAGMENT -> {
-                val stored = row.bytes("payload")
-                var decoded: ByteArray? = null
+                val bytes = row.bytes("payload")
                 try {
-                    val plain = StorageBlobCompressionV1.decodeHistoryChunk(stored, maxOutputBytes = STOCK_JOURNAL_FRAGMENT_BYTES_V2)
-                    decoded = plain
-                    historyShapeV2(plain.size.toLong() == row.number("byteCount") && sha256(plain).value == row.text("payloadHash"))
+                    historyShapeV2(bytes.size.toLong() == row.number("byteCount") && sha256(bytes).value == row.text("payloadHash"))
                 } finally {
-                    if (decoded != null && decoded !== stored) decoded.fill(0)
-                    stored.fill(0)
+                    bytes.fill(0)
                 }
             }
             RuntimeHistoryTableV2.HEAD -> row.head().also {
@@ -3185,17 +3181,13 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             historyShapeV2(outboxEnded && row.text("scope") == scopeKey && row.text("operationId") == journal.operationId &&
                 row.number("ordinal") == fragmentRows && fragmentRows < actualRoot.fragmentCount &&
                 (previousFragmentBytes == null || previousFragmentBytes == STOCK_JOURNAL_FRAGMENT_BYTES_V2))
-            val stored = row.bytes("payload")
-            var decoded: ByteArray? = null
+            val raw = row.bytes("payload")
             try {
-                val raw = StorageBlobCompressionV1.decodeHistoryChunk(stored, maxOutputBytes = STOCK_JOURNAL_FRAGMENT_BYTES_V2)
-                decoded = raw
                 historyShapeV2(raw.size.toLong() == row.number("byteCount") && sha256(raw).value == row.text("payloadHash"))
                 fragmentChain.append(fragmentRows, raw); parser.append(raw)
                 fragmentRows = addCount(fragmentRows); previousFragmentBytes = raw.size
             } finally {
-                if (decoded != null && decoded !== stored) decoded.fill(0)
-                stored.fill(0)
+                raw.fill(0)
             }
         }
         fun endOperations() { historyShapeV2(!operationsEnded && operationRows == 1); operationsEnded = true }

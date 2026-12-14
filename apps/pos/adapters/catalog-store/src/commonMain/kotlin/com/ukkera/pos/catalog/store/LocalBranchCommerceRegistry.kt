@@ -4,6 +4,8 @@ import com.ukkera.pos.database.ActionApprovalBusinessAttributionSupport
 import com.ukkera.pos.database.AggregateKey
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.CommandReadView
+import com.ukkera.pos.database.LocalBranchRoleTemplateCommandHandlerV1
+import com.ukkera.pos.database.LocalBranchRoleTemplateReadHandlerV1
 import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.MasterReadHandler
 import com.ukkera.pos.database.MasterLocalDisplayReadHandler
@@ -262,7 +264,8 @@ public class LocalBranchCommerceRegistry(
             LocalFoodRefundSupervisorHandler(stock, financialOriginalSources),
             LocalJournalCollectionHandler(stock, configuration, retailParticipants, tenderPolicies, financialOriginalSources),
             LocalJournalReturnHandler(retailParticipants, stock, tenderPolicies, financialOriginalSources),
-            LocalRetailSupervisorHandler(stock, tenderPolicies, financialOriginalSources)) +
+            LocalRetailSupervisorHandler(stock, tenderPolicies, financialOriginalSources),
+            LocalBranchRoleTemplateCommandHandlerV1()) +
             // LocalStockHandlers already includes the normalized administration command.
             // The separate relational services instance contributes its reads only below.
             stockHandlers.commands +
@@ -283,7 +286,8 @@ public class LocalBranchCommerceRegistry(
             LocalFoodQuotationProfileReadHandler(foodSource, stock),
             LocalFoodSelectionPreviewReadHandler.withStock(stock, foodSource),
             LocalFoodFinancialReadHandler(foodSource, stock), LocalFoodPaymentReadHandler(stock, foodSource), LocalFoodRefundReadHandler(stock),
-            LocalJournalFinancialReadHandler(stock, tenderPolicies)) +
+            LocalJournalFinancialReadHandler(stock, tenderPolicies),
+            LocalBranchRoleTemplateReadHandlerV1()) +
             LocalSalesHandlers.foodHandoffReads(stock, tenderPolicies) +
             LocalSalesHandlers.stockValuationReads(stockHandlers.reads, stock, tenderPolicies) + normalizedStock.reads +
             purchasing.reads + documentaryIntake.reads + supplierSettlement.reads + purchasingPolicies.reads + catalogReleases.reads + serialRegistrations.reads + openingSupplierObligations.reads + purchaseRequisitions.reads + supplierReturns.reads + bulkOpeningBatches.reads +

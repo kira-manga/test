@@ -14,6 +14,14 @@ internal val stockRelationalReadKeys: Set<ReadKey> get() = setOf(LocalStockStore
  * from the same retained owner loan; they are not cached as a whole branch or SKU object graph. */
 internal suspend fun prepareStockRelationalRead(repository: LocalStockRepository, normalized: StoredBytes,
     view: CommandReadView, context: ReadContext): PreparedRead {
+    if (context.key == LocalStockStoreProfile.QUANTITIES || context.key == LocalStockStoreProfile.QUANTITY_POSITION) {
+        view.requireStockRelational().withVerifiedCheckoutStock {
+            val read = repository.observeRelational(view)
+            read.withCompletedProducerProof {
+                relationalQuantities(repository, read, normalized, context)
+            }
+        }?.let { return it }
+    }
     val read = repository.observeRelational(view)
     return read.withCompletedProducerProof {
         when (context.key) {

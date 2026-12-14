@@ -98,7 +98,10 @@ public data class BranchRoleTemplateV1(
     init {
         val trimmed = displayName.trim()
         require(trimmed.length in 1..128) { "Role displayName must be 1..128 non-blank chars" }
-        require(grants.size <= 1024) { "Role template cannot exceed 1024 grants" }
+        require(grants.size <= 256) { "Role template cannot exceed 256 grants" }
+        require(grants.map { Permission(it.action, it.verb) }.distinct().size == grants.size) {
+            "Role template cannot contain duplicate (action, verb) grants"
+        }
         require(maximumConcurrentSessions in 1..16) { "maximumConcurrentSessions must be in 1..16" }
         require(approvalValidityMillis in 1L..600_000L) { "approvalValidityMillis must be in 1..600000 ms" }
         require(namedSelfApprovalActions.size <= 256) { "namedSelfApprovalActions exceeds bound" }
@@ -140,14 +143,34 @@ public object BranchRolePolicyComposerV1 {
         employeeCreationConfiguration: LocalEmployeeCreationConfigurationV1? = null,
     ): ActivatedLocalPolicy {
         require(!roleTemplate.archived) { "Cannot compose employee policy from archived role template ${roleTemplate.templateId}" }
-        val merged = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>()
+        // Strict fail-closed DENY-wins composition matching AuthorizationEvaluator:
+        // any explicit DENY in the role template or additionalGrants always wins over ALLOW
+        // and cannot be silently stripped by revokedPermissions.
+        val explicitDenies = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>()
+        val mergedAllows = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>()
         for (g in roleTemplate.grants) {
             val key = Permission(g.action, g.verb)
-            if (key !in revokedPermissions) merged[key] = g
+            if (g.effect == GrantEffect.DENY) {
+                explicitDenies[key] = g
+            } else if (key !in revokedPermissions) {
+                mergedAllows[key] = g
+            }
         }
         for (g in additionalGrants) {
             val key = Permission(g.action, g.verb)
-            if (key !in revokedPermissions) merged[key] = g
+            if (g.effect == GrantEffect.DENY) {
+                explicitDenies[key] = g
+                mergedAllows.remove(key)
+            } else if (key !in explicitDenies && key !in revokedPermissions) {
+                mergedAllows[key] = g
+            }
+        }
+        val merged = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>(mergedAllows.size + explicitDenies.size)
+        for ((k, v) in mergedAllows) {
+            if (k !in explicitDenies) merged[k] = v
+        }
+        for ((k, v) in explicitDenies) {
+            merged[k] = v
         }
         val effectiveGrants = merged.values.map { it.toPermissionGrant(scope, actorId) }
         val approvalPolicy = LocalApprovalPolicy(

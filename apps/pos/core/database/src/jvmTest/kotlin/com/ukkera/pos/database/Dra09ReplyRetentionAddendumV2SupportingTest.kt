@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -52,6 +53,26 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
     private class ControlledAcceptanceFailure : Exception("DR-A09-V2 controlled acceptance failure")
 
     private val replyBodyBytes: Int = 4_096
+    private val recorderEntryAllowanceBytes: Long = 4_096L
+    private val bodyAccountingToleranceBytes: Long = 1_024L
+
+    /**
+     * Issues one tiny acknowledged fail-closed `lookup` on an unknown operation so that P2pKit's
+     * persistent session/transport leases (~230 KiB) are fully initialized and quiescent before
+     * sampling the connected-Host [retainedPayloadBytes] baseline (leaving `executeCount == 0`
+     * and zero rows written to `master.db`).
+     */
+    private suspend fun warmConnectedHostBaselineBytes(fixture: Dra09OfficialRpcFixture): Long {
+        val warmupOp = OperationId.random()
+        val reply = fixture.bridge.lookup(
+            fixture.credentials,
+            storeIdentity(fixture, fixture.request(warmupOp)),
+            fixture.actor,
+        )
+        assertIs<LookupReply.AbsentAtCurrentWriter>(reply)
+        fixture.awaitCompleted(1)
+        return awaitQuiescentRetainedPayloadBytes(fixture)
+    }
 
     private fun expectedPayload(opId: OperationId): ByteArray {
         val seed = opId.value.hashCode() and 0xFF
@@ -177,6 +198,7 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
             withDra09Fixture { fixture ->
                 val principal = testPrincipal(actor = fixture.actor, scope = TEST_SCOPE)
                 wireStoreBackedHandlers(fixture, storeRef, principal)
+                val baselineBytes = warmConnectedHostBaselineBytes(fixture)
 
                 val opId = OperationId.random()
                 val req = fixture.request(opId)
@@ -188,16 +210,21 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
                 assertContentEquals(expectedPayload(opId), recorded.result.copyBytes())
                 assertEquals(1, fixture.executeCount.get())
                 assertEquals(1L, storeFixture.count("operation_result"))
-                fixture.awaitCompleted(1)
+                fixture.awaitCompleted(2)
 
                 // Wait for asynchronous temporary writer/protocol send allowances to quiesce.
-                // The cached 4,096-byte terminal reply MUST remain retained on Host while Receipt is withheld.
+                // Subtracting the warmed connected-Host baseline (~234 KiB) isolates this call's
+                // permanent 4,096 B recorder entry PLUS its cached serialized reply body (~15.5 KiB),
+                // failing if the reply body were missing or prematurely evicted.
                 val quiescentRetained = awaitQuiescentRetainedPayloadBytes(fixture)
+                val addedAboveBaseline = quiescentRetained - baselineBytes
                 assertTrue(
-                    quiescentRetained >= replyBodyBytes.toLong(),
-                    "Expected quiescent retained bytes >= $replyBodyBytes while Receipt is withheld, got $quiescentRetained",
+                    addedAboveBaseline >= recorderEntryAllowanceBytes + replyBodyBytes.toLong(),
+                    "Expected retained bytes above connected baseline >= ${recorderEntryAllowanceBytes + replyBodyBytes} B " +
+                        "(baseline=$baselineBytes, quiescent=$quiescentRetained, added=$addedAboveBaseline)",
                 )
-                assertEquals(RpcHostCallState.Succeeded, fixture.host.requests.value.entries.single().state)
+                assertEquals(2, fixture.host.requests.value.entries.size)
+                assertTrue(fixture.host.requests.value.entries.all { it.state == RpcHostCallState.Succeeded })
                 assertFalse(Files.exists(fixture.marker))
 
                 // Hold well past send-allowance release window: quiescent retained bytes stay strictly constant.
@@ -276,38 +303,69 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
 
     @Test
     fun durableAcceptanceAcknowledgmentReleasesCachedReplyBodyAfterSendAllowanceQuiescence() = runBlocking {
-        withDra09Fixture { fixture ->
-            val opId = OperationId.random()
-            var quiescentBeforeReceipt = 0L
-            val result = fixture.bridge.execute(fixture.credentials, fixture.request(opId), fixture.actor) { rec ->
-                // Wait for ALL transient send allowances to quiesce BEFORE returning (while Receipt is still withheld)
-                // so the subsequent byte drop isolates Receipt-triggered release of the cached 4,096-byte reply body!
-                fixture.awaitRetainedPayload()
-                quiescentBeforeReceipt = awaitQuiescentRetainedPayloadBytes(fixture)
-                assertTrue(
-                    quiescentBeforeReceipt >= replyBodyBytes.toLong(),
-                    "Expected quiescent cached reply body >= $replyBodyBytes B before Receipt, got $quiescentBeforeReceipt B",
-                )
-                assertFalse(Files.exists(fixture.marker))
-                writeDurableMarker(fixture.marker, rec.operationId.value)
-            }
-            val recorded = assertIs<MutationReply.Recorded>(result)
-            assertEquals(opId, recorded.operationId)
-            assertEquals(opId.value, Files.readString(fixture.marker))
-
-            // After durable acceptance completes, official P2pKit Receipt must release the >= 4,096-byte reply body.
-            withTimeout(5_000L) {
-                fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentBeforeReceipt - 4_000L }
-            }
-            val afterAck = awaitQuiescentRetainedPayloadBytes(fixture)
-            val releasedBytes = quiescentBeforeReceipt - afterAck
-            assertTrue(
-                releasedBytes >= 4_000L,
-                "Expected Receipt to release >= 4,000 B of cached reply body after quiescence (before=$quiescentBeforeReceipt, after=$afterAck, delta=$releasedBytes)",
+        val storeFixture = StoreFixture()
+        val handler = dra09StoreHandler()
+        try {
+            storeFixture.seed()
+            val store = AtomicMasterStore(
+                storeFixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(handler),
+                storeFixture.auth, storeFixture.runtime, MasterClock { storeFixture.clockValue },
             )
-            assertEquals(1L, fixture.host.diagnostics.value.completedCalls)
-            assertEquals(1L, fixture.host.requests.value.totals.succeeded)
-            assertEquals(1, fixture.executeCount.get())
+            val storeRef = AtomicReference(store)
+
+            withDra09Fixture { fixture ->
+                val principal = testPrincipal(actor = fixture.actor, scope = TEST_SCOPE)
+                wireStoreBackedHandlers(fixture, storeRef, principal)
+                val baselineBytes = warmConnectedHostBaselineBytes(fixture)
+
+                val opId = OperationId.random()
+                var quiescentBeforeReceipt = 0L
+                val result = fixture.bridge.execute(fixture.credentials, fixture.request(opId), fixture.actor) { rec ->
+                    // Wait for ALL transient send allowances to quiesce BEFORE returning (while Receipt is still withheld)
+                    // so the subsequent byte drop isolates Receipt-triggered release of the cached serialized reply body.
+                    fixture.awaitRetainedPayload()
+                    quiescentBeforeReceipt = awaitQuiescentRetainedPayloadBytes(fixture)
+                    val addedBeforeReceipt = quiescentBeforeReceipt - baselineBytes
+                    assertTrue(
+                        addedBeforeReceipt >= recorderEntryAllowanceBytes + replyBodyBytes.toLong(),
+                        "Expected cached reply body + recorder allowance above baseline >= " +
+                            "${recorderEntryAllowanceBytes + replyBodyBytes} B before Receipt " +
+                            "(baseline=$baselineBytes, before=$quiescentBeforeReceipt, added=$addedBeforeReceipt)",
+                    )
+                    assertFalse(Files.exists(fixture.marker))
+                    writeDurableMarker(fixture.marker, rec.operationId.value)
+                }
+                val recorded = assertIs<MutationReply.Recorded>(result)
+                assertEquals(opId, recorded.operationId)
+                assertContentEquals(expectedPayload(opId), recorded.result.copyBytes())
+                assertEquals(opId.value, Files.readString(fixture.marker))
+
+                // After durable acceptance completes, official P2pKit Receipt must release the full cached reply body,
+                // leaving only the permanent 4,096 B RpcHostRequestRecorder entry above baselineBytes.
+                withTimeout(5_000L) {
+                    fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentBeforeReceipt - replyBodyBytes.toLong() }
+                }
+                val afterAck = awaitQuiescentRetainedPayloadBytes(fixture)
+                val releasedBytes = quiescentBeforeReceipt - afterAck
+                val expectedBodyBytes = (quiescentBeforeReceipt - baselineBytes) - recorderEntryAllowanceBytes
+                assertTrue(
+                    releasedBytes >= replyBodyBytes.toLong() && abs(releasedBytes - expectedBodyBytes) <= bodyAccountingToleranceBytes,
+                    "Expected Receipt to release the single cached reply body (~$expectedBodyBytes B) leaving only the " +
+                        "$recorderEntryAllowanceBytes B recorder entry above baseline " +
+                        "(baseline=$baselineBytes, before=$quiescentBeforeReceipt, after=$afterAck, released=$releasedBytes)",
+                )
+                assertTrue(
+                    abs((afterAck - baselineBytes) - recorderEntryAllowanceBytes) <= bodyAccountingToleranceBytes,
+                    "Expected post-Receipt residual above baseline to match recorder entry allowance " +
+                        "($recorderEntryAllowanceBytes B ± $bodyAccountingToleranceBytes B), got ${afterAck - baselineBytes} B",
+                )
+                assertEquals(2L, fixture.host.diagnostics.value.completedCalls)
+                assertEquals(2L, fixture.host.requests.value.totals.succeeded)
+                assertEquals(1, fixture.executeCount.get())
+                assertEquals(1L, storeFixture.count("operation_result"))
+            }
+        } finally {
+            storeFixture.close()
         }
     }
 
@@ -326,6 +384,7 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
             withDra09Fixture { fixture ->
                 val principal = testPrincipal(actor = fixture.actor, scope = TEST_SCOPE)
                 wireStoreBackedHandlers(fixture, storeRef, principal)
+                val baselineBytes = warmConnectedHostBaselineBytes(fixture)
 
                 val ackedOp = OperationId.random()
                 val withheldOp = OperationId.random()
@@ -364,33 +423,44 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
                 assertEquals(withheldOp, withheldRes.operationId)
                 assertSame(controlledFailure, failedRes.exceptionOrNull())
                 assertEquals(3, fixture.executeCount.get())
-                fixture.awaitCompleted(3)
+                fixture.awaitCompleted(4)
 
-                // Measure settled quiescent bytes with ALL THREE 4,096-byte reply bodies retained on Host.
+                // Measure settled quiescent bytes above connected baseline + 3 permanent recorder entries.
                 val quiescentAllThree = awaitQuiescentRetainedPayloadBytes(fixture)
+                val allThreeBodiesAboveRecorder = (quiescentAllThree - baselineBytes) - 3L * recorderEntryAllowanceBytes
                 assertTrue(
-                    quiescentAllThree >= 3L * replyBodyBytes,
-                    "Expected all 3 unacknowledged replies retained (>= ${3 * replyBodyBytes} B), got $quiescentAllThree B",
+                    allThreeBodiesAboveRecorder >= 3L * replyBodyBytes.toLong(),
+                    "Expected all 3 serialized reply bodies retained above baseline + 3 recorder entries " +
+                        "(>= ${3L * replyBodyBytes} B), got $allThreeBodiesAboveRecorder B " +
+                        "(baseline=$baselineBytes, all3=$quiescentAllThree)",
                 )
+                val expectedSingleBodyBytes = allThreeBodiesAboveRecorder / 3L
 
                 // Release ONLY ackJob's durable acceptance Receipt!
                 releaseAckReceipt.complete(Unit)
                 val ackRes = assertIs<MutationReply.Recorded>(ackJob.await())
                 assertEquals(ackedOp, ackRes.operationId)
 
-                // Wait for Receipt to release ackJob's 4,096-byte reply body and settle.
+                // Wait for Receipt to release ackJob's single reply body and settle.
                 withTimeout(5_000L) {
-                    fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentAllThree - 4_000L }
+                    fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentAllThree - replyBodyBytes.toLong() }
                 }
                 val quiescentTwoRemaining = awaitQuiescentRetainedPayloadBytes(fixture)
                 val ackReleasedDelta = quiescentAllThree - quiescentTwoRemaining
+                val remainingTwoBodiesAboveRecorder = (quiescentTwoRemaining - baselineBytes) - 3L * recorderEntryAllowanceBytes
+                // Lower AND upper bound on ackReleasedDelta rules out 0-, 2-, or 3-body eviction!
                 assertTrue(
-                    ackReleasedDelta >= 4_000L,
-                    "Expected ackJob Receipt to release >= 4,000 B (all3=$quiescentAllThree, remaining2=$quiescentTwoRemaining, delta=$ackReleasedDelta)",
+                    ackReleasedDelta >= replyBodyBytes.toLong() &&
+                        abs(ackReleasedDelta - expectedSingleBodyBytes) <= bodyAccountingToleranceBytes,
+                    "Expected ackJob Receipt to release exactly 1 reply body (~$expectedSingleBodyBytes B ± $bodyAccountingToleranceBytes B), " +
+                        "got delta=$ackReleasedDelta B (baseline=$baselineBytes, all3=$quiescentAllThree, remaining2=$quiescentTwoRemaining)",
                 )
+                // Remaining bytes above baseline + 3 recorder entries must match 2 remaining serialized reply bodies!
                 assertTrue(
-                    quiescentTwoRemaining >= 2L * replyBodyBytes,
-                    "Expected BOTH unacknowledged 4,096-byte replies to remain retained (>= ${2 * replyBodyBytes} B), got $quiescentTwoRemaining B",
+                    remainingTwoBodiesAboveRecorder >= 2L * replyBodyBytes.toLong() &&
+                        abs(remainingTwoBodiesAboveRecorder - 2L * ackReleasedDelta) <= bodyAccountingToleranceBytes,
+                    "Expected BOTH unacknowledged serialized reply bodies (~${2L * ackReleasedDelta} B) to remain retained above baseline + 3 recorder entries, " +
+                        "got $remainingTwoBodiesAboveRecorder B (baseline=$baselineBytes, remaining2=$quiescentTwoRemaining)",
                 )
 
                 // Hold 1,000 ms to confirm neither unacknowledged reply body is prematurely evicted.

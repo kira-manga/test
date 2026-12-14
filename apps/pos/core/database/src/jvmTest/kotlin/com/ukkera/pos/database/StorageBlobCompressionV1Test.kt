@@ -12,11 +12,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Verifies #717 / #693 Phase 1 additive lossless LZ4 storage compression across
- * `journal_fragment_v2` payloads and large `journal_envelope` (`>= 64 KiB`) rows:
+ * Verifies #717 / #693 Phase 1 additive lossless LZ4 storage compression for large
+ * `journal_envelope` (`>= 64 KiB`, length-prefixed `ukkera.journal/lz4/v1` tag) and
+ * self-delimiting archive blobs (`MasterHistoryCompactionExecutorV1`):
  * - Bit-for-bit deterministic round-trip & substantial size reduction on repetitive POS JSON/binary payloads.
  * - 100% backward compatibility with legacy uncompressed rows (passthrough).
- * - Incompressible random payloads stored uncompressed (never expanding on disk).
+ * - Lossless round-trip even if an incompressible/small raw blob happens to start with the 8-byte MAGIC prefix.
  * - Fail-closed rejection of tampered headers, truncated streams, oversized lengths, and non-shrinking wrappers.
  * - End-to-end `AtomicMasterStore` large-envelope LZ4 storage + cold reopen + `decodeRetainedCommand` verification.
  */
@@ -63,6 +64,20 @@ class StorageBlobCompressionV1Test {
         assertFalse(StorageBlobCompressionV1.isCompressed(stored))
         assertContentEquals(randomBytes, stored)
         assertContentEquals(randomBytes, StorageBlobCompressionV1.decode(stored, maxOutputBytes = 65_536, expectedLength = randomBytes.size))
+
+        // Raw blob starting with the exact 8-byte MAGIC prefix ("UKZ4\u0001\u0000\u0000\u0000")
+        // and left uncompressed (below minInputBytes or incompressible) must round-trip losslessly
+        // when expectedLength matches stored.size (no false-positive decompression!).
+        val magicPrefixShort = byteArrayOf(
+            0x55, 0x4B, 0x5A, 0x34, 0x01, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x40, 0xDE.toByte(), 0xAD.toByte(), 0xBE.toByte(), 0xEF.toByte(),
+        )
+        val encodedMagicShort = StorageBlobCompressionV1.encodeIfSmaller(magicPrefixShort)
+        assertContentEquals(magicPrefixShort, encodedMagicShort)
+        assertContentEquals(
+            magicPrefixShort,
+            StorageBlobCompressionV1.decode(encodedMagicShort, maxOutputBytes = 65_536, expectedLength = magicPrefixShort.size),
+        )
     }
 
     @Test

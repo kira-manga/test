@@ -506,7 +506,7 @@ public class RetainedOriginalReader internal constructor(
 
         private companion object {
             const val OWNER_FRAMES_BYTES = 96 * 1_024 * 1_024
-            const val OWNER_LEGACY_BYTES = 4 * 1_024 * 1_024
+            const val OWNER_LEGACY_BYTES = 32 * 1_024 * 1_024
         }
     }
 
@@ -714,11 +714,7 @@ public class RetainedOriginalReader internal constructor(
                         row.getLong(1) == ordinal && row.getLong(3) == 1L)
                     val hash = PayloadDigest(row.getText(4))
                     val expectedByteCount = row.getLong(2)
-                    val raw = row.getBlob(5)
-                    val bytes = try {
-                        StorageBlobCompressionV1.decode(raw, STOCK_JOURNAL_FRAGMENT_BYTES_V2, expectedLength = expectedByteCount.toInt())
-                    } catch (failure: Throwable) { raw.fill(0); throw failure }
-                    if (bytes !== raw) raw.fill(0)
+                    val bytes = row.getBlob(5)
                     try {
                         stockSqlRequireV2(bytes.size.toLong() == expectedByteCount &&
                             (ordinal == root.fragmentCount - 1L || bytes.size == STOCK_JOURNAL_FRAGMENT_BYTES_V2))
@@ -1193,12 +1189,12 @@ public class RetainedOriginalReader internal constructor(
     private companion object {
         const val PARSED_ORIGINAL_ENTRY_BYTES = 512
         const val PARSED_FRAME_ENTRY_BYTES = 512
-        const val PARSED_ORIGINAL_BYTES = 262_144
-        const val PARSED_FRAMES_BYTES = 1_048_576
+        const val PARSED_ORIGINAL_BYTES = 4 * 1_024 * 1_024
+        const val PARSED_FRAMES_BYTES = 8 * 1_024 * 1_024
         const val OWNER_SINGLE_FRAME_MEMO_BYTES = 4 * 1_024 * 1_024
-        const val LITERAL_BATCH_BYTES = 128 * (2 * STOCK_JOURNAL_ROOT_BYTES_V2 + PARSED_ORIGINAL_ENTRY_BYTES)
-        const val LITERAL_LEGACY_BATCH_BYTES = 4 * 1_024 * 1_024
-        const val LITERAL_REVALIDATION_GROUP = 16
+        const val LITERAL_BATCH_BYTES = 512 * (2 * STOCK_JOURNAL_ROOT_BYTES_V2 + PARSED_ORIGINAL_ENTRY_BYTES)
+        const val LITERAL_LEGACY_BATCH_BYTES = 16 * 1_024 * 1_024
+        const val LITERAL_REVALIDATION_GROUP = 64
     }
 
     internal suspend fun requireCurrent(evidence: RetainedStreamedCommand): Unit = poisonOnFailure {
@@ -1362,11 +1358,7 @@ public class RetainedOriginalReader internal constructor(
                     val ordinal = statement.getLong(0)
                     val bytes = statement.getLong(1)
                     val hash = PayloadDigest(statement.getText(3))
-                    val raw = statement.getBlob(4)
-                    val payload = try {
-                        StorageBlobCompressionV1.decode(raw, STOCK_JOURNAL_FRAGMENT_BYTES_V2, expectedLength = bytes.toInt())
-                    } catch (failure: Throwable) { raw.fill(0); throw failure }
-                    if (payload !== raw) raw.fill(0)
+                    val payload = statement.getBlob(4)
                     rows += Fragment(ordinal, payload, hash)
                     stockSqlRequireV2(payload.size.toLong() == bytes)
                 }

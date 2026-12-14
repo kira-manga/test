@@ -863,6 +863,13 @@ public class LocalMasterEndpoint internal constructor(
     override public suspend fun cancelAdministration(operator: LocalGatewayCredentials, command: LocalAdministrationCommand): LocalAdministrationStatus =
         submit(AdministrationLookupWork(operator.copyOwned(), command, cancel = true))
 
+    override public suspend fun updateEmployeePolicy(
+        operator: LocalGatewayCredentials,
+        requestId: DomainId,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalCredentialAdministrationResult =
+        submit(EmployeePolicyUpdateWork(operator.copyOwned(), requestId, nextPolicy))
+
     override public suspend fun administer(operator: LocalGatewayCredentials, command: LocalAdministrationCommand,
         newPassword: CharArray?): LocalCredentialAdministrationResult {
         currentCoroutineContext().ensureActive()
@@ -1688,6 +1695,16 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalCredentialAdministrationResult =
             administration?.administer(operator, command, password) ?: LocalCredentialAdministrationResult.Unavailable
         override fun clearInput() { operator.bearer.destroy(); password?.fill('\u0000') }
+    }
+
+    private inner class EmployeePolicyUpdateWork(
+        val operator: LocalGatewayCredentials,
+        val requestId: DomainId,
+        val nextPolicy: ActivatedLocalPolicy,
+    ) : CredentialWork() {
+        override suspend fun perform(): LocalCredentialAdministrationResult =
+            administration?.updateEmployeePolicy(operator, requestId, nextPolicy) ?: LocalCredentialAdministrationResult.Unavailable
+        override fun clearInput() { operator.bearer.destroy() }
     }
 
     private inner class EmployeeCreationExecutionWork(val operator: LocalGatewayCredentials,

@@ -195,6 +195,19 @@ public interface LocalAdministrationService : LocalEmployeeCreationServiceV1 {
     public suspend fun lookupAdministration(operator: LocalGatewayCredentials, command: LocalAdministrationCommand): LocalAdministrationStatus
     /** Races on the SAME original identity. Applied wins or cancellation fences later execution. */
     public suspend fun cancelAdministration(operator: LocalGatewayCredentials, command: LocalAdministrationCommand): LocalAdministrationStatus
+    /**
+     * Branch-Manager-authorized update of another employee's [ActivatedLocalPolicy] (e.g. composed
+     * from a store-customized [BranchRoleTemplateV1], #300 / #715). Requires current
+     * [SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION] / [PermissionVerb.ADMINISTER], forbids
+     * self-escalation (`nextPolicy.actorId == operator`), enforces exact revision increment,
+     * revokes active sessions if the session cap is lowered, and persists atomically with a
+     * [LocalAuthEventKind.POLICY_ACTIVATED] audit event.
+     */
+    public suspend fun updateEmployeePolicy(
+        operator: LocalGatewayCredentials,
+        requestId: DomainId,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalCredentialAdministrationResult = LocalCredentialAdministrationResult.Unavailable
 }
 
 /** Canonical metadata commitment. It is not a password verifier or a reusable authorization. */
