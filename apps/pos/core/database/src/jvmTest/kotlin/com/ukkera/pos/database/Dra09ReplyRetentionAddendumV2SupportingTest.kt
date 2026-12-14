@@ -3,14 +3,23 @@ package com.ukkera.pos.database
 import com.ukkera.pos.database.independent.dra09officialrpc.Dra09OfficialRpcFixture
 import com.ukkera.pos.database.independent.dra09officialrpc.withDra09Fixture
 import com.ukkera.pos.database.independent.dra09officialrpc.writeDurableMarker
-import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.security.*
+import com.ukkera.pos.types.*
 import dev.p2pkit.rpc.RpcHostCallState
 import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -25,18 +34,115 @@ import kotlin.test.assertTrue
  * Separately versioned reply-retention addendum test authorized by
  * `qa/pos/requirements/OWNER-RPC-RETENTION-ADDENDUM.md` (#88).
  *
- * Preserves the original frozen `Dra09OfficialRpcBridgeSupportingTest` unmodified and directly
- * verifies real P2pKit Host/Client reply retention, withholding without Receipt, acceptance-failure
- * recovery, acknowledgment-triggered release, concurrency isolation, and quiescence of temporary
- * send-allowance counters (`1,024 B` / `109,550 B` shared budget).
+ * Preserves the original frozen `Dra09OfficialRpcBridgeSupportingTest` and
+ * `Dra09TcpNamespaceSupportingTest` under `independent/dra09officialrpc` strictly untouched, while wiring
+ * official P2pKit Host/Client + Noise + `callWithAcceptance` to a real Room v10 `AtomicMasterStore`
+ * (`StoreFixture`) to verify:
+ * 1. Quiescent Host reply-body retention when Receipt is withheld (past transient send-allowance
+ *    release, e.g. the `1,038 B` / `109,550 B` shared diagnostic counter deltas), fail-closed
+ *    lookup for absent & revoked actors, zero re-execution on recovery, and genuine cold Room v10
+ *    Master reopen preservation.
+ * 2. Exact Receipt-triggered release of the cached 4,096-byte reply body isolated strictly AFTER
+ *    transient send allowances have already quiesced.
+ * 3. Concurrent acknowledged / withheld / failed-acceptance isolation using a quiescence barrier
+ *    proving the acknowledged call's 4,096-byte body releases while both unacknowledged 4,096-byte
+ *    bodies remain retained and recoverable from durable Room v10 state with zero re-execution.
  */
 class Dra09ReplyRetentionAddendumV2SupportingTest {
     private class ControlledAcceptanceFailure : Exception("DR-A09-V2 controlled acceptance failure")
 
+    private val replyBodyBytes: Int = 4_096
+
+    private fun expectedPayload(opId: OperationId): ByteArray {
+        val seed = opId.value.hashCode() and 0xFF
+        return ByteArray(replyBodyBytes) { ((it + seed) % 251).toByte() }
+    }
+
+    private fun dra09StoreHandler(): MasterCommandHandler = object : MasterCommandHandler {
+        override val key = CommandKey("dr.a09.command", 1)
+        override val writableKinds = setOf("dr.a09.record")
+        override val claimNamespaces = emptySet<String>()
+        override fun normalize(input: StoredBytes): StoredBytes = input
+        override suspend fun prepare(
+            normalized: StoredBytes,
+            view: CommandReadView,
+            context: CommandContext,
+        ): PreparedMutation {
+            val docId = DomainId(context.operationId.value)
+            val resultPayload = StoredBytes(expectedPayload(context.operationId))
+            return object : PreparedMutation() {
+                override val requirement = AuthorizationRequirement(
+                    Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+                    view.scope,
+                    ActionBinding(docId, Revision(0), context.semanticDigest, context.operationId, "dr.a09.command"),
+                )
+                override val affectedResources = setOf(
+                    RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId),
+                    RecoveryResourceKey(RecoveryResourceKind.STOCK, docId),
+                )
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    ProposedOutcome.Apply(
+                        resultPayload,
+                        listOf(AggregateChange(AggregateKey("dr.a09.record", docId), null, "dr.a09/v1", normalized)),
+                    )
+            }
+        }
+    }
+
+    private fun toWireRecorded(r: MutationReply.Recorded): LocalMasterRpcRecordedV1 = LocalMasterRpcRecordedV1(
+        operationId = r.operationId,
+        originalActorId = r.originalActorId,
+        committed = r.committed,
+        code = r.code,
+        result = r.result,
+        authorityEpoch = r.authorityEpoch,
+        sequence = r.sequence,
+        recordedAt = r.recordedAt,
+        replayed = r.replayed,
+    )
+
+    private fun wireStoreBackedHandlers(
+        fixture: Dra09OfficialRpcFixture,
+        storeRef: AtomicReference<AtomicMasterStore>,
+        principal: LocalEmployeePrincipal,
+    ) {
+        val storeMutex = Mutex()
+        fixture.executeResponse.set { wireReq ->
+            val reply = runBlocking { storeMutex.withLock { storeRef.get().execute(principal, wireReq.request) } }
+            val value = when (reply) {
+                is MutationReply.Recorded -> LocalMasterRpcExecuteValueV1.Recorded(toWireRecorded(reply))
+                is MutationReply.Deferred -> LocalMasterRpcExecuteValueV1.Deferred(reply.operationId, reply.reason)
+                is MutationReply.IdentityConflict -> LocalMasterRpcExecuteValueV1.IdentityConflict(reply.operationId)
+            }
+            LocalMasterRpcExecuteResponseV1(fixture.actor, value)
+        }
+        fixture.lookupResponse.set { wireLookup ->
+            // Bind lookup to the real Room v10 AtomicMasterStore (never a vacuous unconditional mock).
+            val storeIdentity = wireLookup.identity.copy(branchId = TEST_SCOPE.branchId)
+            val reply = runBlocking { storeMutex.withLock { storeRef.get().lookup(principal, storeIdentity) } }
+            val value = when (reply) {
+                is LookupReply.Found -> LocalMasterRpcLookupValueV1.Found(toWireRecorded(reply.result))
+                is LookupReply.AbsentAtCurrentWriter -> LocalMasterRpcLookupValueV1.AbsentAtCurrentWriter(reply.operationId)
+                is LookupReply.Deferred -> LocalMasterRpcLookupValueV1.Deferred(reply.operationId, reply.reason)
+                is LookupReply.IdentityConflict -> LocalMasterRpcLookupValueV1.IdentityConflict(reply.operationId)
+            }
+            LocalMasterRpcLookupResponseV1(fixture.actor, value)
+        }
+    }
+
+    private fun storeIdentity(fixture: Dra09OfficialRpcFixture, req: MutationRequest): OperationIdentity =
+        OperationIdentity(
+            branchId = fixture.scope.branchId,
+            operationId = req.operationId,
+            originalActorId = fixture.actor,
+            semanticDigestVersion = 1,
+            semanticSha256 = semanticDigest(TEST_SCOPE, fixture.actor, req.command, req.payload).value,
+        )
+
     private suspend fun awaitQuiescentRetainedPayloadBytes(
         fixture: Dra09OfficialRpcFixture,
-        stableMillis: Long = 250L,
-        timeoutMillis: Long = 5_000L,
+        stableMillis: Long = 300L,
+        timeoutMillis: Long = 6_000L,
     ): Long = withTimeout(timeoutMillis) {
         var last = fixture.host.diagnostics.value.retainedPayloadBytes
         var stableFor = 0L
@@ -55,61 +161,133 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
     }
 
     @Test
-    fun withheldReceiptRetainsTerminalReplyPastSendAllowanceReleaseAndNeverReexecutes() = runBlocking {
-        withDra09Fixture { fixture ->
-            val opId = OperationId.random()
-            val result = fixture.bridge.execute(fixture.credentials, fixture.request(opId), fixture.actor)
-            val recorded = assertIs<MutationReply.Recorded>(result)
-            assertEquals(opId, recorded.operationId)
-            assertTrue(recorded.committed)
-            assertFalse(recorded.replayed)
-            assertContentEquals(ByteArray(4096) { (it % 251).toByte() }, recorded.result.copyBytes())
-            assertEquals(1, fixture.executeCount.get())
-            fixture.awaitCompleted(1)
-
-            // Wait for asynchronous temporary writer/protocol send allowances to quiesce.
-            // The cached terminal reply MUST remain retained on Host (retainedRecords >= 1 and
-            // retainedPayloadBytes > 0) because no durable consumer acknowledged Receipt.
-            val quiescentRetained = awaitQuiescentRetainedPayloadBytes(fixture)
-            assertTrue(quiescentRetained > 0L, "Cached terminal reply must remain retained while Receipt is withheld")
-            assertTrue(fixture.host.diagnostics.value.retainedRecords >= 1L)
-            assertEquals(RpcHostCallState.Succeeded, fixture.host.requests.value.entries.single().state)
-            assertFalse(Files.exists(fixture.marker))
-
-            // Hold well past send-allowance release window: quiescent retained bytes stay strictly equal
-            // and Host continues retaining the unacknowledged record without releasing it.
-            delay(1_500L)
-            assertEquals(
-                quiescentRetained,
-                fixture.host.diagnostics.value.retainedPayloadBytes,
-                "Quiescent retained terminal reply bytes must remain constant while Receipt is withheld",
+    fun withheldReceiptRetainsTerminalReplyAndSurvivesFailClosedLookupAndColdReopen() = runBlocking {
+        val storeFixture = StoreFixture()
+        val dbPath = storeFixture.path
+        val handler = dra09StoreHandler()
+        var reopenedFixture: StoreFixture? = null
+        try {
+            storeFixture.seed()
+            val store = AtomicMasterStore(
+                storeFixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(handler),
+                storeFixture.auth, storeFixture.runtime, MasterClock { storeFixture.clockValue },
             )
-            assertTrue(fixture.host.diagnostics.value.retainedRecords >= 1L)
-            assertEquals(1, fixture.executeCount.get())
+            val storeRef = AtomicReference(store)
 
-            // Recovery via lookup with durable acceptance succeeds without re-executing the original handler.
-            var recovered: MutationReply.Recorded? = null
-            val lookup = fixture.bridge.lookup(fixture.credentials, fixture.identity(opId), fixture.actor) { rec ->
-                recovered = rec
-                writeDurableMarker(fixture.marker, rec.operationId.value)
+            withDra09Fixture { fixture ->
+                val principal = testPrincipal(actor = fixture.actor, scope = TEST_SCOPE)
+                wireStoreBackedHandlers(fixture, storeRef, principal)
+
+                val opId = OperationId.random()
+                val req = fixture.request(opId)
+                val result = fixture.bridge.execute(fixture.credentials, req, fixture.actor)
+                val recorded = assertIs<MutationReply.Recorded>(result)
+                assertEquals(opId, recorded.operationId)
+                assertTrue(recorded.committed)
+                assertFalse(recorded.replayed)
+                assertContentEquals(expectedPayload(opId), recorded.result.copyBytes())
+                assertEquals(1, fixture.executeCount.get())
+                assertEquals(1L, storeFixture.count("operation_result"))
+                fixture.awaitCompleted(1)
+
+                // Wait for asynchronous temporary writer/protocol send allowances to quiesce.
+                // The cached 4,096-byte terminal reply MUST remain retained on Host while Receipt is withheld.
+                val quiescentRetained = awaitQuiescentRetainedPayloadBytes(fixture)
+                assertTrue(
+                    quiescentRetained >= replyBodyBytes.toLong(),
+                    "Expected quiescent retained bytes >= $replyBodyBytes while Receipt is withheld, got $quiescentRetained",
+                )
+                assertEquals(RpcHostCallState.Succeeded, fixture.host.requests.value.entries.single().state)
+                assertFalse(Files.exists(fixture.marker))
+
+                // Hold well past send-allowance release window: quiescent retained bytes stay strictly constant.
+                delay(1_500L)
+                assertEquals(
+                    quiescentRetained,
+                    fixture.host.diagnostics.value.retainedPayloadBytes,
+                    "Quiescent retained terminal reply bytes must remain constant while Receipt is withheld",
+                )
+                assertEquals(1, fixture.executeCount.get())
+
+                // Fail-closed lookup #1: unknown OperationId MUST return AbsentAtCurrentWriter (never Found).
+                val unknownOp = OperationId.random()
+                val unknownLookup = fixture.bridge.lookup(
+                    fixture.credentials,
+                    storeIdentity(fixture, fixture.request(unknownOp)),
+                    fixture.actor,
+                )
+                val absent = assertIs<LookupReply.AbsentAtCurrentWriter>(unknownLookup)
+                assertEquals(unknownOp, absent.operationId)
+
+                // Fail-closed lookup #2: revoked actor MUST be denied AUTHORIZATION_DENIED (never Found).
+                storeFixture.setAuth("revoked")
+                val deniedLookup = fixture.bridge.lookup(
+                    fixture.credentials,
+                    storeIdentity(fixture, req),
+                    fixture.actor,
+                )
+                val deferred = assertIs<LookupReply.Deferred>(deniedLookup)
+                assertEquals(DeferredReason.AUTHORIZATION_DENIED, deferred.reason)
+                storeFixture.setAuth("enabled")
+
+                // Live durable lookup recovers exact committed result with zero re-execution.
+                var recovered: MutationReply.Recorded? = null
+                val lookup = fixture.bridge.lookup(fixture.credentials, storeIdentity(fixture, req), fixture.actor) { rec ->
+                    recovered = rec
+                    writeDurableMarker(fixture.marker, rec.operationId.value)
+                }
+                val found = assertIs<LookupReply.Found>(lookup)
+                assertEquals(opId, found.result.operationId)
+                assertEquals(recorded.sequence, found.result.sequence)
+                assertTrue(found.result.replayed)
+                assertContentEquals(expectedPayload(opId), found.result.result.copyBytes())
+                assertEquals(opId, assertNotNull(recovered).operationId)
+                assertEquals(opId.value, Files.readString(fixture.marker))
+                assertEquals(1, fixture.executeCount.get(), "Lookup recovery must never re-execute the original mutation")
+
+                // Genuine cold Room v10 Master reopen: close original DB, open fresh StoreFixture on same master.db,
+                // and verify committed opId recovers identically while unknownOp still returns AbsentAtCurrentWriter!
+                storeFixture.close()
+                val reopened = StoreFixture(path = dbPath)
+                reopenedFixture = reopened
+                val reopenedStore = AtomicMasterStore(
+                    reopened.database, TEST_SCOPE, TEST_AUTHORITY, listOf(handler),
+                    reopened.auth, reopened.runtime, MasterClock { reopened.clockValue },
+                )
+                storeRef.set(reopenedStore)
+
+                val postReopenLookup = assertIs<LookupReply.Found>(
+                    fixture.bridge.lookup(fixture.credentials, storeIdentity(fixture, req), fixture.actor),
+                )
+                assertEquals(opId, postReopenLookup.result.operationId)
+                assertEquals(recorded.sequence, postReopenLookup.result.sequence)
+                assertTrue(postReopenLookup.result.replayed)
+                assertContentEquals(expectedPayload(opId), postReopenLookup.result.result.copyBytes())
+                assertIs<LookupReply.AbsentAtCurrentWriter>(
+                    fixture.bridge.lookup(fixture.credentials, storeIdentity(fixture, fixture.request(unknownOp)), fixture.actor),
+                )
+                assertEquals(1, fixture.executeCount.get())
             }
-            val found = assertIs<LookupReply.Found>(lookup)
-            assertEquals(opId, found.result.operationId)
-            assertTrue(found.result.replayed)
-            assertEquals(opId, assertNotNull(recovered).operationId)
-            assertEquals(opId.value, Files.readString(fixture.marker))
-            assertEquals(1, fixture.executeCount.get(), "Lookup recovery must never re-execute the original mutation")
+        } finally {
+            reopenedFixture?.close()
+            storeFixture.close()
         }
     }
 
     @Test
-    fun durableAcceptanceAcknowledgmentReleasesRetainedReplyDeterministically() = runBlocking {
+    fun durableAcceptanceAcknowledgmentReleasesCachedReplyBodyAfterSendAllowanceQuiescence() = runBlocking {
         withDra09Fixture { fixture ->
             val opId = OperationId.random()
-            var retainedBeforeReceipt = 0L
+            var quiescentBeforeReceipt = 0L
             val result = fixture.bridge.execute(fixture.credentials, fixture.request(opId), fixture.actor) { rec ->
-                retainedBeforeReceipt = fixture.awaitRetainedPayload()
-                assertTrue(retainedBeforeReceipt > 0L)
+                // Wait for ALL transient send allowances to quiesce BEFORE returning (while Receipt is still withheld)
+                // so the subsequent byte drop isolates Receipt-triggered release of the cached 4,096-byte reply body!
+                fixture.awaitRetainedPayload()
+                quiescentBeforeReceipt = awaitQuiescentRetainedPayloadBytes(fixture)
+                assertTrue(
+                    quiescentBeforeReceipt >= replyBodyBytes.toLong(),
+                    "Expected quiescent cached reply body >= $replyBodyBytes B before Receipt, got $quiescentBeforeReceipt B",
+                )
                 assertFalse(Files.exists(fixture.marker))
                 writeDurableMarker(fixture.marker, rec.operationId.value)
             }
@@ -117,14 +295,15 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
             assertEquals(opId, recorded.operationId)
             assertEquals(opId.value, Files.readString(fixture.marker))
 
-            // After durable acceptance completes, official P2pKit Receipt releases the retained payload body.
+            // After durable acceptance completes, official P2pKit Receipt must release the >= 4,096-byte reply body.
             withTimeout(5_000L) {
-                fixture.host.diagnostics.first { it.retainedPayloadBytes < retainedBeforeReceipt }
+                fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentBeforeReceipt - 4_000L }
             }
             val afterAck = awaitQuiescentRetainedPayloadBytes(fixture)
+            val releasedBytes = quiescentBeforeReceipt - afterAck
             assertTrue(
-                afterAck < retainedBeforeReceipt,
-                "Expected retainedPayloadBytes to drop after durable acceptance Receipt (before=$retainedBeforeReceipt, after=$afterAck)",
+                releasedBytes >= 4_000L,
+                "Expected Receipt to release >= 4,000 B of cached reply body after quiescence (before=$quiescentBeforeReceipt, after=$afterAck, delta=$releasedBytes)",
             )
             assertEquals(1L, fixture.host.diagnostics.value.completedCalls)
             assertEquals(1L, fixture.host.requests.value.totals.succeeded)
@@ -133,67 +312,123 @@ class Dra09ReplyRetentionAddendumV2SupportingTest {
     }
 
     @Test
-    fun concurrentAcknowledgedWithheldAndFailedAcceptanceStayIsolatedAndRecoverable() = runBlocking {
-        withDra09Fixture { fixture ->
-            val ackedOp = OperationId.random()
-            val withheldOp = OperationId.random()
-            val failedOp = OperationId.random()
-            val controlledFailure = ControlledAcceptanceFailure()
-
-            val ackJob = async {
-                fixture.bridge.execute(fixture.credentials, fixture.request(ackedOp), fixture.actor) { rec ->
-                    writeDurableMarker(fixture.marker, rec.operationId.value)
-                }
-            }
-            val withheldJob = async {
-                fixture.bridge.execute(fixture.credentials, fixture.request(withheldOp), fixture.actor)
-            }
-            val failedJob = async {
-                runCatching {
-                    fixture.bridge.execute(fixture.credentials, fixture.request(failedOp), fixture.actor) {
-                        throw controlledFailure
-                    }
-                }
-            }
-
-            val ackRes = assertIs<MutationReply.Recorded>(ackJob.await())
-            val withheldRes = assertIs<MutationReply.Recorded>(withheldJob.await())
-            val failedRes = failedJob.await()
-
-            assertEquals(ackedOp, ackRes.operationId)
-            assertEquals(withheldOp, withheldRes.operationId)
-            assertSame(controlledFailure, failedRes.exceptionOrNull())
-            assertEquals(3, fixture.executeCount.get())
-            fixture.awaitCompleted(3)
-
-            // Wait for temporary send allowances to quiesce; the two unacknowledged replies
-            // (withheld + failed acceptance) must remain retained on Host while the acked reply released.
-            val quiescent = awaitQuiescentRetainedPayloadBytes(fixture)
-            assertTrue(quiescent > 0L, "Unacknowledged concurrent replies must stay retained after quiescence")
-            assertTrue(fixture.host.diagnostics.value.retainedRecords >= 2L)
-
-            delay(1_000L)
-            assertEquals(
-                quiescent,
-                fixture.host.diagnostics.value.retainedPayloadBytes,
-                "Quiescent retained bytes for unacknowledged concurrent replies must not drop prematurely",
+    fun concurrentAcknowledgedWithheldAndFailedAcceptanceIsolateExactBodyReleaseAndRetention() = runBlocking {
+        val storeFixture = StoreFixture()
+        val handler = dra09StoreHandler()
+        try {
+            storeFixture.seed()
+            val store = AtomicMasterStore(
+                storeFixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(handler),
+                storeFixture.auth, storeFixture.runtime, MasterClock { storeFixture.clockValue },
             )
+            val storeRef = AtomicReference(store)
 
-            // Both withheld and failed-acceptance operations remain recoverable via lookup with zero re-execution.
-            val lookups = listOf(withheldOp, failedOp).map { id ->
-                async {
-                    fixture.bridge.lookup(fixture.credentials, fixture.identity(id), fixture.actor) { rec ->
-                        assertEquals(id, rec.operationId)
+            withDra09Fixture { fixture ->
+                val principal = testPrincipal(actor = fixture.actor, scope = TEST_SCOPE)
+                wireStoreBackedHandlers(fixture, storeRef, principal)
+
+                val ackedOp = OperationId.random()
+                val withheldOp = OperationId.random()
+                val failedOp = OperationId.random()
+                val ackReq = fixture.request(ackedOp)
+                val withheldReq = fixture.request(withheldOp)
+                val failedReq = fixture.request(failedOp)
+                val controlledFailure = ControlledAcceptanceFailure()
+
+                val ackEnteredCallback = CompletableDeferred<Unit>()
+                val releaseAckReceipt = CompletableDeferred<Unit>()
+
+                val ackJob = async(Dispatchers.Default) {
+                    fixture.bridge.execute(fixture.credentials, ackReq, fixture.actor) { rec ->
+                        writeDurableMarker(fixture.marker, rec.operationId.value)
+                        ackEnteredCallback.complete(Unit)
+                        // Hold Receipt until all 3 concurrent replies are complete & quiescent on Host.
+                        releaseAckReceipt.await()
                     }
                 }
-            }.awaitAll()
-            lookups.forEachIndexed { idx, reply ->
-                val expectedId = if (idx == 0) withheldOp else failedOp
-                val found = assertIs<LookupReply.Found>(reply)
-                assertEquals(expectedId, found.result.operationId)
-                assertTrue(found.result.replayed)
+                val withheldJob = async(Dispatchers.Default) {
+                    fixture.bridge.execute(fixture.credentials, withheldReq, fixture.actor)
+                }
+                val failedJob = async(Dispatchers.Default) {
+                    runCatching {
+                        fixture.bridge.execute(fixture.credentials, failedReq, fixture.actor) {
+                            throw controlledFailure
+                        }
+                    }
+                }
+
+                // Wait for all 3 concurrent executions to complete on Host while Receipt is withheld for all 3.
+                ackEnteredCallback.await()
+                val withheldRes = assertIs<MutationReply.Recorded>(withheldJob.await())
+                val failedRes = failedJob.await()
+                assertEquals(withheldOp, withheldRes.operationId)
+                assertSame(controlledFailure, failedRes.exceptionOrNull())
+                assertEquals(3, fixture.executeCount.get())
+                fixture.awaitCompleted(3)
+
+                // Measure settled quiescent bytes with ALL THREE 4,096-byte reply bodies retained on Host.
+                val quiescentAllThree = awaitQuiescentRetainedPayloadBytes(fixture)
+                assertTrue(
+                    quiescentAllThree >= 3L * replyBodyBytes,
+                    "Expected all 3 unacknowledged replies retained (>= ${3 * replyBodyBytes} B), got $quiescentAllThree B",
+                )
+
+                // Release ONLY ackJob's durable acceptance Receipt!
+                releaseAckReceipt.complete(Unit)
+                val ackRes = assertIs<MutationReply.Recorded>(ackJob.await())
+                assertEquals(ackedOp, ackRes.operationId)
+
+                // Wait for Receipt to release ackJob's 4,096-byte reply body and settle.
+                withTimeout(5_000L) {
+                    fixture.host.diagnostics.first { it.retainedPayloadBytes <= quiescentAllThree - 4_000L }
+                }
+                val quiescentTwoRemaining = awaitQuiescentRetainedPayloadBytes(fixture)
+                val ackReleasedDelta = quiescentAllThree - quiescentTwoRemaining
+                assertTrue(
+                    ackReleasedDelta >= 4_000L,
+                    "Expected ackJob Receipt to release >= 4,000 B (all3=$quiescentAllThree, remaining2=$quiescentTwoRemaining, delta=$ackReleasedDelta)",
+                )
+                assertTrue(
+                    quiescentTwoRemaining >= 2L * replyBodyBytes,
+                    "Expected BOTH unacknowledged 4,096-byte replies to remain retained (>= ${2 * replyBodyBytes} B), got $quiescentTwoRemaining B",
+                )
+
+                // Hold 1,000 ms to confirm neither unacknowledged reply body is prematurely evicted.
+                delay(1_000L)
+                assertEquals(
+                    quiescentTwoRemaining,
+                    fixture.host.diagnostics.value.retainedPayloadBytes,
+                    "Both unacknowledged concurrent reply bodies must stay strictly constant across hold",
+                )
+
+                // Both withheld and failed-acceptance operations recover exact payloads from real Room v10 store
+                // with zero re-execution, while an unknown OperationId fails closed as AbsentAtCurrentWriter.
+                val lookups = listOf(withheldReq, failedReq).map { req ->
+                    async {
+                        fixture.bridge.lookup(fixture.credentials, storeIdentity(fixture, req), fixture.actor) { rec ->
+                            assertEquals(req.operationId, rec.operationId)
+                        }
+                    }
+                }.awaitAll()
+                lookups.forEachIndexed { idx, reply ->
+                    val expectedOp = if (idx == 0) withheldOp else failedOp
+                    val found = assertIs<LookupReply.Found>(reply)
+                    assertEquals(expectedOp, found.result.operationId)
+                    assertTrue(found.result.replayed)
+                    assertContentEquals(expectedPayload(expectedOp), found.result.result.copyBytes())
+                }
+                assertIs<LookupReply.AbsentAtCurrentWriter>(
+                    fixture.bridge.lookup(
+                        fixture.credentials,
+                        storeIdentity(fixture, fixture.request(OperationId.random())),
+                        fixture.actor,
+                    ),
+                )
+                assertEquals(3L, storeFixture.count("operation_result"))
+                assertEquals(3, fixture.executeCount.get(), "Lookup recovery must never re-execute any concurrent original")
             }
-            assertEquals(3, fixture.executeCount.get(), "Lookup recovery must never re-execute any concurrent original")
+        } finally {
+            storeFixture.close()
         }
     }
 }
