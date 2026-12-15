@@ -37,7 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apple-compile-output
-          [[ "$(tr -d '\r\n' < SOURCE-REVISION.txt)" == "$EXPECTED_SOURCE_REVISION" ]]
+          staged_rev="$(awk -F= '$1=="commit"{print $2}' SOURCE-REVISION.txt | tr -d '\r\n')"
+          if [[ -z "$staged_rev" ]]; then
+            staged_rev="$(tr -d '\r\n' < SOURCE-REVISION.txt)"
+          fi
+          [[ "$staged_rev" == "$EXPECTED_SOURCE_REVISION" ]]
           cp SOURCE-REVISION.txt apple-compile-output/
           git rev-parse HEAD > apple-compile-output/HARNESS-REVISION.txt
           xcodebuild -version > apple-compile-output/xcode.txt
@@ -50,6 +54,8 @@ jobs:
             :adapters:app-gateway:compileKotlinIosSimulatorArm64 \
             :ui:app:compileKotlinIosArm64 \
             :ui:app:compileKotlinIosSimulatorArm64 \
+            :apps:ios:compileKotlinIosArm64 \
+            :apps:ios:compileKotlinIosSimulatorArm64 \
             --console=plain 2>&1 | tee ../../apple-compile-output/gradle.txt
       - name: Validate public native diagnostics
         id: public_safe

@@ -188,7 +188,8 @@ class LocalScanInputCoordinatorV1(
                     itemCode = itemCode,
                     priceMinor = payloadLong,
                 )
-                else -> LocalDecodedScanV1.StandardBarcode(barcode)
+                ScaleProtocolV1.SERIAL_CAS_CONTINUOUS,
+                ScaleProtocolV1.SERIAL_TOLEDO_SICS -> LocalDecodedScanV1.StandardBarcode(barcode)
             }
         }
         return LocalDecodedScanV1.StandardBarcode(barcode)

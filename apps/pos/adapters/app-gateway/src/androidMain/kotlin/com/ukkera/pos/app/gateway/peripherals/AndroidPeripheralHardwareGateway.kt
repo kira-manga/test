@@ -2,12 +2,15 @@ package com.ukkera.pos.app.gateway.peripherals
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
@@ -24,6 +27,49 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Activity-scoped runtime permission requester for Android peripheral hardware (#731).
+ *
+ * Triggering an OS permission dialog never grants POS financial authority and never retries
+ * automatically; the driver still fails closed until the OS actually confirms the grant.
+ */
+public interface AndroidPeripheralPermissionRequester {
+    public fun requestBluetoothConnect()
+    public fun requestUsbPermission(usbManager: UsbManager, device: UsbDevice)
+}
+
+/**
+ * Thread-safe bridge allowing [MainActivity] to bind/unbind its live permission launcher without
+ * leaking Activity references across lifecycle teardown.
+ */
+public class AndroidPeripheralPermissionBridge {
+    private val activeRequester = AtomicReference<AndroidPeripheralPermissionRequester?>(null)
+
+    public fun bind(requester: AndroidPeripheralPermissionRequester): AutoCloseable {
+        activeRequester.set(requester)
+        return AutoCloseable { activeRequester.compareAndSet(requester, null) }
+    }
+
+    internal fun requestBluetoothConnect() {
+        activeRequester.get()?.requestBluetoothConnect()
+    }
+
+    internal fun requestUsbPermission(usbManager: UsbManager, device: UsbDevice) {
+        activeRequester.get()?.requestUsbPermission(usbManager, device)
+    }
+
+    public companion object {
+        public const val ACTION_USB_PERMISSION: String = "com.ukkera.pos.android.action.USB_PERIPHERAL_PERMISSION"
+
+        public fun buildUsbPermissionPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            return PendingIntent.getBroadcast(context, 0, intent, flags)
+        }
+    }
+}
 
 /**
  * Creates the Android native peripheral hardware gateway (#731).
@@ -38,6 +84,7 @@ import java.util.UUID
 public fun createAndroidPeripheralHardwareGateway(
     context: Context,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+    permissionBridge: AndroidPeripheralPermissionBridge? = null,
 ): LocalPeripheralHardwareGateway = LocalPeripheralHardwareDriverBase(
     capabilities = LocalPeripheralDriverCapabilities(
         platformFamily = PlatformFamily.ANDROID,
@@ -51,12 +98,13 @@ public fun createAndroidPeripheralHardwareGateway(
             "برامج تشغيل أندرويد الأصلية مفعّلة: طابعات الشبكة TCP/IP 9100، وطابعات ومنافذ USB عبر UsbManager، وطابعات بلوتوث SPP، وماسح HID، وموازين EAN-13 والموازين التسلسلية.",
         ),
     ),
-    transport = AndroidPeripheralByteTransport(context.applicationContext),
+    transport = AndroidPeripheralByteTransport(context.applicationContext, permissionBridge),
     initialConfig = initialConfig,
 )
 
 internal class AndroidPeripheralByteTransport(
     private val appContext: Context,
+    private val permissionBridge: AndroidPeripheralPermissionBridge? = null,
 ) : LocalPeripheralByteTransport {
 
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
@@ -81,8 +129,9 @@ internal class AndroidPeripheralByteTransport(
                 "No attached USB device matching '${deviceEndpoint.trim()}' (use device name or VID:PID hex).",
             )
         if (!usbManager.hasPermission(device)) {
+            runCatching { permissionBridge?.requestUsbPermission(usbManager, device) }
             return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
-                "USB permission has not been granted for '${device.deviceName}'. Grant Android USB access first.",
+                "USB permission has not been granted for '${device.deviceName}'. Approve the Android USB permission prompt and retry.",
             )
         }
         val (iface, outEndpoint) = findBulkEndpoints(device, requireIn = false)
@@ -132,8 +181,9 @@ internal class AndroidPeripheralByteTransport(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val granted = appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
+                runCatching { permissionBridge?.requestBluetoothConnect() }
                 return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
-                    "Android BLUETOOTH_CONNECT permission is required before connecting to '$address'.",
+                    "Android BLUETOOTH_CONNECT permission is required before connecting to '$address'. Approve the permission prompt and retry.",
                 )
             }
         }
@@ -192,7 +242,10 @@ internal class AndroidPeripheralByteTransport(
                 "No attached USB-CDC/serial device matching '${devicePath.trim()}'.",
             )
         if (!usbManager.hasPermission(device)) {
-            return@withContext LocalSerialReadOutcome.Unavailable("USB permission not granted for '${device.deviceName}'.")
+            runCatching { permissionBridge?.requestUsbPermission(usbManager, device) }
+            return@withContext LocalSerialReadOutcome.Unavailable(
+                "USB permission not granted for '${device.deviceName}'. Approve the Android USB permission prompt and retry.",
+            )
         }
         val endpoints = findBulkEndpoints(device, requireIn = true)
             ?: return@withContext LocalSerialReadOutcome.Unavailable("USB device '${device.deviceName}' lacks bulk IN/OUT serial endpoints.")
@@ -203,24 +256,90 @@ internal class AndroidPeripheralByteTransport(
             if (!connection.claimInterface(iface, true)) {
                 return@withContext LocalSerialReadOutcome.Unavailable("Could not claim USB serial interface on '${device.deviceName}'.")
             }
+            configureCdcSerialLine(connection, iface, baudRate.coerceIn(1_200, 921_600))
+            val boundedTimeoutMs = timeoutMs.coerceIn(250, 5_000)
             if (pollCommand != null && pollCommand.isNotEmpty()) {
-                val sent = connection.bulkTransfer(outEndpoint, pollCommand, pollCommand.size, timeoutMs.coerceIn(250, 5_000))
+                val sent = connection.bulkTransfer(outEndpoint, pollCommand, pollCommand.size, boundedTimeoutMs)
                 if (sent < 0) {
                     return@withContext LocalSerialReadOutcome.Unavailable("Failed to write scale poll command to '${device.deviceName}'.")
                 }
             }
             val readBuf = ByteArray(128)
             val collected = ByteArrayOutputStream(128)
-            val received = connection.bulkTransfer(inEndpoint!!, readBuf, readBuf.size, timeoutMs.coerceIn(250, 5_000))
-            if (received <= 0) {
+            val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
+            while (collected.size() < MAX_SERIAL_LINE_BYTES) {
+                val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+                if (remainingMs <= 0) break
+                val chunkTimeoutMs = remainingMs.coerceAtMost(250)
+                val received = connection.bulkTransfer(inEndpoint!!, readBuf, readBuf.size, chunkTimeoutMs)
+                if (received > 0) {
+                    var foundTerminator = false
+                    for (idx in 0 until received) {
+                        if (collected.size() >= MAX_SERIAL_LINE_BYTES) break
+                        val b = readBuf[idx].toInt() and 0xFF
+                        collected.write(b)
+                        if (b == 0x0A || (b == 0x0D && idx == received - 1)) {
+                            foundTerminator = true
+                            break
+                        }
+                    }
+                    if (foundTerminator) break
+                }
+            }
+            val bytes = collected.toByteArray()
+            if (bytes.isEmpty()) {
                 return@withContext LocalSerialReadOutcome.Unavailable("No serial frame received from '${device.deviceName}'.")
             }
-            collected.write(readBuf, 0, received)
-            LocalSerialReadOutcome.Line(collected.toByteArray())
+            LocalSerialReadOutcome.Line(bytes)
         } finally {
             runCatching { connection.releaseInterface(iface) }
             runCatching { connection.close() }
         }
+    }
+
+    private fun configureCdcSerialLine(
+        connection: UsbDeviceConnection,
+        iface: UsbInterface,
+        baudRate: Int,
+    ) {
+        // USB CDC-ACM SET_LINE_CODING (0x20): 4-byte LE baudRate, 1 stop bit (0), no parity (0), 8 data bits (8).
+        val lineCoding = byteArrayOf(
+            (baudRate and 0xFF).toByte(),
+            ((baudRate ushr 8) and 0xFF).toByte(),
+            ((baudRate ushr 16) and 0xFF).toByte(),
+            ((baudRate ushr 24) and 0xFF).toByte(),
+            0x00,
+            0x00,
+            0x08,
+        )
+        runCatching {
+            connection.controlTransfer(
+                CDC_REQ_TYPE_HOST_TO_INTERFACE,
+                CDC_SET_LINE_CODING,
+                0,
+                iface.id,
+                lineCoding,
+                lineCoding.size,
+                500,
+            )
+            // Assert DTR (bit 0) and RTS (bit 1) so USB-CDC serial scales begin responding.
+            connection.controlTransfer(
+                CDC_REQ_TYPE_HOST_TO_INTERFACE,
+                CDC_SET_CONTROL_LINE_STATE,
+                0x03,
+                iface.id,
+                null,
+                0,
+                500,
+            )
+        }
+    }
+
+    private companion object {
+        const val MAX_SERIAL_LINE_BYTES: Int = 256
+        const val CDC_REQ_TYPE_HOST_TO_INTERFACE: Int = 0x21
+        const val CDC_SET_LINE_CODING: Int = 0x20
+        const val CDC_SET_CONTROL_LINE_STATE: Int = 0x22
     }
 
     private fun findUsbDevice(usbManager: UsbManager, selector: String): UsbDevice? {

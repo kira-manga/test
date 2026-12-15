@@ -1,6 +1,10 @@
 package com.ukkera.pos.android
 
+import android.Manifest
 import android.app.Application
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -24,6 +28,8 @@ import com.ukkera.pos.app.files.AndroidLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.AndroidLocalPurchasingDocumentFiles
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
+import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralPermissionBridge
+import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralPermissionRequester
 import com.ukkera.pos.app.gateway.peripherals.createAndroidPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
@@ -56,7 +62,10 @@ open class PosApplication : Application() {
     val trainingDocumentFiles: AndroidLocalPurchasingDocumentFiles by lazy {
         AndroidLocalPurchasingDocumentFiles(this)
     }
-    val peripherals: LocalPeripheralHardwareGateway by lazy { createAndroidPeripheralHardwareGateway(this) }
+    internal val peripheralPermissions: AndroidPeripheralPermissionBridge = AndroidPeripheralPermissionBridge()
+    val peripherals: LocalPeripheralHardwareGateway by lazy {
+        createAndroidPeripheralHardwareGateway(this, permissionBridge = peripheralPermissions)
+    }
     internal val pairingDocuments: AndroidLocalSetupPairingDocuments by lazy { AndroidLocalSetupPairingDocuments(this) }
     internal val localClient = LocalClientPublication()
     internal val trainingLocalClient = LocalClientPublication()
@@ -154,6 +163,10 @@ class MainActivity : ComponentActivity() {
         // Observe current OS state; a callback is never branch/device authority.
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
     }
+    private val bluetoothConnectPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Observe actual OS permission state on the next hardware action; callback never grants POS authority.
+    }
+    private var peripheralPermissionHost: AutoCloseable? = null
     private fun requestLanPermission() {
         if (!visible) return
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
@@ -281,6 +294,27 @@ class MainActivity : ComponentActivity() {
         }
         reportFileHost = (application as PosApplication).reportFiles.bind(this)
         trainingReportFileHost = (application as PosApplication).trainingReportFiles.bind(this)
+        peripheralPermissionHost = (application as PosApplication).peripheralPermissions.bind(
+            object : AndroidPeripheralPermissionRequester {
+                override fun requestBluetoothConnect() {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        runOnUiThread {
+                            if (visible) bluetoothConnectPermissionRequest.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                        }
+                    }
+                }
+                override fun requestUsbPermission(usbManager: UsbManager, device: UsbDevice) {
+                    runOnUiThread {
+                        if (visible) {
+                            usbManager.requestPermission(
+                                device,
+                                AndroidPeripheralPermissionBridge.buildUsbPermissionPendingIntent(this@MainActivity),
+                            )
+                        }
+                    }
+                }
+            },
+        )
         if (documentFileHost == null) {
             documentFileHost = (application as PosApplication).documentFiles.bind(this,
                 launch = { documentPicker.launch(it) }, onInvalidated = {
@@ -338,6 +372,8 @@ class MainActivity : ComponentActivity() {
         reportFileHost = null
         trainingReportFileHost?.close()
         trainingReportFileHost = null
+        peripheralPermissionHost?.close()
+        peripheralPermissionHost = null
         // Only one actually launched native document picker can suspend this Activity's
         // presentation. No protected native read/write occurs until it is resumed and the
         // exact original shared session is current; unrelated stops retain the lock rule.
@@ -438,6 +474,8 @@ class MainActivity : ComponentActivity() {
         reportFileHost = null
         trainingReportFileHost?.close()
         trainingReportFileHost = null
+        peripheralPermissionHost?.close()
+        peripheralPermissionHost = null
         documentFileHost?.close()
         documentFileHost = null
         trainingDocumentFileHost?.close()

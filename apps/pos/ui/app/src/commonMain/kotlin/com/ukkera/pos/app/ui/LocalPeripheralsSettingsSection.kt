@@ -459,14 +459,17 @@ internal fun LocalPeripheralsSettingsSection(
                         busyAction = true
                         hardwareTestFeedback = null
                         scope.launch {
-                            val doc = EscPosReceiptBuilderV1.sampleBilingualTestReceipt(
-                                branchNameEn = branchName.orEmpty().ifBlank { "Ukkera POS Branch" },
-                                cashierName = actorName.orEmpty().ifBlank { "Station Test" },
-                            )
-                            val (msg, caution) = formatActionResult(gateway.printReceipt(doc))
-                            hardwareTestFeedback = msg
-                            hardwareTestCaution = caution
-                            busyAction = false
+                            try {
+                                val doc = EscPosReceiptBuilderV1.sampleBilingualTestReceipt(
+                                    branchNameEn = branchName.orEmpty().ifBlank { "Ukkera POS Branch" },
+                                    cashierName = actorName.orEmpty().ifBlank { "Station Test" },
+                                )
+                                val (msg, caution) = formatActionResult(gateway.printReceipt(doc))
+                                hardwareTestFeedback = msg
+                                hardwareTestCaution = caution
+                            } finally {
+                                busyAction = false
+                            }
                         }
                     },
                     enabled = !busyAction && draft.printerEnabled,
@@ -480,12 +483,15 @@ internal fun LocalPeripheralsSettingsSection(
                         busyAction = true
                         hardwareTestFeedback = null
                         scope.launch {
-                            val (msg, caution) = formatActionResult(
-                                gateway.kickCashDrawer("Hardware test pulse (no cash movement)"),
-                            )
-                            hardwareTestFeedback = msg
-                            hardwareTestCaution = caution
-                            busyAction = false
+                            try {
+                                val (msg, caution) = formatActionResult(
+                                    gateway.kickCashDrawer("Hardware test pulse (no cash movement)"),
+                                )
+                                hardwareTestFeedback = msg
+                                hardwareTestCaution = caution
+                            } finally {
+                                busyAction = false
+                            }
                         }
                     },
                     enabled = !busyAction && draft.drawerEnabled,
@@ -502,30 +508,33 @@ internal fun LocalPeripheralsSettingsSection(
                             busyAction = true
                             hardwareTestFeedback = null
                             scope.launch {
-                                when (val read = gateway.readLiveScaleWeight(LocalScanInputCoordinatorV1.DEFAULT_KILOGRAM_UNIT_ID)) {
-                                    is LocalLiveScaleReadResult.StableWeight -> {
-                                        hardwareTestCaution = false
-                                        hardwareTestFeedback = t(
-                                            "Stable scale weight: ${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg (${read.reading.protocol.name})",
-                                            "وزن مستقر من الميزان: \u2066${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg\u2069",
-                                        )
+                                try {
+                                    when (val read = gateway.readLiveScaleWeight(LocalScanInputCoordinatorV1.DEFAULT_KILOGRAM_UNIT_ID)) {
+                                        is LocalLiveScaleReadResult.StableWeight -> {
+                                            hardwareTestCaution = false
+                                            hardwareTestFeedback = t(
+                                                "Stable scale weight: ${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg (${read.reading.protocol.name})",
+                                                "وزن مستقر من الميزان: \u2066${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg\u2069",
+                                            )
+                                        }
+                                        is LocalLiveScaleReadResult.Rejected -> {
+                                            hardwareTestCaution = true
+                                            hardwareTestFeedback = t(
+                                                "Scale reading rejected (${read.reason.name}): ${read.detail}",
+                                                "تم رفض قراءة الميزان (\u2066${read.reason.name}\u2069): ${read.detail}",
+                                            )
+                                        }
+                                        is LocalLiveScaleReadResult.Unavailable -> {
+                                            hardwareTestCaution = true
+                                            hardwareTestFeedback = t(
+                                                "Scale unavailable: ${read.reason}",
+                                                "الميزان غير متاح: ${read.reason}",
+                                            )
+                                        }
                                     }
-                                    is LocalLiveScaleReadResult.Rejected -> {
-                                        hardwareTestCaution = true
-                                        hardwareTestFeedback = t(
-                                            "Scale reading rejected (${read.reason.name}): ${read.detail}",
-                                            "تم رفض قراءة الميزان (\u2066${read.reason.name}\u2069): ${read.detail}",
-                                        )
-                                    }
-                                    is LocalLiveScaleReadResult.Unavailable -> {
-                                        hardwareTestCaution = true
-                                        hardwareTestFeedback = t(
-                                            "Scale unavailable: ${read.reason}",
-                                            "الميزان غير متاح: ${read.reason}",
-                                        )
-                                    }
+                                } finally {
+                                    busyAction = false
                                 }
-                                busyAction = false
                             }
                         },
                         enabled = !busyAction,

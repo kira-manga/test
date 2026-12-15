@@ -226,7 +226,7 @@ interface LocalPeripheralHardwareGateway {
 
 /** Fail-closed default when no native peripheral driver is wired (e.g., training or headless tests). */
 object UnavailableLocalPeripheralHardware : LocalPeripheralHardwareGateway {
-    private val defaultConfig = MutableStateFlow(LocalPeripheralStationConfig())
+    private val immutableConfig = MutableStateFlow(LocalPeripheralStationConfig()).asStateFlow()
     override val capabilities: LocalPeripheralDriverCapabilities = LocalPeripheralDriverCapabilities(
         platformFamily = PlatformFamily.DESKTOP,
         supportsTcpEscPos = false,
@@ -239,14 +239,12 @@ object UnavailableLocalPeripheralHardware : LocalPeripheralHardwareGateway {
             "برامج تشغيل الأجهزة الطرفية غير مربوطة في هذا التكوين (وضع التدريب أو الاختبار).",
         ),
     )
-    override val config: StateFlow<LocalPeripheralStationConfig> = defaultConfig.asStateFlow()
+    override val config: StateFlow<LocalPeripheralStationConfig> = immutableConfig
 
-    override fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> {
-        val error = config.validate()
-        if (error != null) return Result.failure(IllegalArgumentException(error))
-        defaultConfig.value = config
-        return Result.success(Unit)
-    }
+    override fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> =
+        Result.failure(
+            IllegalStateException("Native peripheral drivers are not attached on this composition."),
+        )
 
     override suspend fun printReceipt(document: LocalReceiptPrintDocument): LocalPeripheralActionResult =
         LocalPeripheralActionResult.FailedBeforeDispatch("Native printer transport is not attached on this host.")

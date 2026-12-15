@@ -18,11 +18,14 @@ import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayOutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.nio.file.Files
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -225,11 +228,109 @@ class DesktopPeripheralHardwareGatewayTest {
     }
 
     @Test
-    fun desktopDevicePathValidationRejectsTraversalAndNonDevicePaths() {
-        assertTrue(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/usb/lp0") == null)
-        assertTrue(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/ttyUSB0") == null)
-        assertTrue(DesktopPeripheralByteTransport.validateOsDevicePath("\\\\.\\COM3") == null)
-        assertTrue(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/../etc/passwd") != null)
-        assertTrue(DesktopPeripheralByteTransport.validateOsDevicePath("/tmp/fake-printer.bin") != null)
+    fun printReceiptWithKickDrawerOnPrintFailsClosedWhenDrawerDisabledOrKitchenKds() = runTest {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val gateway = createDesktopPeripheralHardwareGateway()
+
+            // 1. Receipt printer enabled, drawer disabled -> kickDrawerOnPrint=true MUST fail closed!
+            assertTrue(
+                gateway.updateConfig(
+                    LocalPeripheralStationConfig(
+                        printerEnabled = true,
+                        printerProtocol = LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
+                        printerHost = "127.0.0.1",
+                        printerPort = server.localPort,
+                        drawerEnabled = false,
+                    ),
+                ).isSuccess,
+            )
+            val docWithKick = EscPosReceiptBuilderV1.sampleBilingualTestReceipt("Branch").copy(kickDrawerOnPrint = true)
+            val refusedDisabled = gateway.printReceipt(docWithKick)
+            assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(refusedDisabled)
+
+            // 2. Kitchen KDS printer -> kickDrawerOnPrint=true MUST fail closed!
+            assertTrue(
+                gateway.updateConfig(
+                    LocalPeripheralStationConfig(
+                        printerEnabled = true,
+                        printerProtocol = LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+                        printerHost = "127.0.0.1",
+                        printerPort = server.localPort,
+                        drawerEnabled = false,
+                    ),
+                ).isSuccess,
+            )
+            val refusedKds = gateway.printReceipt(docWithKick)
+            assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(refusedKds)
+
+            // 3. Receipt printer + drawerEnabled=true -> succeeds and transmits trailing ESC p pulse!
+            val captured = ByteArrayOutputStream()
+            val reader = thread(start = true) {
+                server.accept().use { client -> client.getInputStream().copyTo(captured) }
+            }
+            assertTrue(
+                gateway.updateConfig(
+                    LocalPeripheralStationConfig(
+                        printerEnabled = true,
+                        printerProtocol = LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
+                        printerHost = "127.0.0.1",
+                        printerPort = server.localPort,
+                        drawerEnabled = true,
+                        drawerPin = LocalDrawerPin.PIN_2,
+                        drawerOnTimeUnits = 25,
+                        drawerOffTimeUnits = 250,
+                    ),
+                ).isSuccess,
+            )
+            val ack = assertIs<LocalPeripheralActionResult.Acknowledged>(gateway.printReceipt(docWithKick))
+            reader.join(5_000)
+            val wire = captured.toByteArray()
+            assertEquals(wire.size, ack.bytesTransferred)
+            assertContentEquals(
+                byteArrayOf(0x1B, 0x70, 0x00, 25.toByte(), 250.toByte()),
+                wire.copyOfRange(wire.size - 5, wire.size),
+            )
+        }
+    }
+
+    @Test
+    fun desktopDevicePathValidationEnforcesStrictOsAllowlistAndRejectsRelativeOrRegularFiles() {
+        // Strict Unix allowlist
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/usb/lp0", osName = "Linux"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/ttyUSB0", osName = "Linux"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/ttyACM1", osName = "Linux"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/rfcomm0", osName = "Linux"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/cu.usbserial-1410", osName = "Mac OS X"))
+
+        // Reject arbitrary relative files starting with "com" on ALL OSes!
+        for (os in listOf("Linux", "Mac OS X", "Windows 11")) {
+            assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("company.db", osName = os))
+            assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("com/data.bin", osName = os))
+            assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("common.json", osName = os))
+            assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/../etc/passwd", osName = os))
+            assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/tmp/fake-printer.bin", osName = os))
+        }
+
+        // Reject non-printer/non-serial /dev/ nodes on Unix and COM ports on Unix
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/shm/evil", osName = "Linux"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/sda", osName = "Linux"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("COM3", osName = "Linux"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("\\\\.\\COM3", osName = "Linux"))
+
+        // Strict Windows COM allowlist
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("COM3", osName = "Windows 11"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("\\\\.\\COM12", osName = "Windows 11"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("COM0", osName = "Windows 11"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("COM1000", osName = "Windows 11"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("\\\\.\\COM3_evil", osName = "Windows 11"))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/ttyUSB0", osName = "Windows 11"))
+
+        // Regular files outside /dev/ fail existing-target check on Unix
+        val tempFile = Files.createTempFile("ukkera-device-test-", ".bin")
+        try {
+            assertNotNull(DesktopPeripheralByteTransport.validateExistingDeviceTarget(tempFile.toString(), osName = "Linux"))
+        } finally {
+            Files.deleteIfExists(tempFile)
+        }
     }
 }

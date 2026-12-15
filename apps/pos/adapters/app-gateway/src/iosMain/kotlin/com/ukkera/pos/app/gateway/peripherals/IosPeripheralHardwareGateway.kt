@@ -20,6 +20,7 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.posix.AF_UNSPEC
 import platform.posix.EINPROGRESS
@@ -122,7 +123,7 @@ internal class IosPeripheralByteTransport(
         payload: ByteArray,
         connectTimeoutMs: Int,
         writeTimeoutMs: Int,
-    ): LocalPeripheralActionResult = withContext(Dispatchers.Default) {
+    ): LocalPeripheralActionResult = withContext(Dispatchers.IO) {
         val cleanHost = host.trim()
         if (cleanHost.isEmpty() || port !in 1..65_535) {
             return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Invalid TCP printer endpoint '$host:$port'.")

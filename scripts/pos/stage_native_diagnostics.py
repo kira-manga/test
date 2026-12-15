@@ -52,7 +52,13 @@ def stage(arguments: argparse.Namespace) -> None:
         raise ValueError("source revision must be a Git revision identifier")
     marker = Path("SOURCE-REVISION.txt")
     require_regular(marker, directory=False)
-    snapshot_source = marker.read_text(encoding="utf-8").strip()
+    marker_text = marker.read_text(encoding="utf-8").strip()
+    snapshot_source = marker_text
+    for line in marker_text.splitlines():
+        key, sep, val = line.partition("=")
+        if sep and key.strip() == "commit":
+            snapshot_source = val.strip()
+            break
     if snapshot_source != arguments.source_revision:
         raise ValueError("snapshot source revision differs from requested revision")
     harness = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()

@@ -99,6 +99,13 @@ public class LocalPeripheralHardwareDriverBase(
                 "Thermal printer is disabled in station peripheral settings.",
             )
         }
+        if (document.kickDrawerOnPrint &&
+            (!current.drawerEnabled || current.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS)
+        ) {
+            return LocalPeripheralActionResult.FailedBeforeDispatch(
+                "Receipt requested cash drawer kick, but cash drawer kick is disabled or routed to a kitchen KDS printer.",
+            )
+        }
         val validationError = current.validate()
         if (validationError != null) {
             return LocalPeripheralActionResult.FailedBeforeDispatch(validationError)

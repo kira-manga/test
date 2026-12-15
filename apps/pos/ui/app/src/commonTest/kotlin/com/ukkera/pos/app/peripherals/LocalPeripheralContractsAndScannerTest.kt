@@ -152,5 +152,13 @@ class LocalPeripheralContractsAndScannerTest {
                 scaleLabelPrefix = "22",
             ).validate(),
         )
+
+        // UnavailableLocalPeripheralHardware MUST stay immutable and fail closed on updateConfig
+        val before = UnavailableLocalPeripheralHardware.config.value
+        val rejected = UnavailableLocalPeripheralHardware.updateConfig(
+            LocalPeripheralStationConfig(printerEnabled = true, printerHost = "127.0.0.1"),
+        )
+        assertTrue(rejected.isFailure)
+        assertEquals(before, UnavailableLocalPeripheralHardware.config.value)
     }
 }
