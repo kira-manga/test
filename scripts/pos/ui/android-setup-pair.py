@@ -680,6 +680,10 @@ def master_onboarding(ui, observation, scope_queue):
         ui.choose("Prepare only these original branch/device IDs", scroll=5)
         ui.choose("Retain original preparation", scroll=5)
         observation["master_branch_submit_sent"] = True
+        try:
+            ui.find("Prepare only the original target", wait=25000)
+        except AssertionError:
+            pass
         ui.choose("Prepare only the original target", scroll=8)
         ui.find("Original native material retained", scroll=-10)
         observation["master_original_target_retained"] = True
