@@ -244,7 +244,7 @@ private suspend fun refundHistoryPrices(command: BusinessOriginalProgram, sale: 
         requireCommerceWrite(quote.evidence, paired.row)
         val finalized = (saleSource.original as? RetainedOriginalV2.Streamed)?.evidence ?: refundHistoryUnavailable()
         check(finalized.identity.producer.command == StockStreamingCommandsV2.COLLECTION)
-        val request = LocalCollectionStockCodecV2.decode(finalized.normalized) as? LocalCollectionStockRequestV2.Finalize
+        val request = LocalCollectionStockCodecV2.decode(finalized.normalized).finalizedSaleIdentity()
             ?: refundHistoryUnavailable()
         check(request.saleId == sale.id && request.orderId == sale.orderId && request.issueId == sale.stockIssueId)
         refundHistoryCommerceLink(command, saleSource)

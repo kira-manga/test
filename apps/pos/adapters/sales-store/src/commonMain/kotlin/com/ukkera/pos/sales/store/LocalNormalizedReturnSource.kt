@@ -23,7 +23,7 @@ internal suspend fun requireNormalizedReturnSaleSource(view: CommandReadView, ro
     requireLocalSalesSource(actual.identity.scope == view.scope && actual.identity.producer == StreamedProducerIdentityV2(
         link.operationId, CommandKey(link.command, link.version), link.actorId, link.semanticDigest) &&
         actual.identity.producer.command == StockStreamingCommandsV2.COLLECTION)
-    val request = LocalCollectionStockCodecV2.decode(actual.normalized) as? LocalCollectionStockRequestV2.Finalize
+    val request = LocalCollectionStockCodecV2.decode(actual.normalized).finalizedSaleIdentity()
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(request.saleId == sale.id && request.orderId == sale.orderId && request.issueId == sale.stockIssueId)
     requireReturnStockProducer(view, actual)

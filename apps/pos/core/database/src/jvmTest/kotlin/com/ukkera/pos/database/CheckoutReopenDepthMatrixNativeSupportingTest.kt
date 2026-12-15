@@ -227,6 +227,49 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
     }
 
     @Test
+    fun atomicCounterCheckoutControlTenSalesWarmSameAndFreshPassAllInvariants(): Unit = runBlocking {
+        assumeTrue("Linux POSIX test OS required", System.getProperty("os.name") == "Linux")
+        val root = Files.createTempDirectory(
+            Path.of(System.getProperty("user.home")),
+            "pos-atomic-checkout-depth-ctrl10-",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+        )
+        try {
+            val report = CheckoutReopenDepthEngine.executeMatrix(
+                workRoot = root,
+                storeDir = root.resolve("store"),
+                targetPaidSales = 10,
+                targetSettledRefunds = 1,
+                modes = listOf("same", "warm", "fresh"),
+                seedOnly = false,
+                preserveStore = false,
+                scope = "atomic-counter-checkout-control-10",
+                sourceRevision = cfg("pos.checkoutDepth.sourceRevision", "POS_CHECKOUT_DEPTH_SOURCE_REVISION", "local")!!,
+                sourceTree = cfg("pos.checkoutDepth.sourceTree", "POS_CHECKOUT_DEPTH_SOURCE_TREE", "local")!!,
+                logProgress = false,
+                settledCheckpointOperational = true,
+                atomicCounterCheckout = true,
+            )
+            assertEquals(3, report.matrix.size)
+            val byMode = report.matrix.associateBy { it.mode }
+            assertEquals(1, byMode.getValue("warm").distinctProcesses)
+            assertEquals(1, byMode.getValue("same").distinctProcesses)
+            assertEquals(2, byMode.getValue("fresh").distinctProcesses)
+            assertNotEquals(byMode.getValue("fresh").parentPid, byMode.getValue("fresh").probePid)
+            for (row in report.matrix) {
+                assertTrue(row.exactFinalizationReplayVerified, "${row.mode}: replay verification failed")
+                assertTrue(row.receiptVerified, "${row.mode}: receipt verification failed")
+                assertTrue(row.cashSessionTotalsVerified, "${row.mode}: cash totals verification failed")
+                assertTrue(row.stockTotalsVerified, "${row.mode}: stock totals verification failed")
+                assertEquals(0L, row.closedWalBytes, "${row.mode}: expected closed_wal_bytes == 0")
+                assertTrue((row.databaseBytes ?: 0L) > 0L, "${row.mode}: expected database_bytes > 0")
+            }
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun checkoutReopenDepthConfiguredMatrix(): Unit = runBlocking {
         assumeTrue("Linux POSIX test OS required", System.getProperty("os.name") == "Linux")
         assumeTrue(
@@ -252,6 +295,11 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
         val reportPath = cfg("pos.checkoutDepth.reportPath", "POS_CHECKOUT_DEPTH_REPORT_PATH")?.let(Path::of)
         val scope = cfg("pos.checkoutDepth.scope", "POS_CHECKOUT_DEPTH_SCOPE")
             ?: "checkout-reopen-depth-${targetPaidSales}paid-${targetSettledRefunds}refund"
+        val atomicCounterCheckout = cfgBool(
+            "pos.checkoutDepth.atomicCounterCheckout",
+            "POS_CHECKOUT_DEPTH_ATOMIC_COUNTER_CHECKOUT",
+            false,
+        ) || scope.contains("atomic", ignoreCase = true)
         val sourceRevision = cfg("pos.checkoutDepth.sourceRevision", "POS_CHECKOUT_DEPTH_SOURCE_REVISION", "local")!!
         val sourceTree = cfg("pos.checkoutDepth.sourceTree", "POS_CHECKOUT_DEPTH_SOURCE_TREE", "local")!!
 
@@ -275,6 +323,7 @@ class CheckoutReopenDepthMatrixNativeSupportingTest {
                 sourceTree = sourceTree,
                 logProgress = true,
                 settledCheckpointOperational = settledCheckpointOperational,
+                atomicCounterCheckout = atomicCounterCheckout,
             )
             val json = CheckoutReopenDepthEngine.prettyJson.encodeToString(DepthMatrixReport.serializer(), report)
             if (reportPath != null) {
@@ -1023,12 +1072,120 @@ internal object CheckoutReopenDepthEngine {
         val originalPaymentId: DomainId,
         val finalizeRequest: MutationRequest,
         val finalizeReply: MutationReply.Recorded,
-        val receiptRequest: MutationRequest,
-        val receiptBody: LocalRetailCustomerReceiptRequestV1,
-        val receiptReply: MutationReply.Recorded,
+        val receiptRequest: MutationRequest?,
+        val receiptBody: LocalRetailCustomerReceiptRequestV1?,
+        val receiptReply: MutationReply.Recorded?,
+        val lastSequence: Long,
         val checkoutMs: Double,
         val stagesMs: DepthStagesMs,
     )
+
+    private suspend fun executeAtomicCounterCheckout(
+        opened: OpenedMaster,
+        state: DepthCheckpointState,
+        catalogRevision: Revision,
+        recordPostCheckoutReceipt: Boolean,
+    ): ExecutedCheckout {
+        val unit = DomainId(state.unitId)
+        val skuA = DomainId(state.skuAId)
+        val skuB = DomainId(state.skuBId)
+        val cash = DomainId(state.cashSessionId)
+        val orderId = id()
+        val collectionId = id()
+        val reservationId = id()
+        val saleId = id()
+        val issueId = id()
+        val attemptId = id()
+        val portionA = id()
+        val portionB = id()
+
+        val currentCashRev = assertIs<LocalCashReadResultV1.Session>(
+            LocalCashReadCodec.decode(
+                assertIs<ReadReply.Data>(opened.endpoint.read(opened.credentials, LocalCashReadCodec.request(LocalCashQueryV1.Session(cash)))).payload,
+            ),
+        ).session.revision
+
+        val totalMark = TimeSource.Monotonic.markNow()
+
+        // 1. create
+        val mCreate = TimeSource.Monotonic.markNow()
+        val selection = LocalOrderSelectionV1(
+            LocalSalesActivity.CLOTHING,
+            LocalSalesChannel.COUNTER,
+            Currency.EGP,
+            catalogRevision,
+            listOf(
+                LocalOrderLineV1(id(), portionA, skuA, qty(unit, 1)),
+                LocalOrderLineV1(id(), portionB, skuB, qty(unit, 2)),
+            ),
+        )
+        committed(opened.endpoint.execute(opened.credentials, LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(orderId, selection))))
+        val createMs = mCreate.elapsedNow().toLong(DurationUnit.MILLISECONDS)
+
+        // 2. atomic counter checkout (reserve + cash attestation + cash session + issue + PaidSale + Entitlement)
+        val mAtomic = TimeSource.Monotonic.markNow()
+        val atomicReq = LocalCollectionStockCodecV2.command(
+            op(),
+            LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                orderId = orderId,
+                expectedOrderRevision = Revision(0),
+                sessionId = cash,
+                expectedSessionRevision = currentCashRev,
+                collectionId = collectionId,
+                reservationId = reservationId,
+                saleId = saleId,
+                issueId = issueId,
+                payment = LocalAtomicCounterPaymentV2.Cash(
+                    attemptId = attemptId,
+                    received = money(CASH_RECEIVED_MINOR),
+                    change = money(CASH_CHANGE_MINOR),
+                    evidence = LocalCashEvidenceV1(id(), now()),
+                ),
+            ),
+        )
+        val atomicReply = committed(opened.endpoint.execute(opened.credentials, atomicReq))
+        val atomicMs = mAtomic.elapsedNow().toLong(DurationUnit.MILLISECONDS)
+
+        val totalMs = round3(totalMark.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+
+        // Optional post-checkout receipt verification (outside the 2-commit counter checkout timing).
+        var receiptReq: MutationRequest? = null
+        var receiptBody: LocalRetailCustomerReceiptRequestV1? = null
+        var receiptReply: MutationReply.Recorded? = null
+        var lastSeq = atomicReply.sequence.value
+        if (recordPostCheckoutReceipt) {
+            val sortedPortions = listOf(
+                LocalRetailCustomerReceiptPortionV1(portionA, qty(unit, 1)),
+                LocalRetailCustomerReceiptPortionV1(portionB, qty(unit, 2)),
+            ).sortedBy { it.portionId.value }
+            val body = LocalRetailCustomerReceiptRequestV1(
+                saleId, Revision(0), now(), "Africa/Cairo",
+                LocalRetailCustomerReceiptObservationV1.CUSTOMER_RECEIVED_AT_COUNTER,
+                sortedPortions,
+            )
+            val req = LocalRetailCustomerReceiptCodec.command(op(), body)
+            val reply = committed(opened.endpoint.execute(opened.credentials, req))
+            receiptReq = req
+            receiptBody = body
+            receiptReply = reply
+            lastSeq = reply.sequence.value
+        }
+
+        return ExecutedCheckout(
+            saleId = saleId,
+            portionA = portionA,
+            portionB = portionB,
+            originalPaymentId = attemptId,
+            finalizeRequest = atomicReq,
+            finalizeReply = atomicReply,
+            receiptRequest = receiptReq,
+            receiptBody = receiptBody,
+            receiptReply = receiptReply,
+            lastSequence = lastSeq,
+            checkoutMs = totalMs,
+            stagesMs = DepthStagesMs(createMs, 0L, 0L, 0L, 0L, atomicMs, 0L),
+        )
+    }
 
     private suspend fun executePaidSaleCheckout(
         opened: OpenedMaster,
@@ -1171,6 +1328,7 @@ internal object CheckoutReopenDepthEngine {
             receiptRequest = receiptReq,
             receiptBody = receiptBody,
             receiptReply = receiptReply,
+            lastSequence = receiptReply.sequence.value,
             checkoutMs = totalMs,
             stagesMs = DepthStagesMs(createMs, beginMs, startMs, captureMs, applyMs, finalizeMs, receiptMs),
         )
@@ -1313,6 +1471,8 @@ internal object CheckoutReopenDepthEngine {
             replayed.result == executed.finalizeReply.result
 
         // 2. Customer receipt head & event integrity (both portions verified).
+        val receiptReq = checkNotNull(executed.receiptRequest)
+        val receiptBody = checkNotNull(executed.receiptBody)
         val head = assertIs<LocalRetailCustomerReceiptReadResultV1.Head>(
             LocalRetailCustomerReceiptReadCodec.decode(
                 assertIs<ReadReply.Data>(
@@ -1325,17 +1485,17 @@ internal object CheckoutReopenDepthEngine {
                 assertIs<ReadReply.Data>(
                     opened.endpoint.read(
                         opened.credentials,
-                        LocalRetailCustomerReceiptReadCodec.request(LocalRetailCustomerReceiptQueryV1.Event(executed.saleId, executed.receiptRequest.operationId)),
+                        LocalRetailCustomerReceiptReadCodec.request(LocalRetailCustomerReceiptQueryV1.Event(executed.saleId, receiptReq.operationId)),
                     ),
                 ).payload,
             ),
         ).value
         val receiptOk = head.headRevision == Revision(1) &&
             head.eventCount == 1 &&
-            head.recordedPortions == executed.receiptBody.portions &&
-            head.original.portions == executed.receiptBody.portions &&
+            head.recordedPortions == receiptBody.portions &&
+            head.original.portions == receiptBody.portions &&
             event.sourceOperationId == executed.finalizeRequest.operationId &&
-            event.portions == executed.receiptBody.portions
+            event.portions == receiptBody.portions
 
         // 3. Cash session totals across ALL paid sales & settled refunds.
         val session = assertIs<LocalCashReadResultV1.Session>(
@@ -1393,6 +1553,7 @@ internal object CheckoutReopenDepthEngine {
         targetSettledRefunds: Int,
         logProgress: Boolean,
         settledCheckpointOperational: Boolean = false,
+        atomicCounterCheckout: Boolean = false,
     ): DepthCheckpointState {
         require(targetSettledRefunds <= targetPaidSales) {
             "targetSettledRefunds ($targetSettledRefunds) cannot exceed targetPaidSales ($targetPaidSales)"
@@ -1430,7 +1591,18 @@ internal object CheckoutReopenDepthEngine {
                     sessionMark = TimeSource.Monotonic.markNow()
                 }
                 if (paidDone < targetPaidSales) {
-                    val checkout = executePaidSaleCheckout(opened, state, catalogRev)
+                    val willQueueForRefund = refundsDone < targetSettledRefunds &&
+                        refundableQueue.size < (targetSettledRefunds - refundsDone)
+                    val checkout = if (atomicCounterCheckout) {
+                        executeAtomicCounterCheckout(
+                            opened,
+                            state,
+                            catalogRev,
+                            recordPostCheckoutReceipt = willQueueForRefund,
+                        )
+                    } else {
+                        executePaidSaleCheckout(opened, state, catalogRev)
+                    }
                     paidDone++
                     salesSinceLastRefund++
                     if (refundsDone < targetSettledRefunds && refundableQueue.size < 64) {
@@ -1488,6 +1660,7 @@ internal object CheckoutReopenDepthEngine {
         runWarm: Boolean,
         parentPid: Long,
         settledCheckpointOperational: Boolean = false,
+        atomicCounterCheckout: Boolean = false,
     ): List<DepthProbeRow> {
         val state = readCheckpoint(storeRoot)
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
@@ -1508,11 +1681,15 @@ internal object CheckoutReopenDepthEngine {
         try {
             val catalogRev = readCatalogRevision(opened)
             if (runSame) {
-                val exec = executePaidSaleCheckout(opened, state, catalogRev)
+                val exec = if (atomicCounterCheckout) {
+                    executeAtomicCounterCheckout(opened, state, catalogRev, recordPostCheckoutReceipt = true)
+                } else {
+                    executePaidSaleCheckout(opened, state, catalogRev)
+                }
                 paidCount++
                 sameInvariants = verifyProbeInvariants(opened, state, exec, paidCount, state.priorSettledRefunds)
                 sameExecuted = exec
-                priorCommandsBeforeWarm = exec.receiptReply.sequence.value
+                priorCommandsBeforeWarm = exec.lastSequence
                 refundableQueue += DepthRefundableSaleRef(exec.saleId.value, exec.portionA.value, exec.originalPaymentId.value)
             }
             if (runWarm) {
@@ -1520,12 +1697,20 @@ internal object CheckoutReopenDepthEngine {
                     opened.refreshSessions()
                 }
                 if (!runSame) {
-                    val warmup = executePaidSaleCheckout(opened, state, catalogRev)
+                    val warmup = if (atomicCounterCheckout) {
+                        executeAtomicCounterCheckout(opened, state, catalogRev, recordPostCheckoutReceipt = false)
+                    } else {
+                        executePaidSaleCheckout(opened, state, catalogRev)
+                    }
                     paidCount++
-                    priorCommandsBeforeWarm = warmup.receiptReply.sequence.value
+                    priorCommandsBeforeWarm = warmup.lastSequence
                     refundableQueue += DepthRefundableSaleRef(warmup.saleId.value, warmup.portionA.value, warmup.originalPaymentId.value)
                 }
-                val exec = executePaidSaleCheckout(opened, state, catalogRev)
+                val exec = if (atomicCounterCheckout) {
+                    executeAtomicCounterCheckout(opened, state, catalogRev, recordPostCheckoutReceipt = true)
+                } else {
+                    executePaidSaleCheckout(opened, state, catalogRev)
+                }
                 paidCount++
                 warmInvariants = verifyProbeInvariants(opened, state, exec, paidCount, state.priorSettledRefunds)
                 warmExecuted = exec
@@ -1601,6 +1786,7 @@ internal object CheckoutReopenDepthEngine {
         storeRoot: Path,
         parentPid: Long,
         settledCheckpointOperational: Boolean = false,
+        atomicCounterCheckout: Boolean = false,
     ): DepthProbeRow {
         val state = readCheckpoint(storeRoot)
         val os = DepthLinuxOriginalOs(storeRoot, state.stableVolumeId, state.bootSequence)
@@ -1613,7 +1799,11 @@ internal object CheckoutReopenDepthEngine {
         val invariants: List<Boolean>
         try {
             val catalogRev = readCatalogRevision(opened)
-            executed = executePaidSaleCheckout(opened, state, catalogRev)
+            executed = if (atomicCounterCheckout) {
+                executeAtomicCounterCheckout(opened, state, catalogRev, recordPostCheckoutReceipt = true)
+            } else {
+                executePaidSaleCheckout(opened, state, catalogRev)
+            }
             invariants = verifyProbeInvariants(opened, state, executed, state.priorPaidSales + 1, state.priorSettledRefunds)
         } finally {
             opened.close()
@@ -1662,6 +1852,7 @@ internal object CheckoutReopenDepthEngine {
         storeRoot: Path,
         workRoot: Path,
         settledCheckpointOperational: Boolean = false,
+        atomicCounterCheckout: Boolean = false,
     ): DepthProbeRow {
         val parentPid = ProcessHandle.current().pid()
         val resultFile = workRoot.resolve("fresh-probe-result.json")
@@ -1672,6 +1863,7 @@ internal object CheckoutReopenDepthEngine {
             "-Xmx1536m",
             "-Djava.io.tmpdir=${System.getProperty("java.io.tmpdir")}",
             "-Dpos.checkoutDepth.settledCheckpointOperational=$settledCheckpointOperational",
+            "-Dpos.checkoutDepth.atomicCounterCheckout=$atomicCounterCheckout",
             "-cp",
             System.getProperty("java.class.path"),
             CheckoutReopenDepthFreshJvmRunner::class.java.name,
@@ -1713,8 +1905,9 @@ internal object CheckoutReopenDepthEngine {
         sourceTree: String,
         logProgress: Boolean,
         settledCheckpointOperational: Boolean = false,
+        atomicCounterCheckout: Boolean = false,
     ): DepthMatrixReport {
-        val state = seedStoreToTarget(storeDir, targetPaidSales, targetSettledRefunds, logProgress, settledCheckpointOperational)
+        val state = seedStoreToTarget(storeDir, targetPaidSales, targetSettledRefunds, logProgress, settledCheckpointOperational, atomicCounterCheckout)
         val totalTx = state.priorPaidSales + state.priorSettledRefunds
         if (seedOnly) {
             return DepthMatrixReport(
@@ -1742,10 +1935,11 @@ internal object CheckoutReopenDepthEngine {
                 runWarm = wantWarm,
                 parentPid = parentPid,
                 settledCheckpointOperational = settledCheckpointOperational,
+                atomicCounterCheckout = atomicCounterCheckout,
             )
         }
         if (wantFresh) {
-            rows += launchFreshChildJvmProbe(storeDir, workRoot, settledCheckpointOperational)
+            rows += launchFreshChildJvmProbe(storeDir, workRoot, settledCheckpointOperational, atomicCounterCheckout)
         }
 
         val orderedRows = listOf("warm", "same", "fresh").mapNotNull { m -> rows.firstOrNull { it.mode == m } }
@@ -1770,10 +1964,13 @@ internal object CheckoutReopenDepthFreshJvmRunner {
         val resultFile = Path.of(args[2])
         val settledCheckpointOperational =
             System.getProperty("pos.checkoutDepth.settledCheckpointOperational")?.equals("true", ignoreCase = true) == true
+        val atomicCounterCheckout =
+            System.getProperty("pos.checkoutDepth.atomicCounterCheckout")?.equals("true", ignoreCase = true) == true
         val row = CheckoutReopenDepthEngine.probeFreshSingleModeInCurrentJvm(
             storeRoot,
             parentPid,
             settledCheckpointOperational = settledCheckpointOperational,
+            atomicCounterCheckout = atomicCounterCheckout,
         )
         Files.writeString(
             resultFile,

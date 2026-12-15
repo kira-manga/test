@@ -98,7 +98,7 @@ private suspend fun returnCaseHistorySaleSources(command: BusinessOriginalProgra
     val finalized = saleSource.original as? RetainedOriginalV2.Streamed ?: returnCaseHistoryReceiptUnavailable()
     check(finalized.evidence.identity.scope == command.scope &&
         finalized.evidence.identity.producer.command == StockStreamingCommandsV2.COLLECTION)
-    val request = LocalCollectionStockCodecV2.decode(finalized.evidence.normalized) as? LocalCollectionStockRequestV2.Finalize
+    val request = LocalCollectionStockCodecV2.decode(finalized.evidence.normalized).finalizedSaleIdentity()
         ?: returnCaseHistoryReceiptUnavailable()
     check(request.saleId == sale.id && request.orderId == sale.orderId && request.issueId == sale.stockIssueId)
     returnCaseHistoryReceiptCommerceLink(command, saleSource)

@@ -32,6 +32,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -458,6 +459,188 @@ class MasterHistoryCompactionExecutorV1Test {
             assertEquals(2, summary.prunedStockIndexRows, "Settled reservation + allocation index rows must be pruned")
             assertEquals(1L, targetCount("protected_effective_policy"))
             assertEquals(1L, targetCount("protected_local_auth_configuration"))
+        } finally {
+            sourceFixture.close()
+            targetFixture.close()
+        }
+    }
+
+    @Test
+    fun settledOrderAndCollectionClassifierStrictlyChecksCanonicalStateFields() {
+        val settledOrder = """{"kind":"ORDER","state":{"paidSaleId":"${testId(912).value}","collectionId":"${testId(913).value}"}}"""
+        val openOrder = """{"kind":"ORDER","state":{"paidSaleId":null,"collectionId":null}}"""
+        val adversarialOpenOrder = """{"kind":"ORDER","state":{"paidSaleId":null,"note":"{\"saleId\":\"fake\",\"status\":\"COMPLETED\"}"}}"""
+        val settledCollection = """{"kind":"COLLECTION","state":{"saleId":"${testId(912).value}"}}"""
+        val openCollection = """{"kind":"COLLECTION","state":{"saleId":null,"attempts":[{"status":"COMPLETED"}]}}"""
+
+        assertTrue(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.order", settledOrder))
+        assertFalse(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.order", openOrder))
+        assertFalse(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.order", adversarialOpenOrder))
+        assertTrue(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.collection", settledCollection))
+        assertFalse(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.collection", openCollection))
+        assertFalse(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.paid_sale", settledCollection))
+        assertFalse(MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson("sales.order", "not-json"))
+    }
+
+    @Test
+    fun compactionPrunesStreamedSettledOrderAndPreservesOpenOrder() = runBlocking {
+        val sourceFixture = StoreFixture()
+        val targetFixture = StoreFixture()
+        try {
+            sourceFixture.seed()
+            val scopeKey = TEST_SCOPE.storageKey()
+            val authority = TEST_AUTHORITY
+            val branchId = TEST_SCOPE.branchId
+            val actorId = testId(31)
+            val authId = testId(32)
+            val cmdKey = StockStreamingCommandsV2.COLLECTION
+            val oldTimestamp = "2026-08-10T10:00:00Z"
+            val recentTimestamp = "2026-12-09T10:00:00Z"
+            val now = UtcInstant.parseCanonical("2026-12-14T10:00:00Z")
+            val hotPayloadTemplate = ("{\"sale\":\"HOT\",\"sku\":\"SKU-002\",\"qty\":1,\"net\":10000,\"tax\":1400}".repeat(19)).encodeToByteArray()
+
+            val settledOrderId = testId(910)
+            val openOrderId = testId(911)
+            val settledOrderJson = """{"kind":"ORDER","state":{"paidSaleId":"${testId(912).value}","collectionId":"${testId(913).value}"}}"""
+            val openOrderJson = """{"kind":"ORDER","state":{"paidSaleId":null,"collectionId":null}}"""
+
+            var prevHash = "0".repeat(64)
+            sourceFixture.database.useWriterConnection { conn ->
+                requireDurableWriter(conn)
+                conn.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                    for (seq in 1L..4_200L) {
+                        val opId = OperationId(testId(20_000 + seq.toInt()).value)
+                        val resultBytes = "{\"seq\":$seq,\"ok\":true}".encodeToByteArray()
+                        val resultHash = sha256(resultBytes).value
+                        val semDigest = sha256("streamed-sem:$seq".encodeToByteArray())
+                        val committedAt = if (seq <= 100L) oldTimestamp else recentTimestamp
+                        val isStreamedOrderWrite = seq == 10L || seq == 11L
+                        val envelopeBytes = if (isStreamedOrderWrite) {
+                            // Minimal length-prefixed header matching STREAMED_JOURNAL_ROOT_TAG_V2
+                            val tag = "ukkera.journal/root/v2".encodeToByteArray()
+                            val hdr = ByteArray(8 + tag.size)
+                            hdr[3] = 1
+                            hdr[7] = tag.size.toByte()
+                            tag.copyInto(hdr, 8)
+                            hdr
+                        } else {
+                            hotPayloadTemplate + ":seq=$seq".encodeToByteArray()
+                        }
+                        val journalHash = sha256(envelopeBytes).value
+
+                        usePrepared(
+                            """
+                            INSERT INTO operation_result(scope, operationId, actorId, command, commandVersion, digest, outcome, result, resultHash,
+                                                         sequence, epoch, committedAt, authenticationId, policyRevision)
+                            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                            """.trimIndent(),
+                        ) { s ->
+                            s.bindText(1, scopeKey); s.bindText(2, opId.value); s.bindText(3, actorId.value)
+                            s.bindText(4, cmdKey.name); s.bindLong(5, cmdKey.version.toLong()); s.bindText(6, semDigest.value)
+                            s.bindText(7, "committed"); s.bindBlob(8, resultBytes); s.bindText(9, resultHash)
+                            s.bindLong(10, seq); s.bindLong(11, authority.epoch.value); s.bindText(12, committedAt)
+                            s.bindText(13, authId.value); s.bindLong(14, 1L); s.step()
+                        }
+                        usePrepared(
+                            "INSERT INTO journal_envelope(scope, sequence, operationId, assignmentId, epoch, previousHash, hash, envelope) VALUES(?,?,?,?,?,?,?,?)",
+                        ) { s ->
+                            s.bindText(1, scopeKey); s.bindLong(2, seq); s.bindText(3, opId.value)
+                            s.bindText(4, authority.assignmentId.value); s.bindLong(5, authority.epoch.value)
+                            s.bindText(6, prevHash); s.bindText(7, journalHash); s.bindBlob(8, envelopeBytes); s.step()
+                        }
+                        if (isStreamedOrderWrite) {
+                            val targetOrderId = if (seq == 10L) settledOrderId else openOrderId
+                            val targetText = if (seq == 10L) settledOrderJson else openOrderJson
+                            val targetBytes = targetText.encodeToByteArray()
+                            val frameBytes = RetainedCommandFramesV2.encode(
+                                RetainedCommandFrameV2.Write(
+                                    RetainedAggregateWrite(
+                                        AggregateKey("sales.order", targetOrderId), Revision(1), "sales.order/v1",
+                                        StoredBytes(targetBytes), sha256(targetBytes),
+                                    ),
+                                ),
+                            )
+                            val chunk = ByteArray(4 + frameBytes.size)
+                            chunk[0] = ((frameBytes.size ushr 24) and 0xFF).toByte()
+                            chunk[1] = ((frameBytes.size ushr 16) and 0xFF).toByte()
+                            chunk[2] = ((frameBytes.size ushr 8) and 0xFF).toByte()
+                            chunk[3] = (frameBytes.size and 0xFF).toByte()
+                            frameBytes.copyInto(chunk, 4)
+                            val compressedChunk = StorageBlobCompressionV1.encodeIfSmaller(chunk)
+                            usePrepared(
+                                "INSERT INTO journal_fragment_v2(scope, operationId, ordinal, byteCount, payload, payloadHash) VALUES(?,?,?,?,?,?)",
+                            ) { s ->
+                                s.bindText(1, scopeKey); s.bindText(2, opId.value); s.bindLong(3, 0L)
+                                s.bindLong(4, chunk.size.toLong()); s.bindBlob(5, compressedChunk)
+                                s.bindText(6, sha256(chunk).value); s.step()
+                            }
+                        }
+                        prevHash = journalHash
+                    }
+                    usePrepared("UPDATE branch_authority SET revision = 2, sequence = 4200, journalHash = ? WHERE scope = ?") { s ->
+                        s.bindText(1, prevHash); s.bindText(2, scopeKey); s.step()
+                    }
+                    for ((orderId, text) in listOf(settledOrderId to settledOrderJson, openOrderId to openOrderJson)) {
+                        val plain = text.encodeToByteArray()
+                        val compressed = StorageBlobCompressionV1.encodeIfSmaller(plain)
+                        usePrepared(
+                            "INSERT INTO aggregate_state(scope, kind, id, revision, schema, payload, payloadHash) VALUES(?,?,?,?,?,?,?)",
+                        ) { s ->
+                            s.bindText(1, scopeKey); s.bindText(2, "sales.order"); s.bindText(3, orderId.value)
+                            s.bindLong(4, 1L); s.bindText(5, "sales.order/v1"); s.bindBlob(6, compressed); s.bindText(7, sha256(plain).value)
+                            s.step()
+                        }
+                    }
+                }
+            }
+
+            val txId = testId(600)
+            val genesisEv = evidenceRef(601, "genesis")
+            val localEv = evidenceRef(602, "local")
+            val tailEv = evidenceRef(603, "tail")
+            val lookupEv = evidenceRef(604, "lookup")
+            val verifiedEv = evidenceRef(605, "verified")
+            val verifier = RecoveryEvidenceVerifier { EvidenceVerification.VERIFIED }
+            val checkpoint = RecoveryCheckpoint(
+                checkpointId = testId(606),
+                position = JournalPosition(branchId, authority, JournalSequence(4_200L)),
+                manifestSha256 = sha256("cp-order-4200".encodeToByteArray()).value,
+            )
+            val coverage = HistoryCoverage(
+                branchId = branchId,
+                epochs = listOf(
+                    EpochHistoryCoverage(
+                        authority = authority,
+                        predecessorCheckpoint = null,
+                        checkpoint = checkpoint,
+                        availableRanges = listOf(
+                            AvailableHistoryRange(SequenceRange(JournalSequence(1L), JournalSequence(4_200L)), AvailableHistorySource.VERIFIED_LOCAL_INDEX, localEv),
+                        ),
+                        knownGaps = emptyList(),
+                        unavailableArchives = emptyList(),
+                        tail = HistoryTail.LiveWriterHead(txId, tailEv),
+                    ),
+                ),
+                genesisAndChainEvidence = genesisEv,
+            )
+            val observation = CoordinatedLookupObservation(branchId, OperationId(testId(607).value), txId, authority, checkpoint, lookupEv)
+            val cleanAdmission = RecoveryAdmissionState.initiallyProvisioned(branchId)
+            val executor = MasterHistoryCompactionExecutorV1(BranchOperationalCompactionPolicyV1(), verifier)
+
+            val compacted = assertIs<MasterPhysicalCompactionOutcomeV1.Compacted>(
+                executor.executeArchiveCompaction(
+                    sourceFixture.database, TEST_SCOPE, authority, coverage, cleanAdmission, observation, now,
+                    backupEvidenceFactory = { verifiedEv },
+                ),
+            )
+            val summary = executor.materializeCompactedHotReplica(sourceFixture.database, targetFixture.database, compacted)
+            assertEquals(1, summary.prunedAggregates, "Settled streamed sales.order (non-null state.paidSaleId) must be pruned")
+            val survivingOrderIds = targetFixture.database.useReaderConnection { conn ->
+                conn.usePrepared("SELECT id FROM aggregate_state WHERE kind = 'sales.order'") { s ->
+                    buildList { while (s.step()) add(s.getText(0)) }
+                }
+            }
+            assertEquals(listOf(openOrderId.value), survivingOrderIds, "Open sales.order must survive compaction while settled sales.order is pruned")
         } finally {
             sourceFixture.close()
             targetFixture.close()

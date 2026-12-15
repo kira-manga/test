@@ -1,6 +1,8 @@
 package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.*
+import com.ukkera.pos.catalog.store.LocalConfigurationProfile
+import com.ukkera.pos.catalog.store.LocalConfigurationQueryV1
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.sales.store.*
@@ -150,6 +152,53 @@ internal suspend fun collectionBeginForm(access: GatewayAccess, order: LocalOrde
             "تسمح هذه النسخة بإعداد طلب مستحقه صفر فقط، مع بقاء صلاحية تثبيت البيع الصفري مطلوبة بشكل منفصل. تحجز مخزونًا فعليًا لكنها لا تثبت الطلب أو تحصّل مالًا. يظل إعداد الطلب المدفوع غير متاح حتى تأهيل التسجيل المحمي لنتيجة الحركة الفعلية."), version = if (normalized) 2 else 1)
 }
 
+/** Single-commit counter checkout form (formVersion = 3) for unlocked normalized orders. */
+internal suspend fun atomicCounterCheckoutForm(access: GatewayAccess, order: LocalOrderViewV1, profile: LocalOrderStockProfileV2?): LocalActionForm? {
+    if (profile != LocalOrderStockProfileV2.NORMALIZED || order.collectionId != null || order.saleId != null || order.handoffId != null ||
+        !access.installed.has(LocalCollectionStockCodecV2.COMMAND) ||
+        !access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM))) return null
+    val finalizeAction = if (order.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
+    if (!access.hasHint(Permission(finalizeAction, PermissionVerb.PERFORM), order.orderId)) return null
+    val own = LocalCashReadCodec.decode(access.read(LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)).payload) as? LocalCashReadResultV1.OwnCash ?: return null
+    val session = own.session ?: return null
+    if (own.custodianId != access.view.actorId || session.custodianId != access.view.actorId || session.status != "OPEN") return null
+    val fields = mutableListOf<LocalFormField>(
+        idField(LocalField.ORDER_ID, order.orderId),
+        revisionField(LocalField.EXPECTED_ORDER_REVISION, order.revision),
+        idField(LocalField.SESSION_ID, session.id),
+        revisionField(LocalField.EXPECTED_SESSION_REVISION, session.revision),
+        moneyField(LocalField.AMOUNT, order.payable).copy(readOnly = true),
+        newIdField(LocalField.COLLECTION_ID),
+        newIdField(LocalField.RESERVATION_ID),
+        newIdField(LocalField.SALE_ID),
+        newIdField(LocalField.STOCK_ISSUE_ID),
+    )
+    if (order.payable.minor > 0L) {
+        val methods = mutableListOf(LocalChoice("CASH", text("Cash", "نقدًا")))
+        val tenders = runCatching {
+            configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, limit = 32)).page.items
+        }.getOrDefault(emptyList())
+        if (tenders.isNotEmpty()) {
+            methods += LocalChoice("EXTERNAL", text("Card / External Tender", "بطاقة / دفع خارجي"))
+        }
+        fields += newIdField(LocalField.PAYMENT_ID)
+        fields += choiceField(LocalField.PAYMENT_METHOD, methods, initial = "CASH")
+        fields += moneyField(LocalField.TENDERED_AMOUNT, order.payable)
+        if (tenders.isNotEmpty()) {
+            fields += scalar(LocalField.TENDER_ID, LocalInputKind.CHOICE, required = false)
+                .copy(choices = tenders.map { LocalChoice(it.id.value, names(it.names, it.id)) })
+            fields += scalar(LocalField.PAYMENT_TERMINAL, LocalInputKind.TEXT, required = false, maximum = 128)
+            fields += scalar(LocalField.EXTERNAL_REFERENCE, LocalInputKind.TEXT, required = false, maximum = 128)
+        }
+        fields += newIdField(LocalField.EVIDENCE_ID)
+        fields += instantField(LocalField.OCCURRED_AT)
+    }
+    return form(LocalAction.SALE_FINALIZE, fields,
+        text("Atomic counter checkout: reserves and issues stock, records immediate payment, updates the open cash session, and finalizes the paid sale in one transaction.",
+            "إتمام بيع فوري على الكاشير: يحجز ويصرف المخزون ويسجل الدفع الفوري ويحدّث وردية النقدية ويثبّت الفاتورة في عملية ذرية واحدة."),
+        version = 3)
+}
+
 private fun stockRevisionLines(items: List<LocalSalesStockRevisionV1>): LocalFormField.Lines = LocalFormField.Lines(LocalField.LINES,
     text("Pinned primary SKU storage revisions", "مراجعات تخزين الأصناف الأساسية المثبتة"), listOf(
         idField(LocalField.SKU_ID, readOnly = true), scalar(LocalField.EXPECTED_ITEM_STORAGE_REVISION, LocalInputKind.INTEGER, readOnly = true, maximum = 19)),
@@ -162,7 +211,8 @@ private fun canFinalize(access: GatewayAccess, collection: LocalCollectionViewV1
     PermissionVerb.PERFORM), collection.orderId)
 
 internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
-    val normalized = intent.formVersion == 2
+    val atomicCounter = intent.action == LocalAction.SALE_FINALIZE && intent.formVersion == 3
+    val normalized = intent.formVersion == 2 || atomicCounter
     if (normalized) {
         if (intent.lineField != null || intent.lines.isNotEmpty()) invalid(LocalField.LINES)
     } else if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
@@ -194,30 +244,88 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                 LocalCollectionRequestV1.Begin(id, expected, session, sessionRevision, collectionId, reservationId, items)))
         }
         LocalAction.SALE_FINALIZE -> {
-            val id = input.id(LocalField.COLLECTION_ID)
-            val collection = (LocalCollectionReadCodec.decode(access.read(LocalCollectionReadCodec.request(LocalCollectionQueryV1.Collection(id))).payload)
-                as? LocalCollectionReadResultV1.Collection)?.value ?: invalid(LocalField.COLLECTION_ID)
-            if (collection.collectionId != id || !canFinalize(access, collection)) throw GatewayFailure(LocalServiceProblem.DENIED)
-            if (input.money(LocalField.AMOUNT) != collection.payable || !covered(collection)) invalid(LocalField.AMOUNT)
-            val expectedCollection = input.revision(LocalField.EXPECTED_COLLECTION_REVISION)
-            val expectedOrder = input.revision(LocalField.EXPECTED_ORDER_REVISION)
-            val expectedReservation = input.revision(LocalField.EXPECTED_RESERVATION_REVISION)
-            if (expectedCollection != collection.collectionRevision || expectedOrder != collection.orderRevision) invalid(LocalField.EXPECTED_COLLECTION_REVISION)
-            val stock = collectionStockRead(access, collection)
-            val sale = input.id(LocalField.SALE_ID)
-            val issue = input.id(LocalField.STOCK_ISSUE_ID)
-            if (normalized) {
+            if (atomicCounter) {
                 val orderId = input.id(LocalField.ORDER_ID)
-                if (orderId != collection.orderId || stock !is LocalCollectionStockReadResultV2.NormalizedCut ||
-                    stock.reservationRevision != expectedReservation || stock.status != "RESERVED" || stock.holdCount != 0L) invalid(LocalField.EXPECTED_RESERVATION_REVISION)
-                LocalCollectionStockCodecV2.command(intent.operationId,
-                    LocalCollectionStockRequestV2.Finalize(orderId, expectedOrder, id, expectedCollection, expectedReservation, sale, issue))
+                val expectedOrder = input.revision(LocalField.EXPECTED_ORDER_REVISION)
+                val cut = orderRead(access, LocalOrderQueryV1.Order(orderId))
+                val order = cut.orders.singleOrNull() ?: invalid(LocalField.ORDER_ID)
+                if (cut.stockProfiles[orderId] != LocalOrderStockProfileV2.NORMALIZED) invalid(LocalField.ORDER_ID)
+                val finalizeAction = if (order.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
+                if (!access.hasHint(Permission(finalizeAction, PermissionVerb.PERFORM), orderId)) throw GatewayFailure(LocalServiceProblem.DENIED)
+                if (order.orderId != orderId || order.ownerId != access.view.actorId || order.revision != expectedOrder ||
+                    order.collectionId != null || order.saleId != null || order.handoffId != null) invalid(LocalField.ORDER_ID)
+                val amount = input.money(LocalField.AMOUNT)
+                if (amount != order.payable) invalid(LocalField.AMOUNT)
+                val sessionId = input.id(LocalField.SESSION_ID)
+                val expectedSession = input.revision(LocalField.EXPECTED_SESSION_REVISION)
+                val collectionId = input.id(LocalField.COLLECTION_ID)
+                val reservationId = input.id(LocalField.RESERVATION_ID)
+                val saleId = input.id(LocalField.SALE_ID)
+                val issueId = input.id(LocalField.STOCK_ISSUE_ID)
+                val payment: LocalAtomicCounterPaymentV2? = if (order.payable.minor == 0L) {
+                    null
+                } else {
+                    val attemptId = input.id(LocalField.PAYMENT_ID)
+                    val method = input.choice(LocalField.PAYMENT_METHOD)
+                    val evidence = LocalCashEvidenceV1(input.id(LocalField.EVIDENCE_ID), input.instant(LocalField.OCCURRED_AT))
+                    when (method) {
+                        "CASH" -> {
+                            val tendered = input.money(LocalField.TENDERED_AMOUNT)
+                            if (tendered.currency != order.payable.currency || tendered.minor < order.payable.minor) invalid(LocalField.TENDERED_AMOUNT)
+                            val change = tendered - order.payable
+                            input.optionalChoice(LocalField.TENDER_ID)
+                            input.optionalText(LocalField.PAYMENT_TERMINAL)
+                            input.optionalText(LocalField.EXTERNAL_REFERENCE)
+                            LocalAtomicCounterPaymentV2.Cash(attemptId, tendered, change, evidence)
+                        }
+                        "EXTERNAL" -> {
+                            input.optionalMoney(LocalField.TENDERED_AMOUNT)
+                            val tenderIdText = input.optionalChoice(LocalField.TENDER_ID) ?: invalid(LocalField.TENDER_ID)
+                            val tenderId = runCatching { DomainId(tenderIdText) }.getOrNull() ?: invalid(LocalField.TENDER_ID)
+                            val tenderItem = configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, id = tenderId)).page.items.singleOrNull()
+                                ?: invalid(LocalField.TENDER_ID)
+                            val terminal = input.optionalText(LocalField.PAYMENT_TERMINAL)?.takeIf { it.isNotBlank() }
+                            if (terminal != null && terminal.length > 128) invalid(LocalField.PAYMENT_TERMINAL)
+                            val ref = input.optionalText(LocalField.EXTERNAL_REFERENCE)?.takeIf { it.isNotBlank() }
+                            if (ref != null && ref.length > 128) invalid(LocalField.EXTERNAL_REFERENCE)
+                            LocalAtomicCounterPaymentV2.External(attemptId, tenderId, tenderItem.revision, evidence, terminal, ref)
+                        }
+                        else -> invalid(LocalField.PAYMENT_METHOD)
+                    }
+                }
+                LocalCollectionStockCodecV2.command(
+                    intent.operationId,
+                    LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                        orderId, expectedOrder, sessionId, expectedSession,
+                        collectionId, reservationId, saleId, issueId, payment,
+                    ),
+                )
             } else {
-                if (stock !is LocalCollectionStockReadResultV2.StockCut || stock.reservationRevision != expectedReservation ||
-                    stock.status != "RESERVED" || stock.holds.isNotEmpty() || stock.items != items) invalid(LocalField.EXPECTED_RESERVATION_REVISION)
-                MutationRequest(intent.operationId, LocalSalesStoreProfile.COLLECTION_COMMAND, LocalCollectionCommandCodec.encode(
-                    LocalCollectionRequestV1.Finalize(id, expectedCollection, expectedOrder,
-                        input.revision(LocalField.EXPECTED_SESSION_REVISION), expectedReservation, items, sale, issue)))
+                val id = input.id(LocalField.COLLECTION_ID)
+                val collection = (LocalCollectionReadCodec.decode(access.read(LocalCollectionReadCodec.request(LocalCollectionQueryV1.Collection(id))).payload)
+                    as? LocalCollectionReadResultV1.Collection)?.value ?: invalid(LocalField.COLLECTION_ID)
+                if (collection.collectionId != id || !canFinalize(access, collection)) throw GatewayFailure(LocalServiceProblem.DENIED)
+                if (input.money(LocalField.AMOUNT) != collection.payable || !covered(collection)) invalid(LocalField.AMOUNT)
+                val expectedCollection = input.revision(LocalField.EXPECTED_COLLECTION_REVISION)
+                val expectedOrder = input.revision(LocalField.EXPECTED_ORDER_REVISION)
+                val expectedReservation = input.revision(LocalField.EXPECTED_RESERVATION_REVISION)
+                if (expectedCollection != collection.collectionRevision || expectedOrder != collection.orderRevision) invalid(LocalField.EXPECTED_COLLECTION_REVISION)
+                val stock = collectionStockRead(access, collection)
+                val sale = input.id(LocalField.SALE_ID)
+                val issue = input.id(LocalField.STOCK_ISSUE_ID)
+                if (normalized) {
+                    val orderId = input.id(LocalField.ORDER_ID)
+                    if (orderId != collection.orderId || stock !is LocalCollectionStockReadResultV2.NormalizedCut ||
+                        stock.reservationRevision != expectedReservation || stock.status != "RESERVED" || stock.holdCount != 0L) invalid(LocalField.EXPECTED_RESERVATION_REVISION)
+                    LocalCollectionStockCodecV2.command(intent.operationId,
+                        LocalCollectionStockRequestV2.Finalize(orderId, expectedOrder, id, expectedCollection, expectedReservation, sale, issue))
+                } else {
+                    if (stock !is LocalCollectionStockReadResultV2.StockCut || stock.reservationRevision != expectedReservation ||
+                        stock.status != "RESERVED" || stock.holds.isNotEmpty() || stock.items != items) invalid(LocalField.EXPECTED_RESERVATION_REVISION)
+                    MutationRequest(intent.operationId, LocalSalesStoreProfile.COLLECTION_COMMAND, LocalCollectionCommandCodec.encode(
+                        LocalCollectionRequestV1.Finalize(id, expectedCollection, expectedOrder,
+                            input.revision(LocalField.EXPECTED_SESSION_REVISION), expectedReservation, items, sale, issue)))
+                }
             }
         }
         else -> throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)

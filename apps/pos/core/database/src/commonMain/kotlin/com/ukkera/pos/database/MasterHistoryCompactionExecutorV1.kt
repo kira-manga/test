@@ -24,6 +24,8 @@ import com.ukkera.pos.types.UtcInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Binding Owner Decision #6 (#303 / #693 Phase 2) operational compaction retention guard.
@@ -515,15 +517,59 @@ public class MasterHistoryCompactionExecutorV1(
                 val compactedOpIds = ops.mapTo(HashSet()) { it.first.operationId }
                 val candidateSettledKeys = linkedSetOf<String>()
 
-                // 1. Collect settled historical aggregate keys from real retained journal envelopes.
+                // 1. Collect settled historical aggregate keys from real retained journal envelopes
+                //    (both legacy envelopes and streamed v2 fragments).
                 for ((tombstone, opRow, jRow) in ops) {
-                    val decoded = runCatching {
-                        decodeRetainedCommand(scope, OperationId(tombstone.operationId), opRow, jRow)
-                    }.getOrNull()
-                    if (decoded != null) {
-                        for (write in decoded.aggregateWrites) {
-                            if (write.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
-                                candidateSettledKeys += "${write.key.kind}/${write.key.id.value}"
+                    val isStreamedV2 = extractFramedEnvelopeTag(jRow.envelope) == "ukkera.journal/root/v2"
+                    if (isStreamedV2) {
+                        val parser = StockFrameStreamDecoderV2 { rawFrame ->
+                            val decoded = RetainedCommandFramesV2.decode(rawFrame)
+                            if (decoded is RetainedCommandFrameV2.Write && decoded.value.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                                candidateSettledKeys += "${decoded.value.key.kind}/${decoded.value.key.id.value}"
+                            }
+                        }
+                        try {
+                            usePrepared(
+                                "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                            ) { stmt ->
+                                stmt.bindText(1, scopeKey)
+                                stmt.bindText(2, tombstone.operationId)
+                                while (stmt.step()) {
+                                    val byteCount = stmt.getLong(0)
+                                    check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                                        "compaction.fragment_size_invalid:${tombstone.operationId}"
+                                    }
+                                    val storedPayload = stmt.getBlob(1)
+                                    val plainPayload = StorageBlobCompressionV1.decode(
+                                        storedPayload,
+                                        STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                        expectedLength = byteCount.toInt(),
+                                    )
+                                    if (plainPayload !== storedPayload) storedPayload.fill(0)
+                                    val payloadHash = stmt.getText(2)
+                                    try {
+                                        check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                            "compaction.fragment_hash_mismatch:${tombstone.operationId}"
+                                        }
+                                        parser.append(plainPayload)
+                                    } finally {
+                                        plainPayload.fill(0)
+                                    }
+                                }
+                            }
+                            parser.finish()
+                        } finally {
+                            parser.clear()
+                        }
+                    } else {
+                        val decoded = runCatching {
+                            decodeRetainedCommand(scope, OperationId(tombstone.operationId), opRow, jRow)
+                        }.getOrNull()
+                        if (decoded != null) {
+                            for (write in decoded.aggregateWrites) {
+                                if (write.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                                    candidateSettledKeys += "${write.key.kind}/${write.key.id.value}"
+                                }
                             }
                         }
                     }
@@ -707,7 +753,7 @@ public class MasterHistoryCompactionExecutorV1(
                                 val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
                                 if (plain !== stored) stored.fill(0)
                                 val text = try { plain.decodeToString() } finally { plain.fill(0) }
-                                isSettledOrderOrCollectionJson(text)
+                                isSettledOrderOrCollectionJson(kind, text)
                             }
                         }
                         if (!settled) candidateSettledKeys.remove(candidateKey)
@@ -1501,14 +1547,16 @@ public class MasterHistoryCompactionExecutorV1(
             return envelope.decodeToString(startIndex = 8, endIndex = 8 + tagLen)
         }
 
-        private fun isSettledOrderOrCollectionJson(jsonText: String): Boolean {
-            val trimmed = jsonText.trim()
-            if (!trimmed.startsWith("{")) return false
-            // A sales.order or sales.collection is settled only when bound to a non-null finalized saleId
-            // or explicitly marked VOIDED / CANCELLED / FINALIZED / COMPLETED.
-            val hasNonNullSaleId = Regex("\"saleId\"\\s*:\\s*\"[^\"]+\"").containsMatchIn(trimmed)
-            if (hasNonNullSaleId) return true
-            return Regex("\"status\"\\s*:\\s*\"(VOIDED|CANCELLED|FINALIZED|COMPLETED)\"").containsMatchIn(trimmed)
+        internal fun isSettledOrderOrCollectionJson(kind: String, jsonText: String): Boolean {
+            val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+            val state = root["state"] as? JsonObject ?: return false
+            val fieldName = when (kind) {
+                "sales.order" -> "paidSaleId"
+                "sales.collection" -> "saleId"
+                else -> return false
+            }
+            val value = state[fieldName] as? JsonPrimitive ?: return false
+            return value.isString && value.content.isNotBlank()
         }
     }
 }

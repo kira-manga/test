@@ -275,7 +275,7 @@ public class LocalFinancialOriginalProofScope internal constructor(
     ): Boolean = when (key.kind) {
         CashNonSaleStoreProfile.SESSION_KIND -> when (original) {
             is RetainedOriginalV2.Legacy -> original.evidence.command in CHECKPOINT_SHIFT_SESSION_COMMANDS
-            is RetainedOriginalV2.Streamed -> false
+            is RetainedOriginalV2.Streamed -> original.evidence.identity.producer.command == StockStreamingCommandsV2.COLLECTION
         }
         LocalSalesStoreProfile.WORK_KIND -> when (original) {
             is RetainedOriginalV2.Legacy -> original.evidence.command in CHECKPOINT_SHIFT_WORK_LEGACY_COMMANDS

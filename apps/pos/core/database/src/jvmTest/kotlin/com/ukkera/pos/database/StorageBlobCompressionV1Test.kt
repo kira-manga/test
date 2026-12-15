@@ -14,9 +14,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies #717 / #693 Phase 1 additive lossless LZ4 storage compression for large
- * `journal_envelope` (`>= 64 KiB`, length-prefixed `ukkera.journal/lz4/v1` tag) and
- * self-delimiting archive blobs (`MasterHistoryCompactionExecutorV1`):
+ * Verifies #717 / #693 / #728 additive lossless LZ4 storage compression for
+ * `journal_envelope` (`>= 4 KiB`, length-prefixed `ukkera.journal/lz4/v1` tag),
+ * `journal_fragment_v2`, `aggregate_state`, `runtime_history_chunk_v2`, `runtime_history_state_node_v1`,
+ * and self-delimiting archive blobs (`MasterHistoryCompactionExecutorV1`):
  * - Bit-for-bit deterministic round-trip & substantial size reduction on repetitive POS JSON/binary payloads.
  * - 100% backward compatibility with legacy uncompressed rows (passthrough).
  * - Lossless round-trip even if an incompressible/small raw blob happens to start with the 8-byte MAGIC prefix.

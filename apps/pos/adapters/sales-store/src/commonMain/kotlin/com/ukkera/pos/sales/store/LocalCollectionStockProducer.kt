@@ -526,6 +526,7 @@ public class LocalCollectionStockProducer(private val quoteSource: TransactionSa
             is LocalCollectionStockRequestV2.ReassignOrder -> requireReassignedCollectionOrderBusiness(proof, stock, request)
             is LocalCollectionStockRequestV2.Begin -> requireBegunCollection(proof, stock, request, quoteSource)
             is LocalCollectionStockRequestV2.Finalize -> requireFinalizedCollection(proof, stock, request)
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> requireAtomicCounterCheckout(proof, stock, request, quoteSource, tenderPolicies)
         }
     }
     override suspend fun requireOriginalSource(original: RetainedOriginalV2, observation: StreamedSourceObservationV2.Aggregate) {
@@ -611,7 +612,8 @@ internal suspend fun requireRetailIssueSlices(lines: List<RetailStockDemandV2>, 
 
 internal fun commerceRowResource(key: AggregateKey): RecoveryResourceKey = when {
     key.kind == CashNonSaleStoreProfile.SESSION_KIND || key.kind == LocalSalesStoreProfile.DRAWER_KIND ||
-        key.kind == LocalSalesStoreProfile.CUSTODIAN_KIND || key.kind == LocalSalesStoreProfile.SAFE_KIND -> cashResource(key.id)
+        key.kind == LocalSalesStoreProfile.CUSTODIAN_KIND || key.kind == LocalSalesStoreProfile.SAFE_KIND ||
+        key.kind == LocalSalesStoreProfile.MOVEMENT_KIND -> cashResource(key.id)
     key.kind == LocalSalesStoreProfile.ENTITLEMENT_KIND || key.kind == LocalFoodFinancialProfileV1.ENTITLEMENT -> entitlementResource(key.id)
     key.kind in LocalFoodProfileV1.kinds || key.kind == FoodQuotationStorageV1.RECIPE_QUOTATION ||
         key.kind in foodFinancialDocumentKinds || key.kind == LocalFoodFinancialProfileV1.FRAME ||
@@ -1069,4 +1071,170 @@ private suspend fun requireFinalizedCollection(proof: CommerceProof, stock: Loca
     stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(collection.id), orderResource(order.id), orderResource(order.ownerId),
         orderResource(sale.id), entitlementResource(sale.id), cashResource(cash.session.id), cashResource(cash.drawer.id), cashResource(cash.custodian.id),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(order.priceSourceReference))
+}
+
+private suspend fun requireAtomicCounterCheckout(
+    proof: CommerceProof,
+    stock: LocalStockRelationalInspection,
+    request: LocalCollectionStockRequestV2.AtomicCounterCheckout,
+    quotes: TransactionSalesStockQuoteSource,
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1,
+) {
+    requireNoStockActions(stock, reserve = true, issue = true)
+    val actor = proof.original.identity.producer.originalActorId
+    val (beforeOrderRow, beforeOrder) = originalOrderSources(proof, request.orderId)
+    val cashSessionRow = checkNotNull(proof.sources.aggregate(CashNonSaleStoreProfile.sessionKey(request.sessionId)))
+    val cash = originalCash(proof.sources, request.sessionId)
+    check(beforeOrder.revision == request.expectedOrderRevision && cash.session.revision == request.expectedSessionRevision)
+    val collectionKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)
+    val saleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)
+    val entitlementKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, request.saleId)
+    check(
+        proof.sources.aggregate(collectionKey) == null &&
+            proof.sources.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) == null &&
+            proof.sources.aggregate(saleKey) == null &&
+            proof.sources.aggregate(entitlementKey) == null,
+    )
+    val baseClaims = listOf(
+        ClaimChange.Acquire(LocalSalesStoreProfile.unique("collection", request.collectionId), request.orderId),
+        ClaimChange.Acquire(LocalSalesStoreProfile.unique("sale", request.saleId), request.orderId),
+        ClaimChange.Acquire(LocalSalesStoreProfile.unique("sale_order", request.orderId), request.saleId),
+        ClaimChange.Acquire(LocalSalesStoreProfile.unique("return_entitlement", request.saleId), request.saleId),
+    )
+    for (claim in baseClaims.drop(1)) check(proof.sources.claim(claim.key) == null)
+    val tenderResources = mutableSetOf<RecoveryResourceKey>()
+    val paymentClaims = mutableListOf<ClaimChange>()
+    val domainPayment: AtomicCounterPayment? = when (val payment = request.payment) {
+        null -> null
+        is LocalAtomicCounterPaymentV2.Cash -> {
+            check(
+                proof.sources.claim(LocalSalesStoreProfile.unique("payment_attempt", payment.attemptId)) == null &&
+                    proof.sources.claim(LocalSalesStoreProfile.unique("refund_attempt", payment.attemptId)) == null &&
+                    proof.sources.claim(LocalSalesStoreProfile.unique("payment_record", payment.attemptId)) == null &&
+                    proof.sources.claim(CashNonSaleStoreProfile.cashSourceClaim(payment.attemptId)) == null &&
+                    proof.sources.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, payment.attemptId)) == null,
+            )
+            paymentClaims += ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_attempt", payment.attemptId), request.collectionId)
+            paymentClaims += ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_record", payment.attemptId), request.collectionId)
+            paymentClaims += ClaimChange.Acquire(CashNonSaleStoreProfile.cashSourceClaim(payment.attemptId), cash.session.id)
+            AtomicCounterPayment(
+                payment.attemptId,
+                Tender.Cash,
+                CollectionOutcome.CashReceived(payment.received, payment.change, payment.evidence.domain(actor)),
+                payment.payerReference,
+            )
+        }
+        is LocalAtomicCounterPaymentV2.External -> {
+            check(
+                proof.sources.claim(LocalSalesStoreProfile.unique("payment_attempt", payment.attemptId)) == null &&
+                    proof.sources.claim(LocalSalesStoreProfile.unique("refund_attempt", payment.attemptId)) == null &&
+                    proof.sources.claim(LocalSalesStoreProfile.unique("payment_record", payment.attemptId)) == null &&
+                    proof.sources.claim(CashNonSaleStoreProfile.cashSourceClaim(payment.attemptId)) == null &&
+                    proof.sources.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, payment.attemptId)) == null,
+            )
+            val tenderRow = checkNotNull(proof.sources.aggregate(LocalSalesTenderPolicyProfileV1.key(payment.tenderId)))
+            val snapshot = checkNotNull(
+                tenderPolicies.decode(
+                    proof.sources.scope,
+                    StreamedSourceObservationV2.Current(tenderRow.key, tenderRow.generation, tenderRow.schema, tenderRow.payload, tenderRow.digest),
+                ),
+            )
+            check(snapshot.scope == proof.sources.scope && snapshot.tender.tenderId == payment.tenderId &&
+                snapshot.tender.policyRevision == payment.tenderPolicyRevision)
+            tenderResources += snapshot.recoveryResources
+            paymentClaims += ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_attempt", payment.attemptId), request.collectionId)
+            paymentClaims += ClaimChange.Acquire(LocalSalesStoreProfile.unique("payment_record", payment.attemptId), request.collectionId)
+            AtomicCounterPayment(
+                payment.attemptId,
+                snapshot.tender,
+                CollectionOutcome.ExternalAttested(ExternalTenderEvidence(payment.evidence.domain(actor), payment.terminal, payment.reference)),
+                payment.payerReference,
+            )
+        }
+    }
+    var reserveCount = 0
+    val authorityResources = mutableSetOf<RecoveryResourceKey>()
+    val lines = checkNotNull(beforeOrder.stockRequirements.normalizedLines)
+    stock.reservationIntents { value ->
+        check(reserveCount++ == 0 && value.reservationId == request.reservationId &&
+            value.binding == CollectionBinding(beforeOrder.id, beforeOrder.quote.revision, request.collectionId, actor, CollectionExposure.UNKNOWN) &&
+            value.allocationSetId == beforeOrder.id && value.allocationSetRevision == beforeOrder.quote.revision.next() &&
+            value.ordinal == 0 && value.lineCount == beforeOrder.quote.lines.size && value.expiresAt == request.reservationExpiresAt)
+        check(stock.beforeReservation(value.reservationId) == null)
+        val seenOrdinals = mutableSetOf<Int>()
+        stock.demandLines(value.reservationId) { line ->
+            val demand = lines.getOrNull(line.ordinal) ?: error("sales.stock.demand_ordinal")
+            check(seenOrdinals.add(line.ordinal) && line.reservationId == value.reservationId &&
+                line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity))
+            authorityResources += quotes.requireOriginalReservationAuthority(proof.sources, line)
+        }
+        check(seenOrdinals.size == lines.size)
+    }
+    check(reserveCount == 1)
+    check(stock.beforeIssue(request.issueId) == null)
+    var issueCount = 0
+    stock.issueIntents {
+        check(issueCount++ == 0 && it == LocalStockReservedIssue(request.reservationId, Revision(1), request.issueId, ValueIssuePurpose.RETAIL))
+    }
+    check(issueCount == 1)
+    val header = checkNotNull(stock.reservation(request.reservationId))
+    val issue = checkNotNull(stock.issue(request.issueId))
+    val expiresAt = header.expiresAtEpochMillis
+    check(
+        header.revision == Revision(2) && header.status == ReservationStatus.ISSUED && header.holdCount == 0L &&
+            header.issueId == issue.id && expiresAt == request.reservationExpiresAt?.value?.toEpochMilliseconds() &&
+            (expiresAt == null || expiresAt > proof.original.identity.recordedAt.value.toEpochMilliseconds()) &&
+            issue.revision == Revision(1) && issue.reservationId == request.reservationId &&
+            issue.purpose == ValueIssuePurpose.RETAIL &&
+            issue.binding == CollectionBinding(beforeOrder.id, beforeOrder.quote.revision, request.collectionId, actor, CollectionExposure.UNKNOWN) &&
+            header.binding == issue.binding && issue.allocationCount == header.allocationCount &&
+            issue.recipeSnapshotId == null && issue.requiredStationIds.isEmpty() &&
+            issue.startedStationIds.isEmpty() && issue.disposition == null,
+    )
+    requireRetailAllocations(lines, header) { stock.allocations(header.id, it) }
+    requireRetailIssueSlices(lines, issue) { stock.issueSlices(issue.id, it) }
+    val expected = NormalizedRetailHistory.atomicCounterCheckout(
+        beforeOrder, cash.session, actor, proof.original.identity.producer.operationId,
+        request.collectionId, request.reservationId, request.saleId, request.issueId, domainPayment,
+    )
+    SalesSnapshotLinks.requireCollection(expected.collection, expected.order, expected.session)
+    val (workRow, work) = originalWork(proof.sources, beforeOrder.ownerId)
+    val afterWork = work.copy(revision = work.revision.next(), orderIds = work.orderIds - beforeOrder.id)
+    proof.account(beforeOrderRow.key, originalBytes(SalesSnapshotCodec.encodeOrder(expected.order)), LocalSalesStoreProfile.schema(beforeOrderRow.key.kind), beforeOrderRow, true)
+    proof.account(collectionKey, originalBytes(SalesSnapshotCodec.encodeCollection(expected.collection)), LocalSalesStoreProfile.schema(collectionKey.kind), null, true)
+    proof.account(saleKey, originalBytes(SalesSnapshotCodec.encodePaidSale(expected.sale)), LocalSalesStoreProfile.schema(saleKey.kind), null, true)
+    proof.account(entitlementKey, originalBytes(SalesSnapshotCodec.encodeReceiptEntitlement(expected.entitlement)), LocalSalesStoreProfile.schema(entitlementKey.kind), null, true)
+    proof.account(workRow.key, localSalesEncode(afterWork, LocalWorkState.serializer()), LocalSalesStoreProfile.schema(workRow.key.kind), workRow)
+    val revisions = mutableListOf(
+        LocalSalesRevision(beforeOrderRow.key.kind, expected.order.id, expected.order.revision),
+        LocalSalesRevision(collectionKey.kind, expected.collection.id, expected.collection.revision),
+        LocalSalesRevision(saleKey.kind, expected.sale.id, Revision(0)),
+        LocalSalesRevision(entitlementKey.kind, expected.sale.id, expected.entitlement.revision),
+        LocalSalesRevision(workRow.key.kind, work.id, afterWork.revision),
+    )
+    if (expected.session !== cash.session) {
+        proof.account(cashSessionRow.key, originalBytes(SalesSnapshotCodec.encodeCashSession(expected.session)), CashNonSaleStoreProfile.SESSION_SCHEMA, cashSessionRow)
+        revisions += LocalSalesRevision(CashNonSaleStoreProfile.SESSION_KIND, expected.session.id, expected.session.revision)
+    }
+    expected.movement?.let { movement ->
+        val movementChange = cashMovementLiteralWrite(proof.sources.scope, proof.original.identity.producer.operationId, actor, movement, proof.original.identity.recordedAt)
+        proof.account(movementChange.key, movementChange.payload, movementChange.schema, null)
+        revisions += LocalSalesRevision(LocalSalesStoreProfile.MOVEMENT_KIND, movement.sourceId, Revision(0))
+    }
+    proof.finish(
+        LocalSalesResultCodec.encode(LocalSalesResultV1.Applied(LocalSalesAction.SALE_FINALIZED, expected.sale.id, revisions, expected.sale.quote.payable)),
+        baseClaims + paymentClaims,
+    )
+    proof.requireSourceComplement(stock)
+    stock.requireResources(
+        authorityResources + cash.resources + tenderResources + commerceRowResources(proof.sources) +
+            setOf(
+                orderResource(beforeOrder.id),
+                orderResource(beforeOrder.ownerId),
+                orderResource(expected.collection.id),
+                orderResource(expected.sale.id),
+                entitlementResource(expected.sale.id),
+                RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor),
+            ) + priceSourcesResources(beforeOrder.priceSourceReference),
+    )
 }

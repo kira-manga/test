@@ -65,6 +65,10 @@ internal enum class RuntimeHistoricalNormalizedStockRejectionProfile(val command
                 requirement.limitKind == "none" && requirement.amount == null
             SecurityAction.COLLECTION_BEGIN -> requirement.ownerId != null && requirement.reasonCode == "collection.begin" &&
                 requirement.limitKind == "monetary" && requirement.amount?.minor?.let { it >= 0 } == true
+            SecurityAction.COLLECTION_FINALIZE -> requirement.ownerId != null && requirement.reasonCode == "collection.atomic_checkout" &&
+                requirement.limitKind == "monetary" && requirement.amount?.minor?.let { it > 0 } == true
+            SecurityAction.COLLECTION_FINALIZE_ZERO -> requirement.ownerId != null && requirement.reasonCode == "collection.atomic_checkout" &&
+                requirement.limitKind == "monetary" && requirement.amount?.minor == 0L
             else -> false
         }
     }

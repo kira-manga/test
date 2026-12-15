@@ -57,6 +57,16 @@ public fun warmSalesCheckoutCodecs() {
     val createReq = LocalCollectionStockRequestV2.CreateOrder(id1, selection)
     val beginReq = LocalCollectionStockRequestV2.Begin(id1, Revision(0), id2, Revision(0), id3, id4)
     val finalizeReq = LocalCollectionStockRequestV2.Finalize(id1, Revision(1), id2, Revision(1), Revision(1), id3, id4)
+    val atomicCashReq = LocalCollectionStockRequestV2.AtomicCounterCheckout(
+        id1, Revision(0), id2, Revision(0), id3, id4, id5, id1,
+        LocalAtomicCounterPaymentV2.Cash(id2, Money(Currency.EGP, 2_000), Money(Currency.EGP, 100), LocalCashEvidenceV1(id5, at)),
+    )
+    val atomicExternalReq = LocalCollectionStockRequestV2.AtomicCounterCheckout(
+        id1, Revision(0), id2, Revision(0), id3, id4, id5, id1,
+        LocalAtomicCounterPaymentV2.External(id2, id3, Revision(0), LocalCashEvidenceV1(id5, at), "TERM-W", "REF-W"),
+    )
+    LocalCollectionStockCodecV2.decode(LocalCollectionStockCodecV2.encode(atomicCashReq))
+    LocalCollectionStockCodecV2.decode(LocalCollectionStockCodecV2.encode(atomicExternalReq))
     val startReq = LocalCollectionRequestV3.Start(
         id1, Revision(0), id2, Revision(0), Revision(1),
         listOf(LocalSalesStockRevisionV1(id3, Revision(1))),

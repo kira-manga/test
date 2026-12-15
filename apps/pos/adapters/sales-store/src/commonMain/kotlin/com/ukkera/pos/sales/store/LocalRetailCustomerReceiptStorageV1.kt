@@ -82,7 +82,7 @@ internal suspend fun retailCustomerReceiptOriginalSource(sale: LocalReturnSaleCu
         link.generation == row.revision && link.digest == row.digest && link.operationId == producer.operationId &&
         link.actorId == producer.originalActorId && link.command == producer.command.name &&
         link.version == producer.command.version && link.semanticDigest == producer.semanticDigest)
-    val request = LocalCollectionStockCodecV2.decode(finalize.normalized) as? LocalCollectionStockRequestV2.Finalize
+    val request = LocalCollectionStockCodecV2.decode(finalize.normalized).finalizedSaleIdentity()
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
     requireLocalSalesSource(sale.priceSources?.value?.normalizedStock == true && original.scope == value.scope &&
         original.producer.command == StockStreamingCommandsV2.COLLECTION &&

@@ -203,6 +203,24 @@ public data class FinalizedSale(
     public val entitlement: ReceiptEntitlement,
 )
 
+/** Single immediate counter tender payment for atomic counter checkout. */
+public data class AtomicCounterPayment(
+    public val attemptId: DomainId,
+    public val tender: Tender,
+    public val outcome: CollectionOutcome,
+    public val payerReference: String? = null,
+)
+
+public data class AtomicCounterCheckoutResult(
+    public val order: OwnedOrder,
+    public val collection: CollectionLock,
+    public val session: CashSession,
+    public val sale: PaidSale,
+    public val entitlement: ReceiptEntitlement,
+    public val payment: PaymentRecord?,
+    public val movement: CashMovement?,
+)
+
 public object Collections {
     /** Reserve the ENTIRE pinned retail allocation in the same transaction before requesting money. */
     public fun begin(
@@ -327,6 +345,72 @@ public object Collections {
             listOf(SalesUniqueCheck(SalesUniqueKind.SALE, saleId), SalesUniqueCheck(SalesUniqueKind.SALE_ORDER, order.id),
                 SalesUniqueCheck(SalesUniqueKind.RETURN_ENTITLEMENT, saleId)),
             listOf(OrderChanged(afterOrder), CollectionChanged(afterCollection), SalePosted(sale), ReceiptEntitlementChanged(entitlement)))
+    }
+
+    /**
+     * Atomic counter checkout for normalized retail orders: combines collection lock, immediate
+     * full payment attestation, cash-session accounting, same-transaction stock reserve+issue,
+     * and sale finalization in one master commit. Async/unresolved physical attempts continue to
+     * use the multi-step physical journal path.
+     */
+    public fun atomicCounterCheckout(
+        command: SalesCommand,
+        order: OwnedOrder,
+        expectedOrderRevision: Revision,
+        session: CashSession,
+        expectedSessionRevision: Revision,
+        collectionId: DomainId,
+        reservationId: DomainId,
+        saleId: DomainId,
+        issueId: DomainId,
+        issued: com.ukkera.pos.inventory.InventoryReservationHeader,
+        payment: AtomicCounterPayment?,
+    ): SalesTransition<AtomicCounterCheckoutResult> {
+        val action = if (order.quote.payable.minor == 0L) "sale.finalizeZero" else "sale.finalize"
+        val actor = requireOrderActor(command, action, order, expectedOrderRevision, order.quote.payable)
+        requireRevision(session.revision, expectedSessionRevision)
+        val reservationExpiry = issued.expiresAtEpochMillis
+        requireSales(issued.id == reservationId && issued.status == com.ukkera.pos.inventory.ReservationStatus.ISSUED &&
+            issued.issueId == issueId && issued.holdCount == 0L && issued.revision == Revision(2) &&
+            order.stockRequirements.normalized &&
+            issued.allocationCount >= checkNotNull(order.stockRequirements.normalizedLines).size &&
+            issued.binding == com.ukkera.pos.inventory.CollectionBinding(order.id, order.quote.revision, collectionId,
+                actor, CollectionExposure.UNKNOWN) &&
+            (reservationExpiry == null || reservationExpiry > command.recordedAt.toEpochMilliseconds()),
+            SalesRule.STOCK_PROOF_MISMATCH)
+        val result = NormalizedRetailHistory.atomicCounterCheckout(
+            order, session, actor, command.operationId, collectionId, reservationId, saleId, issueId, payment,
+        )
+        val effects = buildList<SalesEffect> {
+            add(OrderChanged(result.order))
+            add(CollectionChanged(result.collection))
+            if (result.session !== session) add(CashSessionChanged(result.session))
+            if (payment != null) add(CollectionObservationRecorded(payment.attemptId, payment.outcome))
+            result.payment?.let(::add)
+            result.movement?.let(::add)
+            add(SalePosted(result.sale))
+            add(ReceiptEntitlementChanged(result.entitlement))
+        }
+        val unique = buildList {
+            add(SalesUniqueCheck(SalesUniqueKind.COLLECTION, collectionId))
+            add(SalesUniqueCheck(SalesUniqueKind.SALE, saleId))
+            add(SalesUniqueCheck(SalesUniqueKind.SALE_ORDER, order.id))
+            add(SalesUniqueCheck(SalesUniqueKind.RETURN_ENTITLEMENT, saleId))
+            if (result.payment != null) {
+                add(SalesUniqueCheck(SalesUniqueKind.PAYMENT_ATTEMPT, result.payment.attemptId))
+                add(SalesUniqueCheck(SalesUniqueKind.PAYMENT_RECORD, result.payment.attemptId))
+            }
+            if (result.movement != null) {
+                add(SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, result.movement.sourceId))
+            }
+        }
+        return SalesTransition(
+            command,
+            result,
+            listOf(orderVersion(order), cashVersion(session)),
+            unique,
+            effects,
+        )
     }
 
     /**
@@ -744,5 +828,123 @@ public object NormalizedRetailHistory {
         val sale = PaidSale(saleId, beforeOrder.scope, beforeOrder.id, beforeOrder.originalCreatorId, actorId,
             before.cashSessionId, before.quote, issueId, payments, allocateOriginalTenders(before.quote, payments), before.priceSourceReference, before.returnPolicySourceReference)
         return FinalizedSale(beforeOrder.update(paidSaleId = saleId), before.update(saleId = saleId), sale, initialEntitlement(sale))
+    }
+
+    /**
+     * Pure deterministic transition for atomic counter checkout, shared between live execution and
+     * retained producer replay. Neither grants authority nor skips any cash/tender/order invariant.
+     */
+    public fun atomicCounterCheckout(
+        beforeOrder: OwnedOrder,
+        beforeSession: CashSession,
+        actorId: DomainId,
+        operationId: OperationId,
+        collectionId: DomainId,
+        reservationId: DomainId,
+        saleId: DomainId,
+        issueId: DomainId,
+        paymentInput: AtomicCounterPayment?,
+    ): AtomicCounterCheckoutResult {
+        requireSales(beforeOrder.ownerId == actorId, SalesRule.OWNER_REQUIRED)
+        requireSessionOwner(beforeSession, actorId)
+        requireSales(beforeSession.scope == beforeOrder.scope, SalesRule.WRONG_BRANCH)
+        requireSales(beforeOrder.collectionId == null && beforeOrder.paidSaleId == null, SalesRule.PAYABLE_LOCKED)
+        requireSales(beforeOrder.handoff == null, SalesRule.HANDOFF_CONFLICT)
+        requireSales(beforeOrder.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
+        beforeOrder.stockRequirements.validate(beforeOrder.scope, beforeOrder.quote)
+        val payable = beforeOrder.quote.payable
+        val afterOrder = beforeOrder.update(collectionId = collectionId, paidSaleId = saleId)
+        val attempts: List<PaymentAttempt>
+        val payments: List<PaymentRecord>
+        val afterSession: CashSession
+        val paymentRecord: PaymentRecord?
+        val movement: CashMovement?
+        if (payable.minor == 0L) {
+            requireSales(paymentInput == null, SalesRule.INVALID_AMOUNT)
+            attempts = emptyList()
+            payments = emptyList()
+            afterSession = beforeSession
+            paymentRecord = null
+            movement = null
+        } else {
+            val input = paymentInput ?: throw SalesRuleViolation(SalesRule.INSUFFICIENT_COVERAGE)
+            requireSales(input.tender !is Tender.ExchangeOffset, SalesRule.TENDER_MISMATCH)
+            requireSales(input.payerReference == null || input.payerReference.isNotBlank() && input.payerReference.length <= 128, SalesRule.INVALID_EVIDENCE)
+            sameCurrency(payable, beforeSession.expectedCash)
+            requireSales(input.attemptId !in beforeSession.pendingAttemptIds, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+            when (val outcome = input.outcome) {
+                is CollectionOutcome.CashReceived -> {
+                    requireSales(input.tender == Tender.Cash, SalesRule.TENDER_MISMATCH)
+                    outcome.evidence.requireActor(actorId)
+                    sameCurrency(payable, outcome.received, outcome.change)
+                    outcome.received.requirePositive()
+                    outcome.change.requireNonnegative()
+                    requireSales(outcome.received - outcome.change == payable, SalesRule.INVALID_AMOUNT)
+                    val record = PaymentRecord(
+                        input.attemptId, operationId, operationId, collectionId, actorId, beforeSession.id,
+                        input.payerReference, Tender.Cash, payable, outcome.received, outcome.change,
+                        outcome.evidence, null,
+                    )
+                    val cashMove = CashMovement(
+                        input.attemptId, operationId, beforeSession.id, actorId, CashMovementKind.CUSTOMER_RECEIPT,
+                        payable, outcome.received, outcome.change, outcome.evidence, null,
+                    )
+                    val updatedTotals = beforeSession.totals.copy(
+                        received = beforeSession.totals.received + outcome.received,
+                        change = beforeSession.totals.change + outcome.change,
+                    )
+                    afterSession = beforeSession.update(
+                        totals = updatedTotals,
+                        expectedCash = beforeSession.expectedCash + payable,
+                        cashLedgerRevision = beforeSession.cashLedgerRevision.next(),
+                    )
+                    paymentRecord = record
+                    movement = cashMove
+                    attempts = listOf(
+                        PaymentAttempt(
+                            input.attemptId, operationId, actorId, beforeSession.id, input.payerReference,
+                            Tender.Cash, payable, AttemptStatus.ATTESTED_PAID, outcome, record,
+                        ),
+                    )
+                    payments = listOf(record)
+                }
+                is CollectionOutcome.ExternalAttested -> {
+                    validateExternal(input.tender, outcome.evidence)
+                    outcome.evidence.attestation.requireActor(actorId)
+                    val record = PaymentRecord(
+                        input.attemptId, operationId, operationId, collectionId, actorId, beforeSession.id,
+                        input.payerReference, input.tender, payable, null, null,
+                        outcome.evidence.attestation, outcome.evidence,
+                    )
+                    val updatedTotals = beforeSession.totals.copy(
+                        externalCollections = beforeSession.totals.externalCollections + payable,
+                    )
+                    afterSession = beforeSession.update(totals = updatedTotals)
+                    paymentRecord = record
+                    movement = null
+                    attempts = listOf(
+                        PaymentAttempt(
+                            input.attemptId, operationId, actorId, beforeSession.id, input.payerReference,
+                            input.tender, payable, AttemptStatus.ATTESTED_PAID, outcome, record,
+                        ),
+                    )
+                    payments = listOf(record)
+                }
+                is CollectionOutcome.Unknown, is CollectionOutcome.NotPaid ->
+                    throw SalesRuleViolation(SalesRule.INSUFFICIENT_COVERAGE)
+            }
+        }
+        val collection = CollectionLock(
+            collectionId, beforeOrder.scope, beforeOrder.id, afterOrder.revision, beforeOrder.originalCreatorId,
+            actorId, beforeSession.id, beforeOrder.quote, beforeOrder.stockRequirements, reservationId, Revision(0),
+            attempts, saleId = saleId, priceSourceReference = beforeOrder.priceSourceReference,
+            returnPolicySourceReference = beforeOrder.returnPolicySourceReference,
+        )
+        val sale = PaidSale(
+            saleId, beforeOrder.scope, beforeOrder.id, beforeOrder.originalCreatorId, actorId, beforeSession.id,
+            beforeOrder.quote, issueId, payments, allocateOriginalTenders(beforeOrder.quote, payments),
+            beforeOrder.priceSourceReference, beforeOrder.returnPolicySourceReference,
+        )
+        return AtomicCounterCheckoutResult(afterOrder, collection, afterSession, sale, initialEntitlement(sale), paymentRecord, movement)
     }
 }

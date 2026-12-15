@@ -14,7 +14,8 @@ internal val lanCollectionActions: Set<LocalAction> = setOf(LocalAction.ORDER_OF
     LocalAction.COLLECTION_PREPARE, LocalAction.SALE_FINALIZE)
 
 internal fun requireLanCollectionIntent(intent: LocalCommandIntent) {
-    if (intent.action !in lanCollectionActions || intent.formVersion != 2 || intent.arrivalEvidence != null ||
+    val allowedVersion = intent.formVersion == 2 || (intent.formVersion == 3 && intent.action == LocalAction.SALE_FINALIZE)
+    if (intent.action !in lanCollectionActions || !allowedVersion || intent.arrivalEvidence != null ||
         intent.lineField != null || intent.lines.isNotEmpty() ||
         intent.reference?.let { it.parentId != null || it.kind !in setOf(LocalRecordKind.ORDER, LocalRecordKind.COLLECTION) } == true)
         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
@@ -32,6 +33,7 @@ internal fun lanCollectionRequest(action: LocalAction, request: MutationRequest)
             is LocalCollectionStockRequestV2.AcceptHandoff -> LocalAction.ORDER_ACCEPT_HANDOFF
             is LocalCollectionStockRequestV2.Begin -> LocalAction.COLLECTION_PREPARE
             is LocalCollectionStockRequestV2.Finalize -> LocalAction.SALE_FINALIZE
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> LocalAction.SALE_FINALIZE
             is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
             is LocalCollectionStockRequestV2.ReassignOrder -> throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         }
@@ -43,7 +45,8 @@ internal fun lanCollectionRequest(action: LocalAction, request: MutationRequest)
 
 /** Recovery validates the original saved form/body; it never refreshes a progressed target. */
 internal fun savedLanCollectionRequest(entry: StoredClientIntentV1): LocalCollectionStockRequestV2 {
-    if (entry.actionApproval != null || entry.formVersion != 2) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+    val allowedVersion = entry.formVersion == 2 || (entry.formVersion == 3 && entry.localAction == LocalAction.SALE_FINALIZE)
+    if (entry.actionApproval != null || !allowedVersion) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     val request = lanCollectionRequest(entry.localAction, entry.request())
     try {
         entry.validate(entry.owner)
@@ -113,6 +116,24 @@ private fun validLanCollectionApplied(request: LocalCollectionStockRequestV2, re
             has(collectionKind, request.collectionId, request.expectedCollectionRevision.next()) &&
             has(LocalSalesStoreProfile.SALE_KIND, request.saleId, Revision(0)) &&
             has(LocalSalesStoreProfile.ENTITLEMENT_KIND, request.saleId, Revision(0))
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
+            val payment = request.payment
+            val expectedCount = when (payment) {
+                null -> 5
+                is LocalAtomicCounterPaymentV2.Cash -> 7
+                is LocalAtomicCounterPaymentV2.External -> 6
+            }
+            result.action == LocalSalesAction.SALE_FINALIZED &&
+                result.documentId == request.saleId && result.amount?.let { it.currency == Currency.EGP && it.minor >= 0 } == true &&
+                result.revisions.size == expectedCount && result.revisions.count { it.kind == workKind } == 1 &&
+                has(orderKind, request.orderId, request.expectedOrderRevision.next()) &&
+                has(collectionKind, request.collectionId, Revision(0)) &&
+                has(LocalSalesStoreProfile.SALE_KIND, request.saleId, Revision(0)) &&
+                has(LocalSalesStoreProfile.ENTITLEMENT_KIND, request.saleId, Revision(0)) &&
+                (payment == null || has(CashNonSaleStoreProfile.SESSION_KIND, request.sessionId, request.expectedSessionRevision.next())) &&
+                (payment !is LocalAtomicCounterPaymentV2.Cash ||
+                    has(LocalSalesStoreProfile.MOVEMENT_KIND, payment.attemptId, Revision(0)))
+        }
         is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
         is LocalCollectionStockRequestV2.ReassignOrder -> false
     }

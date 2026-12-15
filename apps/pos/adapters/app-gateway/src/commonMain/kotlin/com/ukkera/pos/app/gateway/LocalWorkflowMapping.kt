@@ -384,7 +384,8 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         is LocalCollectionStockRequestV2.AcceptHandoff -> action == LocalAction.ORDER_ACCEPT_HANDOFF
         is LocalCollectionStockRequestV2.ReassignOrder -> action == LocalAction.ORDER_REASSIGN
         is LocalCollectionStockRequestV2.Begin -> action == LocalAction.COLLECTION_PREPARE || action == LocalAction.RETAIL_COLLECTION_BEGIN
-        is LocalCollectionStockRequestV2.Finalize -> action == LocalAction.SALE_FINALIZE
+        is LocalCollectionStockRequestV2.Finalize,
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> action == LocalAction.SALE_FINALIZE
     }
     LocalStockRelationalProfileV2.COMMAND -> request.actionApprovalId == null && when (val value = LocalStockRelationalCommandsV2.decode(request.payload)) {
         is LocalStockRelationalCommand.Receive -> value.operationId == request.operationId && (
@@ -752,6 +753,7 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
             is LocalCollectionStockRequestV2.ReassignOrder -> saved.orderId
             is LocalCollectionStockRequestV2.Begin -> saved.orderId
             is LocalCollectionStockRequestV2.Finalize -> saved.orderId
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> saved.orderId
         }
         return if (entry.localAction == LocalAction.SALE_FINALIZE)
             access.hasHint(Permission(SecurityAction.COLLECTION_FINALIZE, PermissionVerb.PERFORM), target) ||

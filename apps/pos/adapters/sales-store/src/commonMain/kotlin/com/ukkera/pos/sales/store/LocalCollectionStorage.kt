@@ -157,7 +157,7 @@ internal suspend fun normalizedCollectionStockRead(view: CommandReadView, stock:
         requireRetailIssueSlices(checkNotNull(collection.stockRequirements.normalizedLines), issue) { read.issueAllocations(id, it) }
         val original = checkNotNull(read.issueOriginal(id))
         stock.requireRelationalProducer(view, original.original)
-        val request = LocalCollectionStockCodecV2.decode(original.original.normalized) as? LocalCollectionStockRequestV2.Finalize
+        val request = LocalCollectionStockCodecV2.decode(original.original.normalized).finalizedSaleIdentity()
             ?: error("sales.stock.first_issue_profile")
         check(original.original.identity.producer.command == com.ukkera.pos.database.StockStreamingCommandsV2.COLLECTION &&
             original.storageGeneration == Revision(1) && original.header.revision == Revision(1) && original.header.id == id &&

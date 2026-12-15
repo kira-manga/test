@@ -16,7 +16,7 @@ internal fun LocalCollectionStockRequestV2.isLanBusinessCollectionRequest(): Boo
     is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
     is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
     is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
-    is LocalCollectionStockRequestV2.Finalize -> true
+    is LocalCollectionStockRequestV2.Finalize, is LocalCollectionStockRequestV2.AtomicCounterCheckout -> true
     is LocalCollectionStockRequestV2.ReassignOrder -> false
 }
 
@@ -79,6 +79,7 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
         is LocalCollectionStockRequestV2.AcceptHandoff -> request.orderId
         is LocalCollectionStockRequestV2.Begin -> request.orderId
         is LocalCollectionStockRequestV2.Finalize -> request.orderId
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> request.orderId
         is LocalCollectionStockRequestV2.ReassignOrder -> return null
     }
     val row = retained.writeRow(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, orderId)) ?: return null
@@ -90,10 +91,12 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
     val action: SecurityAction
     val revision: Revision
     val amount = when (request) {
-        is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize -> {
+        is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize,
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
             val collectionId = when (request) {
                 is LocalCollectionStockRequestV2.Begin -> request.collectionId
                 is LocalCollectionStockRequestV2.Finalize -> request.collectionId
+                is LocalCollectionStockRequestV2.AtomicCounterCheckout -> request.collectionId
                 else -> error("collection.original.kind")
             }
             val collectionRow = retained.writeRow(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND,
@@ -108,6 +111,7 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
             revision = when (request) {
                 is LocalCollectionStockRequestV2.Begin -> request.expectedOrderRevision
                 is LocalCollectionStockRequestV2.Finalize -> request.expectedOrderRevision
+                is LocalCollectionStockRequestV2.AtomicCounterCheckout -> request.expectedOrderRevision
                 else -> error("collection.original.kind")
             }
             action = if (request is LocalCollectionStockRequestV2.Begin) SecurityAction.COLLECTION_BEGIN

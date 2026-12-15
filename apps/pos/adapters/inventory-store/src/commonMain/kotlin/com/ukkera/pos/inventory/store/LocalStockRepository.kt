@@ -238,9 +238,13 @@ public class LocalStockRepository(
             }
             val after = inspected.reservation(intent.reservationId) ?: inconsistentStock()
             if (before == null) {
-                // An uncollected food Send reserves and issues the same new reservation.
-                // Retail Finalize must instead name its real earlier reservation below.
-                localStockCheck(purpose == com.ukkera.pos.inventory.ValueIssuePurpose.DIRECT_RECIPE)
+                // An uncollected food Send or atomic retail counter checkout reserves and issues
+                // the same new reservation in one transaction (legacy Finalize still forbids
+                // reservationIntents via LocalCollectionStockProducer.requireFinalizedCollection).
+                localStockCheck(
+                    purpose == com.ukkera.pos.inventory.ValueIssuePurpose.DIRECT_RECIPE ||
+                        purpose == com.ukkera.pos.inventory.ValueIssuePurpose.RETAIL,
+                )
                 var reserves = 0
                 inspected.reservationIntents { reserve -> if (reserve.reservationId == intent.reservationId) {
                     localStockCheck(intent.expectedRevision == Revision(1) && reserve.binding == after.binding &&

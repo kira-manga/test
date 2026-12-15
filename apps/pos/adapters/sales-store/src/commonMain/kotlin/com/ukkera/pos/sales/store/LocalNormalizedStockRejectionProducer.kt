@@ -56,6 +56,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
         is LocalCollectionStockRequestV2.CancelHandoff -> request.orderId
         is LocalCollectionStockRequestV2.AcceptHandoff -> request.orderId
         is LocalCollectionStockRequestV2.Begin -> request.orderId
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> request.orderId
         else -> return false
     }
     check(LocalCollectionStockCodecV2.encode(request) == command.normalized && retained.scope == command.scope &&
@@ -74,11 +75,17 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
         is LocalCollectionStockRequestV2.CancelHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.cancel")
         is LocalCollectionStockRequestV2.AcceptHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.accept")
         is LocalCollectionStockRequestV2.Begin -> Triple(SecurityAction.COLLECTION_BEGIN, request.expectedOrderRevision, "collection.begin")
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> Triple(
+            if (order.quote.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE,
+            request.expectedOrderRevision,
+            "collection.atomic_checkout",
+        )
         else -> return false
     }
     val owner = if (request is LocalCollectionStockRequestV2.AcceptHandoff) command.actorId else order.ownerId
     command.requireRequirement(salesAuthorizationRequirement(action, command.scope, id, revision, command.operationId,
-        command.semanticDigest, reason, owner, if (request is LocalCollectionStockRequestV2.Begin) order.quote.payable else null))
+        command.semanticDigest, reason, owner,
+        if (request is LocalCollectionStockRequestV2.Begin || request is LocalCollectionStockRequestV2.AtomicCounterCheckout) order.quote.payable else null))
     if (!sources.requireFreshStockActivation()) return false
     val cut = sources.orderCut(selected, order)
     if (!order.stockRequirements.normalized) return false
@@ -203,6 +210,74 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 }
                 ProposedOutcome.Reject("sales.stock.rule_rejected",
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+            }
+        }
+        is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
+            val session = sources.cashSession(request.sessionId)
+            val preRule = when {
+                order.revision != request.expectedOrderRevision || session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
+                order.ownerId != command.actorId || session.custodianId != command.actorId -> SalesRule.OWNER_REQUIRED
+                session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
+                order.collectionId != null || order.paidSaleId != null -> SalesRule.PAYABLE_LOCKED
+                order.handoff != null -> SalesRule.HANDOFF_CONFLICT
+                command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) != null ||
+                    command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)) != null ||
+                    command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, request.saleId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("sale", request.saleId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("sale_order", request.orderId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("return_entitlement", request.saleId)) != null -> SalesRule.DUPLICATE_SOURCE_ALLOCATION
+                request.payment == null && order.quote.payable.minor > 0L -> SalesRule.INSUFFICIENT_COVERAGE
+                request.payment != null && order.quote.payable.minor == 0L -> SalesRule.INVALID_AMOUNT
+                else -> {
+                    val payment = request.payment
+                    if (payment != null && (
+                        command.claim(LocalSalesStoreProfile.unique("payment_attempt", payment.attemptId)) != null ||
+                            command.claim(LocalSalesStoreProfile.unique("refund_attempt", payment.attemptId)) != null ||
+                            command.claim(LocalSalesStoreProfile.unique("payment_record", payment.attemptId)) != null ||
+                            command.claim(CashNonSaleStoreProfile.cashSourceClaim(payment.attemptId)) != null ||
+                            command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, payment.attemptId)) != null
+                        )
+                    ) {
+                        SalesRule.DUPLICATE_SOURCE_ALLOCATION
+                    } else if (payment is LocalAtomicCounterPaymentV2.Cash) {
+                        try {
+                            NormalizedRetailHistory.atomicCounterCheckout(
+                                order, session, command.actorId, command.operationId,
+                                request.collectionId, request.reservationId, request.saleId, request.issueId,
+                                AtomicCounterPayment(
+                                    payment.attemptId,
+                                    Tender.Cash,
+                                    CollectionOutcome.CashReceived(payment.received, payment.change, payment.evidence.domain(command.actorId)),
+                                    payment.payerReference,
+                                ),
+                            )
+                            null
+                        } catch (violation: SalesRuleViolation) {
+                            violation.rule
+                        }
+                    } else {
+                        null
+                    }
+                }
+            }
+            if (preRule != null) {
+                ProposedOutcome.Reject("sales.stock.rule_rejected",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(preRule)))
+            } else {
+                val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
+                    LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity)
+                }
+                val definitions = quotes.reservationBefore(command, lines)
+                val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
+                    request.collectionId, command.actorId, CollectionExposure.UNKNOWN), order.id, order.quote.revision.next(),
+                    lines, request.reservationExpiresAt)
+                if (requireNativeRetailInsufficiency(command, demand, definitions, stock)) {
+                    ProposedOutcome.Reject("sales.stock.unavailable",
+                        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+                } else {
+                    return false
+                }
             }
         }
         else -> return false

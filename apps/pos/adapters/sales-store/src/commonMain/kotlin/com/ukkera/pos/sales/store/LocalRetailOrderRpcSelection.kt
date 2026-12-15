@@ -25,7 +25,8 @@ internal fun LocalCollectionStockRequestV2.retailOrderRpcSelection(): LocalRetai
     is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> LocalRetailOrderRpcSelection(orderId, expectedOrderRevision)
     is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
     is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.ReassignOrder,
-    is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize -> null
+    is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize,
+    is LocalCollectionStockRequestV2.AtomicCounterCheckout -> null
 }
 
 /** Pure original-resource disclosure, without repricing or reading progressed order state. */

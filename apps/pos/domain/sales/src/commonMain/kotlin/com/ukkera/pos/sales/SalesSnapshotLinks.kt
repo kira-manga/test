@@ -4,6 +4,7 @@ import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.types.AllocationWeight
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.allocateByLargestRemainder
 
 /**
@@ -25,8 +26,11 @@ public object SalesSnapshotLinks {
             order.priceSourceReference == collection.priceSourceReference &&
             order.returnPolicySourceReference == collection.returnPolicySourceReference)
         snapshotCheck(order.stockRequirements.sameSource(collection.stockRequirements))
-        snapshotCheck(if (collection.saleId == null) order.revision == collection.lockedOrderRevision && session.status == CashSessionStatus.OPEN
-            else order.revision == collection.lockedOrderRevision.next())
+        snapshotCheck(when {
+            collection.saleId == null -> order.revision == collection.lockedOrderRevision && session.status == CashSessionStatus.OPEN
+            collection.revision == Revision(0) -> order.revision == collection.lockedOrderRevision
+            else -> order.revision == collection.lockedOrderRevision.next()
+        })
         for (attempt in collection.attempts) {
             snapshotCheck((attempt.id in session.pendingAttemptIds) == attempt.status.isUnresolved())
         }

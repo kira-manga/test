@@ -120,7 +120,13 @@ internal fun validateStoredCollection(collection: CollectionLock) {
     snapshotCheck(collection.attempts.map { it.id }.distinct().size == collection.attempts.size)
     val originalCount = validateStoredAttemptOrigins(collection.attempts.map {
         StoredAttemptOrigin(it.originalOperationId, it.tender, it.originalActorId, it.originalCashSessionId) })
-    snapshotCheck(collection.revision.value >= originalCount.toLong())
+    val atomicFinalized = collection.saleId != null && collection.revision == Revision(0) &&
+        collection.attempts.size <= 1 && collection.attempts.all { attempt ->
+            attempt.status == AttemptStatus.ATTESTED_PAID && attempt.payment != null &&
+                attempt.payment.recordingOperationId == attempt.originalOperationId &&
+                attempt.resolutionObservation == null && attempt.foodResolutionObservation == null
+        }
+    snapshotCheck(atomicFinalized || collection.revision.value >= originalCount.toLong())
     var collected = collection.quote.payable.zero()
     for ((index, attempt) in collection.attempts.withIndex()) {
         validateStoredPaymentAttempt(attempt)

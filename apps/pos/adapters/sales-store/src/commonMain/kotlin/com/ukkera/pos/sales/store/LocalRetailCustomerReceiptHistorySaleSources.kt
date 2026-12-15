@@ -18,7 +18,7 @@ internal suspend fun readRetailCustomerReceiptHistoryOriginal(command: BusinessO
     val finalized = source.original as? RetainedOriginalV2.Streamed ?: return null
     if (source.row.revision != Revision(1) || source.row.schema != LocalSalesStoreProfile.schema(saleKey.kind) ||
         finalized.evidence.identity.producer.command != StockStreamingCommandsV2.COLLECTION) return null
-    val request = LocalCollectionStockCodecV2.decode(finalized.evidence.normalized) as? LocalCollectionStockRequestV2.Finalize
+    val request = LocalCollectionStockCodecV2.decode(finalized.evidence.normalized).finalizedSaleIdentity()
         ?: return null
     check(finalized.evidence.identity.scope == command.scope && request.saleId == saleId &&
         command.earlierOriginal(finalized.evidence.identity.producer.operationId) === finalized)

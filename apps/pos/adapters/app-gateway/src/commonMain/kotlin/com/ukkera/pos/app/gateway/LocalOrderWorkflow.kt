@@ -90,7 +90,10 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                 }
             }
         }
-        if (!incoming) collectionBeginForm(access, order, profile)?.let(forms::add)
+        if (!incoming) {
+            if (query.workflow == LocalWorkflow.CHECKOUT) atomicCounterCheckoutForm(access, order, profile)?.let(forms::add)
+            collectionBeginForm(access, order, profile)?.let(forms::add)
+        }
         val offset = offsetCursor(query.cursor, "order-lines", order.selection.lines.size)
         val lines = order.selection.lines.drop(offset).take(20)
         val records = mutableListOf(orderRecord(order))

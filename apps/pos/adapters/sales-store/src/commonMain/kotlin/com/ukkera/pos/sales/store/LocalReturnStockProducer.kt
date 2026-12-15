@@ -56,7 +56,7 @@ public class LocalReturnStockProducer(
         val saleOriginal = first.original
         check(saleOriginal.identity.producer == saleIdentity && saleIdentity.command == StockStreamingCommandsV2.COLLECTION &&
             LocalCollectionStockCodecV2.normalize(saleOriginal.normalized) == saleOriginal.normalized)
-        val finalize = LocalCollectionStockCodecV2.decode(saleOriginal.normalized) as? LocalCollectionStockRequestV2.Finalize
+        val finalize = LocalCollectionStockCodecV2.decode(saleOriginal.normalized).finalizedSaleIdentity()
             ?: error("sales.return.stock.paid_finalize_required")
         check(finalize.saleId == sale.id && finalize.orderId == sale.orderId && finalize.issueId == sale.stockIssueId)
         requireReturnStockLiteral(saleOriginal, saleRow)

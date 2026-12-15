@@ -137,7 +137,7 @@ private class ReturnStockDispositionRejectionSources(private val command: Runtim
             SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, command.scope, id, Revision(0)))
         val paid = linked(source)
         check(paid.identity.producer.command == StockStreamingCommandsV2.COLLECTION)
-        val finalization = LocalCollectionStockCodecV2.decode(paid.normalized) as? LocalCollectionStockRequestV2.Finalize
+        val finalization = LocalCollectionStockCodecV2.decode(paid.normalized).finalizedSaleIdentity()
             ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
         check(LocalCollectionStockCodecV2.normalize(paid.normalized) == paid.normalized &&
             finalization.saleId == sale.id && finalization.orderId == sale.orderId && finalization.issueId == sale.stockIssueId)

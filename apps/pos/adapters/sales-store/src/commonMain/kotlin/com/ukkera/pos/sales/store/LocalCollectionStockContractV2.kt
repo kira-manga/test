@@ -38,6 +38,64 @@ public sealed interface LocalCollectionStockRequestV2 {
     public data class Finalize(public val orderId: DomainId, public val expectedOrderRevision: Revision,
         public val collectionId: DomainId, public val expectedCollectionRevision: Revision,
         public val reservationRevision: Revision, public val saleId: DomainId, public val issueId: DomainId) : LocalCollectionStockRequestV2
+    /**
+     * Single-commit ordinary counter checkout: locks collection, attests full counter payment,
+     * updates cash session, reserves+issues normalized retail stock, and posts PaidSale +
+     * initial ReceiptEntitlement atomically in one master transaction.
+     */
+    @Serializable @SerialName("ATOMIC_COUNTER_CHECKOUT")
+    public data class AtomicCounterCheckout(
+        public val orderId: DomainId,
+        public val expectedOrderRevision: Revision,
+        public val sessionId: DomainId,
+        public val expectedSessionRevision: Revision,
+        public val collectionId: DomainId,
+        public val reservationId: DomainId,
+        public val saleId: DomainId,
+        public val issueId: DomainId,
+        public val payment: LocalAtomicCounterPaymentV2? = null,
+        public val reservationExpiresAt: UtcInstant? = null,
+    ) : LocalCollectionStockRequestV2
+}
+
+/** Immediate full-payable counter tender payload for [LocalCollectionStockRequestV2.AtomicCounterCheckout]. */
+@Serializable
+public sealed interface LocalAtomicCounterPaymentV2 {
+    public val attemptId: DomainId
+    public val payerReference: String?
+
+    @Serializable @SerialName("CASH")
+    public data class Cash(
+        override val attemptId: DomainId,
+        public val received: Money,
+        public val change: Money,
+        public val evidence: LocalCashEvidenceV1,
+        override val payerReference: String? = null,
+    ) : LocalAtomicCounterPaymentV2
+
+    @Serializable @SerialName("EXTERNAL")
+    public data class External(
+        override val attemptId: DomainId,
+        public val tenderId: DomainId,
+        public val tenderPolicyRevision: Revision,
+        public val evidence: LocalCashEvidenceV1,
+        public val terminal: String? = null,
+        public val reference: String? = null,
+        override val payerReference: String? = null,
+    ) : LocalAtomicCounterPaymentV2
+}
+
+internal data class LocalFinalizedSaleIdentityV2(
+    val orderId: DomainId,
+    val collectionId: DomainId,
+    val saleId: DomainId,
+    val issueId: DomainId,
+)
+
+internal fun LocalCollectionStockRequestV2.finalizedSaleIdentity(): LocalFinalizedSaleIdentityV2? = when (this) {
+    is LocalCollectionStockRequestV2.Finalize -> LocalFinalizedSaleIdentityV2(orderId, collectionId, saleId, issueId)
+    is LocalCollectionStockRequestV2.AtomicCounterCheckout -> LocalFinalizedSaleIdentityV2(orderId, collectionId, saleId, issueId)
+    else -> null
 }
 
 public object LocalCollectionStockCodecV2 {
@@ -61,6 +119,22 @@ public object LocalCollectionStockCodecV2 {
             is LocalCollectionStockRequestV2.Begin -> require(request.expectedOrderRevision.value >= 0 && request.expectedSessionRevision.value >= 0)
             is LocalCollectionStockRequestV2.Finalize -> require(request.expectedOrderRevision.value >= 0 &&
                 request.expectedCollectionRevision.value >= 0 && request.reservationRevision.value >= 1)
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
+                require(request.expectedOrderRevision.value >= 0 && request.expectedSessionRevision.value >= 0)
+                request.payment?.let { payment ->
+                    require(payment.payerReference == null || payment.payerReference!!.isNotBlank() && payment.payerReference!!.length <= 128)
+                    when (payment) {
+                        is LocalAtomicCounterPaymentV2.Cash -> {
+                            require(payment.received.minor > 0 && payment.change.minor >= 0 && payment.received.currency == payment.change.currency)
+                        }
+                        is LocalAtomicCounterPaymentV2.External -> {
+                            require(payment.tenderPolicyRevision.value >= 0)
+                            require(payment.terminal == null || payment.terminal.isNotBlank() && payment.terminal.length <= 128)
+                            require(payment.reference == null || payment.reference.isNotBlank() && payment.reference.length <= 128)
+                        }
+                    }
+                }
+            }
         }
         return localSalesEncode(request, LocalCollectionStockRequestV2.serializer(), 1_048_576)
     }

@@ -130,7 +130,8 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
             is LocalCollectionStockRequestV2.ReassignOrder -> joinOrderReassignmentRejectionHistory(command)
             is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
             is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
-            is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin ->
+            is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout ->
                 joinNormalizedStockRejectionHistory(command, stock, originalQuotes)
             else -> false
         }
@@ -147,6 +148,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
             is LocalCollectionStockRequestV2.ReassignOrder -> { target = request.orderId; revision = request.expectedOrderRevision; reason = request.reasonCode; action = SecurityAction.ORDER_REASSIGN }
             is LocalCollectionStockRequestV2.Begin -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "collection.begin"; action = SecurityAction.COLLECTION_BEGIN }
             is LocalCollectionStockRequestV2.Finalize -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "collection.finalize"; action = SecurityAction.COLLECTION_FINALIZE }
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "collection.atomic_checkout"; action = SecurityAction.COLLECTION_FINALIZE }
             else -> return false
         }
         val before = command.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, target))
