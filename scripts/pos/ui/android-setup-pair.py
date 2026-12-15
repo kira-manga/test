@@ -696,7 +696,7 @@ def activate_master(ui, observation, head_password):
     ui.choose("Define the first employee account", scroll=9)
     ui.find("Define the first LOCAL employee", scroll=-12)
     ui.enter("Exact employee login", "trainingemployee", scroll=9)
-    ui.choose("Local administration: employees and device admission", scroll=11)
+    ui.choose("Local administration: employees, role templates and device admission", scroll=14)
     ui.choose("Add 3 grants to the review", scroll=8)
     if TRANSACTION:
         ui.choose(
