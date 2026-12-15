@@ -23,6 +23,7 @@ import com.ukkera.pos.app.DesktopAppHost
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
+import com.ukkera.pos.app.gateway.peripherals.createDesktopPeripheralHardwareGateway
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.ui.AppLanguage
 import kotlinx.coroutines.delay
@@ -54,7 +55,10 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(if (com.sun.jna.Platform.isMac()) DesktopMasterServiceHost.runMac() else DesktopWindowsService.run())
     }
     val composition = DesktopClientComposition.observe()
-    val dependencies = AppDependencies(platform = PlatformCapabilities(PlatformFamily.DESKTOP))
+    val dependencies = AppDependencies(
+        platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+        peripherals = createDesktopPeripheralHardwareGateway(),
+    )
     runUkkeraDesktop(composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies, args, composition)
 }
 

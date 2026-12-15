@@ -13,7 +13,9 @@ import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
+import com.ukkera.pos.app.gateway.peripherals.createIosPeripheralHardwareGateway
 import com.ukkera.pos.app.gateway.setup.IosForegroundHostingState
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.app.gateway.setup.IosLocalSetupNativeServices
 import com.ukkera.pos.app.gateway.setup.IosPairedClientInstallation
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
@@ -335,6 +337,7 @@ public class IosPosSceneHost private constructor(
                 AppDependencies(
                     branchGateway = localClient,
                     platform = PlatformCapabilities(PlatformFamily.IOS),
+                    peripherals = createIosPeripheralHardwareGateway(),
                 ),
             )
             val expectedTarget = resolveExpectedProductionTarget()
@@ -364,6 +367,11 @@ public class IosPosSceneHost private constructor(
                 AppDependencies(
                     branchGateway = localClient,
                     platform = PlatformCapabilities(PlatformFamily.IOS),
+                    peripherals = if (composition.mode == LocalSetupCompositionMode.LIVE) {
+                        createIosPeripheralHardwareGateway()
+                    } else {
+                        UnavailableLocalPeripheralHardware
+                    },
                 ),
             )
             val services = containerBase?.let { base ->

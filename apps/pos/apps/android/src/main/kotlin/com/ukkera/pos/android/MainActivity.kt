@@ -24,6 +24,9 @@ import com.ukkera.pos.app.files.AndroidLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.AndroidLocalPurchasingDocumentFiles
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
+import com.ukkera.pos.app.gateway.peripherals.createAndroidPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
@@ -53,6 +56,7 @@ open class PosApplication : Application() {
     val trainingDocumentFiles: AndroidLocalPurchasingDocumentFiles by lazy {
         AndroidLocalPurchasingDocumentFiles(this)
     }
+    val peripherals: LocalPeripheralHardwareGateway by lazy { createAndroidPeripheralHardwareGateway(this) }
     internal val pairingDocuments: AndroidLocalSetupPairingDocuments by lazy { AndroidLocalSetupPairingDocuments(this) }
     internal val localClient = LocalClientPublication()
     internal val trainingLocalClient = LocalClientPublication()
@@ -74,6 +78,7 @@ open class PosApplication : Application() {
             documentFiles = documentFiles,
             routeCheckpointStore = routeCheckpointStore,
             mediaLoader = baseDependencies.mediaLoader,
+            peripherals = peripherals,
         ))
     }
     val runtime: UkkeraRuntime by runtimeDelegate
@@ -83,6 +88,7 @@ open class PosApplication : Application() {
             branchReportFiles = trainingReportFiles,
             documentFiles = trainingDocumentFiles,
             mediaLoader = baseDependencies.mediaLoader,
+            peripherals = UnavailableLocalPeripheralHardware,
             // Training never inherits a live hosting/peripheral qualification or central route.
             platform = baseDependencies.platform.copy(liveBranchHostingQualified = false,
                 physicalPeripheralsQualified = false),

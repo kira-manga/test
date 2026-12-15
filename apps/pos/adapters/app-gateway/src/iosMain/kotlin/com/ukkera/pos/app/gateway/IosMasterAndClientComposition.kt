@@ -3,6 +3,8 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.AppDependencies
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
+import com.ukkera.pos.app.gateway.peripherals.createIosPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.catalog.store.CompanyPublicationSignatureVerifier
 import com.ukkera.pos.catalog.store.LocalBranchCommerceRegistry
 import com.ukkera.pos.catalog.store.LocalCatalogReturnPolicySource
@@ -108,6 +110,11 @@ public class IosLocalMasterBranchRuntime private constructor(
         ),
         centralServicesEnabled = false,
         compositionMode = compositionMode,
+        peripherals = if (compositionMode == LocalSetupCompositionMode.LIVE) {
+            createIosPeripheralHardwareGateway()
+        } else {
+            UnavailableLocalPeripheralHardware
+        },
     )
 
     /**
@@ -612,6 +619,11 @@ public class IosLocalClientBranchRuntime private constructor(
         ),
         centralServicesEnabled = false,
         compositionMode = compositionMode,
+        peripherals = if (compositionMode == LocalSetupCompositionMode.LIVE) {
+            createIosPeripheralHardwareGateway()
+        } else {
+            UnavailableLocalPeripheralHardware
+        },
     )
 
     /**

@@ -33,6 +33,8 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.gateway.peripherals.createDesktopPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.LocalTrainingSdkProfileV1
@@ -81,7 +83,10 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
         } else {
             if (employee) {
                 val host = remember(current) { DesktopAppHost(AppDependencies(
-                    platform = PlatformCapabilities(PlatformFamily.DESKTOP), branchGateway = current.employeeGateway)) }
+                    platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+                    branchGateway = current.employeeGateway,
+                    peripherals = if (slot == null) createDesktopPeripheralHardwareGateway() else UnavailableLocalPeripheralHardware,
+                )) }
                 DisposableEffect(host, window) {
                     val binding = host.bind(window)
                     onRuntime(host.runtime)

@@ -495,13 +495,15 @@ internal class IosPrivateNamespaceLease private constructor(
         return listFileNames(prefix)
     }
 
-    fun deleteLegacyRootJournalFileIfPresent(name: String) = withLifecycleLock {
-        requireSafeFileName(name)
-        require(name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX)) {
-            "Legacy iOS root journal delete is restricted to loose intent archives"
+    fun deleteLegacyRootJournalFileIfPresent(name: String) {
+        withLifecycleLock {
+            requireSafeFileName(name)
+            require(name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX)) {
+                "Legacy iOS root journal delete is restricted to loose intent archives"
+            }
+            legacyRootJournalMaximumBytes(name)
+            deleteFileIfPresent(name)
         }
-        legacyRootJournalMaximumBytes(name)
-        deleteFileIfPresent(name)
     }
 
     private fun openExistingJournalScopeDir(journalScope: String): Int {

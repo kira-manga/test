@@ -108,6 +108,13 @@ internal fun LocalAdministrationScreen(runtime: UkkeraRuntime, area: AppArea, mo
             if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) item {
                 LocalRoleTemplatesSection(controller, state, token)
             }
+            if (directory == LocalAdministrationDirectory.DEVICES) item(key = "station-peripherals-settings") {
+                LocalPeripheralsSettingsSection(
+                    gateway = runtime.dependencies.peripherals,
+                    branchName = runtimePresentation.display?.branchName,
+                    actorName = runtimePresentation.display?.actorName,
+                )
+            }
             if (state.working) item {
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())

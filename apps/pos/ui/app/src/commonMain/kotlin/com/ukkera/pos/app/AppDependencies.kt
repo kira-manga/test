@@ -2,6 +2,8 @@ package com.ukkera.pos.app
 
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,8 @@ data class AppDependencies(
     val routeCheckpointStore: PrivateRouteCheckpointStore = NoOpPrivateRouteCheckpointStore,
     /** Production authorized UI media loader populated/read through UkkeraRuntime's session-fenced cache (#40, #199). */
     val mediaLoader: ScopedMediaLoader = PurchasingDocumentScopedMediaLoader(),
+    /** Native station peripheral drivers (ESC/POS thermal printer, cash drawer, scanner, scale; #731). */
+    val peripherals: LocalPeripheralHardwareGateway = UnavailableLocalPeripheralHardware,
 )
 
 data class PlatformCapabilities(

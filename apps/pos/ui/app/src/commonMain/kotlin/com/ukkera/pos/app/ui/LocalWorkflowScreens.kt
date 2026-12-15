@@ -68,6 +68,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
+import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
+import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalDraftValue
 import com.ukkera.pos.app.LocalField
@@ -635,6 +637,65 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     }
     val language = LocalAppLanguage.current
     val searchFocus = remember(controller) { FocusRequester() }
+    val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
+    val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
+    LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
+    var workflowScanBanner by remember(controller, state.workflow) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val submitWorkflowSearch: () -> Unit = {
+        val raw = state.search
+        val isScanWorkflow = state.workflow in setOf(
+            LocalWorkflow.CHECKOUT,
+            LocalWorkflow.CATALOG,
+            LocalWorkflow.RECEIVING,
+            LocalWorkflow.INVENTORY,
+        )
+        val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
+        if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+            scanCoordinator.updateConfig(peripheralConfig)
+            val looksLikeScaleOrFramed =
+                (peripheralConfig.scannerPrefix.isNotEmpty() && raw.startsWith(peripheralConfig.scannerPrefix)) ||
+                (peripheralConfig.scannerSuffix.isNotEmpty() && raw.endsWith(peripheralConfig.scannerSuffix)) ||
+                (raw.trim().length == 13 && raw.trim().all { it in '0'..'9' || it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' })
+            if (looksLikeScaleOrFramed) {
+                when (val decoded = scanCoordinator.decodeSubmittedInput(raw)) {
+                    is LocalDecodedScanV1.StandardBarcode -> {
+                        workflowScanBanner = null
+                        if (decoded.barcode.original != raw) controller.changeSearch(decoded.barcode.original, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
+                        val kgText = formatMicroKg(decoded.weightKg.scaled)
+                        workflowScanBanner = language.text(LocalText(
+                            "Scale weight label decoded: PLU ${decoded.itemCode} · $kgText kg (${decoded.weightGrams} g)",
+                            "تمت قراءة ملصق وزن الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066$kgText kg\u2069",
+                        )) to false
+                        controller.changeSearch(decoded.itemCode, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
+                        workflowScanBanner = language.text(LocalText(
+                            "Scale price label decoded: PLU ${decoded.itemCode} · minor units ${decoded.priceMinor}",
+                            "تمت قراءة ملصق سعر الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${decoded.priceMinor}\u2069",
+                        )) to false
+                        controller.changeSearch(decoded.itemCode, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.Rejected -> {
+                        workflowScanBanner = language.text(LocalText(
+                            "Barcode / scale label rejected (${decoded.code}): ${decoded.detail}",
+                            "تم رفض الباركود أو ملصق الميزان (\u2066${decoded.code}\u2069): ${decoded.detail}",
+                        )) to true
+                    }
+                }
+            } else {
+                workflowScanBanner = null
+                controller.refresh(token)
+            }
+        } else {
+            workflowScanBanner = null
+            controller.refresh(token)
+        }
+    }
     var discardForm by remember(controller, companyPresentation, foodPresentation, returnRightsPresentation, pricePolicyPresentation, catalogReleasePresentation) { mutableStateOf(false) }
     var review by remember(controller, companyPresentation, foodPresentation, returnRightsPresentation, pricePolicyPresentation, catalogReleasePresentation) { mutableStateOf<LocalPendingOperation?>(null) }
     fun employeeConfigurationAccessDenied() {
@@ -957,13 +1018,16 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                 "arrivals2 · arrival2:ID · arrival2-new:SUPPLIER/WAREHOUSE[/SKU-or--/DOCUMENT[,DOCUMENT]] · اختر مخزنًا أو جزءًا v2 قبل arrival2-documents:DOCUMENT[,DOCUMENT] ثم حدّث · arrival2-serial:ID")))
                         }) else null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { controller.refresh(token) }),
+                        keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
                         modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-                                controller.refresh(token)
+                                submitWorkflowSearch()
                                 true
                             } else false
                         })
+                    workflowScanBanner?.let { (message, caution) ->
+                        Notice(message, caution = caution)
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { controller.refresh(token) }, enabled = !localBusy && !state.formFrozen,
                             modifier = Modifier.touchTarget()) { Text(copy(Copy.REFRESH)) }

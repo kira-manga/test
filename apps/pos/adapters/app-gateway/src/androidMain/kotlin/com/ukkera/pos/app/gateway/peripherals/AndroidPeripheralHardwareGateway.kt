@@ -1,0 +1,265 @@
+package com.ukkera.pos.app.gateway.peripherals
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbEndpoint
+import android.hardware.usb.UsbInterface
+import android.hardware.usb.UsbManager
+import android.os.Build
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.PlatformFamily
+import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
+import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
+import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.UUID
+
+/**
+ * Creates the Android native peripheral hardware gateway (#731).
+ *
+ * - TCP/IP port 9100 ESC/POS thermal printer & cash drawer via `java.net.Socket`.
+ * - USB ESC/POS printer & USB-CDC/serial scanner/scale via `android.hardware.usb.UsbManager` bulk endpoints.
+ * - Bluetooth SPP ESC/POS printer via `android.bluetooth.BluetoothSocket` (UUID `00001101-0000-1000-8000-00805F9B34FB`).
+ *
+ * All platform permissions (`BLUETOOTH_CONNECT`, `UsbManager.hasPermission`) are strictly checked
+ * fail-closed before dispatch.
+ */
+public fun createAndroidPeripheralHardwareGateway(
+    context: Context,
+    initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+): LocalPeripheralHardwareGateway = LocalPeripheralHardwareDriverBase(
+    capabilities = LocalPeripheralDriverCapabilities(
+        platformFamily = PlatformFamily.ANDROID,
+        supportsTcpEscPos = true,
+        supportsUsbEscPos = true,
+        supportsBluetoothEscPos = true,
+        supportsSerialScanner = true,
+        supportsSerialScale = true,
+        transportNotes = LocalText(
+            "Android native drivers active: TCP/IP 9100 ESC/POS sockets, Android UsbManager bulk USB printing & serial endpoints, Bluetooth SPP RFCOMM printers, HID keyboard-wedge scanner, and EAN-13 / RS-232 scales.",
+            "برامج تشغيل أندرويد الأصلية مفعّلة: طابعات الشبكة TCP/IP 9100، وطابعات ومنافذ USB عبر UsbManager، وطابعات بلوتوث SPP، وماسح HID، وموازين EAN-13 والموازين التسلسلية.",
+        ),
+    ),
+    transport = AndroidPeripheralByteTransport(context.applicationContext),
+    initialConfig = initialConfig,
+)
+
+internal class AndroidPeripheralByteTransport(
+    private val appContext: Context,
+) : LocalPeripheralByteTransport {
+
+    private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+    override suspend fun sendTcp9100(
+        host: String,
+        port: Int,
+        payload: ByteArray,
+        connectTimeoutMs: Int,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = JcaTcpEscPosTransport.send(host, port, payload, connectTimeoutMs, writeTimeoutMs)
+
+    override suspend fun sendUsb(
+        deviceEndpoint: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = withContext(Dispatchers.IO) {
+        val usbManager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+            ?: return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Android UsbManager service is unavailable.")
+        val device = findUsbDevice(usbManager, deviceEndpoint.trim())
+            ?: return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                "No attached USB device matching '${deviceEndpoint.trim()}' (use device name or VID:PID hex).",
+            )
+        if (!usbManager.hasPermission(device)) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                "USB permission has not been granted for '${device.deviceName}'. Grant Android USB access first.",
+            )
+        }
+        val (iface, outEndpoint) = findBulkEndpoints(device, requireIn = false)
+            ?: return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                "USB device '${device.deviceName}' has no bulk-OUT endpoint for ESC/POS printing.",
+            )
+        val connection = usbManager.openDevice(device)
+            ?: return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                "Could not open USB connection to '${device.deviceName}'.",
+            )
+        try {
+            if (!connection.claimInterface(iface, true)) {
+                return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                    "Could not claim USB printer interface on '${device.deviceName}'.",
+                )
+            }
+            val transferred = connection.bulkTransfer(outEndpoint, payload, payload.size, writeTimeoutMs.coerceIn(250, 30_000))
+            when {
+                transferred == payload.size -> LocalPeripheralActionResult.Acknowledged("USB ${device.deviceName}", transferred)
+                transferred > 0 -> LocalPeripheralActionResult.Uncertain(
+                    LocalPeripheralUncertainCause.DISCONNECTED,
+                    "Partial USB bulk transfer ($transferred of ${payload.size} bytes) to '${device.deviceName}'.",
+                )
+                else -> LocalPeripheralActionResult.Uncertain(
+                    LocalPeripheralUncertainCause.LOST_RESPONSE,
+                    "USB bulkTransfer failed (code=$transferred) on '${device.deviceName}'.",
+                )
+            }
+        } finally {
+            runCatching { connection.releaseInterface(iface) }
+            runCatching { connection.close() }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    override suspend fun sendBluetooth(
+        deviceAddress: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = withContext(Dispatchers.IO) {
+        val address = deviceAddress.trim().uppercase()
+        if (!BluetoothAdapter.checkBluetoothAddress(address)) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                "Invalid Bluetooth MAC address '$deviceAddress'. Expected format AA:BB:CC:DD:EE:FF.",
+            )
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val granted = appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                return@withContext LocalPeripheralActionResult.FailedBeforeDispatch(
+                    "Android BLUETOOTH_CONNECT permission is required before connecting to '$address'.",
+                )
+            }
+        }
+        val btManager = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = btManager?.adapter
+            ?: return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth adapter is unavailable on this device.")
+        if (!adapter.isEnabled) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth is turned off.")
+        }
+        val remote = try {
+            adapter.getRemoteDevice(address)
+        } catch (e: IllegalArgumentException) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Invalid Bluetooth device '$address'.")
+        }
+        val socket = try {
+            remote.createRfcommSocketToServiceRecord(sppUuid)
+        } catch (e: IOException) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Could not create Bluetooth SPP socket: ${e.message}")
+        } catch (e: SecurityException) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied for '$address'.")
+        }
+        var connected = false
+        try {
+            socket.connect()
+            connected = true
+            val out = socket.outputStream
+            out.write(payload)
+            out.flush()
+            LocalPeripheralActionResult.Acknowledged("Bluetooth SPP $address", payload.size)
+        } catch (e: IOException) {
+            if (!connected) {
+                LocalPeripheralActionResult.FailedBeforeDispatch("Could not connect to Bluetooth printer $address: ${e.message}")
+            } else {
+                LocalPeripheralActionResult.Uncertain(
+                    LocalPeripheralUncertainCause.DISCONNECTED,
+                    "Bluetooth SPP write interrupted for $address: ${e.message}",
+                )
+            }
+        } catch (e: SecurityException) {
+            LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied while connecting to $address.")
+        } finally {
+            runCatching { socket.close() }
+        }
+    }
+
+    override suspend fun readSerialLine(
+        devicePath: String,
+        baudRate: Int,
+        timeoutMs: Int,
+        pollCommand: ByteArray?,
+    ): LocalSerialReadOutcome = withContext(Dispatchers.IO) {
+        val usbManager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+            ?: return@withContext LocalSerialReadOutcome.Unavailable("Android UsbManager service is unavailable.")
+        val device = findUsbDevice(usbManager, devicePath.trim())
+            ?: return@withContext LocalSerialReadOutcome.Unavailable(
+                "No attached USB-CDC/serial device matching '${devicePath.trim()}'.",
+            )
+        if (!usbManager.hasPermission(device)) {
+            return@withContext LocalSerialReadOutcome.Unavailable("USB permission not granted for '${device.deviceName}'.")
+        }
+        val endpoints = findBulkEndpoints(device, requireIn = true)
+            ?: return@withContext LocalSerialReadOutcome.Unavailable("USB device '${device.deviceName}' lacks bulk IN/OUT serial endpoints.")
+        val (iface, outEndpoint, inEndpoint) = endpoints
+        val connection = usbManager.openDevice(device)
+            ?: return@withContext LocalSerialReadOutcome.Unavailable("Could not open USB serial device '${device.deviceName}'.")
+        try {
+            if (!connection.claimInterface(iface, true)) {
+                return@withContext LocalSerialReadOutcome.Unavailable("Could not claim USB serial interface on '${device.deviceName}'.")
+            }
+            if (pollCommand != null && pollCommand.isNotEmpty()) {
+                val sent = connection.bulkTransfer(outEndpoint, pollCommand, pollCommand.size, timeoutMs.coerceIn(250, 5_000))
+                if (sent < 0) {
+                    return@withContext LocalSerialReadOutcome.Unavailable("Failed to write scale poll command to '${device.deviceName}'.")
+                }
+            }
+            val readBuf = ByteArray(128)
+            val collected = ByteArrayOutputStream(128)
+            val received = connection.bulkTransfer(inEndpoint!!, readBuf, readBuf.size, timeoutMs.coerceIn(250, 5_000))
+            if (received <= 0) {
+                return@withContext LocalSerialReadOutcome.Unavailable("No serial frame received from '${device.deviceName}'.")
+            }
+            collected.write(readBuf, 0, received)
+            LocalSerialReadOutcome.Line(collected.toByteArray())
+        } finally {
+            runCatching { connection.releaseInterface(iface) }
+            runCatching { connection.close() }
+        }
+    }
+
+    private fun findUsbDevice(usbManager: UsbManager, selector: String): UsbDevice? {
+        if (selector.isEmpty()) return null
+        val devices = usbManager.deviceList.values
+        devices.firstOrNull { it.deviceName.equals(selector, ignoreCase = true) }?.let { return it }
+        val parts = selector.split(':')
+        if (parts.size == 2) {
+            val vid = parts[0].toIntOrNull(16)
+            val pid = parts[1].toIntOrNull(16)
+            if (vid != null && pid != null) {
+                return devices.firstOrNull { it.vendorId == vid && it.productId == pid }
+            }
+        }
+        return null
+    }
+
+    private data class BulkEndpointTriple(
+        val iface: UsbInterface,
+        val outEndpoint: UsbEndpoint,
+        val inEndpoint: UsbEndpoint?,
+    )
+
+    private fun findBulkEndpoints(device: UsbDevice, requireIn: Boolean): BulkEndpointTriple? {
+        for (i in 0 until device.interfaceCount) {
+            val iface = device.getInterface(i)
+            var bulkOut: UsbEndpoint? = null
+            var bulkIn: UsbEndpoint? = null
+            for (e in 0 until iface.endpointCount) {
+                val ep = iface.getEndpoint(e)
+                if (ep.type == UsbConstants.USB_ENDPOINT_XFER_BULK) {
+                    if (ep.direction == UsbConstants.USB_DIR_OUT && bulkOut == null) bulkOut = ep
+                    if (ep.direction == UsbConstants.USB_DIR_IN && bulkIn == null) bulkIn = ep
+                }
+            }
+            if (bulkOut != null && (!requireIn || bulkIn != null)) {
+                return BulkEndpointTriple(iface, bulkOut, bulkIn)
+            }
+        }
+        return null
+    }
+}

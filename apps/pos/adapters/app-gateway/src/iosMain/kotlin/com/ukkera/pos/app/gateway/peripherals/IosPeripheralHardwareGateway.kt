@@ -1,0 +1,282 @@
+package com.ukkera.pos.app.gateway.peripherals
+
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.PlatformFamily
+import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
+import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
+import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
+import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.pointed
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import platform.posix.AF_UNSPEC
+import platform.posix.EINPROGRESS
+import platform.posix.EINTR
+import platform.posix.F_GETFL
+import platform.posix.F_SETFL
+import platform.posix.O_NONBLOCK
+import platform.posix.POLLOUT
+import platform.posix.SOCK_STREAM
+import platform.posix.SOL_SOCKET
+import platform.posix.SO_ERROR
+import platform.posix.SO_NOSIGPIPE
+import platform.posix.SO_SNDTIMEO
+import platform.posix.addrinfo
+import platform.posix.close
+import platform.posix.connect
+import platform.posix.errno
+import platform.posix.fcntl
+import platform.posix.freeaddrinfo
+import platform.posix.getaddrinfo
+import platform.posix.getsockopt
+import platform.posix.memset
+import platform.posix.poll
+import platform.posix.pollfd
+import platform.posix.send
+import platform.posix.setsockopt
+import platform.posix.socket
+import platform.posix.socklen_tVar
+import platform.posix.timeval
+
+/**
+ * Optional iOS host bridge for MFi ExternalAccessory (`EAAccessory` / `EASession`) or CoreBluetooth
+ * peripheral transports when bound by the Swift iOS app container (#731).
+ */
+public interface IosExternalPeripheralTransportHook {
+    public suspend fun sendUsbOrMfi(
+        deviceEndpoint: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult
+
+    public suspend fun sendBluetooth(
+        deviceAddress: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult
+
+    public suspend fun readSerialLine(
+        devicePath: String,
+        baudRate: Int,
+        timeoutMs: Int,
+        pollCommand: ByteArray?,
+    ): LocalSerialReadOutcome
+}
+
+/**
+ * Creates the iOS / iPadOS native peripheral hardware gateway (#731).
+ *
+ * - Real POSIX BSD TCP/IP port 9100 ESC/POS thermal printer & cash-drawer socket driver (`getaddrinfo` +
+ *   non-blocking `connect`/`poll` with bounded timeout + `SO_NOSIGPIPE` + `SO_SNDTIMEO` + `send`).
+ * - Optional [IosExternalPeripheralTransportHook] for MFi ExternalAccessory / CoreBluetooth printers & scales
+ *   (fails closed when not attached).
+ */
+public fun createIosPeripheralHardwareGateway(
+    externalHook: IosExternalPeripheralTransportHook? = null,
+    initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+): LocalPeripheralHardwareGateway = LocalPeripheralHardwareDriverBase(
+    capabilities = LocalPeripheralDriverCapabilities(
+        platformFamily = PlatformFamily.IOS,
+        supportsTcpEscPos = true,
+        supportsUsbEscPos = externalHook != null,
+        supportsBluetoothEscPos = externalHook != null,
+        supportsSerialScanner = externalHook != null,
+        supportsSerialScale = externalHook != null,
+        transportNotes = LocalText(
+            if (externalHook != null) {
+                "iOS native drivers active: TCP/IP 9100 ESC/POS BSD sockets, ExternalAccessory/Bluetooth bridge, HID keyboard-wedge scanner, and EAN-13 scale labels."
+            } else {
+                "iOS native drivers active: TCP/IP 9100 ESC/POS BSD sockets, HID keyboard-wedge scanner, and EAN-13 scale labels (MFi ExternalAccessory/BLE requires host accessory bridge)."
+            },
+            if (externalHook != null) {
+                "برامج تشغيل iOS الأصلية مفعّلة: منافذ شبكة TCP/IP 9100 وجسر ExternalAccessory/البلوتوث وماسح HID وملصقات الميزان EAN-13."
+            } else {
+                "برامج تشغيل iOS الأصلية مفعّلة: منافذ شبكة TCP/IP 9100 وماسح HID وملصقات الميزان EAN-13 (يتطلب MFi/البلوتوث جسر الملحقات)."
+            },
+        ),
+    ),
+    transport = IosPeripheralByteTransport(externalHook),
+    initialConfig = initialConfig,
+)
+
+@OptIn(ExperimentalForeignApi::class)
+internal class IosPeripheralByteTransport(
+    private val externalHook: IosExternalPeripheralTransportHook?,
+) : LocalPeripheralByteTransport {
+
+    override suspend fun sendTcp9100(
+        host: String,
+        port: Int,
+        payload: ByteArray,
+        connectTimeoutMs: Int,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = withContext(Dispatchers.Default) {
+        val cleanHost = host.trim()
+        if (cleanHost.isEmpty() || port !in 1..65_535) {
+            return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Invalid TCP printer endpoint '$host:$port'.")
+        }
+        sendOverPosixTcpSocket(
+            host = cleanHost,
+            port = port,
+            payload = payload,
+            connectTimeoutMs = connectTimeoutMs.coerceIn(250, 15_000),
+            writeTimeoutMs = writeTimeoutMs.coerceIn(250, 30_000),
+        )
+    }
+
+    override suspend fun sendUsb(
+        deviceEndpoint: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = externalHook?.sendUsbOrMfi(deviceEndpoint, payload, writeTimeoutMs)
+        ?: LocalPeripheralActionResult.FailedBeforeDispatch(
+            "iOS MFi ExternalAccessory printer bridge is not attached; use TCP/IP 9100 or bind ExternalAccessory host hook.",
+        )
+
+    override suspend fun sendBluetooth(
+        deviceAddress: String,
+        payload: ByteArray,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = externalHook?.sendBluetooth(deviceAddress, payload, writeTimeoutMs)
+        ?: LocalPeripheralActionResult.FailedBeforeDispatch(
+            "iOS ExternalAccessory / CoreBluetooth printer bridge is not attached.",
+        )
+
+    override suspend fun readSerialLine(
+        devicePath: String,
+        baudRate: Int,
+        timeoutMs: Int,
+        pollCommand: ByteArray?,
+    ): LocalSerialReadOutcome = externalHook?.readSerialLine(devicePath, baudRate, timeoutMs, pollCommand)
+        ?: LocalSerialReadOutcome.Unavailable(
+            "iOS serial scale/scanner bridge is not attached; use EAN-13 printed scale labels or HID keyboard-wedge scanner.",
+        )
+
+    private fun sendOverPosixTcpSocket(
+        host: String,
+        port: Int,
+        payload: ByteArray,
+        connectTimeoutMs: Int,
+        writeTimeoutMs: Int,
+    ): LocalPeripheralActionResult = memScoped {
+        val hints = alloc<addrinfo>()
+        memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
+        hints.ai_family = AF_UNSPEC
+        hints.ai_socktype = SOCK_STREAM
+
+        val resPtr = alloc<CPointerVar<addrinfo>>()
+        val gaiErr = getaddrinfo(host, port.toString(), hints.ptr, resPtr.ptr)
+        if (gaiErr != 0 || resPtr.value == null) {
+            return LocalPeripheralActionResult.FailedBeforeDispatch(
+                "Could not resolve TCP printer host '$host:$port' (getaddrinfo=$gaiErr).",
+            )
+        }
+        val firstResult = resPtr.value!!
+        var fd = -1
+        try {
+            var cursor: kotlinx.cinterop.CPointer<addrinfo>? = firstResult
+            var lastConnectErr = 0
+            while (cursor != null) {
+                val ai = cursor.pointed
+                val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+                if (candidate < 0) {
+                    lastConnectErr = errno
+                    cursor = ai.ai_next
+                    continue
+                }
+                val noSigPipe = alloc<IntVar>().apply { value = 1 }
+                setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, noSigPipe.ptr, sizeOf<IntVar>().convert())
+
+                val origFlags = fcntl(candidate, F_GETFL, 0)
+                if (origFlags >= 0) {
+                    fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
+                }
+                val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
+                val connectedOk = if (rc == 0) {
+                    true
+                } else if (errno == EINPROGRESS) {
+                    val pfd = alloc<pollfd>().apply {
+                        this.fd = candidate
+                        this.events = POLLOUT.toShort()
+                        this.revents = 0
+                    }
+                    val pollRc = poll(pfd.ptr, 1u, connectTimeoutMs)
+                    if (pollRc > 0) {
+                        val soErr = alloc<IntVar>()
+                        val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
+                        val optRc = getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr)
+                        if (optRc == 0 && soErr.value == 0) {
+                            true
+                        } else {
+                            lastConnectErr = soErr.value
+                            false
+                        }
+                    } else {
+                        lastConnectErr = errno
+                        false
+                    }
+                } else {
+                    lastConnectErr = errno
+                    false
+                }
+                if (connectedOk) {
+                    if (origFlags >= 0) {
+                        fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
+                    }
+                    fd = candidate
+                    break
+                } else {
+                    close(candidate)
+                    cursor = ai.ai_next
+                }
+            }
+            if (fd < 0) {
+                return LocalPeripheralActionResult.FailedBeforeDispatch(
+                    "Could not connect to TCP printer $host:$port (errno=$lastConnectErr).",
+                )
+            }
+            val tv = alloc<timeval>().apply {
+                tv_sec = (writeTimeoutMs / 1000).convert()
+                tv_usec = ((writeTimeoutMs % 1000) * 1000).convert()
+            }
+            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
+
+            var offset = 0
+            payload.usePinned { pinned ->
+                while (offset < payload.size) {
+                    val written = send(fd, pinned.addressOf(offset), (payload.size - offset).convert(), 0).toInt()
+                    if (written < 0) {
+                        if (errno == EINTR) continue
+                        return LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.DISCONNECTED,
+                            "TCP write interrupted after $offset/${payload.size} bytes to $host:$port (errno=$errno).",
+                        )
+                    }
+                    if (written == 0) {
+                        return LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.LOST_RESPONSE,
+                            "TCP printer $host:$port closed connection after $offset/${payload.size} bytes.",
+                        )
+                    }
+                    offset += written
+                }
+            }
+            LocalPeripheralActionResult.Acknowledged("TCP $host:$port", offset)
+        } finally {
+            if (fd >= 0) close(fd)
+            freeaddrinfo(firstResult)
+        }
+    }
+}

@@ -66,6 +66,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryPresentation
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
+import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.training.TrainingBasket
 import com.ukkera.pos.app.training.TrainingCategory
 import com.ukkera.pos.app.training.TrainingLine
@@ -84,17 +87,49 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
     val catalogScroll = rememberLazyListState()
     val screenScope = rememberCoroutineScope()
     var consumedQuery: String? by remember { mutableStateOf(null) }
+    var scaleScanNotice by remember { mutableStateOf<String?>(null) }
+    val scanCoordinator = remember { LocalScanInputCoordinatorV1() }
+    val language = LocalAppLanguage.current
     val scan: () -> Unit = {
         if (state.query.isNotBlank() && consumedQuery != state.query) {
             consumedQuery = state.query
-            val normalized = TrainingWorkspace.normalizeSearch(state.query)
-            val product = TrainingWorkspace.products.firstOrNull { it.barcode == normalized }
+            val decoded = scanCoordinator.decodeSubmittedInput(state.query)
+            val lookupBarcode = when (decoded) {
+                is LocalDecodedScanV1.StandardBarcode -> {
+                    scaleScanNotice = null
+                    decoded.barcode.original
+                }
+                is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
+                    scaleScanNotice = language.text(
+                        LocalText(
+                            "Scale label decoded: PLU ${decoded.itemCode} · ${formatMicroKg(decoded.weightKg.scaled)} kg",
+                            "تمت قراءة ملصق الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${formatMicroKg(decoded.weightKg.scaled)} kg\u2069",
+                        ),
+                    )
+                    decoded.itemCode
+                }
+                is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
+                    scaleScanNotice = language.text(
+                        LocalText(
+                            "Scale price label decoded: PLU ${decoded.itemCode} · minor ${decoded.priceMinor}",
+                            "تمت قراءة ملصق سعر الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${decoded.priceMinor}\u2069",
+                        ),
+                    )
+                    decoded.itemCode
+                }
+                is LocalDecodedScanV1.Rejected -> {
+                    scaleScanNotice = null
+                    TrainingWorkspace.normalizeSearch(state.query)
+                }
+            }
+            val product = TrainingWorkspace.products.firstOrNull { it.barcode == lookupBarcode }
             val added = product != null && training.add(product.id)
             change { it.copy(query = if (added) "" else it.query, notice = !added, quantityLimit = !added && product != null) }
         }
     }
     val queryChanged: (String) -> Unit = { input ->
         consumedQuery = null
+        scaleScanNotice = null
         change { it.copy(query = input.take(80), notice = false, quantityLimit = false) }
     }
     val categoryChanged: (TrainingCategory?) -> Unit = { category -> change { it.copy(category = category) } }
@@ -131,6 +166,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                     item(key = "heading") { SectionHeading(copy(Copy.SELL_TITLE)) }
                     item(key = "search") { CatalogSearch(state.query, queryChanged, searchFocus, scan) }
                     item(key = "categories") { CategoryChoices(state.category, categoryChanged) }
+                    scaleScanNotice?.let { banner -> item(key = "scale-scan-notice") { Notice(banner) } }
                     if (state.notice) item(key = "notice") { CatalogNotice(state.quantityLimit) }
                     if (products.isEmpty()) item(key = "empty") { Text(copy(Copy.NO_PRODUCTS), color = Muted) }
                     items(products, key = { it.id.value }) { product -> ProductRow(product) { add(product) } }
@@ -145,6 +181,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                         CatalogSearch(state.query, queryChanged, searchFocus, scan)
                         Text(copy(Copy.SEARCH_HELP), style = MaterialTheme.typography.bodySmall, color = Muted)
                         CategoryChoices(state.category, categoryChanged)
+                        scaleScanNotice?.let { banner -> Notice(banner) }
                         if (state.notice) CatalogNotice(state.quantityLimit)
                         if (products.isEmpty()) {
                             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(copy(Copy.NO_PRODUCTS), color = Muted) }
