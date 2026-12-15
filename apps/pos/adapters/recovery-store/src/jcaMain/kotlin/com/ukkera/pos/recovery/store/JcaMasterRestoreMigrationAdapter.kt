@@ -451,11 +451,35 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
                         "Post-migration user_version mismatch",
                     )
                 }
-                conn.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { while (it.step()) { } }
+                conn.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { stmt ->
+                    if (!stmt.step()) {
+                        throw MasterRestoreMigrationException(
+                            MasterRestoreRefusal.INTEGRITY_FAILED,
+                            "Post-migration WAL checkpoint returned no status row",
+                        )
+                    }
+                    val busy = stmt.getLong(0)
+                    val log = stmt.getLong(1)
+                    val checkpointed = stmt.getLong(2)
+                    if (stmt.step() || busy != 0L || (log != -1L && log != checkpointed)) {
+                        throw MasterRestoreMigrationException(
+                            MasterRestoreRefusal.INTEGRITY_FAILED,
+                            "Post-migration WAL checkpoint incomplete: busy=$busy log=$log checkpointed=$checkpointed",
+                        )
+                    }
+                }
             }
         } catch (failure: Throwable) {
             runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
             throw failure
+        }
+
+        if (File("${stagedDbFile.path}-wal").exists() || File("${stagedDbFile.path}-shm").exists()) {
+            runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
+            throw MasterRestoreMigrationException(
+                MasterRestoreRefusal.INTEGRITY_FAILED,
+                "Post-migration WAL sidecars remained after truncate checkpoint",
+            )
         }
 
         // Force durability of the migrated database before recording commit provenance and swapping.

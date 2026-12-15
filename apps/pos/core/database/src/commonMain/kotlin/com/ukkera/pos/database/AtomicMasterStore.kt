@@ -751,8 +751,10 @@ public class AtomicMasterStore internal constructor(
         dao.insertOperation(row)
         fault.at(StoreFaultPoint.AFTER_RESULT)
         for (change in changes.sortedWith(compareBy({ it.key.kind }, { it.key.id.value }))) {
+            val plain = change.payload.copyBytes()
+            val stored = StorageBlobCompressionV1.encodeIfSmaller(plain, 64)
             dao.insertAggregate(AggregateRow(scope.storageKey(), change.key.kind, change.key.id.value, 1,
-                change.schema, change.payload.copyBytes(), sha256(change.payload.bytes()).value))
+                change.schema, stored, sha256(plain).value))
         }
         fault.at(StoreFaultPoint.AFTER_EFFECTS)
         dao.insertJournal(JournalRow(scope.storageKey(), next.value, plan.operationId.value, authority.assignmentId.value,
@@ -3937,12 +3939,14 @@ public class AtomicMasterStore internal constructor(
         if (outcome is ProposedOutcome.Apply) {
             for (change in outcome.changes.sortedWith(compareBy({ it.key.kind }, { it.key.id.value }))) {
                 val newRevision = (change.expectedRevision ?: Revision(0)).next()
-                val hash = sha256(change.payload.bytes())
+                val plainPayload = change.payload.copyBytes()
+                val storedPayload = StorageBlobCompressionV1.encodeIfSmaller(plainPayload, 64)
+                val hash = sha256(plainPayload)
                 if (change.expectedRevision == null) {
-                    dao.insertAggregate(AggregateRow(scope.storageKey(), change.key.kind, change.key.id.value, newRevision.value, change.schema, change.payload.copyBytes(), hash.value))
+                    dao.insertAggregate(AggregateRow(scope.storageKey(), change.key.kind, change.key.id.value, newRevision.value, change.schema, storedPayload, hash.value))
                 } else {
                     check(dao.replaceAggregate(scope.storageKey(), change.key.kind, change.key.id.value, change.expectedRevision.value, newRevision.value,
-                        change.schema, change.payload.copyBytes(), hash.value) == 1)
+                        change.schema, storedPayload, hash.value) == 1)
                 }
                 effectFrames += frame(listOf(change.key.kind, change.key.id.value, newRevision.value.toString(), change.schema).map(String::encodeToByteArray) + change.payload.copyBytes())
             }

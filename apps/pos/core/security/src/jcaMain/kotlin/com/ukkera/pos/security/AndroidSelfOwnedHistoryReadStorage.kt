@@ -322,14 +322,32 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     val digest = PayloadDigest(statement.getText(1))
                     val location = statement.getBlob(3)
                     var bytes: ByteArray? = null
+                    var decoded: ByteArray? = null
                     try {
                         val contents = statement.getBlob(5).also { bytes = it }
                         known(contents.size.toLong() == size)
-                        entries.add(NativeHistoryInitialCheckpointNodes.Entry(digest, location, contents))
+                        val plain = try {
+                            StorageBlobCodecV1.decode(contents, maxNodeBytes)
+                        } catch (_: IllegalStateException) {
+                            uncertain()
+                        }
+                        decoded = plain
+                        if (plain !== contents) {
+                            contents.fill(0)
+                            bytes = null
+                        }
+                        val plainSize = plain.size.toLong()
+                        known(plainSize in 1..maxNodeBytes.toLong())
+                        if (plainSize > remainingBytes) {
+                            location.fill(0)
+                            plain.fill(0)
+                            return null
+                        }
+                        entries.add(NativeHistoryInitialCheckpointNodes.Entry(digest, location, plain))
+                        remainingBytes -= plainSize.toInt()
                     } catch (failure: Throwable) {
-                        location.fill(0); bytes?.fill(0); throw failure
+                        location.fill(0); bytes?.fill(0); decoded?.fill(0); throw failure
                     }
-                    remainingBytes -= size.toInt()
                 }
             } finally { query.closeActual() }
             return NativeHistoryInitialCheckpointNodes(entries).also { delivered = true }
@@ -346,17 +364,30 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 "FROM main.runtime_history_state_node_v1 WHERE location=? AND digest=?",
             listOf(Parameter.Number(byteLength.toLong()), Parameter.Bytes(location), Parameter.Text(digest.value)))
         var bytes: ByteArray? = null
+        var decoded: ByteArray? = null
         return try {
             val statement = query.value
             known(statement.step() && statement.getColumnType(0) == 4)
-            val result = statement.getBlob(0).also { bytes = it }
-            known(result.size == byteLength && !statement.step())
+            val stored = statement.getBlob(0).also { bytes = it }
+            known(!statement.step())
+            val result = try {
+                StorageBlobCodecV1.decode(stored, maximum, expectedLength = byteLength)
+            } catch (_: IllegalStateException) {
+                uncertain()
+            }
+            decoded = result
+            if (result !== stored) {
+                stored.fill(0)
+                bytes = null
+            }
+            known(result.size == byteLength)
             result
         } catch (failure: Throwable) {
             bytes?.fill(0)
+            decoded?.fill(0)
             throw failure
         } finally {
-            try { query.closeActual() } catch (failure: Throwable) { bytes?.fill(0); throw failure }
+            try { query.closeActual() } catch (failure: Throwable) { bytes?.fill(0); decoded?.fill(0); throw failure }
         }
     }
 
@@ -708,7 +739,11 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     }
                     if (journalMode == "wal") {
                         useStatement("PRAGMA main.wal_checkpoint(TRUNCATE)") { cursor ->
-                            while (cursor.step()) { /* drain checkpoint result row */ }
+                            knownPager(cursor.step() && cursor.getColumnType(0) == 1 && cursor.getColumnType(1) == 1 && cursor.getColumnType(2) == 1)
+                            val busy = cursor.getLong(0)
+                            val log = cursor.getLong(1)
+                            val checkpointed = cursor.getLong(2)
+                            knownPager(!cursor.step() && busy == 0L && (log == -1L || log == checkpointed))
                         }
                         knownPager(userVersion() == version)
                     } else if (namespace.hasInactiveRollbackJournalAfterRead(originalPin)) {
@@ -866,7 +901,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
 
         private fun readPendingStateNode(digest: PayloadDigest, byteLength: Int, location: ByteArray): ByteArray? =
             useStatement(
-                "SELECT CASE WHEN typeof(bytes)='blob' AND length(bytes)=? THEN bytes END " +
+                "SELECT CASE WHEN typeof(bytes)='blob' AND length(bytes) BETWEEN 1 AND ? THEN bytes END " +
                     "FROM main.runtime_history_state_node_v1 WHERE location=? AND digest=? LIMIT 2",
             ) { row ->
                 knownPager(location.size in 1..StateTreeNodeLocationV1.MAX_BYTES)
@@ -875,12 +910,23 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 row.bindText(3, digest.value)
                 if (!row.step()) return@useStatement null
                 knownPager(row.getColumnType(0) == 4)
-                val bytes = row.getBlob(0)
+                val stored = row.getBlob(0)
+                var decoded: ByteArray? = null
                 try {
-                    knownPager(bytes.size == byteLength && !row.step())
-                    bytes
+                    knownPager(!row.step())
+                    val plain = try {
+                        StorageBlobCodecV1.decode(stored, StateTreePointProofV1.MAX_NODE_BYTES, expectedLength = byteLength)
+                    } catch (_: IllegalStateException) {
+                        knownPager(false)
+                        error("unreachable")
+                    }
+                    decoded = plain
+                    if (plain !== stored) stored.fill(0)
+                    knownPager(plain.size == byteLength)
+                    plain
                 } catch (failure: Throwable) {
-                    bytes.fill(0)
+                    stored.fill(0)
+                    decoded?.fill(0)
                     throw failure
                 }
             }
@@ -1952,18 +1998,30 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 val inside=(absolute%NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES).toInt()
                 val count=minOf(amount-written,NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES-inside)
                 val statement = originalImageSlice ?: prepare(
-                    "SELECT typeof(bytes),length(bytes),substr(bytes,?,?) FROM main.runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?")
+                    "SELECT typeof(bytes),length(bytes),bytes FROM main.runtime_history_chunk_v2 WHERE sequence=? AND ordinal=?")
                     .also { if (frameRead == null) originalImageSlice = it }
                 useOriginalStatement(statement) {
-                    it.bindLong(1, inside.toLong() + 1)
-                    it.bindLong(2, count.toLong())
-                    it.bindLong(3, image.sequence)
-                    it.bindLong(4, ordinal)
+                    it.bindLong(1, image.sequence)
+                    it.bindLong(2, ordinal)
                     known(it.step() && it.getText(0)=="blob" && it.getColumnType(1)==1)
-                    val length=it.getLong(1)
-                    known(length in 1..NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES.toLong() && inside+count<=length && it.getColumnType(2)==4)
-                    val bytes=it.getBlob(2)
-                    try { known(bytes.size==count && !it.step()); bytes.copyInto(result,written) } finally { bytes.fill(0) }
+                    val storedLength=it.getLong(1)
+                    known(storedLength in 1..NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES.toLong() && it.getColumnType(2)==4)
+                    val stored=it.getBlob(2)
+                    var plain: ByteArray? = null
+                    try {
+                        known(stored.size.toLong()==storedLength && !it.step())
+                        val decoded = try {
+                            StorageBlobCodecV1.decode(stored, NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES)
+                        } catch (_: IllegalStateException) {
+                            uncertain()
+                        }
+                        plain = decoded
+                        known(decoded.size in 1..NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES && inside+count<=decoded.size)
+                        decoded.copyInto(result, written, inside, inside+count)
+                    } finally {
+                        if (plain !== stored) plain?.fill(0)
+                        stored.fill(0)
+                    }
                 }
                 written+=count
             }

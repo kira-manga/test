@@ -127,10 +127,12 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         private set
     var policyActivationMutations = 0L
         private set
+    var branchPolicyUpdateMutations = 0L
+        private set
     var serialPublicationRequestMutations = 0L
         private set
     val mutationCount: Long get() = enrollmentMutations + creationMutations + throttleMutations + authenticationMutations + sessionRevocationMutations +
-        administrationCancellationMutations + employeeCreationCancellationMutations + deviceRevocationMutations + policyActivationMutations + serialPublicationRequestMutations
+        administrationCancellationMutations + employeeCreationCancellationMutations + deviceRevocationMutations + policyActivationMutations + branchPolicyUpdateMutations + serialPublicationRequestMutations
     val tipCount: Long get() = entries.sumOf { it.replay?.tipCount ?: 0L }
     val sessionCount: Long get() = entries.sumOf { it.replay?.sessionCount ?: 0L }
     val commandCount: Long get() = entries.sumOf { it.replay?.commandCount ?: 0L }
@@ -928,6 +930,35 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         eventCount = add(eventCount,1L); sessionRevocationMutations = add(sessionRevocationMutations,value.images.size.toLong())
         return RuntimeRetainedSessionRevocationTargetOwner.ENROLLED_EMPLOYEE
     }
+
+    fun employeePolicyUpdate(
+        value: RuntimeEmployeePolicyUpdateEvidenceV1,
+        final: NativeHistoryProtectedFinalDecision,
+        founding: RuntimeOriginalAuthenticationReplay?,
+    ): RuntimeEmployeePolicyActivationTargetOwner? {
+        if (!enabled) return null
+        value.validate()
+        val operatorPolicy = if (value.authorization.actorId == coordinates.firstActorId) {
+            founding?.employeePolicyUpdateAuthority(value, final)
+        } else {
+            val operator = active(value.authorization.actorId) ?: return null
+            historyShapeV2(prepassEnded && operator.eventJoined &&
+                operator.source.child.historySequence < final.child.historySequence &&
+                operator.source.child.commandEpoch == final.child.commandEpoch)
+            checkNotNull(operator.replay).employeePolicyUpdateAuthority(value, final)
+        } ?: return null
+        if (value.target.targetId == coordinates.firstActorId) {
+            if (founding?.employeePolicyUpdateTarget(value, operatorPolicy) != true) return null
+            return RuntimeEmployeePolicyActivationTargetOwner.ORIGINAL
+        }
+        val target = active(value.target.targetId) ?: return null
+        historyShapeV2(prepassEnded && target.eventJoined && target.source.child.historySequence < final.child.historySequence &&
+            target.source.child.commandEpoch == final.child.commandEpoch)
+        if (!checkNotNull(target.replay).employeePolicyUpdateTarget(value, operatorPolicy)) return null
+        eventCount = add(eventCount, 1L)
+        branchPolicyUpdateMutations = add(branchPolicyUpdateMutations, value.images.size.toLong())
+        return RuntimeEmployeePolicyActivationTargetOwner.ENROLLED_EMPLOYEE
+    }
     /** Select only an employee whose actual native enrollment has already been joined in
      * ordinary EVENTS. The source prepass alone cannot authorize an earlier command. */
     fun command(value: RuntimeCommandAuthorizationEvidenceV1, header: RuntimeHistoryEventHeaderV2,
@@ -1281,8 +1312,9 @@ internal class RuntimeEmployeeEnrollmentHistoryJoin private constructor(
         if (!enabled || !join.enabled) return
         val entry = active(actorId) ?: malformed()
         historyShapeV2(prepassEnded && entry.eventJoined && entry.source.child.historySequence < header.sequence &&
-            session.employeePolicyActivations.any { it.child.historySequence == header.sequence && it.requested.request.targetId == actorId })
-        join.captureRecipientPolicyAfter(header,checkNotNull(entry.replay))
+            (header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION ||
+                session.employeePolicyActivations.any { it.child.historySequence == header.sequence && it.requested.request.targetId == actorId }))
+        join.captureRecipientPolicyAfter(header, checkNotNull(entry.replay))
     }
 
     /** Native historical identities only; chronological policy/account dependencies require the

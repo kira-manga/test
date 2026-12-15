@@ -194,7 +194,15 @@ internal class SqliteBackupSnapshot(
                 try { connection.exec("ROLLBACK") } catch (_: Exception) { /* Stage will not be installed. */ }
                 throw failure
             }
-            connection.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { while (it.step()) { } }
+            connection.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { stmt ->
+                if (!stmt.step()) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                val busy = stmt.getLong(0)
+                val log = stmt.getLong(1)
+                val checkpointed = stmt.getLong(2)
+                if (stmt.step() || busy != 0L || (log != -1L && log != checkpointed)) {
+                    fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                }
+            }
         }
         forceFile(path)
         return inspect(path)
@@ -317,7 +325,16 @@ internal class SqliteBackupSnapshot(
         connection.prepare("SELECT ${quoted(value)},${quoted(hash)} FROM ${quoted(table)}").use {
             while (it.step()) {
                 currentCoroutineContext().ensureActive()
-                val bytes = it.getBlob(0)
+                val stored = it.getBlob(0)
+                val bytes = if (table == "aggregate_state" && com.ukkera.pos.security.StorageBlobCodecV1.isCompressed(stored)) {
+                    try {
+                        com.ukkera.pos.security.StorageBlobCodecV1.decode(stored, MAX_CELL_BYTES)
+                    } catch (_: IllegalStateException) {
+                        stored.fill(0)
+                        fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                    }
+                } else stored
+                if (bytes !== stored) stored.fill(0)
                 try {
                     val expected = it.getText(1)
                     if (!isSha256(expected) || sha256(bytes) != expected) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)

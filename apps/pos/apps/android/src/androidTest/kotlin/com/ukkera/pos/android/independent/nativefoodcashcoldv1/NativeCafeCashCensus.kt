@@ -241,10 +241,11 @@ internal class CafeCensusRows(private val rows: Map<NativeHistoryTableV2, List<C
         check(outbox.first().text("kind") == "journal.upload" && CafeCensusSlice(outbox.first().bytes("body")).frames().map { it.text() } ==
             listOf("ukkera.journal-upload/v1", saved.scope.branchId.value, result.authorityEpoch.value.toString(),
                 result.sequence.value.toString(), journal.text("hash")))
-        val tag = CafeCensusBinaryReader(journal.bytes("envelope")).text(48)
+        val envelopeBytes = com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(journal.bytes("envelope"))
+        val tag = CafeCensusBinaryReader(envelopeBytes).text(48)
         when (tag) {
             "ukkera.journal/v1", "ukkera.journal/native-original-v2" -> {
-                val fields = CafeCensusSlice(journal.bytes("envelope")).frames()
+                val fields = CafeCensusSlice(envelopeBytes).frames()
                 val native = tag == "ukkera.journal/native-original-v2"
                 check(fields.size == (if (native) 21 else 20))
                 check(fields.take(16).map { it.text() } == listOf(tag, operation.text("scope"), saved.assignmentId.value,
@@ -392,7 +393,10 @@ internal class CafeCensusCell(val type: NativeHistorySqliteTypeV2, val integer: 
 internal class CafeCensusRow(private val cells: Map<String, CafeCensusCell>) {
     fun text(name: String): String = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.TEXT); it.bytes.decodeToString(throwOnInvalidSequence = true) }
     fun integer(name: String): Long = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.INTEGER); checkNotNull(it.integer) }
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun textBytes(name: String): String = bytes(name).decodeToString(throwOnInvalidSequence = true)
     fun key(table: NativeHistoryTableV2): String = cafeCensusTextHash(table.keyColumns.joinToString("|") { cells.getValue(it).fingerprint() })
     fun fingerprint(): String = cafeCensusTextHash(cells.toSortedMap().entries.joinToString("|") { "${it.key}=${it.value.fingerprint()}" })

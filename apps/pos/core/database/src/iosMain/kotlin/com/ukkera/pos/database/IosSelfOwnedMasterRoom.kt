@@ -37,10 +37,12 @@ import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSLock
 import platform.posix.EINTR
 import platform.posix.ENOENT
+import platform.posix.F_OK
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_RDONLY
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
+import platform.posix.access
 import platform.posix.close
 import platform.posix.errno
 import platform.posix.fstat
@@ -356,6 +358,11 @@ public class IosSelfOwnedMasterRoom private constructor(
             LifecyclePhase.OPEN -> {
                 phase = LifecyclePhase.CLOSING
                 try {
+                    runBlocking {
+                        database.useWriterConnection { connection ->
+                            checkpointMasterWal(connection)
+                        }
+                    }
                     closeDatabase()
                 } catch (failure: Throwable) {
                     unconfirmedCloseFailure = failure
@@ -627,7 +634,10 @@ public class IosSelfOwnedMasterRoom private constructor(
                     }
                 }
 
-                // 2. Strict read-only SQLite inspection BEFORE Room opens read-write (#441):
+                // 2. If uncheckpointed WAL sidecars exist (e.g., post-crash / iOS Jetsam kill),
+                // recover & truncate them via a bounded RW checkpoint BEFORE immutable read-only inspection (#727).
+                recoverWalSidecarsIfPresent(dbPath)
+                // Strict read-only SQLite inspection BEFORE Room opens read-write (#441):
                 // refuses empty/foreign/uninitialized/corrupt/history-mismatched databases untouched.
                 val preOpenHistory = verifyExistingDatabaseReadOnly(dbPath, expectedBinding?.historyAnchor)
 
@@ -721,6 +731,21 @@ public class IosSelfOwnedMasterRoom private constructor(
                     failure.addSuppressed(cleanupFailure)
                 }
                 throw failure
+            }
+        }
+
+        private fun recoverWalSidecarsIfPresent(dbPath: String) {
+            val walPath = "$dbPath-wal"
+            val shmPath = "$dbPath-shm"
+            if (access(walPath, F_OK) != 0 && access(shmPath, F_OK) != 0) return
+            val recoveryConn = BundledSQLiteDriver().open(dbPath, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+            try {
+                checkpointMasterWalRaw(recoveryConn)
+            } finally {
+                recoveryConn.close()
+            }
+            check(access(walPath, F_OK) != 0 && access(shmPath, F_OK) != 0) {
+                "iOS master.db WAL sidecars persisted after recovery checkpoint"
             }
         }
 

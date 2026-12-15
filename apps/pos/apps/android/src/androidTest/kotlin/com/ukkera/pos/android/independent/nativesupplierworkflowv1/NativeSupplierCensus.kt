@@ -71,7 +71,7 @@ internal class NativeSupplierCensus private constructor(
                 journal.text("assignmentId") == branch.text("assignmentId"))
             val envelope = journal.bytes("envelope")
             check(journal.text("hash") == sha256(envelope).value)
-            val fields = supplierFrames(envelope)
+            val fields = supplierFrames(com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(envelope))
             // Literal persisted v1 mapping. Unsupported framing is a wiring failure, never a
             // fabricated empty effect set. No storage/result revision increment is assumed.
             check(fields.size == 20 && fields[0].supplierText() == "ukkera.journal/v1")
@@ -266,7 +266,10 @@ private class SupplierCensusCell(val integer: Long?, val bytes: ByteArray)
 private class SupplierCensusRow(private val cells: Map<String, SupplierCensusCell>) {
     fun text(name: String): String = cells.getValue(name).bytes.supplierText()
     fun integer(name: String): Long = checkNotNull(cells.getValue(name).integer)
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun fingerprint(): String = cells.entries.joinToString("|") { (name, value) ->
         "$name:${value.integer ?: "-"}:${sha256(value.bytes).value}"
     }

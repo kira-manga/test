@@ -122,6 +122,14 @@ Launch settings such as discount/approval ceilings, business-day cutoff, receipt
 
 ## 4. Current readiness
 
-**Ready for gated local implementation; not production-ready.** Q01 is resolved by revised owner instruction and actual rounds. F01/F02/F13/F15 runtime safety stop-lines remain at affected phases. Obtain Q02/Q03/Q04 evidence and Q05/Q06/Q07 facts for launch; documents and host tests cannot mark them passed.
+**Updated 14 December 2026 — Owner decisions Q02/Q04/Q05/Q06/Q07 recorded (`#60`, `#298`–`#304`); see [DECISIONS.md](../planning/DECISIONS.md) §2–3 for binding terms:**
+- **Q02 (`#299`)**: Branch Manager & Company Admin authorized for recovery, single active ceremony, physical isolation of former Master, optional local standby, degraded missing-tail reconciliation (`RTO <= 1 h`, `RPO = last completed encrypted backup`).
+- **Q04 (`#298`, `#301`)**: 1 dedicated Desktop/Android Master + **up to 20 concurrent LAN Clients**, clean local subnet without VPN on Master, 25k SKUs, 72 h offline; named R1 peripherals & scanner/scale protocols approved (unblocking `#203`/`#41`).
+- **Q05 (`#302`, `#300`, `#715`)**: Egypt/ETA target schema (live certification held pending official credentials), 14d/30d defect & line-snapshot partial-return rules; flexible Branch-Manager-editable role/permission model verified end-to-end in `#715` (closing `#300` and `#60`).
+- **Q06 (`#303`, `#693`)**: `>= 90 days` + `4,096`-position / `4 MiB` hot window + indefinite open/held retention, lossless compression + checkpoint-/backup-gated pruning preserving immutable operation-ID tombstones, 5–7 yr retention in encrypted backup/central archive, separate backup key vault.
+- **Q07 (`#304`)**: Built-in CSV/JSON fiscal/accounting export baseline only for R1; third-party connectors deferred post-R1.
+- **Central (`#11`)**: Remains held until local POS engineering and owner local testing complete. Physical device/peripheral acceptance and live fiscal credentials remain tracked under `#63`, `#61`, and held `#47`.
+
+**Historical 24 October 2026 readiness note (preserved):** Ready for gated local implementation; not production-ready. Q01 is resolved by revised owner instruction and actual rounds. F01/F02/F13/F15 runtime safety stop-lines remain at affected phases. Obtain Q02/Q03/Q04 evidence and Q05/Q06/Q07 facts for launch; documents and host tests cannot mark them passed.
 
 The four review documents remain lead-authored. The owner separately authorized local implementation; actual progress/evidence is in `../ukkera-pos/`. No live migration, push, publication or deployment is authorized.

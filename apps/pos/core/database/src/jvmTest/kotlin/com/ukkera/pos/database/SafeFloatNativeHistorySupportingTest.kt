@@ -328,7 +328,12 @@ class SafeFloatNativeHistorySupportingTest {
                 }
                 val floats = raw.prepare("SELECT id,payload FROM aggregate_state WHERE scope=? AND kind=? ORDER BY id").use {
                     it.bindText(1, scope.storageKey()); it.bindText(2, LocalSafeFloatCodec.FLOAT_KIND)
-                    buildList { while (it.step()) add(FloatRow(it.getText(0), Json.parseToJsonElement(it.getBlob(1).decodeToString()).jsonObject)) }
+                    buildList {
+                        while (it.step()) {
+                            val decodedPayload = StorageBlobCompressionV1.decode(it.getBlob(1), 4 * 1024 * 1024)
+                            add(FloatRow(it.getText(0), Json.parseToJsonElement(decodedPayload.decodeToString()).jsonObject))
+                        }
+                    }
                 }
                 assertEquals(2, floats.size)
                 val received = floats.single { it.view.getValue("status").jsonPrimitive.content == "RECEIVED" }

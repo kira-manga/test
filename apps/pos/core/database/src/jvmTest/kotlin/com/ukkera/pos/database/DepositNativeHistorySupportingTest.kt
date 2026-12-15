@@ -248,7 +248,9 @@ class DepositNativeHistorySupportingTest {
                     "amount", "returned" -> {
                         val payload = raw.prepare("SELECT payload FROM aggregate_state WHERE scope=? AND kind=? AND id=?").use {
                             it.bindText(1, scope.storageKey()); it.bindText(2, LocalDepositCodec.KIND); it.bindText(3, deposit.value)
-                            assertTrue(it.step()); Json.parseToJsonElement(it.getBlob(0).decodeToString()).jsonObject
+                            assertTrue(it.step())
+                            val decoded = com.ukkera.pos.security.StorageBlobCodecV1.decode(it.getBlob(0), 65_536)
+                            Json.parseToJsonElement(decoded.decodeToString()).jsonObject
                         }
                         val view = payload.getValue("view").jsonObject
                         val changed = if (fault == "amount") {

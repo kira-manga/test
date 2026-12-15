@@ -56,12 +56,30 @@ internal suspend fun requireDurableWriter(connection: Transactor) {
 
 /** Explicitly checkpoints and truncates the WAL into the main database file (`closed_wal_bytes == 0`). */
 internal suspend fun checkpointMasterWal(connection: Transactor) {
-    connection.usePrepared("PRAGMA main.wal_checkpoint(TRUNCATE)") { it.step() }
+    connection.usePrepared("PRAGMA main.wal_checkpoint(TRUNCATE)") { stmt ->
+        check(stmt.step()) { "WAL checkpoint returned no status row" }
+        val busy = stmt.getLong(0)
+        val log = stmt.getLong(1)
+        val checkpointed = stmt.getLong(2)
+        check(!stmt.step()) { "WAL checkpoint returned multiple status rows" }
+        check(busy == 0L && (log == -1L || log == checkpointed)) {
+            "WAL checkpoint incomplete: busy=$busy log=$log checkpointed=$checkpointed"
+        }
+    }
 }
 
 /** Synchronous WAL checkpoint for raw SQLiteConnection lifecycle/backup/compaction boundaries. */
 internal fun checkpointMasterWalRaw(connection: SQLiteConnection) {
-    connection.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { it.step() }
+    connection.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { stmt ->
+        check(stmt.step()) { "WAL checkpoint returned no status row" }
+        val busy = stmt.getLong(0)
+        val log = stmt.getLong(1)
+        val checkpointed = stmt.getLong(2)
+        check(!stmt.step()) { "WAL checkpoint returned multiple status rows" }
+        check(busy == 0L && (log == -1L || log == checkpointed)) {
+            "WAL checkpoint incomplete: busy=$busy log=$log checkpointed=$checkpointed"
+        }
+    }
 }
 
 /** Connection-local SQLite WAL & page cache tuning applied on database open. */
@@ -99,15 +117,29 @@ private class DurableWalSqliteDriver(
         private val raw: SQLiteConnection,
     ) : SQLiteConnection {
         private var initialSyncEnforced = false
+        private var readOnlyConnection = false
+        private var closed = false
 
         override fun inTransaction(): Boolean = raw.inTransaction()
 
         override fun prepare(sql: String): SQLiteStatement {
-            val actualSql = if (!initialSyncEnforced && isRoomInitialNormalSync(sql)) {
+            val trimmed = sql.trim()
+            if (trimmed.equals("PRAGMA query_only = 1", ignoreCase = true) ||
+                trimmed.equals("PRAGMA query_only=1", ignoreCase = true) ||
+                trimmed.equals("PRAGMA query_only = ON", ignoreCase = true)
+            ) {
+                readOnlyConnection = true
+            }
+            val actualSql = if (!initialSyncEnforced && isRoomInitialNormalSync(trimmed)) {
                 initialSyncEnforced = true
                 "PRAGMA synchronous = FULL"
             } else {
-                if (!initialSyncEnforced && sql.trim().equals("PRAGMA wal_autocheckpoint = 1000", ignoreCase = true)) {
+                // Keep armed across Room's initial PRAGMA setup (journal_mode, foreign_keys,
+                // busy_timeout, query_only, user_version) so Room's single WAL-init
+                // `PRAGMA synchronous = NORMAL` is upgraded to FULL on both writer and reader
+                // connections, then disarm on the first non-PRAGMA SQL statement so any later
+                // caller downgrade (`PRAGMA synchronous = NORMAL`) executes verbatim and fails closed.
+                if (!initialSyncEnforced && !trimmed.startsWith("PRAGMA ", ignoreCase = true)) {
                     initialSyncEnforced = true
                 }
                 sql
@@ -116,14 +148,28 @@ private class DurableWalSqliteDriver(
         }
 
         override fun close() {
-            raw.close()
+            if (closed) return
+            closed = true
+            try {
+                if (!readOnlyConnection) {
+                    val activeTx = try { raw.inTransaction() } catch (_: Throwable) { true }
+                    if (!activeTx) {
+                        try {
+                            checkpointMasterWalRaw(raw)
+                        } catch (_: Throwable) {
+                            // Best-effort truncate on close (e.g. in-memory DB or concurrent reader still open);
+                            // explicit backup/migration/compaction boundaries call checkpointMasterWalRaw fail-closed.
+                        }
+                    }
+                }
+            } finally {
+                try { raw.close() } catch (_: Throwable) { }
+            }
         }
 
-        private fun isRoomInitialNormalSync(sql: String): Boolean {
-            val normalized = sql.trim()
-            return normalized.equals("PRAGMA synchronous = NORMAL", ignoreCase = true) ||
+        private fun isRoomInitialNormalSync(normalized: String): Boolean =
+            normalized.equals("PRAGMA synchronous = NORMAL", ignoreCase = true) ||
                 normalized.equals("PRAGMA main.synchronous = NORMAL", ignoreCase = true)
-        }
     }
 }
 

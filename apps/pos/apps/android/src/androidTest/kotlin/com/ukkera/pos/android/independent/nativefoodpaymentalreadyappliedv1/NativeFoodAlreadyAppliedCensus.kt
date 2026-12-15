@@ -238,10 +238,11 @@ internal class FoodAlreadyAppliedCensusRows(private val rows: Map<NativeHistoryT
         outbox.forEach { check(it.text("bodyHash") == sha256(it.bytes("body")).value) }
         check(outbox.first().text("kind") == "journal.upload" && FoodAlreadyAppliedCensusSlice(outbox.first().bytes("body")).frames().map { it.text() } ==
             listOf("ukkera.journal-upload/v1", saved.scope.branchId.value, result.epoch.value.toString(), result.sequence.value.toString(), journal.text("hash")))
-        val tag = FoodAlreadyAppliedCensusBinaryReader(journal.bytes("envelope")).text(48)
+        val envelopeBytes = com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(journal.bytes("envelope"))
+        val tag = FoodAlreadyAppliedCensusBinaryReader(envelopeBytes).text(48)
         when (tag) {
             "ukkera.journal/v1", "ukkera.journal/native-original-v2" -> {
-                val fields = FoodAlreadyAppliedCensusSlice(journal.bytes("envelope")).frames()
+                val fields = FoodAlreadyAppliedCensusSlice(envelopeBytes).frames()
                 val native = tag == "ukkera.journal/native-original-v2"
                 check(fields.size == (if (native) 21 else 20))
                 check(fields.take(16).map { it.text() } == listOf(tag, operation.text("scope"), saved.assignmentId.value,
@@ -394,7 +395,10 @@ internal class FoodAlreadyAppliedCensusCell(val type: NativeHistorySqliteTypeV2,
 internal class FoodAlreadyAppliedCensusRow(private val cells: Map<String, FoodAlreadyAppliedCensusCell>) {
     fun text(name: String): String = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.TEXT); it.bytes.decodeToString(throwOnInvalidSequence = true) }
     fun integer(name: String): Long = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.INTEGER); checkNotNull(it.integer) }
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun textBytes(name: String): String = bytes(name).decodeToString(throwOnInvalidSequence = true)
     fun key(table: NativeHistoryTableV2): String = foodAlreadyAppliedCensusTextHash(table.keyColumns.joinToString("|") { cells.getValue(it).fingerprint() })
     fun fingerprint(): String = foodAlreadyAppliedCensusTextHash(cells.toSortedMap().entries.joinToString("|") { "${it.key}=${it.value.fingerprint()}" })

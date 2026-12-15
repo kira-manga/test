@@ -1277,9 +1277,32 @@ internal suspend fun frozenExecuteRetailSaleViaUi(
         ).value.operationId
     }
 
-    val ordersPage = assertIs<LocalReadResult.Available>(
-        originSession.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT)),
-    ).page
+    val ordersPage = run {
+        var lastReply: LocalReadResult? = null
+        var available: LocalWorkflowPage? = null
+        repeat(15) { attempt ->
+            val reply = originSession.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT))
+            lastReply = reply
+            when (reply) {
+                is LocalReadResult.Available -> {
+                    available = reply.page
+                    return@run reply.page
+                }
+                is LocalReadResult.Unavailable -> {
+                    if (reply.problem !in setOf(
+                            LocalServiceProblem.UNAVAILABLE,
+                            LocalServiceProblem.RETRY_LATER,
+                            LocalServiceProblem.READ_RESTART_REQUIRED,
+                        )
+                    ) {
+                        error("Non-retryable CHECKOUT read reply: $reply")
+                    }
+                    if (attempt < 14) delay(150)
+                }
+            }
+        }
+        available ?: assertIs<LocalReadResult.Available>(lastReply, "CHECKOUT read remained unavailable: $lastReply").page
+    }
     val createForm = ordersPage.forms.single { it.action == LocalAction.ORDER_CREATE }
     val catalogRevision = (
         createForm.fields.filterIsInstance<LocalFormField.Scalar>()

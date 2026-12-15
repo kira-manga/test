@@ -529,40 +529,77 @@ public class MasterHistoryCompactionExecutorV1(
                     }
                 }
 
-                // 2. Collect settled historical stock index rows produced by compacted operations.
-                suspend fun collectIndexKeys(sql: String) {
-                    usePrepared(sql) { stmt ->
+                // 2. Collect open/unknown reservations first so neither they nor their linked
+                // allocations, orders, or collections can ever be pruned.
+                val openReservationIds = HashSet<String>()
+                val protectedLinkedKeys = HashSet<String>()
+                usePrepared(
+                    "SELECT recordKind, recordId, orderId, collectionId FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    while (stmt.step()) {
+                        val kind = stmt.getText(0)
+                        val resId = stmt.getText(1)
+                        val orderId = stmt.getText(2)
+                        val collectionId = stmt.getText(3)
+                        openReservationIds += resId
+                        protectedLinkedKeys += "$kind/$resId"
+                        protectedLinkedKeys += "sales.order/$orderId"
+                        protectedLinkedKeys += "sales.collection/$collectionId"
+                    }
+                }
+                if (openReservationIds.isNotEmpty()) {
+                    usePrepared(
+                        "SELECT recordKind, recordId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?",
+                    ) { stmt ->
                         stmt.bindText(1, scopeKey)
                         while (stmt.step()) {
-                            val kind = stmt.getText(0)
-                            val id = stmt.getText(1)
-                            val producerOpId = stmt.getText(2)
-                            if (producerOpId in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
-                                candidateSettledKeys += "$kind/$id"
+                            if (stmt.getText(2) in openReservationIds) {
+                                protectedLinkedKeys += "${stmt.getText(0)}/${stmt.getText(1)}"
                             }
                         }
                     }
                 }
-                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_allocation_index_v2 WHERE scope = ?")
-                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_value_index_v2 WHERE scope = ?")
-                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_reservation_index_v2 WHERE scope = ? AND status IN (3, 4) AND exposure != 4")
 
-                // 3. Exclude ANY aggregate key touched by hot operations or active/open reservations.
-                if (candidateSettledKeys.isNotEmpty()) {
-                    usePrepared(
-                        "SELECT recordKind, recordId FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
-                    ) { stmt ->
-                        stmt.bindText(1, scopeKey)
-                        while (stmt.step()) {
-                            candidateSettledKeys.remove("${stmt.getText(0)}/${stmt.getText(1)}")
+                // Collect settled historical stock reservation/allocation index rows produced by compacted operations.
+                usePrepared("SELECT recordKind, recordId, producerOperationId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?") { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    while (stmt.step()) {
+                        val kind = stmt.getText(0)
+                        val id = stmt.getText(1)
+                        val producerOpId = stmt.getText(2)
+                        val resId = stmt.getText(3)
+                        if (producerOpId in compactedOpIds &&
+                            resId !in openReservationIds &&
+                            kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS
+                        ) {
+                            candidateSettledKeys += "$kind/$id"
                         }
                     }
+                }
+                usePrepared("SELECT recordKind, recordId, producerOperationId FROM stock_reservation_index_v2 WHERE scope = ? AND status IN (3, 4) AND exposure != 4") { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    while (stmt.step()) {
+                        val kind = stmt.getText(0)
+                        val id = stmt.getText(1)
+                        val producerOpId = stmt.getText(2)
+                        if (producerOpId in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            candidateSettledKeys += "$kind/$id"
+                        }
+                    }
+                }
+                candidateSettledKeys.removeAll(protectedLinkedKeys)
+
+                // 3. Exclude ANY aggregate key touched by hot operations (both v1 and streamed v2 across all epochs)
+                // and verify sales.order / sales.collection candidates are actually settled/closed.
+                if (candidateSettledKeys.isNotEmpty()) {
+                    val hotStreamedOpIds = mutableListOf<String>()
                     usePrepared(
                         """
                         SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
                                o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
                                o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
-                               j.assignmentId
+                               j.assignmentId, j.epoch
                         FROM journal_envelope j
                         JOIN operation_result o
                           ON o.scope = j.scope AND o.operationId = j.operationId
@@ -574,30 +611,106 @@ public class MasterHistoryCompactionExecutorV1(
                         stmt.bindLong(3, range.last.value)
                         while (stmt.step()) {
                             val opIdStr = stmt.getText(1)
+                            val rowEpoch = stmt.getLong(16)
+                            val envelopeBytes = stmt.getBlob(4)
                             val opRow = OperationRow(
                                 scope = scopeKey, operationId = opIdStr, actorId = stmt.getText(5),
                                 command = stmt.getText(6), commandVersion = stmt.getLong(7).toInt(),
                                 digest = stmt.getText(8), outcome = stmt.getText(9),
                                 result = stmt.getBlob(12), resultHash = stmt.getText(10),
-                                sequence = stmt.getLong(0), epoch = epoch,
+                                sequence = stmt.getLong(0), epoch = rowEpoch,
                                 committedAt = stmt.getText(11), authenticationId = stmt.getText(13),
                                 policyRevision = stmt.getLong(14),
                             )
                             val jRow = JournalRow(
                                 scope = scopeKey, sequence = stmt.getLong(0), operationId = opIdStr,
-                                assignmentId = stmt.getText(15), epoch = epoch,
+                                assignmentId = stmt.getText(15), epoch = rowEpoch,
                                 previousHash = stmt.getText(2), hash = stmt.getText(3),
-                                envelope = stmt.getBlob(4),
+                                envelope = envelopeBytes,
                             )
-                            val decoded = runCatching {
-                                decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
-                            }.getOrNull()
-                            if (decoded != null) {
-                                for (write in decoded.aggregateWrites) {
-                                    candidateSettledKeys.remove("${write.key.kind}/${write.key.id.value}")
+                            val rootTag = extractFramedEnvelopeTag(envelopeBytes)
+                            when (rootTag) {
+                                "ukkera.journal/root/v2" -> hotStreamedOpIds += opIdStr
+                                "ukkera.journal/v1",
+                                StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG,
+                                NativeOriginalRetainedCodecV1.JOURNAL_TAG -> {
+                                    val decoded = decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
+                                        ?: error("compaction.hot_operation_decode_failed:$opIdStr")
+                                    for (write in decoded.aggregateWrites) {
+                                        candidateSettledKeys.remove("${write.key.kind}/${write.key.id.value}")
+                                    }
+                                }
+                                else -> {
+                                    // Non-framed synthetic test envelopes carry no retained aggregate writes.
                                 }
                             }
                         }
+                    }
+                    // Exclude every aggregate key written by hot streamed v2 operations via their retained fragments.
+                    for (hotOpId in hotStreamedOpIds) {
+                        val parser = StockFrameStreamDecoderV2 { rawFrame ->
+                            val decoded = RetainedCommandFramesV2.decode(rawFrame)
+                            if (decoded is RetainedCommandFrameV2.Write) {
+                                candidateSettledKeys.remove("${decoded.value.key.kind}/${decoded.value.key.id.value}")
+                            }
+                        }
+                        try {
+                            usePrepared(
+                                "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                            ) { stmt ->
+                                stmt.bindText(1, scopeKey)
+                                stmt.bindText(2, hotOpId)
+                                while (stmt.step()) {
+                                    val byteCount = stmt.getLong(0)
+                                    check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                                        "compaction.hot_fragment_size_invalid:$hotOpId"
+                                    }
+                                    val storedPayload = stmt.getBlob(1)
+                                    val plainPayload = StorageBlobCompressionV1.decode(
+                                        storedPayload,
+                                        STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                        expectedLength = byteCount.toInt(),
+                                    )
+                                    if (plainPayload !== storedPayload) storedPayload.fill(0)
+                                    val payloadHash = stmt.getText(2)
+                                    try {
+                                        check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                            "compaction.hot_fragment_hash_mismatch:$hotOpId"
+                                        }
+                                        parser.append(plainPayload)
+                                    } finally {
+                                        plainPayload.fill(0)
+                                    }
+                                }
+                            }
+                            parser.finish()
+                        } finally {
+                            parser.clear()
+                        }
+                    }
+                    // Verify sales.order / sales.collection candidates are actually settled/closed before pruning.
+                    val orderOrCollectionCandidates = candidateSettledKeys.filter {
+                        it.startsWith("sales.order/") || it.startsWith("sales.collection/")
+                    }
+                    for (candidateKey in orderOrCollectionCandidates) {
+                        val slash = candidateKey.indexOf('/')
+                        val kind = candidateKey.substring(0, slash)
+                        val id = candidateKey.substring(slash + 1)
+                        val settled = usePrepared(
+                            "SELECT payload FROM aggregate_state WHERE scope = ? AND kind = ? AND id = ?",
+                        ) { stmt ->
+                            stmt.bindText(1, scopeKey)
+                            stmt.bindText(2, kind)
+                            stmt.bindText(3, id)
+                            if (!stmt.step()) false else {
+                                val stored = stmt.getBlob(0)
+                                val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
+                                if (plain !== stored) stored.fill(0)
+                                val text = try { plain.decodeToString() } finally { plain.fill(0) }
+                                isSettledOrderOrCollectionJson(text)
+                            }
+                        }
+                        if (!settled) candidateSettledKeys.remove(candidateKey)
                     }
                 }
 
@@ -616,24 +729,32 @@ public class MasterHistoryCompactionExecutorV1(
                             while (stmt.step()) {
                                 val ordinal = stmt.getLong(0)
                                 val byteCount = stmt.getLong(1)
+                                check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                                    "compaction.source.fragment_size_invalid"
+                                }
                                 val storedPayload = stmt.getBlob(2)
                                 val plainPayload = StorageBlobCompressionV1.decode(
                                     storedPayload,
                                     STOCK_JOURNAL_FRAGMENT_BYTES_V2,
                                     expectedLength = byteCount.toInt(),
                                 )
+                                if (plainPayload !== storedPayload) storedPayload.fill(0)
                                 val payloadHash = stmt.getText(3)
-                                check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
-                                    "compaction.source.fragment_hash_mismatch"
+                                try {
+                                    check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                        "compaction.source.fragment_hash_mismatch"
+                                    }
+                                    add(
+                                        ArchivedFragmentRecordV1(
+                                            ordinal = ordinal,
+                                            byteCount = byteCount,
+                                            payloadHex = compactionBytesToHex(plainPayload),
+                                            payloadHash = payloadHash,
+                                        ),
+                                    )
+                                } finally {
+                                    plainPayload.fill(0)
                                 }
-                                add(
-                                    ArchivedFragmentRecordV1(
-                                        ordinal = ordinal,
-                                        byteCount = byteCount,
-                                        payloadHex = compactionBytesToHex(plainPayload),
-                                        payloadHash = payloadHash,
-                                    ),
-                                )
                             }
                         }
                     }
@@ -980,12 +1101,13 @@ public class MasterHistoryCompactionExecutorV1(
                     s.bindText(1, scopeKey)
                     while (s.step()) {
                         val kind = s.getText(1)
+                        val recordId = s.getText(2)
                         val producerOp = s.getText(4)
-                        if (producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                        if ("$kind/$recordId" in settledAggKeys && producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
                             prunedStockIndexCount++
                         } else {
                             stockAllocations += StockAllocationSnapshot(
-                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(0), kind, recordId, s.getLong(3), producerOp, s.getText(5),
                                 s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getLong(10),
                             )
                         }
@@ -1001,14 +1123,15 @@ public class MasterHistoryCompactionExecutorV1(
                     s.bindText(1, scopeKey)
                     while (s.step()) {
                         val kind = s.getText(1)
+                        val recordId = s.getText(2)
                         val producerOp = s.getText(4)
                         val status = s.getLong(9)
                         val exposure = s.getLong(10)
-                        if (producerOp in compactedOpIds && (status == 3L || status == 4L) && exposure != 4L && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                        if ("$kind/$recordId" in settledAggKeys && producerOp in compactedOpIds && (status == 3L || status == 4L) && exposure != 4L && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
                             prunedStockIndexCount++
                         } else {
                             stockReservations += StockReservationSnapshot(
-                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(0), kind, recordId, s.getLong(3), producerOp, s.getText(5),
                                 s.getText(6), s.getText(7), s.getText(8), status, exposure,
                                 if (s.isNull(11)) null else s.getLong(11),
                             )
@@ -1025,12 +1148,13 @@ public class MasterHistoryCompactionExecutorV1(
                     s.bindText(1, scopeKey)
                     while (s.step()) {
                         val kind = s.getText(1)
+                        val recordId = s.getText(2)
                         val producerOp = s.getText(4)
-                        if (producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                        if ("$kind/$recordId" in settledAggKeys && producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
                             prunedStockIndexCount++
                         } else {
                             stockValues += StockValueSnapshot(
-                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(0), kind, recordId, s.getLong(3), producerOp, s.getText(5),
                                 s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getText(10), s.getText(11), s.getLong(12),
                             )
                         }
@@ -1357,11 +1481,35 @@ public class MasterHistoryCompactionExecutorV1(
             "local.stock.v2.posting",
             "local.stock.v2.issue",
             "local.stock.v2.issue-line",
-            "local.stock.v2.value-event",
-            "local.stock.v2.value-slice",
             "local.stock.v2.reservation",
             "local.stock.v2.allocation",
         )
+
+        private fun extractFramedEnvelopeTag(envelope: ByteArray): String? {
+            // Canonical frame() layout: [4-byte big-endian field count][4-byte big-endian len][field0 bytes]...
+            if (envelope.size < 8) return null
+            val fieldCount = ((envelope[0].toInt() and 0xFF) shl 24) or
+                ((envelope[1].toInt() and 0xFF) shl 16) or
+                ((envelope[2].toInt() and 0xFF) shl 8) or
+                (envelope[3].toInt() and 0xFF)
+            if (fieldCount !in 1..64) return null
+            val tagLen = ((envelope[4].toInt() and 0xFF) shl 24) or
+                ((envelope[5].toInt() and 0xFF) shl 16) or
+                ((envelope[6].toInt() and 0xFF) shl 8) or
+                (envelope[7].toInt() and 0xFF)
+            if (tagLen !in 1..64 || 8 + tagLen > envelope.size) return null
+            return envelope.decodeToString(startIndex = 8, endIndex = 8 + tagLen)
+        }
+
+        private fun isSettledOrderOrCollectionJson(jsonText: String): Boolean {
+            val trimmed = jsonText.trim()
+            if (!trimmed.startsWith("{")) return false
+            // A sales.order or sales.collection is settled only when bound to a non-null finalized saleId
+            // or explicitly marked VOIDED / CANCELLED / FINALIZED / COMPLETED.
+            val hasNonNullSaleId = Regex("\"saleId\"\\s*:\\s*\"[^\"]+\"").containsMatchIn(trimmed)
+            if (hasNonNullSaleId) return true
+            return Regex("\"status\"\\s*:\\s*\"(VOIDED|CANCELLED|FINALIZED|COMPLETED)\"").containsMatchIn(trimmed)
+        }
     }
 }
 

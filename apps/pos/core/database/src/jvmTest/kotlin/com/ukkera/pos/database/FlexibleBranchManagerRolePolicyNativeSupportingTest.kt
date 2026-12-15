@@ -1028,4 +1028,121 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
             fixture.close()
         }
     }
+
+    /**
+     * Wave 1b (#728): Verifies live `RoomLocalAdministrationService.updateEmployeePolicy` on a
+     * REAL self-owned native Master (`RoomRuntimeHistoryOwner != null`), including session-cap
+     * revocation, non-escalation enforcement, and full cold-reopen `RuntimeHistoryScanner` replay.
+     */
+    @Test
+    fun selfOwnedNativeMasterLiveUpdateEmployeePolicySurvivesColdReopen() = runBlocking {
+        val root = Batch11Support.createPrivateTestRoot("ukkera-selfowned-live-policy-")
+        val master = Batch11Support.MasterNode(root)
+        var cashierTokens1: LocalSessionTokens? = null
+        var cashierTokens2: LocalSessionTokens? = null
+        var cashierTokensAfter: LocalSessionTokens? = null
+        var cashierTokensReopened: LocalSessionTokens? = null
+        try {
+            master.installAndOpen("wave1b-policy")
+            val scope = master.coordinates.scope
+            val deviceSet = setOf(master.coordinates.deviceId)
+            val cashierId = Batch11Support.id()
+            val cashierAccount = master.employeeAccount(
+                actor = cashierId,
+                login = "cashier.live",
+                devices = deviceSet,
+                actions = setOf(SecurityAction.ORDER_CREATE, SecurityAction.INVENTORY_QUANTITY_READ),
+                maxSessions = 3,
+            )
+            val masterClient = master.service.originalLocalClient()
+            val enrollReq = Batch11Support.id()
+            val prep = Batch11Support.retryOnBusyAuthority("prepare enroll cashier.live") {
+                masterClient.prepareEmployeeEnrollment(enrollReq, cashierAccount, true)
+            }
+            val approved = Batch11Support.retryOnBusyAuthority("approve enroll cashier.live") {
+                masterClient.approveEmployeeEnrollment(prep, Batch11Support.HEAD_LOGIN, Batch11Support.HEAD_PASSWORD.toCharArray())
+            }
+            Batch11Support.retryOnBusyAdmin("provision cashier.live") {
+                approved.provisionAccount(enrollReq, cashierAccount, Batch11Support.CASHIER_A_PASSWORD.toCharArray())
+            }
+
+            // Open 2 active sessions for cashier.live so lowering maxSessions 3 -> 1 exercises the 3-image [POLICY, ACCOUNT, AUTH_EVENT] path!
+            val ep = checkNotNull(master.service.client)
+            val localConn = checkNotNull(master.service.localConnectionId)
+            cashierTokens1 = assertIs<LocalAuthenticationResult.Authenticated>(
+                ep.signIn(localConn, LocalLoginIdentifier("cashier.live"), Batch11Support.CASHIER_A_PASSWORD.toCharArray()),
+            ).tokens
+            cashierTokens2 = assertIs<LocalAuthenticationResult.Authenticated>(
+                ep.signIn(localConn, LocalLoginIdentifier("cashier.live"), Batch11Support.CASHIER_A_PASSWORD.toCharArray()),
+            ).tokens
+            val c1Creds = LocalGatewayCredentials(localConn, cashierTokens1.access)
+            val c2Creds = LocalGatewayCredentials(localConn, cashierTokens2.access)
+
+            val nextPolicy = master.employeePolicy(
+                actor = cashierId,
+                actions = setOf(SecurityAction.ORDER_CREATE, SecurityAction.INVENTORY_QUANTITY_READ, SecurityAction.ORDER_EDIT),
+                maxSessions = 1,
+                policyRevision = Revision(1),
+            )
+            val reqId = Batch11Support.id()
+            master.withOwnerClient { endpoint, ownerCreds ->
+                val adminEndpoint = assertIs<LocalMasterAdministrationClient>(endpoint)
+                // Self-escalation is denied on self-owned Master too
+                val selfPolicy = master.employeePolicy(
+                    actor = master.coordinates.firstActorId,
+                    actions = setOf(SecurityAction.ORDER_CREATE),
+                    maxSessions = 4,
+                    policyRevision = Revision(1),
+                )
+                assertEquals(
+                    LocalCredentialAdministrationResult.Denied,
+                    adminEndpoint.updateEmployeePolicy(ownerCreds, Batch11Support.id(), selfPolicy),
+                )
+                // Live Branch Manager policy update on self-owned Master -> APPLIED!
+                val applied = assertIs<LocalCredentialAdministrationResult.Applied>(
+                    adminEndpoint.updateEmployeePolicy(ownerCreds, reqId, nextPolicy),
+                )
+                assertEquals(reqId, applied.eventId)
+                // Idempotent replay with same requestId -> APPLIED!
+                assertEquals(
+                    LocalCredentialAdministrationResult.Applied(reqId),
+                    adminEndpoint.updateEmployeePolicy(ownerCreds, reqId, nextPolicy),
+                )
+            }
+
+            // Prior 2 sessions must have been revoked when maxSessions dropped 3 -> 1!
+            assertEquals(LocalSessionViewResult.Denied, ep.current(c1Creds))
+            assertEquals(LocalSessionViewResult.Denied, ep.current(c2Creds))
+
+            // Cashier re-signs in and sees Revision(1) + ORDER_EDIT!
+            cashierTokensAfter = assertIs<LocalAuthenticationResult.Authenticated>(
+                ep.signIn(localConn, LocalLoginIdentifier("cashier.live"), Batch11Support.CASHIER_A_PASSWORD.toCharArray()),
+            ).tokens
+            val freshCreds = LocalGatewayCredentials(localConn, cashierTokensAfter.access)
+            val liveView = assertIs<LocalSessionViewResult.Current>(ep.current(freshCreds)).view
+            assertEquals(Revision(1), liveView.policy.revision)
+            assertTrue(liveView.policy.grants.any { it.permission == Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM) })
+
+            // Cold-reopen the self-owned native Master (runs full RuntimeHistoryScanner replay over POLICY + ACCOUNT + AUTH_EVENT!)
+            master.reopenCold()
+            assertEquals(LocalMasterLifecycleMode.OPERATIONAL, master.service.mode.value)
+            val reopenedEp = checkNotNull(master.service.client)
+            val reopenedConn = checkNotNull(master.service.localConnectionId)
+            cashierTokensReopened = assertIs<LocalAuthenticationResult.Authenticated>(
+                reopenedEp.signIn(reopenedConn, LocalLoginIdentifier("cashier.live"), Batch11Support.CASHIER_A_PASSWORD.toCharArray()),
+            ).tokens
+            val reopenedView = assertIs<LocalSessionViewResult.Current>(
+                reopenedEp.current(LocalGatewayCredentials(reopenedConn, cashierTokensReopened.access)),
+            ).view
+            assertEquals(Revision(1), reopenedView.policy.revision)
+            assertTrue(reopenedView.policy.grants.any { it.permission == Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM) })
+        } finally {
+            cashierTokens1?.destroy()
+            cashierTokens2?.destroy()
+            cashierTokensAfter?.destroy()
+            cashierTokensReopened?.destroy()
+            runCatching { master.close() }
+            Batch11Support.deleteTree(root)
+        }
+    }
 }

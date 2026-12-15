@@ -174,6 +174,16 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         val versions = versions.map { it.copy(key = it.key.copyOf()) }
         fun clear() { versions.forEach { it.key.fill(0) } }
     }
+    private class BranchPolicyUpdateEvent(
+        val header: RuntimeHistoryEventHeaderV2,
+        val digest: PayloadDigest,
+        val evidence: RuntimeEmployeePolicyUpdateEvidenceV1,
+        val versions: List<RuntimeHistoryRowVersionRowV2>,
+        val targetOwner: RuntimeEmployeePolicyActivationTargetOwner,
+    ) {
+        fun clear() { versions.forEach { it.key.fill(0) } }
+    }
+    private val branchPolicyUpdateEvents = linkedMapOf<Long, BranchPolicyUpdateEvent>()
     private var deviceRevocationEvent: DeviceRevocationEvent? = null
     private val employees = if (warmupReplay == null) earlierTarget?.evidence?.let { evidence ->
         val target = checkNotNull(earlierTarget)
@@ -186,6 +196,10 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
     private val serialPublications = RuntimeSerialPublicationHistoryJoin(session)
     private var originalPolicyActivationEvents = 0L
     private var originalPolicyActivationMutations = 0L
+    private var originalBranchPolicyUpdateEvents = 0L
+    private var originalBranchPolicyUpdateMutations = 0L
+    private var originalBranchPolicyUpdateImages = 0L
+    private var employeeBranchPolicyUpdateImages = 0L
     private var employeeThrottleImages = 0L
     private var employeeAuthenticationImages = 0L
     private var employeeSessionRevocationImages = 0L
@@ -552,6 +566,24 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     historyShapeV2(image.matches(expected.binding) && image.plaintextDigest == sha256(item.bytes))
                     if (requireNotNull(lineage).employeeAuthenticationImage) employeeAuthenticationImages = addCount(employeeAuthenticationImages)
                     else originalAuthenticationImages = addCount(originalAuthenticationImages)
+                }
+            }
+            if (expected.pass == NativeHistoryReadPassV2.LINEAGE_IMAGE) {
+                val active = requireNotNull(lineage)
+                branchPolicyUpdateEvents[active.row.sequence]?.let { registered ->
+                    val image = registered.evidence.images.getOrNull(active.row.ordinal) ?: malformed()
+                    historyShapeV2(image.matches(expected.binding) && image.plaintextDigest == sha256(item.bytes))
+                    when (image.table) {
+                        RuntimeHistoryTableV2.POLICY -> historyShapeV2(active.previousPolicyDigest == registered.evidence.target.previousPolicyDigest)
+                        RuntimeHistoryTableV2.ACCOUNT -> historyShapeV2(active.previousAccountDigest == registered.evidence.target.accountBeforeDigest)
+                        RuntimeHistoryTableV2.AUTH_EVENT -> Unit
+                        else -> malformed()
+                    }
+                    if (registered.targetOwner == RuntimeEmployeePolicyActivationTargetOwner.ENROLLED_EMPLOYEE) {
+                        employeeBranchPolicyUpdateImages = addCount(employeeBranchPolicyUpdateImages)
+                    } else {
+                        originalBranchPolicyUpdateImages = addCount(originalBranchPolicyUpdateImages)
+                    }
                 }
             }
             if (expected.pass == NativeHistoryReadPassV2.LINEAGE_IMAGE) {
@@ -1072,7 +1104,13 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 ) {
                     if (heldPurchasingAggregates.size < 1024) {
                         val key = AggregateKey(kind, DomainId(row.text("id")))
-                        val payloadBytes = row.bytes("payload")
+                        val storedPayload = row.bytes("payload")
+                        val payloadBytes = try {
+                            StorageBlobCompressionV1.decodeHistoryAggregate(storedPayload)
+                        } catch (failure: Throwable) {
+                            storedPayload.fill(0); throw failure
+                        }
+                        if (payloadBytes !== storedPayload) storedPayload.fill(0)
                         val stored = try {
                             StoredAggregate(key, Revision(row.number("revision")), row.text("schema"),
                                 StoredBytes(payloadBytes), PayloadDigest(row.text("payloadHash")))
@@ -1162,7 +1200,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     RuntimeWritePurposeV2.THROTTLE_COMPLETE)) ||
                 (header.changeCount in 1..RuntimeAuthenticationEvidenceV1.MAX_IMAGES && header.purpose in setOf(
                     RuntimeWritePurposeV2.SESSION_ISSUE, RuntimeWritePurposeV2.SESSION_REFRESH, RuntimeWritePurposeV2.SESSION_LOGOUT)) ||
-                (header.changeCount == RuntimeSessionRevocationHistoryEvidence.MAX_IMAGES &&
+                (header.changeCount in 2..RuntimeEmployeePolicyUpdateEvidenceV1.MAX_IMAGES &&
                     header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION) ||
                 (header.changeCount == RuntimeAdministrationCancellationEvidenceV1.MAX_IMAGES &&
                     header.purpose in setOf(RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION, RuntimeWritePurposeV2.DEVICE_ADMINISTRATION)) ||
@@ -1406,6 +1444,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 val throttle = boundThrottle(header, capsule, decoded)
                 val authentication = boundAuthentication(header, capsule, decoded)
                 val sessionRevocation = boundSessionRevocation(header, capsule, decoded)
+                val employeePolicyUpdate = boundEmployeePolicyUpdate(header, capsule, decoded)
                 val administrationCancellation = boundAdministrationCancellation(header, capsule, decoded)
                 val deviceRevocation = boundDeviceRevocation(header, capsule, decoded)
                 val additionalDeviceRevocation = boundAdditionalDeviceRevocation(header, capsule, decoded)
@@ -1420,8 +1459,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 // cohost device binder, never a generic device effect/old two-image profile.
                 historyShapeV2(protectedDecision == null || approvalIssuance != null || approvalRetirement != null || approvedCommand != null ||
                     serialPublication != null || administrationCancellation != null || deviceRevocation != null || additionalDeviceRevocation != null ||
-                    (sessionRevocation != null || delegatedCreation != null || creationCancellation != null) && header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION)
-                if (throttle != null || authentication != null || sessionRevocation != null || administrationCancellation != null ||
+                    (sessionRevocation != null || employeePolicyUpdate != null || delegatedCreation != null || creationCancellation != null) && header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION)
+                if (throttle != null || authentication != null || sessionRevocation != null || employeePolicyUpdate != null || administrationCancellation != null ||
                     deviceRevocation != null || additionalDeviceRevocation != null || employeeEnrollment || employeePolicyActivation != null || deviceAdmission != null || approvalIssuance != null ||
                     approvalRetirement != null || serialPublication != null || delegatedCreation != null || creationCancellation != null) {
                     val previous = requireNotNull(previousEvent)
@@ -1545,6 +1584,33 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                         originalAdministrationCancellationEvents = addCount(originalAdministrationCancellationEvents)
                         originalAdministrationCancellationMutations = historyAddV2(originalAdministrationCancellationMutations,
                             administrationCancellation.images.size.toLong(), RuntimeHistoryProfileV2.MAX_MUTATIONS)
+                    }
+                } else if (employeePolicyUpdate != null) {
+                    historyShapeV2(header.changeCount == employeePolicyUpdate.images.size &&
+                        authorizationMutations.size == header.changeCount &&
+                        branchPolicyUpdateEvents[header.sequence] == null)
+                    for ((index, image) in employeePolicyUpdate.images.withIndex()) {
+                        requireEmployeePolicyUpdateMutation(authorizationMutations[index], employeePolicyUpdate, image, index)
+                    }
+                    protectedDecision?.let { historyShapeV2(it.declaration == employeePolicyUpdate.protectedFinalDeclaration()) }
+                    val targetOwner = if (protectedDecision != null) {
+                        employees.employeePolicyUpdate(employeePolicyUpdate, protectedDecision, authenticationReplay)
+                    } else null
+                    if (targetOwner == null) holdUnjoinedAuthorization()
+                    else {
+                        val copiedVersions = authorizationMutations.map { it.copy(key = it.key.copyOf()) }
+                        branchPolicyUpdateEvents[header.sequence] = BranchPolicyUpdateEvent(
+                            header, commitment.digest, employeePolicyUpdate, copiedVersions, targetOwner,
+                        )
+                        if (targetOwner == RuntimeEmployeePolicyActivationTargetOwner.ORIGINAL) {
+                            originalBranchPolicyUpdateEvents = addCount(originalBranchPolicyUpdateEvents)
+                            originalBranchPolicyUpdateMutations = historyAddV2(
+                                originalBranchPolicyUpdateMutations,
+                                employeePolicyUpdate.images.size.toLong(),
+                                RuntimeHistoryProfileV2.MAX_MUTATIONS,
+                            )
+                        }
+                        changedRecipientPolicies = setOf(employeePolicyUpdate.target.targetId)
                     }
                 } else if (sessionRevocation != null) {
                     historyShapeV2(header.changeCount == RuntimeSessionRevocationHistoryEvidence.MAX_IMAGES &&
@@ -2460,6 +2526,46 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         try { historyShapeV2(dependencies.contentEquals(capsule.dependencies)) } finally { dependencies.fill(0) }
         return evidence
     }
+
+    private fun boundEmployeePolicyUpdate(header: RuntimeHistoryEventHeaderV2, capsule: RuntimeHistoryCapsule,
+        intent: NativeHistoryOriginalIntentV2): RuntimeEmployeePolicyUpdateEvidenceV1? {
+        if (!RuntimeEmployeePolicyUpdateEvidenceCodec.hasProfile(capsule.facts)) return null
+        val evidence = RuntimeEmployeePolicyUpdateEvidenceCodec.decode(capsule.facts)
+        historyShapeV2(header.sequence > 1 && header.purpose == evidence.purpose &&
+            header.changeCount == evidence.images.size && evidence.authorization.scope == scope &&
+            intent.originalRequestId == evidence.requestId && intent.originalActorId == evidence.authorization.actorId &&
+            intent.originalOperationId == null && intent.resources.isEmpty() && intent.originalRequestDigest == evidence.semanticDigest)
+        val dependencies = RuntimeEmployeePolicyUpdateEvidenceCodec.dependencies(evidence)
+        try { historyShapeV2(dependencies.contentEquals(capsule.dependencies)) } finally { dependencies.fill(0) }
+        return evidence
+    }
+
+    private fun requireEmployeePolicyUpdateMutation(mutation: RuntimeHistoryRowVersionRowV2,
+        evidence: RuntimeEmployeePolicyUpdateEvidenceV1, expected: RuntimeEmployeePolicyUpdateImageV1, ordinal: Int) {
+        val key = expected.key(scope)
+        try {
+            historyShapeV2(mutation.ordinal == ordinal && mutation.tableTag == expected.tableTag &&
+                mutation.key.contentEquals(key) && mutation.mutationKind == expected.mutation.tag &&
+                mutation.afterRowId != null && mutation.afterDigest != null &&
+                mutation.afterKind == (if (expected.table == RuntimeHistoryTableV2.AUTH_EVENT)
+                    RuntimeHistoryAfterKindV2.RETAINED_IMMUTABLE.tag else RuntimeHistoryAfterKindV2.IMAGE.tag))
+            if (expected.table == RuntimeHistoryTableV2.AUTH_EVENT) {
+                historyShapeV2(ordinal == evidence.images.lastIndex &&
+                    mutation.version == 1L && mutation.beforeRowId == null && mutation.beforeDigest == null &&
+                    mutation.previousSequence == null && mutation.previousOrdinal == null && mutation.previousVersion == null &&
+                    mutation.imageOffset == null && mutation.imageBytes == null)
+            } else {
+                val previousSequence = mutation.previousSequence
+                val previousVersion = mutation.previousVersion
+                historyShapeV2(mutation.beforeRowId != null && mutation.beforeDigest != null &&
+                    mutation.afterRowId == mutation.beforeRowId &&
+                    previousSequence != null && previousSequence < mutation.sequence &&
+                    mutation.previousOrdinal != null && previousVersion != null &&
+                    previousVersion >= 1L && mutation.version == previousVersion + 1L &&
+                    mutation.imageOffset != null && mutation.imageBytes != null)
+            }
+        } finally { key.fill(0) }
+    }
     /** A separate one-audit profile, not an alternate cardinality for old two-image facts. */
     private fun boundAdministrationCancellation(header: RuntimeHistoryEventHeaderV2, capsule: RuntimeHistoryCapsule,
         intent: NativeHistoryOriginalIntentV2): RuntimeAdministrationCancellationEvidenceV1? {
@@ -2719,6 +2825,17 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 // before their image below. ADMISSION receives no such native subpass; its
                 // exact committed event/version and actual predecessor/plaintext are joined.
             }
+            branchPolicyUpdateEvents[active.row.sequence]?.let { registered ->
+                historyShapeV2(registered.header == active.eventHeader && registered.digest.value == row.eventDigest)
+                if (active.row.tableTag == RuntimeHistoryTableV2.POLICY.tag) {
+                    val version = registered.versions.getOrNull(active.row.ordinal) ?: malformed()
+                    val expected = registered.evidence.images.getOrNull(active.row.ordinal) ?: malformed()
+                    val eventBytes = RuntimeHistoryCodecV2.encodeMutation(version)
+                    val lineageBytes = RuntimeHistoryCodecV2.encodeMutation(active.row)
+                    try { historyShapeV2(eventBytes.contentEquals(lineageBytes)) } finally { eventBytes.fill(0); lineageBytes.fill(0) }
+                    requireEmployeePolicyUpdateMutation(active.row, registered.evidence, expected, active.row.ordinal)
+                }
+            }
             deviceAdmissions.withdrawalImage(active.row)?.let { image ->
                 // The target UPDATE is counted solely by its admission join. Actual
                 // account effects and the operator audit belong to their exact actor lanes.
@@ -2861,7 +2978,13 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             }
             RuntimeHistoryTableV2.AGGREGATE -> {
                 AggregateKey(row.text("kind"), DomainId(row.text("id"))); requireProtocolName(row.text("schema"))
-                val bytes = row.bytes("payload")
+                val stored = row.bytes("payload")
+                val bytes = try {
+                    StorageBlobCompressionV1.decodeHistoryAggregate(stored)
+                } catch (failure: Throwable) {
+                    stored.fill(0); throw failure
+                }
+                if (bytes !== stored) stored.fill(0)
                 try { historyShapeV2(sha256(bytes).value == row.text("payloadHash")) } finally { bytes.fill(0) }
                 // Full startup must join the current stock and food censuses. An earlier-original
                 // replay ends before those passes and joins its own selected producer.
@@ -2934,7 +3057,15 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 try { historyShapeV2(RuntimeHistoryCodecV2.chunkDigest(value.sequence, value.ordinal, value.bytes).value == value.digest) }
                 finally { value.bytes.fill(0) } }
             RuntimeHistoryTableV2.STATE_NODE -> {
-                val bytes = row.bytes("bytes")
+                val stored = row.bytes("bytes")
+                val bytes = try {
+                    StorageBlobCompressionV1.decodeStateTreeNode(stored, RuntimeHistoryProfileV2.MAX_CHUNK_BYTES)
+                } catch (_: RuntimeStateTreeRejectedV1) {
+                    stored.fill(0)
+                    historyShapeV2(false)
+                    error("unreachable")
+                }
+                if (bytes !== stored) stored.fill(0)
                 try { historyShapeV2(sha256(bytes).value == row.text("digest")) }
                 finally { bytes.fill(0) }
             }
@@ -3600,6 +3731,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     isOriginalAuthentication(it, header.sequence) || isEmployeeAuthentication(it, header.sequence)
                 }
                 val sessionRevocation = boundSessionRevocation(header, capsule, intent)
+                val employeePolicyUpdate = boundEmployeePolicyUpdate(header, capsule, intent)
                 val administrationCancellation = boundAdministrationCancellation(header, capsule, intent)
                 val creationCancellation = boundEmployeeCreationCancellation(header, capsule, intent)
                 val deviceRevocation = boundDeviceRevocation(header, capsule, intent)
@@ -3650,6 +3782,15 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     val expected = deviceRevocationLineageImage(active, deviceRevocation)
                     active.deviceRevocationImage = expected
                     active.employeeDeviceRevocationImage = employees.matchesDeviceRevocationImage(deviceRevocation, expected)
+                } else if (employeePolicyUpdate != null) {
+                    val registered = branchPolicyUpdateEvents[header.sequence] ?: malformed()
+                    historyShapeV2(registered.header == header && registered.evidence == employeePolicyUpdate)
+                    val version = registered.versions.getOrNull(active.row.ordinal) ?: malformed()
+                    val expected = employeePolicyUpdate.images.getOrNull(active.row.ordinal) ?: malformed()
+                    val eventBytes = RuntimeHistoryCodecV2.encodeMutation(version)
+                    val lineageBytes = RuntimeHistoryCodecV2.encodeMutation(active.row)
+                    try { historyShapeV2(eventBytes.contentEquals(lineageBytes)) } finally { eventBytes.fill(0); lineageBytes.fill(0) }
+                    requireEmployeePolicyUpdateMutation(active.row, employeePolicyUpdate, expected, active.row.ordinal)
                 } else if (sessionRevocation != null) {
                     val expected = sessionRevocation.images.getOrNull(active.row.ordinal) ?: malformed()
                     requireSessionRevocationMutation(active.row, expected, active.row.ordinal)
@@ -3924,12 +4065,14 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 employees.employeeCreationCancellationMutations == 0L &&
                 deviceRevocationEvents == 0L && originalDeviceRevocationImages == 0L && employeeDeviceRevocationImages == 0L &&
                 originalPolicyActivationEvents == 0L && policies.eventCount == 0L && policies.originalImages == 0L && policies.employeeImages == 0L &&
+                originalBranchPolicyUpdateEvents == 0L && originalBranchPolicyUpdateMutations == 0L && originalBranchPolicyUpdateImages == 0L &&
+                employeeBranchPolicyUpdateImages == 0L && employees.branchPolicyUpdateMutations == 0L &&
                 serialPublications.eventCount == 0L && serialPublications.imageCount == 0L && employees.serialPublicationRequestMutations == 0L &&
                 tipCount == 8L && commandCount == 0L &&
                 censusAccountSessionCount == 0L && firstEventDigest == previousEventDigest &&
                 requireNotNull(previousEvent).commandSequence == 0L)
         } else if (originalThrottleEvents + originalAuthenticationEvents + originalSessionRevocationEvents + originalAdministrationCancellationEvents + originalEmployeeCreationCancellationEvents +
-            deviceRevocationEvents + deviceAdmissions.eventCount + originalPolicyActivationEvents + serialPublications.originalEvents + employees.eventCount +
+            deviceRevocationEvents + deviceAdmissions.eventCount + originalPolicyActivationEvents + originalBranchPolicyUpdateEvents + serialPublications.originalEvents + employees.eventCount +
             approvals.issuanceEvents + approvals.retirementEvents + lifecycleAudits == eventCount - 1L &&
             authenticationReplay != null) {
             val replay = checkNotNull(authenticationReplay)
@@ -3941,7 +4084,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     (if (table == RuntimeHistoryTableV2.AUTH_EVENT) lifecycleAudits else 0L))
             historyShapeV2(eventMutationCount == replay.mutationCount + employees.mutationCount + deviceAdmissions.mutationCount + approvals.nonbusinessProtectedMutationCount + lifecycleAudits &&
                 eventMutationCount == 8L + originalThrottleMutations + originalAuthenticationMutations + originalSessionRevocationMutations +
-                    originalAdministrationCancellationMutations + originalEmployeeCreationCancellationMutations + originalDeviceRevocationMutations + deviceAdmissions.mutationCount + originalPolicyActivationMutations +
+                    originalAdministrationCancellationMutations + originalEmployeeCreationCancellationMutations + originalDeviceRevocationMutations + deviceAdmissions.mutationCount + originalPolicyActivationMutations + originalBranchPolicyUpdateMutations +
                     serialPublications.originalEvents + employees.mutationCount + approvals.nonbusinessProtectedMutationCount + lifecycleAudits &&
                 originalThrottleImages == originalThrottleMutations && originalAuthenticationImages == originalAuthenticationMutations &&
                 originalSessionRevocationImages == originalSessionRevocationMutations &&
@@ -3955,6 +4098,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 employeeDeviceRevocationImages == employees.deviceRevocationMutations &&
                 policies.originalImages == originalPolicyActivationMutations && policies.employeeImages == employees.policyActivationMutations &&
                 policies.mutationCount == originalPolicyActivationMutations + employees.policyActivationMutations &&
+                originalBranchPolicyUpdateImages == originalBranchPolicyUpdateMutations &&
+                employeeBranchPolicyUpdateImages == employees.branchPolicyUpdateMutations &&
                 approvals.imageCount == approvals.protectedMutationCount && approvals.commandEvents == 0L &&
                 serialPublications.imageCount == serialPublications.mutationCount && serialPublications.tipCount == serialPublications.eventCount &&
                 serialPublications.employeeEvents == employees.serialPublicationRequestMutations &&
@@ -3962,7 +4107,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 censusAccountSessionCount == replay.sessionCount + employees.sessionCount && requireNotNull(previousEvent).commandSequence == 0L)
         } else if (authenticationReplay != null && business?.enabled == true &&
             originalThrottleEvents + originalAuthenticationEvents + originalSessionRevocationEvents + originalAdministrationCancellationEvents + originalEmployeeCreationCancellationEvents +
-                deviceRevocationEvents + deviceAdmissions.eventCount + originalPolicyActivationEvents + serialPublications.originalEvents + employees.eventCount +
+                deviceRevocationEvents + deviceAdmissions.eventCount + originalPolicyActivationEvents + originalBranchPolicyUpdateEvents + serialPublications.originalEvents + employees.eventCount +
                 originalBusinessEvents + employeeBusinessEvents + employeeNativeOriginalEvents +
                 originalSupervisorReviewEvents + employeeSupervisorReviewEvents + foundingAdditionalSupervisorReviewEvents +
                 originalPurchasingPolicyRejectionEvents + employeePurchasingPolicyRejectionEvents +
@@ -4142,7 +4287,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 originalReturnStockDispositionRejectionMutations + employeeReturnStockDispositionRejectionMutations == joined.returnStockDispositionRejectionMutations &&
                 eventMutationCount == replay.mutationCount + employees.mutationCount + deviceAdmissions.mutationCount + businessMutations + approvals.nonbusinessProtectedMutationCount + lifecycleAudits &&
                 eventMutationCount == 8L + originalThrottleMutations + originalAuthenticationMutations + originalSessionRevocationMutations +
-                    originalAdministrationCancellationMutations + originalEmployeeCreationCancellationMutations + originalDeviceRevocationMutations + deviceAdmissions.mutationCount + originalPolicyActivationMutations +
+                    originalAdministrationCancellationMutations + originalEmployeeCreationCancellationMutations + originalDeviceRevocationMutations + deviceAdmissions.mutationCount + originalPolicyActivationMutations + originalBranchPolicyUpdateMutations +
                     serialPublications.originalEvents + employees.mutationCount + businessMutations + approvals.nonbusinessProtectedMutationCount + lifecycleAudits &&
                 originalThrottleImages == originalThrottleMutations && originalAuthenticationImages == originalAuthenticationMutations &&
                 originalSessionRevocationImages == originalSessionRevocationMutations &&
@@ -4156,6 +4301,8 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 employeeDeviceRevocationImages == employees.deviceRevocationMutations &&
                 policies.originalImages == originalPolicyActivationMutations && policies.employeeImages == employees.policyActivationMutations &&
                 policies.mutationCount == originalPolicyActivationMutations + employees.policyActivationMutations &&
+                originalBranchPolicyUpdateImages == originalBranchPolicyUpdateMutations &&
+                employeeBranchPolicyUpdateImages == employees.branchPolicyUpdateMutations &&
                 lineageCount == eventMutationCount && tipCount == replay.tipCount + employees.tipCount + deviceAdmissions.tipCount + joined.tipDelta + approvals.tipCount + lifecycleAudits &&
                 censusAccountSessionCount == replay.sessionCount + employees.sessionCount)
             // Every historical/current stock selector, payload, actual source and COMPLETE
@@ -4237,6 +4384,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         masterLifecycleImages.clear()
         policies.clear(); deviceAdmissions.clear(); approvals.clear(); serialPublications.clear()
         protectedFinalRequestKeys.clear()
+        branchPolicyUpdateEvents.values.forEach { it.clear() }; branchPolicyUpdateEvents.clear()
         deviceRevocationEvent?.clear(); deviceRevocationEvent = null
         censusOriginalAccount = null; censusOriginalPolicy = null; censusOriginalAdmission = null; censusOriginalConfiguration = null
         censusOriginalAccountDigest = null
@@ -4268,6 +4416,7 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
         earlierOriginal = null
         pendingEarlierTargetJoin?.clear(); pendingEarlierTargetJoin = null
         protectedFinalRequestKeys.clear()
+        branchPolicyUpdateEvents.values.forEach { it.clear() }; branchPolicyUpdateEvents.clear()
         deviceRevocationEvent?.clear(); deviceRevocationEvent = null
         censusOriginalAccount = null; censusOriginalPolicy = null; censusOriginalAdmission = null; censusOriginalConfiguration = null
         censusOriginalAccountDigest = null

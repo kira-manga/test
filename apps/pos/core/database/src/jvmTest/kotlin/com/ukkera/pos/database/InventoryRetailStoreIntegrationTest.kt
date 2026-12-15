@@ -289,7 +289,8 @@ class InventoryRetailStoreIntegrationTest {
                             it.bindText(3, key.namespace); it.bindText(4, key.key); it.step()
                         }
                 }
-                assertEquals(old.companionBytes, f.state().rows.single { it?.kind == InventoryRetailStoreProfile.COMPANION_KIND }!!.payload)
+                val storedCompanion = f.state().rows.single { it?.kind == InventoryRetailStoreProfile.COMPANION_KIND }!!.payload.copyBytes()
+                assertEquals(old.companionBytes, StoredBytes(StorageBlobCompressionV1.decode(storedCompanion, 4 * 1024 * 1024)))
                 assertRetailReadAndNextFail(f, InventoryRetailStoreFailure.CLAIM_MISMATCH)
             } finally { f.close() }
         }

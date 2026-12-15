@@ -1127,6 +1127,15 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
         return accountAdministrationAuthority(value.authorization, value.requirement, value.protectedFinalDeclaration(), finalDecision)
     }
 
+    internal fun employeePolicyUpdateAuthority(value: RuntimeEmployeePolicyUpdateEvidenceV1,
+        finalDecision: NativeHistoryProtectedFinalDecision): ActivatedLocalPolicy? {
+        historyShapeV2(enabled)
+        value.validate()
+        if (account.credential == null) return null
+        if (!accountAdministrationAuthority(value.authorization, value.requirement, value.protectedFinalDeclaration(), finalDecision)) return null
+        return policy
+    }
+
     internal fun accountActivationAuthority(value: RuntimeAccountActivationEvidenceV1,
         finalDecision: NativeHistoryProtectedFinalDecision): Boolean {
         historyShapeV2(enabled)
@@ -1439,6 +1448,76 @@ internal class RuntimeEmployeeAuthenticationReplay private constructor(
                 null, account.state.revision, value.at, value.semanticDigest)))
         historyShapeV2(images == value.images)
         accountImages(images)
+        return true
+    }
+
+    internal fun employeePolicyUpdateTarget(
+        value: RuntimeEmployeePolicyUpdateEvidenceV1,
+        operatorPolicy: ActivatedLocalPolicy,
+    ): Boolean {
+        historyShapeV2(enabled)
+        value.validate()
+        val target = value.target
+        if (value.authorization.scope != scope || target.targetId != actor) return false
+        val nextPolicy = target.decodeNextPolicy(scope)
+        val before = account.state
+        val previousPolicyDigest = digest(LocalEffectivePolicyCodec.encodePolicy(policy))
+        val beforeAccountDigest = digest(ProtectedLocalSecurityCodec.encodeAccount(account))
+        historyShapeV2(policy.revision == target.previousPolicyRevision &&
+            previousPolicyDigest == target.previousPolicyDigest &&
+            before.revision == target.expectedAccountRevision &&
+            beforeAccountDigest == target.accountBeforeDigest)
+        if (!BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                scope = scope,
+                operatorId = value.authorization.actorId,
+                operatorPolicy = operatorPolicy,
+                previousPolicy = policy,
+                nextPolicy = nextPolicy,
+            )
+        ) {
+            return false
+        }
+        val revoke = before.sessions.count { it.status == SessionStatus.ACTIVE } >
+            nextPolicy.sessionPolicy.maximumConcurrentSessions
+        historyShapeV2(revoke == target.revokeSessions)
+        val predictedState = if (revoke) {
+            (LocalSessions.revokeAll(before) as? SessionTransition.Applied)?.state ?: malformed()
+        } else before
+        val nextPolicyDigest = digest(LocalEffectivePolicyCodec.encodePolicy(nextPolicy))
+        val nextAccount = ProtectedLocalAccount(predictedState, account.credentialRevision, account.credential)
+        val nextAccountDigest = digest(ProtectedLocalSecurityCodec.encodeAccount(nextAccount))
+        val event = LocalAuthEvent(
+            scope = scope,
+            eventId = value.requestId,
+            kind = LocalAuthEventKind.POLICY_ACTIVATED,
+            targetId = actor,
+            operatorId = value.authorization.actorId,
+            sessionId = null,
+            accountRevision = predictedState.revision,
+            at = value.at,
+            contentDigest = value.semanticDigest,
+        )
+        val expectedImages = buildList {
+            add(RuntimeEmployeePolicyUpdateImageV1(RuntimeHistoryTableV2.POLICY.tag, actor, nextPolicy.revision, nextPolicyDigest))
+            if (revoke) {
+                add(RuntimeEmployeePolicyUpdateImageV1(RuntimeHistoryTableV2.ACCOUNT.tag, actor, predictedState.revision, nextAccountDigest))
+            }
+            add(RuntimeEmployeePolicyUpdateImageV1(RuntimeHistoryTableV2.AUTH_EVENT.tag, value.requestId, Revision(0), digest(LocalAuthenticationCodec.encodeEvent(event))))
+        }
+        historyShapeV2(expectedImages == value.images)
+        policy = nextPolicy
+        policyDigest = nextPolicyDigest
+        account = nextAccount
+        val replayImages = buildList {
+            add(expectedImages[0].toReplayImage(previousPolicyDigest))
+            if (revoke) {
+                add(expectedImages[1].toReplayImage(beforeAccountDigest))
+                add(expectedImages[2].toReplayImage(null))
+            } else {
+                add(expectedImages[1].toReplayImage(null))
+            }
+        }
+        accountPolicyActivationImages(replayImages)
         return true
     }
 

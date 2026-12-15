@@ -156,13 +156,16 @@ private class CashDatabaseFixture(path: Path? = null) {
     suspend fun session(): CashSession = kernel.database.useWriterConnection {
         val row = assertNotNull(kernel.database.facts().aggregate(TEST_SCOPE.storageKey(),
             CashNonSaleStoreProfile.SESSION_KIND, sessionId.value))
-        assertEquals(sha256(row.payload).value, row.payloadHash)
-        SalesSnapshotCodec.decodeCashSession(row.payload.decodeToString(), SalesSnapshotBinding(
+        val plain = StorageBlobCompressionV1.decode(row.payload, 4 * 1024 * 1024)
+        assertEquals(sha256(plain).value, row.payloadHash)
+        SalesSnapshotCodec.decodeCashSession(plain.decodeToString(), SalesSnapshotBinding(
             SalesSnapshotKind.CASH_SESSION, TEST_SCOPE, sessionId, SalesStorageRevision.toDomain(Revision(row.revision))))
     }
 
     suspend fun row(key: AggregateKey): AggregateRow? = kernel.database.useWriterConnection {
-        kernel.database.facts().aggregate(TEST_SCOPE.storageKey(), key.kind, key.id.value)
+        kernel.database.facts().aggregate(TEST_SCOPE.storageKey(), key.kind, key.id.value)?.let { stored ->
+            stored.copy(payload = StorageBlobCompressionV1.decode(stored.payload, 4 * 1024 * 1024))
+        }
     }
 
     suspend fun counts(results: Long, claims: Long) {

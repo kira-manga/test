@@ -185,12 +185,17 @@ internal class RoomRuntimeHistoryStateNodes(
                         try {
                             val raw = checkNotNull(bytes)
                             historyShapeV2(raw.size == next.byteLength)
-                            statement.bindBlob(1, edit.location.bytes)
-                            statement.bindText(2, next.digest.value)
-                            statement.bindBlob(3, raw)
-                            requireChangedRow(statement)
-                            statement.reset()
-                            statement.clearBindings()
+                            val stored = StorageBlobCompressionV1.encodeIfSmaller(raw, 64)
+                            try {
+                                statement.bindBlob(1, edit.location.bytes)
+                                statement.bindText(2, next.digest.value)
+                                statement.bindBlob(3, stored)
+                                requireChangedRow(statement)
+                            } finally {
+                                if (stored !== raw) stored.fill(0)
+                                statement.reset()
+                                statement.clearBindings()
+                            }
                         } finally {
                             bytes?.fill(0)
                         }
@@ -207,13 +212,18 @@ internal class RoomRuntimeHistoryStateNodes(
                         try {
                             val raw = checkNotNull(bytes)
                             historyShapeV2(raw.size == next.byteLength)
-                            statement.bindText(1, next.digest.value)
-                            statement.bindBlob(2, raw)
-                            statement.bindBlob(3, edit.location.bytes)
-                            statement.bindText(4, prior.digest.value)
-                            requireChangedRow(statement)
-                            statement.reset()
-                            statement.clearBindings()
+                            val stored = StorageBlobCompressionV1.encodeIfSmaller(raw, 64)
+                            try {
+                                statement.bindText(1, next.digest.value)
+                                statement.bindBlob(2, stored)
+                                statement.bindBlob(3, edit.location.bytes)
+                                statement.bindText(4, prior.digest.value)
+                                requireChangedRow(statement)
+                            } finally {
+                                if (stored !== raw) stored.fill(0)
+                                statement.reset()
+                                statement.clearBindings()
+                            }
                         } finally {
                             bytes?.fill(0)
                         }
@@ -245,12 +255,14 @@ internal class RoomRuntimeHistoryStateNodes(
             statement.getColumnType(2) == 4)
         val count = statement.getLong(1)
         historyCapacityV2(count in 1L..MAX_NODE_BYTES.toLong())
-        val bytes = statement.getBlob(2)
+        val stored = statement.getBlob(2)
         return try {
-            historyShapeV2(bytes.size.toLong() == count && !statement.step())
-            bytes
+            historyShapeV2(stored.size.toLong() == count && !statement.step())
+            val decoded = StorageBlobCompressionV1.decodeStateTreeNode(stored, MAX_NODE_BYTES)
+            if (decoded !== stored) stored.fill(0)
+            decoded
         } catch (failure: Throwable) {
-            bytes.fill(0)
+            stored.fill(0)
             throw failure
         }
     }

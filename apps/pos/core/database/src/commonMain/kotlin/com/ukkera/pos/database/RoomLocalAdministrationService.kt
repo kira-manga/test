@@ -502,12 +502,6 @@ internal class RoomLocalAdministrationService(
         LocalCredentialAdministrationResult.Unavailable,
         LocalCredentialAdministrationResult.StorageUncertain,
     ) {
-        // Signed self-owned runtime-history Masters require the signed native company-authority
-        // ceremony (`activateOriginalEmployeePolicy` -> RuntimeEmployeePolicyActivationHistoryJoin);
-        // never emit an unjoinable ACCOUNT_ADMINISTRATION event into signed runtime history.
-        if (store.database.runtimeHistoryOwner != null) {
-            return@bounded LocalCredentialAdministrationResult.Unavailable
-        }
         if (nextPolicy.scope != scope || nextPolicy.revision.value == 0L) {
             return@bounded LocalCredentialAdministrationResult.Denied
         }
@@ -518,19 +512,7 @@ internal class RoomLocalAdministrationService(
         ) {
             return@bounded LocalCredentialAdministrationResult.Denied
         }
-        val encodedNext = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
-        val policyDigest = try { sha256(encodedNext) } finally { encodedNext.fill(0) }
-        val digest = digestText(
-            "ukkera.local-branch-employee-policy-update/v1",
-            scope.organizationId.value,
-            scope.companyId.value,
-            scope.branchId.value,
-            principal.actorId.value,
-            requestId.value,
-            nextPolicy.actorId.value,
-            nextPolicy.revision.value.toString(),
-            policyDigest.value,
-        )
+        val digest = branchEmployeePolicyUpdateDigest(scope, principal.actorId, requestId, nextPolicy)
         localSecurityLane(store.database) {
             var mutation: RoomLocalAccountAdministrationFrame? = null
             var recovered: RoomLocalAdministrationObservationFrame? = null
@@ -608,6 +590,7 @@ internal class RoomLocalAdministrationService(
                     targetBefore = before,
                     targetAfter = after,
                     event = event,
+                    originalObservation = permitted.observation,
                     resolutionPolicy = previousPolicy,
                     nextPolicy = nextPolicy,
                 )

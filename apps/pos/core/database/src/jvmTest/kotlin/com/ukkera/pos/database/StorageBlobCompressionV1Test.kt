@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import androidx.room3.useReaderConnection
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.coroutines.runBlocking
@@ -9,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -234,14 +236,46 @@ class StorageBlobCompressionV1Test {
             val jRow = checkNotNull(fixture.database.facts().retainedJournal(TEST_SCOPE.storageKey(), opId.value))
             assertTrue(
                 jRow.envelope.size < retailPayload.size,
-                "Expected >=512B retail journal_envelope LZ4-compressed below raw payload (${retailPayload.size} B), got ${jRow.envelope.size} B",
+                "Expected >=4 KiB retail journal_envelope LZ4-compressed below raw payload (${retailPayload.size} B), got ${jRow.envelope.size} B",
             )
             val opRow = fixture.database.facts().operation(TEST_SCOPE.storageKey(), opId.value)
             val decoded = checkNotNull(decodeRetainedCommand(TEST_SCOPE, opId, opRow, jRow))
             assertContentEquals(retailPayload, decoded.normalized.copyBytes())
             assertContentEquals(retailPayload, decoded.aggregateWrites.single().payload.copyBytes())
+            // Verify aggregate_state.payload is ALSO stored LZ4-compressed while preserving uncompressed payloadHash (#728)
+            val rawAggRow = checkNotNull(fixture.database.facts().aggregate(TEST_SCOPE.storageKey(), "qualification.retail-envelope", saleId.value))
+            assertTrue(
+                StorageBlobCompressionV1.isCompressed(rawAggRow.payload) && rawAggRow.payload.size < retailPayload.size,
+                "Expected aggregate_state.payload LZ4-compressed below ${retailPayload.size} B, got ${rawAggRow.payload.size} B",
+            )
+            assertEquals(sha256(retailPayload).value, rawAggRow.payloadHash)
+            val readAgg = fixture.database.useReaderConnection {
+                readCurrentAggregate(fixture.database.facts(), TEST_SCOPE, AggregateKey("qualification.retail-envelope", saleId)) {}
+            }
+            assertNotNull(readAgg)
+            assertContentEquals(retailPayload, readAgg.payload.copyBytes())
+            assertEquals(sha256(retailPayload), readAgg.digest)
         } finally {
             fixture.close()
         }
+    }
+
+    @Test
+    fun historyChunkAggregateAndStateNodeDecodersFailClosedOnCorruption() {
+        val sample = "{\"node\":\"merkle-leaf\",\"entries\":[1,2,3,4,5,6,7,8,9,10]}".repeat(8).encodeToByteArray()
+        val compressed = StorageBlobCompressionV1.encodeIfSmaller(sample, 64)
+        assertTrue(StorageBlobCompressionV1.isCompressed(compressed))
+        assertContentEquals(sample, StorageBlobCompressionV1.decodeHistoryChunk(compressed))
+        assertContentEquals(sample, StorageBlobCompressionV1.decodeHistoryAggregate(compressed))
+        assertContentEquals(sample, StorageBlobCompressionV1.decodeStateTreeNode(compressed, 65_536))
+
+        // Truncating the compressed block violates the declared UKZ4 raw-length / block boundary fail-closed.
+        val corrupt = compressed.copyOf(compressed.size - 2)
+        assertFailsWith<RuntimeHistoryFormatRejectedV2> { StorageBlobCompressionV1.decodeHistoryChunk(corrupt) }
+        assertFailsWith<RuntimeHistoryFormatRejectedV2> { StorageBlobCompressionV1.decodeHistoryAggregate(corrupt) }
+        val treeErr = assertFailsWith<RuntimeStateTreeRejectedV1> {
+            StorageBlobCompressionV1.decodeStateTreeNode(corrupt, 65_536)
+        }
+        assertEquals(RuntimeStateTreeFailureV1.CORRUPT_NODE, treeErr.failure)
     }
 }

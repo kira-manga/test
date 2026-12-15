@@ -271,9 +271,11 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
                 stockSqlRequireV2(statement.getText(2) == scope.storageKey() && statement.getText(3) == key.kind && statement.getText(4) == key.id.value)
                 val revision = Revision(statement.getLong(5))
                 val schema = statement.getText(6).also(::requireProtocolName)
-                val bytes = statement.getBlob(7)
+                val storedBytes = statement.getBlob(7)
                 val digest = PayloadDigest(statement.getText(8))
-                stockSqlRequireV2(revision.value >= 1 && bytes.size.toLong() == count && sha256(bytes) == digest && !statement.step())
+                stockSqlRequireV2(revision.value >= 1 && storedBytes.size.toLong() == count && !statement.step())
+                val bytes = StorageBlobCompressionV1.decode(storedBytes, MAX_STORED_BYTES)
+                stockSqlRequireV2(sha256(bytes) == digest)
                 StoredAggregate(key, revision, schema, StoredBytes(bytes), digest)
             }
         }
@@ -300,9 +302,11 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
                 val key = AggregateKey(kind, DomainId(idText))
                 val revision = Revision(statement.getLong(5))
                 val schema = statement.getText(6).also(::requireProtocolName)
-                val bytes = statement.getBlob(7)
+                val storedBytes = statement.getBlob(7)
                 val digest = PayloadDigest(statement.getText(8))
-                stockSqlRequireV2(revision.value >= 1 && bytes.size.toLong() == count && sha256(bytes) == digest)
+                stockSqlRequireV2(revision.value >= 1 && storedBytes.size.toLong() == count)
+                val bytes = StorageBlobCompressionV1.decode(storedBytes, MAX_STORED_BYTES)
+                stockSqlRequireV2(sha256(bytes) == digest)
                 result += StoredAggregate(key, revision, schema, StoredBytes(bytes), digest)
                 previous = idText
             }

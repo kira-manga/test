@@ -399,7 +399,8 @@ class InventoryReceiptStoreIntegrationTest {
             receive(f, f.request(32_083, second))
             val before = f.read()
             val row = assertNotNull(f.state().rows.single { it?.kind == InventoryReceiptStoreProfile.COMPANION_KIND })
-            val changed = StoredBytes(row.payload.copyBytes().decodeToString()
+            val plainPayload = StorageBlobCompressionV1.decode(row.payload.copyBytes(), 4 * 1024 * 1024)
+            val changed = StoredBytes(plainPayload.decodeToString()
                 .replaceFirst(first.origin.documentId.value, testId(31_184).value).encodeToByteArray())
             val decoded = InventoryReceiptCompanionCodec.decode(changed,
                 InventoryReceiptCompanionBinding(TEST_SCOPE, TEST_SCOPE.branchId, Revision(2)))

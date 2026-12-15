@@ -226,7 +226,8 @@ internal class ResolverNativeFixture {
         """.trimIndent(), scope.storageKey(), CashNonSaleStoreProfile.SESSION_KIND, sessionId.value)
         check(rows.size == 3)
         val generation = Revision(rows[0].toLong())
-        val bytes = rows[1].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val raw = rows[1].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val bytes = com.ukkera.pos.security.StorageBlobCodecV1.decode(raw, 65_536)
         check(sha256(bytes).value == rows[2])
         return com.ukkera.pos.sales.SalesSnapshotCodec.decodeCashSession(bytes.decodeToString(), com.ukkera.pos.sales.SalesSnapshotBinding(
             com.ukkera.pos.sales.SalesSnapshotKind.CASH_SESSION, scope, sessionId, SalesStorageRevision.toDomain(generation))).expectedCash

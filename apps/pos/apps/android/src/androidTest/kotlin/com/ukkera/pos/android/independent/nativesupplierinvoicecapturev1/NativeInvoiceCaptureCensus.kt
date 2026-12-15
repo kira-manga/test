@@ -134,7 +134,7 @@ internal class NativeInvoiceCaptureCensus private constructor(
         check(journal.text("previousHash") == before.branch.text("journalHash") &&
             branch.integer("sequence") == result.sequence.value && branch.text("journalHash") == journal.text("hash"))
         requireCapturedRecord(before, base, original, returned.revision!!.value)
-        captureWithFrames(journal.bytes("envelope")) { fields ->
+        captureWithFrames(com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(journal.bytes("envelope"))) { fields ->
             check(fields.size == 20 && fields[0].text() == "ukkera.journal/v1")
             val effects = fields[18].frames().map { it.frames() }
             // The v1 effect section contains one aggregate AND two claim.acquire records.
@@ -301,9 +301,10 @@ internal class NativeInvoiceCaptureCensus private constructor(
         captureWithFrames(upload.bytes("body")) { values -> check(values.map { it.text() } == listOf(
             "ukkera.journal-upload/v1", session.scope.branchId.value, result.authorityEpoch.value.toString(),
             result.sequence.value.toString(), journal.text("hash"))) }
-        val tag = CaptureBinaryReader(journal.bytes("envelope")).text(48)
+        val envelopeBytes = com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(journal.bytes("envelope"))
+        val tag = CaptureBinaryReader(envelopeBytes).text(48)
         when (tag) {
-            "ukkera.journal/v1" -> captureWithFrames(journal.bytes("envelope")) { fields ->
+            "ukkera.journal/v1" -> captureWithFrames(envelopeBytes) { fields ->
                 check(fields.size == 20)
                 val metadata = listOf(tag, operation.text("scope"), journal.text("assignmentId"), result.authorityEpoch.value.toString(),
                     result.sequence.value.toString(), request.operationId.value, session.actorId.value, request.command.name,
@@ -538,7 +539,10 @@ private class CaptureCensusCell(val type: NativeHistorySqliteTypeV2, val integer
 private class CaptureCensusRow(private val cells: Map<String, CaptureCensusCell>) {
     fun text(name: String): String = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.TEXT); it.bytes.decodeToString(throwOnInvalidSequence = true) }
     fun integer(name: String): Long = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.INTEGER); checkNotNull(it.integer) }
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun textBytes(name: String): String = bytes(name).decodeToString(throwOnInvalidSequence = true)
     fun cellFingerprint(name: String): String = cells.getValue(name).fingerprint()
     fun key(table: NativeHistoryTableV2): String = table.keyColumns.joinToString("|") { "$it:${cellFingerprint(it)}" }

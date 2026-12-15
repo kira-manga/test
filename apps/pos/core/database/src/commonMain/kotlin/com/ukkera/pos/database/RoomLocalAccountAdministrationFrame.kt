@@ -46,6 +46,7 @@ internal class RoomLocalAccountAdministrationFrame(
     private val nextPolicyDigest = nextPolicy?.let { accountAdministrationDigest(LocalEffectivePolicyCodec.encodePolicy(it)) }
     private val targetConfigurationDigest = resolutionConfiguration?.let { accountAdministrationDigest(LocalAuthenticationCodec.encodeConfiguration(it)) }
     private var historyRevocation: RuntimeSessionRevocationHistoryCapture? = null
+    private var historyPolicyUpdate: RuntimeEmployeePolicyUpdateCapture? = null
 
     init {
         val requirement = authorization.requirement
@@ -177,6 +178,10 @@ internal class RoomLocalAccountAdministrationFrame(
             historyRevocation = RuntimeCredentialResetCapture.capture(principal, original, authorization,
                 originalCommand, originalObservation, event, targetBefore)
                 ?.let { RuntimeSessionRevocationHistoryCapture.reset(it) }
+        } else if (originalObservation != null && event.kind == LocalAuthEventKind.POLICY_ACTIVATED &&
+            archiveBefore == null && resolutionPolicy != null && nextPolicy != null) {
+            historyPolicyUpdate = RuntimeEmployeePolicyUpdateCapture.capture(principal, original, authorization,
+                originalObservation, event, targetBefore, resolutionPolicy, nextPolicy)
         }
     }
 
@@ -196,6 +201,7 @@ internal class RoomLocalAccountAdministrationFrame(
         checkArchive(transaction)
         checkRetainedIssuances(transaction)
         historyRevocation?.let(transaction::beginHistorySessionRevocation)
+        historyPolicyUpdate?.let(transaction::beginHistoryEmployeePolicyUpdate)
         phase = Phase.BODY
     }
 
@@ -219,6 +225,7 @@ internal class RoomLocalAccountAdministrationFrame(
         if (accountAdministrationDigest(LocalAuthenticationCodec.encodeEvent(recorded)) != eventDigest) transaction.refuse()
         transaction.ensureAuthorizationHealthy()
         historyRevocation?.let(transaction::completeHistorySessionRevocation)
+        historyPolicyUpdate?.let(transaction::completeHistoryEmployeePolicyUpdate)
         phase = Phase.PREPARED
     }
 
@@ -245,6 +252,7 @@ internal class RoomLocalAccountAdministrationFrame(
     fun close() {
         phase = Phase.CLOSED; owner = null; expectedOperator = null
         historyRevocation?.images?.clear(); historyRevocation = null
+        historyPolicyUpdate?.images?.clear(); historyPolicyUpdate = null
     }
 
     private suspend fun checkResolutionDependencies(transaction: RoomLocalSecurityTransaction) {

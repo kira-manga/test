@@ -119,13 +119,21 @@ internal class RuntimeHistoricalLocalHandoffRecipientTimeline(
         requireEvent(header)
         if (coordinates.firstActorId !in origins) return
         val facts = replay.nativeHandoffRecipientFacts(session) ?: unavailable()
-        appendPolicy(header.sequence,facts,requirePolicyEvent(header,facts.actorId))
+        if (header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION) {
+            appendBranchPolicy(header.sequence, facts)
+        } else {
+            appendPolicy(header.sequence, facts, requirePolicyEvent(header, facts.actorId))
+        }
     }
     fun policyAfter(header: RuntimeHistoryEventHeaderV2, replay: RuntimeEmployeeAuthenticationReplay) {
         if (!enabled) return
         requireEvent(header)
-        val facts = replay.handoffRecipientAccountAfter(session,header)
-        appendPolicy(header.sequence,facts,requirePolicyEvent(header,facts.actorId))
+        val facts = replay.handoffRecipientAccountAfter(session, header)
+        if (header.purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION) {
+            appendBranchPolicy(header.sequence, facts)
+        } else {
+            appendPolicy(header.sequence, facts, requirePolicyEvent(header, facts.actorId))
+        }
     }
 
     private fun addOrigin(sequence: Long, facts: RuntimeHistoricalLocalHandoffRecipientFacts) {
@@ -176,6 +184,21 @@ internal class RuntimeHistoricalLocalHandoffRecipientTimeline(
             reserveBytes(POINT_BYTES + policy.size.toLong())
         } finally { policy.fill(0); approved.fill(0) }
         origin.points += Point(sequence,facts)
+        pointCount++
+    }
+    private fun appendBranchPolicy(sequence: Long, facts: RuntimeHistoricalLocalHandoffRecipientFacts) {
+        val origin = origins[facts.actorId] ?: unavailable()
+        val previous = origin.points.last()
+        historyShapeV2(facts.scope == scope && facts.configuration === origin.configuration && sequence > previous.sequence &&
+            facts.accountRevision >= previous.revision && previous.policy.revision.value < Long.MAX_VALUE &&
+            facts.policy.revision == previous.policy.revision.next() && facts.policy.actorId == facts.actorId)
+        if (facts.accountRevision == previous.revision) historyShapeV2(previous.matches(facts))
+        val policy = LocalEffectivePolicyCodec.encodePolicy(facts.policy)
+        try {
+            historyCapacityV2(pointCount < MAX_POINTS)
+            reserveBytes(POINT_BYTES + policy.size.toLong())
+        } finally { policy.fill(0) }
+        origin.points += Point(sequence, facts)
         pointCount++
     }
 

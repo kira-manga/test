@@ -148,7 +148,9 @@ internal class RuntimeHistoryRowViewV2 private constructor(
     }
     fun chunk(): RuntimeHistoryChunkRowV2 { only(RuntimeHistoryTableV2.CHUNK)
         return ownedBytes("bytes") { owned ->
-            RuntimeHistoryChunkRowV2(number("sequence"), int("ordinal"), text("digest"), owned)
+            val decoded = StorageBlobCompressionV1.decodeHistoryChunk(owned)
+            if (decoded !== owned) owned.fill(0)
+            RuntimeHistoryChunkRowV2(number("sequence"), int("ordinal"), text("digest"), decoded)
         }
     }
     fun branch(): BranchRow { only(RuntimeHistoryTableV2.BRANCH)
@@ -170,7 +172,9 @@ internal class RuntimeHistoryRowViewV2 private constructor(
     }
     fun aggregate(): AggregateRow { only(RuntimeHistoryTableV2.AGGREGATE)
         return ownedBytes("payload") { owned ->
-            AggregateRow(text("scope"), text("kind"), text("id"), number("revision"), text("schema"), owned, text("payloadHash"))
+            val decoded = StorageBlobCompressionV1.decodeHistoryAggregate(owned)
+            if (decoded !== owned) owned.fill(0)
+            AggregateRow(text("scope"), text("kind"), text("id"), number("revision"), text("schema"), decoded, text("payloadHash"))
         }
     }
     fun claim(): ClaimRow { only(RuntimeHistoryTableV2.CLAIM)

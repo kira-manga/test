@@ -205,6 +205,8 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     private var approvalUseCapture: RuntimeActionApprovalUseCapture? = null
     private var sessionRevocationCapture: RuntimeSessionRevocationHistoryCapture? = null
     private var sessionRevocationEvidence: RuntimeSessionRevocationHistoryEvidence? = null
+    private var employeePolicyUpdateCapture: RuntimeEmployeePolicyUpdateCapture? = null
+    private var employeePolicyUpdateEvidence: RuntimeEmployeePolicyUpdateEvidenceV1? = null
     private var administrationCancellationCapture: RuntimeAdministrationCancellationCapture? = null
     private var administrationCancellationEvidence: RuntimeAdministrationCancellationEvidenceV1? = null
     private var employeeCreationCancellationCapture: RuntimeEmployeeCreationCancellationCapture? = null
@@ -2260,11 +2262,17 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                     check(s.getText(0) == "text" && s.getColumnType(1) == 1 && s.getLong(1) == 64L &&
                         s.getColumnType(2) == 3 && s.getText(3) == "blob" && s.getColumnType(4) == 1 &&
                         s.getLong(4) in 1L..RuntimeHistoryProfileV2.MAX_CHUNK_BYTES.toLong() && s.getColumnType(5) == 4)
-                    val bytes = s.getBlob(5)
+                    val stored = s.getBlob(5)
+                    val bytes = try {
+                        check(stored.size.toLong() == s.getLong(4))
+                        StorageBlobCompressionV1.decodeHistoryChunk(stored)
+                    } catch (failure: Throwable) {
+                        stored.fill(0); throw failure
+                    }
+                    if (bytes !== stored) stored.fill(0)
                     try {
                         val digest = s.getText(2)
-                        check(bytes.size.toLong() == s.getLong(4) &&
-                            RuntimeHistoryCodecV2.chunkDigest(header.sequence, ordinal, bytes).value == digest && !s.step())
+                        check(RuntimeHistoryCodecV2.chunkDigest(header.sequence, ordinal, bytes).value == digest && !s.step())
                         RuntimeHistoryChunkRowV2(header.sequence, ordinal, digest, bytes)
                     } catch (failure: Throwable) { bytes.fill(0); throw failure }
                 } ?: return null
@@ -2994,6 +3002,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         body()
         val authentication = authenticationCapture
         val revocation = sessionRevocationCapture
+        val policyUpdate = employeePolicyUpdateCapture
         val employee = employeeProvisioningCapture
         val creation = employeeCreationCapture
         val policy = employeePolicyActivationCapture
@@ -3006,7 +3015,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         val approvalRetirement = approvalRetirementCapture
         val serialPublication = serialPublicationCapture
         val approvalUse = approvalUseCapture
-        check(listOfNotNull(authentication, revocation, employee, creation, policy, admission, cancellation, creationCancellation, device, additionalDevice,
+        check(listOfNotNull(authentication, revocation, policyUpdate, employee, creation, policy, admission, cancellation, creationCancellation, device, additionalDevice,
             approvalIssue, approvalRetirement, approvalUse, serialPublication).size <= 1)
         if (authentication != null) {
             check(binding.key.scope == authentication.scope && authentication.images.size < RuntimeAuthenticationEvidenceV1.MAX_IMAGES)
@@ -3014,6 +3023,8 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         } else if (revocation != null) {
             check(binding.key.scope == revocation.scope && revocation.images.size < RuntimeSessionRevocationHistoryEvidence.MAX_IMAGES)
             revocation.images += RuntimeAuthenticationImageV1.capture(binding, sha256(plaintext))
+        } else if (policyUpdate != null) {
+            policyUpdate.captureImage(binding, sha256(plaintext))
         } else if (cancellation != null) {
             check(binding.key == ProtectedLocalRecordKey.AuthEvent(cancellation.scope, cancellation.requestId) &&
                 binding.revision == Revision(0) && cancellation.images.size < RuntimeAdministrationCancellationEvidenceV1.MAX_IMAGES)
@@ -3078,6 +3089,30 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         // The original command digest is NOT replaced by a facts digest. Preflight/event
         // observations only declare a window; native's final observation is separate.
         sessionRevocationEvidence = evidence; sessionRevocationCapture = null; capture.images.clear()
+    }
+    internal fun beginEmployeePolicyUpdate(capture: RuntimeEmployeePolicyUpdateCapture) {
+        body(); requireNoApprovalRetirement()
+        check(securityTransaction != null && view == null && writerActor == null && originalInvocation == null &&
+            operationId == null && authenticationCapture == null && authenticationEvidence == null &&
+            commandAuthorizationCapture == null && nativeOriginalCapture == null && finalDeadline == null && !finalDeadlineCaptured &&
+            employeeCreationCapture == null && employeeCreationEvidence == null && employeeProvisioningNative == null && employeePolicyActivationNative == null && deviceAdmissionNative == null && employeeProvisioningCapture == null && employeeProvisioningEvidence == null &&
+            throttleEvidence == null && installationReceipt == null && sessionRevocationCapture == null && sessionRevocationEvidence == null &&
+            employeePolicyUpdateCapture == null && employeePolicyUpdateEvidence == null &&
+            administrationCancellationCapture == null && employeeCreationCancellationCapture == null && administrationCancellationEvidence == null && employeeCreationCancellationEvidence == null &&
+            deviceRevocationCapture == null && deviceRevocationEvidence == null &&
+            additionalDeviceRevocationCapture == null && additionalDeviceRevocationEvidence == null &&
+            definitionBytes == null && factBytes == null && dependencyRows.isEmpty() && capture.images.isEmpty() &&
+            capture.scope == coordinates.scope && purpose == RuntimeWritePurposeV2.ACCOUNT_ADMINISTRATION &&
+            actorId == capture.actorId && requestId == capture.requestId && requestDigest == capture.semanticDigest && resources.isEmpty())
+        employeePolicyUpdateCapture = capture
+    }
+    internal fun completeEmployeePolicyUpdate(capture: RuntimeEmployeePolicyUpdateCapture) {
+        body()
+        check(employeePolicyUpdateCapture === capture && employeePolicyUpdateEvidence == null)
+        val evidence = capture.evidence()
+        check(evidence.purpose == purpose && evidence.authorization.actorId == actorId &&
+            evidence.requestId == requestId && evidence.semanticDigest == requestDigest)
+        employeePolicyUpdateEvidence = evidence; employeePolicyUpdateCapture = null; capture.images.clear()
     }
     internal fun beginEmployeeCreationCancellation(capture: RuntimeEmployeeCreationCancellationCapture) {
         body(); requireNoApprovalRetirement()
@@ -3540,6 +3575,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
             approvalIssuanceEvidence == null && approvalRetirementEvidence == null && serialPublicationEvidence == null && approvalUseCapture == null
         val authentication = authenticationEvidence
         val sessionRevocation = sessionRevocationEvidence
+        val employeePolicyUpdate = employeePolicyUpdateEvidence
         val administrationCancellation = administrationCancellationEvidence
         val employeeCreationCancellation = employeeCreationCancellationEvidence
         check(administrationCancellation == null || employeeCreationCancellation == null)
@@ -3638,8 +3674,18 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                 sessionRevocation.command.requestId == requestId && sessionRevocation.semanticDigest == requestDigest &&
                 changes == RuntimeSessionRevocationHistoryEvidence.MAX_IMAGES.toLong() &&
                 definitionBytes == null && factBytes == null && dependencyRows.isEmpty() && resources.isEmpty() &&
-                operationId == null && authentication == null && administrationCancellation == null && employeeCreationCancellation == null && deviceRevocation == null && additionalDeviceRevocation == null && throttleEvidence == null && commandAuthorization == null &&
+                operationId == null && authentication == null && employeePolicyUpdate == null && administrationCancellation == null && employeeCreationCancellation == null && deviceRevocation == null && additionalDeviceRevocation == null && throttleEvidence == null && commandAuthorization == null &&
                 nativeOriginal == null && finalDeadline == null && originalInvocation == null)
+            if (employeePolicyUpdate != null) check(employeePolicyUpdate.purpose == purpose &&
+                employeePolicyUpdate.authorization.scope == coordinates.scope && employeePolicyUpdate.authorization.actorId == actorId &&
+                employeePolicyUpdate.requestId == requestId && employeePolicyUpdate.semanticDigest == requestDigest &&
+                changes == employeePolicyUpdate.images.size.toLong() &&
+                definitionBytes == null && factBytes == null && dependencyRows.isEmpty() && resources.isEmpty() &&
+                operationId == null && authentication == null && sessionRevocation == null && administrationCancellation == null && employeeCreationCancellation == null && deviceRevocation == null && additionalDeviceRevocation == null && throttleEvidence == null && commandAuthorization == null &&
+                nativeOriginal == null && finalDeadline == null && originalInvocation == null &&
+                employeeProvisioning == null && employeeCreationCapture == null && employeeCreationEvidence == null &&
+                employeeProvisioningNative == null && employeePolicyActivation == null && employeePolicyActivationNative == null &&
+                deviceAdmission == null && deviceAdmissionNative == null && installationReceipt == null)
             if (administrationCancellation != null) check(administrationCancellation.purpose == purpose &&
                 administrationCancellation.authorization.scope == coordinates.scope && administrationCancellation.authorization.actorId == actorId &&
                 administrationCancellation.command.requestId == requestId && administrationCancellation.semanticDigest == requestDigest &&
@@ -3821,6 +3867,18 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                                     row.number("formatVersion") == 1L && row.text("algorithm") == ProtectedLocalStorageFormat.ALGORITHM &&
                                     row.text("keyId") == coordinates.storageKeyId.value)
                                 if (before != null) check(RuntimeHistoryRowViewV2(before).number("revision") == 0L)
+                            } finally { expectedKey.fill(0) }
+                        }
+                        employeePolicyUpdate?.images?.get(ordinal)?.let { expected ->
+                            val expectedKey = expected.key(coordinates.scope)
+                            try {
+                                check(table == expected.table && captured.mutationKind == expected.mutation.tag &&
+                                    expectedKey.contentEquals(selectedKey) && after != null &&
+                                    (before == null) == (expected.mutation == RuntimeHistoryMutationKindV2.INSERT))
+                                val row = RuntimeHistoryRowViewV2(after)
+                                check(row.number("revision") == expected.revision.value && row.number("schemaVersion") == 1L &&
+                                    row.number("formatVersion") == 1L && row.text("algorithm") == ProtectedLocalStorageFormat.ALGORITHM &&
+                                    row.text("keyId") == coordinates.storageKeyId.value)
                             } finally { expectedKey.fill(0) }
                         }
                         (authentication?.images ?: sessionRevocation?.images ?: administrationCancellation?.images ?: employeeCreationCancellation?.images)?.get(ordinal)?.let { expected ->
@@ -4052,6 +4110,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                     else if (employeePolicyActivation != null) localEmployeePolicyActivationDependenciesV1(employeePolicyActivation)
                     else if (deviceAdmission != null) localNativeDeviceAdmissionDependencies(deviceAdmission)
                     else if (sessionRevocation != null) sessionRevocation.dependencies()
+                    else if (employeePolicyUpdate != null) RuntimeEmployeePolicyUpdateEvidenceCodec.dependencies(employeePolicyUpdate)
                     else if (employeeCreationCancellation != null) RuntimeEmployeeCreationCancellationWireV1.dependencies(employeeCreationCancellation)
                     else if (administrationCancellation != null) RuntimeAdministrationCancellationEvidenceCodec.dependencies(administrationCancellation)
                     else if (deviceRevocation != null) RuntimeDeviceRevocationEvidenceCodec.dependencies(deviceRevocation)
@@ -4070,6 +4129,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                     else if (employeePolicyActivation != null) employeePolicyActivation.copyWireBytes()
                     else if (deviceAdmission != null) deviceAdmission.copyWireBytes()
                     else if (sessionRevocation != null) sessionRevocation.encode()
+                    else if (employeePolicyUpdate != null) RuntimeEmployeePolicyUpdateEvidenceCodec.encode(employeePolicyUpdate)
                     else if (employeeCreationCancellation != null) RuntimeEmployeeCreationCancellationWireV1.encode(employeeCreationCancellation)
                     else if (administrationCancellation != null) RuntimeAdministrationCancellationEvidenceCodec.encode(administrationCancellation)
                     else if (deviceRevocation != null) RuntimeDeviceRevocationEvidenceCodec.encode(deviceRevocation)
@@ -4173,6 +4233,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                                 serialPublication.protectedFinalDeclaration())
                         } else owner.prepareNativeChild(this,child,originalIntent,first,finalDeadline,
                             creation?.protectedFinalDeclaration() ?: sessionRevocation?.protectedFinalDeclaration() ?:
+                                employeePolicyUpdate?.protectedFinalDeclaration() ?:
                                 administrationCancellation?.protectedFinalDeclaration() ?: employeeCreationCancellation?.protectedFinalDeclaration() ?:
                                 deviceRevocation?.protectedFinalDeclaration() ?: additionalDeviceRevocation?.protectedFinalDeclaration() ?:
                                 approvalIssuance?.protectedFinalDeclaration() ?:
@@ -4299,6 +4360,7 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         serialPublicationCapture?.images?.clear(); serialPublicationCapture=null; serialPublicationEvidence=null; serialPublicationOrigin=null
         approvalUseCapture?.images?.clear(); approvalUseCapture=null
         sessionRevocationCapture?.images?.clear(); sessionRevocationCapture=null; sessionRevocationEvidence=null
+        employeePolicyUpdateCapture?.images?.clear(); employeePolicyUpdateCapture=null; employeePolicyUpdateEvidence=null
         administrationCancellationCapture?.images?.clear(); administrationCancellationCapture=null; administrationCancellationEvidence=null
         employeeCreationCancellationCapture?.images?.clear(); employeeCreationCancellationCapture=null
         employeeCreationCancellationEvidence=null; employeeCreationCancellationPreparedIntentDigest=null
@@ -4587,11 +4649,17 @@ internal class RoomRuntimeHistoryFrame internal constructor(
                     check(s.getText(0) == "text" && s.getColumnType(1) == 1 && s.getLong(1) == 64L &&
                         s.getColumnType(2) == 3 && s.getText(3) == "blob" && s.getColumnType(4) == 1 &&
                         s.getLong(4) in 1L..RuntimeHistoryProfileV2.MAX_CHUNK_BYTES.toLong() && s.getColumnType(5) == 4)
-                    val bytes = s.getBlob(5)
+                    val stored = s.getBlob(5)
+                    val bytes = try {
+                        check(stored.size.toLong() == s.getLong(4))
+                        StorageBlobCompressionV1.decodeHistoryChunk(stored)
+                    } catch (failure: Throwable) {
+                        stored.fill(0); throw failure
+                    }
+                    if (bytes !== stored) stored.fill(0)
                     try {
                         val digest = s.getText(2)
-                        check(bytes.size.toLong() == s.getLong(4) &&
-                            RuntimeHistoryCodecV2.chunkDigest(header.sequence, ordinal, bytes).value == digest && !s.step())
+                        check(RuntimeHistoryCodecV2.chunkDigest(header.sequence, ordinal, bytes).value == digest && !s.step())
                         RuntimeHistoryChunkRowV2(header.sequence, ordinal, digest, bytes)
                     } catch (failure: Throwable) { bytes.fill(0); throw failure }
                 }
@@ -4665,7 +4733,14 @@ internal class RoomRuntimeHistoryFrame internal constructor(
             check(at < expectedCount)
             val ordinal = s.getLong(0).toInt()
             check(ordinal == at)
-            consume(RuntimeHistoryChunkRowV2(sequence, ordinal, s.getText(1), s.getBlob(2)))
+            val stored = s.getBlob(2)
+            val plain = try {
+                StorageBlobCompressionV1.decodeHistoryChunk(stored)
+            } catch (failure: Throwable) {
+                stored.fill(0); throw failure
+            }
+            if (plain !== stored) stored.fill(0)
+            consume(RuntimeHistoryChunkRowV2(sequence, ordinal, s.getText(1), plain))
             at++
         }
         check(at == expectedCount)
@@ -4686,9 +4761,10 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         private suspend fun flush() {
             historyCapacityV2(chunks<RuntimeHistoryProfileV2.MAX_EVENT_CHUNKS)
             val value=bytes.copyOf(used)
+            val stored=StorageBlobCompressionV1.encodeIfSmaller(value, 64)
             try { execute("INSERT INTO runtime_history_chunk_v2 VALUES(?,?,?,?)",listOf(sequence,chunks,
-                RuntimeHistoryCodecV2.chunkDigest(sequence,chunks,value).value,value)) }
-            finally { value.fill(0); bytes.fill(0); used=0 }
+                RuntimeHistoryCodecV2.chunkDigest(sequence,chunks,value).value,stored)) }
+            finally { if (stored !== value) stored.fill(0); value.fill(0); bytes.fill(0); used=0 }
             chunks++
         }
         suspend fun finish() { if (used>0) flush(); check(chunks>0) }

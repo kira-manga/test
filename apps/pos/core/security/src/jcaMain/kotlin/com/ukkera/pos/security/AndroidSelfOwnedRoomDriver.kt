@@ -244,14 +244,25 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
                 statements.toList().forEach { it.closeFromConnection() }
                 closeWitnessStatement()
                 val actualRaw = checkNotNull(raw)
+                var checkpointFailure: Throwable? = null
                 if (!actualRaw.inTransaction()) {
                     try {
-                        actualRaw.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { it.step() }
-                    } catch (_: Throwable) {
-                        // Best-effort truncate checkpoint before final SQLite close; raw.close() still runs.
+                        actualRaw.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { stmt ->
+                            check(stmt.step()) { "WAL checkpoint returned no status row" }
+                            val busy = stmt.getLong(0)
+                            val log = stmt.getLong(1)
+                            val checkpointed = stmt.getLong(2)
+                            check(!stmt.step()) { "WAL checkpoint returned multiple status rows" }
+                            check(busy == 0L && (log == -1L || log == checkpointed)) {
+                                "WAL checkpoint incomplete on close: busy=$busy log=$log checkpointed=$checkpointed"
+                            }
+                        }
+                    } catch (failure: Throwable) {
+                        checkpointFailure = failure
                     }
                 }
                 actualRaw.close(); raw = null; actuallyClosed = true
+                checkpointFailure?.let { throw it }
             } catch (failure: Throwable) { coroutines.fault(failure); throw failure }
         }
         fun requireNoLiveSteppedStatements() {

@@ -243,10 +243,11 @@ private class ColdCensusCut(private val rows: Map<NativeHistoryTableV2, List<Col
         check(obligations.first().text("kind") == "journal.upload")
         check(ColdCensusSlice(obligations.first().bytes("body")).frames().map { it.text() } == listOf("ukkera.journal-upload/v1",
             saved.scope.branchId.value, result.authorityEpoch.value.toString(), result.sequence.value.toString(), journal.text("hash")))
-        val tag = ColdCensusBinaryReader(journal.bytes("envelope")).text(48)
+        val envelopeBytes = com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(journal.bytes("envelope"))
+        val tag = ColdCensusBinaryReader(envelopeBytes).text(48)
         when (tag) {
             "ukkera.journal/v1", "ukkera.journal/native-original-v2" -> {
-                val fields = ColdCensusSlice(journal.bytes("envelope")).frames()
+                val fields = ColdCensusSlice(envelopeBytes).frames()
                 val native = tag == "ukkera.journal/native-original-v2"
                 check(fields.size == if (native) 21 else 20)
                 val metadata = listOf(tag, operation.text("scope"), saved.assignmentId.value, result.authorityEpoch.value.toString(),
@@ -406,7 +407,10 @@ private class ColdCensusCell(val type: NativeHistorySqliteTypeV2, val integer: L
 private class ColdCensusRow(private val cells: Map<String, ColdCensusCell>) {
     fun text(name: String): String = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.TEXT); it.bytes.decodeToString(throwOnInvalidSequence = true) }
     fun integer(name: String): Long = cells.getValue(name).let { check(it.type == NativeHistorySqliteTypeV2.INTEGER); checkNotNull(it.integer) }
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun textBytes(name: String): String = bytes(name).decodeToString(throwOnInvalidSequence = true)
     fun key(table: NativeHistoryTableV2): String = coldCensusTextHash(table.keyColumns.joinToString("|") { cells.getValue(it).fingerprint() })
     fun fingerprint(): String = coldCensusTextHash(cells.toSortedMap().entries.joinToString("|") { "${it.key}=${it.value.fingerprint()}" })

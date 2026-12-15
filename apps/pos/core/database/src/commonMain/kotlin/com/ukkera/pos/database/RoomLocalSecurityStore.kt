@@ -522,6 +522,12 @@ internal class RoomLocalSecurityTransaction internal constructor(
     internal fun completeHistorySessionRevocation(capture: RuntimeSessionRevocationHistoryCapture) {
         database.runtimeHistoryOwner?.frameFor(connection)?.completeSessionRevocation(capture)
     }
+    internal fun beginHistoryEmployeePolicyUpdate(capture: RuntimeEmployeePolicyUpdateCapture) {
+        database.runtimeHistoryOwner?.frameFor(connection)?.beginEmployeePolicyUpdate(capture)
+    }
+    internal fun completeHistoryEmployeePolicyUpdate(capture: RuntimeEmployeePolicyUpdateCapture) {
+        database.runtimeHistoryOwner?.frameFor(connection)?.completeEmployeePolicyUpdate(capture)
+    }
     internal fun beginHistoryEmployeeCreationCancellation(capture: RuntimeEmployeeCreationCancellationCapture) {
         checkNotNull(database.runtimeHistoryOwner).frameFor(connection).beginEmployeeCreationCancellation(capture)
     }

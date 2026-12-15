@@ -85,7 +85,30 @@ internal class SqliteBackupHistoryRead(
         }
         val chunk = NativeHistoryPhysicalReadProfileV2.CHUNK_BYTES
         requireNoRows("SELECT 1 FROM runtime_history_chunk_v2 c JOIN runtime_history_event_v2 e ON e.sequence=c.sequence " +
-            "WHERE length(c.bytes)!=CASE WHEN c.ordinal=e.chunkCount-1 THEN e.payloadBytes-(e.chunkCount-1)*$chunk ELSE $chunk END LIMIT 1")
+            "WHERE length(c.bytes) > CASE WHEN c.ordinal=e.chunkCount-1 THEN e.payloadBytes-(e.chunkCount-1)*$chunk ELSE $chunk END LIMIT 1")
+        connection.prepare(
+            "SELECT c.bytes, CASE WHEN c.ordinal=e.chunkCount-1 THEN e.payloadBytes-(e.chunkCount-1)*$chunk ELSE $chunk END " +
+                "FROM runtime_history_chunk_v2 c JOIN runtime_history_event_v2 e ON e.sequence=c.sequence",
+        ).use { stmt ->
+            while (stmt.step()) {
+                val stored = stmt.getBlob(0)
+                val expectedLen = stmt.getLong(1)
+                if (expectedLen !in 1L..chunk.toLong()) {
+                    stored.fill(0)
+                    fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                }
+                val plain = try {
+                    com.ukkera.pos.security.StorageBlobCodecV1.decode(stored, chunk, expectedLength = expectedLen.toInt())
+                } catch (_: IllegalStateException) {
+                    stored.fill(0)
+                    fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                }
+                if (plain !== stored) stored.fill(0)
+                val valid = plain.size.toLong() == expectedLen
+                plain.fill(0)
+                if (!valid) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+            }
+        }
         requireNoRows("SELECT 1 FROM runtime_history_row_version_v2 v LEFT JOIN runtime_history_row_version_v2 p " +
             "ON p.sequence=v.previousSequence AND p.ordinal=v.previousOrdinal WHERE " +
             "(v.version=1 AND (v.previousSequence IS NOT NULL OR v.previousOrdinal IS NOT NULL OR v.previousVersion IS NOT NULL)) " +
@@ -226,73 +249,10 @@ internal class SqliteBackupHistoryRead(
 
     private fun decodeBackupFragmentPayload(stored: ByteArray, expectedByteCount: Long): ByteArray {
         if (expectedByteCount !in 1L..49_152L) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-        val expectedLen = expectedByteCount.toInt()
-        if (stored.size == expectedLen) return stored
-        val headerBytes = 12
-        if (stored.size <= headerBytes || stored.size >= expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-        val magic = byteArrayOf(0x55, 0x4B, 0x5A, 0x34, 0x01, 0x00, 0x00, 0x00)
-        for (i in magic.indices) {
-            if (stored[i] != magic[i]) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-        }
-        val declaredLen = ((stored[8].toInt() and 0xFF) shl 24) or
-            ((stored[9].toInt() and 0xFF) shl 16) or
-            ((stored[10].toInt() and 0xFF) shl 8) or
-            (stored[11].toInt() and 0xFF)
-        if (declaredLen != expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-        val out = ByteArray(expectedLen)
-        var inPos = headerBytes
-        var outPos = 0
-        val inLen = stored.size
-        try {
-            while (inPos < inLen) {
-                if (outPos >= expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                val token = stored[inPos++].toInt() and 0xFF
-                var litLen = token ushr 4
-                val remOut = expectedLen - outPos
-                if (litLen > remOut) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                if (litLen == 15) {
-                    while (true) {
-                        if (inPos >= inLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                        val add = stored[inPos++].toInt() and 0xFF
-                        if (add > remOut - litLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                        litLen += add
-                        if (add != 255) break
-                    }
-                }
-                if (litLen > inLen - inPos || litLen > remOut) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                if (litLen > 0) {
-                    stored.copyInto(out, outPos, inPos, inPos + litLen)
-                    inPos += litLen
-                    outPos += litLen
-                }
-                if (inPos == inLen) {
-                    if ((token and 0x0F) != 0 || litLen <= 0) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                    break
-                }
-                if (inLen - inPos < 2) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                val offset = (stored[inPos].toInt() and 0xFF) or ((stored[inPos + 1].toInt() and 0xFF) shl 8)
-                inPos += 2
-                if (offset !in 1..outPos) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                var matchLen = (token and 0x0F) + 4
-                val remMatch = expectedLen - outPos
-                if (matchLen > remMatch) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                if ((token and 0x0F) == 15) {
-                    while (true) {
-                        if (inPos >= inLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                        val add = stored[inPos++].toInt() and 0xFF
-                        if (add > remMatch - matchLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-                        matchLen += add
-                        if (add != 255) break
-                    }
-                }
-                var src = outPos - offset
-                repeat(matchLen) { out[outPos++] = out[src++] }
-            }
-            if (outPos != expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-            return out
-        } catch (failure: Throwable) {
-            out.fill(0)
-            throw failure
+        return try {
+            com.ukkera.pos.security.StorageBlobCodecV1.decode(stored, 49_152, expectedLength = expectedByteCount.toInt())
+        } catch (_: IllegalStateException) {
+            fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
         }
     }
 }

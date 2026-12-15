@@ -2910,8 +2910,31 @@ object FrozenLanD04D11D12ClientProcess {
         return handoffId
     }
 
+    private suspend fun readCheckoutPageRetrying(session: BranchUiSession): LocalWorkflowPage {
+        var lastReply: LocalReadResult? = null
+        repeat(15) { attempt ->
+            val reply = session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT))
+            lastReply = reply
+            when (reply) {
+                is LocalReadResult.Available -> return reply.page
+                is LocalReadResult.Unavailable -> {
+                    if (reply.problem !in setOf(
+                            LocalServiceProblem.UNAVAILABLE,
+                            LocalServiceProblem.RETRY_LATER,
+                            LocalServiceProblem.READ_RESTART_REQUIRED,
+                        )
+                    ) {
+                        error("Non-retryable CHECKOUT read reply: $reply")
+                    }
+                    if (attempt < 14) delay(150)
+                }
+            }
+        }
+        return assertIs<LocalReadResult.Available>(lastReply, "CHECKOUT read remained unavailable: $lastReply").page
+    }
+
     private suspend fun createUnpaidOrder(session: BranchUiSession, skuQuantities: List<Pair<DomainId, String>>): DomainId {
-        val page = assertIs<LocalReadResult.Available>(session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT))).page
+        val page = readCheckoutPageRetrying(session)
         val createForm = page.forms.single { it.action == LocalAction.ORDER_CREATE }
         val catalogRev = (createForm.fields.filterIsInstance<LocalFormField.Scalar>()
             .single { it.field == LocalField.EXPECTED_CATALOG_REVISION }.initialValue as LocalScalarValue.Integer).value

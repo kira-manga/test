@@ -121,7 +121,7 @@ internal class SupplierReferenceV2Census private constructor(
 
             val envelope = journal.bytes("envelope")
             check(journal.text("hash") == sha256(envelope).value)
-            val fields = supplierReferenceV2Frames(envelope)
+            val fields = supplierReferenceV2Frames(com.ukkera.pos.android.independent.CensusStorageDecodeV1.unwrapJournalEnvelope(envelope))
             check(fields.size == 20 && fields[0].supplierReferenceV2Text() == "ukkera.journal/v1")
             check(fields.take(16).map { it.supplierReferenceV2Text() } == listOf(
                 "ukkera.journal/v1", operation.text("scope"), journal.text("assignmentId"), epoch.toString(),
@@ -294,7 +294,10 @@ private class SupplierReferenceV2Cell(val integer: Long?, val bytes: ByteArray)
 private class SupplierReferenceV2Row(private val cells: Map<String, SupplierReferenceV2Cell>) {
     fun text(name: String): String = cells.getValue(name).bytes.supplierReferenceV2Text()
     fun integer(name: String): Long = checkNotNull(cells.getValue(name).integer)
-    fun bytes(name: String): ByteArray = cells.getValue(name).bytes
+    fun bytes(name: String): ByteArray {
+        val raw = cells.getValue(name).bytes
+        return if (name == "payload") com.ukkera.pos.android.independent.CensusStorageDecodeV1.decodePayload(raw) else raw
+    }
     fun fingerprint(): String = cells.toSortedMap().entries.joinToString("|") { (name, value) ->
         "$name:${value.integer ?: "-"}:${sha256(value.bytes).value}"
     }

@@ -428,9 +428,16 @@ internal class TransactionPlanSpool private constructor(
                 }
             } else {
                 loan.sql("UPDATE main.aggregate_state SET revision=?,schema=?,payload=?,payloadHash=? WHERE scope=? AND kind=? AND id=? AND revision=?") { statement ->
-                    statement.bindLong(1, write.storageGeneration.value); statement.bindText(2, write.schema); statement.bindBlob(3, write.payload.copyBytes())
-                    statement.bindText(4, write.payloadDigest.value); statement.bindText(5, context.scope.storageKey()); statement.bindText(6, write.key.kind)
-                    statement.bindText(7, write.key.id.value); statement.bindLong(8, expected.value); stockSqlRequireV2(!statement.step())
+                    val plain = write.payload.copyBytes()
+                    val stored = StorageBlobCompressionV1.encodeIfSmaller(plain, 64)
+                    try {
+                        statement.bindLong(1, write.storageGeneration.value); statement.bindText(2, write.schema); statement.bindBlob(3, stored)
+                        statement.bindText(4, write.payloadDigest.value); statement.bindText(5, context.scope.storageKey()); statement.bindText(6, write.key.kind)
+                        statement.bindText(7, write.key.id.value); statement.bindLong(8, expected.value); stockSqlRequireV2(!statement.step())
+                    } finally {
+                        if (stored !== plain) stored.fill(0)
+                        plain.fill(0)
+                    }
                 }
                 requireOneChange()
             }
@@ -661,8 +668,15 @@ internal class TransactionPlanSpool private constructor(
         s.bindText(1, loan.frameId.value); s.bindLong(2, space.tag.toLong()); s.bindText(3, group.value); s.bindText(4, id.value)
     }
     private fun bindWrite(s: SQLiteStatement, write: RetainedAggregateWrite) {
-        s.bindText(1, context.scope.storageKey()); s.bindText(2, write.key.kind); s.bindText(3, write.key.id.value); s.bindLong(4, write.storageGeneration.value)
-        s.bindText(5, write.schema); s.bindBlob(6, write.payload.copyBytes()); s.bindText(7, write.payloadDigest.value)
+        val plain = write.payload.copyBytes()
+        val stored = StorageBlobCompressionV1.encodeIfSmaller(plain, 64)
+        try {
+            s.bindText(1, context.scope.storageKey()); s.bindText(2, write.key.kind); s.bindText(3, write.key.id.value); s.bindLong(4, write.storageGeneration.value)
+            s.bindText(5, write.schema); s.bindBlob(6, stored); s.bindText(7, write.payloadDigest.value)
+        } finally {
+            if (stored !== plain) stored.fill(0)
+            plain.fill(0)
+        }
     }
     private fun planStorage(): String = listOf(stockTextStorageV2("frameId", 36, 36), "typeof(section)='integer' AND section BETWEEN 1 AND 8",
         stockTextStorageV2("keyA", 0, 112), stockTextStorageV2("keyB", 0, 256),
