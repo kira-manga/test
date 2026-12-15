@@ -82,7 +82,7 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
         actual.requireNoLiveSteppedStatements()
         val hash = actual.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
         check(actual.scalarLong("PRAGMA main.user_version") == NativeHistoryPhysicalReadProfileV2.ROOM_SCHEMA_VERSION.toLong())
-        check(actual.scalarText("PRAGMA main.journal_mode").lowercase() == "truncate" &&
+        check(actual.scalarText("PRAGMA main.journal_mode").lowercase() == "wal" &&
             actual.scalarLong("PRAGMA main.synchronous") == 2L && actual.scalarLong("PRAGMA foreign_keys") == 1L)
         val identity = namespace.observeRoomDatabaseIdentity(databasePath, hash)
         anchor.bindOriginalDatabase(identity)
@@ -220,7 +220,15 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
             if (!ready) coroutines.traceStage("initial-sql-prepare-before-actor")
             val actor = coroutines.sqlActor()
             check(!closeStarted && !actuallyClosed)
-            val actualSql = if (!ready && sql == "PRAGMA temp_store = MEMORY") "PRAGMA temp_store = FILE" else sql
+            val actualSql = if (!ready) {
+                val trimmed = sql.trim()
+                when {
+                    trimmed == "PRAGMA temp_store = MEMORY" -> "PRAGMA temp_store = FILE"
+                    trimmed.equals("PRAGMA synchronous = NORMAL", ignoreCase = true) ||
+                        trimmed.equals("PRAGMA main.synchronous = NORMAL", ignoreCase = true) -> "PRAGMA synchronous = FULL"
+                    else -> sql
+                }
+            } else sql
             val kind = SqlKind(actualSql)
             authorize(actor, kind, submitting = false)
             return try {
@@ -235,7 +243,15 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
             try {
                 statements.toList().forEach { it.closeFromConnection() }
                 closeWitnessStatement()
-                checkNotNull(raw).close(); raw = null; actuallyClosed = true
+                val actualRaw = checkNotNull(raw)
+                if (!actualRaw.inTransaction()) {
+                    try {
+                        actualRaw.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { it.step() }
+                    } catch (_: Throwable) {
+                        // Best-effort truncate checkpoint before final SQLite close; raw.close() still runs.
+                    }
+                }
+                actualRaw.close(); raw = null; actuallyClosed = true
             } catch (failure: Throwable) { coroutines.fault(failure); throw failure }
         }
         fun requireNoLiveSteppedStatements() {

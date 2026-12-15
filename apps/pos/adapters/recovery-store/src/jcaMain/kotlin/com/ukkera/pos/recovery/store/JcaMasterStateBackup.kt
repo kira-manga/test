@@ -195,7 +195,10 @@ public class FileMasterStateSnapshot(
 
         /** Room identity hash and user_version read from the captured snapshot itself. */
         public suspend fun readSchema(file: File): Pair<Int, String> = io {
-            BundledSQLiteDriver().open(file.absolutePath, SQLITE_OPEN_READONLY).use { connection ->
+            BundledSQLiteDriver().open(
+                jcaImmutableReadOnlyUri(file.absolutePath),
+                SQLITE_OPEN_READONLY or 0x00000040,
+            ).use { connection ->
                 connection.scalarLong("PRAGMA main.user_version").toInt() to
                     connection.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
             }
@@ -340,7 +343,10 @@ public class FileMasterRestoreTarget(
             private fun inspect(bytes: Long, sha: String): MasterRestoredObservation {
                 var integrity = false; var version = -1; var identity = ""
                 runCatching {
-                    BundledSQLiteDriver().open(database.absolutePath, SQLITE_OPEN_READONLY).use { c ->
+                    BundledSQLiteDriver().open(
+                        jcaImmutableReadOnlyUri(database.absolutePath),
+                        SQLITE_OPEN_READONLY or 0x00000040,
+                    ).use { c ->
                         integrity = c.scalarText("PRAGMA integrity_check") == "ok"
                         version = c.scalarLong("PRAGMA main.user_version").toInt()
                         identity = c.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
@@ -431,4 +437,21 @@ private fun restrictToOwner(file: File) {
     file.setReadable(false, false); file.setReadable(true, true)
     file.setWritable(false, false); file.setWritable(true, true)
     if (file.isDirectory) { file.setExecutable(false, false); file.setExecutable(true, true) }
+}
+
+internal fun jcaImmutableReadOnlyUri(path: String): String {
+    val normalized = path.replace('\\', '/')
+    return buildString(normalized.length + 24) {
+        append("file:")
+        if (!normalized.startsWith("/")) append('/')
+        for (ch in normalized) {
+            when (ch) {
+                '%' -> append("%25")
+                '?' -> append("%3F")
+                '#' -> append("%23")
+                else -> append(ch)
+            }
+        }
+        append("?immutable=1")
+    }
 }

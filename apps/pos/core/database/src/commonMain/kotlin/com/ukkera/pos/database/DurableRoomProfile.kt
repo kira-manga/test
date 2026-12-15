@@ -4,15 +4,20 @@ import androidx.room3.RoomDatabase
 import androidx.room3.Transactor
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.ukkera.pos.security.SelfOwnedNativeRoomCoroutineDriver
 import kotlinx.coroutines.Dispatchers
 
 /**
- * Room3 3.0.3 public-API durability candidate, not a power-loss qualification.
- * Non-WAL Room sets FULL before create/migrate AND for subsequent connections.
- * onOpen-only WAL tuning is deliberately not used. A custom pooled driver cannot
- * silently ignore the requested single Room connection.
+ * Room3 3.0.3 WAL durability profile (Option B / #727):
+ * - Enforces `PRAGMA journal_mode = WAL` with `PRAGMA synchronous = FULL`, `PRAGMA foreign_keys = ON`,
+ *   `PRAGMA busy_timeout = 15000`, `PRAGMA wal_autocheckpoint = 1000`, and `PRAGMA cache_size = -32768`.
+ * - Intercepts Room's automatic WAL `PRAGMA synchronous = NORMAL` downgrade during initial connection
+ *   setup so `FULL` durability holds BEFORE migrations, schema creation, and every subsequent query
+ *   (without silently repairing explicit post-open tampering).
+ * - Standard non-owned databases use Room's full multi-connection WAL reader/writer pool; self-owned
+ *   custody drivers retain their single owned writer pool while running in WAL + `synchronous = FULL`.
  */
 internal fun <T : RoomDatabase> buildDurableRoom(
     builder: RoomDatabase.Builder<T>,
@@ -20,22 +25,25 @@ internal fun <T : RoomDatabase> buildDurableRoom(
 ): T {
     require(!driver.hasConnectionPool) { "Driver-internal pools are not qualified" }
     val owned = (driver as? SelfOwnedNativeRoomCoroutineDriver)?.ownedRoomCoroutines
-    val database = builder
-        .setDriver(driver)
-        .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-        .setSingleConnectionPool()
+    val configuredDriver = if (owned != null) driver else DurableWalSqliteDriver(driver)
+    val configuredBuilder = builder
+        .setDriver(configuredDriver)
+        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .setQueryCoroutineContext(owned?.contextForActualBuilder(driver) ?: Dispatchers.Default)
         .addCallback(DurableRoomTuningCallback)
         .addCallback(ImmutableFactsCallback)
-        .build()
+    if (owned != null) {
+        configuredBuilder.setSingleConnectionPool()
+    }
+    val database = configuredBuilder.build()
     owned?.afterActualBuilder(driver)
     return database
 }
 
 internal suspend fun requireDurableWriter(connection: Transactor) {
     check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
-    check(connection.usePrepared("PRAGMA main.journal_mode") { it.step() && it.getText(0).lowercase() == "truncate" }) {
-        "Unexpected journal mode: no in-memory/WAL fallback"
+    check(connection.usePrepared("PRAGMA main.journal_mode") { it.step() && it.getText(0).lowercase() == "wal" }) {
+        "Unexpected journal mode: WAL required"
     }
     check(connection.usePrepared("PRAGMA main.synchronous") { it.step() && it.getLong(0) == 2L }) { "Writer is not synchronous FULL" }
     check(connection.usePrepared("PRAGMA foreign_keys") { it.step() && it.getLong(0) == 1L }) { "Foreign keys are disabled" }
@@ -46,10 +54,76 @@ internal suspend fun requireDurableWriter(connection: Transactor) {
     }) { "Master financial storage must be file-backed" }
 }
 
-/** Connection-local SQLite page cache tuning only; never changes temp_store, TRUNCATE/FULL durability or schema checks. */
+/** Explicitly checkpoints and truncates the WAL into the main database file (`closed_wal_bytes == 0`). */
+internal suspend fun checkpointMasterWal(connection: Transactor) {
+    connection.usePrepared("PRAGMA main.wal_checkpoint(TRUNCATE)") { it.step() }
+}
+
+/** Synchronous WAL checkpoint for raw SQLiteConnection lifecycle/backup/compaction boundaries. */
+internal fun checkpointMasterWalRaw(connection: SQLiteConnection) {
+    connection.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { it.step() }
+}
+
+/** Connection-local SQLite WAL & page cache tuning applied on database open. */
 private object DurableRoomTuningCallback : RoomDatabase.Callback() {
     override suspend fun onOpen(connection: SQLiteConnection) {
-        connection.prepare("PRAGMA cache_size=-32768").use { it.step() }
+        connection.prepare("PRAGMA synchronous = FULL").use { it.step() }
+        connection.prepare("PRAGMA foreign_keys = ON").use { it.step() }
+        connection.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
+        connection.prepare("PRAGMA wal_autocheckpoint = 1000").use { it.step() }
+        connection.prepare("PRAGMA cache_size = -32768").use { it.step() }
+    }
+}
+
+private class DurableWalSqliteDriver(
+    private val delegate: SQLiteDriver,
+) : SQLiteDriver {
+    override val hasConnectionPool: Boolean get() = false
+
+    override fun open(fileName: String): SQLiteConnection {
+        val raw = delegate.open(fileName)
+        return try {
+            // Apply connection-local defaults on BOTH writer and WAL reader pool connections.
+            raw.prepare("PRAGMA synchronous = FULL").use { it.step() }
+            raw.prepare("PRAGMA foreign_keys = ON").use { it.step() }
+            raw.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
+            raw.prepare("PRAGMA cache_size = -32768").use { it.step() }
+            DurableWalConnection(raw)
+        } catch (failure: Throwable) {
+            try { raw.close() } catch (_: Throwable) { }
+            throw failure
+        }
+    }
+
+    private class DurableWalConnection(
+        private val raw: SQLiteConnection,
+    ) : SQLiteConnection {
+        private var initialSyncEnforced = false
+
+        override fun inTransaction(): Boolean = raw.inTransaction()
+
+        override fun prepare(sql: String): SQLiteStatement {
+            val actualSql = if (!initialSyncEnforced && isRoomInitialNormalSync(sql)) {
+                initialSyncEnforced = true
+                "PRAGMA synchronous = FULL"
+            } else {
+                if (!initialSyncEnforced && sql.trim().equals("PRAGMA wal_autocheckpoint = 1000", ignoreCase = true)) {
+                    initialSyncEnforced = true
+                }
+                sql
+            }
+            return raw.prepare(actualSql)
+        }
+
+        override fun close() {
+            raw.close()
+        }
+
+        private fun isRoomInitialNormalSync(sql: String): Boolean {
+            val normalized = sql.trim()
+            return normalized.equals("PRAGMA synchronous = NORMAL", ignoreCase = true) ||
+                normalized.equals("PRAGMA main.synchronous = NORMAL", ignoreCase = true)
+        }
     }
 }
 

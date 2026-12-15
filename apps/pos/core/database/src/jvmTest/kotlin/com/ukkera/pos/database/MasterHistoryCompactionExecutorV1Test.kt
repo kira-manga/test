@@ -167,6 +167,72 @@ class MasterHistoryCompactionExecutorV1Test {
                         s.bindNull(14); s.bindLong(15, Long.MAX_VALUE)
                         s.step()
                     }
+                    // Seed a settled historical stock reservation + allocation (cold seq 10, exposure=0) that MUST be pruned,
+                    // plus an OPEN stock reservation (cold seq 11, exposure=5) that MUST be preserved indefinitely!
+                    val settledResId = testId(850).value
+                    val openResId = testId(851).value
+                    val settledAllocId = testId(852).value
+                    val settledResPayload = "{\"reservation\":\"settled\",\"qty\":0}".encodeToByteArray()
+                    val openResPayload = "{\"reservation\":\"open\",\"qty\":5}".encodeToByteArray()
+                    val settledAllocPayload = "{\"allocation\":\"settled\"}".encodeToByteArray()
+                    for ((kind, id, payload) in listOf(
+                        Triple("local.stock.v2.reservation", settledResId, settledResPayload),
+                        Triple("local.stock.v2.reservation", openResId, openResPayload),
+                        Triple("local.stock.v2.allocation", settledAllocId, settledAllocPayload),
+                    )) {
+                        usePrepared(
+                            "INSERT INTO aggregate_state(scope, kind, id, revision, schema, payload, payloadHash) VALUES(?,?,?,?,?,?,?)",
+                        ) { s ->
+                            s.bindText(1, scopeKey); s.bindText(2, kind); s.bindText(3, id)
+                            s.bindLong(4, 1L); s.bindText(5, "$kind/v2"); s.bindBlob(6, payload); s.bindText(7, sha256(payload).value)
+                            s.step()
+                        }
+                    }
+                    usePrepared(
+                        "INSERT INTO unique_claim(scope, namespace, `key`, ownerId) VALUES(?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "stock.reservation"); s.bindText(3, settledResId); s.bindText(4, settledResId)
+                        s.step()
+                    }
+                    usePrepared(
+                        """
+                        INSERT INTO stock_reservation_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                               orderId, collectionId, originalActorId, status, exposure, expiresAtMillis)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "local.stock.v2.reservation"); s.bindText(3, settledResId)
+                        s.bindLong(4, 1L); s.bindText(5, opIdsBySeq.getValue(10L).value); s.bindText(6, sha256(settledResPayload).value)
+                        s.bindText(7, testId(860).value); s.bindText(8, ""); s.bindText(9, actorId.value)
+                        s.bindLong(10, 3L); s.bindLong(11, 3L); s.bindNull(12) // ISSUED + PAID (settled)
+                        s.step()
+                    }
+                    usePrepared(
+                        """
+                        INSERT INTO stock_reservation_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                               orderId, collectionId, originalActorId, status, exposure, expiresAtMillis)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "local.stock.v2.reservation"); s.bindText(3, openResId)
+                        s.bindLong(4, 1L); s.bindText(5, opIdsBySeq.getValue(11L).value); s.bindText(6, sha256(openResPayload).value)
+                        s.bindText(7, testId(861).value); s.bindText(8, ""); s.bindText(9, actorId.value)
+                        s.bindLong(10, 1L); s.bindLong(11, 1L); s.bindNull(12) // RESERVED + UNCOLLECTED (open)
+                        s.step()
+                    }
+                    usePrepared(
+                        """
+                        INSERT INTO stock_allocation_index_v2(scope, recordKind, recordId, aggregateGeneration, producerOperationId, payloadHash,
+                                                              reservationId, allocationId, lineId, positionId, holdReason)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                        """.trimIndent(),
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, "local.stock.v2.allocation"); s.bindText(3, settledAllocId)
+                        s.bindLong(4, 1L); s.bindText(5, opIdsBySeq.getValue(10L).value); s.bindText(6, sha256(settledAllocPayload).value)
+                        s.bindText(7, settledResId); s.bindText(8, settledAllocId); s.bindText(9, testId(862).value)
+                        s.bindText(10, posId); s.bindLong(11, 0L)
+                        s.step()
+                    }
                     val outboxBody = "{\"deliver\":\"hot-intent\"}".encodeToByteArray()
                     usePrepared(
                         "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
@@ -385,6 +451,11 @@ class MasterHistoryCompactionExecutorV1Test {
                 }
             }
             assertEquals(1L, targetCount("stock_position_index_v2"))
+            assertEquals(1L, targetCount("stock_reservation_index_v2"), "Open reservation (exposure=5) must survive; settled (exposure=0) must be pruned")
+            assertEquals(0L, targetCount("stock_allocation_index_v2"), "Settled historical stock allocation must be pruned")
+            assertEquals(2, summary.prunedAggregates, "Settled historical reservation + allocation aggregates must be pruned")
+            assertEquals(1, summary.prunedClaims, "Orphaned settled claim must be pruned")
+            assertEquals(2, summary.prunedStockIndexRows, "Settled reservation + allocation index rows must be pruned")
             assertEquals(1L, targetCount("protected_effective_policy"))
             assertEquals(1L, targetCount("protected_local_auth_configuration"))
         } finally {

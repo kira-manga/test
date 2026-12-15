@@ -44,7 +44,7 @@ class StoreMigrationProfileTest {
             // This runs INSIDE Room's real migration, before user onOpen. An onOpen-
             // only synchronous correction would therefore fail this assertion.
             connection.prepare("PRAGMA main.synchronous").use { check(it.step()); assertEquals(2L, it.getLong(0)) }
-            connection.prepare("PRAGMA main.journal_mode").use { check(it.step()); assertEquals("truncate", it.getText(0)) }
+            connection.prepare("PRAGMA main.journal_mode").use { check(it.step()); assertEquals("wal", it.getText(0).lowercase()) }
             connection.prepare("PRAGMA database_list").use { s ->
                 var file = false
                 while (s.step()) if (s.getText(1) == "main") file = s.getText(2).isNotEmpty()

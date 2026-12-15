@@ -149,6 +149,7 @@ public data class CompactedArchiveSegmentV1(
     public val compressedPayloadSha256: String,
     public val tombstones: List<CompactedOperationTombstoneV1>,
     public val fragmentRowCount: Int,
+    public val settledAggregateKeys: List<String> = emptyList(),
 ) {
     /** Verifies SHA-256 digests, decompresses deterministically, and returns the exact archived payload JSON. */
     public fun verifyAndDecompress(maxOutputBytes: Int = 64 * 1_024 * 1_024): String {
@@ -441,13 +442,14 @@ public class MasterHistoryCompactionExecutorV1(
         val scopeKey = scope.storageKey()
         val epoch = authority.epoch.value
 
-        val archivedRecords = database.useReaderConnection { connection ->
+        val (archivedRecords, settledAggregateKeys) = database.useReaderConnection { connection ->
             connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
                 val ops = usePrepared(
                     """
                     SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
                            o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
-                           o.resultHash, o.committedAt, o.result
+                           o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
+                           j.assignmentId
                     FROM journal_envelope j
                     JOIN operation_result o
                       ON o.scope = j.scope AND o.operationId = j.operationId
@@ -474,6 +476,9 @@ public class MasterHistoryCompactionExecutorV1(
                             val resHash = stmt.getText(10)
                             val committedAt = stmt.getText(11)
                             val resBytes = stmt.getBlob(12)
+                            val authId = stmt.getText(13)
+                            val policyRev = stmt.getLong(14)
+                            val assignmentId = stmt.getText(15)
                             check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
                             check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
                             val tombstone = CompactedOperationTombstoneV1(
@@ -491,12 +496,112 @@ public class MasterHistoryCompactionExecutorV1(
                                 previousJournalHash = prevHash,
                                 committedAt = committedAt,
                             )
-                            add(Triple(tombstone, resBytes, envBytes))
+                            val opRow = OperationRow(
+                                scope = scopeKey, operationId = opId, actorId = actorId,
+                                command = cmd, commandVersion = cmdVer, digest = digest, outcome = outcome,
+                                result = resBytes, resultHash = resHash, sequence = seq, epoch = epoch,
+                                committedAt = committedAt, authenticationId = authId, policyRevision = policyRev,
+                            )
+                            val jRow = JournalRow(
+                                scope = scopeKey, sequence = seq, operationId = opId,
+                                assignmentId = assignmentId, epoch = epoch, previousHash = prevHash,
+                                hash = jHash, envelope = envBytes,
+                            )
+                            add(Triple(tombstone, opRow, jRow))
                         }
                     }
                 }
 
-                ops.map { (tombstone, resBytes, envBytes) ->
+                val compactedOpIds = ops.mapTo(HashSet()) { it.first.operationId }
+                val candidateSettledKeys = linkedSetOf<String>()
+
+                // 1. Collect settled historical aggregate keys from real retained journal envelopes.
+                for ((tombstone, opRow, jRow) in ops) {
+                    val decoded = runCatching {
+                        decodeRetainedCommand(scope, OperationId(tombstone.operationId), opRow, jRow)
+                    }.getOrNull()
+                    if (decoded != null) {
+                        for (write in decoded.aggregateWrites) {
+                            if (write.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                                candidateSettledKeys += "${write.key.kind}/${write.key.id.value}"
+                            }
+                        }
+                    }
+                }
+
+                // 2. Collect settled historical stock index rows produced by compacted operations.
+                suspend fun collectIndexKeys(sql: String) {
+                    usePrepared(sql) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        while (stmt.step()) {
+                            val kind = stmt.getText(0)
+                            val id = stmt.getText(1)
+                            val producerOpId = stmt.getText(2)
+                            if (producerOpId in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                                candidateSettledKeys += "$kind/$id"
+                            }
+                        }
+                    }
+                }
+                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_allocation_index_v2 WHERE scope = ?")
+                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_value_index_v2 WHERE scope = ?")
+                collectIndexKeys("SELECT recordKind, recordId, producerOperationId FROM stock_reservation_index_v2 WHERE scope = ? AND status IN (3, 4) AND exposure != 4")
+
+                // 3. Exclude ANY aggregate key touched by hot operations or active/open reservations.
+                if (candidateSettledKeys.isNotEmpty()) {
+                    usePrepared(
+                        "SELECT recordKind, recordId FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        while (stmt.step()) {
+                            candidateSettledKeys.remove("${stmt.getText(0)}/${stmt.getText(1)}")
+                        }
+                    }
+                    usePrepared(
+                        """
+                        SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                               o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                               o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
+                               j.assignmentId
+                        FROM journal_envelope j
+                        JOIN operation_result o
+                          ON o.scope = j.scope AND o.operationId = j.operationId
+                        WHERE j.scope = ? AND (j.epoch != ? OR j.sequence > ?)
+                        """.trimIndent(),
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        stmt.bindLong(2, epoch)
+                        stmt.bindLong(3, range.last.value)
+                        while (stmt.step()) {
+                            val opIdStr = stmt.getText(1)
+                            val opRow = OperationRow(
+                                scope = scopeKey, operationId = opIdStr, actorId = stmt.getText(5),
+                                command = stmt.getText(6), commandVersion = stmt.getLong(7).toInt(),
+                                digest = stmt.getText(8), outcome = stmt.getText(9),
+                                result = stmt.getBlob(12), resultHash = stmt.getText(10),
+                                sequence = stmt.getLong(0), epoch = epoch,
+                                committedAt = stmt.getText(11), authenticationId = stmt.getText(13),
+                                policyRevision = stmt.getLong(14),
+                            )
+                            val jRow = JournalRow(
+                                scope = scopeKey, sequence = stmt.getLong(0), operationId = opIdStr,
+                                assignmentId = stmt.getText(15), epoch = epoch,
+                                previousHash = stmt.getText(2), hash = stmt.getText(3),
+                                envelope = stmt.getBlob(4),
+                            )
+                            val decoded = runCatching {
+                                decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
+                            }.getOrNull()
+                            if (decoded != null) {
+                                for (write in decoded.aggregateWrites) {
+                                    candidateSettledKeys.remove("${write.key.kind}/${write.key.id.value}")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val records = ops.map { (tombstone, opRow, jRow) ->
                     val fragments = usePrepared(
                         """
                         SELECT ordinal, byteCount, payload, payloadHash
@@ -511,7 +616,12 @@ public class MasterHistoryCompactionExecutorV1(
                             while (stmt.step()) {
                                 val ordinal = stmt.getLong(0)
                                 val byteCount = stmt.getLong(1)
-                                val plainPayload = stmt.getBlob(2)
+                                val storedPayload = stmt.getBlob(2)
+                                val plainPayload = StorageBlobCompressionV1.decode(
+                                    storedPayload,
+                                    STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                    expectedLength = byteCount.toInt(),
+                                )
                                 val payloadHash = stmt.getText(3)
                                 check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
                                     "compaction.source.fragment_hash_mismatch"
@@ -529,11 +639,12 @@ public class MasterHistoryCompactionExecutorV1(
                     }
                     ArchivedOperationRecordV1(
                         tombstone = tombstone,
-                        resultHex = compactionBytesToHex(resBytes),
-                        envelopeHex = compactionBytesToHex(envBytes),
+                        resultHex = compactionBytesToHex(opRow.result),
+                        envelopeHex = compactionBytesToHex(jRow.envelope),
                         fragments = fragments,
                     )
                 }
+                records to candidateSettledKeys.sorted()
             }
         }
 
@@ -562,6 +673,7 @@ public class MasterHistoryCompactionExecutorV1(
             compressedPayloadSha256 = sha256(compressedBytes).value,
             tombstones = archivedRecords.map { it.tombstone },
             fragmentRowCount = archivedRecords.sumOf { it.fragments.size },
+            settledAggregateKeys = settledAggregateKeys,
         )
 
         val newestCommittedAt = UtcInstant.parseCanonical(archivedRecords.last().tombstone.committedAt)
@@ -615,6 +727,12 @@ public class MasterHistoryCompactionExecutorV1(
         val scopeKey = compacted.archiveSegment.scope
         val epoch = compacted.archiveSegment.authority.epoch.value
         val prunedThroughSeq = compacted.archiveSegment.lastSequence
+        val compactedOpIds = compacted.archiveSegment.tombstones.mapTo(HashSet()) { it.operationId }
+        val settledAggKeys = compacted.archiveSegment.settledAggregateKeys.toHashSet()
+        val prunedAggIds = HashSet<String>()
+        var prunedAggregateCount = 0
+        var prunedClaimCount = 0
+        var prunedStockIndexCount = 0
 
         // Snapshot all rows to preserve from the source database inside a consistent read transaction.
         data class BranchSnapshot(
@@ -735,18 +853,31 @@ public class MasterHistoryCompactionExecutorV1(
                 ) { s ->
                     s.bindText(1, scopeKey)
                     while (s.step()) {
-                        aggregates += AggregateSnapshot(
-                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3),
-                            s.getText(4), s.getBlob(5), s.getText(6),
-                        )
+                        val kind = s.getText(1)
+                        val id = s.getText(2)
+                        if ("$kind/$id" in settledAggKeys && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            prunedAggregateCount++
+                            prunedAggIds += id
+                        } else {
+                            aggregates += AggregateSnapshot(
+                                s.getText(0), kind, id, s.getLong(3),
+                                s.getText(4), s.getBlob(5), s.getText(6),
+                            )
+                        }
                     }
                 }
+                val retainedAggIds = aggregates.mapTo(HashSet()) { it.id }
                 usePrepared(
                     "SELECT scope, namespace, `key`, ownerId FROM unique_claim WHERE scope = ?",
                 ) { s ->
                     s.bindText(1, scopeKey)
                     while (s.step()) {
-                        claims += ClaimSnapshot(s.getText(0), s.getText(1), s.getText(2), s.getText(3))
+                        val ownerId = s.getText(3)
+                        if (ownerId in prunedAggIds && ownerId !in retainedAggIds) {
+                            prunedClaimCount++
+                        } else {
+                            claims += ClaimSnapshot(s.getText(0), s.getText(1), s.getText(2), ownerId)
+                        }
                     }
                 }
                 usePrepared(
@@ -848,10 +979,16 @@ public class MasterHistoryCompactionExecutorV1(
                 ) { s ->
                     s.bindText(1, scopeKey)
                     while (s.step()) {
-                        stockAllocations += StockAllocationSnapshot(
-                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
-                            s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getLong(10),
-                        )
+                        val kind = s.getText(1)
+                        val producerOp = s.getText(4)
+                        if (producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            prunedStockIndexCount++
+                        } else {
+                            stockAllocations += StockAllocationSnapshot(
+                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getLong(10),
+                            )
+                        }
                     }
                 }
                 usePrepared(
@@ -863,11 +1000,19 @@ public class MasterHistoryCompactionExecutorV1(
                 ) { s ->
                     s.bindText(1, scopeKey)
                     while (s.step()) {
-                        stockReservations += StockReservationSnapshot(
-                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
-                            s.getText(6), s.getText(7), s.getText(8), s.getLong(9), s.getLong(10),
-                            if (s.isNull(11)) null else s.getLong(11),
-                        )
+                        val kind = s.getText(1)
+                        val producerOp = s.getText(4)
+                        val status = s.getLong(9)
+                        val exposure = s.getLong(10)
+                        if (producerOp in compactedOpIds && (status == 3L || status == 4L) && exposure != 4L && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            prunedStockIndexCount++
+                        } else {
+                            stockReservations += StockReservationSnapshot(
+                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(6), s.getText(7), s.getText(8), status, exposure,
+                                if (s.isNull(11)) null else s.getLong(11),
+                            )
+                        }
                     }
                 }
                 usePrepared(
@@ -879,10 +1024,16 @@ public class MasterHistoryCompactionExecutorV1(
                 ) { s ->
                     s.bindText(1, scopeKey)
                     while (s.step()) {
-                        stockValues += StockValueSnapshot(
-                            s.getText(0), s.getText(1), s.getText(2), s.getLong(3), s.getText(4), s.getText(5),
-                            s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getText(10), s.getText(11), s.getLong(12),
-                        )
+                        val kind = s.getText(1)
+                        val producerOp = s.getText(4)
+                        if (producerOp in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            prunedStockIndexCount++
+                        } else {
+                            stockValues += StockValueSnapshot(
+                                s.getText(0), kind, s.getText(2), s.getLong(3), producerOp, s.getText(5),
+                                s.getText(6), s.getText(7), s.getText(8), s.getText(9), s.getText(10), s.getText(11), s.getLong(12),
+                            )
+                        }
                     }
                 }
                 // Copy all 10 protected_* security tables.
@@ -1160,6 +1311,7 @@ public class MasterHistoryCompactionExecutorV1(
                 }
             }
             conn.usePrepared("VACUUM") { it.step() }
+            checkpointMasterWal(conn)
         }
 
         return CompactedReplicaSummaryV1(
@@ -1168,6 +1320,47 @@ public class MasterHistoryCompactionExecutorV1(
             retainedHotFragments = hotFragments.size,
             retainedAggregates = aggregates.size,
             prunedOperations = compacted.archiveSegment.tombstones.size,
+            prunedAggregates = prunedAggregateCount,
+            prunedClaims = prunedClaimCount,
+            prunedStockIndexRows = prunedStockIndexCount,
+        )
+    }
+
+    public companion object {
+        /**
+         * Settled per-transaction historical aggregate kinds eligible for archive-backed hot-table
+         * pruning once their producing operations are strictly below `prunedThroughSeq` and untouched
+         * by any hot operation, open reservation, or pending outbox intent (#727).
+         * Live master data (catalog, SKUs, warehouses, stock positions, cash drawers, shifts, role
+         * templates, settings, and security records) is NEVER in this set.
+         */
+        public val SETTLED_COMPACTABLE_AGGREGATE_KINDS: Set<String> = setOf(
+            "sales.order",
+            "sales.order.context",
+            "sales.order.price-sources",
+            "sales.collection",
+            "sales.collection.before",
+            "sales.paid_sale",
+            "sales.journal.order",
+            "sales.journal.payment",
+            "sales.journal.application",
+            "sales.journal.finalize",
+            "sales.customer-receipt.issue",
+            "sales.customer-receipt.reprint",
+            "sales.return.entitlement",
+            "sales.return.sale-policy",
+            "sales.cash.fact",
+            "sales.stock.producer_link",
+            "stock.payment.read_evidence",
+            "physical.journal-source",
+            "kernel.operation-reservation",
+            "local.stock.v2.posting",
+            "local.stock.v2.issue",
+            "local.stock.v2.issue-line",
+            "local.stock.v2.value-event",
+            "local.stock.v2.value-slice",
+            "local.stock.v2.reservation",
+            "local.stock.v2.allocation",
         )
     }
 }
@@ -1179,6 +1372,9 @@ public data class CompactedReplicaSummaryV1(
     public val retainedHotFragments: Int,
     public val retainedAggregates: Int,
     public val prunedOperations: Int,
+    public val prunedAggregates: Int = 0,
+    public val prunedClaims: Int = 0,
+    public val prunedStockIndexRows: Int = 0,
 )
 
 private fun compactionBytesToHex(bytes: ByteArray): String {

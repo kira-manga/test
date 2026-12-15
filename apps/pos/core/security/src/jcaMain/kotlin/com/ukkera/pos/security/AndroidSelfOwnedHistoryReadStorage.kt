@@ -85,7 +85,12 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 val driver = BundledSQLiteDriver()
                 known(!driver.hasConnectionPool)
                 // The one-argument open is deliberately forbidden: it includes CREATE.
-                connection = driver.open(pin.path,SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
+                // Use immutable=1 URI on the pinned stopped database so reading a cleanly
+                // closed WAL file never materializes stray -wal/-shm sidecars in database/.
+                connection = driver.open(
+                    sqliteImmutableReadOnlyUri(pin.path),
+                    SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI_FLAG,
+                )
                 work.roomCoroutines.traceStage("history-read-open-after-sqlite")
                 namespace.assertOriginalDatabasePin(pin)
                 executeFixed("BEGIN DEFERRED TRANSACTION")
@@ -95,7 +100,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
             }
             known(requireNotNull(connection).inTransaction())
             verifyOnlyOriginalMain()
-            known(scalarText("PRAGMA main.journal_mode") in setOf("delete","truncate"))
+            known(scalarText("PRAGMA main.journal_mode").lowercase() in setOf("delete", "truncate", "wal"))
             known(scalarText("PRAGMA main.encoding") == "UTF-8")
             val pageSize = scalarLong("PRAGMA main.page_size")
             known(pageSize in 512..65536 && pageSize and (pageSize-1) == 0L)
@@ -684,14 +689,33 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                     OriginalDatabaseUse.STABLE_READ else OriginalDatabaseUse.ROLLBACK_PAGER)
                 pin = originalPin
                 val driver = BundledSQLiteDriver(); knownPager(!driver.hasConnectionPool)
-                val access = if (stablePendingRead) SQLITE_OPEN_READONLY else SQLITE_OPEN_READWRITE
-                handle = driver.open(originalPin.path, access or SQLITE_OPEN_NOFOLLOW)
+                handle = if (stablePendingRead) {
+                    driver.open(
+                        sqliteImmutableReadOnlyUri(originalPin.path),
+                        SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI_FLAG,
+                    )
+                } else {
+                    driver.open(originalPin.path, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                }
                 namespace.assertOriginalDatabasePin(originalPin)
                 val version = userVersion()
-                if (!stablePendingRead && namespace.hasInactiveRollbackJournalAfterRead(originalPin)) {
-                    settleInactiveJournal(version)
-                    knownPager(userVersion() == version &&
-                        !namespace.hasInactiveRollbackJournalAfterRead(originalPin))
+                if (!stablePendingRead) {
+                    val journalMode = useStatement("PRAGMA main.journal_mode") { cursor ->
+                        knownPager(cursor.step() && cursor.getColumnType(0) == 3)
+                        val result = cursor.getText(0).lowercase()
+                        knownPager(!cursor.step())
+                        result
+                    }
+                    if (journalMode == "wal") {
+                        useStatement("PRAGMA main.wal_checkpoint(TRUNCATE)") { cursor ->
+                            while (cursor.step()) { /* drain checkpoint result row */ }
+                        }
+                        knownPager(userVersion() == version)
+                    } else if (namespace.hasInactiveRollbackJournalAfterRead(originalPin)) {
+                        settleInactiveJournal(version)
+                        knownPager(userVersion() == version &&
+                            !namespace.hasInactiveRollbackJournalAfterRead(originalPin))
+                    }
                 }
                 val observed = pendingOriginal?.let { original ->
                     observePendingSqlCut(original) { child, expectedBody ->
@@ -1001,7 +1025,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 knownPager(!cursor.step())
                 result
             }
-            knownPager(mode == "delete" || mode == "truncate")
+            knownPager(mode.lowercase() in setOf("delete", "truncate", "wal"))
             // An empty write transaction does not detach an inactive journal.
             // Have SQLite actually visit page one under its EXCLUSIVE lock,
             // then roll back the unchanged user-version value. The durable
@@ -2089,9 +2113,27 @@ internal class AndroidSelfOwnedHistoryReadStorage(
     private fun known(value: Boolean) { if(!value) uncertain() }
     private fun uncertain(): Nothing = selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
     companion object {
+        private const val SQLITE_OPEN_URI_FLAG = 0x00000040
         private const val MAX_IDLE_STREAM_STATEMENTS = 24
         private const val PHYSICAL_COLUMNS_PER_CELL = 4
         private val STOCK_TABLES=listOf(NativeHistoryTableV2.STOCK_POSITION,NativeHistoryTableV2.STOCK_ALLOCATION,
             NativeHistoryTableV2.STOCK_RESERVATION,NativeHistoryTableV2.STOCK_VALUE)
+
+        private fun sqliteImmutableReadOnlyUri(path: String): String {
+            val normalized = path.replace('\\', '/')
+            return buildString(normalized.length + 24) {
+                append("file:")
+                if (!normalized.startsWith("/")) append('/')
+                for (ch in normalized) {
+                    when (ch) {
+                        '%' -> append("%25")
+                        '?' -> append("%3F")
+                        '#' -> append("%23")
+                        else -> append(ch)
+                    }
+                }
+                append("?immutable=1")
+            }
+        }
     }
 }

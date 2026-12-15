@@ -714,7 +714,18 @@ public class RetainedOriginalReader internal constructor(
                         row.getLong(1) == ordinal && row.getLong(3) == 1L)
                     val hash = PayloadDigest(row.getText(4))
                     val expectedByteCount = row.getLong(2)
-                    val bytes = row.getBlob(5)
+                    val stored = row.getBlob(5)
+                    val bytes = try {
+                        StorageBlobCompressionV1.decode(
+                            stored,
+                            STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                            expectedLength = expectedByteCount.toInt(),
+                        )
+                    } catch (failure: Throwable) {
+                        stored.fill(0)
+                        throw failure
+                    }
+                    if (bytes !== stored) stored.fill(0)
                     try {
                         stockSqlRequireV2(bytes.size.toLong() == expectedByteCount &&
                             (ordinal == root.fragmentCount - 1L || bytes.size == STOCK_JOURNAL_FRAGMENT_BYTES_V2))
@@ -1358,7 +1369,18 @@ public class RetainedOriginalReader internal constructor(
                     val ordinal = statement.getLong(0)
                     val bytes = statement.getLong(1)
                     val hash = PayloadDigest(statement.getText(3))
-                    val payload = statement.getBlob(4)
+                    val stored = statement.getBlob(4)
+                    val payload = try {
+                        StorageBlobCompressionV1.decode(
+                            stored,
+                            STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                            expectedLength = bytes.toInt(),
+                        )
+                    } catch (failure: Throwable) {
+                        stored.fill(0)
+                        throw failure
+                    }
+                    if (payload !== stored) stored.fill(0)
                     rows += Fragment(ordinal, payload, hash)
                     stockSqlRequireV2(payload.size.toLong() == bytes)
                 }

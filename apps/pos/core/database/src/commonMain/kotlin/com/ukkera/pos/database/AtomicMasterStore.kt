@@ -92,6 +92,10 @@ public class AtomicMasterStore internal constructor(
      * below; it never grants authority, a proof or a read. */
     internal val retailCashierPreview: Boolean
         get() = (runtimeHistoryOwner ?: database.runtimeHistoryOwner)?.retailCashierPreview == true
+    private fun readTransactionType(): Transactor.SQLiteTransactionType =
+        if (database.runtimeHistoryOwner != null) Transactor.SQLiteTransactionType.IMMEDIATE
+        else Transactor.SQLiteTransactionType.DEFERRED
+
     /** Preview command admission: fixed rooted commit-phase command set, no approval, no RPC
      * audience and the installed handler's typed opt-in. Evaluated before any effect. */
     private fun admitsRetailCashierPreviewCommand(handler: MasterCommandHandler, command: CommandKey,
@@ -1119,9 +1123,9 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeReadOnlyWriterConnection { connection ->
+            val result = database.runtimeConcurrentReaderConnection { connection ->
                 requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                connection.withTransaction(readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authenticateOriginalRead(connection, authentication, requestContext,
@@ -1322,9 +1326,9 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeReadOnlyWriterConnection { connection ->
+            val result = database.runtimeConcurrentReaderConnection { connection ->
                 requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                connection.withTransaction(readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authenticateOriginalRead(connection, authentication, requestContext,
@@ -3012,9 +3016,9 @@ public class AtomicMasterStore internal constructor(
         return try {
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeReadOnlyWriterConnection { connection ->
+            val result = database.runtimeConcurrentReaderConnection { connection ->
                 requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                connection.withTransaction(readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authenticateOriginalRead(connection, authentication, requestContext,

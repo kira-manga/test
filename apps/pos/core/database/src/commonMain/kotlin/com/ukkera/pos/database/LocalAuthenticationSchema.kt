@@ -30,7 +30,7 @@ internal object LocalAuthenticationMigration4To5 : Migration(4, 5) {
     override suspend fun migrate(connection: SQLiteConnection) {
         LocalAuthenticationSchemaCallback.requireNamesAbsent(connection)
         connection.prepare("PRAGMA main.journal_mode").use {
-            check(it.step() && it.getText(0).lowercase() == "truncate") { "Migration journal profile unavailable" }
+            check(it.step() && it.getText(0).lowercase() == "wal") { "Migration journal profile unavailable" }
         }
         connection.prepare("PRAGMA main.synchronous").use {
             check(it.step() && it.getLong(0) == 2L) { "Migration durability profile unavailable" }

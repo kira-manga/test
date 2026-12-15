@@ -623,7 +623,7 @@ private fun replacementText(path: Path, sql: String): String = BundledSQLiteDriv
     connection.prepare(sql).use { check(it.step()); val value = it.getText(0); assertFalse(it.step()); value }
 }
 private fun replacementProfile(connection: SQLiteConnection) {
-    replacementExecute(connection, "PRAGMA journal_mode=TRUNCATE")
+    replacementExecute(connection, "PRAGMA journal_mode=WAL")
     replacementExecute(connection, "PRAGMA synchronous=FULL")
     replacementExecute(connection, "PRAGMA foreign_keys=ON")
 }

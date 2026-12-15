@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import androidx.room3.Transactor
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.*
@@ -1134,6 +1135,11 @@ internal suspend fun <T> MasterRoomDatabase.runtimeWriterConnection(block: suspe
 internal suspend fun <T> MasterRoomDatabase.runtimeReadOnlyWriterConnection(block: suspend (Transactor) -> T): T {
     val owner = runtimeHistoryOwner
     return if (owner != null) owner.readOnlyWriterLoan(block) else useWriterConnection(block)
+}
+
+internal suspend fun <T> MasterRoomDatabase.runtimeConcurrentReaderConnection(block: suspend (Transactor) -> T): T {
+    val owner = runtimeHistoryOwner
+    return if (owner != null) owner.readOnlyWriterLoan(block) else useReaderConnection(block)
 }
 
 internal suspend fun <T> MasterRoomDatabase.runtimeApprovedWriterConnection(operationId: com.ukkera.pos.types.OperationId?,

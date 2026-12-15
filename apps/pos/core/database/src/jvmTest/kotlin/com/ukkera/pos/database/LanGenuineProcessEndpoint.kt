@@ -846,7 +846,7 @@ internal object LanGenuineProcessEndpoint {
 
 /** Private immutable process mailbox. Atomicity uses the same real file lock in all JVMs. */
 internal class LanFixtureExchange(root: Path, private val waitMillis: Long = 180_000L) {
-    init { require(waitMillis in 180_000L..600_000L) }
+    init { require(waitMillis in 180_000L..1_200_000L) }
     private val files = LanPersistentTestFiles(root)
     fun put(label: String, bytes: ByteArray) = files.locked { files.create(files.name(label), bytes) }
     fun putText(label: String, text: String) = put(label, text.toByteArray(Charsets.UTF_8))

@@ -38,7 +38,7 @@ class DurableRoomProfileTest {
         for ((change, query, expected) in listOf(
             Triple("PRAGMA synchronous=NORMAL", "PRAGMA synchronous", "1"),
             Triple("PRAGMA foreign_keys=OFF", "PRAGMA foreign_keys", "0"),
-            Triple("PRAGMA journal_mode=WAL", "PRAGMA journal_mode", "wal"),
+            Triple("PRAGMA journal_mode=TRUNCATE", "PRAGMA journal_mode", "truncate"),
         )) {
             val f = StoreFixture(); f.seed()
             try {

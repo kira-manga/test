@@ -864,6 +864,87 @@ class ClientIntentJournalArchiveCensusSupportingTest {
         assertIs<JvmClientJournalOpenResult.Unavailable>(JvmEncryptedClientIntentJournal.openExisting(custody))
     }
 
+    @Test
+    fun jvmJournalPrunesSealedSegmentsOlderThanNinetyDaysAndReopensCleanly(): Unit = runBlocking {
+        val dir = tempRoot("pos-jvm-prune-90d-")
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val journalId = id(601)
+        val keyId = id(602)
+        val processContextId = id(603)
+        val custody = JvmClientJournalCustody {
+            JvmClientJournalCustodyView(dir, owner, journalId, keyId, processContextId, key) { true }
+        }
+        val archiveDir = dir.resolve("archive")
+        val oldTime = UtcInstant.parseCanonical("2026-08-01T10:00:00Z")
+        val recentTime = UtcInstant.parseCanonical("2026-12-10T10:00:00Z")
+        val cutoff = UtcInstant.parseCanonical("2026-09-15T00:00:00Z") // 90 days before 2026-12-14
+
+        val journal = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.createNew(custody)).journal
+        val oldOps = mutableListOf<OperationId>()
+        val recentOps = mutableListOf<OperationId>()
+        val pendingOp = OperationId.random()
+        try {
+            // Segment 1 (256 ops): strictly older than 90-day cutoff.
+            repeat(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) {
+                val opId = OperationId.random()
+                val (staged, baseResult) = intentAndResult(opId)
+                val result = baseResult.copy(recordedAt = oldTime)
+                assertEquals(JournalWrite.DURABLE, journal.stage(staged))
+                assertEquals(JournalWrite.DURABLE, journal.markDispatched(opId))
+                assertEquals(JournalWrite.DURABLE, journal.remember(opId, result))
+                assertEquals(JournalWrite.DURABLE, journal.acknowledge(opId, result))
+                oldOps += opId
+            }
+            // Segment 2 (256 ops): recent (within 90-day window).
+            repeat(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) {
+                val opId = OperationId.random()
+                val (staged, baseResult) = intentAndResult(opId)
+                val result = baseResult.copy(recordedAt = recentTime)
+                assertEquals(JournalWrite.DURABLE, journal.stage(staged))
+                assertEquals(JournalWrite.DURABLE, journal.markDispatched(opId))
+                assertEquals(JournalWrite.DURABLE, journal.remember(opId, result))
+                assertEquals(JournalWrite.DURABLE, journal.acknowledge(opId, result))
+                recentOps += opId
+            }
+            // Keep one active pending intent — must NEVER be pruned.
+            val (pendingStaged, _) = intentAndResult(pendingOp)
+            assertEquals(JournalWrite.DURABLE, journal.stage(pendingStaged))
+
+            val seg1Path = archiveDir.resolve(ClientArchiveSegmentCodecV2.segmentName(1L))
+            val seg2Path = archiveDir.resolve(ClientArchiveSegmentCodecV2.segmentName(2L))
+            assertEquals(true, Files.exists(seg1Path))
+            assertEquals(true, Files.exists(seg2Path))
+
+            val pruned = assertIs<ClientArchivePruneResult.Pruned>(
+                journal.pruneArchivedSegmentsOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+            )
+            assertEquals(1L, pruned.prunedSegments)
+            assertEquals(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT.toLong(), pruned.prunedOperations)
+            assertEquals(true, pruned.reclaimedBytes > 0L)
+            assertEquals(false, Files.exists(seg1Path))
+            assertEquals(true, Files.exists(seg2Path))
+
+            // Second prune call finds nothing else eligible (seg-2 is recent and protected by minimumRetainedSegments=1).
+            assertIs<ClientArchivePruneResult.NothingEligible>(
+                journal.pruneArchivedSegmentsOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+            )
+        } finally {
+            journal.close()
+        }
+
+        // Cold reopen MUST verify seg-2 against manifest.prunedHeadDigest and keep pendingOp + recentOps intact!
+        val reopened = assertIs<JvmClientJournalOpenResult.Opened>(JvmEncryptedClientIntentJournal.openExisting(custody)).journal
+        try {
+            val pending = assertIs<JournalRead.Value<List<StoredClientIntentV1>>>(reopened.pending()).value
+            assertEquals(listOf(pendingOp), pending.map { it.operationId })
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(reopened.find(recentOps.first())).value)
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(reopened.find(recentOps.last())).value)
+            assertEquals(null, assertIs<JournalRead.Value<StoredClientIntentV1?>>(reopened.find(oldOps.first())).value)
+        } finally {
+            reopened.close()
+        }
+    }
+
     private class TestIntentFile(
         owner: LocalClientDeviceIdentity,
         actor: DomainId,

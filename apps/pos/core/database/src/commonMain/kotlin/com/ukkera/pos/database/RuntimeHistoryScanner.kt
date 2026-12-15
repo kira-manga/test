@@ -2890,9 +2890,26 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                 try { historyShapeV2(sha256(bytes).value == row.text("bodyHash")) } finally { bytes.fill(0) }
             }
             RuntimeHistoryTableV2.JOURNAL_FRAGMENT -> {
-                val bytes = row.bytes("payload")
+                val expectedByteCount = row.number("byteCount")
+                val stored = row.bytes("payload")
+                val bytes = try {
+                    StorageBlobCompressionV1.decode(
+                        stored,
+                        STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                        expectedLength = expectedByteCount.toInt(),
+                    )
+                } catch (_: IllegalStateException) {
+                    stored.fill(0)
+                    historyShapeV2(false)
+                    error("unreachable")
+                } catch (_: IllegalArgumentException) {
+                    stored.fill(0)
+                    historyShapeV2(false)
+                    error("unreachable")
+                }
+                if (bytes !== stored) stored.fill(0)
                 try {
-                    historyShapeV2(bytes.size.toLong() == row.number("byteCount") && sha256(bytes).value == row.text("payloadHash"))
+                    historyShapeV2(bytes.size.toLong() == expectedByteCount && sha256(bytes).value == row.text("payloadHash"))
                 } finally {
                     bytes.fill(0)
                 }
@@ -3181,9 +3198,26 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
             historyShapeV2(outboxEnded && row.text("scope") == scopeKey && row.text("operationId") == journal.operationId &&
                 row.number("ordinal") == fragmentRows && fragmentRows < actualRoot.fragmentCount &&
                 (previousFragmentBytes == null || previousFragmentBytes == STOCK_JOURNAL_FRAGMENT_BYTES_V2))
-            val raw = row.bytes("payload")
+            val expectedByteCount = row.number("byteCount")
+            val stored = row.bytes("payload")
+            val raw = try {
+                StorageBlobCompressionV1.decode(
+                    stored,
+                    STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                    expectedLength = expectedByteCount.toInt(),
+                )
+            } catch (_: IllegalStateException) {
+                stored.fill(0)
+                historyShapeV2(false)
+                error("unreachable")
+            } catch (_: IllegalArgumentException) {
+                stored.fill(0)
+                historyShapeV2(false)
+                error("unreachable")
+            }
+            if (raw !== stored) stored.fill(0)
             try {
-                historyShapeV2(raw.size.toLong() == row.number("byteCount") && sha256(raw).value == row.text("payloadHash"))
+                historyShapeV2(raw.size.toLong() == expectedByteCount && sha256(raw).value == row.text("payloadHash"))
                 fragmentChain.append(fragmentRows, raw); parser.append(raw)
                 fragmentRows = addCount(fragmentRows); previousFragmentBytes = raw.size
             } finally {

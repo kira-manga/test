@@ -145,8 +145,15 @@ internal suspend fun CheckoutJourney.forgeLatestReceiptReservationForNegativeCon
                     it.bindText(3, TEST_SCOPE.storageKey()); it.bindText(4, key.kind); it.bindText(5, key.id.value); it.step()
                 }
             }
-            val envelope = connection.usePrepared("SELECT envelope FROM journal_envelope WHERE scope=? AND operationId=?") {
+            val rawEnvelope = connection.usePrepared("SELECT envelope FROM journal_envelope WHERE scope=? AND operationId=?") {
                 it.bindText(1, TEST_SCOPE.storageKey()); it.bindText(2, pair.operationId.value); assertTrue(it.step()); it.getBlob(0)
+            }
+            val outerFields = retainedTestFields(rawEnvelope)
+            val envelope = if (outerFields.size == 3 && outerFields[0].decodeToString() == StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG) {
+                val uncompressedLen = outerFields[1].decodeToString().toInt()
+                DeterministicBlockCodecV1.decompress(outerFields[2], uncompressedLen, uncompressedLen)
+            } else {
+                rawEnvelope
             }
             val fields = retainedTestFields(envelope).toMutableList()
             fields[14] = resultHash.encodeToByteArray()

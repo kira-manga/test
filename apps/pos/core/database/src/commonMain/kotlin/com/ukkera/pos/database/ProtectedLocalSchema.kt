@@ -60,7 +60,7 @@ internal object LocalSecurityMigration1To2 : Migration(1, 2) {
         // Room's non-WAL profile must already be durable BEFORE the first DDL.
         // Verify, never repair onOpen or tune a private connection implementation.
         connection.prepare("PRAGMA main.journal_mode").use {
-            check(it.step() && it.getText(0).lowercase() == "truncate") { "Migration journal profile unavailable" }
+            check(it.step() && it.getText(0).lowercase() == "wal") { "Migration journal profile unavailable" }
         }
         connection.prepare("PRAGMA main.synchronous").use {
             check(it.step() && it.getLong(0) == 2L) { "Migration durability profile unavailable" }

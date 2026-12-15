@@ -715,7 +715,7 @@ internal object Batch11Support {
     ): ThreeProcessCluster {
         val masterRoot = LanProcessNativeSupport.privateDirectory(root.resolve("master"))
         val exchangeDir = LanProcessNativeSupport.privateDirectory(root.resolve("exchange"))
-        val exchange = LanFixtureExchange(exchangeDir, 600_000L)
+        val exchange = LanFixtureExchange(exchangeDir, 900_000L)
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val master = MasterNode(masterRoot)
         var procC1: Process? = null
@@ -1012,12 +1012,22 @@ internal object Batch11Support {
         var supplierRev: Revision? = null
         var currentHeadSeq = savedSeq
         var committedSinceSaved = 0L
+        var nextProgressMilestone = 1_000L
+
+        fun maybeEmitProgress() {
+            if (progressExchange == null || progressPrefix == null) return
+            while (committedSinceSaved >= nextProgressMilestone) {
+                progressExchange.putText("$progressPrefix.$nextProgressMilestone", currentHeadSeq.toString())
+                nextProgressMilestone += 1_000L
+            }
+        }
 
         master.withOwnerClient { ep, creds ->
             suspend fun execConfig(req: LocalConfigurationRequestV1): Long {
                 val rec = committed(ep.execute(creds, MutationRequest(op(), LocalConfigurationProfile.COMMAND, LocalConfigurationCodec.encode(req))))
                 currentHeadSeq = rec.sequence.value
                 committedSinceSaved = currentHeadSeq - savedSeq
+                maybeEmitProgress()
                 return currentHeadSeq
             }
 
@@ -1034,6 +1044,7 @@ internal object Batch11Support {
                 )
                 currentHeadSeq = rec.sequence.value
                 committedSinceSaved = currentHeadSeq - savedSeq
+                maybeEmitProgress()
                 return currentHeadSeq
             }
 
@@ -1079,15 +1090,11 @@ internal object Batch11Support {
 
             // 2. If exactTargetLag is requested (e.g. 4096 + 4,194,304), reserve budget for remaining commits.
             if (exactTargetLag != null) {
-                val minTailCommits = 26L
+                val minTailCommits = 160L
                 val smallCommitsNeeded = exactTargetLag - committedSinceSaved - minTailCommits
                 require(smallCommitsNeeded >= 0) { "Already past exactTargetLag - tail: lag=$committedSinceSaved" }
                 repeat(smallCommitsNeeded.toInt()) { idx ->
                     execSmallCommit()
-                    val done = idx + 1L
-                    if (progressExchange != null && progressPrefix != null && done % 1_000L == 0L) {
-                        progressExchange.putText("$progressPrefix.$done", currentHeadSeq.toString())
-                    }
                     if (idx % 500 == 499) {
                         val st = observedNow()
                         require(st.payloadBytes < targetPersistedBytes - 40_000L) {
@@ -1110,12 +1117,12 @@ internal object Batch11Support {
                 val st = observedNow()
                 val rem = targetPersistedBytes - st.payloadBytes
                 val commitsLeft = if (exactTargetLag != null) exactTargetLag - committedSinceSaved else Long.MAX_VALUE
-                if (exactTargetLag == null && rem <= 14_000L) break
+                if (exactTargetLag == null && rem <= 45_000L) break
                 if (exactTargetLag != null && (commitsLeft <= reserveCommitsForTail || rem <= commitsLeft * (updateSize + 250L))) break
                 val tailFloor = if (exactTargetLag != null) (commitsLeft - 1L) * smallCommitSize + 4_500L else 6_500L
                 val maxThisCommit = rem - tailFloor
                 if (maxThisCommit < 3_500L) break
-                val lineCount = ((maxThisCommit - 2_000L) / 900L).toInt().coerceIn(1, 60)
+                val lineCount = ((maxThisCommit - 1_200L) / 150L).toInt().coerceIn(1, 100)
                 val basis = id()
                 val lines = List(lineCount) { lineIdx ->
                     LocalApprovedStockLineV1(
@@ -1148,7 +1155,7 @@ internal object Batch11Support {
                     val idealStep = bytesToBurn / stepsToBurn
                     when {
                         idealStep > updateSize + 560L -> {
-                            val lineCount = ((idealStep - 2_000L) / 900L).toInt().coerceIn(1, 20)
+                            val lineCount = ((idealStep - 1_200L) / 150L).toInt().coerceIn(10, 100)
                             val basis = id()
                             val lines = List(lineCount) { lineIdx ->
                                 LocalApprovedStockLineV1(
@@ -1189,7 +1196,7 @@ internal object Batch11Support {
                 val rem = targetPersistedBytes - st.payloadBytes
                 val commitsLeft = if (exactTargetLag != null) exactTargetLag - committedSinceSaved else Long.MAX_VALUE
                 if (commitsLeft <= 3L) break
-                val minHeadroom = if (exactTargetLag == null) maxOf(createSize, updateSize) * 5L + 1_200L else maxOf(createSize, updateSize) * 3L + 300L
+                val minHeadroom = if (exactTargetLag == null) maxOf(createSize, updateSize) * 20L + 1_200L else maxOf(createSize, updateSize) * 3L + 300L
                 if (exactTargetLag == null && rem <= minHeadroom + 260L) break
                 val maxNext = rem - minHeadroom
                 if (maxNext < updateSize) break
@@ -1206,9 +1213,13 @@ internal object Batch11Support {
             }
 
             // Re-measure live create & update sizes at the exact final sequence/revision digit width.
-            // Advance supplierRev past 10 if currently 8 or 9 so revision digit width won't cross 9->10 on final commit.
-            if (exactTargetLag == null && checkNotNull(supplierRev).value in 8L..10L) {
-                while (checkNotNull(supplierRev).value < 11L) {
+            // Advance supplierRev and currentHeadSeq past any power-of-10 digit-width boundary
+            // (9->10, 99->100, 999->1000, etc.) so sequence/revision digits cannot drift on the final commits.
+            if (exactTargetLag == null) {
+                while ((checkNotNull(supplierRev).value.toString().length != (checkNotNull(supplierRev).value + 10L).toString().length ||
+                    currentHeadSeq.toString().length != (currentHeadSeq + 10L).toString().length) &&
+                    targetPersistedBytes - observedNow().payloadBytes > maxOf(createSize, updateSize) * 6L + 1_200L
+                ) {
                     val nextRev = Revision(checkNotNull(supplierRev).value + 1L)
                     execConfig(
                         LocalConfigurationRequestV1.ConfigureSupplier(

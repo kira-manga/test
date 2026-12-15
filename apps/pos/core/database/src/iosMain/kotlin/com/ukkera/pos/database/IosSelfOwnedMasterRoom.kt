@@ -728,7 +728,20 @@ public class IosSelfOwnedMasterRoom private constructor(
             dbPath: String,
             expectedHistory: IosMasterHistoryAnchorV1?,
         ): IosMasterHistoryAnchorV1 {
-            val connection = BundledSQLiteDriver().open(dbPath, SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
+            val uri = buildString(dbPath.length + 24) {
+                append("file:")
+                if (!dbPath.startsWith("/")) append('/')
+                for (ch in dbPath) {
+                    when (ch) {
+                        '%' -> append("%25")
+                        '?' -> append("%3F")
+                        '#' -> append("%23")
+                        else -> append(ch)
+                    }
+                }
+                append("?immutable=1")
+            }
+            val connection = BundledSQLiteDriver().open(uri, SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or 0x00000040)
             return try {
                 val userVersion = connection.prepare("PRAGMA main.user_version").use { stmt ->
                     check(stmt.step()) { "Existing iOS master.db missing PRAGMA user_version" }

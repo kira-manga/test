@@ -372,7 +372,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
         try {
             BundledSQLiteDriver().open(stagedDbFile.absolutePath, SQLITE_OPEN_READWRITE).use { conn ->
                 conn.execSql("PRAGMA trusted_schema=OFF")
-                check(conn.queryText("PRAGMA journal_mode=TRUNCATE").lowercase() == "truncate")
+                check(conn.queryText("PRAGMA journal_mode=WAL").lowercase() == "wal")
                 conn.execSql("PRAGMA synchronous=FULL")
                 conn.execSql("PRAGMA foreign_keys=ON")
                 if (conn.queryText("PRAGMA integrity_check") != "ok") {
@@ -451,6 +451,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
                         "Post-migration user_version mismatch",
                     )
                 }
+                conn.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { while (it.step()) { } }
             }
         } catch (failure: Throwable) {
             runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }

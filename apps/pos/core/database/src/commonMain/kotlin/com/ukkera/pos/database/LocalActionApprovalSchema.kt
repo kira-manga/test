@@ -37,7 +37,7 @@ internal object LocalActionApprovalMigration5To6 : Migration(5, 6) {
     override suspend fun migrate(connection: SQLiteConnection) {
         LocalActionApprovalSchemaCallback.requireNamesAbsent(connection)
         connection.prepare("PRAGMA main.journal_mode").use {
-            check(it.step() && it.getText(0).lowercase() == "truncate" && !it.step()) { "Migration journal profile unavailable" }
+            check(it.step() && it.getText(0).lowercase() == "wal" && !it.step()) { "Migration journal profile unavailable" }
         }
         connection.prepare("PRAGMA main.synchronous").use {
             check(it.step() && it.getLong(0) == 2L && !it.step()) { "Migration durability profile unavailable" }

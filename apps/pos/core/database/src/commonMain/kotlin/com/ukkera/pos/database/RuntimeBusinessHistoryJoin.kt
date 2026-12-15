@@ -2646,9 +2646,26 @@ internal class RuntimeBusinessHistoryJoin(
                         withImage(fragment) { row ->
                             historyShapeV2(row.text("scope") == scope.storageKey() &&
                                 row.text("operationId") == captured.producer.operationId.value && row.number("ordinal") == ordinal)
-                            val bytes = row.bytes("payload")
+                            val expectedByteCount = row.number("byteCount")
+                            val stored = row.bytes("payload")
+                            val bytes = try {
+                                StorageBlobCompressionV1.decode(
+                                    stored,
+                                    STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                    expectedLength = expectedByteCount.toInt(),
+                                )
+                            } catch (_: IllegalStateException) {
+                                stored.fill(0)
+                                historyShapeV2(false)
+                                error("unreachable")
+                            } catch (_: IllegalArgumentException) {
+                                stored.fill(0)
+                                historyShapeV2(false)
+                                error("unreachable")
+                            }
+                            if (bytes !== stored) stored.fill(0)
                             try {
-                                historyShapeV2(bytes.size.toLong() == row.number("byteCount") && sha256(bytes).value == row.text("payloadHash"))
+                                historyShapeV2(bytes.size.toLong() == expectedByteCount && sha256(bytes).value == row.text("payloadHash"))
                                 feed(bytes)
                                 pendingCopy?.append(bytes)
                             } finally {

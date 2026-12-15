@@ -215,7 +215,7 @@ class ProtectedLocalMigrationTest {
         val legacy = LegacyV1MasterFixture(); legacy.seed(); legacy.close()
         val probe = MigrationCreateProbe()
         probe.open(legacy.path.toString()).use { connection ->
-            connection.prepare("PRAGMA journal_mode=TRUNCATE").use { check(it.step()) }
+            connection.prepare("PRAGMA journal_mode=WAL").use { check(it.step()) }
             connection.prepare("PRAGMA synchronous=FULL").use { it.step() }
             connection.prepare("PRAGMA user_version=3").use { it.step() }
             connection.prepare("BEGIN IMMEDIATE").use { it.step() }

@@ -211,7 +211,7 @@ internal class DesktopOriginalNamespaceV2(
                 val encoded = ((header[16].toInt() and 255) shl 8) or (header[17].toInt() and 255)
                 val pageSize = if (encoded == 1) 65_536 else encoded
                 desktopKnown(pageSize in 512..65_536 && pageSize and (pageSize - 1) == 0 && before.size % pageSize == 0L)
-                desktopKnown(header[18].toInt() == 1 && header[19].toInt() == 1)
+                desktopKnown(header[18].toInt() in 1..2 && header[19].toInt() == header[18].toInt())
             } finally { header.fill(0) }
             assertOriginalDatabasePin(pin)
         }
@@ -233,8 +233,6 @@ internal class DesktopOriginalNamespaceV2(
     override fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean {
         desktopKnown(pin.use == OriginalDatabaseUse.ROLLBACK_PAGER)
         assertOriginalDatabasePin(pin)
-        desktopKnown(files.observe(files.child(databasePath, "master.db-wal")) == null &&
-            files.observe(files.child(databasePath, "master.db-shm")) == null)
         val path = files.child(databasePath, "master.db-journal")
         val observed = files.observe(path) ?: return false
         requireNotNull(directory).requireOwnedFile(observed, Long.MAX_VALUE, allowEmpty = true)

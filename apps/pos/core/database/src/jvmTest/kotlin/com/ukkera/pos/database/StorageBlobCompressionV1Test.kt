@@ -187,4 +187,61 @@ class StorageBlobCompressionV1Test {
             fixture.close()
         }
     }
+
+    @Test
+    fun atomicMasterStoreCompressesOrdinaryRetailJournalEnvelopeAt4KiBThreshold() = runBlocking {
+        val fixture = StoreFixture()
+        val saleId = testId(952)
+        val retailPayload = ("{\"sale\":\"ORD-1001\",\"sku\":\"SKU-001\",\"qty\":\"1.000000\",\"net\":10000,\"tax\":1400}".repeat(75))
+            .encodeToByteArray() // ~5.3 KiB typical retail payload (>= 4 KiB threshold)
+        val retailHandler = object : MasterCommandHandler {
+            override val key = CommandKey("qualification.retail-envelope", 1)
+            override val writableKinds = setOf("qualification.retail-envelope")
+            override val claimNamespaces = emptySet<String>()
+            override fun normalize(input: StoredBytes): StoredBytes = input
+            override suspend fun prepare(
+                normalized: StoredBytes,
+                view: CommandReadView,
+                context: CommandContext,
+            ): PreparedMutation = object : PreparedMutation() {
+                override val requirement = AuthorizationRequirement(
+                    Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+                    view.scope,
+                    ActionBinding(saleId, Revision(0), context.semanticDigest, context.operationId, "retail.envelope"),
+                )
+                override val affectedResources = setOf(
+                    com.ukkera.pos.recovery.RecoveryResourceKey(com.ukkera.pos.recovery.RecoveryResourceKind.AUTHORIZATION, context.originalActorId),
+                    com.ukkera.pos.recovery.RecoveryResourceKey(com.ukkera.pos.recovery.RecoveryResourceKind.STOCK, saleId),
+                )
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    ProposedOutcome.Apply(
+                        StoredBytes(retailPayload),
+                        listOf(AggregateChange(AggregateKey("qualification.retail-envelope", saleId), null, "retail/v1", StoredBytes(retailPayload))),
+                    )
+            }
+        }
+        val opId = OperationId.random()
+        try {
+            fixture.seed()
+            val store = AtomicMasterStore(
+                fixture.database, TEST_SCOPE, TEST_AUTHORITY, listOf(retailHandler),
+                fixture.auth, fixture.runtime, MasterClock { fixture.clockValue },
+            )
+            val reply = assertIs<MutationReply.Recorded>(
+                store.execute(testPrincipal(), MutationRequest(opId, retailHandler.key, StoredBytes(retailPayload))),
+            )
+            assertTrue(reply.committed)
+            val jRow = checkNotNull(fixture.database.facts().retainedJournal(TEST_SCOPE.storageKey(), opId.value))
+            assertTrue(
+                jRow.envelope.size < retailPayload.size,
+                "Expected >=512B retail journal_envelope LZ4-compressed below raw payload (${retailPayload.size} B), got ${jRow.envelope.size} B",
+            )
+            val opRow = fixture.database.facts().operation(TEST_SCOPE.storageKey(), opId.value)
+            val decoded = checkNotNull(decodeRetainedCommand(TEST_SCOPE, opId, opRow, jRow))
+            assertContentEquals(retailPayload, decoded.normalized.copyBytes())
+            assertContentEquals(retailPayload, decoded.aggregateWrites.single().payload.copyBytes())
+        } finally {
+            fixture.close()
+        }
+    }
 }

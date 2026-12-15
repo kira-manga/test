@@ -456,7 +456,7 @@ private fun rawSql(path: Path, vararg statements: String) = BundledSQLiteDriver(
 }
 
 private fun configureMigrationProfile(connection: SQLiteConnection) {
-    connection.prepare("PRAGMA journal_mode=TRUNCATE").use { check(it.step()) }
+    connection.prepare("PRAGMA journal_mode=WAL").use { check(it.step()) }
     connection.prepare("PRAGMA synchronous=FULL").use { it.step() }
     connection.prepare("PRAGMA foreign_keys=ON").use { it.step() }
 }

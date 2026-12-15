@@ -241,7 +241,7 @@ internal class AndroidSelfOwnedDatabaseNamespace(
                 val encodedPageSize = ((header[16].toInt() and 255) shl 8) or (header[17].toInt() and 255)
                 val pageSize = if (encodedPageSize == 1) 65_536 else encodedPageSize
                 known(pageSize in 512..65_536 && pageSize and (pageSize-1) == 0 && before.size % pageSize == 0L)
-                known(header[18].toInt() == 1 && header[19].toInt() == 1) // Pinned non-WAL profile.
+                known(header[18].toInt() in 1..2 && header[19].toInt() == header[18].toInt()) // Rollback (1,1) or WAL (2,2).
             } finally { header.fill(0) }
             assertOriginalDatabasePin(pin)
         }
@@ -263,8 +263,6 @@ internal class AndroidSelfOwnedDatabaseNamespace(
     override fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean {
         known(pin.use == OriginalDatabaseUse.ROLLBACK_PAGER)
         assertOriginalDatabasePin(pin)
-        known(lstatOrNull(File(databaseDirectory, "master.db-wal")) == null &&
-            lstatOrNull(File(databaseDirectory, "master.db-shm")) == null)
         val path = File(databaseDirectory, "master.db-journal")
         val observed = lstatOrNull(path)?.let(::stamp) ?: return false
         requireFile(observed, Int.MAX_VALUE, allowEmpty = true)

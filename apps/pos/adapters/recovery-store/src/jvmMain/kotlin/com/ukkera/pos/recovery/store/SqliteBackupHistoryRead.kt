@@ -117,10 +117,18 @@ internal class SqliteBackupHistoryRead(
             val currentOperation = try { current.decodeToString(throwOnInvalidSequence = true) } finally { current.fill(0) }
             if (currentOperation != operation) { operation = currentOperation; ordinal = 0L }
             if ((values[2] as NativeHistoryPhysicalCellV2.Integer).value != ordinal++) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
-            val payload = (values[4] as NativeHistoryPhysicalCellV2.Blob).bytes()
+            val expectedByteCount = (values[3] as NativeHistoryPhysicalCellV2.Integer).value
+            val storedPayload = (values[4] as NativeHistoryPhysicalCellV2.Blob).bytes()
             val hash = (values[5] as NativeHistoryPhysicalCellV2.Text).bytes()
+            val payload = try {
+                decodeBackupFragmentPayload(storedPayload, expectedByteCount)
+            } catch (_: Throwable) {
+                storedPayload.fill(0); hash.fill(0)
+                fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+            }
+            if (payload !== storedPayload) storedPayload.fill(0)
             try {
-                if ((values[3] as NativeHistoryPhysicalCellV2.Integer).value != payload.size.toLong() ||
+                if (expectedByteCount != payload.size.toLong() ||
                     sha256(payload) != hash.decodeToString(throwOnInvalidSequence = true)) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
             } finally { payload.fill(0); hash.fill(0) }
         }
@@ -214,5 +222,77 @@ internal class SqliteBackupHistoryRead(
     private fun quote(name: String): String {
         require(name.length in 1..96 && name.all { it.isLetterOrDigit() || it == '_' })
         return "\"$name\""
+    }
+
+    private fun decodeBackupFragmentPayload(stored: ByteArray, expectedByteCount: Long): ByteArray {
+        if (expectedByteCount !in 1L..49_152L) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+        val expectedLen = expectedByteCount.toInt()
+        if (stored.size == expectedLen) return stored
+        val headerBytes = 12
+        if (stored.size <= headerBytes || stored.size >= expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+        val magic = byteArrayOf(0x55, 0x4B, 0x5A, 0x34, 0x01, 0x00, 0x00, 0x00)
+        for (i in magic.indices) {
+            if (stored[i] != magic[i]) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+        }
+        val declaredLen = ((stored[8].toInt() and 0xFF) shl 24) or
+            ((stored[9].toInt() and 0xFF) shl 16) or
+            ((stored[10].toInt() and 0xFF) shl 8) or
+            (stored[11].toInt() and 0xFF)
+        if (declaredLen != expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+        val out = ByteArray(expectedLen)
+        var inPos = headerBytes
+        var outPos = 0
+        val inLen = stored.size
+        try {
+            while (inPos < inLen) {
+                if (outPos >= expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                val token = stored[inPos++].toInt() and 0xFF
+                var litLen = token ushr 4
+                val remOut = expectedLen - outPos
+                if (litLen > remOut) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                if (litLen == 15) {
+                    while (true) {
+                        if (inPos >= inLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                        val add = stored[inPos++].toInt() and 0xFF
+                        if (add > remOut - litLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                        litLen += add
+                        if (add != 255) break
+                    }
+                }
+                if (litLen > inLen - inPos || litLen > remOut) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                if (litLen > 0) {
+                    stored.copyInto(out, outPos, inPos, inPos + litLen)
+                    inPos += litLen
+                    outPos += litLen
+                }
+                if (inPos == inLen) {
+                    if ((token and 0x0F) != 0 || litLen <= 0) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                    break
+                }
+                if (inLen - inPos < 2) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                val offset = (stored[inPos].toInt() and 0xFF) or ((stored[inPos + 1].toInt() and 0xFF) shl 8)
+                inPos += 2
+                if (offset !in 1..outPos) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                var matchLen = (token and 0x0F) + 4
+                val remMatch = expectedLen - outPos
+                if (matchLen > remMatch) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                if ((token and 0x0F) == 15) {
+                    while (true) {
+                        if (inPos >= inLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                        val add = stored[inPos++].toInt() and 0xFF
+                        if (add > remMatch - matchLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+                        matchLen += add
+                        if (add != 255) break
+                    }
+                }
+                var src = outPos - offset
+                repeat(matchLen) { out[outPos++] = out[src++] }
+            }
+            if (outPos != expectedLen) fail(LocalBackupFailure.DATABASE_INTEGRITY_UNAVAILABLE)
+            return out
+        } catch (failure: Throwable) {
+            out.fill(0)
+            throw failure
+        }
     }
 }

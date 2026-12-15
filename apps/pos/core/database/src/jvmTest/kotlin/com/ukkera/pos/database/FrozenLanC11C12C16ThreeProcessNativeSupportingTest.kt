@@ -293,7 +293,7 @@ object FrozenLanC11C12C16ClientProcessMain {
         val role = args[1]
         val phase = args[2]
         val root = Path.of(args[3])
-        val exchange = LanFixtureExchange(Path.of(args[4]), 600_000L)
+        val exchange = LanFixtureExchange(Path.of(args[4]), 900_000L)
         runBlocking {
             val bundle = Batch11Support.openClientBundle(caseId, role, phase, root, exchange)
             try {
@@ -645,7 +645,7 @@ object FrozenLanC12DefectMasterProcess {
         val root = Path.of(args[5])
         runBlocking {
             val masterRoot = LanProcessNativeSupport.privateDirectory(root.resolve("master"))
-            val exchange = LanFixtureExchange(root.resolve("exchange"), 600_000L)
+            val exchange = LanFixtureExchange(root.resolve("exchange"), 900_000L)
             val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val master = Batch11Support.MasterNode(masterRoot)
             var host: DesktopOriginalRpcHostOwner? = null

@@ -38,7 +38,10 @@ public object JvmLocalBackupRestartFence {
             requireNoPendingRestore(databasePath)
             requireRegular(databasePath)
             assertNoSqliteSidecars(databasePath)
-            BundledSQLiteDriver().open(databasePath.toString(), 1 /* SQLITE_OPEN_READONLY */).use { connection ->
+            BundledSQLiteDriver().open(
+                backupImmutableReadOnlyUri(databasePath.toString()),
+                1 or 0x00000040, /* SQLITE_OPEN_READONLY | SQLITE_OPEN_URI */
+            ).use { connection ->
                 connection.prepare("PRAGMA main.user_version").use {
                     if (!it.step() || it.getLong(0) != profile.schemaVersion.toLong() || it.step()) {
                         fail(LocalBackupFailure.UNSUPPORTED_DATABASE)
