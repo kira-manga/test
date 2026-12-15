@@ -1547,6 +1547,7 @@ public class AndroidSelfOwnedMasterService private constructor(
      */
     public suspend fun inspectCompactionStatus(
         now: com.ukkera.pos.types.UtcInstant,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionStatusV1? {
         currentCoroutineContext().ensureActive()
@@ -1557,7 +1558,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             val owner = roomOwner ?: return null
             val coordinates = originalMaterial.coordinates
             if (!owner.operational || !sameCoordinates(coordinates, owner.originalRecord.record.allocation.coordinates)) return null
-            owner.inspectCompactionStatus(now, policy)
+            owner.inspectCompactionStatus(now, alreadyArchivedThroughSequence, policy)
         } finally {
             installationSlot.release()
         }
@@ -1568,8 +1569,10 @@ public class AndroidSelfOwnedMasterService private constructor(
      */
     public suspend fun executeBackupGatedCompaction(
         now: com.ukkera.pos.types.UtcInstant,
-        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        backupCoverage: LocalVerifiedBackupCoverageV1?,
         verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        archiveSegmentSink: LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionOutcomeV1 {
         currentCoroutineContext().ensureActive()
@@ -1586,7 +1589,14 @@ public class AndroidSelfOwnedMasterService private constructor(
             if (!owner.operational || !sameCoordinates(coordinates, owner.originalRecord.record.allocation.coordinates)) {
                 return LocalMasterCompactionOutcomeV1.Unavailable
             }
-            owner.executeBackupGatedCompaction(now, verifiedBackupProof, verifier, policy)
+            owner.executeBackupGatedCompaction(
+                now = now,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            )
         } finally {
             installationSlot.release()
         }

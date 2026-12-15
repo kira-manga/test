@@ -879,6 +879,7 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
             "تحمي الصيانة التلقائية أثناء الخمول ما لا يقل عن 90 يومًا من السجل النشط، و4,096 موضعًا متأخرًا، و4 ميجابايت من ذيل السجل، وجميع السجلات المفتوحة والتعليقات، وتتطلب سلسلة نسخ احتياطي مشفرة موثّقة قبل الضغط.",
         ),
     )
+    val pruneEnabled = enabled && (view.storageMaintenance?.clientArchivePruneSupported != false)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = controller::refreshStorageMaintenance, enabled = enabled, modifier = Modifier.touchTarget()) {
             Text(t("Check storage status", "فحص حالة التخزين"))
@@ -886,7 +887,7 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
         Button(onClick = controller::runStorageCompactionNow, enabled = enabled, modifier = Modifier.touchTarget()) {
             Text(t("Run safe compaction", "تشغيل الضغط الآمن"))
         }
-        OutlinedButton(onClick = controller::pruneClientArchiveNow, enabled = enabled, modifier = Modifier.touchTarget()) {
+        OutlinedButton(onClick = controller::pruneClientArchiveNow, enabled = pruneEnabled, modifier = Modifier.touchTarget()) {
             Text(t("Prune >90d client archive", "تقليم أرشيف العميل (>90 يومًا)"))
         }
     }
@@ -920,8 +921,8 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
         val label = when (outcome) {
             LocalSetupMaintenanceOutcome.INSPECTED -> t("Storage status refreshed.", "تم تحديث حالة التخزين.")
             LocalSetupMaintenanceOutcome.COMPACTED -> t(
-                "Compacted ${maintenance.compactedOperations ?: 0} historical operations after verifying encrypted backup proof.",
-                "تم ضغط ${maintenance.compactedOperations ?: 0} عملية تاريخية بعد التحقق من النسخة الاحتياطية المشفرة.",
+                "Sealed and persisted archive for ${maintenance.compactedOperations ?: 0} historical operations after verifying covering encrypted backup proof and checkpointing WAL.",
+                "تم ختم وحفظ أرشيف لـ ${maintenance.compactedOperations ?: 0} عملية تاريخية بعد التحقق من تغطية النسخة الاحتياطية المشفرة وضغط ملف WAL.",
             )
             LocalSetupMaintenanceOutcome.NOTHING_ELIGIBLE -> t(
                 "No historical operations older than ${maintenance.retentionDays} days are eligible yet.",

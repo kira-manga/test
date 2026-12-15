@@ -429,16 +429,26 @@ internal class AndroidLocalSetupNativeServices(
             value.captureFullStateSnapshot(destinationPath)
         override suspend fun inspectCompactionStatus(
             now: com.ukkera.pos.types.UtcInstant,
+            alreadyArchivedThroughSequence: Long?,
             policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
         ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? =
-            value.inspectCompactionStatus(now, policy)
+            value.inspectCompactionStatus(now, alreadyArchivedThroughSequence, policy)
         override suspend fun executeBackupGatedCompaction(
             now: com.ukkera.pos.types.UtcInstant,
-            verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+            backupCoverage: com.ukkera.pos.database.LocalVerifiedBackupCoverageV1?,
             verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+            archiveSegmentSink: com.ukkera.pos.database.LocalCompactedArchiveSinkV1?,
+            alreadyArchivedThroughSequence: Long?,
             policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
         ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 =
-            value.executeBackupGatedCompaction(now, verifiedBackupProof, verifier, policy)
+            value.executeBackupGatedCompaction(
+                now = now,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            )
         override fun denyNewWork() {
             synchronized(attachmentGate) {
                 denied = true

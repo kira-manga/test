@@ -95,6 +95,8 @@ public class DesktopMasterSetupPlatform(
     internal val clientJournals: (() -> DesktopClientJournalStorage)? = null,
     /** The service's own encrypted Master backup custody; absent keeps backup/restore unavailable. */
     internal val masterBackups: (() -> LocalSetupMasterBackups)? = null,
+    /** Optional >90-day client archive pruner when a paired LAN client archive store is attached. */
+    internal val clientArchivePruner: (() -> LocalClientArchivePruner?)? = null,
 )
 
 /**
@@ -131,6 +133,8 @@ public class DesktopMasterSetupNativeServices(
     override val masterBackups: LocalSetupMasterBackups? get() = synchronized(backupGate) {
         backups ?: platform.masterBackups?.let { open -> runCatching(open).getOrNull() }?.also { backups = it }
     }
+    override val clientArchivePruner: LocalClientArchivePruner? get() =
+        platform.clientArchivePruner?.let { open -> runCatching(open).getOrNull() }
 
     override suspend fun openProvisioner(originalOnly: Boolean): LocalProvisionerOpenResult = platform.openProvisioner(originalOnly)
     override suspend fun openTarget(preparation: Boolean): SelfOwnedNativeOpenResult = platform.openTarget(preparation)
@@ -261,16 +265,26 @@ public class DesktopMasterSetupNativeServices(
             value.captureFullStateSnapshot(destinationPath)
         override suspend fun inspectCompactionStatus(
             now: com.ukkera.pos.types.UtcInstant,
+            alreadyArchivedThroughSequence: Long?,
             policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
         ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? =
-            value.inspectCompactionStatus(now, policy)
+            value.inspectCompactionStatus(now, alreadyArchivedThroughSequence, policy)
         override suspend fun executeBackupGatedCompaction(
             now: com.ukkera.pos.types.UtcInstant,
-            verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+            backupCoverage: com.ukkera.pos.database.LocalVerifiedBackupCoverageV1?,
             verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+            archiveSegmentSink: com.ukkera.pos.database.LocalCompactedArchiveSinkV1?,
+            alreadyArchivedThroughSequence: Long?,
             policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
         ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 =
-            value.executeBackupGatedCompaction(now, verifiedBackupProof, verifier, policy)
+            value.executeBackupGatedCompaction(
+                now = now,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            )
         override fun denyNewWork() { synchronized(attachmentGate) { denied = true; value.denyNewWork() } }
         override suspend fun quiesceAndClose(): Boolean {
             denyNewWork()

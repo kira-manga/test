@@ -5,6 +5,7 @@ import com.ukkera.pos.database.LocalEvidenceRetentionProfileV1
 import com.ukkera.pos.database.LocalMasterCompactionOutcomeV1
 import com.ukkera.pos.database.LocalMasterCompactionStatusV1
 import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.database.LocalVerifiedBackupCoverageV1
 import com.ukkera.pos.recovery.EvidenceVerification
 import com.ukkera.pos.recovery.RecoveryEvidenceRef
 import com.ukkera.pos.recovery.RecoveryEvidenceVerifier
@@ -26,7 +27,8 @@ import kotlinx.coroutines.sync.Mutex
  * - `minimumCursorLagPositions >= 4_096` trailing journal positions,
  * - `minimumCursorLagBytes >= 4_194_304` (4 MiB) trailing journal envelope bytes,
  * - `minimumRetainedClientArchiveSegments >= 1` newest sealed LAN client archive segment,
- * - verified encrypted backup chain & archive proof required BEFORE any Master compaction,
+ * - verified encrypted backup chain & covering archive proof required BEFORE any Master compaction,
+ * - durable archive persistence & watermark advancement before reporting `Compacted`,
  * - active holds & open operational records (orders/collections/reservations/shifts) protected.
  */
 public data class LocalStorageMaintenanceScheduleConfigV1(
@@ -88,9 +90,35 @@ public data class VerifiedBackupProofSnapshotV1(
     public val newestBackupId: DomainId?,
     public val newestBackupVerified: Boolean,
     public val newestBackupProofRef: RecoveryEvidenceRef?,
+    public val newestBackupInstallationId: DomainId? = null,
+    public val newestBackupCreatedAtEpochMillis: Long? = null,
 ) {
     public val readyForCompaction: Boolean
         get() = backupChainIntact && backupCount > 0 && newestBackupVerified && newestBackupProofRef != null
+
+    /**
+     * Verifies that the verified encrypted backup actually covers the eligible compaction prefix:
+     * same `installationId` and `createdAtEpochMillis >= eligibleNewestCommittedAtMillis`.
+     */
+    public fun coversEligiblePrefix(status: LocalMasterCompactionStatusV1): Boolean {
+        if (!readyForCompaction) return false
+        val expectedInstallation = status.installationId ?: return false
+        val newestEligibleMillis = status.eligibleNewestCommittedAtMillis ?: return false
+        val backupCreatedAt = newestBackupCreatedAtEpochMillis ?: return false
+        return newestBackupInstallationId == expectedInstallation && backupCreatedAt >= newestEligibleMillis
+    }
+
+    public fun toCoverage(): LocalVerifiedBackupCoverageV1? {
+        val proof = newestBackupProofRef ?: return null
+        val installationId = newestBackupInstallationId ?: return null
+        val createdAt = newestBackupCreatedAtEpochMillis ?: return null
+        if (!readyForCompaction) return null
+        return LocalVerifiedBackupCoverageV1(
+            proof = proof,
+            installationId = installationId,
+            createdAtEpochMillis = createdAt,
+        )
+    }
 }
 
 /**
@@ -111,18 +139,20 @@ public data class LocalStorageMaintenanceRunReportV1(
  *
  * Never weakens Room v10 triggers, never performs destructive resets, never stalls active
  * checkouts (non-blocking lock acquisition on idle runs), and strictly refuses Master compaction
- * whenever encrypted backup proof is missing/unverified, holds are active, or fewer than 90 days /
- * 4,096 positions / 4 MiB are eligible.
+ * whenever encrypted backup proof is missing/unverified/stale, durable archive custody is
+ * unavailable, holds are active, or fewer than 90 days / 4,096 positions / 4 MiB are eligible.
  */
 public class LocalStorageMaintenanceSchedulerV1(
     public val config: LocalStorageMaintenanceScheduleConfigV1 = LocalStorageMaintenanceScheduleConfigV1(),
     private val operationalMaster: () -> LocalSetupMaster?,
     private val backupServiceProvider: () -> MasterStateBackupService?,
+    private val compactedArchivesProvider: () -> LocalCompactedArchiveCustody? = { null },
     private val clientArchivePruner: LocalClientArchivePruner? = null,
     private val clockMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val compactionPolicyOverride: BranchOperationalCompactionPolicyV1? = null,
 ) {
     private val mutex = Mutex()
-    private val policy = config.toCompactionPolicy()
+    private val policy = compactionPolicyOverride ?: config.toCompactionPolicy()
     private var lastCompletedScheduledEpochMillis: Long? = null
 
     /** Read-only status inspection without running compaction or pruning. */
@@ -131,7 +161,7 @@ public class LocalStorageMaintenanceSchedulerV1(
         val now = UtcInstant(Instant.fromEpochMilliseconds(nowMillis))
         val backupProof = evaluateBackupProof(verifyNewestArchive = false)
         val master = operationalMaster()?.takeIf { it.mode.value == LocalMasterLifecycleMode.OPERATIONAL }
-        val status = master?.inspectCompactionStatus(now, policy)
+        val status = master?.let { inspectWithArchiveWatermark(it, now) }
         return LocalStorageMaintenanceRunReportV1(
             trigger = LocalStorageMaintenanceTrigger.ON_DEMAND,
             ranAtEpochMillis = nowMillis,
@@ -184,20 +214,30 @@ public class LocalStorageMaintenanceSchedulerV1(
                     masterOutcome = LocalMasterCompactionOutcomeV1.Unavailable
                 } else {
                     backupProof = evaluateBackupProof(verifyNewestArchive = true)
-                    masterStatus = master.inspectCompactionStatus(now, policy)
+                    val archives = compactedArchivesProvider()
+                    masterStatus = inspectWithArchiveWatermark(master, now)
                     masterOutcome = when {
                         masterStatus == null -> LocalMasterCompactionOutcomeV1.Busy
                         masterStatus.hasActiveHolds -> LocalMasterCompactionOutcomeV1.Refused(
                             reason = "ACTIVE_HOLD_PRESENT",
                             status = masterStatus,
                         )
+                        !masterStatus.hasEligiblePrefix -> LocalMasterCompactionOutcomeV1.NothingEligible(masterStatus)
                         !backupProof.readyForCompaction -> LocalMasterCompactionOutcomeV1.Refused(
                             reason = "VERIFIED_BACKUP_REQUIRED",
                             status = masterStatus,
                         )
-                        !masterStatus.hasEligiblePrefix -> LocalMasterCompactionOutcomeV1.NothingEligible(masterStatus)
+                        !backupProof.coversEligiblePrefix(masterStatus) -> LocalMasterCompactionOutcomeV1.Refused(
+                            reason = "BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE",
+                            status = masterStatus,
+                        )
+                        archives == null -> LocalMasterCompactionOutcomeV1.Refused(
+                            reason = "ARCHIVE_STORAGE_UNAVAILABLE",
+                            status = masterStatus,
+                        )
                         else -> {
-                            val proofRef = checkNotNull(backupProof.newestBackupProofRef)
+                            val coverage = checkNotNull(backupProof.toCoverage())
+                            val proofRef = coverage.proof
                             val verifier = RecoveryEvidenceVerifier { assertion ->
                                 if (assertion.evidence.isNotEmpty() && assertion.evidence.all { it == proofRef }) {
                                     EvidenceVerification.VERIFIED
@@ -207,8 +247,10 @@ public class LocalStorageMaintenanceSchedulerV1(
                             }
                             master.executeBackupGatedCompaction(
                                 now = now,
-                                verifiedBackupProof = proofRef,
+                                backupCoverage = coverage,
                                 verifier = verifier,
+                                archiveSegmentSink = archives,
+                                alreadyArchivedThroughSequence = masterStatus.alreadyArchivedThroughSequence,
                                 policy = policy,
                             )
                         }
@@ -248,6 +290,25 @@ public class LocalStorageMaintenanceSchedulerV1(
             runMasterCompaction = false,
             runClientArchivePrune = true,
         )
+
+    private suspend fun inspectWithArchiveWatermark(
+        master: LocalSetupMaster,
+        now: UtcInstant,
+    ): LocalMasterCompactionStatusV1? {
+        val rawStatus = master.inspectCompactionStatus(now, alreadyArchivedThroughSequence = null, policy = policy)
+            ?: return null
+        val archives = compactedArchivesProvider() ?: return rawStatus
+        val instId = rawStatus.installationId ?: return rawStatus
+        val epoch = rawStatus.authorityEpoch ?: return rawStatus
+        val archivedThrough = try {
+            archives.highestArchivedSequence(instId, epoch)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: return rawStatus
+        return master.inspectCompactionStatus(now, alreadyArchivedThroughSequence = archivedThrough, policy = policy)
+    }
 
     private suspend fun pruneClientArchiveLocked(nowMillis: Long): LocalClientArchivePruneOutcomeV1 {
         val pruner = clientArchivePruner ?: return LocalClientArchivePruneOutcomeV1.Unavailable
@@ -293,6 +354,8 @@ public class LocalStorageMaintenanceSchedulerV1(
                     newestBackupId = newest.backupId,
                     newestBackupVerified = false,
                     newestBackupProofRef = null,
+                    newestBackupInstallationId = newest.installationId,
+                    newestBackupCreatedAtEpochMillis = newest.createdAtEpochMillis,
                 )
             }
             when (val verified = service.verifyBackup(newest.backupId)) {
@@ -311,6 +374,8 @@ public class LocalStorageMaintenanceSchedulerV1(
                             evidenceId = entry.backupId,
                             contentSha256 = proofDigest,
                         ),
+                        newestBackupInstallationId = entry.installationId,
+                        newestBackupCreatedAtEpochMillis = entry.createdAtEpochMillis,
                     )
                 }
                 is MasterBackupVerification.Refused -> VerifiedBackupProofSnapshotV1(

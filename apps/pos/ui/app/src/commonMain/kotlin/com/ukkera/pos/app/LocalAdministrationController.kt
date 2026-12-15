@@ -862,7 +862,9 @@ internal class LocalAdministrationController(
                     if (current(ticket)) adoptRead(refreshed)
                 }
                 is LocalEmployeePolicyUpdateResult.Unavailable -> if (current(ticket)) {
-                    roleTemplateFailed(result.problem)
+                    // updateEmployeePolicy may return DENIED on non-escalation refusal while the operator
+                    // still holds LOCAL_ACCOUNT_ADMINISTRATION; preserve the view and surface the refusal.
+                    roleTemplateFailed(result.problem, clearOnDenied = false)
                 }
             }
         }
@@ -883,15 +885,22 @@ internal class LocalAdministrationController(
                     problem = null,
                 ),
             )
-            is LocalRoleTemplateListResult.Unavailable -> roleTemplateFailed(result.problem)
+            is LocalRoleTemplateListResult.Unavailable -> roleTemplateFailed(result.problem, clearOnDenied = true)
         }
     }
 
-    private fun roleTemplateFailed(problem: LocalServiceProblem) {
+    private fun roleTemplateFailed(problem: LocalServiceProblem, clearOnDenied: Boolean = true) {
+        if (problem == LocalServiceProblem.SESSION_ENDED) {
+            endSession(problem)
+            return
+        }
+        if (problem == LocalServiceProblem.DENIED && clearOnDenied) {
+            handleSessionProblem(LocalServiceProblem.DENIED)
+            return
+        }
         mutableState.value = state.value.copy(
             roleTemplates = state.value.roleTemplates.copy(problem = problem),
         )
-        if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
     }
 
     private fun removeGuard() { guard?.let(runtime.navigator::removeGuard); guard = null; guardKind = LeaveGuard.CLEAN }

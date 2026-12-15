@@ -526,6 +526,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
     val compactedOperations: Long? = null,
     val prunedClientSegments: Long? = null,
     val reclaimedClientBytes: Long? = null,
+    val clientArchivePruneSupported: Boolean = false,
 ) {
     fun value() = LocalSetupMaintenanceView(
         retentionDays = retentionDays,
@@ -546,6 +547,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
         compactedOperations = compactedOperations,
         prunedClientSegments = prunedClientSegments,
         reclaimedClientBytes = reclaimedClientBytes,
+        clientArchivePruneSupported = clientArchivePruneSupported,
     )
     companion object {
         fun of(v: LocalSetupMaintenanceView) = IpcStorageMaintenance(
@@ -567,6 +569,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
             compactedOperations = v.compactedOperations,
             prunedClientSegments = v.prunedClientSegments,
             reclaimedClientBytes = v.reclaimedClientBytes,
+            clientArchivePruneSupported = v.clientArchivePruneSupported,
         )
     }
 }

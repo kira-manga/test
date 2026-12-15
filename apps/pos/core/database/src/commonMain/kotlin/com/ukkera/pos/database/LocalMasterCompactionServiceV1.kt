@@ -49,12 +49,29 @@ public data class LocalMasterCompactionStatusV1(
     public val hasActiveHolds: Boolean = false,
     public val openReservationCount: Int = 0,
     public val openOrderOrCollectionCount: Int = 0,
+    public val installationId: DomainId? = null,
+    public val authorityEpoch: Long? = null,
+    public val eligibleNewestCommittedAtMillis: Long? = null,
+    public val alreadyArchivedThroughSequence: Long? = null,
 ) {
     public val hasOpenOperationalRecords: Boolean
         get() = openReservationCount > 0 || openOrderOrCollectionCount > 0
 
     public val hasEligiblePrefix: Boolean
         get() = eligibleOperationCount > 0L && eligibleFirstSequence != null && eligibleLastSequence != null
+}
+
+/** Verified encrypted backup coverage attestation required before sealing a compaction archive. */
+public data class LocalVerifiedBackupCoverageV1(
+    public val proof: RecoveryEvidenceRef,
+    public val installationId: DomainId,
+    public val createdAtEpochMillis: Long,
+)
+
+/** Durable persistence sink for sealed [CompactedArchiveSegmentV1] artifacts. */
+public fun interface LocalCompactedArchiveSinkV1 {
+    /** Persists [segment] durably (atomic write + fsync) and returns `true` only once durable. */
+    public suspend fun persist(installationId: DomainId, segment: CompactedArchiveSegmentV1): Boolean
 }
 
 /** Bounded outcome of a backup-gated Master compaction attempt (#730 / Decision #6). */
@@ -90,13 +107,18 @@ public sealed interface LocalMasterCompactionOutcomeV1 {
 
 internal object LocalMasterCompactionSupportV1 {
     private val RefuseAllVerifier: RecoveryEvidenceVerifier = RecoveryEvidenceVerifier { EvidenceVerification.REFUSED }
+    internal const val BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE: String = "BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE"
+    internal const val ARCHIVE_STORAGE_UNAVAILABLE: String = "ARCHIVE_STORAGE_UNAVAILABLE"
+    internal const val ARCHIVE_PERSIST_FAILED: String = "ARCHIVE_PERSIST_FAILED"
 
     internal suspend fun inspectStatus(
         database: MasterRoomDatabase,
         scope: BranchScope,
         authority: AuthorityIdentity,
+        installationId: DomainId,
         now: UtcInstant,
         hasActiveHolds: Boolean,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionStatusV1 {
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = RefuseAllVerifier)
@@ -107,12 +129,40 @@ internal object LocalMasterCompactionSupportV1 {
             now = now,
         )
         val (openReservations, openOrdersOrCollections) = countOpenOperationalRecords(database, scope)
-        return toStatus(
-            window = window,
-            policy = policy,
+        val eligibleRange = window.eligibleRange
+        val alreadyCovered = alreadyArchivedThroughSequence != null &&
+            eligibleRange != null &&
+            eligibleRange.last.value <= alreadyArchivedThroughSequence
+        val effectiveFirst = if (alreadyCovered) null else eligibleRange?.first?.value
+        val effectiveLast = if (alreadyCovered) null else eligibleRange?.last?.value
+        val effectiveOps = if (alreadyCovered) 0L else window.eligibleOperationCount
+        val effectiveBytes = if (alreadyCovered) 0L else window.eligibleRawBytes
+        val newestEligibleCommittedAt = if (effectiveFirst != null && effectiveLast != null) {
+            readMaxCommittedAtMillis(database, scope, authority, effectiveFirst, effectiveLast)
+        } else {
+            null
+        }
+        return LocalMasterCompactionStatusV1(
+            headSequence = window.headSequence,
+            positionProtectedFloor = window.positionProtectedFloor,
+            byteProtectedFloor = window.byteProtectedFloor,
+            ageProtectedFloor = window.ageProtectedFloor,
+            openRecordProtectedFloor = window.openRecordProtectedFloor,
+            effectiveProtectedFloor = window.effectiveProtectedFloor,
+            eligibleFirstSequence = effectiveFirst,
+            eligibleLastSequence = effectiveLast,
+            eligibleOperationCount = effectiveOps,
+            eligibleRawBytes = effectiveBytes,
+            retentionDays = policy.retentionProfile.effectiveRetentionWindowDays,
+            minimumCursorLagPositions = policy.minimumCursorLagPositions,
+            minimumCursorLagBytes = policy.minimumCursorLagBytes,
             hasActiveHolds = hasActiveHolds,
-            openReservations = openReservations,
-            openOrdersOrCollections = openOrdersOrCollections,
+            openReservationCount = openReservations,
+            openOrderOrCollectionCount = openOrdersOrCollections,
+            installationId = installationId,
+            authorityEpoch = authority.epoch.value,
+            eligibleNewestCommittedAtMillis = newestEligibleCommittedAt,
+            alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
         )
     }
 
@@ -123,11 +173,22 @@ internal object LocalMasterCompactionSupportV1 {
         installationId: DomainId,
         now: UtcInstant,
         hasActiveHolds: Boolean,
-        verifiedBackupProof: RecoveryEvidenceRef?,
+        backupCoverage: LocalVerifiedBackupCoverageV1?,
         verifier: RecoveryEvidenceVerifier,
+        archiveSegmentSink: LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionOutcomeV1 {
-        val status = inspectStatus(database, scope, authority, now, hasActiveHolds, policy)
+        val status = inspectStatus(
+            database = database,
+            scope = scope,
+            authority = authority,
+            installationId = installationId,
+            now = now,
+            hasActiveHolds = hasActiveHolds,
+            alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+            policy = policy,
+        )
         if (hasActiveHolds) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE.name,
@@ -137,15 +198,32 @@ internal object LocalMasterCompactionSupportV1 {
         if (!status.hasEligiblePrefix) {
             return LocalMasterCompactionOutcomeV1.NothingEligible(status)
         }
-        if (verifiedBackupProof == null) {
+        if (backupCoverage == null) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.ARCHIVE_PROOF_REQUIRED.name,
+                status = status,
+            )
+        }
+        val newestEligibleMillis = status.eligibleNewestCommittedAtMillis
+        if (backupCoverage.installationId != installationId ||
+            newestEligibleMillis == null ||
+            backupCoverage.createdAtEpochMillis < newestEligibleMillis
+        ) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE,
+                status = status,
+            )
+        }
+        if (archiveSegmentSink == null) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = ARCHIVE_STORAGE_UNAVAILABLE,
                 status = status,
             )
         }
         val (firstSeq, lastSeq) = readJournalBounds(database, scope, authority)
             ?: return LocalMasterCompactionOutcomeV1.NothingEligible(status)
 
+        val verifiedBackupProof = backupCoverage.proof
         val localEv = RecoveryEvidenceRef(
             evidenceId = installationId,
             contentSha256 = sha256("local/${scope.storageKey()}/${authority.epoch.value}/$firstSeq..$lastSeq".encodeToByteArray()).value,
@@ -228,14 +306,22 @@ internal object LocalMasterCompactionSupportV1 {
 
         return when (outcome) {
             is MasterPhysicalCompactionOutcomeV1.Compacted -> {
-                // Safe idle WAL truncation after verified compaction archive sealing.
+                val persisted = try {
+                    archiveSegmentSink.persist(installationId, outcome.archiveSegment)
+                } catch (_: Exception) {
+                    false
+                }
+                if (!persisted) {
+                    return LocalMasterCompactionOutcomeV1.Refused(ARCHIVE_PERSIST_FAILED, status)
+                }
+                // Safe idle WAL truncation only AFTER the sealed archive segment is durably persisted.
                 runCatching {
                     database.useWriterConnection { conn ->
                         conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { stmt -> while (stmt.step()) Unit }
                     }
                 }
                 LocalMasterCompactionOutcomeV1.Compacted(
-                    status = status,
+                    status = status.copy(alreadyArchivedThroughSequence = outcome.archiveSegment.lastSequence),
                     archivedFirstSequence = outcome.archiveSegment.firstSequence,
                     archivedLastSequence = outcome.archiveSegment.lastSequence,
                     compactedOperationCount = outcome.archiveSegment.tombstones.size.toLong(),
@@ -271,13 +357,58 @@ internal object LocalMasterCompactionSupportV1 {
                     stmt.bindText(1, scopeKey)
                     while (stmt.step()) {
                         val kind = stmt.getText(0)
-                        val jsonText = runCatching { stmt.getBlob(1).decodeToString(throwOnInvalidSequence = true) }.getOrNull()
+                        val stored = stmt.getBlob(1)
+                        val jsonText = try {
+                            val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
+                            if (plain !== stored) stored.fill(0)
+                            try {
+                                plain.decodeToString(throwOnInvalidSequence = true)
+                            } finally {
+                                plain.fill(0)
+                            }
+                        } catch (_: Exception) {
+                            stored.fill(0)
+                            null
+                        }
                         if (jsonText == null || !MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson(kind, jsonText)) {
                             openOrdersOrCollections++
                         }
                     }
                 }
                 openReservations to openOrdersOrCollections
+            }
+        }
+    }
+
+    private suspend fun readMaxCommittedAtMillis(
+        database: MasterRoomDatabase,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        firstSequence: Long,
+        lastSequence: Long,
+    ): Long? = database.useReaderConnection { connection ->
+        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+            usePrepared(
+                """
+                SELECT o.committedAt
+                FROM journal_envelope j
+                JOIN operation_result o
+                  ON o.scope = j.scope AND o.operationId = j.operationId
+                WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scope.storageKey())
+                stmt.bindLong(2, authority.epoch.value)
+                stmt.bindLong(3, firstSequence)
+                stmt.bindLong(4, lastSequence)
+                var maxMillis: Long? = null
+                while (stmt.step()) {
+                    val millis = runCatching {
+                        UtcInstant.parseCanonical(stmt.getText(0)).value.toEpochMilliseconds()
+                    }.getOrNull() ?: return@usePrepared null
+                    if (maxMillis == null || millis > maxMillis) maxMillis = millis
+                }
+                maxMillis
             }
         }
     }
@@ -301,29 +432,4 @@ internal object LocalMasterCompactionSupportV1 {
             }
         }
     }
-
-    private fun toStatus(
-        window: CompactionEligibilityWindowV1,
-        policy: BranchOperationalCompactionPolicyV1,
-        hasActiveHolds: Boolean,
-        openReservations: Int,
-        openOrdersOrCollections: Int,
-    ): LocalMasterCompactionStatusV1 = LocalMasterCompactionStatusV1(
-        headSequence = window.headSequence,
-        positionProtectedFloor = window.positionProtectedFloor,
-        byteProtectedFloor = window.byteProtectedFloor,
-        ageProtectedFloor = window.ageProtectedFloor,
-        openRecordProtectedFloor = window.openRecordProtectedFloor,
-        effectiveProtectedFloor = window.effectiveProtectedFloor,
-        eligibleFirstSequence = window.eligibleRange?.first?.value,
-        eligibleLastSequence = window.eligibleRange?.last?.value,
-        eligibleOperationCount = window.eligibleOperationCount,
-        eligibleRawBytes = window.eligibleRawBytes,
-        retentionDays = policy.retentionProfile.effectiveRetentionWindowDays,
-        minimumCursorLagPositions = policy.minimumCursorLagPositions,
-        minimumCursorLagBytes = policy.minimumCursorLagBytes,
-        hasActiveHolds = hasActiveHolds,
-        openReservationCount = openReservations,
-        openOrderOrCollectionCount = openOrdersOrCollections,
-    )
 }

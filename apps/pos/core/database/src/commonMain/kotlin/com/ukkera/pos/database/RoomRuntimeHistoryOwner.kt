@@ -125,6 +125,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
      */
     internal suspend fun inspectCompactionStatus(
         now: com.ukkera.pos.types.UtcInstant,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionStatusV1? {
         currentCoroutineContext().ensureActive()
@@ -134,12 +135,15 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 null
             } else {
                 val hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null
+                val installationId = original.record.allocation.coordinates.installationId
                 LocalMasterCompactionSupportV1.inspectStatus(
                     database = database,
                     scope = originalScope,
                     authority = originalAuthority,
+                    installationId = installationId,
                     now = now,
                     hasActiveHolds = hasActiveHolds,
+                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
                     policy = policy,
                 )
             }
@@ -150,13 +154,15 @@ internal class RoomRuntimeHistoryOwner private constructor(
 
     /**
      * Non-blocking idle backup-gated compaction execution (#730 / Decision #6). Never weakens
-     * live Room v10 immutable triggers and refuses fail-closed without verified backup proof or
-     * while any hold is active.
+     * live Room v10 immutable triggers and refuses fail-closed without verified covering backup proof,
+     * durable archive persistence, or while any hold is active.
      */
     internal suspend fun executeBackupGatedCompaction(
         now: com.ukkera.pos.types.UtcInstant,
-        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        backupCoverage: LocalVerifiedBackupCoverageV1?,
         verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        archiveSegmentSink: LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionOutcomeV1 {
         currentCoroutineContext().ensureActive()
@@ -174,8 +180,10 @@ internal class RoomRuntimeHistoryOwner private constructor(
                     installationId = installationId,
                     now = now,
                     hasActiveHolds = hasActiveHolds,
-                    verifiedBackupProof = verifiedBackupProof,
+                    backupCoverage = backupCoverage,
                     verifier = verifier,
+                    archiveSegmentSink = archiveSegmentSink,
+                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
                     policy = policy,
                 )
             }

@@ -222,13 +222,16 @@ public interface LocalSetupMaster {
     /** Non-blocking idle compaction eligibility read (#730 / Decision #6); null if unsupported/busy. */
     public suspend fun inspectCompactionStatus(
         now: com.ukkera.pos.types.UtcInstant,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1 = com.ukkera.pos.database.BranchOperationalCompactionPolicyV1(),
     ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? = null
     /** Non-blocking idle backup-gated compaction execution (#730 / Decision #6). */
     public suspend fun executeBackupGatedCompaction(
         now: com.ukkera.pos.types.UtcInstant,
-        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        backupCoverage: com.ukkera.pos.database.LocalVerifiedBackupCoverageV1?,
         verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        archiveSegmentSink: com.ukkera.pos.database.LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
         policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1 = com.ukkera.pos.database.BranchOperationalCompactionPolicyV1(),
     ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 = com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable
     public fun denyNewWork()

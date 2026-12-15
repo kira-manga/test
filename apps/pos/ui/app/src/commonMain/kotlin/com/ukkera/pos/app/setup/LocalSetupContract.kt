@@ -472,4 +472,5 @@ public data class LocalSetupMaintenanceView(
     public val compactedOperations: Long? = null,
     public val prunedClientSegments: Long? = null,
     public val reclaimedClientBytes: Long? = null,
+    public val clientArchivePruneSupported: Boolean = false,
 )

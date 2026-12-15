@@ -978,6 +978,7 @@ public class LocalSetupCoordinator(
         storageMaintenanceScheduler ?: LocalStorageMaintenanceSchedulerV1(
             operationalMaster = ::operationalBackupMaster,
             backupServiceProvider = { services.masterBackups?.let(::masterBackupService) },
+            compactedArchivesProvider = { services.masterBackups?.compactedArchives },
             clientArchivePruner = services.clientArchivePruner,
         ).also { storageMaintenanceScheduler = it }
     }
@@ -1002,19 +1003,23 @@ public class LocalSetupCoordinator(
                 LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED
             clientOutcome is LocalClientArchivePruneOutcomeV1.NothingEligible ->
                 LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE
+            clientOutcome is LocalClientArchivePruneOutcomeV1.Unavailable ->
+                LocalSetupMaintenanceOutcome.UNAVAILABLE
             report.skipped == LocalStorageMaintenanceSkipReason.BUSY ->
                 LocalSetupMaintenanceOutcome.BUSY
             report.skipped == LocalStorageMaintenanceSkipReason.MASTER_NOT_OPERATIONAL ->
                 LocalSetupMaintenanceOutcome.UNAVAILABLE
             else -> LocalSetupMaintenanceOutcome.INSPECTED
         }
-        val reason = when (masterOutcome) {
-            is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Refused -> masterOutcome.reason
+        val reason = when {
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Refused -> masterOutcome.reason
+            clientOutcome is LocalClientArchivePruneOutcomeV1.Unavailable -> "CLIENT_ARCHIVE_PRUNER_UNAVAILABLE"
             else -> report.skipped?.name
         }
         val compactedOps = (masterOutcome as? com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Compacted)?.compactedOperationCount
         val prunedSegs = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.prunedSegmentCount
         val reclaimedBytes = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.reclaimedBytes
+        val clientPruneSupported = services.clientArchivePruner != null
         change {
             it.copy(
                 storageMaintenance = LocalSetupMaintenanceView(
@@ -1036,6 +1041,7 @@ public class LocalSetupCoordinator(
                     compactedOperations = compactedOps,
                     prunedClientSegments = prunedSegs,
                     reclaimedClientBytes = reclaimedBytes,
+                    clientArchivePruneSupported = clientPruneSupported,
                 ),
             )
         }

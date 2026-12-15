@@ -105,6 +105,15 @@ class LocalAdministrationRoleTemplatesControllerTest {
             assertEquals(LocalServiceProblem.DENIED, controller.state.value.roleTemplates.problem)
             assertNotNull(controller.state.value.view)
 
+            // Revoked LOCAL_ACCOUNT_ADMINISTRATION on template operations MUST immediately wipe view & cached templates.
+            rolePort.listProblem = LocalServiceProblem.DENIED
+            controller.refreshRoleTemplates(currentToken(), includeArchived = false)
+            runCurrent()
+            assertNull(controller.state.value.view)
+            assertFalse(controller.state.value.roleTemplates.loaded)
+            assertTrue(controller.state.value.roleTemplates.templates.isEmpty())
+            assertEquals(LocalServiceProblem.DENIED, controller.state.value.roleTemplates.problem)
+
             // Attachment retirement clears loaded template presentation.
             val retired = assertNotNull(controller.retireForAttachment())
             assertFalse(retired.roleTemplates.loaded)
@@ -198,11 +207,14 @@ class LocalAdministrationRoleTemplatesControllerTest {
             ),
         )
         var lastUpdatedPolicy: ActivatedLocalPolicy? = null
+        var listProblem: LocalServiceProblem? = null
         var updateProblem: LocalServiceProblem? = null
         var onPolicyApplied: ((ActivatedLocalPolicy) -> Unit)? = null
 
-        override suspend fun listTemplates(includeArchived: Boolean, after: DomainId?, limit: Int): LocalRoleTemplateListResult =
-            LocalRoleTemplateListResult.Available(templates.filter { includeArchived || !it.archived })
+        override suspend fun listTemplates(includeArchived: Boolean, after: DomainId?, limit: Int): LocalRoleTemplateListResult {
+            listProblem?.let { return LocalRoleTemplateListResult.Unavailable(it) }
+            return LocalRoleTemplateListResult.Available(templates.filter { includeArchived || !it.archived })
+        }
 
         override suspend fun upsertTemplate(
             operationId: OperationId,
