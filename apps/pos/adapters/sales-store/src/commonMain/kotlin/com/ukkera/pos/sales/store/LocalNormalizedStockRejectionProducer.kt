@@ -18,7 +18,8 @@ import com.ukkera.pos.types.Revision
  * or an unexpected source/capacity failure cannot qualify a rejected transaction. */
 internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistoricalCommand,
     stock: LocalStockRepository,
-    quotes: HistoricalNormalizedCommerceSource): Boolean {
+    quotes: HistoricalNormalizedCommerceSource,
+    tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1): Boolean {
     if (command.command != StockStreamingCommandsV2.COLLECTION ||
         command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND) return false
     val retained = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
@@ -256,8 +257,47 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                         } catch (violation: SalesRuleViolation) {
                             violation.rule
                         }
+                    } else if (payment is LocalAtomicCounterPaymentV2.External) {
+                        val tenderRow = command.aggregateSource(LocalSalesTenderPolicyProfileV1.key(payment.tenderId))?.row
+                        val snapshot = tenderRow?.let { tenderPolicies.decode(command.scope, it) }
+                        when {
+                            snapshot == null || snapshot.scope != command.scope || snapshot.tender.tenderId != payment.tenderId ->
+                                SalesRule.TENDER_MISMATCH
+                            snapshot.tender.policyRevision != payment.tenderPolicyRevision ->
+                                SalesRule.REVISION_CONFLICT
+                            else -> try {
+                                NormalizedRetailHistory.atomicCounterCheckout(
+                                    order, session, command.actorId, command.operationId,
+                                    request.collectionId, request.reservationId, request.saleId, request.issueId,
+                                    AtomicCounterPayment(
+                                        payment.attemptId,
+                                        snapshot.tender,
+                                        CollectionOutcome.ExternalAttested(
+                                            ExternalTenderEvidence(
+                                                payment.evidence.domain(command.actorId),
+                                                payment.terminal,
+                                                payment.reference,
+                                            ),
+                                        ),
+                                        payment.payerReference,
+                                    ),
+                                )
+                                null
+                            } catch (violation: SalesRuleViolation) {
+                                violation.rule
+                            }
+                        }
                     } else {
-                        null
+                        try {
+                            NormalizedRetailHistory.atomicCounterCheckout(
+                                order, session, command.actorId, command.operationId,
+                                request.collectionId, request.reservationId, request.saleId, request.issueId,
+                                null,
+                            )
+                            null
+                        } catch (violation: SalesRuleViolation) {
+                            violation.rule
+                        }
                     }
                 }
             }

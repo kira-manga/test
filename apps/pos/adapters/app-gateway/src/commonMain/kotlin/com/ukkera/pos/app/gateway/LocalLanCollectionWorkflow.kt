@@ -48,6 +48,8 @@ internal fun savedLanCollectionRequest(entry: StoredClientIntentV1): LocalCollec
     val allowedVersion = entry.formVersion == 2 || (entry.formVersion == 3 && entry.localAction == LocalAction.SALE_FINALIZE)
     if (entry.actionApproval != null || !allowedVersion) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     val request = lanCollectionRequest(entry.localAction, entry.request())
+    val requiredVersion = if (request is LocalCollectionStockRequestV2.AtomicCounterCheckout) 3 else 2
+    if (entry.formVersion != requiredVersion) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
     try {
         entry.validate(entry.owner)
         entry.recorded?.let { result ->

@@ -16,6 +16,8 @@ import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.sales.store.LocalCollectionStockCodecV2
+import com.ukkera.pos.sales.store.LocalCollectionStockRequestV2
 import com.ukkera.pos.sales.store.LocalFoodStockCodecV2
 import com.ukkera.pos.sales.store.LocalFoodStockRequestV2
 import com.ukkera.pos.security.BranchScope
@@ -180,6 +182,15 @@ internal data class StoredClientIntentV1(
         if (localAction == LocalAction.SUPPLIER_INVOICE_CAPTURE ||
             localAction == LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE) require(formVersion == 1)
         if (localAction == LocalAction.RETAIL_CUSTOMER_RECEIPT) require(formVersion in 1..2)
+        if (localAction == LocalAction.SALE_FINALIZE) {
+            val requiredVersion = if (request.command == LocalCollectionStockCodecV2.COMMAND)
+                when (LocalCollectionStockCodecV2.decode(request.payload)) {
+                    is LocalCollectionStockRequestV2.AtomicCounterCheckout -> 3
+                    is LocalCollectionStockRequestV2.Finalize -> 2
+                    else -> 1
+                } else 1
+            require(formVersion == requiredVersion)
+        }
         if (localAction == LocalAction.FOOD_ADD) {
             // The semantic digest deliberately excludes UI metadata. Validate the saved
             // Add form/profile pair explicitly so corrupted metadata cannot reconstruct

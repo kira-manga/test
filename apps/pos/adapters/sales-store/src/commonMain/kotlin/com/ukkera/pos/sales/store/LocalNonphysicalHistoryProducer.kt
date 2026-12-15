@@ -14,7 +14,8 @@ import kotlinx.serialization.KSerializer
  * complete installed commerce/stock producer. No paid native original, financial attestation
  * or supervisor read is accepted here; no fake view is used. */
 public class LocalNonphysicalHistoryProducer(private val stock: LocalStockRepository,
-    private val originalQuotes: HistoricalNormalizedCommerceSource) : RuntimeHistoryBusinessProducer {
+    private val originalQuotes: HistoricalNormalizedCommerceSource,
+    private val tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1) : RuntimeHistoryBusinessProducer {
     override public val commands: Set<CommandKey> = setOf(LocalSalesStoreProfile.CASH_COMMAND, LocalCashCloseNoteCodec.COMMAND,
         StockStreamingCommandsV2.COLLECTION)
     override public suspend fun join(command: RuntimeHistoricalCommand): Boolean = when (command.command) {
@@ -132,7 +133,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
             is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
             is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
             is LocalCollectionStockRequestV2.AtomicCounterCheckout ->
-                joinNormalizedStockRejectionHistory(command, stock, originalQuotes)
+                joinNormalizedStockRejectionHistory(command, stock, originalQuotes, tenderPolicies)
             else -> false
         }
         if (command.original !is RetainedOriginalV2.Streamed) return false

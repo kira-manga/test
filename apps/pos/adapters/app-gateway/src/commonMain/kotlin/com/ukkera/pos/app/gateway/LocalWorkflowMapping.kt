@@ -152,7 +152,7 @@ else intent.formVersion == 1 ||
         intent.action == LocalAction.SUPPLIER_INVOICE_MATCH ||
         intent.action == LocalAction.SUPPLIER_CREDIT_RECORD || intent.action == LocalAction.RETAIL_CUSTOMER_RECEIPT ||
         intent.action in unpricedArrivalActions) ||
-    intent.formVersion == 3 && intent.action == LocalAction.FOOD_ADD
+    intent.formVersion == 3 && (intent.action == LocalAction.FOOD_ADD || intent.action == LocalAction.SALE_FINALIZE)
 internal val branchPriceActions: Set<LocalAction> = setOf(LocalAction.PRICE_SET, LocalAction.PRICE_RESET)
 internal val pricingAdministrationActions: Set<LocalAction> = setOf(LocalAction.PRICE_POLICY_RECEIVE,
     LocalAction.PRICE_POLICY_ACTIVATE, LocalAction.PRICE_HISTORY_INDEX)

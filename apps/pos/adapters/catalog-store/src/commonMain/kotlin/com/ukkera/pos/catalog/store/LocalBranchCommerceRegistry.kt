@@ -195,7 +195,7 @@ public class LocalBranchCommerceRegistry(
         com.ukkera.pos.sales.store.LocalExchangeHistoryProducer(), com.ukkera.pos.sales.store.LocalSafeFloatHistoryProducer(),
         com.ukkera.pos.sales.store.LocalDepositHistoryProducer(depositTerms),
         com.ukkera.pos.sales.store.LocalTipHistoryProducer(),
-        LocalNonphysicalHistoryProducer(stock, normalizedQuotes), LocalReturnStockHistoryProducer(stock),
+        LocalNonphysicalHistoryProducer(stock, normalizedQuotes, tenderPolicies), LocalReturnStockHistoryProducer(stock),
         normalizedPaymentHistory, LocalPaymentCorrectionHistoryProducer(tenderPolicies), LocalRetailRefundHistoryProducer(),
         LocalReturnCaseHistoryProducer(returnCaseSource as? com.ukkera.pos.sales.store.HistoricalSalesReturnCaseSourceV1
             ?: com.ukkera.pos.sales.store.UnavailableHistoricalSalesReturnCaseSourceV1), retailCustomerReceiptHistory,

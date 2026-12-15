@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.supporting.resolver
 
 import com.ukkera.pos.app.*
+import com.ukkera.pos.app.gateway.*
 import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.catalog.store.*
@@ -243,6 +244,59 @@ class AtomicCounterCheckoutNativeSupportingTest {
             )
             applied(f.execute(LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(order2, selection2))))
 
+            // 2a. Reject External Card with missing required reference, stale tenderPolicyRevision,
+            //     and unknown tenderId — all 3 MUST replay cleanly across cold reopen (#735 audit Finding 2).
+            val missingRefReject = rejected(
+                f.execute(
+                    LocalCollectionStockCodecV2.command(
+                        op(),
+                        LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                            order2, Revision(0), shift1, session(f).revision,
+                            id(), id(), id(), id(),
+                            LocalAtomicCounterPaymentV2.External(
+                                id(), cardTenderId, Revision(0), LocalCashEvidenceV1(id(), now()),
+                                terminal = "POS-TERM-1", reference = null,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(LocalSalesResultV1.Rejected(SalesRule.REFERENCE_REQUIRED), LocalSalesResultCodec.decode(missingRefReject.result))
+
+            val staleRevReject = rejected(
+                f.execute(
+                    LocalCollectionStockCodecV2.command(
+                        op(),
+                        LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                            order2, Revision(0), shift1, session(f).revision,
+                            id(), id(), id(), id(),
+                            LocalAtomicCounterPaymentV2.External(
+                                id(), cardTenderId, Revision(99), LocalCashEvidenceV1(id(), now()),
+                                terminal = "POS-TERM-1", reference = "AUTH-STALE",
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(LocalSalesResultV1.Rejected(SalesRule.REVISION_CONFLICT), LocalSalesResultCodec.decode(staleRevReject.result))
+
+            val unknownTenderReject = rejected(
+                f.execute(
+                    LocalCollectionStockCodecV2.command(
+                        op(),
+                        LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                            order2, Revision(0), shift1, session(f).revision,
+                            id(), id(), id(), id(),
+                            LocalAtomicCounterPaymentV2.External(
+                                id(), id(), Revision(0), LocalCashEvidenceV1(id(), now()),
+                                terminal = "POS-TERM-1", reference = "AUTH-UNKNOWN",
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(LocalSalesResultV1.Rejected(SalesRule.TENDER_MISMATCH), LocalSalesResultCodec.decode(unknownTenderReject.result))
+
             val sale2 = id()
             val cardReply = applied(
                 f.execute(
@@ -350,6 +404,147 @@ class AtomicCounterCheckoutNativeSupportingTest {
                 assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(sku))).payload,
             ).rows.single()
             assertEquals(Quantity(each, 2, 0), qty.onHand)
+            assertEquals(Quantity(each, 0, 0), qty.reserved)
+        } finally {
+            f.close()
+        }
+    }
+
+    @Test
+    fun gatewayFormVersion3StagesAndSubmitsCashAndExternalAtomicCounterCheckout(): Unit = runBlocking {
+        val f = FinancialResolverNativeFixture(
+            extraOwnerActions = setOf(
+                SecurityAction.TENDER_CONFIGURE,
+                SecurityAction.CATALOG_READ,
+                SecurityAction.CUSTOMER_RECEIPT_RECORD,
+            ),
+        )
+        try {
+            f.install()
+            val catalogRev = setupBranch(f)
+            val ui = f.uiOwner()
+
+            // 1. Create Order #1 and verify Checkout detail exposes formVersion = 3 SALE_FINALIZE.
+            val order1 = id()
+            val selection1 = LocalOrderSelectionV1(
+                LocalSalesActivity.CLOTHING, LocalSalesChannel.COUNTER, Currency.EGP, catalogRev,
+                listOf(LocalOrderLineV1(id(), id(), sku, Quantity(each, 1, 0))),
+            )
+            applied(f.execute(LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(order1, selection1))))
+
+            val read1 = assertIs<LocalReadResult.Available>(
+                ui.workflows.read(LocalWorkflowQuery(LocalWorkflow.CHECKOUT, reference = LocalRecordReference(LocalRecordKind.ORDER, order1))),
+            )
+            val atomicForm1 = read1.page.forms.singleOrNull { it.action == LocalAction.SALE_FINALIZE && it.version == 3 }
+            assertNotNull(atomicForm1, "Expected atomic counter checkout form (SALE_FINALIZE v3) on unlocked normalized order")
+
+            val op1 = op()
+            val cashIntent = LocalCommandIntent(
+                operationId = op1,
+                action = LocalAction.SALE_FINALIZE,
+                formVersion = 3,
+                reference = LocalRecordReference(LocalRecordKind.ORDER, order1),
+                values = listOf(
+                    LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(order1)),
+                    LocalScalarInput(LocalField.EXPECTED_ORDER_REVISION, LocalScalarValue.Integer(0L)),
+                    LocalScalarInput(LocalField.SESSION_ID, LocalScalarValue.Identifier(shift1)),
+                    LocalScalarInput(LocalField.EXPECTED_SESSION_REVISION, LocalScalarValue.Integer(session(f).revision.value)),
+                    LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal("114.00")),
+                    LocalScalarInput(LocalField.COLLECTION_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.RESERVATION_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.SALE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.STOCK_ISSUE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.PAYMENT_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.PAYMENT_METHOD, LocalScalarValue.Choice("CASH")),
+                    LocalScalarInput(LocalField.TENDERED_AMOUNT, LocalScalarValue.Decimal("150.00")),
+                    LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(now().canonicalString())),
+                ),
+            )
+            assertTrue(supportsLocalForm(cashIntent), "supportsLocalForm must accept SALE_FINALIZE v3")
+            requireLanCollectionIntent(cashIntent)
+
+            val staged1 = assertIs<LocalStageResult.Staged>(ui.workflows.stage(cashIntent))
+            assertEquals(op1, staged1.operation.operationId)
+            val recorded1 = assertIs<LocalOperationResult.Recorded>(ui.workflows.submit(op1))
+            assertEquals(LocalRecordedDecision.APPLIED, recorded1.decision)
+            assertIs<LocalAcknowledgementResult.Acknowledged>(ui.workflows.acknowledgeRecorded(op1))
+
+            // 2. Create Order #2 and submit External Card atomic counter checkout via gateway v3 form.
+            val order2 = id()
+            val selection2 = LocalOrderSelectionV1(
+                LocalSalesActivity.CLOTHING, LocalSalesChannel.COUNTER, Currency.EGP, catalogRev,
+                listOf(LocalOrderLineV1(id(), id(), sku, Quantity(each, 1, 0))),
+            )
+            applied(f.execute(LocalCollectionStockCodecV2.command(op(), LocalCollectionStockRequestV2.CreateOrder(order2, selection2))))
+
+            val op2 = op()
+            val cardIntent = LocalCommandIntent(
+                operationId = op2,
+                action = LocalAction.SALE_FINALIZE,
+                formVersion = 3,
+                reference = LocalRecordReference(LocalRecordKind.ORDER, order2),
+                values = listOf(
+                    LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(order2)),
+                    LocalScalarInput(LocalField.EXPECTED_ORDER_REVISION, LocalScalarValue.Integer(0L)),
+                    LocalScalarInput(LocalField.SESSION_ID, LocalScalarValue.Identifier(shift1)),
+                    LocalScalarInput(LocalField.EXPECTED_SESSION_REVISION, LocalScalarValue.Integer(session(f).revision.value)),
+                    LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal("114.00")),
+                    LocalScalarInput(LocalField.COLLECTION_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.RESERVATION_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.SALE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.STOCK_ISSUE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.PAYMENT_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.PAYMENT_METHOD, LocalScalarValue.Choice("EXTERNAL")),
+                    LocalScalarInput(LocalField.TENDER_ID, LocalScalarValue.Choice(cardTenderId.value)),
+                    LocalScalarInput(LocalField.PAYMENT_TERMINAL, LocalScalarValue.Text("POS-TERM-GW")),
+                    LocalScalarInput(LocalField.EXTERNAL_REFERENCE, LocalScalarValue.Text("GW-AUTH-01")),
+                    LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(id())),
+                    LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(now().canonicalString())),
+                ),
+            )
+            requireLanCollectionIntent(cardIntent)
+            assertIs<LocalStageResult.Staged>(ui.workflows.stage(cardIntent))
+            val recorded2 = assertIs<LocalOperationResult.Recorded>(ui.workflows.submit(op2))
+            assertEquals(LocalRecordedDecision.APPLIED, recorded2.decision)
+            assertIs<LocalAcknowledgementResult.Acknowledged>(ui.workflows.acknowledgeRecorded(op2))
+
+            // 3. Defense-in-depth: StoredClientIntentV1.validate must reject formVersion mismatch
+            //    for AtomicCounterCheckout (e.g., formVersion = 2 paired with AtomicCounterCheckout payload).
+            val ownerIdentity = LocalClientIdentity(f.scope, f.coordinates.deviceId, f.actor)
+            val atomicReq = LocalCollectionStockCodecV2.command(
+                op(),
+                LocalCollectionStockRequestV2.AtomicCounterCheckout(
+                    order2, Revision(0), shift1, Revision(0),
+                    id(), id(), id(), id(), null,
+                ),
+            )
+            val mismatchedIntent = LocalCommandIntent(
+                operationId = atomicReq.operationId,
+                action = LocalAction.SALE_FINALIZE,
+                formVersion = 2,
+                reference = LocalRecordReference(LocalRecordKind.ORDER, order2),
+                values = emptyList(),
+            )
+            assertFailsWith<IllegalArgumentException> {
+                StoredClientIntentV1.staged(
+                    owner = ownerIdentity,
+                    intent = mismatchedIntent,
+                    request = atomicReq,
+                    label = LocalText("Atomic", "ذري"),
+                    summary = listOf(LocalRecordValue(LocalText("Action", "الإجراء"), LocalText("Finalize", "تثبيت"))),
+                )
+            }
+
+            // 4. Cold reopen verifies both gateway-submitted atomic checkouts survive full history admission.
+            f.reopen()
+            val reopenedSession = session(f)
+            assertEquals(money(111_400), reopenedSession.expectedCash)
+            assertEquals(money(11_400), reopenedSession.externalCollections)
+            val qty = LocalStockQueries.decodeQuantities(
+                assertIs<ReadReply.Data>(f.read(LocalStockCommands.quantities(sku))).payload,
+            ).rows.single()
+            assertEquals(Quantity(each, 3, 0), qty.onHand)
             assertEquals(Quantity(each, 0, 0), qty.reserved)
         } finally {
             f.close()
