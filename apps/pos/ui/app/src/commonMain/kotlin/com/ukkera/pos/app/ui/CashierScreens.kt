@@ -166,7 +166,11 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                     item(key = "heading") { SectionHeading(copy(Copy.SELL_TITLE)) }
                     item(key = "search") { CatalogSearch(state.query, queryChanged, searchFocus, scan) }
                     item(key = "categories") { CategoryChoices(state.category, categoryChanged) }
-                    scaleScanNotice?.let { banner -> item(key = "scale-scan-notice") { Notice(banner) } }
+                    scaleScanNotice?.let { banner ->
+                        item(key = "scale-scan-notice") {
+                            Notice(banner, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
+                    }
                     if (state.notice) item(key = "notice") { CatalogNotice(state.quantityLimit) }
                     if (products.isEmpty()) item(key = "empty") { Text(copy(Copy.NO_PRODUCTS), color = Muted) }
                     items(products, key = { it.id.value }) { product -> ProductRow(product) { add(product) } }
@@ -181,7 +185,9 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                         CatalogSearch(state.query, queryChanged, searchFocus, scan)
                         Text(copy(Copy.SEARCH_HELP), style = MaterialTheme.typography.bodySmall, color = Muted)
                         CategoryChoices(state.category, categoryChanged)
-                        scaleScanNotice?.let { banner -> Notice(banner) }
+                        scaleScanNotice?.let { banner ->
+                            Notice(banner, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                         if (state.notice) CatalogNotice(state.quantityLimit)
                         if (products.isEmpty()) {
                             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(copy(Copy.NO_PRODUCTS), color = Muted) }

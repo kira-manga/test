@@ -1026,7 +1026,13 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             } else false
                         })
                     workflowScanBanner?.let { (message, caution) ->
-                        Notice(message, caution = caution)
+                        Notice(
+                            message,
+                            caution = caution,
+                            modifier = Modifier.semantics {
+                                liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                            },
+                        )
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { controller.refresh(token) }, enabled = !localBusy && !state.formFrozen,

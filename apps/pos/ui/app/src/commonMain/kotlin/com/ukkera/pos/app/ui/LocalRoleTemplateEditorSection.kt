@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,7 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
@@ -134,12 +138,31 @@ internal fun LocalRoleTemplatesSection(
             ) { Text(roleText("Start from Manager", "بدء من قالب المدير")) }
         }
 
-        ws.problem?.let { Notice(localProblem(it), caution = true) }
+        if (state.working) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        ws.problem?.let {
+            Notice(
+                localProblem(it),
+                caution = true,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+        }
         ws.rejectedCode?.let { code ->
-            Notice(roleText("Role template change rejected by Master: $code", "رفض الجهاز الرئيسي تعديل قالب الدور: $code"), caution = true)
+            Notice(
+                roleRejectionMessage(code),
+                caution = true,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
         }
         ws.lastSavedTemplateId?.let { savedId ->
-            Notice(roleText("Saved role template ${savedId.value}.", "تم حفظ قالب الدور ${savedId.value}."))
+            Notice(
+                roleText(
+                    "Saved role template ${savedId.value}.",
+                    "تم حفظ قالب الدور ${BilingualRtlFormatting.isolateCode(savedId.value)}.",
+                ),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
 
         if (ws.loaded && ws.templates.isEmpty()) {
@@ -149,14 +172,14 @@ internal fun LocalRoleTemplatesSection(
         ws.templates.forEach { template ->
             RoleEditorCard {
                 Text(
-                    "${template.displayName} (rev ${template.revision.value})" +
+                    "${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})" +
                         if (template.archived) roleText(" · Archived", " · مؤرشف") else "",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
                     roleText(
                         "${template.grants.size} grants · max sessions ${template.maximumConcurrentSessions} · approval ${template.approvalValidityMillis / 1000}s",
-                        "${template.grants.size} صلاحية · أقصى جلسات ${template.maximumConcurrentSessions} · صلاحية الاعتماد ${template.approvalValidityMillis / 1000}ث",
+                        "${BilingualRtlFormatting.isolateCode(template.grants.size.toString())} صلاحية · أقصى جلسات ${BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString())} · صلاحية الاعتماد ${BilingualRtlFormatting.isolateCode("${template.approvalValidityMillis / 1000}s")}",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -197,7 +220,7 @@ internal fun LocalRoleTemplatesSection(
                         onValueChange = { if (it.length <= 2) draftSessions = it.filter(Char::isDigit) },
                         singleLine = true,
                         enabled = enabled,
-                        label = { Text(roleText("Max sessions (1–16)", "أقصى جلسات (1–16)")) },
+                        label = { Text(roleText("Max sessions (1–16)", "أقصى جلسات (${BilingualRtlFormatting.isolateCode("1–16")})")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
@@ -218,7 +241,8 @@ internal fun LocalRoleTemplatesSection(
                         FilterChip(
                             selected = selectedAction == action,
                             onClick = { selectedAction = action },
-                            label = { Text(action.name) },
+                            label = { Text(BilingualRtlFormatting.isolateCode(action.name)) },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                 }
@@ -227,21 +251,24 @@ internal fun LocalRoleTemplatesSection(
                         FilterChip(
                             selected = selectedVerb == verb,
                             onClick = { selectedVerb = verb },
-                            label = { Text(verb.name) },
+                            label = { Text(verbLabel(verb)) },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                     GrantEffect.entries.forEach { effect ->
                         FilterChip(
                             selected = selectedEffect == effect,
                             onClick = { selectedEffect = effect },
-                            label = { Text(effect.name) },
+                            label = { Text(effectLabel(effect)) },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                     OwnerAccess.entries.forEach { access ->
                         FilterChip(
                             selected = selectedOwnerAccess == access,
                             onClick = { selectedOwnerAccess = access },
-                            label = { Text(access.name) },
+                            label = { Text(ownerAccessLabel(access)) },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                 }
@@ -249,7 +276,7 @@ internal fun LocalRoleTemplatesSection(
                 val limits = selectedAction.requiredLimits
                 if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
                     RoleCheckRow(
-                        label = roleText("Explicit no monetary ceiling (EGP)", "سقف مالي غير محدود صراحةً (EGP)"),
+                        label = roleText("Explicit no monetary ceiling (EGP)", "سقف مالي غير محدود صراحةً (${BilingualRtlFormatting.isolateCode("EGP")})"),
                         checked = useNoCeiling,
                         enabled = enabled,
                     ) { useNoCeiling = it }
@@ -271,7 +298,7 @@ internal fun LocalRoleTemplatesSection(
                                 onValueChange = { if (it.length <= 5) maxPercentBpsText = it.filter(Char::isDigit) },
                                 singleLine = true,
                                 enabled = enabled,
-                                label = { Text(roleText("Max % (basis points, 0–10000)", "أقصى نسبة (نقطة أساس 0–10000)")) },
+                                label = { Text(roleText("Max % (basis points, 0–10000)", "أقصى نسبة (نقطة أساس ${BilingualRtlFormatting.isolateCode("0–10000")})")) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
                             )
@@ -307,7 +334,10 @@ internal fun LocalRoleTemplatesSection(
                 ) { Text(roleText("Add / update grant", "إضافة / تحديث الصلاحية")) }
 
                 Text(
-                    roleText("Template grants (${draftGrants.size})", "صلاحيات القالب (${draftGrants.size})"),
+                    roleText(
+                        "Template grants (${draftGrants.size})",
+                        "صلاحيات القالب (${BilingualRtlFormatting.isolateCode(draftGrants.size.toString())})",
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 draftGrants.forEach { grant ->
@@ -317,25 +347,47 @@ internal fun LocalRoleTemplatesSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val ceilingLabel = when {
-                            grant.noMonetaryCeilingCurrency != null -> "NO_CEILING(${grant.noMonetaryCeilingCurrency})"
-                            grant.maximumAmountMinor != null -> "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}"
+                            grant.noMonetaryCeilingCurrency != null -> roleText(
+                                "NO_CEILING(${grant.noMonetaryCeilingCurrency})",
+                                "بدون سقف (${BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString())})",
+                            )
+                            grant.maximumAmountMinor != null -> BilingualRtlFormatting.isolateCode(
+                                "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}",
+                            )
                             else -> "—"
                         }
-                        val pctLabel = grant.maximumPercentageBasisPoints?.let { " · ${it}bps" }.orEmpty()
+                        val pctLabel = grant.maximumPercentageBasisPoints?.let {
+                            " · ${BilingualRtlFormatting.isolateCode("${it}bps")}"
+                        }.orEmpty()
                         Text(
-                            "${grant.effect} ${grant.action}/${grant.verb} (${grant.ownerAccess}) · $ceilingLabel$pctLabel",
+                            "${effectLabel(grant.effect)} ${BilingualRtlFormatting.isolateCode("${grant.action}/${grant.verb}")} (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedButton(
                             onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
                             enabled = enabled,
+                            modifier = Modifier.touchTarget(),
                         ) { Text(roleText("Remove", "إزالة")) }
                     }
                 }
 
-                draftValidationError?.let { Notice(it, caution = true) }
+                draftValidationError?.let {
+                    Notice(
+                        it,
+                        caution = true,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
 
+                val invalidSessionsText = roleText(
+                    "Max sessions must be between 1 and 16.",
+                    "يجب أن يكون أقصى عدد جلسات بين ${BilingualRtlFormatting.isolateCode("1")} و${BilingualRtlFormatting.isolateCode("16")}.",
+                )
+                val invalidApprovalText = roleText(
+                    "Approval validity must be between 1 and 600000 ms.",
+                    "يجب أن تكون صلاحية الاعتماد بين ${BilingualRtlFormatting.isolateCode("1")} و${BilingualRtlFormatting.isolateCode("600000")} مللي ثانية.",
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -343,9 +395,9 @@ internal fun LocalRoleTemplatesSection(
                                 val existing = editingExisting
                                 val nextRevision = existing?.revision?.next() ?: Revision(1)
                                 val sessions = draftSessions.toIntOrNull()
-                                    ?: throw IllegalArgumentException("Max sessions must be 1..16")
+                                    ?: throw IllegalArgumentException(invalidSessionsText)
                                 val approvalMs = draftApprovalMs.toLongOrNull()
-                                    ?: throw IllegalArgumentException("Approval validity must be 1..600000 ms")
+                                    ?: throw IllegalArgumentException(invalidApprovalText)
                                 val template = BranchRoleTemplateV1(
                                     templateId = existing?.templateId ?: draftId,
                                     displayName = draftName.trim(),
@@ -425,15 +477,16 @@ internal fun LocalLiveEmployeePolicyEditorCard(
             roleText("Live employee policy editor", "محرر سياسة الموظف المباشر"),
             roleText(
                 "Apply an active store role template live to ${detail.account.login.value} (current rev ${detail.policy.revision.value}). Master non-escalation rules always apply.",
-                "طبّق قالب دور نشط مباشرةً على ${detail.account.login.value} (المراجعة الحالية ${detail.policy.revision.value}). تسري قواعد عدم التصعيد على الجهاز الرئيسي دائمًا.",
+                "طبّق قالب دور نشط مباشرةً على ${BilingualRtlFormatting.isolateCode(detail.account.login.value)} (المراجعة الحالية ${BilingualRtlFormatting.isolateCode(detail.policy.revision.value.toString())}). تسري قواعد عدم التصعيد على الجهاز الرئيسي دائمًا.",
             ),
         )
         if (ws.lastPolicyUpdateActorId == detail.account.actorId && ws.lastPolicyUpdateEventId != null) {
             Notice(
                 roleText(
                     "Policy updated live to revision ${ws.lastPolicyUpdateRevision?.value} (event ${ws.lastPolicyUpdateEventId.value}).",
-                    "تم تحديث السياسة مباشرةً إلى المراجعة ${ws.lastPolicyUpdateRevision?.value} (حدث ${ws.lastPolicyUpdateEventId.value}).",
+                    "تم تحديث السياسة مباشرةً إلى المراجعة ${BilingualRtlFormatting.isolateCode(ws.lastPolicyUpdateRevision?.value.toString())} (حدث ${BilingualRtlFormatting.isolateCode(ws.lastPolicyUpdateEventId.value)}).",
                 ),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         if (activeTemplates.isEmpty()) {
@@ -451,7 +504,10 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                 FilterChip(
                     selected = template.templateId == selectedTemplateId,
                     onClick = { selectedTemplateId = template.templateId },
-                    label = { Text("${template.displayName} (rev ${template.revision.value})") },
+                    label = {
+                        Text("${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})")
+                    },
+                    modifier = Modifier.touchTarget(),
                 )
             }
         }
@@ -472,7 +528,8 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                             onClick = {
                                 revokedPermissions = if (isRevoked) revokedPermissions - perm else revokedPermissions + perm
                             },
-                            label = { Text("${grant.action.name}/${grant.verb.name}") },
+                            label = { Text(BilingualRtlFormatting.isolateCode("${grant.action.name}/${grant.verb.name}")) },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                 }
@@ -496,7 +553,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
             Text(
                 roleText(
                     "Next policy revision: $nextRevDisplay · effective grants: ${previewCount ?: 0} · max sessions: ${selectedTemplate.maximumConcurrentSessions}",
-                    "مراجعة السياسة التالية: $nextRevDisplay · الصلاحيات الفعلية: ${previewCount ?: 0} · أقصى جلسات: ${selectedTemplate.maximumConcurrentSessions}",
+                    "مراجعة السياسة التالية: ${BilingualRtlFormatting.isolateCode(nextRevDisplay)} · الصلاحيات الفعلية: ${BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString())} · أقصى جلسات: ${BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())}",
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -545,3 +602,43 @@ private fun RoleCheckRow(label: String, checked: Boolean, enabled: Boolean, onCh
 @Composable
 private fun roleText(english: String, arabic: String): String =
     LocalAppLanguage.current.text(LocalText(english, arabic))
+
+@Composable
+private fun verbLabel(verb: PermissionVerb): String = when (verb) {
+    PermissionVerb.PERFORM -> roleText("Perform", "تنفيذ")
+    PermissionVerb.REQUEST -> roleText("Request", "طلب")
+    PermissionVerb.APPROVE -> roleText("Approve", "اعتماد")
+    PermissionVerb.ADMINISTER -> roleText("Administer", "إدارة")
+    PermissionVerb.EXPORT -> roleText("Export", "تصدير")
+}
+
+@Composable
+private fun effectLabel(effect: GrantEffect): String = when (effect) {
+    GrantEffect.ALLOW -> roleText("Allow", "سماح")
+    GrantEffect.DENY -> roleText("Deny", "منع")
+}
+
+@Composable
+private fun ownerAccessLabel(access: OwnerAccess): String = when (access) {
+    OwnerAccess.OWN_ONLY -> roleText("Own only", "خاص فقط")
+    OwnerAccess.ANY_OWNER -> roleText("Any owner", "الجميع")
+}
+
+@Composable
+private fun roleRejectionMessage(code: String): String {
+    val isolated = BilingualRtlFormatting.isolateCode(code)
+    return when {
+        code.contains("REVISION", ignoreCase = true) || code.contains("CONFLICT", ignoreCase = true) -> roleText(
+            "Role template was modified elsewhere ($code). Refresh templates and retry.",
+            "تم تعديل قالب الدور من جلسة أخرى ($isolated). حدّث القوالب وأعد المحاولة.",
+        )
+        code.contains("ESCALATION", ignoreCase = true) || code.contains("SELF", ignoreCase = true) -> roleText(
+            "Policy change refused by Master non-escalation guard ($code).",
+            "رفض الجهاز الرئيسي التعديل بموجب قاعدة عدم التصعيد ($isolated).",
+        )
+        else -> roleText(
+            "Role template change rejected by Master ($code).",
+            "رفض الجهاز الرئيسي تعديل قالب الدور ($isolated).",
+        )
+    }
+}

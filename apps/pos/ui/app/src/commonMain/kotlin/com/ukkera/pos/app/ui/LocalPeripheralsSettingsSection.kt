@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -44,8 +47,10 @@ import com.ukkera.pos.app.peripherals.LocalLiveScaleReadResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
+import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
+import com.ukkera.pos.catalog.ScaleDecodeFailureV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
@@ -100,12 +105,18 @@ internal fun LocalPeripheralsSettingsSection(
         val parsedPort = portInput.trim().toIntOrNull()
         val parsedBaud = baudInput.trim().toIntOrNull()
         if (parsedPort == null) {
-            saveError = t("Printer port must be a valid integer (1–65535).", "يجب أن يكون منفذ الطابعة رقمًا صحيحًا (1–65535).")
+            saveError = t(
+                "Printer port must be a valid integer (1–65535).",
+                "يجب أن يكون منفذ الطابعة رقمًا صحيحًا (${BilingualRtlFormatting.isolateCode("1–65535")}).",
+            )
             saveFeedback = null
             return false
         }
         if (parsedBaud == null) {
-            saveError = t("Scale baud rate must be a valid integer (e.g. 9600).", "يجب أن يكون معدل البود رقمًا صحيحًا (مثل 9600).")
+            saveError = t(
+                "Scale baud rate must be a valid integer (e.g. 9600).",
+                "يجب أن يكون معدل البود رقمًا صحيحًا (مثل ${BilingualRtlFormatting.isolateCode("9600")}).",
+            )
             saveFeedback = null
             return false
         }
@@ -131,18 +142,38 @@ internal fun LocalPeripheralsSettingsSection(
         }
     }
 
+    fun uncertainCauseLabel(cause: LocalPeripheralUncertainCause): String = when (cause) {
+        LocalPeripheralUncertainCause.PAPER_OUT -> t("Paper out", "نفاد الورق")
+        LocalPeripheralUncertainCause.CUTTER_FAULT -> t("Cutter fault", "عطل القاطع")
+        LocalPeripheralUncertainCause.DISCONNECTED -> t("Device disconnected", "انقطع اتصال الجهاز")
+        LocalPeripheralUncertainCause.LOST_RESPONSE -> t("No confirmation after dispatch", "لم يصل تأكيد بعد الإرسال")
+    }
+
+    fun scaleFailureLabel(reason: ScaleDecodeFailureV1): String = when (reason) {
+        ScaleDecodeFailureV1.EMPTY_FRAME -> t("Empty scale frame", "إطار ميزان فارغ")
+        ScaleDecodeFailureV1.FRAME_TOO_LONG -> t("Scale frame too long", "إطار الميزان طويل جدًا")
+        ScaleDecodeFailureV1.INVALID_UTF8 -> t("Invalid scale encoding", "ترميز ميزان غير صالح")
+        ScaleDecodeFailureV1.MALFORMED_FRAME -> t("Malformed scale reading", "قراءة ميزان غير مفهومة")
+        ScaleDecodeFailureV1.UNSTABLE_WEIGHT -> t("Weight not yet stable", "الوزن غير مستقر بعد")
+        ScaleDecodeFailureV1.OVERLOAD -> t("Scale overload", "حمل زائد على الميزان")
+        ScaleDecodeFailureV1.UNDERLOAD -> t("Scale underload", "حمل أقل من الصفر")
+        ScaleDecodeFailureV1.SCALE_NOT_EXECUTABLE -> t("Scale busy or not ready", "الميزان غير جاهز")
+        ScaleDecodeFailureV1.NON_POSITIVE_SALE_WEIGHT -> t("Weight must be greater than zero", "يجب أن يكون الوزن أكبر من الصفر")
+        ScaleDecodeFailureV1.UNSUPPORTED_UNIT -> t("Unsupported weight unit", "وحدة وزن غير مدعومة")
+    }
+
     fun formatActionResult(result: LocalPeripheralActionResult): Pair<String, Boolean> = when (result) {
         is LocalPeripheralActionResult.Acknowledged -> t(
             "Acknowledged by ${result.transportSummary} (${result.bytesTransferred} bytes sent).",
-            "تم التأكيد عبر \u2066${result.transportSummary}\u2069 (تم إرسال ${result.bytesTransferred} بايت).",
+            "تم التأكيد عبر ${BilingualRtlFormatting.isolateCode(result.transportSummary)} (تم إرسال ${BilingualRtlFormatting.isolateCode(result.bytesTransferred.toString())} بايت).",
         ) to false
         is LocalPeripheralActionResult.Uncertain -> t(
-            "Uncertain hardware outcome (${result.cause.name}): ${result.detail}. Check the printer/drawer physically before retrying.",
-            "نتيجة جهاز غير مؤكدة (\u2066${result.cause.name}\u2069): ${result.detail}. افحص الطابعة أو الدرج فعليًا قبل إعادة المحاولة.",
+            "Uncertain hardware outcome (${uncertainCauseLabel(result.cause)}): ${result.detail}. Check the printer/drawer physically before retrying.",
+            "نتيجة جهاز غير مؤكدة (${uncertainCauseLabel(result.cause)}): ${BilingualRtlFormatting.isolateCode(result.detail)}. افحص الطابعة أو الدرج فعليًا قبل إعادة المحاولة.",
         ) to true
         is LocalPeripheralActionResult.FailedBeforeDispatch -> t(
             "Failed before dispatch: ${result.reason}",
-            "فشل قبل الإرسال: ${result.reason}",
+            "فشل قبل الإرسال: ${BilingualRtlFormatting.isolateCode(result.reason)}",
         ) to true
     }
 
@@ -153,7 +184,7 @@ internal fun LocalPeripheralsSettingsSection(
                 scanTestCaution = false
                 scanTestFeedback = t(
                     "Standard barcode decoded (leading zeros preserved): ${decoded.barcode.original}",
-                    "تمت قراءة الباركود القياسي (مع حفظ الأصفار الأولى): \u2066${decoded.barcode.original}\u2069",
+                    "تمت قراءة الباركود القياسي (مع حفظ الأصفار الأولى): ${BilingualRtlFormatting.isolateCode(decoded.barcode.original)}",
                 )
             }
             is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
@@ -161,21 +192,21 @@ internal fun LocalPeripheralsSettingsSection(
                 val kgText = formatMicroKg(decoded.weightKg.scaled)
                 scanTestFeedback = t(
                     "EAN-13 weight label (prefix ${decoded.prefixDigits}): PLU ${decoded.itemCode} · $kgText kg (${decoded.weightGrams} g)",
-                    "ملصق وزن EAN-13 (البادئة \u2066${decoded.prefixDigits}\u2069): رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066$kgText kg\u2069",
+                    "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")} (البادئة ${BilingualRtlFormatting.isolateCode(decoded.prefixDigits)}): رمز الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · ${BilingualRtlFormatting.isolateCode("$kgText kg")}",
                 )
             }
             is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                 scanTestCaution = false
                 scanTestFeedback = t(
                     "EAN-13 price label (prefix ${decoded.prefixDigits}): PLU ${decoded.itemCode} · minor units ${decoded.priceMinor}",
-                    "ملصق سعر EAN-13 (البادئة \u2066${decoded.prefixDigits}\u2069): رمز الصنف \u2066${decoded.itemCode}\u2069 · القيمة الصغرى \u2066${decoded.priceMinor}\u2069",
+                    "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")} (البادئة ${BilingualRtlFormatting.isolateCode(decoded.prefixDigits)}): رمز الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · القيمة الصغرى ${BilingualRtlFormatting.isolateCode(decoded.priceMinor.toString())}",
                 )
             }
             is LocalDecodedScanV1.Rejected -> {
                 scanTestCaution = true
                 scanTestFeedback = t(
                     "Scan rejected (${decoded.code}): ${decoded.detail}",
-                    "تم رفض المسح (\u2066${decoded.code}\u2069): ${decoded.detail}",
+                    "تم رفض المسح (${BilingualRtlFormatting.isolateCode(decoded.code)}): ${BilingualRtlFormatting.isolateCode(decoded.detail)}",
                 )
             }
         }
@@ -205,25 +236,24 @@ internal fun LocalPeripheralsSettingsSection(
                 t("Thermal receipt / kitchen printer & cash drawer", "طابعة الإيصالات / المطبخ الحرارية ودرج النقدية"),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Checkbox(
-                    checked = draft.printerEnabled,
-                    onCheckedChange = { checked ->
-                        draft = draft.copy(
-                            printerEnabled = checked,
-                            drawerEnabled = if (!checked) false else draft.drawerEnabled,
-                        )
-                    },
-                )
-                Text(t("Enable thermal printer on this station", "تفعيل الطابعة الحرارية على هذه المحطة"))
-            }
+            PeripheralCheckRow(
+                label = t("Enable thermal printer on this station", "تفعيل الطابعة الحرارية على هذه المحطة"),
+                checked = draft.printerEnabled,
+                enabled = !busyAction,
+                onCheckedChange = { checked ->
+                    draft = draft.copy(
+                        printerEnabled = checked,
+                        drawerEnabled = if (!checked) false else draft.drawerEnabled,
+                    )
+                },
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LocalPrinterTransportProtocol.entries.forEach { proto ->
                     val label = when (proto) {
-                        LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة TCP/IP 9100")
-                        LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", "USB (ESC/POS)")
-                        LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> t("Bluetooth SPP", "بلوتوث SPP")
-                        LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> t("LAN Kitchen / KDS", "مطبخ / KDS شبكي")
+                        LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة ${BilingualRtlFormatting.isolateCode("TCP/IP 9100")}")
+                        LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", BilingualRtlFormatting.isolateCode("USB (ESC/POS)"))
+                        LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> t("Bluetooth SPP", "بلوتوث ${BilingualRtlFormatting.isolateCode("SPP")}")
+                        LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> t("LAN Kitchen / KDS", "مطبخ / ${BilingualRtlFormatting.isolateCode("KDS")} شبكي")
                     }
                     FilterChip(
                         selected = draft.printerProtocol == proto,
@@ -280,27 +310,30 @@ internal fun LocalPeripheralsSettingsSection(
                     FilterChip(
                         selected = draft.printerColumns == cols,
                         onClick = { draft = draft.copy(printerColumns = cols) },
-                        label = { Text(t("$cols cols", "$cols عمود")) },
+                        label = { Text(t("$cols cols", "${BilingualRtlFormatting.isolateCode(cols.toString())} عمود")) },
                         modifier = Modifier.touchTarget(),
                     )
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Checkbox(
-                    checked = draft.drawerEnabled,
-                    enabled = draft.printerEnabled && draft.printerProtocol != LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
-                    onCheckedChange = { draft = draft.copy(drawerEnabled = it) },
-                )
-                Text(t("Enable RJ-11 cash drawer kick via ESC/POS printer", "تفعيل فتح درج النقدية RJ-11 عبر طابعة ESC/POS"))
-            }
+            PeripheralCheckRow(
+                label = t("Enable RJ-11 cash drawer kick via ESC/POS printer", "تفعيل فتح درج النقدية ${BilingualRtlFormatting.isolateCode("RJ-11")} عبر طابعة ${BilingualRtlFormatting.isolateCode("ESC/POS")}"),
+                checked = draft.drawerEnabled,
+                enabled = !busyAction && draft.printerEnabled && draft.printerProtocol != LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+                onCheckedChange = { draft = draft.copy(drawerEnabled = it) },
+            )
             if (draft.drawerEnabled) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LocalDrawerPin.entries.forEach { pin ->
                         FilterChip(
                             selected = draft.drawerPin == pin,
                             onClick = { draft = draft.copy(drawerPin = pin) },
-                            label = { Text(if (pin == LocalDrawerPin.PIN_2) t("RJ-11 Pin 2", "المنفذ Pin 2") else t("RJ-11 Pin 5", "المنفذ Pin 5")) },
+                            label = {
+                                Text(
+                                    if (pin == LocalDrawerPin.PIN_2) t("RJ-11 Pin 2", "المنفذ ${BilingualRtlFormatting.isolateCode("Pin 2")}")
+                                    else t("RJ-11 Pin 5", "المنفذ ${BilingualRtlFormatting.isolateCode("Pin 5")}"),
+                                )
+                            },
                             modifier = Modifier.touchTarget(),
                         )
                     }
@@ -310,13 +343,12 @@ internal fun LocalPeripheralsSettingsSection(
             // --- 2. Barcode Scanner ---
             HorizontalDivider(color = Outline)
             Text(t("Barcode scanner", "ماسح الباركود"), style = MaterialTheme.typography.titleSmall)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Checkbox(
-                    checked = draft.scannerEnabled,
-                    onCheckedChange = { draft = draft.copy(scannerEnabled = it) },
-                )
-                Text(t("Enable barcode scanner decoding (preserves leading zeros)", "تفعيل قراءة ماسح الباركود (مع حفظ الأصفار الأولى)"))
-            }
+            PeripheralCheckRow(
+                label = t("Enable barcode scanner decoding (preserves leading zeros)", "تفعيل قراءة ماسح الباركود (مع حفظ الأصفار الأولى)"),
+                checked = draft.scannerEnabled,
+                enabled = !busyAction,
+                onCheckedChange = { draft = draft.copy(scannerEnabled = it) },
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScannerProtocolV1.entries.forEach { proto ->
                     FilterChip(
@@ -325,9 +357,9 @@ internal fun LocalPeripheralsSettingsSection(
                         label = {
                             Text(
                                 if (proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE) {
-                                    t("HID Keyboard Wedge (USB/BT)", "لوحة مفاتيح HID (USB/بلوتوث)")
+                                    t("HID Keyboard Wedge (USB/BT)", "لوحة مفاتيح ${BilingualRtlFormatting.isolateCode("HID")} (${BilingualRtlFormatting.isolateCode("USB")}/بلوتوث)")
                                 } else {
-                                    t("Serial ASCII / USB-CDC", "تسلسلي ASCII / USB-CDC")
+                                    t("Serial ASCII / USB-CDC", "تسلسلي ${BilingualRtlFormatting.isolateCode("ASCII / USB-CDC")}")
                                 },
                             )
                         },
@@ -337,10 +369,17 @@ internal fun LocalPeripheralsSettingsSection(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScannerLineTerminatorV1.entries.forEach { term ->
+                    val termLabel = when (term) {
+                        ScannerLineTerminatorV1.CR -> t("CR (Enter)", "${BilingualRtlFormatting.isolateCode("CR")} (إدخال)")
+                        ScannerLineTerminatorV1.LF -> t("LF (Newline)", "${BilingualRtlFormatting.isolateCode("LF")} (سطر جديد)")
+                        ScannerLineTerminatorV1.CRLF -> t("CR+LF", BilingualRtlFormatting.isolateCode("CR+LF"))
+                        ScannerLineTerminatorV1.CR_OR_LF -> t("CR or LF (auto)", "${BilingualRtlFormatting.isolateCode("CR / LF")} (تلقائي)")
+                        ScannerLineTerminatorV1.TAB -> t("Tab", "${BilingualRtlFormatting.isolateCode("Tab")} (جدولة)")
+                    }
                     FilterChip(
                         selected = draft.scannerTerminator == term,
                         onClick = { draft = draft.copy(scannerTerminator = term) },
-                        label = { Text(term.name) },
+                        label = { Text(termLabel) },
                         modifier = Modifier.touchTarget(),
                     )
                 }
@@ -373,21 +412,26 @@ internal fun LocalPeripheralsSettingsSection(
 
             // --- 3. Weighing Scale ---
             HorizontalDivider(color = Outline)
-            Text(t("Weighing scale & EAN-13 20–29 labels", "الميزان وملصقات EAN-13 (بادئة 20–29)"), style = MaterialTheme.typography.titleSmall)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Checkbox(
-                    checked = draft.scaleEnabled,
-                    onCheckedChange = { draft = draft.copy(scaleEnabled = it) },
-                )
-                Text(t("Enable scale integration", "تفعيل ربط الميزان"))
-            }
+            Text(
+                t(
+                    "Weighing scale & EAN-13 20–29 labels",
+                    "الميزان وملصقات ${BilingualRtlFormatting.isolateCode("EAN-13")} (بادئة ${BilingualRtlFormatting.isolateCode("20–29")})",
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            PeripheralCheckRow(
+                label = t("Enable scale integration", "تفعيل ربط الميزان"),
+                checked = draft.scaleEnabled,
+                enabled = !busyAction,
+                onCheckedChange = { draft = draft.copy(scaleEnabled = it) },
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScaleProtocolV1.entries.forEach { proto ->
                     val label = when (proto) {
-                        ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن EAN-13")
-                        ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر EAN-13")
-                        ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> t("RS-232 CAS", "ميزان CAS تسلسلي")
-                        ScaleProtocolV1.SERIAL_TOLEDO_SICS -> t("Mettler-Toledo SICS", "ميزان Mettler-Toledo SICS")
+                        ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")}")
+                        ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")}")
+                        ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> t("RS-232 CAS", "ميزان ${BilingualRtlFormatting.isolateCode("CAS")} تسلسلي")
+                        ScaleProtocolV1.SERIAL_TOLEDO_SICS -> t("Mettler-Toledo SICS", "ميزان ${BilingualRtlFormatting.isolateCode("Mettler-Toledo SICS")}")
                     }
                     FilterChip(
                         selected = draft.scaleProtocol == proto,
@@ -404,18 +448,18 @@ internal fun LocalPeripheralsSettingsSection(
                     OutlinedTextField(
                         value = draft.scaleLabelPrefix,
                         onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
-                        label = { Text(t("Prefix (20–29)", "البادئة (20–29)")) },
+                        label = { Text(t("Prefix (20–29)", "البادئة (${BilingualRtlFormatting.isolateCode("20–29")})")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
-                    Row(Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = draft.scaleLabelHasInternalCheckDigit,
-                            onCheckedChange = { draft = draft.copy(scaleLabelHasInternalCheckDigit = it) },
-                        )
-                        Text(t("Internal payload check digit", "رقم تحقق داخلي للقيمة"))
-                    }
+                    PeripheralCheckRow(
+                        label = t("Internal payload check digit", "رقم تحقق داخلي للقيمة"),
+                        checked = draft.scaleLabelHasInternalCheckDigit,
+                        enabled = !busyAction,
+                        onCheckedChange = { draft = draft.copy(scaleLabelHasInternalCheckDigit = it) },
+                        modifier = Modifier.weight(2f),
+                    )
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -439,11 +483,21 @@ internal fun LocalPeripheralsSettingsSection(
 
             // --- Save & Hardware Tests ---
             HorizontalDivider(color = Outline)
+            if (busyAction) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             saveError?.let { err ->
-                Text(err, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Notice(
+                    err,
+                    caution = true,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                )
             }
             saveFeedback?.let { msg ->
-                Notice(msg)
+                Notice(
+                    msg,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -512,23 +566,24 @@ internal fun LocalPeripheralsSettingsSection(
                                     when (val read = gateway.readLiveScaleWeight(LocalScanInputCoordinatorV1.DEFAULT_KILOGRAM_UNIT_ID)) {
                                         is LocalLiveScaleReadResult.StableWeight -> {
                                             hardwareTestCaution = false
+                                            val kgText = formatMicroKg(read.reading.canonicalKgQuantity.scaled)
                                             hardwareTestFeedback = t(
-                                                "Stable scale weight: ${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg (${read.reading.protocol.name})",
-                                                "وزن مستقر من الميزان: \u2066${formatMicroKg(read.reading.canonicalKgQuantity.scaled)} kg\u2069",
+                                                "Stable scale weight: $kgText kg (${read.reading.protocol.name})",
+                                                "وزن مستقر من الميزان: ${BilingualRtlFormatting.isolateCode("$kgText kg")}",
                                             )
                                         }
                                         is LocalLiveScaleReadResult.Rejected -> {
                                             hardwareTestCaution = true
                                             hardwareTestFeedback = t(
-                                                "Scale reading rejected (${read.reason.name}): ${read.detail}",
-                                                "تم رفض قراءة الميزان (\u2066${read.reason.name}\u2069): ${read.detail}",
+                                                "Scale reading rejected (${scaleFailureLabel(read.reason)}): ${read.detail}",
+                                                "تم رفض قراءة الميزان (${scaleFailureLabel(read.reason)}): ${BilingualRtlFormatting.isolateCode(read.detail)}",
                                             )
                                         }
                                         is LocalLiveScaleReadResult.Unavailable -> {
                                             hardwareTestCaution = true
                                             hardwareTestFeedback = t(
                                                 "Scale unavailable: ${read.reason}",
-                                                "الميزان غير متاح: ${read.reason}",
+                                                "الميزان غير متاح: ${BilingualRtlFormatting.isolateCode(read.reason)}",
                                             )
                                         }
                                     }
@@ -545,16 +600,35 @@ internal fun LocalPeripheralsSettingsSection(
                 }
             }
             hardwareTestFeedback?.let { feedback ->
-                Notice(feedback, caution = hardwareTestCaution)
+                Notice(
+                    feedback,
+                    caution = hardwareTestCaution,
+                    modifier = Modifier.semantics {
+                        liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                    },
+                )
             }
 
             // --- Interactive Scanner & Scale Label Test Box ---
             HorizontalDivider(color = Outline)
-            Text(t("Live scanner / EAN-13 scale label test", "اختبار مباشر للماسح وملصقات الوزن EAN-13"), style = MaterialTheme.typography.titleSmall)
+            Text(
+                t(
+                    "Live scanner / EAN-13 scale label test",
+                    "اختبار مباشر للماسح وملصقات الوزن ${BilingualRtlFormatting.isolateCode("EAN-13")}",
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
             OutlinedTextField(
                 value = scanTestInput,
                 onValueChange = { scanTestInput = it.take(160) },
-                label = { Text(t("Scan barcode or EAN-13 scale label (Enter to decode)", "امسح الباركود أو ملصق الميزان EAN-13 ثم اضغط Enter")) },
+                label = {
+                    Text(
+                        t(
+                            "Scan barcode or EAN-13 scale label (Enter to decode)",
+                            "امسح الباركود أو ملصق الميزان ${BilingualRtlFormatting.isolateCode("EAN-13")} ثم اضغط ${BilingualRtlFormatting.isolateCode("Enter")}",
+                        ),
+                    )
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { runScanTest() }),
@@ -568,9 +642,40 @@ internal fun LocalPeripheralsSettingsSection(
                 Text(t("Decode scan input", "فك ترميز المسح"))
             }
             scanTestFeedback?.let { feedback ->
-                Notice(feedback, caution = scanTestCaution)
+                Notice(
+                    feedback,
+                    caution = scanTestCaution,
+                    modifier = Modifier.semantics {
+                        liveRegion = if (scanTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                    },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun PeripheralCheckRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
+    Row(
+        modifier = modifier
+            .touchTarget()
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(label, modifier = Modifier.weight(1f))
     }
 }
 

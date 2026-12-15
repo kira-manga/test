@@ -2,6 +2,8 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.GrantDetails
@@ -870,17 +873,24 @@ private fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCont
  * Strictly enforces >= 90 days retention, >= 4,096 positions, >= 4 MiB trailing window,
  * verified encrypted backup proof, and protection of active holds & open operational records.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
-    SectionHeading(t("Storage & 90-day compaction maintenance", "صيانة التخزين وضغط السجل (90 يومًا)"))
+internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
+    SectionHeading(
+        t(
+            "Storage & 90-day compaction maintenance",
+            "صيانة التخزين وضغط السجل (${BilingualRtlFormatting.isolateCode("90")} يومًا)",
+        ),
+    )
     Notice(
         t(
             "Automatic idle maintenance protects at least 90 days of hot history, 4,096 trailing positions, 4 MiB of journal tail, all active holds/open records, and requires a verified encrypted backup chain before compacting.",
-            "تحمي الصيانة التلقائية أثناء الخمول ما لا يقل عن 90 يومًا من السجل النشط، و4,096 موضعًا متأخرًا، و4 ميجابايت من ذيل السجل، وجميع السجلات المفتوحة والتعليقات، وتتطلب سلسلة نسخ احتياطي مشفرة موثّقة قبل الضغط.",
+            "تحمي الصيانة التلقائية أثناء الخمول ما لا يقل عن ${BilingualRtlFormatting.isolateCode("90")} يومًا من السجل النشط، و${BilingualRtlFormatting.isolateCode("4,096")} موضعًا متأخرًا، و${BilingualRtlFormatting.isolateCode("4 MiB")} من ذيل السجل، وجميع السجلات المفتوحة والتعليقات، وتتطلب سلسلة نسخ احتياطي مشفرة موثّقة قبل الضغط.",
         ),
     )
-    val pruneEnabled = enabled && (view.storageMaintenance?.clientArchivePruneSupported != false)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val pruneSupported = view.storageMaintenance?.clientArchivePruneSupported != false
+    val pruneEnabled = enabled && pruneSupported
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = controller::refreshStorageMaintenance, enabled = enabled, modifier = Modifier.touchTarget()) {
             Text(t("Check storage status", "فحص حالة التخزين"))
         }
@@ -888,33 +898,46 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
             Text(t("Run safe compaction", "تشغيل الضغط الآمن"))
         }
         OutlinedButton(onClick = controller::pruneClientArchiveNow, enabled = pruneEnabled, modifier = Modifier.touchTarget()) {
-            Text(t("Prune >90d client archive", "تقليم أرشيف العميل (>90 يومًا)"))
+            Text(t("Prune >90d client archive", "تقليم أرشيف العميل (${BilingualRtlFormatting.isolateCode(">90")} يومًا)"))
         }
     }
+    if (!pruneSupported) {
+        Text(
+            t(
+                "Client archive pruning is unavailable on this station because no local client archive pruner is attached.",
+                "تقليم أرشيف العميل غير متاح على هذه المحطة لعدم وجود أرشيف عميل محلي مرتبط بها.",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     val maintenance = view.storageMaintenance ?: return
+    val lagMiB = maintenance.minimumCursorLagBytes / (1024 * 1024)
     Text(
         t(
-            "Policy floor: ${maintenance.retentionDays} days · ${maintenance.minimumCursorLagPositions} positions · ${maintenance.minimumCursorLagBytes / (1024 * 1024)} MiB",
-            "الحد الأدنى للسياسة: ${maintenance.retentionDays} يومًا · ${maintenance.minimumCursorLagPositions} موضعًا · ${maintenance.minimumCursorLagBytes / (1024 * 1024)} ميجابايت",
+            "Policy floor: ${maintenance.retentionDays} days · ${maintenance.minimumCursorLagPositions} positions · $lagMiB MiB",
+            "الحد الأدنى للسياسة: ${BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())} يومًا · ${BilingualRtlFormatting.isolateCode(maintenance.minimumCursorLagPositions.toString())} موضعًا · ${BilingualRtlFormatting.isolateCode("$lagMiB MiB")}",
         ),
         style = MaterialTheme.typography.bodySmall,
     )
     maintenance.headSequence?.let { head ->
+        val floor = maintenance.effectiveProtectedFloor ?: 1L
         Text(
             t(
-                "Journal head: #$head · protected floor: #${maintenance.effectiveProtectedFloor ?: 1} · eligible ops: ${maintenance.eligibleOperationCount} (${maintenance.eligibleRawBytes} B)",
-                "رأس السجل: #$head · الحد المحمي: #${maintenance.effectiveProtectedFloor ?: 1} · العمليات المؤهلة: ${maintenance.eligibleOperationCount} (${maintenance.eligibleRawBytes} بايت)",
+                "Journal head: #$head · protected floor: #$floor · eligible ops: ${maintenance.eligibleOperationCount} (${maintenance.eligibleRawBytes} B)",
+                "رأس السجل: ${BilingualRtlFormatting.isolateCode("#$head")} · الحد المحمي: ${BilingualRtlFormatting.isolateCode("#$floor")} · العمليات المؤهلة: ${BilingualRtlFormatting.isolateCode(maintenance.eligibleOperationCount.toString())} (${BilingualRtlFormatting.isolateCode("${maintenance.eligibleRawBytes} B")})",
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
     if (maintenance.hasActiveHolds || maintenance.openOperationalRecordCount > 0) {
+        val holdsWord = if (maintenance.hasActiveHolds) t("yes", "نعم") else t("no", "لا")
         Notice(
             t(
-                "Protection active: holds=${maintenance.hasActiveHolds}, open operational records=${maintenance.openOperationalRecordCount}.",
-                "الحماية نشطة: تعليقات=${maintenance.hasActiveHolds}، سجلات تشغيلية مفتوحة=${maintenance.openOperationalRecordCount}.",
+                "Protection active: active holds=$holdsWord, open operational records=${maintenance.openOperationalRecordCount}.",
+                "الحماية نشطة: تعليقات نشطة=$holdsWord، سجلات تشغيلية مفتوحة=${BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())}.",
             ),
             caution = true,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     maintenance.outcome?.let { outcome ->
@@ -922,11 +945,11 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
             LocalSetupMaintenanceOutcome.INSPECTED -> t("Storage status refreshed.", "تم تحديث حالة التخزين.")
             LocalSetupMaintenanceOutcome.COMPACTED -> t(
                 "Sealed and persisted archive for ${maintenance.compactedOperations ?: 0} historical operations after verifying covering encrypted backup proof and checkpointing WAL.",
-                "تم ختم وحفظ أرشيف لـ ${maintenance.compactedOperations ?: 0} عملية تاريخية بعد التحقق من تغطية النسخة الاحتياطية المشفرة وضغط ملف WAL.",
+                "تم ختم وحفظ أرشيف لـ ${BilingualRtlFormatting.isolateCode((maintenance.compactedOperations ?: 0).toString())} عملية تاريخية بعد التحقق من تغطية النسخة الاحتياطية المشفرة وضغط ملف ${BilingualRtlFormatting.isolateCode("WAL")}.",
             )
             LocalSetupMaintenanceOutcome.NOTHING_ELIGIBLE -> t(
                 "No historical operations older than ${maintenance.retentionDays} days are eligible yet.",
-                "لا توجد عمليات تاريخية أقدم من ${maintenance.retentionDays} يومًا مؤهلة للضغط بعد.",
+                "لا توجد عمليات تاريخية أقدم من ${BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())} يومًا مؤهلة للضغط بعد.",
             )
             LocalSetupMaintenanceOutcome.REFUSED -> t(
                 "Compaction refused by safety guard.",
@@ -942,15 +965,24 @@ private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSet
             )
             LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> t(
                 "Pruned ${maintenance.prunedClientSegments ?: 0} sealed client archive segments (${maintenance.reclaimedClientBytes ?: 0} B reclaimed).",
-                "تم تقليم ${maintenance.prunedClientSegments ?: 0} مقاطع أرشيف عميل مختومة (استُعيد ${maintenance.reclaimedClientBytes ?: 0} بايت).",
+                "تم تقليم ${BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString())} مقاطع أرشيف عميل مختومة (استُعيد ${BilingualRtlFormatting.isolateCode("${maintenance.reclaimedClientBytes ?: 0} B")}).",
             )
             LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> t(
                 "No sealed client archive segments older than ${maintenance.retentionDays} days are eligible.",
-                "لا توجد مقاطع أرشيف عميل مختومة أقدم من ${maintenance.retentionDays} يومًا مؤهلة للتقليم.",
+                "لا توجد مقاطع أرشيف عميل مختومة أقدم من ${BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())} يومًا مؤهلة للتقليم.",
             )
         }
         val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
-        Notice(label + (maintenance.reason?.let { " ($it)" } ?: ""), caution = caution)
+        val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let {
+            " (${BilingualRtlFormatting.isolateCode(it)})"
+        }.orEmpty()
+        Notice(
+            label + reasonSuffix,
+            caution = caution,
+            modifier = Modifier.semantics {
+                liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+            },
+        )
     }
 }
 
