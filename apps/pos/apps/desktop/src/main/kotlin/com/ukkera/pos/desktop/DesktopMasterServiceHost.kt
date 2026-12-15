@@ -248,11 +248,13 @@ internal class DesktopMasterServiceHost private constructor(
                 DesktopSelfOwnedMasterDiagnostics.warn("Training setup console unavailable for ${slot.name}")
             }
         }
-        // Scheduled backups: a due check only; creation goes through the operational Master.
+        // Scheduled backups & idle 90-day storage maintenance: due checks only via operational Master.
         scope.launch {
             while (isActive) {
                 delay(SCHEDULE_CHECK_MILLIS)
                 runCatching { live.coordinator.runScheduledMasterBackup() }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                runCatching { live.coordinator.runScheduledStorageMaintenance() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
         }

@@ -320,6 +320,9 @@ public class DesktopSetupIpcServer(
             "resumePresentation" -> s.resumePresentation()
             "refreshMasterBackups" -> s.refreshMasterBackups()
             "createMasterBackup" -> s.createMasterBackup()
+            "refreshStorageMaintenance" -> s.refreshStorageMaintenance()
+            "runStorageCompactionNow" -> s.runStorageCompactionNow()
+            "pruneClientArchiveNow" -> s.pruneClientArchiveNow()
         }
     }
 
@@ -452,7 +455,8 @@ public class DesktopSetupIpcServer(
             "openEmployeePolicies", "closeEmployeePolicies", "beginEmployeePolicy", "openDeviceAdmissions", "closeDeviceAdmissions",
             "openFreshDevicePairing", "beginFreshDevicePairing", "closeFreshDevicePairing", "refreshLanAttachment",
             "closeLanAttachment", "refreshLanNetworks", "refreshOriginalStatus", "lockPresentation", "resumePresentation",
-            "refreshMasterBackups", "createMasterBackup")
+            "refreshMasterBackups", "createMasterBackup", "refreshStorageMaintenance", "runStorageCompactionNow",
+            "pruneClientArchiveNow")
         val ID_ARGUMENT: Set<String> = setOf("inspectEmployeeEnrollment", "enrollEmployeeIntentJournal", "reopenEmployeeIntentJournal",
             "recoverEmployeeIntentJournalWrites", "finishEmployeeEnrollment", "inspectEmployeePolicy", "activateApprovedEmployeePolicy",
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",

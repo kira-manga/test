@@ -36,6 +36,8 @@ interface LocalAdministrationUiGateway {
     val configured: Boolean
     /** Separate original-owned creation lane; unavailable unless actually composed. */
     val employeeCreation: LocalEmployeeCreationUiGateway get() = UnavailableLocalEmployeeCreation
+    /** Separate Branch-Manager role-template and live employee policy lane; unavailable unless composed. */
+    val roleTemplatesAndPolicies: LocalRoleTemplatesAndPoliciesUiGateway get() = UnavailableLocalRoleTemplatesAndPolicies
     suspend fun read(query: LocalAdministrationQuery): LocalAdministrationReadResult
     suspend fun pending(): LocalAdministrationPendingResult
     /** Durably prepare the exact data before the user confirms execution. Never executes it. */

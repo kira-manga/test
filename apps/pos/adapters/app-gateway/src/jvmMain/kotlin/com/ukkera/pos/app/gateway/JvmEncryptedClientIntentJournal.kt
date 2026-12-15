@@ -358,6 +358,23 @@ public class JvmEncryptedClientIntentJournal private constructor(
         } ?: ClientArchivePruneResult.Unavailable
     }
 
+    /** Adapts this journal to the common-layer >90-day maintenance pruner port (#730 / Decision #6). */
+    public fun asClientArchivePruner(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+            when (val result = pruneArchivedSegmentsOlderThan(cutoff, minimumRetainedSegments)) {
+                is ClientArchivePruneResult.Pruned ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned(
+                        prunedSegmentCount = result.prunedSegments,
+                        prunedOperationCount = result.prunedOperations,
+                        reclaimedBytes = result.reclaimedBytes,
+                    )
+                ClientArchivePruneResult.NothingEligible ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible
+                ClientArchivePruneResult.Unavailable ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
+            }
+        }
+
     override public suspend fun close() {
         closed.set(true) // suppress new interaction before waiting for any in-flight disk operation
         // Closing is ownership cleanup, not a cancellable UI operation. In particular a cancelled

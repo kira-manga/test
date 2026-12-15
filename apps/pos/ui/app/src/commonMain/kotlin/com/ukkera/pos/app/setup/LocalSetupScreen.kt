@@ -363,6 +363,7 @@ public fun LocalSetupScreen(
                                     else t("Close and verify the same original installation again", "إغلاق التثبيت الأصلي نفسه والتحقق منه مجددًا"))
                             }
                             if (view.localClientConnected) MasterBackupSection(view, controller, editable, restore = false)
+                            if (view.localClientConnected) StorageMaintenanceSection(view, controller, editable)
                             if (view.localClientConnected) {
                                 LifecycleAuthorityForm(
                                     t("Explicitly stop this local master",
@@ -802,6 +803,9 @@ internal fun workText(work: LocalSetupWork): String = when (work) {
     LocalSetupWork.CREATING_MASTER_BACKUP -> t("Capturing a consistent encrypted Master backup…", "جارٍ التقاط نسخة احتياطية مشفرة ومتسقة للجهاز الرئيسي…")
     LocalSetupWork.VERIFYING_MASTER_BACKUP -> t("Verifying the selected encrypted backup end to end…", "جارٍ التحقق الكامل من النسخة الاحتياطية المشفرة المحددة…")
     LocalSetupWork.RESTORING_MASTER_BACKUP -> t("Restoring the selected backup into a separate held candidate…", "جارٍ استعادة النسخة المحددة إلى مرشح منفصل معلّق…")
+    LocalSetupWork.READING_STORAGE_MAINTENANCE -> t("Inspecting 90-day storage retention and compaction eligibility…", "جارٍ فحص الاحتفاظ لـ 90 يومًا وأهلية ضغط التخزين…")
+    LocalSetupWork.RUNNING_STORAGE_COMPACTION -> t("Running backup-gated 90-day Master history compaction…", "جارٍ تشغيل ضغط السجل المرتبط بالنسخ الاحتياطي لمدة 90 يومًا…")
+    LocalSetupWork.PRUNING_CLIENT_ARCHIVE -> t("Pruning sealed client archive segments older than 90 days…", "جارٍ تقليم مقاطع أرشيف العميل المختومة الأقدم من 90 يومًا…")
 }
 
 /**
@@ -858,6 +862,94 @@ private fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCont
                     modifier = Modifier.touchTarget()) { Text(t("Restore to held candidate", "استعادة إلى مرشح معلّق")) }
             }
         }
+    }
+}
+
+/**
+ * 90-day storage compaction & client archive maintenance UI (#730 / Decision #6).
+ * Strictly enforces >= 90 days retention, >= 4,096 positions, >= 4 MiB trailing window,
+ * verified encrypted backup proof, and protection of active holds & open operational records.
+ */
+@Composable
+private fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
+    SectionHeading(t("Storage & 90-day compaction maintenance", "صيانة التخزين وضغط السجل (90 يومًا)"))
+    Notice(
+        t(
+            "Automatic idle maintenance protects at least 90 days of hot history, 4,096 trailing positions, 4 MiB of journal tail, all active holds/open records, and requires a verified encrypted backup chain before compacting.",
+            "تحمي الصيانة التلقائية أثناء الخمول ما لا يقل عن 90 يومًا من السجل النشط، و4,096 موضعًا متأخرًا، و4 ميجابايت من ذيل السجل، وجميع السجلات المفتوحة والتعليقات، وتتطلب سلسلة نسخ احتياطي مشفرة موثّقة قبل الضغط.",
+        ),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = controller::refreshStorageMaintenance, enabled = enabled, modifier = Modifier.touchTarget()) {
+            Text(t("Check storage status", "فحص حالة التخزين"))
+        }
+        Button(onClick = controller::runStorageCompactionNow, enabled = enabled, modifier = Modifier.touchTarget()) {
+            Text(t("Run safe compaction", "تشغيل الضغط الآمن"))
+        }
+        OutlinedButton(onClick = controller::pruneClientArchiveNow, enabled = enabled, modifier = Modifier.touchTarget()) {
+            Text(t("Prune >90d client archive", "تقليم أرشيف العميل (>90 يومًا)"))
+        }
+    }
+    val maintenance = view.storageMaintenance ?: return
+    Text(
+        t(
+            "Policy floor: ${maintenance.retentionDays} days · ${maintenance.minimumCursorLagPositions} positions · ${maintenance.minimumCursorLagBytes / (1024 * 1024)} MiB",
+            "الحد الأدنى للسياسة: ${maintenance.retentionDays} يومًا · ${maintenance.minimumCursorLagPositions} موضعًا · ${maintenance.minimumCursorLagBytes / (1024 * 1024)} ميجابايت",
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    maintenance.headSequence?.let { head ->
+        Text(
+            t(
+                "Journal head: #$head · protected floor: #${maintenance.effectiveProtectedFloor ?: 1} · eligible ops: ${maintenance.eligibleOperationCount} (${maintenance.eligibleRawBytes} B)",
+                "رأس السجل: #$head · الحد المحمي: #${maintenance.effectiveProtectedFloor ?: 1} · العمليات المؤهلة: ${maintenance.eligibleOperationCount} (${maintenance.eligibleRawBytes} بايت)",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    if (maintenance.hasActiveHolds || maintenance.openOperationalRecordCount > 0) {
+        Notice(
+            t(
+                "Protection active: holds=${maintenance.hasActiveHolds}, open operational records=${maintenance.openOperationalRecordCount}.",
+                "الحماية نشطة: تعليقات=${maintenance.hasActiveHolds}، سجلات تشغيلية مفتوحة=${maintenance.openOperationalRecordCount}.",
+            ),
+            caution = true,
+        )
+    }
+    maintenance.outcome?.let { outcome ->
+        val label = when (outcome) {
+            LocalSetupMaintenanceOutcome.INSPECTED -> t("Storage status refreshed.", "تم تحديث حالة التخزين.")
+            LocalSetupMaintenanceOutcome.COMPACTED -> t(
+                "Compacted ${maintenance.compactedOperations ?: 0} historical operations after verifying encrypted backup proof.",
+                "تم ضغط ${maintenance.compactedOperations ?: 0} عملية تاريخية بعد التحقق من النسخة الاحتياطية المشفرة.",
+            )
+            LocalSetupMaintenanceOutcome.NOTHING_ELIGIBLE -> t(
+                "No historical operations older than ${maintenance.retentionDays} days are eligible yet.",
+                "لا توجد عمليات تاريخية أقدم من ${maintenance.retentionDays} يومًا مؤهلة للضغط بعد.",
+            )
+            LocalSetupMaintenanceOutcome.REFUSED -> t(
+                "Compaction refused by safety guard.",
+                "رُفض الضغط بواسطة حارس الأمان.",
+            )
+            LocalSetupMaintenanceOutcome.BUSY -> t(
+                "Master is currently busy; maintenance was deferred without interrupting checkout.",
+                "الجهاز الرئيسي مشغول حاليًا؛ أُجّلت الصيانة دون تعطيل البيع.",
+            )
+            LocalSetupMaintenanceOutcome.UNAVAILABLE -> t(
+                "Storage maintenance is unavailable for the current Master state.",
+                "صيانة التخزين غير متاحة لحالة الجهاز الرئيسي الحالية.",
+            )
+            LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> t(
+                "Pruned ${maintenance.prunedClientSegments ?: 0} sealed client archive segments (${maintenance.reclaimedClientBytes ?: 0} B reclaimed).",
+                "تم تقليم ${maintenance.prunedClientSegments ?: 0} مقاطع أرشيف عميل مختومة (استُعيد ${maintenance.reclaimedClientBytes ?: 0} بايت).",
+            )
+            LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> t(
+                "No sealed client archive segments older than ${maintenance.retentionDays} days are eligible.",
+                "لا توجد مقاطع أرشيف عميل مختومة أقدم من ${maintenance.retentionDays} يومًا مؤهلة للتقليم.",
+            )
+        }
+        val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
+        Notice(label + (maintenance.reason?.let { " ($it)" } ?: ""), caution = caution)
     }
 }
 

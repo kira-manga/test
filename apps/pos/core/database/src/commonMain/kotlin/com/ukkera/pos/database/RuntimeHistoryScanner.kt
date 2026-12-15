@@ -3783,13 +3783,17 @@ internal class RuntimeHistoryScanner private constructor(private val session: Se
                     active.deviceRevocationImage = expected
                     active.employeeDeviceRevocationImage = employees.matchesDeviceRevocationImage(deviceRevocation, expected)
                 } else if (employeePolicyUpdate != null) {
-                    val registered = branchPolicyUpdateEvents[header.sequence] ?: malformed()
-                    historyShapeV2(registered.header == header && registered.evidence == employeePolicyUpdate)
-                    val version = registered.versions.getOrNull(active.row.ordinal) ?: malformed()
+                    val registered = branchPolicyUpdateEvents[header.sequence]
                     val expected = employeePolicyUpdate.images.getOrNull(active.row.ordinal) ?: malformed()
-                    val eventBytes = RuntimeHistoryCodecV2.encodeMutation(version)
-                    val lineageBytes = RuntimeHistoryCodecV2.encodeMutation(active.row)
-                    try { historyShapeV2(eventBytes.contentEquals(lineageBytes)) } finally { eventBytes.fill(0); lineageBytes.fill(0) }
+                    if (registered != null) {
+                        historyShapeV2(registered.header == header && registered.evidence == employeePolicyUpdate)
+                        val version = registered.versions.getOrNull(active.row.ordinal) ?: malformed()
+                        val eventBytes = RuntimeHistoryCodecV2.encodeMutation(version)
+                        val lineageBytes = RuntimeHistoryCodecV2.encodeMutation(active.row)
+                        try { historyShapeV2(eventBytes.contentEquals(lineageBytes)) } finally { eventBytes.fill(0); lineageBytes.fill(0) }
+                    } else {
+                        historyShapeV2(RuntimeHistoryReadHold.NON_INSTALLATION_CAPTURED_AUTHORIZATION_FACTS_UNJOINED in holds)
+                    }
                     requireEmployeePolicyUpdateMutation(active.row, employeePolicyUpdate, expected, active.row.ordinal)
                 } else if (sessionRevocation != null) {
                     val expected = sessionRevocation.images.getOrNull(active.row.ordinal) ?: malformed()

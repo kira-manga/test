@@ -40,6 +40,7 @@ internal sealed interface RuntimeHistoricalConfigurationRejectionSelector {
                 ?: RuntimeHistoricalPurchaseRequisitionRejectionProfile.takeIf { it.command == command }
                 ?: RuntimeHistoricalSupplierReturnRejectionProfile.takeIf { it.command == command }
                 ?: RuntimeHistoricalBulkOpeningBatchRejectionProfile.takeIf { it.command == command }
+                ?: RuntimeHistoricalRoleTemplateRejectionProfile.takeIf { it.command == command }
     }
 }
 

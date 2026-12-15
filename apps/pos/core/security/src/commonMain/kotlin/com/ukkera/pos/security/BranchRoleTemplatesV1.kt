@@ -132,6 +132,9 @@ public data class BranchRoleTemplateV1(
  * plus optional per-employee additions, revocations, or ceiling overrides (#300 / #715).
  */
 public object BranchRolePolicyComposerV1 {
+    /** Public local-realm eligibility check for UI role template editors (Master still enforces). */
+    public fun isLocalRealmAction(action: SecurityAction): Boolean = AuthorizationEvaluator.localRealmAllows(action)
+
     public fun composeNextPolicy(
         scope: BranchScope,
         actorId: DomainId,

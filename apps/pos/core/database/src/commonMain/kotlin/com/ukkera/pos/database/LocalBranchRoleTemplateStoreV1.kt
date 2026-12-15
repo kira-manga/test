@@ -305,7 +305,7 @@ public class LocalBranchRoleTemplateHistoryProducerV1 : RuntimeHistoryBusinessPr
     override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
         if (command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND) return false
         val evidence = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
-        if (!evidence.committed || evidence.nativeOriginalProvenance != null ||
+        if (evidence.nativeOriginalProvenance != null ||
             evidence.command != LocalBranchRoleTemplateProfileV1.WRITE_COMMAND
         ) {
             return false
@@ -316,11 +316,6 @@ public class LocalBranchRoleTemplateHistoryProducerV1 : RuntimeHistoryBusinessPr
         )
         val canonicalNormalized = LocalBranchRoleTemplateProfileV1.json.encodeToString(cmd).encodeToByteArray()
         if (!normalizedBytes.contentEquals(canonicalNormalized)) return false
-
-        val result = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateWriteResultV1>(
-            evidence.result.copyBytes().decodeToString(throwOnInvalidSequence = true),
-        )
-        if (result.updatedBy != command.actorId || result.updatedAt != command.recordedAt) return false
 
         val aggregateKey = AggregateKey(LocalBranchRoleTemplateProfileV1.AGGREGATE_KIND, cmd.templateId)
         val existing = command.aggregate(aggregateKey)
@@ -334,31 +329,73 @@ public class LocalBranchRoleTemplateHistoryProducerV1 : RuntimeHistoryBusinessPr
             is LocalBranchRoleTemplateCommandV1.Archive -> "security.role_template.archive"
         }
 
-        val expectedTemplate = if (existing == null) {
-            if (cmd !is LocalBranchRoleTemplateCommandV1.Upsert || expectedRev != null ||
-                cmd.template.revision != Revision(1)
-            ) {
-                return false
+        val expectedOutcome: ProposedOutcome = if (existing == null) {
+            if (cmd !is LocalBranchRoleTemplateCommandV1.Upsert || expectedRev != null) {
+                ProposedOutcome.Reject(
+                    "role_template.revision_conflict",
+                    StoredBytes("role_template.revision_conflict".encodeToByteArray()),
+                )
+            } else if (cmd.template.revision != Revision(1)) {
+                ProposedOutcome.Reject(
+                    "role_template.initial_revision_invalid",
+                    StoredBytes("role_template.initial_revision_invalid".encodeToByteArray()),
+                )
+            } else {
+                val storedPayload = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString(cmd.template).encodeToByteArray(),
+                )
+                val resultPayload = StoredBytes(
+                    LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                        LocalBranchRoleTemplateWriteResultV1(cmd.template, command.actorId, command.recordedAt),
+                    ).encodeToByteArray(),
+                )
+                ProposedOutcome.Apply(
+                    resultPayload,
+                    listOf(AggregateChange(aggregateKey, null, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
+                )
             }
-            cmd.template
         } else {
-            if (expectedRev == null || existing.revision != expectedRev) return false
             val existingTemplate = LocalBranchRoleTemplateProfileV1.json.decodeFromString<BranchRoleTemplateV1>(
                 existing.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
             )
-            when (cmd) {
-                is LocalBranchRoleTemplateCommandV1.Upsert -> {
-                    if (cmd.template.revision != existing.revision.next()) return false
-                    cmd.template
-                }
-                is LocalBranchRoleTemplateCommandV1.Archive -> existingTemplate.copy(
-                    revision = existing.revision.next(),
-                    archived = true,
+            if (expectedRev == null || existing.revision != expectedRev) {
+                ProposedOutcome.Reject(
+                    "role_template.revision_conflict",
+                    StoredBytes("role_template.revision_conflict".encodeToByteArray()),
                 )
+            } else {
+                val nextTemplate = when (cmd) {
+                    is LocalBranchRoleTemplateCommandV1.Upsert -> {
+                        if (cmd.template.revision != existing.revision.next()) null else cmd.template
+                    }
+                    is LocalBranchRoleTemplateCommandV1.Archive -> existingTemplate.copy(
+                        revision = existing.revision.next(),
+                        archived = true,
+                    )
+                }
+                if (nextTemplate == null) {
+                    ProposedOutcome.Reject(
+                        "role_template.next_revision_mismatch",
+                        StoredBytes("role_template.next_revision_mismatch".encodeToByteArray()),
+                    )
+                } else {
+                    val storedPayload = StoredBytes(
+                        LocalBranchRoleTemplateProfileV1.json.encodeToString(nextTemplate).encodeToByteArray(),
+                    )
+                    val resultPayload = StoredBytes(
+                        LocalBranchRoleTemplateProfileV1.json.encodeToString(
+                            LocalBranchRoleTemplateWriteResultV1(nextTemplate, command.actorId, command.recordedAt),
+                        ).encodeToByteArray(),
+                    )
+                    ProposedOutcome.Apply(
+                        resultPayload,
+                        listOf(AggregateChange(aggregateKey, existing.revision, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
+                    )
+                }
             }
         }
-        if (result.template != expectedTemplate) return false
 
+        val resources = setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId))
         command.requireRequirement(
             AuthorizationRequirement(
                 permission = Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
@@ -366,22 +403,17 @@ public class LocalBranchRoleTemplateHistoryProducerV1 : RuntimeHistoryBusinessPr
                 binding = ActionBinding(cmd.templateId, bindingRev, command.semanticDigest, command.operationId, reason),
             ),
         )
-        val storedPayload = StoredBytes(
-            LocalBranchRoleTemplateProfileV1.json.encodeToString(expectedTemplate).encodeToByteArray(),
-        )
-        val resultPayload = StoredBytes(
-            LocalBranchRoleTemplateProfileV1.json.encodeToString(
-                LocalBranchRoleTemplateWriteResultV1(expectedTemplate, command.actorId, command.recordedAt),
-            ).encodeToByteArray(),
-        )
-        val expectedOutcome = ProposedOutcome.Apply(
-            resultPayload,
-            listOf(AggregateChange(aggregateKey, existing?.revision, LocalBranchRoleTemplateProfileV1.SCHEMA_TAG, storedPayload)),
-        )
-        command.requireLegacyEffects(
-            expectedOutcome,
-            setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)),
-        )
+        when (expectedOutcome) {
+            is ProposedOutcome.Apply -> {
+                if (!evidence.committed) return false
+                command.requireLegacyEffects(expectedOutcome, resources)
+            }
+            is ProposedOutcome.Reject -> {
+                if (evidence.committed) return false
+                check(evidence.aggregateWrites.isEmpty() && evidence.claimChanges.isEmpty() && evidence.jobs.isEmpty())
+                command.requireRoleTemplateRejection(expectedOutcome, resources)
+            }
+        }
         return true
     }
 }

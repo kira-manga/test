@@ -4,7 +4,13 @@ import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.navigation.GuardHandle
 import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.security.BranchRoleGrantTemplateV1
+import com.ukkera.pos.security.BranchRolePolicyComposerV1
+import com.ukkera.pos.security.BranchRoleTemplateV1
 import com.ukkera.pos.security.LocalAdministrationAction
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
 import com.ukkera.pos.security.LocalDelegatedEmployeeCreationV1
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalEmployeeCreationTargetV1
@@ -52,6 +58,7 @@ internal data class LocalAdministrationWorkspace(
     /** Keep the exact protected original for recovery without redisplaying denied metadata. */
     val originalDetailsRestricted: Boolean = false,
     val creation: LocalEmployeeCreationWorkspace = LocalEmployeeCreationWorkspace(),
+    val roleTemplates: LocalRoleTemplatesWorkspace = LocalRoleTemplatesWorkspace(),
 ) {
     val displayedOriginal: LocalAdministrationCommand? get() = original.takeUnless { originalDetailsRestricted }
     val working: Boolean get() = busy != LocalAdministrationBusy.NONE
@@ -79,7 +86,9 @@ internal class LocalAdministrationController(
     private val attachmentKey = session.attachmentKey
     private val gateway = session.administration
     private val creationGateway = gateway.employeeCreation
+    private val roleTemplatesGateway = gateway.roleTemplatesAndPolicies
     val employeeCreationConfigured: Boolean get() = creationGateway.configured
+    val roleTemplatesConfigured: Boolean get() = roleTemplatesGateway.configured
     val operatorId: DomainId get() = session.display.actorId
     private val mutableState = MutableStateFlow(continuation ?: LocalAdministrationWorkspace())
     val state: StateFlow<LocalAdministrationWorkspace> = mutableState.asStateFlow()
@@ -129,6 +138,12 @@ internal class LocalAdministrationController(
             }
             val read = gateway.read(state.value.query)
             if (current(ticket)) adoptRead(read)
+            if (current(ticket) && directory == LocalAdministrationDirectory.ACCOUNTS &&
+                roleTemplatesGateway.configured && read is LocalAdministrationReadResult.Available
+            ) {
+                val listed = roleTemplatesGateway.listTemplates(includeArchived = state.value.roleTemplates.includeArchived)
+                if (current(ticket)) adoptRoleTemplateList(listed, state.value.roleTemplates.includeArchived)
+            }
         }
     }
 
@@ -155,7 +170,8 @@ internal class LocalAdministrationController(
             // Even known metadata is reread before submission; cancellation/ACK uncertainty
             // retains its exact original request. No credential input crosses attachments.
             operationProblem = before.original?.let { LocalServiceProblem.STORAGE_UNCERTAIN },
-            creation = before.creation.retire())
+            creation = before.creation.retire(),
+            roleTemplates = before.roleTemplates.retire())
         close()
         return retained
     }
@@ -648,7 +664,8 @@ internal class LocalAdministrationController(
             pending = null, pendingLoaded = false, pendingProblem = problem, operationProblem = problem,
             originalDetailsRestricted = true, preparationUncertain = false, passwordEntryOpen = false,
             creation = state.value.creation.copy(pending = null, loaded = false, restricted = true,
-                problem = problem, observation = null, target = null, context = null, passwordEntryOpen = false))
+                problem = problem, observation = null, target = null, context = null, passwordEntryOpen = false),
+            roleTemplates = LocalRoleTemplatesWorkspace(problem = problem))
         if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
     }
 
@@ -706,6 +723,175 @@ internal class LocalAdministrationController(
         if (desired == guardKind) return
         if (desired == LeaveGuard.CLEAN) removeGuard()
         else { guard = runtime.navigator.registerGuard(owner.entryId, desired); guardKind = if (guard == null) LeaveGuard.CLEAN else desired }
+    }
+
+    fun refreshRoleTemplates(token: NavigationToken, includeArchived: Boolean = state.value.roleTemplates.includeArchived) {
+        if (!roleTemplateActionAvailable(token)) return
+        mutableState.value = state.value.copy(
+            roleTemplates = state.value.roleTemplates.copy(
+                includeArchived = includeArchived,
+                problem = null,
+                rejectedCode = null,
+            ),
+        )
+        launchWork(LocalAdministrationBusy.READING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
+            val result = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
+            if (current(ticket)) adoptRoleTemplateList(result, includeArchived)
+        }
+    }
+
+    fun saveRoleTemplate(
+        token: NavigationToken,
+        template: BranchRoleTemplateV1,
+        expectedRevision: Revision?,
+    ) {
+        if (!roleTemplateActionAvailable(token)) return
+        mutableState.value = state.value.copy(
+            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
+        )
+        val operationId = OperationId.random()
+        launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
+            when (val result = roleTemplatesGateway.upsertTemplate(operationId, template, expectedRevision)) {
+                is LocalRoleTemplateWriteResult.Saved -> if (current(ticket)) {
+                    val includeArchived = state.value.roleTemplates.includeArchived
+                    val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
+                    if (current(ticket)) {
+                        adoptRoleTemplateList(listed, includeArchived)
+                        mutableState.value = state.value.copy(
+                            roleTemplates = state.value.roleTemplates.copy(
+                                lastSavedTemplateId = result.template.templateId,
+                                rejectedCode = null,
+                            ),
+                        )
+                    }
+                }
+                is LocalRoleTemplateWriteResult.Rejected -> if (current(ticket)) {
+                    mutableState.value = state.value.copy(
+                        roleTemplates = state.value.roleTemplates.copy(rejectedCode = result.code),
+                    )
+                }
+                is LocalRoleTemplateWriteResult.Unavailable -> if (current(ticket)) {
+                    roleTemplateFailed(result.problem)
+                }
+            }
+        }
+    }
+
+    fun archiveRoleTemplate(
+        token: NavigationToken,
+        templateId: DomainId,
+        expectedRevision: Revision,
+    ) {
+        if (!roleTemplateActionAvailable(token)) return
+        mutableState.value = state.value.copy(
+            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
+        )
+        val operationId = OperationId.random()
+        launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
+            when (val result = roleTemplatesGateway.archiveTemplate(operationId, templateId, expectedRevision)) {
+                is LocalRoleTemplateWriteResult.Saved -> if (current(ticket)) {
+                    val includeArchived = state.value.roleTemplates.includeArchived
+                    val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
+                    if (current(ticket)) {
+                        adoptRoleTemplateList(listed, includeArchived)
+                        mutableState.value = state.value.copy(
+                            roleTemplates = state.value.roleTemplates.copy(
+                                lastSavedTemplateId = result.template.templateId,
+                                rejectedCode = null,
+                            ),
+                        )
+                    }
+                }
+                is LocalRoleTemplateWriteResult.Rejected -> if (current(ticket)) {
+                    mutableState.value = state.value.copy(
+                        roleTemplates = state.value.roleTemplates.copy(rejectedCode = result.code),
+                    )
+                }
+                is LocalRoleTemplateWriteResult.Unavailable -> if (current(ticket)) {
+                    roleTemplateFailed(result.problem)
+                }
+            }
+        }
+    }
+
+    fun applyRoleTemplateToSelectedEmployee(
+        token: NavigationToken,
+        displayed: LocalAdministrationView,
+        template: BranchRoleTemplateV1,
+        additionalGrants: List<BranchRoleGrantTemplateV1> = emptyList(),
+        revokedPermissions: Set<Permission> = emptySet(),
+    ) {
+        if (!roleTemplateActionAvailable(token) || state.value.view !== displayed ||
+            displayed.directory != LocalAdministrationDirectory.ACCOUNTS || template.archived
+        ) return
+        val detail = displayed.accountDetail ?: return
+        val targetActorId = detail.account.actorId
+        if (targetActorId == operatorId || detail.policy.revision.value == Long.MAX_VALUE) return
+        val nextPolicy = try {
+            BranchRolePolicyComposerV1.composeNextPolicy(
+                scope = displayed.scope,
+                actorId = targetActorId,
+                previousPolicyRevision = detail.policy.revision,
+                roleTemplate = template,
+                additionalGrants = additionalGrants,
+                revokedPermissions = revokedPermissions,
+                throttlePolicy = detail.policy.throttlePolicy,
+                employeeCreationConfiguration = detail.policy.employeeCreationConfiguration,
+            )
+        } catch (_: IllegalArgumentException) {
+            roleTemplateFailed(LocalServiceProblem.INVALID_INPUT)
+            return
+        }
+        val requestId = DomainId.random()
+        mutableState.value = state.value.copy(
+            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
+        )
+        launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
+            when (val result = roleTemplatesGateway.updateEmployeePolicy(requestId, nextPolicy)) {
+                is LocalEmployeePolicyUpdateResult.Applied -> if (current(ticket)) {
+                    mutableState.value = state.value.copy(
+                        roleTemplates = state.value.roleTemplates.copy(
+                            problem = null,
+                            rejectedCode = null,
+                            lastPolicyUpdateEventId = result.eventId,
+                            lastPolicyUpdateActorId = targetActorId,
+                            lastPolicyUpdateRevision = result.resultingRevision,
+                        ),
+                    )
+                    val refreshed = gateway.read(state.value.query)
+                    if (current(ticket)) adoptRead(refreshed)
+                }
+                is LocalEmployeePolicyUpdateResult.Unavailable -> if (current(ticket)) {
+                    roleTemplateFailed(result.problem)
+                }
+            }
+        }
+    }
+
+    private fun roleTemplateActionAvailable(token: NavigationToken): Boolean = accepts(token) &&
+        !state.value.working && !state.value.passwordEntryOpen && !state.value.creationOwnsInput &&
+        roleTemplatesGateway.configured && state.value.query.directory == LocalAdministrationDirectory.ACCOUNTS
+
+    private fun adoptRoleTemplateList(result: LocalRoleTemplateListResult, includeArchived: Boolean) {
+        when (result) {
+            is LocalRoleTemplateListResult.Available -> mutableState.value = state.value.copy(
+                roleTemplates = state.value.roleTemplates.copy(
+                    loaded = true,
+                    includeArchived = includeArchived,
+                    templates = result.templates,
+                    nextAfter = result.nextAfter,
+                    problem = null,
+                ),
+            )
+            is LocalRoleTemplateListResult.Unavailable -> roleTemplateFailed(result.problem)
+        }
+    }
+
+    private fun roleTemplateFailed(problem: LocalServiceProblem) {
+        mutableState.value = state.value.copy(
+            roleTemplates = state.value.roleTemplates.copy(problem = problem),
+        )
+        if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
     }
 
     private fun removeGuard() { guard?.let(runtime.navigator::removeGuard); guard = null; guardKind = LeaveGuard.CLEAN }

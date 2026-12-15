@@ -95,6 +95,26 @@ public interface LocalSetupNativeServices {
         throw UnsupportedOperationException("LAN Client is unavailable")
     /** Master full-state backup custody of this native stack; null when unsupported. */
     public val masterBackups: LocalSetupMasterBackups? get() = null
+    /** Optional LAN/local client >90-day archive segment pruner; null when unsupported. */
+    public val clientArchivePruner: LocalClientArchivePruner? get() = null
+}
+
+/** Safe >90-day client archive segment pruner port (#730 / Decision #6). */
+public fun interface LocalClientArchivePruner {
+    public suspend fun pruneOlderThan(
+        cutoff: com.ukkera.pos.types.UtcInstant,
+        minimumRetainedSegments: Int,
+    ): LocalClientArchivePruneOutcomeV1
+}
+
+public sealed interface LocalClientArchivePruneOutcomeV1 {
+    public data class Pruned(
+        public val prunedSegmentCount: Long,
+        public val prunedOperationCount: Long,
+        public val reclaimedBytes: Long,
+    ) : LocalClientArchivePruneOutcomeV1
+    public data object NothingEligible : LocalClientArchivePruneOutcomeV1
+    public data object Unavailable : LocalClientArchivePruneOutcomeV1
 }
 
 /** Exact native target owner plumbing. Public descriptors and results remain DATA. */
@@ -199,6 +219,18 @@ public interface LocalSetupMaster {
      * platform's own capture directory), serialized with its writers. DATA only; null if unavailable.
      */
     public suspend fun captureFullStateSnapshot(destinationPath: String): com.ukkera.pos.database.LocalMasterStateCapture? = null
+    /** Non-blocking idle compaction eligibility read (#730 / Decision #6); null if unsupported/busy. */
+    public suspend fun inspectCompactionStatus(
+        now: com.ukkera.pos.types.UtcInstant,
+        policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1 = com.ukkera.pos.database.BranchOperationalCompactionPolicyV1(),
+    ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? = null
+    /** Non-blocking idle backup-gated compaction execution (#730 / Decision #6). */
+    public suspend fun executeBackupGatedCompaction(
+        now: com.ukkera.pos.types.UtcInstant,
+        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1 = com.ukkera.pos.database.BranchOperationalCompactionPolicyV1(),
+    ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 = com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable
     public fun denyNewWork()
     public suspend fun quiesceAndClose(): Boolean
 }

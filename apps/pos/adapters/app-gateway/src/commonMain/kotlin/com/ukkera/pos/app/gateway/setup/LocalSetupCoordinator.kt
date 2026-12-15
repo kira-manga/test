@@ -71,6 +71,8 @@ import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupReceiptView
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.setup.LocalSetupWork
+import com.ukkera.pos.app.setup.LocalSetupMaintenanceOutcome
+import com.ukkera.pos.app.setup.LocalSetupMaintenanceView
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupEntry
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupOutcome
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupView
@@ -968,6 +970,116 @@ public class LocalSetupCoordinator(
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_: Exception) { }
         }
         return outcome
+    }
+
+    private var storageMaintenanceScheduler: LocalStorageMaintenanceSchedulerV1? = null
+
+    private fun maintenanceScheduler(): LocalStorageMaintenanceSchedulerV1 = withSetupLock(gate) {
+        storageMaintenanceScheduler ?: LocalStorageMaintenanceSchedulerV1(
+            operationalMaster = ::operationalBackupMaster,
+            backupServiceProvider = { services.masterBackups?.let(::masterBackupService) },
+            clientArchivePruner = services.clientArchivePruner,
+        ).also { storageMaintenanceScheduler = it }
+    }
+
+    private fun publishStorageMaintenance(report: LocalStorageMaintenanceRunReportV1) {
+        val status = report.masterStatus
+        val backup = report.backupProof
+        val masterOutcome = report.masterCompactionOutcome
+        val clientOutcome = report.clientArchiveOutcome
+        val outcome = when {
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Compacted ->
+                LocalSetupMaintenanceOutcome.COMPACTED
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.NothingEligible ->
+                LocalSetupMaintenanceOutcome.NOTHING_ELIGIBLE
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Refused ->
+                LocalSetupMaintenanceOutcome.REFUSED
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Busy ->
+                LocalSetupMaintenanceOutcome.BUSY
+            masterOutcome is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable ->
+                LocalSetupMaintenanceOutcome.UNAVAILABLE
+            clientOutcome is LocalClientArchivePruneOutcomeV1.Pruned ->
+                LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED
+            clientOutcome is LocalClientArchivePruneOutcomeV1.NothingEligible ->
+                LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE
+            report.skipped == LocalStorageMaintenanceSkipReason.BUSY ->
+                LocalSetupMaintenanceOutcome.BUSY
+            report.skipped == LocalStorageMaintenanceSkipReason.MASTER_NOT_OPERATIONAL ->
+                LocalSetupMaintenanceOutcome.UNAVAILABLE
+            else -> LocalSetupMaintenanceOutcome.INSPECTED
+        }
+        val reason = when (masterOutcome) {
+            is com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Refused -> masterOutcome.reason
+            else -> report.skipped?.name
+        }
+        val compactedOps = (masterOutcome as? com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Compacted)?.compactedOperationCount
+        val prunedSegs = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.prunedSegmentCount
+        val reclaimedBytes = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.reclaimedBytes
+        change {
+            it.copy(
+                storageMaintenance = LocalSetupMaintenanceView(
+                    retentionDays = status?.retentionDays ?: maintenanceScheduler().config.retentionDays,
+                    minimumCursorLagPositions = status?.minimumCursorLagPositions ?: maintenanceScheduler().config.minimumCursorLagPositions,
+                    minimumCursorLagBytes = status?.minimumCursorLagBytes ?: maintenanceScheduler().config.minimumCursorLagBytes,
+                    backupChainIntact = backup?.backupChainIntact,
+                    backupCount = backup?.backupCount ?: 0,
+                    headSequence = status?.headSequence,
+                    effectiveProtectedFloor = status?.effectiveProtectedFloor,
+                    eligibleOperationCount = status?.eligibleOperationCount ?: 0L,
+                    eligibleRawBytes = status?.eligibleRawBytes ?: 0L,
+                    hasActiveHolds = status?.hasActiveHolds ?: false,
+                    openOperationalRecordCount = (status?.openReservationCount ?: 0) + (status?.openOrderOrCollectionCount ?: 0),
+                    lastRunEpochMillis = report.ranAtEpochMillis,
+                    lastRunScheduled = report.trigger == LocalStorageMaintenanceTrigger.SCHEDULED_IDLE,
+                    outcome = outcome,
+                    reason = reason,
+                    compactedOperations = compactedOps,
+                    prunedClientSegments = prunedSegs,
+                    reclaimedClientBytes = reclaimedBytes,
+                ),
+            )
+        }
+    }
+
+    override fun refreshStorageMaintenance() {
+        start(LocalSetupWork.READING_STORAGE_MAINTENANCE, STOP_LIFECYCLE_PHASES) {
+            operation { publishStorageMaintenance(maintenanceScheduler().inspectStatus()) }
+        }
+    }
+
+    override fun runStorageCompactionNow() {
+        start(LocalSetupWork.RUNNING_STORAGE_COMPACTION, STOP_LIFECYCLE_PHASES) {
+            operation {
+                val report = maintenanceScheduler().runMaintenance(
+                    trigger = LocalStorageMaintenanceTrigger.ON_DEMAND,
+                    runMasterCompaction = true,
+                    runClientArchivePrune = false,
+                )
+                publishStorageMaintenance(report)
+            }
+        }
+    }
+
+    override fun pruneClientArchiveNow() {
+        start(LocalSetupWork.PRUNING_CLIENT_ARCHIVE, STOP_LIFECYCLE_PHASES) {
+            operation { publishStorageMaintenance(maintenanceScheduler().pruneClientArchiveOnly()) }
+        }
+    }
+
+    /**
+     * Host idle timer entry: runs safe automatic 90-day backup-gated Master compaction and >90-day
+     * client archive pruning ONLY when the Master is operational, idle, due, and backed by an
+     * intact verified encrypted backup chain (#730 / Decision #6).
+     */
+    public suspend fun runScheduledStorageMaintenance(): LocalStorageMaintenanceRunReportV1? {
+        if (operationalBackupMaster() == null && services.clientArchivePruner == null) return null
+        val report = maintenanceScheduler().runMaintenance(LocalStorageMaintenanceTrigger.SCHEDULED_IDLE)
+        if (report.skipped != LocalStorageMaintenanceSkipReason.NOT_DUE && !withSetupLock(gate) { view.locked }) {
+            try { publishStorageMaintenance(report) }
+            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { }
+        }
+        return report
     }
 
     override fun enrollOriginalLocalClient(): Unit = connectOriginalClient(LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT)
@@ -5045,7 +5157,8 @@ public class LocalSetupCoordinator(
         published.value = if (view.locked) view.copy(companyReview = null, company = null,
             branchReview = null, native = null, receipt = null, firstAccountHeadLogin = null, definitionReview = null,
             employeeEnrollment = null, employeeEnrollments = null, employeePolicy = null, employeePolicies = null,
-            deviceAdmission = null, deviceAdmissions = null, freshDevicePairing = null, retainedReadmission = null) else view
+            deviceAdmission = null, deviceAdmissions = null, freshDevicePairing = null, retainedReadmission = null,
+            masterBackups = null, storageMaintenance = null) else view
     }
 
     private fun lanViewLocked(): LocalSetupLanView {

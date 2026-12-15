@@ -1541,6 +1541,57 @@ public class AndroidSelfOwnedMasterService private constructor(
         }
     }
 
+    /**
+     * Non-blocking idle read of 90-day operational compaction eligibility (#730 / Decision #6).
+     * Returns null when the Master is not operational, closing, or currently busy.
+     */
+    public suspend fun inspectCompactionStatus(
+        now: com.ukkera.pos.types.UtcInstant,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionStatusV1? {
+        currentCoroutineContext().ensureActive()
+        if (retailCashierPreview || life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) return null
+        if (!installationSlot.tryAcquire()) return null
+        return try {
+            if (life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) return null
+            val owner = roomOwner ?: return null
+            val coordinates = originalMaterial.coordinates
+            if (!owner.operational || !sameCoordinates(coordinates, owner.originalRecord.record.allocation.coordinates)) return null
+            owner.inspectCompactionStatus(now, policy)
+        } finally {
+            installationSlot.release()
+        }
+    }
+
+    /**
+     * Non-blocking idle backup-gated compaction execution (#730 / Decision #6).
+     */
+    public suspend fun executeBackupGatedCompaction(
+        now: com.ukkera.pos.types.UtcInstant,
+        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionOutcomeV1 {
+        currentCoroutineContext().ensureActive()
+        if (retailCashierPreview || life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) {
+            return LocalMasterCompactionOutcomeV1.Unavailable
+        }
+        if (!installationSlot.tryAcquire()) return LocalMasterCompactionOutcomeV1.Busy
+        return try {
+            if (life.value != LocalMasterLifecycleMode.OPERATIONAL || closing.get() != null) {
+                return LocalMasterCompactionOutcomeV1.Unavailable
+            }
+            val owner = roomOwner ?: return LocalMasterCompactionOutcomeV1.Unavailable
+            val coordinates = originalMaterial.coordinates
+            if (!owner.operational || !sameCoordinates(coordinates, owner.originalRecord.record.allocation.coordinates)) {
+                return LocalMasterCompactionOutcomeV1.Unavailable
+            }
+            owner.executeBackupGatedCompaction(now, verifiedBackupProof, verifier, policy)
+        } finally {
+            installationSlot.release()
+        }
+    }
+
     /** Fresh native binding DATA from the actual Master-owned custody, not its inert context. */
     public suspend fun readOwnedOriginalNativeBinding(): SelfOwnedNativeReadResult {
         currentCoroutineContext().ensureActive()

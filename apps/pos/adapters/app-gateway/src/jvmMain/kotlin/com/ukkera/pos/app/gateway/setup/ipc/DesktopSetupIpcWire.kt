@@ -30,6 +30,8 @@ import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupLanView
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
+import com.ukkera.pos.app.setup.LocalSetupMaintenanceOutcome
+import com.ukkera.pos.app.setup.LocalSetupMaintenanceView
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupEntry
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupOutcome
 import com.ukkera.pos.app.setup.LocalSetupMasterBackupView
@@ -221,6 +223,7 @@ internal data class IpcView(
     val deviceAdmissions: IpcAdmissions? = null, val deviceAdmission: IpcAdmission? = null,
     val freshDevicePairing: IpcPairing? = null, val lan: IpcLan = IpcLan(), val lifecycleStopPending: Boolean = false,
     val masterBackups: IpcMasterBackups? = null,
+    val storageMaintenance: IpcStorageMaintenance? = null,
 ) {
     fun value(): LocalSetupView = LocalSetupView(
         LocalSetupPhase.valueOf(phase), work?.let { LocalSetupWork.valueOf(it) }, locked,
@@ -230,7 +233,7 @@ internal data class IpcView(
         firstClientEnrollmentAvailable, firstClientEnrollmentContinuationAvailable,
         employeeEnrollments?.value(), employeeEnrollment?.value(), employeePolicies?.value(), employeePolicy?.value(),
         deviceAdmissions?.value(), deviceAdmission?.value(), freshDevicePairing?.value(), lan.value(), lifecycleStopPending,
-        masterBackups?.value())
+        masterBackups?.value(), storageMaintenance?.value())
 
     companion object {
         fun of(v: LocalSetupView) = IpcView(v.phase.name, v.work?.name, v.locked, v.companyReview?.let(IpcCompanyReview::of),
@@ -242,7 +245,7 @@ internal data class IpcView(
             v.employeePolicies?.let(IpcPolicies::of), v.employeePolicy?.let(IpcPolicy::of),
             v.deviceAdmissions?.let(IpcAdmissions::of), v.deviceAdmission?.let(IpcAdmission::of),
             v.freshDevicePairing?.let(IpcPairing::of), IpcLan.of(v.lan), v.lifecycleStopPending,
-            v.masterBackups?.let(IpcMasterBackups::of))
+            v.masterBackups?.let(IpcMasterBackups::of), v.storageMaintenance?.let(IpcStorageMaintenance::of))
     }
 }
 
@@ -502,4 +505,68 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
         reason?.takeIf { it.length <= 64 && it.all { c -> c.isLetterOrDigit() || c == '_' } })
     companion object { fun of(v: LocalSetupMasterBackupView) = IpcMasterBackups(v.entries.map(IpcMasterBackupEntry::of),
         v.chainIntact, v.outcome?.name, v.outcomeBackupId?.value, v.reason) }
+}
+
+@Serializable internal data class IpcStorageMaintenance(
+    val retentionDays: Int = 90,
+    val minimumCursorLagPositions: Long = 4_096L,
+    val minimumCursorLagBytes: Long = 4_194_304L,
+    val backupChainIntact: Boolean? = null,
+    val backupCount: Int = 0,
+    val headSequence: Long? = null,
+    val effectiveProtectedFloor: Long? = null,
+    val eligibleOperationCount: Long = 0L,
+    val eligibleRawBytes: Long = 0L,
+    val hasActiveHolds: Boolean = false,
+    val openOperationalRecordCount: Int = 0,
+    val lastRunEpochMillis: Long? = null,
+    val lastRunScheduled: Boolean = false,
+    val outcome: String? = null,
+    val reason: String? = null,
+    val compactedOperations: Long? = null,
+    val prunedClientSegments: Long? = null,
+    val reclaimedClientBytes: Long? = null,
+) {
+    fun value() = LocalSetupMaintenanceView(
+        retentionDays = retentionDays,
+        minimumCursorLagPositions = minimumCursorLagPositions,
+        minimumCursorLagBytes = minimumCursorLagBytes,
+        backupChainIntact = backupChainIntact,
+        backupCount = backupCount,
+        headSequence = headSequence,
+        effectiveProtectedFloor = effectiveProtectedFloor,
+        eligibleOperationCount = eligibleOperationCount,
+        eligibleRawBytes = eligibleRawBytes,
+        hasActiveHolds = hasActiveHolds,
+        openOperationalRecordCount = openOperationalRecordCount,
+        lastRunEpochMillis = lastRunEpochMillis,
+        lastRunScheduled = lastRunScheduled,
+        outcome = outcome?.let { LocalSetupMaintenanceOutcome.valueOf(it) },
+        reason = reason?.takeIf { it.length <= 64 && it.all { c -> c.isLetterOrDigit() || c == '_' } },
+        compactedOperations = compactedOperations,
+        prunedClientSegments = prunedClientSegments,
+        reclaimedClientBytes = reclaimedClientBytes,
+    )
+    companion object {
+        fun of(v: LocalSetupMaintenanceView) = IpcStorageMaintenance(
+            retentionDays = v.retentionDays,
+            minimumCursorLagPositions = v.minimumCursorLagPositions,
+            minimumCursorLagBytes = v.minimumCursorLagBytes,
+            backupChainIntact = v.backupChainIntact,
+            backupCount = v.backupCount,
+            headSequence = v.headSequence,
+            effectiveProtectedFloor = v.effectiveProtectedFloor,
+            eligibleOperationCount = v.eligibleOperationCount,
+            eligibleRawBytes = v.eligibleRawBytes,
+            hasActiveHolds = v.hasActiveHolds,
+            openOperationalRecordCount = v.openOperationalRecordCount,
+            lastRunEpochMillis = v.lastRunEpochMillis,
+            lastRunScheduled = v.lastRunScheduled,
+            outcome = v.outcome?.name,
+            reason = v.reason,
+            compactedOperations = v.compactedOperations,
+            prunedClientSegments = v.prunedClientSegments,
+            reclaimedClientBytes = v.reclaimedClientBytes,
+        )
+    }
 }

@@ -1,0 +1,336 @@
+package com.ukkera.pos.app.gateway.setup
+
+import com.ukkera.pos.database.BranchOperationalCompactionPolicyV1
+import com.ukkera.pos.database.LocalEvidenceRetentionProfileV1
+import com.ukkera.pos.database.LocalMasterCompactionOutcomeV1
+import com.ukkera.pos.database.LocalMasterCompactionStatusV1
+import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.recovery.EvidenceVerification
+import com.ukkera.pos.recovery.RecoveryEvidenceRef
+import com.ukkera.pos.recovery.RecoveryEvidenceVerifier
+import com.ukkera.pos.recovery.store.MasterBackupVerification
+import com.ukkera.pos.recovery.store.MasterStateBackupService
+import com.ukkera.pos.security.sha256
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.UtcInstant
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.sync.Mutex
+
+/**
+ * Binding Owner Decision #6 (#303 / #730) automatic idle & on-demand storage maintenance policy.
+ *
+ * Enforces every non-negotiable safety floor:
+ * - `retentionDays >= 90` days full hot operational & return/warranty retention,
+ * - `minimumCursorLagPositions >= 4_096` trailing journal positions,
+ * - `minimumCursorLagBytes >= 4_194_304` (4 MiB) trailing journal envelope bytes,
+ * - `minimumRetainedClientArchiveSegments >= 1` newest sealed LAN client archive segment,
+ * - verified encrypted backup chain & archive proof required BEFORE any Master compaction,
+ * - active holds & open operational records (orders/collections/reservations/shifts) protected.
+ */
+public data class LocalStorageMaintenanceScheduleConfigV1(
+    public val retentionDays: Int = BranchOperationalCompactionPolicyV1.MINIMUM_OPERATIONAL_HOT_DAYS,
+    public val minimumCursorLagPositions: Long = BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_POSITIONS,
+    public val minimumCursorLagBytes: Long = BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_BYTES,
+    public val minimumRunIntervalMillis: Long = DEFAULT_IDLE_INTERVAL_MILLIS,
+    public val minimumRetainedClientArchiveSegments: Int = 1,
+) {
+    init {
+        require(retentionDays >= BranchOperationalCompactionPolicyV1.MINIMUM_OPERATIONAL_HOT_DAYS) {
+            "retentionDays must be >= ${BranchOperationalCompactionPolicyV1.MINIMUM_OPERATIONAL_HOT_DAYS} (Decision #6)"
+        }
+        require(minimumCursorLagPositions >= BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_POSITIONS) {
+            "minimumCursorLagPositions must be >= ${BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_POSITIONS}"
+        }
+        require(minimumCursorLagBytes >= BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_BYTES) {
+            "minimumCursorLagBytes must be >= ${BranchOperationalCompactionPolicyV1.MINIMUM_CURSOR_LAG_BYTES}"
+        }
+        require(minimumRunIntervalMillis in 60_000L..30L * 24 * 60 * 60 * 1000) {
+            "minimumRunIntervalMillis must be between 1 minute and 30 days"
+        }
+        require(minimumRetainedClientArchiveSegments >= 1) {
+            "minimumRetainedClientArchiveSegments must be >= 1"
+        }
+    }
+
+    public fun toCompactionPolicy(): BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(
+        retentionProfile = LocalEvidenceRetentionProfileV1(
+            receiptRemedyWindowDays = retentionDays,
+            accountingRecordWindowDays = retentionDays,
+            legalClaimWindowDays = retentionDays,
+            minimumHotIndexTailCount = minimumCursorLagPositions,
+        ),
+        minimumCursorLagPositions = minimumCursorLagPositions,
+        minimumCursorLagBytes = minimumCursorLagBytes,
+    )
+
+    public companion object {
+        public const val DEFAULT_IDLE_INTERVAL_MILLIS: Long = 24L * 60 * 60 * 1000
+        public const val MILLIS_PER_DAY: Long = 24L * 60 * 60 * 1000
+    }
+}
+
+public enum class LocalStorageMaintenanceTrigger {
+    SCHEDULED_IDLE,
+    ON_DEMAND,
+}
+
+public enum class LocalStorageMaintenanceSkipReason {
+    NOT_DUE,
+    BUSY,
+    MASTER_NOT_OPERATIONAL,
+}
+
+public data class VerifiedBackupProofSnapshotV1(
+    public val backupChainIntact: Boolean,
+    public val backupCount: Int,
+    public val newestBackupId: DomainId?,
+    public val newestBackupVerified: Boolean,
+    public val newestBackupProofRef: RecoveryEvidenceRef?,
+) {
+    public val readyForCompaction: Boolean
+        get() = backupChainIntact && backupCount > 0 && newestBackupVerified && newestBackupProofRef != null
+}
+
+/**
+ * Bounded, non-secret report produced by [LocalStorageMaintenanceSchedulerV1] (#730).
+ */
+public data class LocalStorageMaintenanceRunReportV1(
+    public val trigger: LocalStorageMaintenanceTrigger,
+    public val ranAtEpochMillis: Long,
+    public val skipped: LocalStorageMaintenanceSkipReason? = null,
+    public val backupProof: VerifiedBackupProofSnapshotV1? = null,
+    public val masterStatus: LocalMasterCompactionStatusV1? = null,
+    public val masterCompactionOutcome: LocalMasterCompactionOutcomeV1? = null,
+    public val clientArchiveOutcome: LocalClientArchivePruneOutcomeV1? = null,
+)
+
+/**
+ * Safe automatic idle & on-demand storage maintenance scheduler (#730 / Decision #6).
+ *
+ * Never weakens Room v10 triggers, never performs destructive resets, never stalls active
+ * checkouts (non-blocking lock acquisition on idle runs), and strictly refuses Master compaction
+ * whenever encrypted backup proof is missing/unverified, holds are active, or fewer than 90 days /
+ * 4,096 positions / 4 MiB are eligible.
+ */
+public class LocalStorageMaintenanceSchedulerV1(
+    public val config: LocalStorageMaintenanceScheduleConfigV1 = LocalStorageMaintenanceScheduleConfigV1(),
+    private val operationalMaster: () -> LocalSetupMaster?,
+    private val backupServiceProvider: () -> MasterStateBackupService?,
+    private val clientArchivePruner: LocalClientArchivePruner? = null,
+    private val clockMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+) {
+    private val mutex = Mutex()
+    private val policy = config.toCompactionPolicy()
+    private var lastCompletedScheduledEpochMillis: Long? = null
+
+    /** Read-only status inspection without running compaction or pruning. */
+    public suspend fun inspectStatus(): LocalStorageMaintenanceRunReportV1 {
+        val nowMillis = clockMillis()
+        val now = UtcInstant(Instant.fromEpochMilliseconds(nowMillis))
+        val backupProof = evaluateBackupProof(verifyNewestArchive = false)
+        val master = operationalMaster()?.takeIf { it.mode.value == LocalMasterLifecycleMode.OPERATIONAL }
+        val status = master?.inspectCompactionStatus(now, policy)
+        return LocalStorageMaintenanceRunReportV1(
+            trigger = LocalStorageMaintenanceTrigger.ON_DEMAND,
+            ranAtEpochMillis = nowMillis,
+            skipped = if (master == null) LocalStorageMaintenanceSkipReason.MASTER_NOT_OPERATIONAL else null,
+            backupProof = backupProof,
+            masterStatus = status,
+        )
+    }
+
+    /**
+     * Runs safe backup-gated 90-day Master compaction (when eligible & idle) and >90-day LAN client
+     * archive segment pruning. Never fails the caller on transient busyness.
+     */
+    public suspend fun runMaintenance(
+        trigger: LocalStorageMaintenanceTrigger,
+        runMasterCompaction: Boolean = true,
+        runClientArchivePrune: Boolean = true,
+    ): LocalStorageMaintenanceRunReportV1 {
+        val nowMillis = clockMillis()
+        if (trigger == LocalStorageMaintenanceTrigger.SCHEDULED_IDLE) {
+            if (!mutex.tryLock()) {
+                return LocalStorageMaintenanceRunReportV1(
+                    trigger = trigger,
+                    ranAtEpochMillis = nowMillis,
+                    skipped = LocalStorageMaintenanceSkipReason.BUSY,
+                )
+            }
+        } else {
+            mutex.lock()
+        }
+        return try {
+            if (trigger == LocalStorageMaintenanceTrigger.SCHEDULED_IDLE) {
+                val lastRun = lastCompletedScheduledEpochMillis
+                if (lastRun != null && nowMillis - lastRun in 0L until config.minimumRunIntervalMillis) {
+                    return LocalStorageMaintenanceRunReportV1(
+                        trigger = trigger,
+                        ranAtEpochMillis = nowMillis,
+                        skipped = LocalStorageMaintenanceSkipReason.NOT_DUE,
+                    )
+                }
+            }
+            val now = UtcInstant(Instant.fromEpochMilliseconds(nowMillis))
+            var backupProof: VerifiedBackupProofSnapshotV1? = null
+            var masterStatus: LocalMasterCompactionStatusV1? = null
+            var masterOutcome: LocalMasterCompactionOutcomeV1? = null
+
+            if (runMasterCompaction) {
+                val master = operationalMaster()?.takeIf { it.mode.value == LocalMasterLifecycleMode.OPERATIONAL }
+                if (master == null) {
+                    masterOutcome = LocalMasterCompactionOutcomeV1.Unavailable
+                } else {
+                    backupProof = evaluateBackupProof(verifyNewestArchive = true)
+                    masterStatus = master.inspectCompactionStatus(now, policy)
+                    masterOutcome = when {
+                        masterStatus == null -> LocalMasterCompactionOutcomeV1.Busy
+                        masterStatus.hasActiveHolds -> LocalMasterCompactionOutcomeV1.Refused(
+                            reason = "ACTIVE_HOLD_PRESENT",
+                            status = masterStatus,
+                        )
+                        !backupProof.readyForCompaction -> LocalMasterCompactionOutcomeV1.Refused(
+                            reason = "VERIFIED_BACKUP_REQUIRED",
+                            status = masterStatus,
+                        )
+                        !masterStatus.hasEligiblePrefix -> LocalMasterCompactionOutcomeV1.NothingEligible(masterStatus)
+                        else -> {
+                            val proofRef = checkNotNull(backupProof.newestBackupProofRef)
+                            val verifier = RecoveryEvidenceVerifier { assertion ->
+                                if (assertion.evidence.isNotEmpty() && assertion.evidence.all { it == proofRef }) {
+                                    EvidenceVerification.VERIFIED
+                                } else {
+                                    EvidenceVerification.REFUSED
+                                }
+                            }
+                            master.executeBackupGatedCompaction(
+                                now = now,
+                                verifiedBackupProof = proofRef,
+                                verifier = verifier,
+                                policy = policy,
+                            )
+                        }
+                    }
+                }
+            }
+
+            val clientOutcome = if (runClientArchivePrune) {
+                pruneClientArchiveLocked(nowMillis)
+            } else {
+                null
+            }
+
+            if (trigger == LocalStorageMaintenanceTrigger.SCHEDULED_IDLE &&
+                masterOutcome != LocalMasterCompactionOutcomeV1.Busy
+            ) {
+                lastCompletedScheduledEpochMillis = nowMillis
+            }
+
+            LocalStorageMaintenanceRunReportV1(
+                trigger = trigger,
+                ranAtEpochMillis = nowMillis,
+                backupProof = backupProof,
+                masterStatus = masterStatus,
+                masterCompactionOutcome = masterOutcome,
+                clientArchiveOutcome = clientOutcome,
+            )
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /** Standalone >90-day client archive pruning trigger (safe even when Master has nothing eligible). */
+    public suspend fun pruneClientArchiveOnly(): LocalStorageMaintenanceRunReportV1 =
+        runMaintenance(
+            trigger = LocalStorageMaintenanceTrigger.ON_DEMAND,
+            runMasterCompaction = false,
+            runClientArchivePrune = true,
+        )
+
+    private suspend fun pruneClientArchiveLocked(nowMillis: Long): LocalClientArchivePruneOutcomeV1 {
+        val pruner = clientArchivePruner ?: return LocalClientArchivePruneOutcomeV1.Unavailable
+        val retentionMillis = config.retentionDays.toLong() * LocalStorageMaintenanceScheduleConfigV1.MILLIS_PER_DAY
+        val cutoffMillis = (nowMillis - retentionMillis).coerceAtLeast(0L)
+        return try {
+            pruner.pruneOlderThan(
+                cutoff = UtcInstant(Instant.fromEpochMilliseconds(cutoffMillis)),
+                minimumRetainedSegments = config.minimumRetainedClientArchiveSegments,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            LocalClientArchivePruneOutcomeV1.Unavailable
+        }
+    }
+
+    private suspend fun evaluateBackupProof(verifyNewestArchive: Boolean): VerifiedBackupProofSnapshotV1 {
+        val service = backupServiceProvider()
+            ?: return VerifiedBackupProofSnapshotV1(
+                backupChainIntact = false,
+                backupCount = 0,
+                newestBackupId = null,
+                newestBackupVerified = false,
+                newestBackupProofRef = null,
+            )
+        return try {
+            val report = service.verifyChain()
+            val newest = report.entries.maxByOrNull { it.sequence }
+            if (!report.intact || newest == null) {
+                return VerifiedBackupProofSnapshotV1(
+                    backupChainIntact = report.intact,
+                    backupCount = report.entries.size,
+                    newestBackupId = newest?.backupId,
+                    newestBackupVerified = false,
+                    newestBackupProofRef = null,
+                )
+            }
+            if (!verifyNewestArchive) {
+                return VerifiedBackupProofSnapshotV1(
+                    backupChainIntact = true,
+                    backupCount = report.entries.size,
+                    newestBackupId = newest.backupId,
+                    newestBackupVerified = false,
+                    newestBackupProofRef = null,
+                )
+            }
+            when (val verified = service.verifyBackup(newest.backupId)) {
+                is MasterBackupVerification.Verified -> {
+                    val entry = verified.entry
+                    val proofDigest = sha256(
+                        "ukkera.master-backup-proof/v1/${entry.installationId.value}/${entry.backupId.value}/${entry.sequence}/${entry.createdAtEpochMillis}/${entry.snapshotBytes}"
+                            .encodeToByteArray(),
+                    ).value
+                    VerifiedBackupProofSnapshotV1(
+                        backupChainIntact = true,
+                        backupCount = report.entries.size,
+                        newestBackupId = entry.backupId,
+                        newestBackupVerified = true,
+                        newestBackupProofRef = RecoveryEvidenceRef(
+                            evidenceId = entry.backupId,
+                            contentSha256 = proofDigest,
+                        ),
+                    )
+                }
+                is MasterBackupVerification.Refused -> VerifiedBackupProofSnapshotV1(
+                    backupChainIntact = false,
+                    backupCount = report.entries.size,
+                    newestBackupId = newest.backupId,
+                    newestBackupVerified = false,
+                    newestBackupProofRef = null,
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            VerifiedBackupProofSnapshotV1(
+                backupChainIntact = false,
+                backupCount = 0,
+                newestBackupId = null,
+                newestBackupVerified = false,
+                newestBackupProofRef = null,
+            )
+        }
+    }
+}

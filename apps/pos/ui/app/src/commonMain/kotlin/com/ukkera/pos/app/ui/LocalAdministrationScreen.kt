@@ -105,6 +105,9 @@ internal fun LocalAdministrationScreen(runtime: UkkeraRuntime, area: AppArea, mo
                 LocalEmployeeCreationInputs(controller, state, token)
                 LocalEmployeeCreationRecoveryCard(controller, state, token)
             }
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) item {
+                LocalRoleTemplatesSection(controller, state, token)
+            }
             if (state.working) item {
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -221,6 +224,9 @@ internal fun LocalAdministrationScreen(runtime: UkkeraRuntime, area: AppArea, mo
                         }
                         Notice(adminText("Resetting an enabled account's credential also revokes its sessions. Disabling never reassigns drawers, orders, cash or responsibility. Re-enabling is not a password reset.",
                             "تؤدي إعادة تعيين بيانات دخول الحساب المفعّل إلى إلغاء جلساته. التعطيل لا ينقل الأدراج أو الطلبات أو النقد أو المسؤولية. إعادة التفعيل ليست إعادة تعيين كلمة المرور."))
+                    }
+                    if (area == AppArea.PEOPLE && controller.roleTemplatesConfigured) item {
+                        LocalLiveEmployeePolicyEditorCard(controller, state, view, detail, token)
                     }
                     item {
                         SectionHeading(adminText("Activated policy — read only", "السياسة المفعّلة — للقراءة فقط"))

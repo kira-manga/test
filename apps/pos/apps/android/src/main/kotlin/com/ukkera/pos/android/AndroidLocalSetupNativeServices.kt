@@ -427,6 +427,18 @@ internal class AndroidLocalSetupNativeServices(
         override suspend fun readOriginalSetup(): LocalOriginalInstallationSetup = value.readOriginalSetup()
         override suspend fun captureFullStateSnapshot(destinationPath: String): com.ukkera.pos.database.LocalMasterStateCapture? =
             value.captureFullStateSnapshot(destinationPath)
+        override suspend fun inspectCompactionStatus(
+            now: com.ukkera.pos.types.UtcInstant,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? =
+            value.inspectCompactionStatus(now, policy)
+        override suspend fun executeBackupGatedCompaction(
+            now: com.ukkera.pos.types.UtcInstant,
+            verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+            verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 =
+            value.executeBackupGatedCompaction(now, verifiedBackupProof, verifier, policy)
         override fun denyNewWork() {
             synchronized(attachmentGate) {
                 denied = true

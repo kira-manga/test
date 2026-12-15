@@ -44,12 +44,14 @@ internal class AndroidLocalSetupOwner(
             AndroidLocalMasterLifecycleIntentStorage(application, AndroidLifecyclePrivateNamespace.STOP_BINDING)),
     )
 
-    /** Scheduled-backup due checks only; creation goes through the operational Master (else no-op). */
+    /** Scheduled-backup & idle 90-day storage maintenance due checks via the operational Master. */
     private val scheduler = CoroutineScope(SupervisorJob() + Dispatchers.IO).apply {
         launch {
             while (isActive) {
                 delay(SCHEDULE_CHECK_MILLIS)
                 try { controller.runScheduledMasterBackup() }
+                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                try { controller.runScheduledStorageMaintenance() }
                 catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
             }
         }

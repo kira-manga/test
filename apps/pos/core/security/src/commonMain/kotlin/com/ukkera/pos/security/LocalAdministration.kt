@@ -207,9 +207,9 @@ public interface LocalAdministrationService : LocalEmployeeCreationServiceV1 {
      * sessions if the session cap is lowered, and persists atomically with a
      * [LocalAuthEventKind.POLICY_ACTIVATED] audit event.
      *
-     * On self-owned signed-runtime-history Masters (`runtimeHistoryOwner != null`), returns
-     * [LocalCredentialAdministrationResult.Unavailable] because signed runtime history requires
-     * the native company-authority policy activation ceremony (`activateOriginalEmployeePolicy`).
+     * On self-owned signed-runtime-history Masters (`runtimeHistoryOwner != null`), persists the
+     * policy update inside the native-backed administration frame with retained verification
+     * evidence (`RuntimeEmployeePolicyUpdateEvidence`), surviving full cold Master reopen (#728).
      */
     public suspend fun updateEmployeePolicy(
         operator: LocalGatewayCredentials,

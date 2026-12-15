@@ -169,6 +169,12 @@ public interface LocalSetupController {
      * The result is a HELD candidate; live state is never overwritten and no writer is admitted.
      */
     public fun restoreMasterBackup(backupId: DomainId) { }
+    /** Read-only inspection of 90-day Master compaction & backup-proof status (Decision #6). */
+    public fun refreshStorageMaintenance() { }
+    /** On-demand backup-gated 90-day Master compaction (refuses fail-closed if ineligible/unverified). */
+    public fun runStorageCompactionNow() { }
+    /** On-demand >90-day LAN/local client archive segment pruning (retains >= 1 newest segment & pending). */
+    public fun pruneClientArchiveNow() { }
     public fun lockPresentation()
     public fun resumePresentation()
 }
@@ -242,6 +248,7 @@ public enum class LocalSetupWork {
     STARTING_LAN_HOST, CONNECTING_LAN_CLIENT, READING_LAN_ATTACHMENT, CLOSING_LAN_ATTACHMENT,
     AUTHENTICATING_LOCAL_MASTER_STOP, AUTHENTICATING_LOCAL_MASTER_RESUME,
     READING_MASTER_BACKUPS, CREATING_MASTER_BACKUP, VERIFYING_MASTER_BACKUP, RESTORING_MASTER_BACKUP,
+    READING_STORAGE_MAINTENANCE, RUNNING_STORAGE_COMPACTION, PRUNING_CLIENT_ARCHIVE,
 }
 
 public enum class LocalSetupProblem {
@@ -397,6 +404,8 @@ public data class LocalSetupView(
     public val lifecycleStopPending: Boolean = false,
     /** Master backup presentation; null until read or when the platform has no backup custody. */
     public val masterBackups: LocalSetupMasterBackupView? = null,
+    /** 90-day storage compaction & client archive maintenance status (Decision #6); redacted when locked. */
+    public val storageMaintenance: LocalSetupMaintenanceView? = null,
     public val retainedReadmission: LocalSetupRetainedReadmissionView? = null,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
@@ -427,4 +436,40 @@ public data class LocalSetupMasterBackupView(
     public val outcomeBackupId: DomainId? = null,
     /** Bounded failure/refusal code name, never secret material. */
     public val reason: String? = null,
+)
+
+public enum class LocalSetupMaintenanceOutcome {
+    INSPECTED,
+    COMPACTED,
+    NOTHING_ELIGIBLE,
+    REFUSED,
+    BUSY,
+    UNAVAILABLE,
+    CLIENT_ARCHIVE_PRUNED,
+    CLIENT_ARCHIVE_NOTHING_ELIGIBLE,
+}
+
+/**
+ * Bounded, non-secret presentation of Decision #6 (90-day operational retention + 4,096 positions +
+ * 4 MiB floor + verified backup proof + open-record/hold protection) maintenance status (#730).
+ */
+public data class LocalSetupMaintenanceView(
+    public val retentionDays: Int = 90,
+    public val minimumCursorLagPositions: Long = 4_096L,
+    public val minimumCursorLagBytes: Long = 4_194_304L,
+    public val backupChainIntact: Boolean? = null,
+    public val backupCount: Int = 0,
+    public val headSequence: Long? = null,
+    public val effectiveProtectedFloor: Long? = null,
+    public val eligibleOperationCount: Long = 0L,
+    public val eligibleRawBytes: Long = 0L,
+    public val hasActiveHolds: Boolean = false,
+    public val openOperationalRecordCount: Int = 0,
+    public val lastRunEpochMillis: Long? = null,
+    public val lastRunScheduled: Boolean = false,
+    public val outcome: LocalSetupMaintenanceOutcome? = null,
+    public val reason: String? = null,
+    public val compactedOperations: Long? = null,
+    public val prunedClientSegments: Long? = null,
+    public val reclaimedClientBytes: Long? = null,
 )

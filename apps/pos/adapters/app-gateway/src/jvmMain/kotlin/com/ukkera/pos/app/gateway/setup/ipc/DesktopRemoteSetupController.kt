@@ -292,6 +292,9 @@ public class DesktopRemoteSetupController private constructor(
     override fun createMasterBackup(): Unit = call("createMasterBackup")
     override fun verifyMasterBackup(backupId: DomainId): Unit = call("verifyMasterBackup", backupId)
     override fun restoreMasterBackup(backupId: DomainId): Unit = call("restoreMasterBackup", backupId)
+    override fun refreshStorageMaintenance(): Unit = call("refreshStorageMaintenance")
+    override fun runStorageCompactionNow(): Unit = call("runStorageCompactionNow")
+    override fun pruneClientArchiveNow(): Unit = call("pruneClientArchiveNow")
     override fun authenticateAndStopLocalMaster(login: String, password: CharArray): Unit =
         send(IpcMessage.Command("authenticateAndStopLocalMaster", text = login), password)
     override fun authenticateAndResumeLocalMaster(login: String, password: CharArray): Unit =

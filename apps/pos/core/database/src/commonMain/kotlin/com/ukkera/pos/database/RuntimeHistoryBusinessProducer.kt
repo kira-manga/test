@@ -837,6 +837,11 @@ public class RuntimeHistoricalCommand internal constructor(
         resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
             RuntimeHistoricalDocumentReprintRejectionProfile)
 
+    /** Exact Branch-Manager role-template refusal after canonical BEFORE proof (#730). */
+    public suspend fun requireRoleTemplateRejection(expected: ProposedOutcome.Reject,
+        resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,
+            RuntimeHistoricalRoleTemplateRejectionProfile)
+
     /** Exact fulfillment/COD refusal after canonical first-cause/whole native BEFORE proof. */
     public suspend fun requireFulfillmentRejection(expected: ProposedOutcome.Reject,
         resources: Set<RecoveryResourceKey>): Unit = requireConfigurationProfileRejection(expected, resources,

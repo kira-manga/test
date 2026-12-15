@@ -118,6 +118,71 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 capture.historyGeneration == original.record.generation)
             capture
         }
+
+    /**
+     * Non-blocking idle compaction eligibility read (#730 / Decision #6). Returns null if the
+     * Master is currently busy with a write loan or not operational so checkout is never stalled.
+     */
+    internal suspend fun inspectCompactionStatus(
+        now: com.ukkera.pos.types.UtcInstant,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionStatusV1? {
+        currentCoroutineContext().ensureActive()
+        if (!loans.tryLock()) return null
+        return try {
+            if (active != null || serialLoan != null || mode != Mode.OPERATIONAL || retailCashierPreview) {
+                null
+            } else {
+                val hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null
+                LocalMasterCompactionSupportV1.inspectStatus(
+                    database = database,
+                    scope = originalScope,
+                    authority = originalAuthority,
+                    now = now,
+                    hasActiveHolds = hasActiveHolds,
+                    policy = policy,
+                )
+            }
+        } finally {
+            loans.unlock()
+        }
+    }
+
+    /**
+     * Non-blocking idle backup-gated compaction execution (#730 / Decision #6). Never weakens
+     * live Room v10 immutable triggers and refuses fail-closed without verified backup proof or
+     * while any hold is active.
+     */
+    internal suspend fun executeBackupGatedCompaction(
+        now: com.ukkera.pos.types.UtcInstant,
+        verifiedBackupProof: com.ukkera.pos.recovery.RecoveryEvidenceRef?,
+        verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionOutcomeV1 {
+        currentCoroutineContext().ensureActive()
+        if (!loans.tryLock()) return LocalMasterCompactionOutcomeV1.Busy
+        return try {
+            if (active != null || serialLoan != null || mode != Mode.OPERATIONAL || retailCashierPreview) {
+                LocalMasterCompactionOutcomeV1.Unavailable
+            } else {
+                val hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null
+                val installationId = original.record.allocation.coordinates.installationId
+                LocalMasterCompactionSupportV1.executeBackupGated(
+                    database = database,
+                    scope = originalScope,
+                    authority = originalAuthority,
+                    installationId = installationId,
+                    now = now,
+                    hasActiveHolds = hasActiveHolds,
+                    verifiedBackupProof = verifiedBackupProof,
+                    verifier = verifier,
+                    policy = policy,
+                )
+            }
+        } finally {
+            loans.unlock()
+        }
+    }
     /** Read-only eligibility cut, never a replacement for the actual native writer authority. */
     internal fun permitsFirstClientEnrollment(receipt: LocalBranchInstallationReceiptV2): Boolean {
         if (!operational || retailCashierPreview || loans.isLocked) return false

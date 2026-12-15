@@ -42,6 +42,8 @@ public class LocalEndpointAdministrationGateway internal constructor(
     private val creation = LocalEmployeeCreationGatewayCoordinator(journal, owner, endpoint, requests, management)
 
     override val employeeCreation: LocalEmployeeCreationUiGateway = LocalEndpointEmployeeCreationGateway(creation)
+    override val roleTemplatesAndPolicies: LocalRoleTemplatesAndPoliciesUiGateway =
+        LocalEndpointRoleTemplatesGateway(connection, owner, endpoint, requests, management)
 
     internal suspend fun employeeCreationContext(target: LocalEmployeeCreationTargetV1): LocalEmployeeCreationContextResult =
         creation.employeeCreationContext(target)
