@@ -419,7 +419,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (!mediaCache.put(after.ticket, after.scope, mediaKey, loaded.mimeType, loaded.bytes)) {
                 return null
             }
-            mediaCache.getAsset(after.ticket, after.scope, mediaKey)
+            val cached = mediaCache.getAsset(after.ticket, after.scope, mediaKey) ?: return null
+            if (loaded.decodedThumbnail != null) {
+                ScopedMediaAsset(cached.mediaKey, cached.mimeType, cached.bytes, decodedThumbnail = loaded.decodedThumbnail)
+            } else {
+                cached
+            }
         } finally {
             loaded.wipe()
         }

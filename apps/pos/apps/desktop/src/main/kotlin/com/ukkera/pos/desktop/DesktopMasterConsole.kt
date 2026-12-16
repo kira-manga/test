@@ -92,7 +92,7 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                     centralServicesEnabled = false,
                     compositionMode = mode,
                     peripherals = if (slot == null) createDesktopPeripheralHardwareGateway() else UnavailableLocalPeripheralHardware,
-                )) }
+                )).also { it.runtime.changeLanguage(language) } }
                 DisposableEffect(host, window) {
                     val binding = host.bind(window)
                     onRuntime(host.runtime)

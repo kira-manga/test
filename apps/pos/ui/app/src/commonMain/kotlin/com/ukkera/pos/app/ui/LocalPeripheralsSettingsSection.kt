@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -682,7 +683,9 @@ internal fun LocalPeripheralsSettingsSection(
                 textStyle = ltrTextStyle,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onDone = { runScanTest() }),
-                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+                modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { if (!it.isFocused) scanTestEnterHeld = false }
+                    .onPreviewKeyEvent { event ->
                     if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
                         when (event.type) {
                             KeyEventType.KeyDown -> {

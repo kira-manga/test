@@ -553,7 +553,9 @@ public object CatalogCsvImporter {
                 val existingPriceIdx = prices.indexOfFirst {
                     it.context == def.policy.standardContext &&
                         it.target == CatalogPriceTarget.Sku(row.skuId) &&
-                        it.channel == null
+                        it.channel == null &&
+                        it.quantityRange.minimum.scaled == 0L &&
+                        it.quantityRange.maximumExclusive == null
                 }
                 if (existingPriceIdx >= 0) {
                     val prevPrice = prices[existingPriceIdx]

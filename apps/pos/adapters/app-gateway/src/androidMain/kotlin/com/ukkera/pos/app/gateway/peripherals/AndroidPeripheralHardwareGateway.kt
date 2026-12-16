@@ -236,11 +236,18 @@ internal class AndroidPeripheralByteTransport(
         val boundedTimeoutMs = writeTimeoutMs.coerceIn(250, 30_000).toLong()
         val connected = AtomicBoolean(false)
         val timedOut = AtomicBoolean(false)
+        val completed = AtomicBoolean(false)
         coroutineScope {
             val watchdog = launch {
-                delay(boundedTimeoutMs)
-                timedOut.set(true)
-                runCatching { socket.close() }
+                try {
+                    delay(boundedTimeoutMs)
+                    timedOut.set(true)
+                    runCatching { socket.close() }
+                } finally {
+                    if (!completed.get()) {
+                        runCatching { socket.close() }
+                    }
+                }
             }
             try {
                 socket.connect()
@@ -248,8 +255,10 @@ internal class AndroidPeripheralByteTransport(
                 val out = socket.outputStream
                 out.write(payload)
                 out.flush()
+                completed.set(true)
                 LocalPeripheralActionResult.Acknowledged("Bluetooth SPP $address", payload.size)
             } catch (e: IOException) {
+                completed.set(true)
                 when {
                     timedOut.get() && !connected.get() -> LocalPeripheralActionResult.FailedBeforeDispatch(
                         "Timed out connecting to Bluetooth printer $address after ${boundedTimeoutMs}ms.",
@@ -267,6 +276,7 @@ internal class AndroidPeripheralByteTransport(
                     )
                 }
             } catch (e: SecurityException) {
+                completed.set(true)
                 LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied while connecting to $address.")
             } finally {
                 watchdog.cancel()

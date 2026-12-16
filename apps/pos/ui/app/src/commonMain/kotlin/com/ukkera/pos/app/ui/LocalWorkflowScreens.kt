@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -1052,7 +1053,9 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         }) else null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
-                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onPreviewKeyEvent { event ->
+                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus)
+                            .onFocusChanged { if (!it.isFocused) searchEnterHeld = false }
+                            .onPreviewKeyEvent { event ->
                             if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
                                 when (event.type) {
                                     KeyEventType.KeyDown -> {

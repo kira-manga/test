@@ -31,6 +31,7 @@ import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
+import kotlin.concurrent.AtomicInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -91,7 +92,9 @@ public class IosPosSceneHost private constructor(
 
     private var pairedClient: IosPairedClientInstallation? = null
     private var sceneForeground: Boolean = false
-    private var closed: Boolean = false
+    private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
+    private val isClosedOrClosing: Boolean
+        get() = closeState.value != 0
 
     private var route by mutableStateOf(SceneRoute.CHOICE)
     private var language by mutableStateOf(defaultDeviceLanguage())
@@ -122,7 +125,7 @@ public class IosPosSceneHost private constructor(
 
     /** Creates the Compose UIViewController bound to this scene host and real local routes. */
     public fun makeViewController(): UIViewController {
-        check(NSThread.isMainThread && !closed) { "IosPosSceneHost must create view controller on Main while open" }
+        check(NSThread.isMainThread && !isClosedOrClosing) { "IosPosSceneHost must create view controller on Main while open" }
         sceneForeground = true
         setupServices?.setSceneForeground(true)
         refreshHostingProjection()
@@ -186,7 +189,7 @@ public class IosPosSceneHost private constructor(
     /** Scene returned to foreground; rebinds file adapters and updates hosting visibility without auto-unlocking sessions. */
     public fun resumeForForeground() {
         check(NSThread.isMainThread) { "resumeForForeground must run on Main" }
-        if (closed) return
+        if (isClosedOrClosing) return
         sceneForeground = true
         setupServices?.setSceneForeground(true)
         appHost.resumeForForeground()
@@ -199,7 +202,7 @@ public class IosPosSceneHost private constructor(
      */
     public fun lockForBackground() {
         check(NSThread.isMainThread) { "lockForBackground must run on Main" }
-        if (closed) return
+        if (isClosedOrClosing) return
         employeePolicyTarget = null
         sceneForeground = false
         setupServices?.setSceneForeground(false)
@@ -222,7 +225,7 @@ public class IosPosSceneHost private constructor(
      * Refuses attachment if this scene is currently hosting a Master role.
      */
     public fun attachPairedClient(client: IosPairedClientInstallation) {
-        check(!closed) { "IosPosSceneHost is closed" }
+        check(!isClosedOrClosing) { "IosPosSceneHost is closed" }
         val currentRole = localClient.currentRole
         check(currentRole != LocalClientRole.MASTER) {
             "Cannot attach Client-only installation while Master role is active"
@@ -236,38 +239,68 @@ public class IosPosSceneHost private constructor(
 
     /** Confirmed async close of paired Client, setup coordinator / Master Room, and UI host. */
     public suspend fun closeConfirmed() = withContext(NonCancellable) {
-        if (closed) return@withContext
-        closed = true
+        if (!closeState.compareAndSet(0, 1)) return@withContext
         sceneForeground = false
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
+        val clientToClose = pairedClient
+        pairedClient = null
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
             if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
         }
-        try { pairedClient?.close(); pairedClient = null } catch (t: Throwable) { record(t) }
+        try { clientToClose?.close() } catch (t: Throwable) { record(t) }
         try { setupCoordinator?.requestRetirement()?.await() } catch (t: Throwable) { record(t) }
-        try { appHost.close() } catch (t: Throwable) { record(t) }
-        hostingStateFlow.value = IosForegroundHostingState.INACTIVE
-        onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
-        observerScope.cancel()
+        val closeUiOnMain: () -> Unit = {
+            try { appHost.close() } catch (t: Throwable) { record(t) }
+            hostingStateFlow.value = IosForegroundHostingState.INACTIVE
+            onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
+            observerScope.cancel()
+        }
+        if (NSThread.isMainThread) {
+            closeUiOnMain()
+        } else {
+            withContext(Dispatchers.Main.immediate) { closeUiOnMain() }
+        }
         firstError?.let { throw it }
     }
 
     /**
      * Non-blocking teardown entry point for Swift `deinit` / scene disposal: never blocks UIKit
-     * Main Thread with `runBlocking` (avoiding Main-thread deadlocks and iOS watchdog kills).
+     * Main Thread with `runBlocking` (avoiding Main-thread deadlocks and iOS watchdog kills),
+     * while keeping Main-confined [IosAppHost] / [UkkeraRuntime] teardown strictly on Main.
      */
     public fun closeAsync() {
-        if (closed) return
+        if (!closeState.compareAndSet(0, 1)) return
         sceneForeground = false
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runCatching { closeConfirmed() }
+        val clientToClose = pairedClient
+        pairedClient = null
+        val coordinator = setupCoordinator
+        if (NSThread.isMainThread) {
+            runCatching { appHost.close() }
+            hostingStateFlow.value = IosForegroundHostingState.INACTIVE
+            onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
+            observerScope.cancel()
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { clientToClose?.close() }
+                runCatching { coordinator?.requestRetirement()?.await() }
+            }
+        } else {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { clientToClose?.close() }
+                runCatching { coordinator?.requestRetirement()?.await() }
+                withContext(Dispatchers.Main.immediate) {
+                    runCatching { appHost.close() }
+                    hostingStateFlow.value = IosForegroundHostingState.INACTIVE
+                    onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
+                    observerScope.cancel()
+                }
+            }
         }
     }
 
