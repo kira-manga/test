@@ -13,6 +13,7 @@ import com.ukkera.pos.app.LocalReportNativeChoice
 import com.ukkera.pos.app.LocalReportReceiptDisk
 import com.ukkera.pos.app.LocalReportRecoveredPublication
 import com.ukkera.pos.app.MAX_LOCAL_REPORT_CSV_BYTES
+import com.ukkera.pos.app.desktopUkkeraDataRoot
 import com.ukkera.pos.app.fileFailure
 import com.ukkera.pos.app.useCleared
 import com.ukkera.pos.app.validLocalReportFileName
@@ -63,7 +64,7 @@ enum class DesktopLocalBranchReportStorageV1(internal val directoryName: String)
 }
 
 private fun desktopReportDirectory(storage: DesktopLocalBranchReportStorageV1): Path =
-    Paths.get(System.getProperty("user.home").orEmpty(), ".local", "share", "ukkera-pos", storage.directoryName)
+    desktopUkkeraDataRoot().resolve(storage.directoryName)
 
 /**
  * Native Save dialog and private local report/receipt custody for Linux, macOS and Windows.

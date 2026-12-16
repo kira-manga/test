@@ -34,6 +34,7 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
@@ -332,7 +333,7 @@ class IosLocalBranchReportFiles(
             "Ukkera POS · SYNTHETIC TRAINING report files · NOT LIVE / ملفات تقارير تدريب اصطناعي · ليست مباشرة"
         else "Ukkera POS · local report files / ملفات التقارير المحلية"
 
-    override suspend fun <T> disk(block: (LocalReportReceiptDisk) -> T): T = withContext(Dispatchers.Default) {
+    override suspend fun <T> disk(block: (LocalReportReceiptDisk) -> T): T = withContext(Dispatchers.IO) {
         if (closed.value) fileFailure(LocalBranchReportFileProblem.NOT_BOUND)
         IosReportFileStorage.access(storage, block)
     }

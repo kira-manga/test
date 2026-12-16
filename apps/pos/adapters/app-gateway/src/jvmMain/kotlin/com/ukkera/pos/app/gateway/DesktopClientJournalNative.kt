@@ -36,8 +36,9 @@ internal interface DesktopJournalPlatformFacts {
 /** Desktop process identity and monotonic elapsed clock for the shared journal work. */
 internal class JvmClientJournalProcess : ClientJournalProcess {
     private val pid = ProcessHandle.current().pid()
+    private val originNanos = System.nanoTime()
     override fun matchesOriginal(): Boolean = ProcessHandle.current().pid() == pid
-    override fun elapsedMillis(): Long = System.nanoTime() / 1_000_000
+    override fun elapsedMillis(): Long = ((System.nanoTime() - originNanos) / 1_000_000L).coerceAtLeast(0L)
 }
 
 /**

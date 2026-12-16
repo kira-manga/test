@@ -11,18 +11,15 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusEventModifierNode
+import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,10 +27,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -50,30 +52,39 @@ internal val Paper = Color(0xFFF5F7F3)
 internal val AmberSurface = Color(0xFFFFF1D2)
 internal val AmberText = Color(0xFF715000)
 
+private val PosColorScheme = lightColorScheme(
+    primary = Color(0xFF176B50), onPrimary = Color.White,
+    primaryContainer = Mint, onPrimaryContainer = Forest,
+    secondary = Color(0xFF50664E), onSecondary = Color.White,
+    background = Paper, onBackground = Color(0xFF192D24),
+    surface = Color.White, onSurface = Color(0xFF192D24),
+    surfaceVariant = Mint, onSurfaceVariant = Muted,
+    outline = Color(0xFF78867E), outlineVariant = Outline,
+    error = Color(0xFF9E2723),
+)
+
+private val PosTypography = Typography(
+    headlineLarge = TextStyle(fontSize = 34.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold),
+    headlineMedium = TextStyle(fontSize = 27.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 19.sp),
+    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+)
+
+private val PosShapes = Shapes(
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+)
+
 @Composable
 internal fun PosTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Color(0xFF176B50), onPrimary = Color.White,
-            primaryContainer = Mint, onPrimaryContainer = Forest,
-            secondary = Color(0xFF50664E), onSecondary = Color.White,
-            background = Paper, onBackground = Color(0xFF192D24),
-            surface = Color.White, onSurface = Color(0xFF192D24),
-            surfaceVariant = Mint, onSurfaceVariant = Muted,
-            outline = Color(0xFF78867E), outlineVariant = Outline,
-            error = Color(0xFF9E2723),
-        ),
-        typography = Typography(
-            headlineLarge = TextStyle(fontSize = 34.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold),
-            headlineMedium = TextStyle(fontSize = 27.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
-            titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
-            titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-            bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 25.sp),
-            bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
-            bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 19.sp),
-            labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-        ),
-        shapes = MaterialTheme.shapes.copy(medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp)),
+        colorScheme = PosColorScheme,
+        typography = PosTypography,
+        shapes = PosShapes,
         content = content,
     )
 }
@@ -105,14 +116,31 @@ internal fun Notice(text: String, modifier: Modifier = Modifier, caution: Boolea
     }
 }
 
-@Composable
 internal fun Modifier.touchTarget(): Modifier = sizeIn(minWidth = 48.dp, minHeight = 48.dp).visibleKeyboardFocus()
 
 /** Two-tone focus ring remains visible on both the white workspace and dark navigation rail. */
-@Composable
-internal fun Modifier.visibleKeyboardFocus(): Modifier {
-    var focused by remember { mutableStateOf(false) }
-    return onFocusChanged { focused = it.isFocused }.drawWithContent {
+internal fun Modifier.visibleKeyboardFocus(): Modifier = this then VisibleKeyboardFocusElement
+
+private data object VisibleKeyboardFocusElement : ModifierNodeElement<VisibleKeyboardFocusNode>() {
+    override fun create(): VisibleKeyboardFocusNode = VisibleKeyboardFocusNode()
+    override fun update(node: VisibleKeyboardFocusNode) = Unit
+    override fun InspectorInfo.inspectableProperties() {
+        name = "visibleKeyboardFocus"
+    }
+}
+
+private class VisibleKeyboardFocusNode : Modifier.Node(), FocusEventModifierNode, DrawModifierNode {
+    private var focused: Boolean = false
+
+    override fun onFocusEvent(focusState: FocusState) {
+        val next = focusState.isFocused
+        if (focused != next) {
+            focused = next
+            invalidateDraw()
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
         drawContent()
         if (focused) {
             val inset = 3.dp.toPx()

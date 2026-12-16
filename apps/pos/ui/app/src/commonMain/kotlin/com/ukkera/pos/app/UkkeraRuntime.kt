@@ -96,6 +96,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pendingRevocations = 0
     private var otherCleanupNeedsAttention = false
+    private var lastPersistedRouteCheckpoint: String? = null
+    private var hasPersistedRouteCheckpoint: Boolean = false
     // UI resources only. Failed exact holders stay retained for negative cleanup;
     // this neither closes a native master owner nor resolves durable operation evidence.
     private val pendingUiCleanup = mutableListOf<() -> Unit>()
@@ -117,9 +119,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         if (closed || presentation.value.training || dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
         if (!navigator.state.value.isWorkspace) return
         val encoded = privateNavigation.capturePrivateCheckpoint()
+        if (hasPersistedRouteCheckpoint && encoded == lastPersistedRouteCheckpoint) return
         try {
             if (encoded != null) dependencies.routeCheckpointStore.write(encoded)
             else dependencies.routeCheckpointStore.clear()
+            lastPersistedRouteCheckpoint = encoded
+            hasPersistedRouteCheckpoint = true
         } catch (_: Exception) {
             // Checkpoint storage failure never grants access or breaks an active workspace.
         }
@@ -127,6 +132,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     private fun clearPersistedRouteCheckpoint() {
         if (dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
+        lastPersistedRouteCheckpoint = null
+        hasPersistedRouteCheckpoint = false
         try { dependencies.routeCheckpointStore.clear() } catch (_: Exception) { /* Best-effort route hint cleanup. */ }
     }
 

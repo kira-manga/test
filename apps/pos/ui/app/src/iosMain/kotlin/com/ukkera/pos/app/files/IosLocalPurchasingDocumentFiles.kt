@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
@@ -90,7 +91,7 @@ import platform.posix.stat
 @OptIn(ExperimentalForeignApi::class)
 class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, AutoCloseable {
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeHost = AtomicReference<Host?>(null)
     // A cancelled or invalidated picker remains outstanding until UIKit actually finishes it.
     private val pending = AtomicReference<Request?>(null)
@@ -183,7 +184,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         var selected: LocalPurchasingDocumentFileSelection.Selected? = null
         var delivered = false
         return try {
-            withContext(Dispatchers.Default) {
+            withContext(Dispatchers.IO) {
                 val context = currentCoroutineContext()
                 val check = {
                     context.ensureActive()
@@ -237,7 +238,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         return try {
             if (!choice.url.isFileURL()) fail(LocalPurchasingDocumentFileProblem.PERMISSION_DENIED)
             requireMainCurrent(host, isCurrent)
-            withContext(Dispatchers.Default) { validateDestinationFolder(choice.url, originalFileName) }
+            withContext(Dispatchers.IO) { validateDestinationFolder(choice.url, originalFileName) }
             requireMainCurrent(host, isCurrent)
             val created = Destination(host, choice.url, originalFileName, media, isCurrent)
             registerDestination(created)
@@ -570,7 +571,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
                         documentProblem(failure)
                     }
                 }
-                withContext(Dispatchers.Default) {
+                withContext(Dispatchers.IO) {
                     mutex.withLock {
                         if (attempted || finalized || abortResult != null) {
                             return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
@@ -607,7 +608,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         }
 
         override suspend fun close(): LocalPurchasingDocumentFileIoResult = try {
-            withContext(Dispatchers.Default) {
+            withContext(Dispatchers.IO) {
                 mutex.withLock {
                     if (finalized || abortResult != null || expected == null) {
                         return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
@@ -647,7 +648,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         }
 
         override suspend fun abort(): LocalPurchasingDocumentFileIoResult =
-            withContext(NonCancellable + Dispatchers.Default) {
+            withContext(NonCancellable + Dispatchers.IO) {
                 mutex.withLock {
                     if (finalized) unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
                     else abortResult?.takeIf { it == LocalPurchasingDocumentFileIoResult.Succeeded } ?: abortLocked()

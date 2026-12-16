@@ -23,10 +23,14 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -148,18 +152,42 @@ internal class AndroidPeripheralByteTransport(
                     "Could not claim USB printer interface on '${device.deviceName}'.",
                 )
             }
-            val transferred = connection.bulkTransfer(outEndpoint, payload, payload.size, writeTimeoutMs.coerceIn(250, 30_000))
-            when {
-                transferred == payload.size -> LocalPeripheralActionResult.Acknowledged("USB ${device.deviceName}", transferred)
-                transferred > 0 -> LocalPeripheralActionResult.Uncertain(
-                    LocalPeripheralUncertainCause.DISCONNECTED,
-                    "Partial USB bulk transfer ($transferred of ${payload.size} bytes) to '${device.deviceName}'.",
-                )
-                else -> LocalPeripheralActionResult.Uncertain(
-                    LocalPeripheralUncertainCause.LOST_RESPONSE,
-                    "USB bulkTransfer failed (code=$transferred) on '${device.deviceName}'.",
-                )
+            val boundedTimeoutMs = writeTimeoutMs.coerceIn(250, 30_000)
+            val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
+            var offset = 0
+            while (offset < payload.size) {
+                val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
+                if (remainingMs <= 0) {
+                    return@withContext if (offset == 0) {
+                        LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.LOST_RESPONSE,
+                            "USB bulkTransfer timed out before sending bytes to '${device.deviceName}'.",
+                        )
+                    } else {
+                        LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.DISCONNECTED,
+                            "Partial USB bulk transfer ($offset of ${payload.size} bytes before timeout) to '${device.deviceName}'.",
+                        )
+                    }
+                }
+                val chunkSize = (payload.size - offset).coerceAtMost(USB_BULK_CHUNK_BYTES)
+                val transferred = connection.bulkTransfer(outEndpoint, payload, offset, chunkSize, remainingMs)
+                if (transferred <= 0) {
+                    return@withContext if (offset > 0) {
+                        LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.DISCONNECTED,
+                            "Partial USB bulk transfer ($offset of ${payload.size} bytes, code=$transferred) to '${device.deviceName}'.",
+                        )
+                    } else {
+                        LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.LOST_RESPONSE,
+                            "USB bulkTransfer failed (code=$transferred) on '${device.deviceName}'.",
+                        )
+                    }
+                }
+                offset += transferred
             }
+            LocalPeripheralActionResult.Acknowledged("USB ${device.deviceName}", offset)
         } finally {
             runCatching { connection.releaseInterface(iface) }
             runCatching { connection.close() }
@@ -205,27 +233,45 @@ internal class AndroidPeripheralByteTransport(
         } catch (e: SecurityException) {
             return@withContext LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied for '$address'.")
         }
-        var connected = false
-        try {
-            socket.connect()
-            connected = true
-            val out = socket.outputStream
-            out.write(payload)
-            out.flush()
-            LocalPeripheralActionResult.Acknowledged("Bluetooth SPP $address", payload.size)
-        } catch (e: IOException) {
-            if (!connected) {
-                LocalPeripheralActionResult.FailedBeforeDispatch("Could not connect to Bluetooth printer $address: ${e.message}")
-            } else {
-                LocalPeripheralActionResult.Uncertain(
-                    LocalPeripheralUncertainCause.DISCONNECTED,
-                    "Bluetooth SPP write interrupted for $address: ${e.message}",
-                )
+        val boundedTimeoutMs = writeTimeoutMs.coerceIn(250, 30_000).toLong()
+        val connected = AtomicBoolean(false)
+        val timedOut = AtomicBoolean(false)
+        coroutineScope {
+            val watchdog = launch {
+                delay(boundedTimeoutMs)
+                timedOut.set(true)
+                runCatching { socket.close() }
             }
-        } catch (e: SecurityException) {
-            LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied while connecting to $address.")
-        } finally {
-            runCatching { socket.close() }
+            try {
+                socket.connect()
+                connected.set(true)
+                val out = socket.outputStream
+                out.write(payload)
+                out.flush()
+                LocalPeripheralActionResult.Acknowledged("Bluetooth SPP $address", payload.size)
+            } catch (e: IOException) {
+                when {
+                    timedOut.get() && !connected.get() -> LocalPeripheralActionResult.FailedBeforeDispatch(
+                        "Timed out connecting to Bluetooth printer $address after ${boundedTimeoutMs}ms.",
+                    )
+                    timedOut.get() -> LocalPeripheralActionResult.Uncertain(
+                        LocalPeripheralUncertainCause.LOST_RESPONSE,
+                        "Bluetooth SPP write timed out for $address after ${boundedTimeoutMs}ms.",
+                    )
+                    !connected.get() -> LocalPeripheralActionResult.FailedBeforeDispatch(
+                        "Could not connect to Bluetooth printer $address: ${e.message}",
+                    )
+                    else -> LocalPeripheralActionResult.Uncertain(
+                        LocalPeripheralUncertainCause.DISCONNECTED,
+                        "Bluetooth SPP write interrupted for $address: ${e.message}",
+                    )
+                }
+            } catch (e: SecurityException) {
+                LocalPeripheralActionResult.FailedBeforeDispatch("Bluetooth permission denied while connecting to $address.")
+            } finally {
+                watchdog.cancel()
+                runCatching { socket.close() }
+            }
         }
     }
 
@@ -336,6 +382,7 @@ internal class AndroidPeripheralByteTransport(
     }
 
     private companion object {
+        const val USB_BULK_CHUNK_BYTES: Int = 16_384
         const val MAX_SERIAL_LINE_BYTES: Int = 256
         const val CDC_REQ_TYPE_HOST_TO_INTERFACE: Int = 0x21
         const val CDC_SET_LINE_CODING: Int = 0x20

@@ -16,12 +16,28 @@ enum class AppLanguage(val code: String, val direction: LayoutDirection) {
 
     /** Exact, non-floating-point formatting, including Long.MIN_VALUE. LTR isolation for money. */
     fun money(value: Money): String {
+        val decimals = value.currency.fractionDigits
         val signed = value.minor.toString()
-        val magnitude = signed.removePrefix("-").padStart(3, '0')
-        val amount = (if (value.minor < 0) "-" else "") + magnitude.dropLast(2) +
-            (if (this == ARABIC) "٫" else ".") + magnitude.takeLast(2)
-        return "\u2066${digits(amount)}\u2069 ${if (this == ARABIC) "ج.م" else "EGP"}"
+        val rawMagnitude = signed.removePrefix("-")
+        val amount = if (decimals <= 0) {
+            (if (value.minor < 0) "-" else "") + rawMagnitude
+        } else {
+            val padded = rawMagnitude.padStart(decimals + 1, '0')
+            (if (value.minor < 0) "-" else "") + padded.dropLast(decimals) +
+                (if (this == ARABIC) "٫" else ".") + padded.takeLast(decimals)
+        }
+        val currencyLabel = currencyLabel(value.currency)
+        return "\u2066${digits(amount)}\u2069 $currencyLabel"
     }
+
+    internal fun currencyLabel(currency: com.ukkera.pos.types.Currency): String =
+        if (this == ARABIC) {
+            when (currency) {
+                com.ukkera.pos.types.Currency.EGP -> "ج.م"
+            }
+        } else {
+            currency.name
+        }
 }
 
 val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }

@@ -137,7 +137,9 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
         val added = training.add(product.id)
         change { it.copy(notice = !added, quantityLimit = !added) }
     }
-    val products = training.search(state.query, state.category)
+    val products = remember(training, state.query, state.category) {
+        training.search(state.query, state.category)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = maxWidth.value / LocalDensity.current.fontScale >= 850
         val focusSearch: () -> Unit = {
@@ -227,7 +229,7 @@ private fun CatalogSearch(query: String, change: (String) -> Unit, searchFocus: 
 private fun CategoryChoices(selected: TrainingCategory?, change: (TrainingCategory?) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { FilterChip(selected = selected == null, onClick = { change(null) }, label = { Text(copy(Copy.ALL_PRODUCTS)) }, modifier = Modifier.touchTarget()) }
-        items(TrainingCategory.entries) { category ->
+        items(TrainingCategory.entries, key = { it.name }) { category ->
             FilterChip(selected = selected == category, onClick = { change(category) },
                 label = { Text(categoryTitle(category)) }, modifier = Modifier.touchTarget())
         }

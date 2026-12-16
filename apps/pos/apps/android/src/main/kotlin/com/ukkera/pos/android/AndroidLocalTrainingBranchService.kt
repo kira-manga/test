@@ -32,7 +32,12 @@ public class AndroidLocalTrainingBranchService : Service() {
         val slot = slotFrom(intent)
         val owner = synchronized(noticeGate) { activeOwners[slot] }
         if (slot == null || owner == null) {
-            if (owned.isEmpty()) stopSelf(startId)
+            if (owned.isEmpty()) {
+                // Satisfy Android 8+ startForegroundService() contract before stopping so rapid
+                // owner retirement never triggers ForegroundServiceDidNotStartInTimeException.
+                runCatching { startNotice() }
+                stopSelf(startId)
+            }
             return START_NOT_STICKY
         }
         owned[slot] = owner

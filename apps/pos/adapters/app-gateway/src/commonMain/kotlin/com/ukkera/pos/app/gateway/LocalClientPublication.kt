@@ -23,6 +23,9 @@ public class LocalClientPublication : BranchUiGateway {
         val isCurrent: () -> Boolean, val deny: () -> Unit)
     private val current = MutableStateFlow<Publication?>(null)
 
+    public val currentRole: LocalClientRole?
+        get() = current.value?.takeIf { it.isCurrent() }?.role
+
     public val role: Flow<LocalClientRole?> = current.map { value ->
         value?.takeIf { it.isCurrent() }?.role
     }.distinctUntilChanged()

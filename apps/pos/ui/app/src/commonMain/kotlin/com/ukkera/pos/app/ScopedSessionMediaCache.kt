@@ -8,6 +8,8 @@ import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.PurchasingEvidenceMediaV1
 import com.ukkera.pos.security.SessionFenceTicket
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Scope key binding every cached UI media asset to one exact authenticated company/branch/actor
@@ -20,11 +22,17 @@ public data class ScopedMediaScope(
 )
 
 /** Owned copy of a session-scoped UI media asset (#40, #199). Callers should wipe [bytes] when done. */
-public class ScopedMediaAsset(
+public class ScopedMediaAsset internal constructor(
     public val mediaKey: String,
     public val mimeType: String,
     public val bytes: ByteArray,
+    internal val decodedThumbnail: DecodedScopedMediaThumbnail?,
 ) {
+    public constructor(
+        mediaKey: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ) : this(mediaKey, mimeType, bytes, null)
     public fun wipe() {
         bytes.fill(0)
     }
@@ -71,7 +79,7 @@ public class PurchasingDocumentScopedMediaLoader : ScopedMediaLoader {
             if (result !is LocalPurchasingDocumentDownloadResult.Saved || result.documentId != documentId || !isCurrent()) {
                 return null
             }
-            capture.detachAsset(mediaKey)
+            withContext(Dispatchers.Default) { capture.detachAsset(mediaKey) }
         } finally {
             capture.wipe()
         }
@@ -165,11 +173,17 @@ public class PurchasingDocumentScopedMediaLoader : ScopedMediaLoader {
                 PurchasingEvidenceMediaV1.PNG -> "image/png"
                 PurchasingEvidenceMediaV1.PDF -> "application/pdf"
             }
-            if (mimeType.startsWith("image/") && decodeBoundedScopedMediaThumbnail(bytes, mimeType) == null) {
-                bytes.fill(0)
-                return null
+            val decodedThumbnail = if (mimeType.startsWith("image/")) {
+                val thumb = decodeBoundedScopedMediaThumbnail(bytes, mimeType)
+                if (thumb == null) {
+                    bytes.fill(0)
+                    return null
+                }
+                thumb
+            } else {
+                null
             }
-            return ScopedMediaAsset(mediaKey, mimeType, bytes)
+            return ScopedMediaAsset(mediaKey, mimeType, bytes, decodedThumbnail = decodedThumbnail)
         }
 
         fun wipe() {

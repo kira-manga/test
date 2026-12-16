@@ -193,12 +193,12 @@ internal fun SignInScreen(runtime: UkkeraRuntime, token: NavigationToken, compan
                 OutlinedTextField(value = account, onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } }, label = { Text(copy(Copy.ACCOUNT)) },
                     isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
                     enabled = configured && !presentation.signingIn, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
                 OutlinedTextField(value = secret, onValueChange = { secret = it }, label = { Text(copy(Copy.PASSWORD)) },
                     isError = secret.length > secretMaxLength,
                     enabled = configured && !presentation.signingIn, singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.fillMaxWidth())
                 if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength)
                     Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
@@ -293,7 +293,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                     OutlinedTextField(value = account, onValueChange = { if (it != account) { account = it; approved = false } },
                         isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
                         enabled = editable, label = { Text(copy(Copy.ACCOUNT)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
                     // A capability change must not hide a nonempty draft that the user must clear.
                     if (supportsDisplayName || displayName.isNotEmpty()) OutlinedTextField(value = displayName,
@@ -307,7 +307,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                         isError = secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH,
                         enabled = editable, label = { Text(copy(Copy.PASSWORD)) }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }))
                     if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH ||
                         displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty())

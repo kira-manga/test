@@ -1,12 +1,9 @@
 package com.ukkera.pos.app
 
-import com.ukkera.pos.app.navigation.AppNavigator
-import java.nio.charset.StandardCharsets
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
@@ -23,8 +20,8 @@ public class DesktopPrivateRouteCheckpointStore(
     private val directory: Path = defaultDirectory(),
 ) : PrivateRouteCheckpointStore {
     private val lock = ReentrantLock()
-    private val checkpointFile: Path get() = directory.resolve(FILE_NAME)
-    private val tempFile: Path get() = directory.resolve("$FILE_NAME.tmp")
+    private val checkpointFile: Path get() = directory.resolve(PrivateRouteCheckpointCodec.FILE_NAME)
+    private val tempFile: Path get() = directory.resolve("${PrivateRouteCheckpointCodec.FILE_NAME}.tmp")
     private val posixSupported: Boolean = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
 
     override fun read(): String? = lock.withLock {
@@ -33,23 +30,16 @@ public class DesktopPrivateRouteCheckpointStore(
             if (Files.isSymbolicLink(directory) || Files.isSymbolicLink(checkpointFile)) return null
             if (!Files.isRegularFile(checkpointFile, NOFOLLOW_LINKS)) return null
             val size = Files.size(checkpointFile)
-            if (size <= 0L || size > MAX_BYTES) return null
-            val bytes = Files.readAllBytes(checkpointFile)
-            if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
-            val text = String(bytes, StandardCharsets.UTF_8)
-            if (text.length > AppNavigator.MAX_CHECKPOINT_CHARS) null else text
+            if (size <= 0L || size > PrivateRouteCheckpointCodec.MAX_BYTES) return null
+            PrivateRouteCheckpointCodec.decodeValidatedText(Files.readAllBytes(checkpointFile))
         } catch (_: Exception) {
             null
         }
     }
 
     override fun write(encoded: String): Unit = lock.withLock {
-        if (encoded.isEmpty() || encoded.length > AppNavigator.MAX_CHECKPOINT_CHARS) {
-            clearLocked()
-            return
-        }
-        val bytes = encoded.toByteArray(StandardCharsets.UTF_8)
-        if (bytes.size > MAX_BYTES) {
+        val bytes = PrivateRouteCheckpointCodec.encodeValidatedBytes(encoded)
+        if (bytes == null) {
             clearLocked()
             return
         }
@@ -59,12 +49,13 @@ public class DesktopPrivateRouteCheckpointStore(
                 return
             }
             Files.deleteIfExists(tempFile)
+            // Route checkpoints are non-authoritative navigation hints; atomic rename preserves
+            // file integrity without stalling the UI thread on synchronous fsync.
             Files.write(
                 tempFile,
                 bytes,
                 StandardOpenOption.CREATE_NEW,
                 StandardOpenOption.WRITE,
-                StandardOpenOption.SYNC,
             )
             if (posixSupported) {
                 Files.setPosixFilePermissions(tempFile, FILE_PERMISSIONS)
@@ -99,12 +90,9 @@ public class DesktopPrivateRouteCheckpointStore(
     }
 
     private companion object {
-        const val FILE_NAME = "route-checkpoint.v1.json"
-        const val MAX_BYTES = AppNavigator.MAX_CHECKPOINT_CHARS * 4
         val DIR_PERMISSIONS = PosixFilePermissions.fromString("rwx------")
         val FILE_PERMISSIONS = PosixFilePermissions.fromString("rw-------")
 
-        fun defaultDirectory(): Path =
-            Paths.get(System.getProperty("user.home").orEmpty(), ".local", "share", "ukkera-pos", "private-nav-v1")
+        fun defaultDirectory(): Path = desktopUkkeraDataRoot().resolve(PrivateRouteCheckpointCodec.DIR_NAME)
     }
 }

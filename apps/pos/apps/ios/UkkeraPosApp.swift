@@ -29,7 +29,7 @@ final class AppBridge: ObservableObject {
         DispatchQueue.main.async {
             UIApplication.shared.isIdleTimerDisabled = false
         }
-        host.close()
+        host.closeAsync()
     }
 }
 
@@ -69,10 +69,18 @@ private struct PosSceneView: View {
             }
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .active {
+            switch phase {
+            case .active:
                 bridge.host.resumeForForeground()
                 UIApplication.shared.isIdleTimerDisabled = bridge.isHostingForeground
-            } else {
+            case .background:
+                UIApplication.shared.isIdleTimerDisabled = false
+                bridge.host.lockForBackground()
+            case .inactive:
+                // Keep the privacy shield overlay active without locking out the cashier on
+                // transient permission prompts, Control Center peeks, or iPad Split View focus shifts.
+                UIApplication.shared.isIdleTimerDisabled = false
+            @unknown default:
                 UIApplication.shared.isIdleTimerDisabled = false
                 bridge.host.lockForBackground()
             }

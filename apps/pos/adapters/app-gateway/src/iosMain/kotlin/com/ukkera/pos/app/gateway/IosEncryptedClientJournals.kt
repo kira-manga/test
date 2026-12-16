@@ -14,8 +14,12 @@ import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -139,8 +143,11 @@ public class IosEncryptedClientIntentJournal private constructor(
         val sealedArchiveIndex: HashMap<OperationId, String>,
     )
 
+    private suspend inline fun <T> withIoLock(crossinline block: () -> T): T =
+        withContext(Dispatchers.IO) { ioMutex.withLock { block() } }
+
     override internal suspend fun find(operationId: OperationId): JournalRead<StoredClientIntentV1?> =
-        ioMutex.withLock {
+        withIoLock {
             runJournalRead {
                 val state = readState(operationId)
                 state.manifest.entries.singleOrNull { it.operationId == operationId } ?: state.selectedArchive
@@ -148,22 +155,22 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override internal suspend fun pending(): JournalRead<List<StoredClientIntentV1>> =
-        ioMutex.withLock {
+        withIoLock {
             runJournalRead { readState().manifest.entries.sortedBy { it.operationId.value } }
         }
 
     override internal suspend fun documentarySource(documentId: DomainId): JournalRead<StoredClientDocumentarySourceV1?> =
-        ioMutex.withLock {
+        withIoLock {
             runJournalRead { readState().manifest.sourceRecords.singleOrNull { it.documentId == documentId } }
         }
 
     override internal suspend fun documentarySources(): JournalRead<List<StoredClientDocumentarySourceV1>> =
-        ioMutex.withLock {
+        withIoLock {
             runJournalRead { readState().manifest.sourceRecords.sortedBy { it.documentId.value } }
         }
 
     override internal suspend fun saveDocumentarySource(source: StoredClientDocumentarySourceV1): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 val bytes = encodeSource(source)
                 bytes.useWiped {
@@ -188,7 +195,7 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override internal suspend fun appendDocumentaryCompletionRetry(source: StoredClientDocumentarySourceV1): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 val bytes = encodeSource(source)
                 bytes.useWiped {
@@ -219,7 +226,7 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override internal suspend fun stage(intent: StoredClientIntentV1): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 encodeEntry(intent).useWiped { bytes ->
                     val captured = decodeEntry(bytes)
@@ -243,7 +250,7 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override internal suspend fun markDispatched(operationId: OperationId): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 val state = readState(operationId)
                 val entry = state.manifest.entries.singleOrNull { it.operationId == operationId }
@@ -262,7 +269,7 @@ public class IosEncryptedClientIntentJournal private constructor(
     override internal suspend fun updateActionApproval(
         previous: StoredClientIntentV1,
         next: StoredClientIntentV1,
-    ): JournalWrite = ioMutex.withLock {
+    ): JournalWrite = withIoLock {
         runJournalWrite {
             val prevBytes = encodeEntry(previous)
             try {
@@ -289,7 +296,7 @@ public class IosEncryptedClientIntentJournal private constructor(
     }
 
     override internal suspend fun remember(operationId: OperationId, result: StoredKernelResultV1): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 encodeResult(result).useWiped { bytes ->
                     val captured = decodeResult(bytes)
@@ -314,7 +321,7 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override internal suspend fun acknowledge(operationId: OperationId, result: StoredKernelResultV1): JournalWrite =
-        ioMutex.withLock {
+        withIoLock {
             runJournalWrite {
                 encodeResult(result).useWiped { bytes ->
                     val captured = decodeResult(bytes)
@@ -365,7 +372,9 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
 
     override public suspend fun close() {
-        ioMutex.withLock { closed = true }
+        withContext(NonCancellable + Dispatchers.IO) {
+            ioMutex.withLock { closed = true }
+        }
     }
 
     override fun toString(): String = "IosEncryptedClientIntentJournalV1([REDACTED])"
@@ -1274,50 +1283,56 @@ public class IosEncryptedClientCredentialJournal private constructor(
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
 
-    override internal suspend fun read(): JournalRead<StoredClientCredentials> = ioMutex.withLock {
-        if (closed) return@withLock JournalRead.Unavailable
-        try {
-            namespace.assertContinuity()
-            JournalRead.Value(readState())
-        } catch (_: Throwable) {
-            JournalRead.Unavailable
+    override internal suspend fun read(): JournalRead<StoredClientCredentials> = withContext(Dispatchers.IO) {
+        ioMutex.withLock {
+            if (closed) return@withLock JournalRead.Unavailable
+            try {
+                namespace.assertContinuity()
+                JournalRead.Value(readState())
+            } catch (_: Throwable) {
+                JournalRead.Unavailable
+            }
         }
     }
 
     override internal suspend fun replace(
         expectedRevision: Long,
         next: StoredClientCredentials,
-    ): JournalWrite = ioMutex.withLock {
-        if (closed) return@withLock JournalWrite.UNAVAILABLE
-        try {
-            require(expectedRevision in 0L until Long.MAX_VALUE && next.revision == expectedRevision + 1L)
-            namespace.assertContinuity()
-            val encoded = encodeIosCredentials(next, owner, journalId, storageKey.keyId)
+    ): JournalWrite = withContext(Dispatchers.IO) {
+        ioMutex.withLock {
+            if (closed) return@withLock JournalWrite.UNAVAILABLE
             try {
-                val verified = decodeIosCredentials(encoded, owner, journalId, storageKey.keyId)
+                require(expectedRevision in 0L until Long.MAX_VALUE && next.revision == expectedRevision + 1L)
+                namespace.assertContinuity()
+                val encoded = encodeIosCredentials(next, owner, journalId, storageKey.keyId)
                 try {
-                    val actual = readState()
+                    val verified = decodeIosCredentials(encoded, owner, journalId, storageKey.keyId)
                     try {
-                        if (actual.revision != expectedRevision) return@withLock JournalWrite.IDENTITY_CONFLICT
-                        val sealed = storageKey.sealJournal(encoded, credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
-                        replaceManifestBytes(sealed)
-                        JournalWrite.DURABLE
+                        val actual = readState()
+                        try {
+                            if (actual.revision != expectedRevision) return@withLock JournalWrite.IDENTITY_CONFLICT
+                            val sealed = storageKey.sealJournal(encoded, credentialAad(), MAX_CLIENT_CREDENTIAL_BYTES)
+                            replaceManifestBytes(sealed)
+                            JournalWrite.DURABLE
+                        } finally {
+                            actual.destroy()
+                        }
                     } finally {
-                        actual.destroy()
+                        verified.destroy()
                     }
                 } finally {
-                    verified.destroy()
+                    encoded.fill(0)
                 }
-            } finally {
-                encoded.fill(0)
+            } catch (_: Throwable) {
+                JournalWrite.UNAVAILABLE
             }
-        } catch (_: Throwable) {
-            JournalWrite.UNAVAILABLE
         }
     }
 
     override public suspend fun close() {
-        ioMutex.withLock { closed = true }
+        withContext(NonCancellable + Dispatchers.IO) {
+            ioMutex.withLock { closed = true }
+        }
     }
 
     override fun toString(): String = "IosEncryptedClientCredentialJournalV1([REDACTED])"

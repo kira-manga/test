@@ -32,12 +32,17 @@ public object BilingualRtlFormatting {
             delta.minor < 0L -> "-"
             else -> ""
         }
+        val decimals = delta.currency.fractionDigits
         val absMinor = if (delta.minor == Long.MIN_VALUE) "9223372036854775808"
         else kotlin.math.abs(delta.minor).toString()
-        val padded = absMinor.padStart(3, '0')
-        val decimalSep = if (language == AppLanguage.ARABIC) "٫" else "."
-        val numeric = "$sign${padded.dropLast(2)}$decimalSep${padded.takeLast(2)}"
-        val currency = if (language == AppLanguage.ARABIC) "ج.م" else delta.currency.name
+        val numeric = if (decimals <= 0) {
+            "$sign$absMinor"
+        } else {
+            val padded = absMinor.padStart(decimals + 1, '0')
+            val decimalSep = if (language == AppLanguage.ARABIC) "٫" else "."
+            "$sign${padded.dropLast(decimals)}$decimalSep${padded.takeLast(decimals)}"
+        }
+        val currency = language.currencyLabel(delta.currency)
         return "$LRI${language.digits(numeric)}$PDI $currency"
     }
 

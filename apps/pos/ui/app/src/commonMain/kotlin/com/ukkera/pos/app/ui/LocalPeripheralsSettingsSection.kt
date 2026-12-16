@@ -32,12 +32,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
@@ -91,6 +97,8 @@ internal fun LocalPeripheralsSettingsSection(
     var scanTestInput by remember { mutableStateOf("") }
     var scanTestFeedback by remember { mutableStateOf<String?>(null) }
     var scanTestCaution by remember { mutableStateOf(false) }
+    var scanTestEnterHeld by remember { mutableStateOf(false) }
+    val ltrTextStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
 
     LaunchedEffect(currentConfig) {
         draft = currentConfig
@@ -249,6 +257,13 @@ internal fun LocalPeripheralsSettingsSection(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LocalPrinterTransportProtocol.entries.forEach { proto ->
+                    val supported = when (proto) {
+                        LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
+                        LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+                        -> caps.supportsTcpEscPos
+                        LocalPrinterTransportProtocol.ESC_POS_USB -> caps.supportsUsbEscPos
+                        LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> caps.supportsBluetoothEscPos
+                    }
                     val label = when (proto) {
                         LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة ${BilingualRtlFormatting.isolateCode("TCP/IP 9100")}")
                         LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", BilingualRtlFormatting.isolateCode("USB (ESC/POS)"))
@@ -257,6 +272,7 @@ internal fun LocalPeripheralsSettingsSection(
                     }
                     FilterChip(
                         selected = draft.printerProtocol == proto,
+                        enabled = !busyAction && (supported || draft.printerProtocol == proto),
                         onClick = {
                             draft = draft.copy(
                                 printerProtocol = proto,
@@ -275,16 +291,21 @@ internal fun LocalPeripheralsSettingsSection(
                     OutlinedTextField(
                         value = draft.printerHost,
                         onValueChange = { draft = draft.copy(printerHost = it.take(253)) },
+                        enabled = !busyAction,
                         label = { Text(t("Printer IP / Hostname", "عنوان IP أو اسم الطابعة")) },
                         singleLine = true,
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         modifier = Modifier.weight(2f),
                     )
                     OutlinedTextField(
                         value = portInput,
                         onValueChange = { portInput = it.filter { ch -> ch.isDigit() }.take(5) },
+                        enabled = !busyAction,
                         label = { Text(t("Port", "المنفذ")) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -292,6 +313,7 @@ internal fun LocalPeripheralsSettingsSection(
                 OutlinedTextField(
                     value = draft.printerDeviceEndpoint,
                     onValueChange = { draft = draft.copy(printerDeviceEndpoint = it.take(160)) },
+                    enabled = !busyAction,
                     label = {
                         Text(
                             if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_USB) {
@@ -302,6 +324,8 @@ internal fun LocalPeripheralsSettingsSection(
                         )
                     },
                     singleLine = true,
+                    textStyle = ltrTextStyle,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -309,6 +333,7 @@ internal fun LocalPeripheralsSettingsSection(
                 listOf(32, 42, 48).forEach { cols ->
                     FilterChip(
                         selected = draft.printerColumns == cols,
+                        enabled = !busyAction,
                         onClick = { draft = draft.copy(printerColumns = cols) },
                         label = { Text(t("$cols cols", "${BilingualRtlFormatting.isolateCode(cols.toString())} عمود")) },
                         modifier = Modifier.touchTarget(),
@@ -327,6 +352,7 @@ internal fun LocalPeripheralsSettingsSection(
                     LocalDrawerPin.entries.forEach { pin ->
                         FilterChip(
                             selected = draft.drawerPin == pin,
+                            enabled = !busyAction,
                             onClick = { draft = draft.copy(drawerPin = pin) },
                             label = {
                                 Text(
@@ -351,8 +377,10 @@ internal fun LocalPeripheralsSettingsSection(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScannerProtocolV1.entries.forEach { proto ->
+                    val supported = proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE || caps.supportsSerialScanner
                     FilterChip(
                         selected = draft.scannerProtocol == proto,
+                        enabled = !busyAction && (supported || draft.scannerProtocol == proto),
                         onClick = { draft = draft.copy(scannerProtocol = proto) },
                         label = {
                             Text(
@@ -378,6 +406,7 @@ internal fun LocalPeripheralsSettingsSection(
                     }
                     FilterChip(
                         selected = draft.scannerTerminator == term,
+                        enabled = !busyAction,
                         onClick = { draft = draft.copy(scannerTerminator = term) },
                         label = { Text(termLabel) },
                         modifier = Modifier.touchTarget(),
@@ -388,15 +417,21 @@ internal fun LocalPeripheralsSettingsSection(
                 OutlinedTextField(
                     value = draft.scannerPrefix,
                     onValueChange = { draft = draft.copy(scannerPrefix = it.take(16)) },
+                    enabled = !busyAction,
                     label = { Text(t("Optional prefix", "بادئة اختيارية")) },
                     singleLine = true,
+                    textStyle = ltrTextStyle,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = draft.scannerSuffix,
                     onValueChange = { draft = draft.copy(scannerSuffix = it.take(16)) },
+                    enabled = !busyAction,
                     label = { Text(t("Optional suffix", "لاحقة اختيارية")) },
                     singleLine = true,
+                    textStyle = ltrTextStyle,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -404,8 +439,11 @@ internal fun LocalPeripheralsSettingsSection(
                 OutlinedTextField(
                     value = draft.scannerSerialDevice,
                     onValueChange = { draft = draft.copy(scannerSerialDevice = it.take(160)) },
+                    enabled = !busyAction,
                     label = { Text(t("Scanner serial / USB-CDC device path", "مسار منفذ الماسح التسلسلي / USB-CDC")) },
                     singleLine = true,
+                    textStyle = ltrTextStyle,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -427,6 +465,9 @@ internal fun LocalPeripheralsSettingsSection(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScaleProtocolV1.entries.forEach { proto ->
+                    val supported = proto == ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL ||
+                        proto == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ||
+                        caps.supportsSerialScale
                     val label = when (proto) {
                         ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")}")
                         ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")}")
@@ -435,6 +476,7 @@ internal fun LocalPeripheralsSettingsSection(
                     }
                     FilterChip(
                         selected = draft.scaleProtocol == proto,
+                        enabled = !busyAction && (supported || draft.scaleProtocol == proto),
                         onClick = { draft = draft.copy(scaleProtocol = proto) },
                         label = { Text(label) },
                         modifier = Modifier.touchTarget(),
@@ -448,9 +490,11 @@ internal fun LocalPeripheralsSettingsSection(
                     OutlinedTextField(
                         value = draft.scaleLabelPrefix,
                         onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
+                        enabled = !busyAction,
                         label = { Text(t("Prefix (20–29)", "البادئة (${BilingualRtlFormatting.isolateCode("20–29")})")) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                         modifier = Modifier.weight(1f),
                     )
                     PeripheralCheckRow(
@@ -466,16 +510,21 @@ internal fun LocalPeripheralsSettingsSection(
                     OutlinedTextField(
                         value = draft.scaleSerialDevice,
                         onValueChange = { draft = draft.copy(scaleSerialDevice = it.take(160)) },
+                        enabled = !busyAction,
                         label = { Text(t("Scale serial device path", "مسار المنفذ التسلسلي للميزان")) },
                         singleLine = true,
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         modifier = Modifier.weight(2f),
                     )
                     OutlinedTextField(
                         value = baudInput,
                         onValueChange = { baudInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                        enabled = !busyAction,
                         label = { Text(t("Baud", "معدل البود")) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -630,9 +679,27 @@ internal fun LocalPeripheralsSettingsSection(
                     )
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                textStyle = ltrTextStyle,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onDone = { runScanTest() }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+                    if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
+                        when (event.type) {
+                            KeyEventType.KeyDown -> {
+                                if (!scanTestEnterHeld) {
+                                    scanTestEnterHeld = true
+                                    runScanTest()
+                                }
+                                true
+                            }
+                            KeyEventType.KeyUp -> {
+                                scanTestEnterHeld = false
+                                true
+                            }
+                            else -> false
+                        }
+                    } else false
+                },
             )
             OutlinedButton(
                 onClick = { runScanTest() },

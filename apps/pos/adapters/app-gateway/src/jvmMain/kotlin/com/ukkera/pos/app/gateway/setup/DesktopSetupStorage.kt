@@ -216,10 +216,14 @@ public class DesktopSetupStorages(parent: Path, suffix: String = "") {
 public class DesktopLocalSetupExecution : LocalSetupExecution {
     override val dispatcher: CoroutineDispatcher = Dispatchers.IO
     private val pid = ProcessHandle.current().pid()
+    private val originNanos = System.nanoTime()
     private val watchdog = Executors.newSingleThreadScheduledExecutor { runnable ->
         Thread(runnable, "ukkera-setup-owner-watchdog").apply { isDaemon = true }
     }
-    override fun elapsedMillis(): Long { check(ProcessHandle.current().pid() == pid); return System.nanoTime() / 1_000_000 }
+    override fun elapsedMillis(): Long {
+        check(ProcessHandle.current().pid() == pid)
+        return ((System.nanoTime() - originNanos) / 1_000_000L).coerceAtLeast(0L)
+    }
     override fun startWatching(tick: () -> Unit) {
         try { watchdog.scheduleWithFixedDelay(tick, 250L, 250L, TimeUnit.MILLISECONDS) }
         catch (failure: Throwable) { watchdog.shutdownNow(); throw failure }

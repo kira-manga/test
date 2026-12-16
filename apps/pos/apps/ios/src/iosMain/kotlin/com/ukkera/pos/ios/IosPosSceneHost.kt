@@ -33,6 +33,7 @@ import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -222,7 +223,7 @@ public class IosPosSceneHost private constructor(
      */
     public fun attachPairedClient(client: IosPairedClientInstallation) {
         check(!closed) { "IosPosSceneHost is closed" }
-        val currentRole = runBlocking { localClient.role.first() }
+        val currentRole = localClient.currentRole
         check(currentRole != LocalClientRole.MASTER) {
             "Cannot attach Client-only installation while Master role is active"
         }
@@ -255,9 +256,28 @@ public class IosPosSceneHost private constructor(
         firstError?.let { throw it }
     }
 
-    /** Synchronous Swift `deinit` entry point forwarding to [closeConfirmed]. */
+    /**
+     * Non-blocking teardown entry point for Swift `deinit` / scene disposal: never blocks UIKit
+     * Main Thread with `runBlocking` (avoiding Main-thread deadlocks and iOS watchdog kills).
+     */
+    public fun closeAsync() {
+        if (closed) return
+        sceneForeground = false
+        setupServices?.setSceneForeground(false)
+        hostingObserverJob?.cancel()
+        hostingObserverJob = null
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { closeConfirmed() }
+        }
+    }
+
+    /** Teardown entry point; avoids blocking Main Thread if invoked from UIKit Main. */
     public fun close() {
-        runBlocking { closeConfirmed() }
+        if (NSThread.isMainThread) {
+            closeAsync()
+        } else {
+            runBlocking { closeConfirmed() }
+        }
     }
 
     private fun startHostingObserver() {

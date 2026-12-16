@@ -2,6 +2,8 @@ package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -85,22 +87,14 @@ internal class ClientJournalWork(private val lease: ClientJournalProcessLease, p
     private var closed = false
     private var active: Invocation<*>? = null
     private var segment: Segment? = null
+    private var segmentWatchdog: ScheduledFuture<*>? = null
     private var closeResult: CompletableDeferred<Unit>? = null
     private val successfulOwner = AtomicReference<ClientJournalPhysicalOwner?>(null)
-    private val watchdog = Executors.newSingleThreadScheduledExecutor { runnable ->
-        Thread(runnable, "ukkera-client-journal-watchdog").apply { isDaemon = true }
-    }
 
     init {
         try {
             check(process.matchesOriginal() && lastElapsed.get() >= 0)
-            watchdog.scheduleWithFixedDelay({
-                try {
-                    val timedOut = synchronized(gate) { segment?.let { clock() >= it.deadline } == true }
-                    if (timedOut) retireAccess()
-                } catch (_: Throwable) { retireAccess() }
-            }, 100L, 100L, TimeUnit.MILLISECONDS)
-        } catch (failure: Throwable) { watchdog.shutdownNow(); scope.cancel(); throw failure }
+        } catch (failure: Throwable) { scope.cancel(); throw failure }
     }
 
     private fun clock(): Long {
@@ -126,11 +120,23 @@ internal class ClientJournalWork(private val lease: ClientJournalProcessLease, p
         check(!closed && !closeUnknown)
         val now = clock()
         check(now <= Long.MAX_VALUE - NATIVE_SEGMENT_MILLIS)
-        segment = Segment(token, now + NATIVE_SEGMENT_MILLIS)
+        val armed = Segment(token, now + NATIVE_SEGMENT_MILLIS)
+        segment = armed
+        segmentWatchdog?.cancel(false)
+        segmentWatchdog = SHARED_CLIENT_JOURNAL_WATCHDOG.schedule({
+            try {
+                val timedOut = synchronized(gate) { segment === armed && clock() >= armed.deadline }
+                if (timedOut) retireAccess()
+            } catch (_: Throwable) { retireAccess() }
+        }, NATIVE_SEGMENT_MILLIS, TimeUnit.MILLISECONDS)
     }
 
     private fun disarm(token: Any) = synchronized(gate) {
-        if (!closeUnknown && segment?.token === token) segment = null
+        if (!closeUnknown && segment?.token === token) {
+            segment = null
+            segmentWatchdog?.cancel(false)
+            segmentWatchdog = null
+        }
     }
 
     fun attachSuccessfulOwner(owner: ClientJournalPhysicalOwner) {
@@ -238,9 +244,10 @@ internal class ClientJournalWork(private val lease: ClientJournalProcessLease, p
                     lease.releaseAfterActualClose()
                     closed = true
                     segment = null
+                    segmentWatchdog?.cancel(false)
+                    segmentWatchdog = null
                 }
                 result.complete(Unit)
-                watchdog.shutdown()
                 scope.cancel()
             } catch (_: Throwable) {
                 nativeClosureUnknown()
@@ -324,6 +331,12 @@ internal class ClientJournalWork(private val lease: ClientJournalProcessLease, p
     }
 
     private class Segment(val token: Any, val deadline: Long)
-    private companion object { const val NATIVE_SEGMENT_MILLIS = 120_000L }
+    private companion object {
+        const val NATIVE_SEGMENT_MILLIS = 120_000L
+        val SHARED_CLIENT_JOURNAL_WATCHDOG: ScheduledExecutorService =
+            Executors.newSingleThreadScheduledExecutor { runnable ->
+                Thread(runnable, "ukkera-client-journal-watchdog").apply { isDaemon = true }
+            }
+    }
 }
 

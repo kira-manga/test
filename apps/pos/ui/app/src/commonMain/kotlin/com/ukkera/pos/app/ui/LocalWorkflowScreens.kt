@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -116,6 +120,7 @@ import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.launch
 
 internal data class CustomerReceiptLookupParse(
     val saleId: DomainId?,
@@ -331,7 +336,8 @@ private fun workflowTitle(workflow: LocalWorkflow): String = when (workflow) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model: EntryViewModel, token: NavigationToken,
-    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null) {
+    onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null,
+    registerSearchShortcut: ((() -> Unit)?) -> Unit = {}) {
     val area = RouteRegistry.area(route)
     val runtimePresentation by runtime.presentation.collectAsState()
     val supplierOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY
@@ -637,6 +643,29 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     }
     val language = LocalAppLanguage.current
     val searchFocus = remember(controller) { FocusRequester() }
+    val listState = rememberLazyListState()
+    val shortcutScope = rememberCoroutineScope()
+    val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
+        LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
+    val searchItemIndex = 1 + (if (showCatalogPublicationCards) 6 else 0) + (if (state.working) 1 else 0)
+    val focusSearch: () -> Unit = {
+        if (state.form == null && !localBusy && !state.workflow.usesFoodQueries) {
+            if (listState.layoutInfo.visibleItemsInfo.any { it.key == "local-workflow-search" }) {
+                runCatching { searchFocus.requestFocus() }
+            } else {
+                shortcutScope.launch {
+                    listState.scrollToItem(searchItemIndex)
+                    runCatching { searchFocus.requestFocus() }
+                }
+            }
+        }
+    }
+    DisposableEffect(registerSearchShortcut, active, state.form == null, localBusy, state.workflow.usesFoodQueries, searchItemIndex) {
+        val enabled = active && state.form == null && !localBusy && !state.workflow.usesFoodQueries
+        registerSearchShortcut(if (enabled) focusSearch else null)
+        onDispose { registerSearchShortcut(null) }
+    }
+    var searchEnterHeld by remember(controller, state.workflow) { mutableStateOf(false) }
     val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
     val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
     LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
@@ -717,13 +746,17 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     // Generic DENIED clears holders synchronously through the entry owner. Their identities
     // reset transient presentation above; no delayed effect can clear a replacement entry.
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-        if (event.type == KeyEventType.KeyDown && event.key == Key.K && event.isCtrlPressed && state.form == null &&
+        if (event.type == KeyEventType.KeyDown && event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed) && state.form == null &&
             !localBusy && !state.workflow.usesFoodQueries) {
-            searchFocus.requestFocus()
+            focusSearch()
             true
         } else false
     }, contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             item {
                 SectionHeading(when {
                     invoiceMatchingOnly -> language.text(LocalText("Captured invoice matching and payable recognition", "مطابقة الفاتورة المحفوظة وإثبات المستحق"))
@@ -889,7 +922,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     }), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (state.form == null && !state.workflow.usesFoodQueries) item {
+            if (state.form == null && !state.workflow.usesFoodQueries) item(key = "local-workflow-search") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.workflow == LocalWorkflow.CASH) LocalCashControls(state.cashQuery, !localBusy && !state.formFrozen,
                         select = { controller.selectCash(it, token) }, destinations = { controller.browseCashSafes(token) })
@@ -1020,9 +1053,21 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
                         modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-                                submitWorkflowSearch()
-                                true
+                            if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
+                                when (event.type) {
+                                    KeyEventType.KeyDown -> {
+                                        if (!searchEnterHeld) {
+                                            searchEnterHeld = true
+                                            submitWorkflowSearch()
+                                        }
+                                        true
+                                    }
+                                    KeyEventType.KeyUp -> {
+                                        searchEnterHeld = false
+                                        true
+                                    }
+                                    else -> false
+                                }
                             } else false
                         })
                     workflowScanBanner?.let { (message, caution) ->
@@ -1215,8 +1260,9 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                 modifier = Modifier.touchTarget()) { Text(language.text(LocalText("Next allocations", "التخصيصات التالية"))) }
                         }
                     }
+                    val sliceAllocationIds = form.lines.mapNotNull { it.values[LocalField.ALLOCATION_ID]?.text }.toSet()
                     items(openingSource.rows, key = { "opening-allocation-${it.allocationId.value}" }) { row ->
-                        val hasSlices = form.lines.any { it.values[LocalField.ALLOCATION_ID]?.text == row.allocationId.value }
+                        val hasSlices = row.allocationId.value in sliceAllocationIds
                         val zero = openingCounts?.zeroAllocations?.contains(row.allocationId) == true
                         val editable = !localBusy && !state.formFrozen && openingCounts?.sourceProblem == null
                         Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
@@ -1243,10 +1289,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     item { Text(language.text(group.label), style = MaterialTheme.typography.titleMedium) }
                     val lineOffset = if (openingSource != null) openingCounts?.lineOffset ?: 0 else 0
                     val visibleLines = if (openingSource != null) form.lines.drop(lineOffset).take(LocalOpeningAllocationPage.PAGE_SIZE) else form.lines
-                    items(visibleLines, key = { "line-${it.lineId.value}" }) { line ->
+                    itemsIndexed(visibleLines, key = { _, it -> "line-${it.lineId.value}" }) { index, line ->
                         Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
                             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                val number = language.digits((form.lines.indexOf(line) + 1).toString())
+                                val number = language.digits((lineOffset + index + 1).toString())
                                 Text(copy(Copy.LINE_NUMBER, number), style = MaterialTheme.typography.titleMedium)
                                 if (foodForm) {
                                     FoodDraftSelectionHeader(line)
@@ -1508,7 +1554,15 @@ private fun recordedStatus(decision: LocalRecordedDecision): String = when (deci
 internal fun IdentifierText(label: String, identifier: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
-        SelectionContainer { Text("\u2066$identifier\u2069", style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
+        SelectionContainer {
+            Text(
+                identifier,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    textDirection = TextDirection.Ltr,
+                ),
+            )
+        }
     }
 }
 
@@ -1630,6 +1684,12 @@ private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraf
     val language = LocalAppLanguage.current
     var search by remember(field.field) { mutableStateOf("") }
     val multiple = field.kind == LocalInputKind.MULTI_CHOICE || field.kind == LocalInputKind.MULTI_REFERENCE
+    val filteredChoices = remember(field.choices, search, language) {
+        field.choices.filter { language.text(it.label).contains(search, ignoreCase = true) }
+    }
+    val filteredReferences = remember(field.references, search, language) {
+        field.references.filter { language.text(it.label).contains(search, ignoreCase = true) }
+    }
     AlertDialog(onDismissRequest = close,
         title = { Text(language.text(field.label)) },
         text = {
@@ -1637,7 +1697,7 @@ private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraf
                 OutlinedTextField(value = search, onValueChange = { if (it.length <= 256) search = it }, singleLine = true,
                     label = { Text(copy(Copy.SELECTION_SEARCH)) }, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(field.choices.filter { language.text(it.label).contains(search, ignoreCase = true) }, key = { "choice-${it.code}" }) { choice ->
+                    items(filteredChoices, key = { "choice-${it.code}" }) { choice ->
                         val selected = when (val value = input.selected) {
                             is LocalScalarValue.Choice -> value.code == choice.code
                             is LocalScalarValue.Choices -> choice.code in value.codes
@@ -1652,7 +1712,7 @@ private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraf
                                 } else { change(LocalDraftValue(selected = LocalScalarValue.Choice(choice.code))); close() }
                             })
                     }
-                    items(field.references.filter { language.text(it.label).contains(search, ignoreCase = true) },
+                    items(filteredReferences,
                         key = { "reference-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" }) { choice ->
                         val selected = when (val value = input.selected) {
                             is LocalScalarValue.Reference -> value.value == choice.reference

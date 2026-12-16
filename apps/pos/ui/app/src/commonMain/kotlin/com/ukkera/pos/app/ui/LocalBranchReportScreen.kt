@@ -557,17 +557,23 @@ private fun ReportDocumentCard(section: LocalBranchReportSection, document: Loca
                 style = MaterialTheme.typography.bodySmall, color = Muted)
             HorizontalDivider()
             if (section == LocalBranchReportSection.PAYMENT_CORRECTIONS) {
+                val originalCloseAmounts = remember(document.amounts) {
+                    document.amounts.filter { it.group == LocalBranchReportAmountGroup.ORIGINAL_CLOSE }
+                }
+                val linkedCorrectionAmounts = remember(document.amounts) {
+                    document.amounts.filter { it.group == LocalBranchReportAmountGroup.LINKED_CORRECTION }
+                }
                 Text(reportText("Original counted close · unchanged", "الإغلاق المعدود الأصلي · لم يتغير"),
                     style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
                 Text(reportText(
                     "These original figures are repeated unchanged for this linked correction. Do not add them across correction rows.",
                     "تُكرر هذه القيم الأصلية دون تغيير لهذا التصحيح المرتبط. لا تجمعها عبر صفوف التصحيحات."),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                ReportAmountFields(document.amounts.filter { it.group == LocalBranchReportAmountGroup.ORIGINAL_CLOSE })
+                ReportAmountFields(originalCloseAmounts)
                 HorizontalDivider()
                 Text(reportText("Linked classification deltas · not money movement", "فروق التصنيف المرتبطة · ليست حركة أموال"),
                     style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-                ReportAmountFields(document.amounts.filter { it.group == LocalBranchReportAmountGroup.LINKED_CORRECTION })
+                ReportAmountFields(linkedCorrectionAmounts)
                 Text(reportText(
                     "This row explains its linked classification only, not an entire closing variance or a period total. No new collection, refund, transfer, sale or stock effect is recorded by the correction. Original custody stays unchanged; its actor receives no cash.",
                     "يوضح هذا الصف تصنيفه المرتبط فقط، وليس فرق إغلاق كاملًا أو إجمالي فترة. لا يسجل التصحيح تحصيلًا أو رد مبلغ أو تحويلًا أو بيعًا أو أثر مخزون جديدًا. تظل العهدة الأصلية دون تغيير؛ ولا يستلم صاحب التصحيح نقدية."),
@@ -586,17 +592,26 @@ private fun ReportRetailTenderBreakdown(document: LocalBranchReportDocument) {
             "جميع الدفعات المطلوبة غير متاحة. لا تُعرض أو تُستنتج مبالغ تصنيف."), caution = true)
         return
     }
+    val paidSaleAmounts = remember(document.amounts) {
+        document.amounts.filter { it.group == LocalBranchReportAmountGroup.PAID_SALE }
+    }
+    val originalCloseAmounts = remember(document.amounts) {
+        document.amounts.filter { it.group == LocalBranchReportAmountGroup.ORIGINAL_CLOSE }
+    }
+    val physicalMovementAmounts = remember(document.amounts) {
+        document.amounts.filter { it.group == LocalBranchReportAmountGroup.PHYSICAL_MOVEMENT }
+    }
     Notice(reportText(
         "Complete tender classification for this paid sale; not a whole cash session or period; no money movement.",
         "التصنيف الكامل لوسائل دفع هذا البيع المدفوع؛ ليس جلسة نقدية كاملة أو فترة؛ ودون حركة أموال."))
-    ReportAmountFields(document.amounts.filter { it.group == LocalBranchReportAmountGroup.PAID_SALE })
+    ReportAmountFields(paidSaleAmounts)
     Text(reportText("Original counted close · unchanged", "الإغلاق المعدود الأصلي · لم يتغير"),
         style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
     Text(reportText(
         "These original collecting-session close figures are repeated only as linked evidence. This sale's classification does not recompute them or cover the rest of that session.",
         "تُكرر قيم إغلاق جلسة التحصيل الأصلية كدليل مرتبط فقط. لا يعيد تصنيف هذا البيع حسابها ولا يغطي بقية تلك الجلسة."),
         style = MaterialTheme.typography.bodySmall, color = Muted)
-    ReportAmountFields(document.amounts.filter { it.group == LocalBranchReportAmountGroup.ORIGINAL_CLOSE })
+    ReportAmountFields(originalCloseAmounts)
     HorizontalDivider()
     Text(reportText("Original recorded tender buckets · this sale only", "مجموعات وسائل الدفع الأصلية المسجلة · لهذا البيع فقط"),
         style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
@@ -608,7 +623,7 @@ private fun ReportRetailTenderBreakdown(document: LocalBranchReportDocument) {
         "Buckets group every original payment by method kind and configured tender ID. They classify the same immutable money, not a new charge, cash receipt, refund, transfer, sale or stock change. Policy snapshots remain on the individual payments below.",
         "تجمع المجموعات كل دفعة أصلية حسب نوع وسيلة الدفع ومعرف إعدادها. تصنف الأموال الثابتة نفسها، وليس تحصيلًا جديدًا أو استلام نقدية أو رد مبلغ أو تحويلًا أو بيعًا أو تغيير مخزون. تظل مراجعات السياسات محفوظة لكل دفعة أدناه."),
         style = MaterialTheme.typography.bodySmall, color = Muted)
-    ReportAmountFields(document.amounts.filter { it.group == LocalBranchReportAmountGroup.PHYSICAL_MOVEMENT })
+    ReportAmountFields(physicalMovementAmounts)
     HorizontalDivider()
     Text(reportText("Exact original payment links and reconciled heads", "روابط الدفعات الأصلية الدقيقة ورؤوس التصحيحات بعد التسوية"),
         style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })

@@ -2,7 +2,6 @@
 
 package com.ukkera.pos.app
 
-import com.ukkera.pos.app.navigation.AppNavigator
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSApplicationSupportDirectory
@@ -35,10 +34,10 @@ public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
             NSUserDomainMask,
             true,
         ).firstOrNull() as? String ?: return null
-        return "$base/ukkera-pos/private-nav-v1"
+        return "$base/ukkera-pos/${PrivateRouteCheckpointCodec.DIR_NAME}"
     }
 
-    private fun filePath(): String? = directoryPath()?.let { "$it/route-checkpoint.v1.json" }
+    private fun filePath(): String? = directoryPath()?.let { "$it/${PrivateRouteCheckpointCodec.FILE_NAME}" }
 
     override fun read(): String? {
         lock.lock()
@@ -48,13 +47,12 @@ public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
             if (!fm.fileExistsAtPath(path)) return null
             val data = NSData.dataWithContentsOfFile(path) ?: return null
             val size = data.length.toInt()
-            if (size <= 0 || size > MAX_BYTES) return null
+            if (size <= 0 || size > PrivateRouteCheckpointCodec.MAX_BYTES) return null
             val bytes = ByteArray(size)
             bytes.usePinned { pinned ->
                 memcpy(pinned.addressOf(0), data.bytes, data.length)
             }
-            val text = bytes.decodeToString()
-            return if (text.length > AppNavigator.MAX_CHECKPOINT_CHARS) null else text
+            return PrivateRouteCheckpointCodec.decodeValidatedText(bytes)
         } catch (_: Exception) {
             return null
         } finally {
@@ -65,17 +63,13 @@ public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
     override fun write(encoded: String) {
         lock.lock()
         try {
-            if (encoded.isEmpty() || encoded.length > AppNavigator.MAX_CHECKPOINT_CHARS) {
-                clearLocked()
-                return
-            }
-            val bytes = encoded.encodeToByteArray()
-            if (bytes.size > MAX_BYTES) {
+            val bytes = PrivateRouteCheckpointCodec.encodeValidatedBytes(encoded)
+            if (bytes == null) {
                 clearLocked()
                 return
             }
             val dir = directoryPath() ?: return
-            val path = "$dir/route-checkpoint.v1.json"
+            val path = "$dir/${PrivateRouteCheckpointCodec.FILE_NAME}"
             val fm = NSFileManager.defaultManager
             if (!fm.fileExistsAtPath(dir)) {
                 fm.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
@@ -114,9 +108,5 @@ public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
         if (fm.fileExistsAtPath(path)) {
             fm.removeItemAtPath(path, error = null)
         }
-    }
-
-    private companion object {
-        const val MAX_BYTES = AppNavigator.MAX_CHECKPOINT_CHARS * 4
     }
 }

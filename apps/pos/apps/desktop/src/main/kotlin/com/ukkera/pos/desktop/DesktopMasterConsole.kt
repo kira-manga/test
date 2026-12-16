@@ -23,6 +23,7 @@ import com.sun.jna.Platform
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopRemoteSetupController
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcConnection
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupUnixIpc
+import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupScreen
@@ -56,9 +57,11 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
     var unavailable by remember { mutableStateOf(false) }
     var employee by remember { mutableStateOf(false) }
-    LaunchedEffect(attempt) {
+    LaunchedEffect(attempt, slot) {
         employee = false
         unavailable = false
+        controller?.close()
+        controller = null
         controller = withContext(Dispatchers.IO) {
             runCatching {
                 val profile = slot?.let(::LocalTrainingSdkProfileV1) ?: LocalMasterSdkProfileV1
@@ -71,7 +74,7 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
     val current = controller
     if (current == null) {
         Column {
-            if (unavailable && Platform.isMac()) MacServiceAgentActions(language) { attempt++ }
+            if (unavailable && Platform.isMac()) MacServiceAgentActions(language, actionScope = scope) { attempt++ }
             LocalSetupConnectionScreen(if (unavailable) LocalSetupConnectionPhase.UNAVAILABLE else LocalSetupConnectionPhase.CONNECTING,
                 language, onLanguageChange, onRetry = { attempt++ }, onBack = onBack)
         }
@@ -82,9 +85,12 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                 onRetry = { current.close(); controller = null; attempt++ }, onBack = onBack)
         } else {
             if (employee) {
-                val host = remember(current) { DesktopAppHost(AppDependencies(
+                val mode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING
+                val host = remember(current, mode) { DesktopAppHost(AppDependencies(
                     platform = PlatformCapabilities(PlatformFamily.DESKTOP),
                     branchGateway = current.employeeGateway,
+                    centralServicesEnabled = false,
+                    compositionMode = mode,
                     peripherals = if (slot == null) createDesktopPeripheralHardwareGateway() else UnavailableLocalPeripheralHardware,
                 )) }
                 DisposableEffect(host, window) {
@@ -92,7 +98,11 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                     onRuntime(host.runtime)
                     onDispose { onRuntime(null); binding.close(); host.close() }
                 }
+                val hostPresentation by host.runtime.presentation.collectAsState()
                 LaunchedEffect(language, host) { host.runtime.changeLanguage(language) }
+                LaunchedEffect(hostPresentation.language) {
+                    if (hostPresentation.language != language) onLanguageChange(hostPresentation.language)
+                }
                 UkkeraApp(host.runtime, onExitRequest = { employee = false }, onLocalSetupRequest = { employee = false },
                     onEmployeePolicyRequest = { target ->
                         current.openEmployeePolicies(target)
@@ -106,9 +116,13 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                         Text(if (language == AppLanguage.ARABIC)
                             "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
                             else "Restart the Master service after updating the app to enable employee administration.", Modifier.padding(16.dp))
-                        if (Platform.isMac()) MacServiceAgentActions(language, onBeforeChange = {
-                            current.close(); controller = null; employee = false
-                        }) { attempt++ }
+                        if (Platform.isMac()) MacServiceAgentActions(
+                            language = language,
+                            actionScope = scope,
+                            onBeforeChange = {
+                                current.close(); controller = null; employee = false
+                            },
+                        ) { attempt++ }
                     }
                     androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                         LocalSetupScreen(current, language, onLanguageChange, onBack = onBack)
@@ -121,9 +135,13 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
 
 /** macOS (test only): register or remove the per-user LaunchAgent that runs the service mode. */
 @Composable
-private fun MacServiceAgentActions(language: AppLanguage, onBeforeChange: () -> Unit = {}, onChanged: () -> Unit) {
+private fun MacServiceAgentActions(
+    language: AppLanguage,
+    actionScope: kotlinx.coroutines.CoroutineScope,
+    onBeforeChange: () -> Unit = {},
+    onChanged: () -> Unit,
+) {
     val arabic = language == AppLanguage.ARABIC
-    val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     var installed by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(true) }
@@ -135,8 +153,10 @@ private fun MacServiceAgentActions(language: AppLanguage, onBeforeChange: () -> 
         if (installed != true) Button(enabled = !busy && installed != null, onClick = {
             if (busy) return@Button
             busy = true
-            onBeforeChange()
-            scope.launch {
+            // Launch on parent actionScope so disposing this composable inside onBeforeChange()
+            // never cancels the install/uninstall coroutine mid-flight.
+            actionScope.launch {
+                onBeforeChange()
                 val outcome = withContext(Dispatchers.IO) {
                     val error = DesktopMacServiceAgent.install().exceptionOrNull()?.message
                     error to DesktopMacServiceAgent.isInstalled()
@@ -150,8 +170,8 @@ private fun MacServiceAgentActions(language: AppLanguage, onBeforeChange: () -> 
         else OutlinedButton(enabled = !busy, onClick = {
             if (busy) return@OutlinedButton
             busy = true
-            onBeforeChange()
-            scope.launch {
+            actionScope.launch {
+                onBeforeChange()
                 val outcome = withContext(Dispatchers.IO) {
                     val error = DesktopMacServiceAgent.uninstall().exceptionOrNull()?.message
                     error to DesktopMacServiceAgent.isInstalled()

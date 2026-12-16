@@ -297,11 +297,12 @@ private fun NavigationHost(runtime: UkkeraRuntime, state: NavigationState, exit:
         }
     }
     val preview = BackCoordinator.allowsPredictivePreview(state)
+    val sceneStrategies = remember(preview) { listOf(DynamicBackPreviewStrategy(preview)) }
     // Keep one Scene type and one NavDisplay across preview-eligibility changes so the active
     // SaveableStateProvider key is never mounted twice during a leave-confirmation transition,
     // while still stripping Scene.previousEntries whenever predictive back preview is disallowed.
     NavDisplay(entries = decorated.getValue(state.selectedArea), modifier = Modifier.fillMaxSize(),
-        sceneStrategies = listOf(DynamicBackPreviewStrategy(preview)),
+        sceneStrategies = sceneStrategies,
         onBack = { runtime.navigate(NavigationAction.Back, token, exit) })
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -313,7 +314,7 @@ private fun NavigationHost(runtime: UkkeraRuntime, state: NavigationState, exit:
     )
 }
 
-private class DynamicBackPreviewStrategy(private val allowPreview: Boolean) : SceneStrategy<NavigationEntry> {
+private data class DynamicBackPreviewStrategy(private val allowPreview: Boolean) : SceneStrategy<NavigationEntry> {
     override fun SceneStrategyScope<NavigationEntry>.calculateScene(entries: List<NavEntry<NavigationEntry>>): Scene<NavigationEntry> =
         PosNavScene(entries.last(), if (allowPreview) entries.dropLast(1) else emptyList())
 }
@@ -342,7 +343,7 @@ private fun EntryAdapter(runtime: UkkeraRuntime, route: AppRoute, model: EntryVi
             LocalSetupClosureScreen(runtime, token, model)
             return
         }
-        LocalWorkflowScreen(runtime, route, model, token, onEmployeePolicyRequest)
+        LocalWorkflowScreen(runtime, route, model, token, onEmployeePolicyRequest, registerSearchShortcut = registerCashierSearch)
         return
     }
     when (route) {

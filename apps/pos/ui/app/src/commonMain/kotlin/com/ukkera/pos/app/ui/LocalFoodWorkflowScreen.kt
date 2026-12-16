@@ -358,7 +358,7 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                         if (page.next == null) FoodCopy.INBOX_PAGE_EMPTY else FoodCopy.INBOX_SCANNING_EMPTY))
                 }
             }
-            items(body.offers, key = { "food-incoming-${it.check.handoffId?.value}" }) { offer ->
+            items(body.offers, key = { "food-incoming-${it.check.orderId.value}-${it.check.handoffId?.value.orEmpty()}" }) { offer ->
                 FoodPanel {
                     FoodCheckHeader(offer.check)
                     offer.financial?.let { FoodFinancialResponsibility(it) }

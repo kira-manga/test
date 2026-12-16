@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -402,6 +404,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
@@ -442,14 +445,14 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             state.catalogRows.forEach { row ->
                 CatalogRowCard(row, enabled = state.canMutate, remove = { controller.removeCatalogRow(token, row.sourceId) })
             }
-            val preview = controller.catalogPreview()
+            val preview = remember(state.catalogRows) { controller.catalogPreview() }
             ReviewField(t("Explicit manifest count", "عدد البيان الصريح"), preview.rowCount.toString())
             ReviewField(t("Explicit manifest digest", "بصمة البيان الصريحة"), preview.digest ?: t("Computed after at least one row", "تُحتسب بعد صف واحد على الأقل"))
             SetupTextField(t("Source identity (UUID)", "هوية المصدر (UUID)"), sourceId, { sourceId = it })
             SetupTextField(t("SKU identity (UUID)", "هوية SKU (UUID)"), skuId, { skuId = it })
             SetupTextField(t("Retained catalog source operation (UUID)", "عملية مصدر الكتالوج المحفوظة (UUID)"), catalogOperation, { catalogOperation = it })
             localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseCatalogRow(sourceId, skuId, catalogOperation)
@@ -482,7 +485,7 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             Text(t("Declared manifest and explicit no-import are different completion choices:",
                 "البيان المعلن واختيار عدم الاستيراد الصريح قراران مختلفان للإتمام:"),
                 style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = choice == "DECLARED", onClick = { choice = "DECLARED" },
                     label = { Text(t("Declared manifest (${state.catalogRows.size} rows)", "بيان معلن (${state.catalogRows.size} صفوف)")) },
                     modifier = Modifier.touchTarget())

@@ -1242,9 +1242,16 @@ internal class LocalWorkflowController(
                 )
             } else {
                 val thumbnail = if (asset.mimeType.startsWith("image/", ignoreCase = true)) {
-                    decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
+                    asset.decodedThumbnail ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
+                    }
                 } else {
                     null
+                }
+                currentCoroutineContext().ensureActive()
+                if (!current(ticket) || !documentaryCurrent() || state.value.reference != selected || state.value.page !== page) {
+                    asset.wipe()
+                    return@run
                 }
                 if (asset.mimeType.startsWith("image/", ignoreCase = true) && thumbnail == null) {
                     asset.wipe()

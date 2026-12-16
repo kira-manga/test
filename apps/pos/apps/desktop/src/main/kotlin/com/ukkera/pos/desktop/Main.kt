@@ -79,21 +79,31 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
     var route by remember { mutableStateOf(DesktopEntryRoute.CHOICE) }
     var trainingSlot by remember { mutableStateOf<LocalTrainingCompositionSlot?>(null) }
     var closing by remember { mutableStateOf(false) }
+    var hostClosed by remember { mutableStateOf(false) }
     var masterRuntime by remember { mutableStateOf<com.ukkera.pos.app.UkkeraRuntime?>(null) }
+    val choose: (DesktopEntryRoute) -> Unit = { next ->
+        if (route == DesktopEntryRoute.EMPLOYEE && next != DesktopEntryRoute.EMPLOYEE) {
+            runtime.lock(runtime.navigator.token())
+        }
+        route = next
+    }
     val exit: () -> Unit = {
         if (!closing) {
             closing = true
             scope.launch {
                 try {
                     composition?.requestRetirement()?.await()
-                    host.close()
+                    if (!hostClosed) {
+                        hostClosed = true
+                        host.close()
+                    }
                     exitApplication()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     // The retained coordinator displays the unconfirmed cleanup; do not
                     // dispose its window or replace its native owner after a failed close.
-                    route = if (composition != null) DesktopEntryRoute.SETUP else DesktopEntryRoute.CHOICE
+                    choose(if (composition != null) DesktopEntryRoute.SETUP else DesktopEntryRoute.CHOICE)
                 } finally { closing = false }
             }
         }
@@ -101,7 +111,10 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
     LaunchedEffect(composition) { composition?.reopenRetainedClient() }
     DisposableEffect(host, composition) { onDispose {
         composition?.requestRetirement()
-        host.close()
+        if (!hostClosed) {
+            hostClosed = true
+            host.close()
+        }
     } }
     val arabic = presentation.language == AppLanguage.ARABIC
     val title = if (arabic) "Ukkera POS · تحقق محلي" else "Ukkera POS · Local qualification"
@@ -142,8 +155,8 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                 LocalSetupScreen(remember(composition) { composition.setup() }, language, changeLanguage,
                     onBack = { route = DesktopEntryRoute.CHOICE })
             }
-            DesktopEntryRoute.EMPLOYEE -> UkkeraApp(runtime, onExitRequest = { route = DesktopEntryRoute.CHOICE },
-                onLocalSetupRequest = { route = DesktopEntryRoute.SETUP })
+            DesktopEntryRoute.EMPLOYEE -> UkkeraApp(runtime, onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
+                onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) })
         }
         // Explicit bounded local launch check; never enters training or simulates authentication.
         if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); exit() }

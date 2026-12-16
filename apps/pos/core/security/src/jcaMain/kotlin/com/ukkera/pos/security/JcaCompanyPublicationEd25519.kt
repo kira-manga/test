@@ -25,7 +25,7 @@ private fun validatedEd25519Point(publicKey: ByteArray): Ed25519.PublicPoint? {
     }
 }
 
-/** Fixed RFC8032 implementation matching Android; no global JCA provider registration. */
+/** Fixed RFC8032 implementation shared across Android and Desktop JCA; no global JCA provider registration. */
 internal actual fun nativeBusinessPublicationVerifyEd25519(publicKey: ByteArray, content: ByteArray, signature: ByteArray): Boolean {
     if (publicKey.size != 32 || signature.size != 64 || content.size !in 1..CompanyBusinessPublicationProfileV1.MAXIMUM_CONTENT_BYTES) return false
     return try {

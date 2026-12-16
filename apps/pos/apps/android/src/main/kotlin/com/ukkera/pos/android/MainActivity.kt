@@ -364,10 +364,15 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        liveEmployeePolicyTarget = null
-        trainingEmployeePolicyTarget = null
+        val changingConfigurations = isChangingConfigurations
+        if (!changingConfigurations) {
+            liveEmployeePolicyTarget = null
+            trainingEmployeePolicyTarget = null
+        }
         visible = false
-        setup.disconnect() // presentation/client attachment only, not the native setup lifetime
+        if (!changingConfigurations) {
+            setup.disconnect() // presentation/client attachment only, not the native setup lifetime
+        }
         reportFileHost?.close()
         reportFileHost = null
         trainingReportFileHost?.close()
@@ -393,16 +398,19 @@ class MainActivity : ComponentActivity() {
             pairingDocumentHost?.close()
             pairingDocumentHost = null
         }
-        // Hide private UI on leaving the foreground; no branch service lifetime is tied to this.
+        // Hide private UI on leaving the foreground (never on configuration changes such as
+        // rotation or plugging in a USB/BT HID barcode scanner); no branch service lifetime is tied to this.
         // Retained credentials are revocation-only after detach; backgrounding is not a claimed
         // master logout and never deletes the separate durable pending business journal.
-        if (route == EntryRoute.EMPLOYEE && !returningFromDocumentPicker) runtime.lock(runtime.navigator.token())
-        if (route == EntryRoute.TRAINING_SETUP) {
-            trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }
-        }
-        if (route == EntryRoute.TRAINING_EMPLOYEE && !returningFromTrainingDocumentPicker) {
-            val training = (application as PosApplication).trainingRuntime
-            training.lock(training.navigator.token())
+        if (!changingConfigurations) {
+            if (route == EntryRoute.EMPLOYEE && !returningFromDocumentPicker) runtime.lock(runtime.navigator.token())
+            if (route == EntryRoute.TRAINING_SETUP) {
+                trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }
+            }
+            if (route == EntryRoute.TRAINING_EMPLOYEE && !returningFromTrainingDocumentPicker) {
+                val training = (application as PosApplication).trainingRuntime
+                training.lock(training.navigator.token())
+            }
         }
         super.onStop()
     }

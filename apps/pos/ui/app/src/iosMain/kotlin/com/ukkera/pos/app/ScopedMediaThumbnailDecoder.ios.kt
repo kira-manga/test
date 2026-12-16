@@ -2,7 +2,6 @@ package com.ukkera.pos.app
 
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.Image
-import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
@@ -36,7 +35,7 @@ internal actual fun decodeBoundedScopedMediaThumbnail(
             try {
                 val srcRect = Rect.makeWH(sourceWidth.toFloat(), sourceHeight.toFloat())
                 val dstRect = Rect.makeWH(targetWidth.toFloat(), targetHeight.toFloat())
-                surface.canvas.drawImageRect(decoded, srcRect, dstRect, SamplingMode.LINEAR, Paint(), true)
+                surface.canvas.drawImageRect(decoded, srcRect, dstRect, SamplingMode.LINEAR, null, true)
                 val snapshot = surface.makeImageSnapshot()
                 try {
                     DecodedScopedMediaThumbnail(

@@ -85,6 +85,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1012,6 +1013,7 @@ public class IosPairedClientInstallation private constructor(
             localClient.withdraw(pubOwner)
             var firstError: Throwable? = null
             try { rpcClientOwner?.close() } catch (t: Throwable) { firstError = t }
+            try { rpcScope.cancel() } catch (_: Throwable) { }
             try { runtime.close() } catch (t: Throwable) {
                 if (firstError == null) firstError = t else if (firstError !== t) firstError!!.addSuppressed(t)
             }
