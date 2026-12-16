@@ -253,7 +253,7 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
                 cut.rows.forEach { row ->
                     val due = row.metricAmount(LocalBranchReportMetricV1.REFUND_DUE)
                     val stockDispositionPending = row.completionStatus != null &&
-                        row.completionStatus != "SETTLED" && row.completionStatus != "COMPLETED"
+                        row.completionStatus != LocalReturnCompletionStatusV1.COMPLETE.name
                     if (row.pendingCount > 0 || (due != null && due.minor > 0L) || row.status != "SETTLED" || stockDispositionPending) {
                         records += LocalRecord(
                             reference = LocalRecordReference(LocalRecordKind.EXCEPTION, row.id, row.revision),

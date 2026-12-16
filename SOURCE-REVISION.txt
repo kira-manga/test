@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=32e83525f9d374623b20c5adc06c0952cf5b50ad
-apps_pos_tree=1adff8ab9f691276d45d4a41a037bd56e3a69019
+branch=pos/pr3c-exceptions-complete-status
+commit=a3e1897d94349dda63c8f4ff9380f0f33de840e5
+apps_pos_tree=e9bf43653172280403985f627144cd19144db835
