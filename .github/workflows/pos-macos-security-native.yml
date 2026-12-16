@@ -35,7 +35,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p native-security-output
-          [[ "$(tr -d '\r\n' < SOURCE-REVISION.txt)" == "$EXPECTED_SOURCE_REVISION" ]]
+          staged_rev="$(awk -F= '$1=="commit"{print $2}' SOURCE-REVISION.txt | tr -d '\r\n')"
+          if [[ -z "$staged_rev" ]]; then
+            staged_rev="$(tr -d '\r\n' < SOURCE-REVISION.txt)"
+          fi
+          [[ "$staged_rev" == "$EXPECTED_SOURCE_REVISION" ]]
           cp SOURCE-REVISION.txt native-security-output/SOURCE-REVISION.txt
           git rev-parse HEAD > native-security-output/HARNESS-REVISION.txt
           printf 'repository=%s\nrun=%s\nattempt=%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > native-security-output/workflow.txt
