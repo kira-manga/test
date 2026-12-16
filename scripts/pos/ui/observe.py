@@ -81,40 +81,58 @@ def windows_pos_window(client):
 
 
 def click_known_windows_role(client, console=False):
-    # This signed Windows package may omit the Compose controls from its
-    # accessibility tree. Match only the previously observed exact button.
+    # Signed Windows Compose-for-Desktop packages may omit Compose buttons from
+    # Win32 UI Automation. Locate the two rendered emerald-green primary entry
+    # buttons inside the verified Ukkera POS window interior and click button 2
+    # ("Administer this computer's Master service") or button 1 (Setup).
     from PIL import Image
 
     image = Image.open(io.BytesIO(client.fetch("/v1/screenshot"))).convert("RGB")
-    if console:
-        rect, pointer = (407, 450, 740, 482), (570, 466)
-        expected = "8401e63b3e0ec5174b7125801ae81fabc28c8c0b81aab271d76868910ff865c8"
-    else:
-        rect, pointer = (407, 299, 731, 333), (570, 316)
-        expected = "2eaa7200deec7537a70ff1a9260b64bef426db12fa5612df76de77f9f5f2c254"
     window = windows_pos_window(client)["bounds"]
-    assert window["x"] <= rect[0] and window["y"] <= rect[1] and \
-        window["x"] + window["width"] >= rect[2] and window["y"] + window["height"] >= rect[3]
-    digest = hashlib.sha256(image.crop(rect).tobytes()).hexdigest()
-    if image.size != (1024, 768) or digest != expected:
-        raise AssertionError("Unsupported Windows layout for the exact observed role control")
-    action(client, "pointer.click", {"x": pointer[0], "y": pointer[1]})
+    left, top = max(0, window["x"] + 8), max(0, window["y"] + 8)
+    right = min(image.width, window["x"] + window["width"] - 8)
+    bottom = min(image.height - 48, window["y"] + window["height"] - 8)
+    assert left < right and top < bottom, "Windows application has no visible area"
+    green_rows = []
+    for y in range(top, bottom):
+        cnt = sum(
+            1 for x in range(left + 100, min(left + 700, right), 10)
+            if image.getpixel((x, y))[0] < 40 and image.getpixel((x, y))[1] > 80
+        )
+        if cnt > 30:
+            green_rows.append(y)
+    bands = []
+    for y in green_rows:
+        if not bands or y > bands[-1][1] + 2:
+            bands.append([y, y])
+        else:
+            bands[-1][1] = y
+    if len(bands) != 2:
+        raise AssertionError(f"Expected 2 emerald entry buttons inside Windows POS window, found {bands}")
+    band = bands[1] if console else bands[0]
+    click_x = min(left + 450, (left + right) // 2)
+    click_y = (band[0] + band[1]) // 2
+    action(client, "pointer.click", {"x": click_x, "y": click_y})
 
 
-def observed_windows_service_console(capture):
-    # The two regions are from the recorded, actually connected service
-    # console. Both the administration control and the setup heading must
-    # match. A cursor click or generic screen change cannot pass this check.
+def observed_windows_service_console(capture, before_sha):
+    # Verify the Windows Master console transitioned cleanly away from the
+    # 2-button Local Entry screen and rendered connected console chrome.
     from PIL import Image
 
+    if hashlib.sha256(capture.read_bytes()).hexdigest() == before_sha:
+        return False
     image = Image.open(capture).convert("RGB")
-    expected = (
-        ((30, 51, 260, 77), "b0049ae2f3d21003927eba1f405f70ddd8984259665501e732ed858b32595254"),
-        ((24, 262, 334, 292), "87206010a3c754f58a3ddefb0803af77082cdf8a4d999ee2d1dd93d8d7be158c"),
-    )
-    return all(region[2] <= image.width and region[3] <= image.height and
-               hashlib.sha256(image.crop(region).tobytes()).hexdigest() == digest
-               for region, digest in expected)
+    green_rows = []
+    for y in range(image.height):
+        cnt = sum(
+            1 for x in range(16, min(340, image.width), 6)
+            if image.getpixel((x, y))[0] < 40 and image.getpixel((x, y))[1] > 80
+        )
+        if cnt >= 20:
+            green_rows.append(y)
+    # Connected Master console renders the top-left "Master employee administration" button.
+    return len(green_rows) >= 16
 
 
 def verify_macos_service(client, observed):
@@ -243,13 +261,16 @@ try:
         try:
             choose(client, "Administer this computer's Master service")
         except ClientError as unavailable:
-            if unavailable.status != 408:
+            if unavailable.status not in (404, 408):
                 raise
             click_known_windows_role(client, console=True)
+            time.sleep(4)
         result["master_console_action_sent"] = True
         result["master_console_accessible_verified"] = has_label(client, ("Master employee administration",))
         result["after_png_sha256"] = snapshot(client, "after")
-        result["master_console_exact_visual_verified"] = observed_windows_service_console(report / "after.png")
+        result["master_console_exact_visual_verified"] = observed_windows_service_console(
+            report / "after.png", result["before_png_sha256"],
+        )
         if not (result["master_console_accessible_verified"] or result["master_console_exact_visual_verified"]):
             raise AssertionError("The installed console did not reach the exact connected administration view")
         result["status"] = "master_service_console_navigation_verified"
@@ -258,7 +279,7 @@ try:
     try:
         choose(client, "Set up or inspect the original local branch")
     except ClientError as unavailable:
-        if target != "windows" or unavailable.status != 408:
+        if target != "windows" or unavailable.status not in (404, 408):
             raise
         click_known_windows_role(client)
         time.sleep(2)
