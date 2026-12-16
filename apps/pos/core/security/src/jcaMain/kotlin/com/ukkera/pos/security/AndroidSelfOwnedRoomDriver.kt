@@ -208,6 +208,8 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
             coroutines.traceStage("bundled-driver-open-before")
             work.requireActive()
             raw = driver.open(databasePath, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+            // Apply busy_timeout immediately on native open so initial Room migrations/open are protected.
+            checkNotNull(raw).prepare("PRAGMA busy_timeout = 15000").use { it.step() }
             coroutines.traceStage("bundled-driver-open-returned")
             val current = anchor.snapshotOriginal().record.nativeDatabase
             current?.let { check(namespace.observeRoomDatabaseIdentity(databasePath, it.boundRoomIdentityHash) == it) }

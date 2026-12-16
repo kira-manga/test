@@ -29,9 +29,16 @@ internal class LocalRpcBusinessOperations {
     }
 
     private val gate = Mutex()
-    private val sessions = mutableListOf<Session>()
+    private val sessions = LinkedHashMap<RpcApplicationSession, Session>()
     private var count = 0
     private var bytes = 0L
+
+    /** True when [actual] still has headroom for another business operation without hitting per-session caps. */
+    suspend fun hasSessionHeadroom(actual: RpcApplicationSession): Boolean = gate.withLock {
+        if (!actual.isActive) return@withLock false
+        val session = sessions[actual] ?: return@withLock true
+        session.operations.size < MAX_SESSION_OPERATIONS && session.bytes <= MAX_SESSION_BYTES / 2L
+    }
 
     suspend fun admit(actual: RpcApplicationSession, access: LocalMasterRpcBusinessAccess,
         procedure: String, requestBinding: PayloadDigest?): Operation? {
@@ -49,7 +56,7 @@ internal class LocalRpcBusinessOperations {
         }
         return gate.withLock {
             if (!actual.isActive) return@withLock null
-            val session = sessions.firstOrNull { it.actual === actual }
+            val session = sessions[actual]
             val prior = session?.operations?.get(resource)
             if (prior != null) return@withLock prior.takeIf {
                 it.procedure == procedure && it.requestBinding == requestBinding && sameBusinessAccess(it.access, access)
@@ -60,7 +67,7 @@ internal class LocalRpcBusinessOperations {
             // The access types, requests, IDs and StoredBytes are immutable. Retain their
             // bounded DATA directly; never retain the bearer-bearing decoded RPC request.
             val operation = Operation(access, procedure, requestBinding, resource, retainedBytes)
-            val target = session ?: Session(actual).also { sessions.add(it) }
+            val target = session ?: Session(actual).also { sessions[actual] = it }
             target.operations[resource] = operation
             target.bytes += retainedBytes; count++; bytes += retainedBytes
             operation
@@ -68,24 +75,24 @@ internal class LocalRpcBusinessOperations {
     }
 
     suspend fun capture(actual: RpcApplicationSession, resource: String): Operation? = gate.withLock {
-        sessions.firstOrNull { it.actual === actual }?.operations?.get(resource)
+        sessions[actual]?.operations?.get(resource)
     }
 
     suspend fun current(actual: RpcApplicationSession, operation: Operation): Boolean = gate.withLock {
-        sessions.firstOrNull { it.actual === actual }?.operations?.get(operation.resource) === operation
+        sessions[actual]?.operations?.get(operation.resource) === operation
     }
 
     /** Called after this exact session's SDK revocation and private binding release settle. */
     suspend fun removeRevoked(actual: RpcApplicationSession) = gate.withLock {
         check(!actual.isActive)
-        sessions.firstOrNull { it.actual === actual }?.let {
-            sessions.remove(it); count -= it.operations.size; bytes -= it.bytes
+        sessions.remove(actual)?.let {
+            count -= it.operations.size; bytes -= it.bytes
         }
         check(count >= 0 && bytes >= 0)
     }
 
     suspend fun removeAllRevoked() = gate.withLock {
-        check(sessions.none { it.actual.isActive })
+        check(sessions.keys.none { it.isActive })
         sessions.clear(); count = 0; bytes = 0L
     }
 

@@ -227,16 +227,36 @@ internal class CurrentCatalogReleaseReader(private val view: CommandReadView, pr
     suspend fun membersMatch(signed: LocalSignedCatalogReleaseV1): Boolean {
         native.requiresCandidate(signed)
         resources += catalogReleaseResources(signed) + native.resources(signed)
+        val members = signed.definition.members
+        // Batch-prefetch all member SKU and publication rows to avoid N+1 SQLite point queries.
+        val skuRows = HashMap<DomainId, StoredAggregate>(members.size)
+        for (chunk in members.map { it.skuId }.distinct().chunked(100)) {
+            skuRows.putAll(view.aggregates(LocalConfigurationProfile.SKU, chunk))
+        }
+        val pubRows = HashMap<DomainId, StoredAggregate>(members.size)
+        for (chunk in members.map { it.publicationId }.distinct().chunked(100)) {
+            pubRows.putAll(view.aggregates(LocalConfigurationProfile.PUBLICATION, chunk))
+        }
+        val currentBySku = HashMap<DomainId, ConfigurationRecord?>(members.size)
+        val extraPubIds = LinkedHashSet<DomainId>()
+        for (member in members) {
+            val current = skuRows[member.skuId]?.let { decodeRecord(view.scope, it) }
+            currentBySku[member.skuId] = current
+            val actualPubId = current?.signedSku()?.definition?.publicationId
+            if (actualPubId != null && actualPubId !in pubRows) {
+                extraPubIds += actualPubId
+            }
+        }
+        for (chunk in extraPubIds.chunked(100)) {
+            pubRows.putAll(view.aggregates(LocalConfigurationProfile.PUBLICATION, chunk))
+        }
         var matches = true
-        for (member in signed.definition.members) {
+        for (member in members) {
             val expected = native.skus.getValue(member.publicationId)
-            val current = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, member.skuId))
-                ?.let { decodeRecord(view.scope, it) }
-            val retained = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, member.publicationId))
-                ?.let { decodeRecord(view.scope, it) }
+            val current = currentBySku[member.skuId]
+            val retained = pubRows[member.publicationId]?.let { decodeRecord(view.scope, it) }
             val actualPublication = current?.signedSku()?.definition?.publicationId?.let { id ->
-                if (id == member.publicationId) retained else view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, id))
-                    ?.let { decodeRecord(view.scope, it) }
+                if (id == member.publicationId) retained else pubRows[id]?.let { decodeRecord(view.scope, it) }
             }
             if (!catalogReleaseBranchMemberMatches(expected, current, retained, actualPublication, native, resources)) matches = false
         }

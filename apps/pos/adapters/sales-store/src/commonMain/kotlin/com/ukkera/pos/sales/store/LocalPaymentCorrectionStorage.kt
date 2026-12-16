@@ -215,8 +215,9 @@ internal class LocalCurrentPaymentCorrectionSources(private val view: CommandRea
                 page.keys.map { it.id.value } == page.keys.map { it.id.value }.distinct().sorted() &&
                 page.keys.all { after == null || it.id.value > checkNotNull(after).value } &&
                 (page.nextAfter == null || page.nextAfter == page.keys.lastOrNull()?.id))
+            val fetched = view.aggregates(kind, page.keys.map { it.id })
             for (key in page.keys) {
-                val row = view.aggregate(key) ?: unavailablePaymentCorrectionSource()
+                val row = fetched[key.id] ?: unavailablePaymentCorrectionSource()
                 requireLocalSalesSource(row.key == key)
                 bytes += row.payload.size.toLong() + 512L
                 requireLocalSalesSource(bytes <= LocalPaymentCorrectionProfileV1.MAX_SCAN_BYTES)

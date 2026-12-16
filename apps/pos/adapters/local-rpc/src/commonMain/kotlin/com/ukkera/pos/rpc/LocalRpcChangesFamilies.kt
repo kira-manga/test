@@ -40,6 +40,21 @@ internal class LocalRpcChangesFamilies {
     private var familyCount = 0
     private var payloadBytes = 0L
 
+    /** True when [session] still has per-session selector/family/byte headroom for [selections]. */
+    suspend fun hasSessionHeadroom(session: RpcApplicationSession, selections: List<ReadRequest>): Boolean {
+        val digests = selections.map(LocalMasterChangesRpcProtocolV1::selectorBinding)
+        val famDigest = familyDigest(digests)
+        return gate.withLock {
+            val retained = sessions[session] ?: return@withLock true
+            val newSelectors = digests.indices.filter { !retained.selectors.containsKey(digests[it]) }
+            val newFamilies = if (retained.families.containsKey(famDigest)) 0 else 1
+            val addBytes = newSelectors.sumOf { selections[it].payload.size.toLong() }
+            retained.selectors.size + newSelectors.size <= MAX_SESSION_SELECTORS &&
+                retained.families.size + newFamilies <= MAX_SESSION_FAMILIES &&
+                retained.bytes + addBytes <= MAX_SESSION_BYTES
+        }
+    }
+
     /** Preflight counts/bytes and exact digest equality before making any retained copy. */
     suspend fun admit(session: RpcApplicationSession, selections: List<ReadRequest>): Admission {
         require(selections.size in 1..32 && selections.sumOf { it.payload.size.toLong() } <= 65_536)

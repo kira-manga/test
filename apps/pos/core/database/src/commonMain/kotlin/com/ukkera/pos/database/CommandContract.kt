@@ -261,6 +261,16 @@ public interface CommandReadView : BusinessFactRead {
         requiredMarker: String? = null,
         predicate: (CommittedCommandResultEvidence) -> Boolean,
     ): CommittedCommandResultEvidence? = null
+
+    /**
+     * Single-pass paginated scan over committed command results for [commands] ordered by journal
+     * sequence ascending. Returns `true` when executed against durable storage, or `false` if this
+     * read view does not implement single-pass scanning (caller may fall back to per-document lookup).
+     */
+    public suspend fun scanCommittedCommandResults(
+        commands: Set<String>,
+        onResult: (CommittedCommandResultEvidence) -> Unit,
+    ): Boolean = false
 }
 
 public class AggregateChange(

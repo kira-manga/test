@@ -278,7 +278,34 @@ public class LocalBranchSummaryReadHandler(
         val throughBound = query.periodThroughExclusive
         fun asOfPeriodEnd(timestamp: UtcInstant): Boolean = throughBound == null || timestamp < throughBound
 
+        // Single-pass index of retail SALE_FINALIZED & COLLECTION_LOCKED timestamps (replaces O(N*M) instr() BLOB scans).
+        var retailTimelineScanned = false
+        var retailTimelineSupported = false
+        val retailSaleFinalizedMap = HashMap<DomainId, UtcInstant>()
+        val retailCollectionLockedMap = HashMap<DomainId, UtcInstant>()
+        suspend fun ensureRetailTimelineScanned() {
+            if (retailTimelineScanned) return
+            retailTimelineScanned = true
+            retailTimelineSupported = readView.scanCommittedCommandResults(RETAIL_COLLECTION_BEGIN_COMMANDS) { ev ->
+                val decoded = runCatching { LocalSalesResultCodec.decode(ev.result) }.getOrNull()
+                if (decoded is LocalSalesResultV1.Applied) {
+                    val docId = decoded.documentId
+                    if (docId != null) {
+                        when (decoded.action) {
+                            LocalSalesAction.SALE_FINALIZED ->
+                                if (docId !in retailSaleFinalizedMap) retailSaleFinalizedMap[docId] = ev.committedAt
+                            LocalSalesAction.COLLECTION_LOCKED ->
+                                if (docId !in retailCollectionLockedMap) retailCollectionLockedMap[docId] = ev.committedAt
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+
         suspend fun retailSaleFinalizedTime(saleId: DomainId, fallback: suspend () -> UtcInstant): UtcInstant {
+            ensureRetailTimelineScanned()
+            if (retailTimelineSupported) return retailSaleFinalizedMap[saleId] ?: fallback()
             val matched = readView.firstCommittedCommandResultForDocument(
                 RETAIL_COLLECTION_BEGIN_COMMANDS,
                 saleId,
@@ -640,7 +667,24 @@ public class LocalBranchSummaryReadHandler(
                 null -> null
             })?.let(::UtcInstant)
 
+        var foodTimelineScanned = false
+        var foodTimelineSupported = false
+        val foodCollectionLockedMap = HashMap<DomainId, UtcInstant>()
+        suspend fun ensureFoodTimelineScanned() {
+            if (foodTimelineScanned) return
+            foodTimelineScanned = true
+            foodTimelineSupported = readView.scanCommittedCommandResults(FOOD_COLLECTION_BEGIN_COMMANDS) { ev ->
+                val decoded = runCatching { LocalFoodFinancialCodecV1.result(ev.result) }.getOrNull()
+                val docId = decoded?.documentId
+                if (decoded != null && decoded.code == "food.collection.locked" && docId != null && docId !in foodCollectionLockedMap) {
+                    foodCollectionLockedMap[docId] = ev.committedAt
+                }
+            }
+        }
+
         suspend fun retailCollectionLockTime(collectionId: DomainId, sessionOpenedAt: UtcInstant): UtcInstant {
+            ensureRetailTimelineScanned()
+            if (retailTimelineSupported) return retailCollectionLockedMap[collectionId] ?: sessionOpenedAt
             val matched = readView.firstCommittedCommandResultForDocument(
                 RETAIL_COLLECTION_BEGIN_COMMANDS,
                 collectionId,
@@ -655,6 +699,8 @@ public class LocalBranchSummaryReadHandler(
         }
 
         suspend fun foodCollectionLockTime(collectionId: DomainId, sessionOpenedAt: UtcInstant): UtcInstant {
+            ensureFoodTimelineScanned()
+            if (foodTimelineSupported) return foodCollectionLockedMap[collectionId] ?: sessionOpenedAt
             val matched = readView.firstCommittedCommandResultForDocument(
                 FOOD_COLLECTION_BEGIN_COMMANDS,
                 collectionId,
@@ -779,6 +825,7 @@ public class LocalBranchSummaryReadHandler(
         }
         scanPages(LocalFoodFinancialProfileV1.COLLECTION) { pageIds ->
             val recipes = checkNotNull(foodRecipes) { "report.summary.food_recipes_unavailable" }
+            prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.COLLECTION, pageIds)
             val pageFoodCollections = pageIds.map { id ->
                 val cut = foodFinancialCollectionCut(readView, id, recipes, includeClosed = true)
                 val col = cut.value
@@ -786,6 +833,9 @@ public class LocalBranchSummaryReadHandler(
                 col.saleId?.let { requireFoodReportPaid(readView, col, it) }
                 requireFoodReportCancellation(readView, col)
                 id to col
+            }
+            if (hasPeriodFilter) {
+                prefetchCashSessions(pageFoodCollections.map { (_, col) -> col.cashSessionId })
             }
             val attemptStartedAt = if (hasPeriodFilter) {
                 readView.committedOperationsRecordedAt(

@@ -4853,6 +4853,44 @@ internal class TransactionView private constructor(
         }
     }
 
+    override suspend fun scanCommittedCommandResults(
+        commands: Set<String>,
+        onResult: (CommittedCommandResultEvidence) -> Unit,
+    ): Boolean {
+        ensureBody()
+        if (physicalTrace != null) { physicalTrace.fail(); unavailable() }
+        if (commands.isEmpty()) return true
+        val sortedCommands = commands.onEach(::requireProtocolName).sorted()
+        val pageSize = 128
+        var afterSequence = Long.MIN_VALUE
+        try {
+            while (true) {
+                val rows = dao.committedCommandResultsPage(
+                    scope.storageKey(),
+                    sortedCommands,
+                    afterSequence,
+                    pageSize,
+                )
+                ensureBody()
+                for (row in rows) {
+                    onResult(
+                        CommittedCommandResultEvidence(
+                            result = StoredBytes(row.result),
+                            committedAt = UtcInstant.parseCanonical(row.committedAt),
+                        ),
+                    )
+                }
+                if (rows.size < pageSize) return true
+                afterSequence = rows.last().sequence
+            }
+        } catch (cancelled: CancellationException) {
+            if (cancellation == null) cancellation = cancelled
+            throw cancelled
+        } catch (_: Exception) {
+            unavailable()
+        }
+    }
+
     override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? = tracedRetainedRead(operationId) {
         val operationMetadata = retainedRead { dao.retainedOperationMetadata(scope.storageKey(), operationId.value) }
         val journalMetadata = retainedRead { dao.retainedJournalMetadata(scope.storageKey(), operationId.value) }

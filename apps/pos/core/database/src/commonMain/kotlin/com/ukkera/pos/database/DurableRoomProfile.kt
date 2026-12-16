@@ -8,11 +8,13 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.ukkera.pos.security.SelfOwnedNativeRoomCoroutineDriver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 
 /**
  * Room3 3.0.3 WAL durability profile (Option B / #727):
  * - Enforces `PRAGMA journal_mode = WAL` with `PRAGMA synchronous = FULL`, `PRAGMA foreign_keys = ON`,
- *   `PRAGMA busy_timeout = 15000`, `PRAGMA wal_autocheckpoint = 1000`, and `PRAGMA cache_size = -32768`.
+ *   `PRAGMA busy_timeout = 15000`, `PRAGMA wal_autocheckpoint = 1000`, and right-sized page cache
+ *   (`PRAGMA cache_size = -8192` on writer / `-4096` on pooled WAL readers, bounding total native RAM).
  * - Intercepts Room's automatic WAL `PRAGMA synchronous = NORMAL` downgrade during initial connection
  *   setup so `FULL` durability holds BEFORE migrations, schema creation, and every subsequent query
  *   (without silently repairing explicit post-open tampering).
@@ -29,7 +31,7 @@ internal fun <T : RoomDatabase> buildDurableRoom(
     val configuredBuilder = builder
         .setDriver(configuredDriver)
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-        .setQueryCoroutineContext(owned?.contextForActualBuilder(driver) ?: Dispatchers.Default)
+        .setQueryCoroutineContext(owned?.contextForActualBuilder(driver) ?: Dispatchers.IO)
         .addCallback(DurableRoomTuningCallback)
         .addCallback(ImmutableFactsCallback)
     if (owned != null) {
@@ -89,7 +91,7 @@ private object DurableRoomTuningCallback : RoomDatabase.Callback() {
         connection.prepare("PRAGMA foreign_keys = ON").use { it.step() }
         connection.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
         connection.prepare("PRAGMA wal_autocheckpoint = 1000").use { it.step() }
-        connection.prepare("PRAGMA cache_size = -32768").use { it.step() }
+        connection.prepare("PRAGMA cache_size = -8192").use { it.step() }
     }
 }
 
@@ -102,10 +104,11 @@ private class DurableWalSqliteDriver(
         val raw = delegate.open(fileName)
         return try {
             // Apply connection-local defaults on BOTH writer and WAL reader pool connections.
+            // Pooled reader connections keep a bounded 4 MiB cache (-4096); writer upgrades to 8 MiB in onOpen.
             raw.prepare("PRAGMA synchronous = FULL").use { it.step() }
             raw.prepare("PRAGMA foreign_keys = ON").use { it.step() }
             raw.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
-            raw.prepare("PRAGMA cache_size = -32768").use { it.step() }
+            raw.prepare("PRAGMA cache_size = -4096").use { it.step() }
             DurableWalConnection(raw)
         } catch (failure: Throwable) {
             try { raw.close() } catch (_: Throwable) { }

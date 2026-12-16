@@ -170,7 +170,7 @@ internal class LocalRpcMasterSessionIngress(
         try {
             while (isActive && !isRetired()) {
                 delay(1000)
-                maintenanceGate.withLock { discardExpiredEntries() }
+                discardExpiredEntries()
                 businessRequestCustody.reap()
                 currentIdentityRequestCustody.reap()
             }
@@ -361,7 +361,7 @@ internal class LocalRpcMasterSessionIngress(
         }
     }
 
-    private suspend fun discardExpiredEntries() {
+    private suspend fun discardExpiredEntries() = maintenanceGate.withLock {
         val expired = gate.withLock {
             entries.filter { !it.scope.session.isActive || !it.physical.isConnected }
         }
@@ -624,7 +624,9 @@ internal class LocalRpcMasterSessionIngress(
                     reusable(it) && samePrincipal(it.binding.originalIdentityFor(it.scope), principal)
                 } }
             }
-            val existing = if (retained?.binding?.canAdmitResource(RESOURCE_ADMISSION_BUDGET) == true) retained else null
+            val existing = if (retained?.binding?.canAdmitResource(RESOURCE_ADMISSION_BUDGET) == true &&
+                businessOperations.hasSessionHeadroom(retained.scope.session)
+            ) retained else null
             val binding: LocalRpcIdentityBinding
             val base: RpcAuthorizationScope
             stage = LocalMasterRpcReadStage.BASE_SCOPE
@@ -763,7 +765,9 @@ internal class LocalRpcMasterSessionIngress(
                     reusable(it) && samePrincipal(it.binding.originalIdentityFor(it.scope), principal)
                 } }
             }
-            val existing = if (retained?.binding?.canAdmitResource(RESOURCE_ADMISSION_BUDGET) == true) retained else null
+            val existing = if (retained?.binding?.canAdmitResource(RESOURCE_ADMISSION_BUDGET) == true &&
+                changesFamilies.hasSessionHeadroom(retained.scope.session, selections)
+            ) retained else null
             val binding: LocalRpcIdentityBinding
             val base: RpcAuthorizationScope
             stage = LocalMasterRpcReadStage.BASE_SCOPE

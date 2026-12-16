@@ -256,6 +256,7 @@ public class MasterHistoryCompactionExecutorV1(
         now: UtcInstant,
         openRecordSequenceFloor: Long? = null,
         protectedOperationIds: Set<OperationId> = emptySet(),
+        ignoreStoreSyncOutbox: Boolean = true,
     ): CompactionEligibilityWindowV1 {
         val scopeKey = scope.storageKey()
         val epoch = authority.epoch.value
@@ -297,12 +298,24 @@ public class MasterHistoryCompactionExecutorV1(
                         }
                     }
                 }
-                val outboxOpIds = usePrepared(
-                    "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    buildSet {
-                        while (stmt.step()) add(stmt.getText(0))
+                val outboxOpIds = if (ignoreStoreSyncOutbox) {
+                    usePrepared(
+                        "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ? AND kind != ?",
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        stmt.bindText(2, SYNC_JOB)
+                        buildSet {
+                            while (stmt.step()) add(stmt.getText(0))
+                        }
+                    }
+                } else {
+                    usePrepared(
+                        "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        buildSet {
+                            while (stmt.step()) add(stmt.getText(0))
+                        }
                     }
                 }
                 seqRows to outboxOpIds
@@ -324,7 +337,9 @@ public class MasterHistoryCompactionExecutorV1(
         }
 
         val headSequence = rows.last().sequence
-        val positionProtectedFloor = (headSequence - policy.minimumCursorLagPositions + 1L).coerceAtLeast(1L)
+        // Protect minimumCursorLagPositions + 1 trailing sequences (headSequence - minimumCursorLagPositions..headSequence)
+        // so a client presenting lag == minimumCursorLagPositions still finds its previous.sequence anchor row.
+        val positionProtectedFloor = (headSequence - policy.minimumCursorLagPositions).coerceAtLeast(1L)
 
         // Walk backward from headSequence to protect the full >= 4 MiB trailing journal_envelope window.
         var tailBytes = 0L
@@ -1106,7 +1121,8 @@ public class MasterHistoryCompactionExecutorV1(
                         }
                     }
                 }
-                // Copy ALL pending outbox_intent rows for scope (never drop pending outbox intents).
+                // Copy ALL pending business outbox_intent rows plus hot-window SYNC_JOB rows (pruning
+                // archived store-owned SYNC_JOB rows whose operation was compacted into the sealed archive).
                 usePrepared(
                     "SELECT scope, operationId, ordinal, kind, body, bodyHash FROM outbox_intent WHERE scope = ? ORDER BY operationId ASC, ordinal ASC",
                 ) { s ->
@@ -1116,6 +1132,7 @@ public class MasterHistoryCompactionExecutorV1(
                             s.getText(0), s.getText(1), s.getLong(2),
                             s.getText(3), s.getBlob(4), s.getText(5),
                         )
+                        if (row.operationId !in hotOpIdSet && row.kind == SYNC_JOB) continue
                         check(row.operationId in hotOpIdSet) { "compaction.replica.orphaned_outbox_intent" }
                         allOutboxes += row
                     }

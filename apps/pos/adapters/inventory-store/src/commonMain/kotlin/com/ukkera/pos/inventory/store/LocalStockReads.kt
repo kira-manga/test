@@ -1,6 +1,7 @@
 package com.ukkera.pos.inventory.store
 
 import com.ukkera.pos.database.AggregateKey
+import com.ukkera.pos.database.ClaimKey
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.MasterReadHandler
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
@@ -8,6 +9,9 @@ import com.ukkera.pos.database.LocalMasterStockTransferRpcKeysV1
 import com.ukkera.pos.database.PreparedRead
 import com.ukkera.pos.database.ReadContext
 import com.ukkera.pos.database.ReadKey
+import com.ukkera.pos.database.StockRelationalAccess
+import com.ukkera.pos.database.StockRelationalReadView
+import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.queryDigest
 import com.ukkera.pos.inventory.InventoryRecordCodec
@@ -135,13 +139,26 @@ private class StockQuantitiesRead(private val repository: LocalStockRepository, 
             .take(request.limit + 1)
         val selected = refs.take(request.limit)
         val nextAfter = if (refs.size > request.limit) selected.last().second else null
+        val batchView: CommandReadView = if (serialCut == null) {
+            val cache = StockReadPointCache(view)
+            cache.prefetchAggregates(LocalStockStoreProfile.POSITION, selected.map { it.second })
+            val activeResIds = item?.value?.activeReservationIds.orEmpty()
+            if (activeResIds.isNotEmpty()) {
+                cache.prefetchAggregates(LocalStockStoreProfile.RESERVATION, activeResIds)
+                cache.prefetchClaims(activeResIds.map { LocalStockStoreProfile.reservationClaim(it) })
+            }
+            if (view is StockRelationalReadView) StockReadRelationalBatchView(view, cache)
+            else StockReadPlainBatchView(view, cache)
+        } else {
+            view
+        }
         val positions = selected.map { (reference, id) ->
             if (serialCut != null) {
                 val row = serialCut.state.positions[reference.key(view.scope)]
                     ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
                 Triple(id, row.row.revision, row.value)
             } else {
-                val row = repository.record(view, AggregateKey(LocalStockStoreProfile.POSITION, id), StockPositionWire.serializer())
+                val row = repository.record(batchView, AggregateKey(LocalStockStoreProfile.POSITION, id), StockPositionWire.serializer())
                     ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
                 localStockCheck(row.value.position == reference, LocalStockFailure.STORAGE_INCONSISTENT)
                 val value = InventoryRecordCodec.decodePosition(row.value.encoded, reference.key(view.scope))
@@ -150,15 +167,34 @@ private class StockQuantitiesRead(private val repository: LocalStockRepository, 
             }
         }
         val reservations = serialCut?.snapshot?.reservations?.toMutableList() ?: mutableListOf<StockReservation>()
-        for (id in if (serialCut == null) item?.value?.activeReservationIds.orEmpty() else emptyList()) {
-            val raw = repository.record(view, LocalStockStoreProfile.reservationKey(id), StockReservationWire.serializer())
-                ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
-            localStockCheck(view.claim(LocalStockStoreProfile.reservationClaim(id)) == id, LocalStockFailure.STORAGE_INCONSISTENT)
-            val reservation = InventoryRecordCodec.decodeReservation(raw.value.encoded, InventoryScope(context.scope.companyId, context.scope.branchId), id, raw.value.revision)
-            localStockCheck(reservation.retainsStockClaim && reservation.allocations.any { it.position.pool.skuId == skuId }, LocalStockFailure.STORAGE_INCONSISTENT)
-            for (allocation in reservation.allocations) localStockCheck(view.claim(LocalStockStoreProfile.allocationClaim(allocation.allocationId)) == id,
-                LocalStockFailure.STORAGE_INCONSISTENT)
-            reservations += reservation
+        val unbatchedReservations = if (serialCut == null) {
+            item?.value?.activeReservationIds.orEmpty().map { id ->
+                val raw = repository.record(batchView, LocalStockStoreProfile.reservationKey(id), StockReservationWire.serializer())
+                    ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
+                localStockCheck(batchView.claim(LocalStockStoreProfile.reservationClaim(id)) == id, LocalStockFailure.STORAGE_INCONSISTENT)
+                val reservation = InventoryRecordCodec.decodeReservation(raw.value.encoded, InventoryScope(context.scope.companyId, context.scope.branchId), id, raw.value.revision)
+                localStockCheck(reservation.retainsStockClaim && reservation.allocations.any { it.position.pool.skuId == skuId }, LocalStockFailure.STORAGE_INCONSISTENT)
+                id to reservation
+            }
+        } else emptyList()
+        if (unbatchedReservations.isNotEmpty()) {
+            val allocClaims = unbatchedReservations.flatMap { (_, res) ->
+                res.allocations.map { LocalStockStoreProfile.allocationClaim(it.allocationId) }
+            }
+            if (allocClaims.isNotEmpty()) {
+                val grouped = allocClaims.groupBy { it.namespace }
+                for ((ns, keys) in grouped) {
+                    for (chunk in keys.map { it.key }.distinct().chunked(100)) {
+                        batchView.claims(ns, chunk)
+                    }
+                }
+            }
+            for ((id, reservation) in unbatchedReservations) {
+                for (allocation in reservation.allocations) {
+                    localStockCheck(batchView.claim(LocalStockStoreProfile.allocationClaim(allocation.allocationId)) == id, LocalStockFailure.STORAGE_INCONSISTENT)
+                }
+                reservations += reservation
+            }
         }
         // Individual original producers are not a substitute for this current aggregate cut
         // check. A real count shortage retains protected HELD claims above physical custody.
@@ -342,4 +378,78 @@ private class StockTransferRead(private val repository: LocalStockRepository, pr
             stockEncode(StockTransferReadWire(1, value), StockTransferReadWire.serializer())
         }
     }
+}
+
+private class StockReadPointCache(private val delegate: CommandReadView) {
+    private val aggregateCache = HashMap<AggregateKey, StoredAggregate?>()
+    private val claimCache = HashMap<ClaimKey, DomainId?>()
+
+    suspend fun prefetchAggregates(kind: String, ids: List<DomainId>) {
+        if (ids.isEmpty()) return
+        val missing = ids.distinct().filter { !aggregateCache.containsKey(AggregateKey(kind, it)) }
+        for (chunk in missing.chunked(100)) {
+            val fetched = delegate.aggregates(kind, chunk)
+            for (id in chunk) aggregateCache[AggregateKey(kind, id)] = fetched[id]
+        }
+    }
+
+    suspend fun prefetchClaims(keys: List<ClaimKey>) {
+        if (keys.isEmpty()) return
+        for ((ns, grouped) in keys.distinct().groupBy { it.namespace }) {
+            val missing = grouped.map { it.key }.filter { !claimCache.containsKey(ClaimKey(ns, it)) }
+            for (chunk in missing.chunked(100)) {
+                val fetched = delegate.claims(ns, chunk)
+                for (k in chunk) claimCache[ClaimKey(ns, k)] = fetched[k]
+            }
+        }
+    }
+
+    suspend fun aggregate(key: AggregateKey): StoredAggregate? {
+        if (aggregateCache.containsKey(key)) return aggregateCache[key]
+        val row = delegate.aggregate(key)
+        aggregateCache[key] = row
+        return row
+    }
+
+    suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> {
+        prefetchAggregates(kind, ids)
+        val out = LinkedHashMap<DomainId, StoredAggregate>(ids.size)
+        for (id in ids) aggregateCache[AggregateKey(kind, id)]?.let { out[id] = it }
+        return out
+    }
+
+    suspend fun claim(key: ClaimKey): DomainId? {
+        if (claimCache.containsKey(key)) return claimCache[key]
+        val owner = delegate.claim(key)
+        claimCache[key] = owner
+        return owner
+    }
+
+    suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> {
+        prefetchClaims(keys.map { ClaimKey(namespace, it) })
+        val out = LinkedHashMap<String, DomainId>(keys.size)
+        for (k in keys) claimCache[ClaimKey(namespace, k)]?.let { out[k] = it }
+        return out
+    }
+}
+
+private class StockReadPlainBatchView(
+    private val delegate: CommandReadView,
+    private val cache: StockReadPointCache,
+) : CommandReadView by delegate {
+    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = cache.aggregate(key)
+    override suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> = cache.aggregates(kind, ids)
+    override suspend fun claim(key: ClaimKey): DomainId? = cache.claim(key)
+    override suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> = cache.claims(namespace, keys)
+}
+
+private class StockReadRelationalBatchView(
+    private val delegate: StockRelationalReadView,
+    private val cache: StockReadPointCache,
+) : StockRelationalReadView, CommandReadView by delegate {
+    override suspend fun stockRelationalAccess(): StockRelationalAccess = delegate.stockRelationalAccess()
+    override suspend fun aggregate(key: AggregateKey): StoredAggregate? = cache.aggregate(key)
+    override suspend fun aggregates(kind: String, ids: List<DomainId>): Map<DomainId, StoredAggregate> = cache.aggregates(kind, ids)
+    override suspend fun claim(key: ClaimKey): DomainId? = cache.claim(key)
+    override suspend fun claims(namespace: String, keys: List<String>): Map<String, DomainId> = cache.claims(namespace, keys)
 }

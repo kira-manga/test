@@ -235,6 +235,15 @@ class MasterHistoryCompactionExecutorV1Test {
                         s.step()
                     }
                     val outboxBody = "{\"deliver\":\"hot-intent\"}".encodeToByteArray()
+                    // Store-owned SYNC_JOB ("journal.upload") rows exist for every committed op on real stores;
+                    // verify seq 1 SYNC_JOB does NOT deadlock compaction when ignoreStoreSyncOutbox = true!
+                    usePrepared(
+                        "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
+                    ) { s ->
+                        s.bindText(1, scopeKey); s.bindText(2, opIdsBySeq.getValue(1L).value); s.bindLong(3, 0L)
+                        s.bindText(4, SYNC_JOB); s.bindBlob(5, outboxBody); s.bindText(6, sha256(outboxBody).value)
+                        s.step()
+                    }
                     usePrepared(
                         "INSERT INTO outbox_intent(scope, operationId, ordinal, kind, body, bodyHash) VALUES(?,?,?,?,?,?)",
                     ) { s ->
@@ -313,7 +322,8 @@ class MasterHistoryCompactionExecutorV1Test {
                 verifier = verifier,
             )
 
-            // 1. Open-record protection: openRecordSequenceFloor = 41 restricts eligible range to 1..40!
+            // 1. Open-record protection: openRecordSequenceFloor = 41 restricts eligible range to 1..40,
+            //    and positionProtectedFloor protects headSequence - minimumCursorLagPositions (4200 - 4096 = 104)!
             val openFloorEligibility = executor.computeEligibility(
                 database = sourceFixture.database,
                 scope = TEST_SCOPE,
@@ -321,6 +331,7 @@ class MasterHistoryCompactionExecutorV1Test {
                 now = now,
                 openRecordSequenceFloor = 41L,
             )
+            assertEquals(104L, openFloorEligibility.positionProtectedFloor)
             assertEquals(SequenceRange(JournalSequence(1L), JournalSequence(40L)), openFloorEligibility.eligibleRange)
 
             // 2. Protected operationId barrier: protecting seq 25 restricts eligible range to 1..24!

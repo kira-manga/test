@@ -202,6 +202,21 @@ internal interface MasterDao {
         limit: Int,
     ): List<CommittedResultRow>
 
+    @Query("""
+        SELECT sequence, result, committedAt
+        FROM operation_result
+        WHERE scope=:scope AND outcome='committed' AND command IN (:commands)
+          AND sequence > :afterSequence
+        ORDER BY sequence ASC
+        LIMIT :limit
+    """)
+    suspend fun committedCommandResultsPage(
+        scope: String,
+        commands: List<String>,
+        afterSequence: Long,
+        limit: Int,
+    ): List<CommittedResultRow>
+
     // Separate point lookups intentionally expose orphans. No join or length
     // predicate may turn a malformed/oversized pair into an apparent absence.
     // CAST(... AS BLOB) measures text bytes including content after embedded NUL.
