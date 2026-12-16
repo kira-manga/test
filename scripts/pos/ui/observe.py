@@ -80,11 +80,10 @@ def windows_pos_window(client):
     return matches[0]
 
 
-def click_known_windows_role(client, console=False):
+def click_windows_emerald_button(client, index, expected_count=None):
     # Signed Windows Compose-for-Desktop packages may omit Compose buttons from
-    # Win32 UI Automation. Locate the two rendered emerald-green primary entry
-    # buttons inside the verified Ukkera POS window interior and click button 2
-    # ("Administer this computer's Master service") or button 1 (Setup).
+    # Win32 UI Automation. Locate rendered emerald-green primary buttons inside
+    # the verified Ukkera POS window interior and click the requested button.
     from PIL import Image
 
     image = Image.open(io.BytesIO(client.fetch("/v1/screenshot"))).convert("RGB")
@@ -107,26 +106,32 @@ def click_known_windows_role(client, console=False):
             bands.append([y, y])
         else:
             bands[-1][1] = y
-    if len(bands) != 2:
-        raise AssertionError(f"Expected 2 emerald entry buttons inside Windows POS window, found {bands}")
-    band = bands[1] if console else bands[0]
+    if expected_count is not None and len(bands) != expected_count:
+        raise AssertionError(f"Expected {expected_count} emerald buttons inside Windows POS window, found {bands}")
+    if index >= len(bands):
+        raise AssertionError(f"Requested emerald button index {index}, only found {bands}")
+    band = bands[index]
     click_x = min(left + 450, (left + right) // 2)
     click_y = (band[0] + band[1]) // 2
     action(client, "pointer.click", {"x": click_x, "y": click_y})
 
 
+def click_known_windows_role(client, console=False):
+    click_windows_emerald_button(client, index=1 if console else 0, expected_count=2)
+
+
 def observed_windows_service_console(capture, before_sha):
     # Verify the Windows Master console transitioned cleanly away from the
-    # 2-button Local Entry screen and rendered connected console chrome.
+    # Local Entry / Mode Selection screens and rendered connected console chrome.
     from PIL import Image
 
     if hashlib.sha256(capture.read_bytes()).hexdigest() == before_sha:
         return False
     image = Image.open(capture).convert("RGB")
     green_rows = []
-    for y in range(image.height):
+    for y in range(min(180, image.height)):
         cnt = sum(
-            1 for x in range(16, min(340, image.width), 6)
+            1 for x in range(16, min(360, image.width), 6)
             if image.getpixel((x, y))[0] < 40 and image.getpixel((x, y))[1] > 80
         )
         if cnt >= 20:
@@ -141,6 +146,9 @@ def verify_macos_service(client, observed):
     assert not agent.exists(), "Expected a fresh macOS user service"
     choose(client, "Administer this computer's Master service")
     observed["master_console_action_sent"] = True
+    if has_label(client, ("LIVE production setup",)):
+        choose(client, "LIVE production setup")
+        observed["live_mode_selected"] = True
     choose(client, "Install Master service")
     observed["install_service_ui_action_sent"] = True
 
@@ -260,10 +268,18 @@ try:
     if console:
         try:
             choose(client, "Administer this computer's Master service")
+            if has_label(client, ("LIVE production setup",)):
+                choose(client, "LIVE production setup")
+                result["live_mode_selected"] = True
         except ClientError as unavailable:
             if unavailable.status not in (404, 408):
                 raise
             click_known_windows_role(client, console=True)
+            time.sleep(2)
+            result["mode_selection_png_sha256"] = snapshot(client, "mode_selection")
+            # LocalSetupModeSelectionScreen renders "LIVE production setup" as the single primary emerald button.
+            click_windows_emerald_button(client, index=0, expected_count=1)
+            result["live_mode_selected"] = True
             time.sleep(4)
         result["master_console_action_sent"] = True
         result["master_console_accessible_verified"] = has_label(client, ("Master employee administration",))
