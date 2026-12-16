@@ -40,6 +40,7 @@ class LocalEndpointRoleTemplatesGatewayNativeSupportingTest {
                         limits = PermissionLimits(),
                         ownerAccess = OwnerAccess.OWN_ONLY,
                         namedSubjectId = ownerId,
+                        delegationCeiling = PermissionLimits(),
                     ),
                     PermissionGrant(
                         permission = Permission(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM),
@@ -48,6 +49,7 @@ class LocalEndpointRoleTemplatesGatewayNativeSupportingTest {
                         limits = PermissionLimits(),
                         ownerAccess = OwnerAccess.OWN_ONLY,
                         namedSubjectId = ownerId,
+                        delegationCeiling = PermissionLimits(),
                     ),
                 )
             },

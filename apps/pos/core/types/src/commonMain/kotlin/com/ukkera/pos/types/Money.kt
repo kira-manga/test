@@ -1,6 +1,5 @@
 package com.ukkera.pos.types
 
-import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -25,16 +24,22 @@ public data class Money(
 ) {
     public operator fun plus(other: Money): Money {
         require(currency == other.currency) { "Currency mismatch" }
-        return copy(minor = (BigInteger.fromLong(minor) + BigInteger.fromLong(other.minor)).longValue(true))
+        val r = minor + other.minor
+        if (((minor xor r) and (other.minor xor r)) < 0L) throw ArithmeticException("Money overflow")
+        return copy(minor = r)
     }
 
     public operator fun minus(other: Money): Money {
         require(currency == other.currency) { "Currency mismatch" }
-        return copy(minor = (BigInteger.fromLong(minor) - BigInteger.fromLong(other.minor)).longValue(true))
+        val r = minor - other.minor
+        if (((minor xor other.minor) and (minor xor r)) < 0L) throw ArithmeticException("Money overflow")
+        return copy(minor = r)
     }
 
-    public operator fun unaryMinus(): Money =
-        copy(minor = (BigInteger.ZERO - BigInteger.fromLong(minor)).longValue(true))
+    public operator fun unaryMinus(): Money {
+        if (minor == Long.MIN_VALUE) throw ArithmeticException("Money overflow")
+        return copy(minor = -minor)
+    }
 }
 
 /** Canonical decimal-string JSON, never an IEEE-754 number or exponent. */

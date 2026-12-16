@@ -271,6 +271,7 @@ public object StandardEan13ScaleLabelRulesV1 {
         prefixDigits: String,
         currency: Currency,
         hasInternalPayloadCheckDigit: Boolean = false,
+        payloadScale: Int = currency.fractionDigits,
     ): WeightedBarcodeFormatRule {
         require(prefixDigits in STANDARD_PREFIXES) {
             "Standard supermarket EAN-13 price-label prefix must be in 20..29, got '$prefixDigits'"
@@ -286,7 +287,7 @@ public object StandardEan13ScaleLabelRulesV1 {
             itemCodeLength = 5,
             payloadStart = payloadStart,
             payloadLength = payloadLength,
-            payloadScale = 0,
+            payloadScale = payloadScale,
             payloadKind = WeightedBarcodePayloadKind.PRICE_MINOR,
             weightUnitId = null,
             currency = currency,

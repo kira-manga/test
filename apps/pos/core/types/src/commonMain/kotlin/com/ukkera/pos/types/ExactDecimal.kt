@@ -229,11 +229,13 @@ public class ExactRational private constructor(
                 n /= a
                 d /= a
             }
-            if (n.abs().toString().length > MAX_COMPONENT_DIGITS || d.toString().length > MAX_COMPONENT_DIGITS) {
+            if (n.abs() >= maxComponentLimit || d >= maxComponentLimit) {
                 throw ArithmeticException("Exact rational exceeds component digit bound")
             }
             return ExactRational(n, d)
         }
+
+        private val maxComponentLimit: BigInteger = BigInteger.fromLong(10).pow(MAX_COMPONENT_DIGITS)
     }
 }
 

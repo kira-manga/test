@@ -264,4 +264,64 @@ class ResumableBulkOpeningStockTest {
             ).reason,
         )
     }
+
+    @Test
+    fun bulkOpeningSupportsWarehouseScopedExistingPoolsAndEnforcesSerializedSliceInvariants() {
+        val wh2 = id(901)
+        val allocWh2 = OpeningAllocationCeiling(id(902), skuA, wh2, Quantity(unit, 5, 0), Money(Currency.EGP, 5_000))
+        // Existing stock for skuA in warehouse `wh` MUST NOT block first-entry opening for skuA in `wh2`!
+        val okWh2 = ResumableBulkOpeningPlanner.plan(
+            batchId = id(903),
+            scope = scope,
+            basisId = basis,
+            basisRevision = Revision(1),
+            ceilings = listOf(allocWh2),
+            positiveSlices = listOf(CountedOpeningSlice(id(904), allocWh2.allocationId, skuA, wh2, Quantity(unit, 2, 0), Money(Currency.EGP, 2_000))),
+            explicitZeroAllocations = emptySet(),
+            existingStockPools = setOf(skuA to wh),
+        )
+        assertIs<BulkOpeningPlanResult.Planned>(okWh2)
+
+        // Existing stock for (skuA, wh2) MUST block first-entry opening in wh2!
+        val blockedWh2 = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                batchId = id(905),
+                scope = scope,
+                basisId = basis,
+                basisRevision = Revision(1),
+                ceilings = listOf(allocWh2),
+                positiveSlices = listOf(CountedOpeningSlice(id(906), allocWh2.allocationId, skuA, wh2, Quantity(unit, 2, 0), Money(Currency.EGP, 2_000))),
+                explicitZeroAllocations = emptySet(),
+                existingStockPools = setOf(skuA to wh2),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY, blockedWh2.reason)
+
+        // Serialized slices must have quantity == 1 and unique serialId across slices!
+        val serial1 = id(910)
+        val dupSerial = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                batchId = id(911), scope = scope, basisId = basis, basisRevision = Revision(1),
+                ceilings = listOf(allocWh2),
+                positiveSlices = listOf(
+                    CountedOpeningSlice(id(912), allocWh2.allocationId, skuA, wh2, Quantity(unit, 1, 0), Money(Currency.EGP, 1_000), serialId = serial1),
+                    CountedOpeningSlice(id(913), allocWh2.allocationId, skuA, wh2, Quantity(unit, 1, 0), Money(Currency.EGP, 1_000), serialId = serial1),
+                ),
+                explicitZeroAllocations = emptySet(),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.DUPLICATE_SOURCE_ID, dupSerial.reason)
+
+        val nonUnitSerial = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                batchId = id(914), scope = scope, basisId = basis, basisRevision = Revision(1),
+                ceilings = listOf(allocWh2),
+                positiveSlices = listOf(
+                    CountedOpeningSlice(id(915), allocWh2.allocationId, skuA, wh2, Quantity(unit, 2, 0), Money(Currency.EGP, 2_000), serialId = serial1),
+                ),
+                explicitZeroAllocations = emptySet(),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.UNIT_OR_SCALE_MISMATCH, nonUnitSerial.reason)
+    }
 }

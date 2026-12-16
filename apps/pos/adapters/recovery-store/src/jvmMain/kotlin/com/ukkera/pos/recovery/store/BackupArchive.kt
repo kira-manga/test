@@ -113,9 +113,13 @@ internal class BackupArchive(
                 val wrapped = ByteArray(WRAPPED_KEY_BYTES).also(input::readFully)
                 val prefix = headerPrefix(id, keyId)
                 val keyBytes = withProtectedKey(keyId) { key ->
-                    Cipher.getInstance("AES/GCM/NoPadding").apply {
-                        init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce)); updateAAD(prefix)
-                    }.doFinal(wrapped)
+                    try {
+                        Cipher.getInstance("AES/GCM/NoPadding").apply {
+                            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce)); updateAAD(prefix)
+                        }.doFinal(wrapped)
+                    } catch (_: javax.crypto.AEADBadTagException) {
+                        fail(LocalBackupFailure.INVALID_ARCHIVE)
+                    }
                 }
                 val dataKey = try {
                     if (keyBytes.size != 32) fail(LocalBackupFailure.INVALID_ARCHIVE)
@@ -172,6 +176,7 @@ internal class BackupArchive(
             if (keys.protectionStatus != KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT) fail(LocalBackupFailure.KEY_UNAVAILABLE)
             return result
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalBackupException) { throw failure }
         catch (_: Exception) { fail(LocalBackupFailure.KEY_UNAVAILABLE) }
     }
 }

@@ -229,6 +229,51 @@ class CatalogVariantImportWeightedLotSerialTest {
         val downgradePreview = CatalogCsvImporter.preview(cid(702), catalog, downgradeCsv)
         assertFalse(downgradePreview.valid)
         assertTrue(downgradePreview.issues.any { it.code == CatalogCsvRowIssueCode.TRACKED_TO_UNTRACKED_SERVICE_FORBIDDEN })
+
+        // Verify full 13-field mapping digest sensitivity, resultingProducts/resultingPrices emission,
+        // non-sellable ingredient flag preservation, and invalid SERIAL/SERVICE capability rejection.
+        val altMappingPreview = CatalogCsvImporter.preview(
+            importId,
+            catalog,
+            csv,
+            CatalogCsvColumnMapping(unitPriceColumn = "different_price_col"),
+        )
+        assertTrue(altMappingPreview.contentDigest != preview.contentDigest, "Changing any column mapping must change contentDigest")
+        assertTrue(firstApply.resultingPrices.any { it.target == CatalogPriceTarget.Sku(cid(210)) && it.terms.unitPrice == UnitPrice.parse(Currency.EGP, "145.50") })
+        assertTrue(firstApply.resultingProducts.any { it.id == cid(105) })
+
+        val ingredientSku = CatalogSku(
+            id = cid(215), revision = Revision(1), productId = cid(106), key = Code.exact("ING-FLOUR"),
+            baseUnitId = CF.kg.id, quantityScale = 3,
+            capabilities = CF.retail.copy(canSell = false, ingredient = true, measured = true),
+        )
+        val ingCatalog = CF.valid(
+            CF.definition(
+                units = listOf(CF.each, CF.kg),
+                products = listOf(CF.product(cid(100)), CF.product(cid(106))),
+                skus = listOf(existingSku, ingredientSku),
+                namespaces = listOf(ean13Ns),
+            ),
+        )
+        val ingCsv = """
+            sku_id,product_id,sku_key,product_name,base_unit,quantity_scale,tracking,fulfillment,unit_price_egp,barcode_namespace,barcode,measured,requires_expiry
+            ${ingredientSku.id.value},${ingredientSku.productId.value},ING-FLOUR,Flour,kg,3,QUANTITY,RETAIL,25.00,,,true,false
+        """.trimIndent()
+        val ingPreview = CatalogCsvImporter.preview(cid(703), ingCatalog, ingCsv)
+        assertTrue(ingPreview.valid)
+        val ingApplied = assertIs<CatalogCsvImportApplyResult.Applied>(
+            CatalogCsvImporter.apply(ingCatalog, ingPreview, OperationId(cid(704).value), CF.now) { row, _ -> cid(760 + row) },
+        )
+        val updatedIng = ingApplied.resultingSkus.single { it.id == ingredientSku.id }
+        assertFalse(updatedIng.capabilities.canSell, "Updating an existing non-sellable ingredient SKU must preserve canSell=false")
+
+        val badSerialCsv = """
+            sku_id,product_id,sku_key,product_name,base_unit,quantity_scale,tracking,fulfillment,unit_price_egp,barcode_namespace,barcode,measured,requires_expiry
+            ${cid(216).value},${cid(100).value},SER-BAD,Phone,kg,3,SERIAL,RETAIL,5000.00,,,true,false
+        """.trimIndent()
+        val badSerialPreview = CatalogCsvImporter.preview(cid(705), ingCatalog, badSerialCsv)
+        assertFalse(badSerialPreview.valid)
+        assertTrue(badSerialPreview.issues.any { it.code == CatalogCsvRowIssueCode.INVALID_TRACKING })
     }
 
     @Test

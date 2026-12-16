@@ -652,7 +652,17 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 scope = TEST_SCOPE,
                 actorId = managerId,
                 revision = Revision(0),
-                grants = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(948)).grants.map { it.toPermissionGrant(TEST_SCOPE, managerId) },
+                grants = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(948)).grants.map {
+                    val g = it.toPermissionGrant(TEST_SCOPE, managerId)
+                    PermissionGrant(
+                        permission = g.permission,
+                        scope = g.scope,
+                        effect = g.effect,
+                        limits = g.limits,
+                        targetIds = g.targetIds,
+                        delegationCeiling = g.limits,
+                    )
+                },
                 sessionPolicy = LocalSessionPolicy(2),
                 throttlePolicy = ThrottlePolicy(),
             )
@@ -916,6 +926,147 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 ),
                 "Grant exceeding operator delegationCeiling (100,000 > 50,000) must be denied even when below operator limits (5,000,000)",
             )
+            // (xi) Non-delegable grant (delegationCeiling == null) MUST NOT be newly delegated via updateEmployeePolicy
+            val nonDelegableOperatorId = testId(997)
+            val nonDelegableOperatorPolicy = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = nonDelegableOperatorId,
+                revision = Revision(0),
+                grants = listOf(
+                    PermissionGrant(
+                        Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                    ),
+                    PermissionGrant(
+                        Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+                        TEST_SCOPE,
+                        GrantEffect.ALLOW,
+                        limits = PermissionLimits(maximumAmount = Money(Currency.EGP, 50_000L)),
+                        delegationCeiling = null,
+                    ),
+                ),
+                sessionPolicy = LocalSessionPolicy(2),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = nonDelegableOperatorId,
+                    operatorPolicy = nonDelegableOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = withinCeilingTarget,
+                ),
+                "Non-delegable grant (delegationCeiling == null) must never be newly conferred via updateEmployeePolicy",
+            )
+            // (xii) Throttle downgrade, session cap escalation, unauthorized approvalPolicy minting,
+            //       operator identity mismatch, and stripping a senior admin's RESTRICTED_ACTIONS MUST all be denied!
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = cappedOperatorId,
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = ActivatedLocalPolicy(
+                        scope = TEST_SCOPE,
+                        actorId = cashierId,
+                        revision = Revision(1),
+                        grants = withinCeilingTarget.grants,
+                        sessionPolicy = withinCeilingTarget.sessionPolicy,
+                        throttlePolicy = ThrottlePolicy(freeFailures = 5, initialDelayMillis = 1_000L, maximumDelayMillis = 1_000L, attemptTimeoutMillis = 300_000L),
+                    ),
+                ),
+                "Throttle downgrade must be denied",
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = cappedOperatorId,
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = ActivatedLocalPolicy(
+                        scope = TEST_SCOPE,
+                        actorId = cashierId,
+                        revision = Revision(1),
+                        grants = withinCeilingTarget.grants,
+                        sessionPolicy = LocalSessionPolicy(16),
+                        throttlePolicy = withinCeilingTarget.throttlePolicy,
+                    ),
+                ),
+                "Session cap escalation above max(previous, operator) must be denied",
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = cappedOperatorId,
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = ActivatedLocalPolicy(
+                        scope = TEST_SCOPE,
+                        actorId = cashierId,
+                        revision = Revision(1),
+                        grants = withinCeilingTarget.grants,
+                        sessionPolicy = withinCeilingTarget.sessionPolicy,
+                        throttlePolicy = withinCeilingTarget.throttlePolicy,
+                        approvalPolicy = LocalApprovalPolicy(600_000L, emptySet()),
+                    ),
+                ),
+                "Minting approvalPolicy when neither operator nor target held one must be denied",
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = testId(996), // mismatched operatorId!
+                    operatorPolicy = cappedOperatorPolicy,
+                    previousPolicy = cashierInitialPolicy,
+                    nextPolicy = withinCeilingTarget,
+                ),
+                "Mismatched operatorPolicy.actorId must be denied",
+            )
+            val seniorAdminPolicy = ActivatedLocalPolicy(
+                scope = TEST_SCOPE,
+                actorId = testId(995),
+                revision = Revision(0),
+                grants = listOf(
+                    PermissionGrant(Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER), TEST_SCOPE, GrantEffect.ALLOW),
+                    PermissionGrant(Permission(SecurityAction.MASTER_LIFECYCLE, PermissionVerb.ADMINISTER), TEST_SCOPE, GrantEffect.ALLOW),
+                ),
+                sessionPolicy = LocalSessionPolicy(2),
+                throttlePolicy = ThrottlePolicy(),
+            )
+            assertFalse(
+                BranchEmployeePolicyUpdateReviewV1.isPermitted(
+                    scope = TEST_SCOPE,
+                    operatorId = nonDelegableOperatorId,
+                    operatorPolicy = nonDelegableOperatorPolicy,
+                    previousPolicy = seniorAdminPolicy,
+                    nextPolicy = ActivatedLocalPolicy(
+                        scope = TEST_SCOPE,
+                        actorId = testId(995),
+                        revision = Revision(1),
+                        grants = emptyList(),
+                        sessionPolicy = seniorAdminPolicy.sessionPolicy,
+                        throttlePolicy = seniorAdminPolicy.throttlePolicy,
+                    ),
+                ),
+                "Junior sub-admin must not strip a Senior Admin holding RESTRICTED_ACTIONS not held by the sub-admin",
+            )
+            // (xiii) composeNextPolicy omits approvalPolicy when template has no APPROVE grants / self-approvals,
+            //        and BranchRoleGrantTemplateV1 requires bounded targetIds for KITCHEN_TASK / RECOVERY_*.
+            assertNull(nextCashierPolicy.approvalPolicy, "Cashier template without APPROVE grants must compose approvalPolicy = null")
+            val kitchenStationId = testId(994)
+            val kitchenGrant = BranchRoleGrantTemplateV1(
+                action = SecurityAction.KITCHEN_TASK,
+                verb = PermissionVerb.PERFORM,
+                targetIds = setOf(kitchenStationId),
+            ).toPermissionGrant(TEST_SCOPE, cashierId)
+            assertEquals(setOf(kitchenStationId), kitchenGrant.targetIds)
+            assertFailsWith<IllegalArgumentException> {
+                BranchRoleGrantTemplateV1(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM, targetIds = null)
+            }
+            assertFailsWith<IllegalArgumentException> {
+                BranchRoleGrantTemplateV1(SecurityAction.RECOVERY_ACTIVATION, PermissionVerb.PERFORM, targetIds = null)
+            }
             for (restricted in listOf(SecurityAction.RECOVERY_COPY, SecurityAction.SETUP_RESULT_READ, SecurityAction.SETUP_CHECKPOINTS_READ)) {
                 val expandedRestricted = ActivatedLocalPolicy(
                     scope = TEST_SCOPE,
@@ -1037,7 +1188,7 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
     @Test
     fun selfOwnedNativeMasterLiveUpdateEmployeePolicySurvivesColdReopen() = runBlocking {
         val root = Batch11Support.createPrivateTestRoot("ukkera-selfowned-live-policy-")
-        val master = Batch11Support.MasterNode(root)
+        val master = Batch11Support.MasterNode(root, delegableOwnerGrants = true)
         var cashierTokens1: LocalSessionTokens? = null
         var cashierTokens2: LocalSessionTokens? = null
         var cashierTokensAfter: LocalSessionTokens? = null

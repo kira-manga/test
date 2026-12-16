@@ -1,5 +1,6 @@
 package com.ukkera.pos.pricing
 
+import com.ukkera.pos.types.CanonicalSha256
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactDecimal
@@ -130,7 +131,15 @@ public object PromotionAndBranchOverrideAdmin {
         if (bounds.scope != state.scope) {
             return PromotionOverrideAdminResult.Rejected(PromotionOverrideAdminFailure.WRONG_SCOPE, "Override scope does not match branch admin scope")
         }
-        val digest = pricingSha256Hex("override|${bounds.skuId.value}|${bounds.companyRuleId.value}|${newUnitPrice?.amount?.canonicalString() ?: "RESET"}|${effectiveFrom.canonicalString()}|${effectiveUntil?.canonicalString() ?: ""}|$reasonCode")
+        val digest = overrideDigest(
+            overrideId = overrideId,
+            skuId = bounds.skuId,
+            companyRuleId = bounds.companyRuleId,
+            newUnitPrice = newUnitPrice,
+            effectiveFrom = effectiveFrom,
+            effectiveUntil = effectiveUntil,
+            reasonCode = reasonCode,
+        )
         val existingDigest = state.committedOpDigests[operationId]
         if (existingDigest != null) {
             return if (existingDigest == digest) PromotionOverrideAdminResult.Updated(state, idempotentReplay = true)
@@ -192,7 +201,7 @@ public object PromotionAndBranchOverrideAdmin {
         actorId: DomainId,
         at: UtcInstant,
     ): PromotionOverrideAdminResult {
-        val digest = pricingSha256Hex("promo.upsert|${rule.ruleId.value}|${rule.revision.value}|${rule.groupId.value}|${rule.priority}|${groups.size}")
+        val digest = upsertRuleDigest(groups, rule)
         val existingDigest = state.committedOpDigests[operationId]
         if (existingDigest != null) {
             return if (existingDigest == digest) PromotionOverrideAdminResult.Updated(state, idempotentReplay = true)
@@ -206,6 +215,16 @@ public object PromotionAndBranchOverrideAdmin {
             return PromotionOverrideAdminResult.Rejected(PromotionOverrideAdminFailure.RETIRED_RULE_CANNOT_REACTIVATE, "Retired promotion ${rule.ruleId} cannot be reactivated; create a new rule")
         }
         val candidateRules = state.rules + (rule.ruleId to ManagedPromotionRule(rule, PromotionAdminStatus.ACTIVE, actorId, at))
+        val groupIds = groups.mapTo(hashSetOf()) { it.groupId }
+        val orphanedSuspended = candidateRules.values.firstOrNull {
+            it.status == PromotionAdminStatus.SUSPENDED && it.rule.groupId !in groupIds
+        }
+        if (orphanedSuspended != null) {
+            return PromotionOverrideAdminResult.Rejected(
+                PromotionOverrideAdminFailure.PROMOTION_VALIDATION_FAILED,
+                "Cannot remove group ${orphanedSuspended.rule.groupId} still referenced by suspended promotion ${orphanedSuspended.rule.ruleId}",
+            )
+        }
         val activeRules = candidateRules.values.filter { it.status == PromotionAdminStatus.ACTIVE }.map { it.rule }.sortedBy { it.ruleId.value }
         try {
             validatePromotionCampaign(groups, activeRules, Currency.EGP)
@@ -251,69 +270,157 @@ public object PromotionAndBranchOverrideAdmin {
             return PromotionOverrideAdminResult.Rejected(PromotionOverrideAdminFailure.RETIRED_RULE_CANNOT_REACTIVATE, "Retired promotion rule $ruleId cannot leave RETIRED")
         }
         val updated = current.copy(status = targetStatus, updatedBy = actorId, updatedAt = at)
+        val nextRules = state.rules + (ruleId to updated)
+        if (targetStatus == PromotionAdminStatus.ACTIVE) {
+            val activeRules = nextRules.values.filter { it.status == PromotionAdminStatus.ACTIVE }
+                .map { it.rule }
+                .sortedBy { it.ruleId.value }
+            try {
+                validatePromotionCampaign(state.groups, activeRules, Currency.EGP)
+            } catch (ex: Exception) {
+                return PromotionOverrideAdminResult.Rejected(
+                    PromotionOverrideAdminFailure.PROMOTION_VALIDATION_FAILED,
+                    ex.message ?: "Promotion campaign validation failed on reactivation",
+                )
+            }
+        }
         return PromotionOverrideAdminResult.Updated(
             state.copy(
                 revision = state.revision.next(),
-                rules = state.rules + (ruleId to updated),
+                rules = nextRules,
                 committedOpDigests = state.committedOpDigests + (operationId to digest),
             ),
             idempotentReplay = false,
         )
     }
+
+    private fun StringBuilder.field(value: String) {
+        append(value.length).append(':').append(value).append('\n')
+    }
+
+    private fun StringBuilder.appendDiscountValue(value: DiscountValue) {
+        when (value) {
+            is DiscountValue.FixedPayable -> {
+                field("FIXED")
+                field(value.amount.currency.name)
+                field(value.amount.minor.toString())
+            }
+            is DiscountValue.Percentage -> {
+                field("PCT")
+                field(value.rate.percent.canonicalString())
+            }
+        }
+    }
+
+    private fun StringBuilder.appendDisclosure(d: PromotionDisclosure) {
+        field(d.termsId.value)
+        field(d.revision.value.toString())
+        field(d.receiptText.original)
+    }
+
+    private fun overrideDigest(
+        overrideId: DomainId,
+        skuId: DomainId,
+        companyRuleId: DomainId,
+        newUnitPrice: UnitPrice?,
+        effectiveFrom: UtcInstant,
+        effectiveUntil: UtcInstant?,
+        reasonCode: String,
+    ): String {
+        val canonical = buildString {
+            field("override.v2")
+            field(overrideId.value)
+            field(skuId.value)
+            field(companyRuleId.value)
+            field(newUnitPrice?.currency?.name ?: "RESET")
+            field(newUnitPrice?.amount?.canonicalString() ?: "RESET")
+            field(effectiveFrom.canonicalString())
+            field(effectiveUntil?.canonicalString() ?: "")
+            field(reasonCode)
+        }
+        return pricingSha256Hex(canonical)
+    }
+
+    private fun upsertRuleDigest(groups: List<PromotionGroup>, rule: PromotionRule): String {
+        val canonical = buildString {
+            field("promo.upsert.v2")
+            field(groups.size.toString())
+            for (g in groups) {
+                field(g.groupId.value)
+                field(g.stage.name)
+                field(g.permitsFollowingManualDiscount.toString())
+                val compat = g.compatibleGroupIds.map { it.value }.sorted()
+                field(compat.size.toString())
+                compat.forEach { field(it) }
+            }
+            field(rule.ruleId.value)
+            field(rule.revision.value.toString())
+            field(rule.groupId.value)
+            field(rule.priority.toString())
+            field(rule.maximumApplicationsPerBasket.toString())
+            field(rule.redemptionScope.name)
+            field(rule.limits.maximumPayableReduction.currency.name)
+            field(rule.limits.maximumPayableReduction.minor.toString())
+            field(rule.limits.maximumPercentage.percent.canonicalString())
+            val el = rule.eligibility
+            field(el.items.mode.name)
+            val incSkus = el.items.includedSkuIds.map { it.value }.sorted()
+            field(incSkus.size.toString()); incSkus.forEach { field(it) }
+            val incCats = el.items.includedCategoryIds.map { it.value }.sorted()
+            field(incCats.size.toString()); incCats.forEach { field(it) }
+            val excSkus = el.items.excludedSkuIds.map { it.value }.sorted()
+            field(excSkus.size.toString()); excSkus.forEach { field(it) }
+            val channels = el.channels.map { it.original }.sorted()
+            field(channels.size.toString()); channels.forEach { field(it) }
+            field(el.window.mode.name)
+            field(el.window.fromInclusive?.canonicalString() ?: "")
+            field(el.window.untilExclusive?.canonicalString() ?: "")
+            field(el.thresholdBasis.name)
+            field(el.requiredCode?.original ?: "")
+            field(el.minimumQuantity?.let { "${it.unitId.value}:${it.scaled}:${it.scale}" } ?: "")
+            field(el.minimumSpend?.let { "${it.currency.name}:${it.minor}" } ?: "")
+            when (val b = rule.benefit) {
+                is PromotionBenefit.ScopedDiscount -> {
+                    field("SCOPED")
+                    appendDiscountValue(b.value)
+                    field(b.interpretation.name)
+                }
+                is PromotionBenefit.QuantityTiers -> {
+                    field("TIERS")
+                    field(b.strategy.name)
+                    field(b.tiers.size.toString())
+                    for (t in b.tiers) {
+                        field("${t.minimumQuantity.unitId.value}:${t.minimumQuantity.scaled}:${t.minimumQuantity.scale}")
+                        appendDiscountValue(t.value)
+                    }
+                }
+                is PromotionBenefit.FixedPriceBundle -> {
+                    field("BUNDLE")
+                    field(b.payable.currency.name)
+                    field(b.payable.minor.toString())
+                    field(b.targetBasis.name)
+                    field(b.returnAllocation.name)
+                    appendDisclosure(b.disclosure)
+                    field(b.requirements.size.toString())
+                    for (req in b.requirements) {
+                        field("${req.skuId.value}:${req.unitId.value}:${req.units}")
+                    }
+                }
+                is PromotionBenefit.BuyXGetY -> {
+                    field("BXGY")
+                    field(b.skuId.value)
+                    field(b.unitId.value)
+                    field(b.buyUnits.toString())
+                    field(b.rewardUnits.toString())
+                    field(b.strategy.name)
+                    field(b.targetBasis.name)
+                    field(b.returnAllocation.name)
+                    appendDisclosure(b.disclosure)
+                }
+            }
+        }
+        return pricingSha256Hex(canonical)
+    }
 }
 
-private fun pricingSha256Hex(text: String): String {
-    val input = text.encodeToByteArray()
-    val k = intArrayOf(
-        0x428a2f98, 0x71374491, -0x4a3f0431, -0x164a245b, 0x3956c25b, 0x59f111f1, -0x6dc07d5c, -0x54e3a12b,
-        -0x27f85568, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, -0x7f214e02, -0x6423f959, -0x3e640e8c,
-        -0x1b64963f, -0x1041b87a, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        -0x67c1aeae, -0x57ce3993, -0x4ffcd838, -0x40a68039, -0x391ff40d, -0x2a586eb9, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, -0x7e3d36d2, -0x6d8dd37b,
-        -0x5d40175f, -0x57e599b5, -0x3db47490, -0x3893ae5d, -0x2e6d17e7, -0x2966f9dc, -0x0bf1ca7b, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, -0x7b3787ec, -0x7338fdf8, -0x6f410006, -0x5baf9315, -0x41065c09, -0x398e870e,
-    )
-    var h0 = 0x6a09e667; var h1 = -0x4498517b; var h2 = 0x3c6ef372; var h3 = -0x5ab00ac6
-    var h4 = 0x510e527f; var h5 = -0x64fa9774; var h6 = 0x1f83d9ab; var h7 = 0x5be0cd19
-    val bitLen = input.size.toLong() * 8L
-    val padLen = ((56 - (input.size + 1) % 64) + 64) % 64
-    val msg = ByteArray(input.size + 1 + padLen + 8)
-    input.copyInto(msg)
-    msg[input.size] = 0x80.toByte()
-    for (i in 0 until 8) msg[msg.size - 8 + i] = ((bitLen ushr ((7 - i) * 8)) and 0xffL).toByte()
-    val w = IntArray(64)
-    var off = 0
-    while (off < msg.size) {
-        for (i in 0 until 16) {
-            val j = off + i * 4
-            w[i] = ((msg[j].toInt() and 0xff) shl 24) or ((msg[j + 1].toInt() and 0xff) shl 16) or
-                ((msg[j + 2].toInt() and 0xff) shl 8) or (msg[j + 3].toInt() and 0xff)
-        }
-        for (i in 16 until 64) {
-            val s0 = w[i - 15].rotateRight(7) xor w[i - 15].rotateRight(18) xor (w[i - 15] ushr 3)
-            val s1 = w[i - 2].rotateRight(17) xor w[i - 2].rotateRight(19) xor (w[i - 2] ushr 10)
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1
-        }
-        var a = h0; var b = h1; var c = h2; var d = h3; var e = h4; var f = h5; var g = h6; var h = h7
-        for (i in 0 until 64) {
-            val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
-            val ch = (e and f) xor (e.inv() and g)
-            val t1 = h + s1 + ch + k[i] + w[i]
-            val s0 = a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)
-            val maj = (a and b) xor (a and c) xor (b and c)
-            val t2 = s0 + maj
-            h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2
-        }
-        h0 += a; h1 += b; h2 += c; h3 += d; h4 += e; h5 += f; h6 += g; h7 += h
-        off += 64
-    }
-    val hex = "0123456789abcdef"
-    val out = CharArray(64)
-    val hs = intArrayOf(h0, h1, h2, h3, h4, h5, h6, h7)
-    for (i in 0 until 8) {
-        val v = hs[i]
-        for (n in 0 until 8) out[i * 8 + n] = hex[(v ushr ((7 - n) * 4)) and 0xf]
-    }
-    return out.concatToString()
-}
+private fun pricingSha256Hex(text: String): String = CanonicalSha256.digestHex(text)

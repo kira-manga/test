@@ -115,12 +115,31 @@ class PromotionAndBranchOverrideAdminTest {
         ).state
         assertEquals(1, state.activePromotionRules().size)
 
-        // Suspend then permanently retire; retired rule cannot be reactivated
+        // Retrying same op(11) with a DIFFERENT benefit discount MUST reject as CONFLICTING_RETRY_DIGEST!
+        val tamperedBenefitRule = rule.copy(
+            benefit = PromotionBenefit.ScopedDiscount(
+                DiscountValue.Percentage(PercentageRate.parse("20")),
+                PromotionDiscountInterpretation.ONCE_PER_MATCHED_SCOPE,
+            ),
+        )
+        val conflict = assertIs<PromotionOverrideAdminResult.Rejected>(
+            PromotionAndBranchOverrideAdmin.upsertPromotionRule(state, op(11), state.revision, listOf(itemGroup, billGroup), tamperedBenefitRule, actor, t0),
+        )
+        assertEquals(PromotionOverrideAdminFailure.CONFLICTING_RETRY_DIGEST, conflict.reason)
+
+        // Suspend then verify an intervening upsert CANNOT drop itemGroup while suspended rule references it!
         state = assertIs<PromotionOverrideAdminResult.Updated>(
             PromotionAndBranchOverrideAdmin.transitionPromotionStatus(state, op(12), state.revision, rule.ruleId, PromotionAdminStatus.SUSPENDED, actor, t1),
         ).state
         assertEquals(0, state.activePromotionRules().size)
 
+        val billOnlyRule = rule.copy(ruleId = id(311), groupId = billGroup.groupId)
+        val dropGroupRej = assertIs<PromotionOverrideAdminResult.Rejected>(
+            PromotionAndBranchOverrideAdmin.upsertPromotionRule(state, op(15), state.revision, listOf(billGroup), billOnlyRule, actor, t1),
+        )
+        assertEquals(PromotionOverrideAdminFailure.PROMOTION_VALIDATION_FAILED, dropGroupRej.reason)
+
+        // Permanently retire; retired rule cannot be reactivated
         state = assertIs<PromotionOverrideAdminResult.Updated>(
             PromotionAndBranchOverrideAdmin.transitionPromotionStatus(state, op(13), state.revision, rule.ruleId, PromotionAdminStatus.RETIRED, actor, t1),
         ).state

@@ -217,7 +217,7 @@ internal object Batch11Support {
         val maxSequence: Long,
     )
 
-    class MasterNode(val root: Path) {
+    class MasterNode(val root: Path, private val delegableOwnerGrants: Boolean = false) {
         val os = LanLinuxOriginalOs(root)
         val profile = SelfOwnedNativeProfileV1.LIVE
         val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
@@ -361,13 +361,15 @@ internal object Batch11Support {
                     listOf(PermissionVerb.PERFORM)
                 }
                 verbs.map { verb ->
+                    val limits = PermissionLimits(Money(Currency.EGP, 10_000_000), 10_000)
                     PermissionGrant(
                         Permission(action, verb),
                         coordinates.scope,
                         GrantEffect.ALLOW,
-                        PermissionLimits(Money(Currency.EGP, 10_000_000), 10_000),
+                        limits,
                         OwnerAccess.OWN_ONLY,
                         actor,
+                        delegationCeiling = if (delegableOwnerGrants) limits else null,
                     )
                 }
             }

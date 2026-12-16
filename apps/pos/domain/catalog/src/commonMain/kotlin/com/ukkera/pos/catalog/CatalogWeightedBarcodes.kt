@@ -149,8 +149,8 @@ public object CatalogWeightedBarcodes {
         }
         if (rule.hasInternalPayloadCheckDigit) {
             val checkPos = rule.payloadStart - 1
-            if (checkPos < rule.itemCodeStart + rule.itemCodeLength) {
-                return WeightedBarcodeResult.Rejected(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, "Rule declares internal check digit without reserved digit slot")
+            if (checkPos < rule.itemCodeStart + rule.itemCodeLength || payloadDigits.length !in 4..5) {
+                return WeightedBarcodeResult.Rejected(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, "Rule declares internal check digit without valid 4- or 5-digit payload slot")
             }
             val expectedCheck = computeInternalCheckDigit(payloadDigits)
             val actualCheck = text[checkPos] - '0'
@@ -203,8 +203,20 @@ public object CatalogWeightedBarcodes {
                 if (ruleCurrency != allowedCurrency) {
                     return WeightedBarcodeResult.Rejected(WeightedBarcodeFailure.EMBEDDED_PRICE_CURRENCY_MISMATCH, "Embedded price currency $ruleCurrency does not match company context $allowedCurrency")
                 }
-                if (payloadLong > maxEmbeddedPriceMinor) {
-                    return WeightedBarcodeResult.Rejected(WeightedBarcodeFailure.EMBEDDED_PRICE_EXCEEDS_POLICY_BOUNDS, "Embedded price minor $payloadLong exceeds policy bound $maxEmbeddedPriceMinor")
+                val fractionDigits = ruleCurrency.fractionDigits
+                if (rule.payloadScale > fractionDigits) {
+                    return WeightedBarcodeResult.Rejected(
+                        WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT,
+                        "Embedded price payloadScale (${rule.payloadScale}) exceeds currency $ruleCurrency fractionDigits ($fractionDigits)",
+                    )
+                }
+                val scaledMinor = scalePricePayloadToMinor(payloadLong, fractionDigits - rule.payloadScale)
+                    ?: return WeightedBarcodeResult.Rejected(
+                        WeightedBarcodeFailure.EMBEDDED_PRICE_EXCEEDS_POLICY_BOUNDS,
+                        "Embedded price minor overflows signed 64-bit bounds",
+                    )
+                if (scaledMinor > maxEmbeddedPriceMinor) {
+                    return WeightedBarcodeResult.Rejected(WeightedBarcodeFailure.EMBEDDED_PRICE_EXCEEDS_POLICY_BOUNDS, "Embedded price minor $scaledMinor exceeds policy bound $maxEmbeddedPriceMinor")
                 }
                 // Verify the SKU actually has an active standard company price in this company catalog
                 // so an embedded price label cannot bypass company catalog price activation.
@@ -216,7 +228,7 @@ public object CatalogWeightedBarcodes {
                 }
                 WeightedBarcodeResult.Resolved(
                     ResolvedWeightedScan(company, namespaceId, rawBarcode, rule.id, itemCode, sku.id, sku.productId,
-                        resolvedQuantity = null, embeddedPrice = Money(ruleCurrency, payloadLong), validatedAt = at),
+                        resolvedQuantity = null, embeddedPrice = Money(ruleCurrency, scaledMinor), validatedAt = at),
                 )
             }
         }
@@ -230,6 +242,7 @@ public object CatalogWeightedBarcodes {
         catalog: ValidatedCompanyCatalog,
         skuId: DomainId,
         quantity: Quantity,
+        at: UtcInstant = UtcInstant.parseCanonical("2026-01-01T00:00:00Z"),
     ): WeightedBarcodeResult {
         val idx = catalog.index
         val sku = idx.skus[skuId]
@@ -256,7 +269,7 @@ public object CatalogWeightedBarcodes {
         val syntheticNs = catalog.definition.barcodeNamespaces.firstOrNull()?.id ?: sku.id
         return WeightedBarcodeResult.Resolved(
             ResolvedWeightedScan(catalog.definition.scope, syntheticNs, Barcode.exact(sku.key.original), sku.id, sku.key.original,
-                sku.id, sku.productId, snapshot, null, UtcInstant.parseCanonical("2026-01-01T00:00:00Z")),
+                sku.id, sku.productId, snapshot, null, at),
         )
     }
 
@@ -274,14 +287,45 @@ public object CatalogWeightedBarcodes {
         return recomputed == pinned.pinnedBaseQuantity
     }
 
-    /** Standard GS1/EAN-13 internal 5-digit price/weight check digit (weights 2-, 2-, 3, 5-, 5- mod 10). */
+    private val GS1_W2_MINUS: IntArray = intArrayOf(0, 2, 4, 6, 8, 9, 1, 3, 5, 7)
+    private val GS1_W3: IntArray = intArrayOf(0, 3, 6, 9, 2, 5, 8, 1, 4, 7)
+    private val GS1_W5_PLUS: IntArray = intArrayOf(0, 5, 1, 6, 2, 7, 3, 8, 4, 9)
+    private val GS1_W5_MINUS: IntArray = intArrayOf(0, 5, 9, 4, 8, 3, 7, 2, 6, 1)
+
+    /**
+     * Standard GS1 General Specifications §7.9.2 (4-digit: weights 2-, 2-, 3, 5-, multiply sum by 3)
+     * and §7.9.3 (5-digit: weights 5+, 2-, 5-, 5+, 2-, 10-complement mod 10) internal price/weight check digit.
+     */
     public fun computeInternalCheckDigit(payloadDigits: String): Int {
-        var sum = 0
-        for ((index, ch) in payloadDigits.withIndex()) {
-            val d = ch - '0'
-            val weight = if (index % 2 == 0) 3 else 1
-            sum += d * weight
+        require(payloadDigits.length in 4..5 && payloadDigits.all { it in '0'..'9' }) {
+            "GS1 internal price/weight check digit requires 4 or 5 ASCII digits, got length ${payloadDigits.length}"
         }
-        return (10 - (sum % 10)) % 10
+        return when (payloadDigits.length) {
+            4 -> {
+                val sum = GS1_W2_MINUS[payloadDigits[0] - '0'] +
+                    GS1_W2_MINUS[payloadDigits[1] - '0'] +
+                    GS1_W3[payloadDigits[2] - '0'] +
+                    GS1_W5_MINUS[payloadDigits[3] - '0']
+                (sum * 3) % 10
+            }
+            5 -> {
+                val sum = GS1_W5_PLUS[payloadDigits[0] - '0'] +
+                    GS1_W2_MINUS[payloadDigits[1] - '0'] +
+                    GS1_W5_MINUS[payloadDigits[2] - '0'] +
+                    GS1_W5_PLUS[payloadDigits[3] - '0'] +
+                    GS1_W2_MINUS[payloadDigits[4] - '0']
+                (10 - (sum % 10)) % 10
+            }
+            else -> error("unreachable")
+        }
+    }
+
+    private fun scalePricePayloadToMinor(payload: Long, extraDigits: Int): Long? {
+        var result = payload
+        repeat(extraDigits) {
+            if (result > Long.MAX_VALUE / 10L) return null
+            result *= 10L
+        }
+        return result
     }
 }

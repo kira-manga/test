@@ -498,4 +498,8 @@ private fun minMoney(first: Money, second: Money): Money {
 }
 internal fun Iterable<ExactRational>.sumExact(): ExactRational = fold(ZERO) { total, amount -> total + amount }
 internal fun Iterable<Money>.sumMoney(currency: Currency): Money = fold(Money(currency, 0)) { total, amount -> total + amount }
-internal fun Money.toFraction(): ExactRational = ExactRational.ratio(minor, 100)
+internal fun Money.toFraction(): ExactRational {
+    var scale = 1L
+    repeat(currency.fractionDigits) { scale *= 10L }
+    return ExactRational.ratio(minor, scale)
+}

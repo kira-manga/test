@@ -57,16 +57,22 @@ public data class Quantity(
 
     public operator fun plus(other: Quantity): Quantity {
         requireSameContract(other)
-        return copy(scaled = (BigInteger.fromLong(scaled) + BigInteger.fromLong(other.scaled)).longValue(true))
+        val r = scaled + other.scaled
+        if (((scaled xor r) and (other.scaled xor r)) < 0L) throw ArithmeticException("Quantity overflow")
+        return copy(scaled = r)
     }
 
     public operator fun minus(other: Quantity): Quantity {
         requireSameContract(other)
-        return copy(scaled = (BigInteger.fromLong(scaled) - BigInteger.fromLong(other.scaled)).longValue(true))
+        val r = scaled - other.scaled
+        if (((scaled xor other.scaled) and (scaled xor r)) < 0L) throw ArithmeticException("Quantity overflow")
+        return copy(scaled = r)
     }
 
-    public operator fun unaryMinus(): Quantity =
-        copy(scaled = (BigInteger.ZERO - BigInteger.fromLong(scaled)).longValue(true))
+    public operator fun unaryMinus(): Quantity {
+        if (scaled == Long.MIN_VALUE) throw ArithmeticException("Quantity overflow")
+        return copy(scaled = -scaled)
+    }
 
     override fun compareTo(other: Quantity): Int {
         require(unitId == other.unitId) { "Quantity unit mismatch" }

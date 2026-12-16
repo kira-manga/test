@@ -30,6 +30,7 @@ public data class BranchRoleGrantTemplateV1(
     public val maximumAmountMinor: Long? = null,
     public val noMonetaryCeilingCurrency: Currency? = null,
     public val maximumPercentageBasisPoints: Int? = null,
+    public val targetIds: Set<DomainId>? = null,
 ) {
     init {
         require(AuthorizationEvaluator.localRealmAllows(action)) {
@@ -47,7 +48,18 @@ public data class BranchRoleGrantTemplateV1(
         require(maximumPercentageBasisPoints == null || maximumPercentageBasisPoints in 0..10_000) {
             "maximumPercentageBasisPoints must be in 0..10000"
         }
+        require(targetIds == null || targetIds.size in 1..64) {
+            "targetIds must be null or contain 1..64 distinct IDs"
+        }
         if (effect == GrantEffect.ALLOW) {
+            if (action == SecurityAction.KITCHEN_TASK ||
+                action == SecurityAction.RECOVERY_ACTIVATION ||
+                action == SecurityAction.RECOVERY_RECONCILIATION
+            ) {
+                require(targetIds != null) {
+                    "Action $action requires explicit bounded targetIds on ALLOW grants"
+                }
+            }
             when (action.requiredLimits) {
                 RequiredLimits.NONE -> Unit
                 RequiredLimits.AMOUNT -> require(maximumAmountMinor != null || noMonetaryCeilingCurrency != null) {
@@ -80,6 +92,7 @@ public data class BranchRoleGrantTemplateV1(
             limits = limits,
             ownerAccess = ownerAccess,
             namedSubjectId = actorId,
+            targetIds = targetIds,
         )
     }
 }
@@ -176,10 +189,17 @@ public object BranchRolePolicyComposerV1 {
             merged[k] = v
         }
         val effectiveGrants = merged.values.map { it.toPermissionGrant(scope, actorId) }
-        val approvalPolicy = LocalApprovalPolicy(
-            validForMillis = roleTemplate.approvalValidityMillis,
-            namedSelfApprovalActions = roleTemplate.namedSelfApprovalActions,
-        )
+        val needsApprovalPolicy = effectiveGrants.any {
+            it.effect == GrantEffect.ALLOW && it.permission.verb == PermissionVerb.APPROVE
+        } || roleTemplate.namedSelfApprovalActions.isNotEmpty()
+        val approvalPolicy = if (needsApprovalPolicy) {
+            LocalApprovalPolicy(
+                validForMillis = roleTemplate.approvalValidityMillis,
+                namedSelfApprovalActions = roleTemplate.namedSelfApprovalActions,
+            )
+        } else {
+            null
+        }
         return ActivatedLocalPolicy(
             scope = scope,
             actorId = actorId,
@@ -225,8 +245,34 @@ public object BranchEmployeePolicyUpdateReviewV1 {
         previousPolicy: ActivatedLocalPolicy,
         nextPolicy: ActivatedLocalPolicy,
     ): Boolean {
+        if (operatorPolicy.scope != scope || operatorPolicy.actorId != operatorId) {
+            return false
+        }
         if (nextPolicy.scope != scope || previousPolicy.scope != scope || nextPolicy.actorId != previousPolicy.actorId) {
             return false
+        }
+        if (!throttleNotWeakened(previousPolicy.throttlePolicy, nextPolicy.throttlePolicy)) {
+            return false
+        }
+        val maxAllowedSessions = maxOf(
+            previousPolicy.sessionPolicy.maximumConcurrentSessions,
+            operatorPolicy.sessionPolicy.maximumConcurrentSessions,
+        )
+        if (nextPolicy.sessionPolicy.maximumConcurrentSessions > maxAllowedSessions) {
+            return false
+        }
+        val nextApproval = nextPolicy.approvalPolicy
+        if (nextApproval != null) {
+            val opApproval = operatorPolicy.approvalPolicy
+            val prevApproval = previousPolicy.approvalPolicy
+            if (opApproval != null) {
+                if (nextApproval.validForMillis > opApproval.validForMillis) return false
+            } else if (prevApproval != null) {
+                if (nextApproval.validForMillis > prevApproval.validForMillis) return false
+            } else {
+                // Forbid minting approvalPolicy when neither operator nor target previously held one.
+                return false
+            }
         }
         val nextCreationCfg = nextPolicy.employeeCreationConfiguration
         if (nextCreationCfg != null && nextCreationCfg.contentDigest != previousPolicy.employeeCreationConfiguration?.contentDigest) {
@@ -242,6 +288,20 @@ public object BranchEmployeePolicyUpdateReviewV1 {
         }
         val previousGrants = previousPolicy.grants.filter {
             scopeCovers(it.scope, scope) && (it.namedSubjectId == null || it.namedSubjectId == nextPolicy.actorId)
+        }
+        // Protect superior/senior-admin accounts: an operator cannot modify or strip an account
+        // holding RESTRICTED_ACTIONS grants that the operator does not themselves hold.
+        for (prevGrant in previousGrants) {
+            if (prevGrant.effect == GrantEffect.ALLOW && prevGrant.permission.action in RESTRICTED_ACTIONS) {
+                val opCoveringPrev = operatorGrants.filter { it.permission == prevGrant.permission }
+                if (opCoveringPrev.any { it.effect == GrantEffect.DENY && targetsOverlap(it, prevGrant) }) return false
+                if (opCoveringPrev.none {
+                        it.effect == GrantEffect.ALLOW && grantCovers(it, prevGrant, scope, requireDelegationCeiling = false)
+                    }
+                ) {
+                    return false
+                }
+            }
         }
         for (grant in nextPolicy.grants) {
             if (grant.scope != scope) return false
@@ -262,31 +322,58 @@ public object BranchEmployeePolicyUpdateReviewV1 {
                     }
                 }
             }
-            if (grant.permission.action in RESTRICTED_ACTIONS) {
-                val prevMatching = previousGrants.filter { it.permission == grant.permission }
-                if (prevMatching.any { it.effect == GrantEffect.DENY && targetsOverlap(it, grant) }) return false
-                if (prevMatching.none { it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope) }) return false
+            val prevMatching = previousGrants.filter { it.permission == grant.permission }
+            val preservedFromPrevious = prevMatching.none { it.effect == GrantEffect.DENY && targetsOverlap(it, grant) } &&
+                prevMatching.any {
+                    it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope, requireDelegationCeiling = false)
+                }
+            if (grant.permission.action in RESTRICTED_ACTIONS && !preservedFromPrevious) {
+                return false
             }
             val opMatching = operatorGrants.filter { it.permission == grant.permission }
             if (opMatching.any { it.effect == GrantEffect.DENY && targetsOverlap(it, grant) }) return false
-            if (opMatching.none { it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope) }) return false
+            // Newly added or expanded grants require an explicit non-null operator delegationCeiling
+            // (matching LocalEmployeeDelegationReviewV1), preventing two-step create + update bypass.
+            val requireCeiling = !preservedFromPrevious
+            if (opMatching.none {
+                    it.effect == GrantEffect.ALLOW && grantCovers(it, grant, scope, requireDelegationCeiling = requireCeiling)
+                }
+            ) {
+                return false
+            }
         }
         return true
     }
+
+    private fun throttleNotWeakened(previous: ThrottlePolicy, next: ThrottlePolicy): Boolean =
+        next.freeFailures <= previous.freeFailures &&
+            next.initialDelayMillis >= previous.initialDelayMillis &&
+            next.maximumDelayMillis >= previous.maximumDelayMillis &&
+            next.attemptTimeoutMillis <= previous.attemptTimeoutMillis
 
     private fun scopeCovers(parent: TenantScope, child: BranchScope): Boolean = when (parent) {
         is BranchScope -> parent == child
         is CompanyScope -> parent == child.company()
     }
 
-    private fun grantCovers(parent: PermissionGrant, child: PermissionGrant, branchScope: BranchScope): Boolean {
+    private fun grantCovers(
+        parent: PermissionGrant,
+        child: PermissionGrant,
+        branchScope: BranchScope,
+        requireDelegationCeiling: Boolean,
+    ): Boolean {
         if (!scopeCovers(parent.scope, branchScope)) return false
         if (!targetsContain(parent, child)) return false
         if (child.ownerAccess == OwnerAccess.ANY_OWNER && parent.ownerAccess != OwnerAccess.ANY_OWNER) return false
         val required = child.permission.action.requiredLimits
         if (!limitsContain(parent.limits, child.limits, required)) return false
         val ceiling = parent.delegationCeiling
-        if (ceiling != null && !limitsContain(ceiling, child.limits, required)) return false
+        if (requireDelegationCeiling) {
+            if (ceiling == null) return false
+            if (!limitsContain(ceiling, child.limits, required)) return false
+        } else if (ceiling != null && !limitsContain(ceiling, child.limits, required)) {
+            return false
+        }
         return true
     }
 
@@ -427,8 +514,6 @@ public object BranchRoleTemplateDefaultsV1 {
             BranchRoleGrantTemplateV1(SecurityAction.BRANCH_REPORT, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
             BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
-            BranchRoleGrantTemplateV1(SecurityAction.RECOVERY_ACTIVATION, PermissionVerb.PERFORM),
-            BranchRoleGrantTemplateV1(SecurityAction.RECOVERY_RECONCILIATION, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
         ),
         maximumConcurrentSessions = 2,

@@ -584,4 +584,87 @@ class PurchaseReceivingAndNonCashSettlementTest {
         assertTrue(ledger.hasPendingQuarantine())
         assertEquals(PurchaseOrderReceivingStatus.RECEIVED_PENDING_INSPECTION, ledger.status())
     }
+
+    @Test
+    fun multiLineInvoiceAggregatesPerAllocationAgainstAcceptedQuantityAndInstapayHonorsExternalClearance() {
+        val po = samplePo(inspectionRequired = true)
+        val alloc = po.lines.single().allocationId
+        var ledger = PurchaseReceivingLedgerState.initial(po)
+        val recId = id(983)
+        val recLineId = id(982)
+        ledger = assertIs<PurchaseTransitionResult.Applied>(
+            PurchaseReceivingInspectionEngine.receive(
+                ledger,
+                PurchaseReceiptTransitionRequest(
+                    recId, op(984), po.id, at,
+                    listOf(PurchaseReceiptLineInput(recLineId, alloc, Quantity(unit, 10, 0), ReceivingDisposition.QUARANTINE)),
+                ),
+            ),
+        ).state
+        // Release ONLY 6 of 10 units from quarantine (4 remain quarantined).
+        ledger = assertIs<PurchaseTransitionResult.Applied>(
+            PurchaseReceivingInspectionEngine.inspect(
+                ledger,
+                QuarantineInspectionRequest(
+                    id(985), op(986), recId, recLineId, id(987),
+                    InspectionDecisionKind.ACCEPT_RELEASE, Quantity(unit, 6, 0), at, "qc.partial",
+                ),
+            ),
+        ).state
+        // Split invoice into two lines of 5 units each (total 10 > 6 accepted): MUST be rejected!
+        val goods5 = po.lines.single().goods.copy(quantity = Quantity(unit, 5, 0), net = money(50_000), taxAmount = money(7_000))
+        val splitInvoice = PurchaseInvoiceV1(
+            id = id(988),
+            orderId = po.id,
+            supplierId = supplier,
+            reference = "INV-SPLIT-988",
+            invoiceDate = BusinessDate(LocalDate(2026, 11, 1)),
+            dueDate = BusinessDate(LocalDate(2026, 12, 1)),
+            sourceEvidenceId = id(981),
+            lines = listOf(
+                PurchaseInvoiceLineV1(id(989), alloc, goods5),
+                PurchaseInvoiceLineV1(id(990), alloc, goods5),
+            ),
+            charges = emptyList(),
+        )
+        assertTrue(
+            PurchaseReceivingInspectionEngine.eligiblePayableForInvoice(ledger, splitInvoice).isFailure,
+            "Split invoice totaling 10 units must not bypass 6-unit accepted ceiling",
+        )
+
+        // INSTAPAY_OR_WALLET_TRANSFER with requireExternalClearance=true must stay PENDING_CLEARANCE
+        // and must NOT mint spendable excess advance credit before clearance.
+        val invId = id(991)
+        val advId = id(992)
+        val settlementState = SupplierSettlementLedgerState(
+            scope = scope,
+            obligations = mapOf(invId to SupplierObligationRecord(invId, supplier, money(100))),
+            credits = emptyMap(),
+            advances = emptyMap(),
+            entries = emptyMap(),
+            committedOpDigests = emptyMap(),
+        )
+        val instapayRes = assertIs<SupplierSettlementResult.Updated>(
+            NonCashSupplierSettlementEngine.settle(
+                settlementState,
+                NonCashSettlementRequest(
+                    settlementId = id(993),
+                    operationId = op(994),
+                    scope = scope,
+                    supplierId = supplier,
+                    invoiceId = invId,
+                    instrument = NonCashSettlementInstrument.INSTAPAY_OR_WALLET_TRANSFER,
+                    documentaryReference = "INSTAPAY-993",
+                    evidenceId = id(995),
+                    paymentAmount = money(150),
+                    allowExcessAsAdvance = true,
+                    newAdvanceIdForExcess = advId,
+                    requireExternalClearance = true,
+                    recordedAt = at,
+                ),
+            ),
+        )
+        assertEquals(SettlementClearanceStatus.PENDING_CLEARANCE, instapayRes.entry.status)
+        assertEquals(null, instapayRes.state.advances[advId], "Pending InstaPay excess must not become spendable before clearance")
+    }
 }

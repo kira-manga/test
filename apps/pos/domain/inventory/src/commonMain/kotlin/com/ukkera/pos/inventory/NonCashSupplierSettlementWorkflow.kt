@@ -234,7 +234,12 @@ public object NonCashSupplierSettlementEngine {
             }
             nextAdvances[aid] = adv.copy(allocatedAmount = Money(Currency.EGP, adv.allocatedAmount.minor + applyMinor))
         }
-        val status = if (request.requireExternalClearance && request.instrument in setOf(NonCashSettlementInstrument.CHEQUE, NonCashSettlementInstrument.BANK_TRANSFER)) {
+        val status = if (request.requireExternalClearance && request.instrument in setOf(
+                NonCashSettlementInstrument.CHEQUE,
+                NonCashSettlementInstrument.BANK_TRANSFER,
+                NonCashSettlementInstrument.INSTAPAY_OR_WALLET_TRANSFER,
+            )
+        ) {
             SettlementClearanceStatus.PENDING_CLEARANCE
         } else {
             SettlementClearanceStatus.CLEARED

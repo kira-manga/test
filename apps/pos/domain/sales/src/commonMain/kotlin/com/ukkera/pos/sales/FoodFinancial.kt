@@ -482,6 +482,7 @@ internal fun foodStartedAttemptValue(collection: FoodCollection, session: CashSe
     requireSales(collection.currentOwnerId == actorId && session.scope == collection.scope &&
     (collection.responsibility.isNotEmpty() || collection.cashSessionId == session.id), SalesRule.OWNER_REQUIRED)
     requireSessionOwner(session, actorId)
+    requireSales(tender !is Tender.ExchangeOffset, SalesRule.TENDER_MISMATCH)
     amount.requirePositive(); sameCurrency(collection.quote.payable, amount); validatePayerReference(payerReference)
     requireSales(collection.saleId == null && collection.cancellationRefundId == null, SalesRule.IMMUTABLE_RECORD)
     requireSales(!collection.unresolved && amount.minor <= collection.remaining.minor, SalesRule.PAYMENT_UNRESOLVED)

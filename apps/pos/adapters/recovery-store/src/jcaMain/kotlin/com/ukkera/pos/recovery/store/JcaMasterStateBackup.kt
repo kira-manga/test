@@ -9,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
@@ -74,8 +75,7 @@ public class FileMasterBackupVault(
     override suspend fun create(backupId: DomainId): MasterBackupArchiveWriter = io {
         val partial = File(ensure(), ".${backupId.value}.partial")
         check(!partial.exists() && !File(directory, backupId.value + SUFFIX).exists())
-        val output = FileOutputStream(partial)
-        restrictToOwner(partial)
+        val output = openPrivateOutputStream(partial)
         object : MasterBackupArchiveWriter {
             private var done = false
             override suspend fun append(bytes: ByteArray) = io { check(!done); output.write(bytes) }
@@ -135,7 +135,7 @@ public class FileMasterBackupVault(
         val next = (heads.lastOrNull()?.first ?: 0L) + 1
         val partial = File(directory, ".head.partial")
         if (partial.exists()) check(partial.delete())
-        FileOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
+        openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
         val target = File(directory, HEAD_PREFIX + next.toString().padStart(19, '0'))
         publishDurableRename(
             source = partial,
@@ -274,7 +274,7 @@ public class FileMasterRestoreTarget(
             if (!refusalFile.exists()) {
                 val partialRefusal = File(stage, ".refusal.txt.partial")
                 if (partialRefusal.exists()) check(partialRefusal.delete())
-                FileOutputStream(partialRefusal).use {
+                openPrivateOutputStream(partialRefusal).use {
                     it.write((INTERRUPTED_STAGE_MARKER + "\n").encodeToByteArray())
                     it.flush()
                     it.fd.sync()
@@ -330,7 +330,7 @@ public class FileMasterRestoreTarget(
         check(!stage.exists() && stage.mkdir())
         restrictToOwner(stage)
         val database = File(stage, DATABASE)
-        val output = FileOutputStream(database)
+        val output = openPrivateOutputStream(database)
         object : MasterRestoreStage {
             private var closed = false
             private fun close() { if (!closed) { closed = true; output.flush(); output.fd.sync(); output.close() } }
@@ -358,7 +358,7 @@ public class FileMasterRestoreTarget(
                 close()
                 val partialHeld = File(stage, ".held.json.partial")
                 if (partialHeld.exists()) check(partialHeld.delete())
-                FileOutputStream(partialHeld).use { it.write(heldRecord); it.flush(); it.fd.sync() }
+                openPrivateOutputStream(partialHeld).use { it.write(heldRecord); it.flush(); it.fd.sync() }
                 publishDurableRename(
                     source = partialHeld,
                     target = File(stage, HELD),
@@ -379,7 +379,7 @@ public class FileMasterRestoreTarget(
                 runCatching { close() }
                 val partialRefusal = File(stage, ".refusal.txt.partial")
                 if (partialRefusal.exists()) check(partialRefusal.delete())
-                FileOutputStream(partialRefusal).use {
+                openPrivateOutputStream(partialRefusal).use {
                     it.write((reason.name + "\n").encodeToByteArray()); it.flush(); it.fd.sync()
                 }
                 publishDurableRename(
@@ -437,6 +437,23 @@ private fun restrictToOwner(file: File) {
     file.setReadable(false, false); file.setReadable(true, true)
     file.setWritable(false, false); file.setWritable(true, true)
     if (file.isDirectory) { file.setExecutable(false, false); file.setExecutable(true, true) }
+}
+
+/**
+ * Creates a brand-new private file with owner-only `0600` permissions before any bytes are written
+ * (avoiding the umask creation TOCTOU window on POSIX), with graceful fallback on non-POSIX or
+ * pre-API-26 Android hosts.
+ */
+private fun openPrivateOutputStream(file: File): FileOutputStream {
+    try {
+        val perms = PosixFilePermissions.fromString("rw-------")
+        Files.createFile(file.toPath(), PosixFilePermissions.asFileAttribute(perms))
+    } catch (_: UnsupportedOperationException) {
+        // Windows / non-POSIX filesystem; fall back to FileOutputStream + restrictToOwner below.
+    } catch (_: LinkageError) {
+        // Android API 24-25 without java.nio.file; fall back to FileOutputStream + restrictToOwner below.
+    }
+    return FileOutputStream(file).also { restrictToOwner(file) }
 }
 
 internal fun jcaImmutableReadOnlyUri(path: String): String {

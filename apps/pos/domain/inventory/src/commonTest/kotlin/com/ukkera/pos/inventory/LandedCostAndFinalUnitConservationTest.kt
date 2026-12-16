@@ -175,4 +175,60 @@ class LandedCostAndFinalUnitConservationTest {
         )
         assertEquals(LandedCostWorkflowFailure.NON_PURCHASE_OR_MISSING_RECEIPT, rej.reason)
     }
+
+    @Test
+    fun byQuantityRejectsMixedUnitsNormalizesScalesAndSupportsMultiReceiptSamePoolWithDistinctLineSources() {
+        val otherUnit = id(900)
+        val poolA = StockPoolKey(scope, sku1, whA)
+        val poolB = StockPoolKey(scope, sku2, whA)
+        val recA1 = id(901)
+        val recA2 = id(902)
+        val recB1 = id(903)
+
+        var stateA = MovingAveragePlanner.receive(
+            MovingAverageState.empty(unit, 3, Currency.EGP), Revision(0),
+            recA1, Quantity(unit, 10_000, 3), Money(Currency.EGP, 1_000), ReceiptValueOrigin.PURCHASE,
+        ).next
+        stateA = MovingAveragePlanner.receive(
+            stateA, stateA.revision,
+            recA2, Quantity(unit, 10_000, 3), Money(Currency.EGP, 1_000), ReceiptValueOrigin.PURCHASE,
+        ).next
+        val stateB = MovingAveragePlanner.receive(
+            MovingAverageState.empty(otherUnit, 0, Currency.EGP), Revision(0),
+            recB1, Quantity(otherUnit, 5, 0), Money(Currency.EGP, 500), ReceiptValueOrigin.PURCHASE,
+        ).next
+
+        // 1. Mixed unitIds on BY_QUANTITY must reject fail-closed!
+        val mixedReq = LandedCostCorrectionRequest(
+            id(910), OperationId(id(911).value), scope, id(912),
+            LandedCostChargeKind.FREIGHT, LandedCostAllocationBasis.BY_QUANTITY, Money(Currency.EGP, 100),
+            listOf(
+                LandedCostTargetLine(id(913), poolA, recA1, Quantity(unit, 10, 0), Money(Currency.EGP, 1_000)),
+                LandedCostTargetLine(id(914), poolB, recB1, Quantity(otherUnit, 5, 0), Money(Currency.EGP, 500)),
+            ),
+            "freight.mixed.units", at,
+        )
+        val mixedRej = assertIs<LandedCostCorrectionResult.Rejected>(
+            LandedCostCorrectionWorkflow.apply(mixedReq, mapOf(poolA to stateA, poolB to stateB), { i, _ -> id(920 + i) }),
+        )
+        assertEquals(LandedCostWorkflowFailure.MIXED_QUANTITY_UNITS_FOR_QUANTITY_BASIS, mixedRej.reason)
+
+        // 2. Same unitId at different scales (10 scale-0 == 10.000 scale-3) splits 100 evenly (50 + 50),
+        //    and two receipts in the same pool succeed cleanly with distinct lineChargeSourceId!
+        val multiReceiptReq = LandedCostCorrectionRequest(
+            id(930), OperationId(id(931).value), scope, id(932),
+            LandedCostChargeKind.FREIGHT, LandedCostAllocationBasis.BY_QUANTITY, Money(Currency.EGP, 100),
+            listOf(
+                LandedCostTargetLine(id(933), poolA, recA1, Quantity(unit, 10, 0), Money(Currency.EGP, 1_000), lineChargeSourceId = id(935)),
+                LandedCostTargetLine(id(934), poolA, recA2, Quantity(unit, 10_000, 3), Money(Currency.EGP, 1_000), lineChargeSourceId = id(936)),
+            ),
+            "freight.same.pool.normalized.scale", at,
+        )
+        val applied = assertIs<LandedCostCorrectionResult.Applied>(
+            LandedCostCorrectionWorkflow.apply(multiReceiptReq, mapOf(poolA to stateA), { i, _ -> id(940 + i) }),
+        )
+        assertEquals(2, applied.lineResults.size)
+        assertEquals(Money(Currency.EGP, 50), applied.lineResults[0].allocatedCumulativeTarget)
+        assertEquals(Money(Currency.EGP, 50), applied.lineResults[1].allocatedCumulativeTarget)
+    }
 }

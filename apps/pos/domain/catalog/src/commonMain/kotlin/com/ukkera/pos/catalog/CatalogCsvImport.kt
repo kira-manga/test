@@ -9,6 +9,7 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UnitPrice
 import com.ukkera.pos.types.UtcInstant
@@ -128,6 +129,8 @@ public sealed interface CatalogCsvImportApplyResult {
         public val resultingSkus: List<CatalogSku>,
         public val resultingBarcodes: List<CatalogBarcodeBinding>,
         public val idempotentReplay: Boolean,
+        public val resultingProducts: List<CatalogProduct> = emptyList(),
+        public val resultingPrices: List<CompanyPriceRule> = emptyList(),
     ) : CatalogCsvImportApplyResult
 
     public data class Rejected(
@@ -206,7 +209,27 @@ public object CatalogCsvImporter {
     ): CatalogCsvImportPreview {
         val def = catalog.definition
         val idx = catalog.index
-        val digestInput = "${def.scope.organizationId.value}|${def.scope.companyId.value}|${mapping.skuIdColumn}|$csvText"
+        val digestInput = buildString {
+            fun appendField(value: String) {
+                append(value.length).append(':').append(value).append('\n')
+            }
+            appendField(def.scope.organizationId.value)
+            appendField(def.scope.companyId.value)
+            appendField(mapping.skuIdColumn)
+            appendField(mapping.productIdColumn)
+            appendField(mapping.skuKeyColumn)
+            appendField(mapping.productNameColumn)
+            appendField(mapping.baseUnitCodeColumn)
+            appendField(mapping.quantityScaleColumn)
+            appendField(mapping.trackingColumn)
+            appendField(mapping.fulfillmentColumn)
+            appendField(mapping.unitPriceColumn)
+            appendField(mapping.barcodeNamespaceCodeColumn)
+            appendField(mapping.barcodeColumn)
+            appendField(mapping.measuredColumn)
+            appendField(mapping.requiresExpiryColumn)
+            appendField(csvText)
+        }
         val contentDigest = sha256(digestInput.encodeToByteArray())
         val table = parseCsvTable(csvText)
         if (table.size < 2) {
@@ -324,6 +347,21 @@ public object CatalogCsvImporter {
             if (rowInvalid || skuId == null || productId == null || skuKey == null || productName == null ||
                 unit == null || scale == null || tracking == null || fulfillment == null || unitPrice == null) continue
 
+            if (tracking == StockTracking.SERIAL && (scale > 0 || measured)) {
+                fail(
+                    CatalogCsvRowIssueCode.INVALID_TRACKING,
+                    mapping.trackingColumn,
+                    "SERIAL-tracked SKU $skuId must have quantityScale == 0 and measured == false",
+                )
+            }
+            if (fulfillment == FulfillmentKind.SERVICE && (tracking != StockTracking.NONE || measured || requiresExpiry)) {
+                fail(
+                    CatalogCsvRowIssueCode.INVALID_FULFILLMENT,
+                    mapping.fulfillmentColumn,
+                    "SERVICE SKU $skuId must use tracking=NONE, measured=false, requiresExpiry=false",
+                )
+            }
+
             if (!seenSkuIds.add(skuId)) {
                 fail(CatalogCsvRowIssueCode.DUPLICATE_SKU_ID_IN_BATCH, mapping.skuIdColumn, "Duplicate SKU ID $skuId in CSV batch")
             }
@@ -404,6 +442,9 @@ public object CatalogCsvImporter {
         operationId: OperationId,
         at: UtcInstant,
         existingCheckpoint: CatalogCsvImportCheckpoint? = null,
+        priceRuleIdAllocator: (rowNumber: Int, skuId: DomainId) -> DomainId = { _, skuId -> skuId },
+        defaultTaxCategoryId: DomainId? = null,
+        defaultTaxInclusion: CatalogTaxInclusion = CatalogTaxInclusion.INCLUSIVE,
         barcodeIdAllocator: (rowNumber: Int, skuId: DomainId) -> DomainId,
     ): CatalogCsvImportApplyResult {
         val def = catalog.definition
@@ -424,6 +465,8 @@ public object CatalogCsvImporter {
                 resultingSkus = def.skus,
                 resultingBarcodes = def.barcodes,
                 idempotentReplay = true,
+                resultingProducts = def.products,
+                resultingPrices = def.priceRules,
             )
         }
         if (preview.baseCatalogRevision != def.revision) {
@@ -442,16 +485,28 @@ public object CatalogCsvImporter {
             return CatalogCsvImportApplyResult.Rejected(CatalogCsvImportApplyFailure.EMPTY_IMPORT, "No accepted rows to import")
         }
 
+        val productsById = def.products.associateBy { it.id }.toMutableMap()
         val skusById = def.skus.associateBy { it.id }.toMutableMap()
         val barcodes = def.barcodes.toMutableList()
+        val prices = def.priceRules.toMutableList()
+        val resolvedTaxCategoryId = defaultTaxCategoryId ?: def.taxCategories.firstOrNull()?.id
         val createdIds = mutableListOf<DomainId>()
         val updatedIds = mutableListOf<DomainId>()
 
         for (row in preview.acceptedRows) {
+            if (productsById[row.productId] == null) {
+                productsById[row.productId] = CatalogProduct(
+                    id = row.productId,
+                    revision = Revision(1),
+                    name = row.productName,
+                    status = CatalogStatus.ACTIVE,
+                    bounds = def.bounds,
+                )
+            }
             val existing = skusById[row.skuId]
             val caps = SkuCapabilities(
-                canPurchase = row.fulfillment != FulfillmentKind.SERVICE,
-                canSell = true,
+                canPurchase = existing?.capabilities?.canPurchase ?: (row.fulfillment != FulfillmentKind.SERVICE),
+                canSell = existing?.capabilities?.canSell ?: true,
                 canProduce = existing?.capabilities?.canProduce ?: false,
                 tracking = row.tracking,
                 measured = row.measured,
@@ -494,6 +549,34 @@ public object CatalogCsvImporter {
                 )
                 createdIds += row.skuId
             }
+            if (resolvedTaxCategoryId != null) {
+                val existingPriceIdx = prices.indexOfFirst {
+                    it.context == def.policy.standardContext &&
+                        it.target == CatalogPriceTarget.Sku(row.skuId) &&
+                        it.channel == null
+                }
+                if (existingPriceIdx >= 0) {
+                    val prevPrice = prices[existingPriceIdx]
+                    prices[existingPriceIdx] = prevPrice.copy(
+                        revision = Revision(prevPrice.revision.value + 1),
+                        quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
+                        period = CatalogEffectivePeriod(at),
+                        terms = prevPrice.terms.copy(unitPrice = row.unitPrice),
+                    )
+                } else {
+                    prices += CompanyPriceRule(
+                        id = priceRuleIdAllocator(row.rowNumber, row.skuId),
+                        revision = Revision(1),
+                        context = def.policy.standardContext,
+                        target = CatalogPriceTarget.Sku(row.skuId),
+                        priority = 100,
+                        channel = null,
+                        quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
+                        period = CatalogEffectivePeriod(at),
+                        terms = CatalogPriceTerms(row.unitPrice, defaultTaxInclusion, resolvedTaxCategoryId),
+                    )
+                }
+            }
             if (row.barcodeNamespaceId != null && row.barcode != null) {
                 val existingBindingIndex = barcodes.indexOfFirst {
                     it.namespaceId == row.barcodeNamespaceId && it.value.normalizedKey == row.barcode.normalizedKey
@@ -530,6 +613,8 @@ public object CatalogCsvImporter {
             resultingSkus = skusById.values.toList(),
             resultingBarcodes = barcodes.toList(),
             idempotentReplay = false,
+            resultingProducts = productsById.values.toList(),
+            resultingPrices = prices.toList(),
         )
     }
 }

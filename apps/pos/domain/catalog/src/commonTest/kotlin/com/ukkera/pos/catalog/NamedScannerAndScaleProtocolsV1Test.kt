@@ -329,7 +329,13 @@ class NamedScannerAndScaleProtocolsV1Test {
         )
         assertEquals(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, badWeight.reason)
 
-        // 3. Valid EAN-13 embedded price WITH internal payload check digit (prefix 29 + item 00412 + C_int + 4500)
+        // 3. Official GS1 General Specifications §7.9.2 (4-digit) & §7.9.3 (5-digit) internal check digit vectors:
+        assertEquals(9, CatalogWeightedBarcodes.computeInternalCheckDigit("2875"), "GS1 §7.9.2 4-digit vector '2875' must equal 9")
+        assertEquals(7, CatalogWeightedBarcodes.computeInternalCheckDigit("14685"), "GS1 §7.9.3 5-digit vector '14685' must equal 7")
+        assertFailsWith<IllegalArgumentException> { CatalogWeightedBarcodes.computeInternalCheckDigit("123") }
+        assertFailsWith<IllegalArgumentException> { CatalogWeightedBarcodes.computeInternalCheckDigit("123456") }
+
+        // Valid EAN-13 embedded price WITH internal payload check digit (prefix 29 + item 00412 + C_int + 4500)
         val internalCheck = CatalogWeightedBarcodes.computeInternalCheckDigit("4500")
         val validPriceScan = Barcode.exact(ean13WithCheckDigit("2900412${internalCheck}4500"))
         val resolvedPrice = assertIs<WeightedBarcodeResult.Resolved>(
@@ -345,5 +351,25 @@ class NamedScannerAndScaleProtocolsV1Test {
             CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, badInternalScan, rules, CF.now),
         )
         assertEquals(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, rejectedInternal.reason)
+
+        // 5. Embedded PRICE_MINOR scales payloadScale < currency.fractionDigits (whole EGP scale=0 -> ×100 piastres)
+        //    and rejects payloadScale > currency.fractionDigits!
+        val wholeEgpPriceRule = WeightedBarcodeFormatRule(
+            id = cid(864), company = CF.company, namespaceId = ean13Ns.id, prefixDigits = "26",
+            itemCodeStart = 2, itemCodeLength = 5, payloadStart = 7, payloadLength = 5, payloadScale = 0,
+            payloadKind = WeightedBarcodePayloadKind.PRICE_MINOR, currency = Currency.EGP,
+        )
+        val wholeEgpScan = Barcode.exact(ean13WithCheckDigit("260041200045"))
+        val resolvedWholeEgp = assertIs<WeightedBarcodeResult.Resolved>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, wholeEgpScan, listOf(wholeEgpPriceRule), CF.now),
+        ).scan
+        assertEquals(Money(Currency.EGP, 4_500L), resolvedWholeEgp.embeddedPrice, "payloadScale=0 EGP '00045' must equal 4500 minor piastres")
+
+        val tooFinePriceRule = wholeEgpPriceRule.copy(id = cid(865), prefixDigits = "27", payloadScale = 3)
+        val tooFineScan = Barcode.exact(ean13WithCheckDigit("270041204500"))
+        val rejectedFine = assertIs<WeightedBarcodeResult.Rejected>(
+            CatalogWeightedBarcodes.resolve(catalog, CF.company, ean13Ns.id, tooFineScan, listOf(tooFinePriceRule), CF.now),
+        )
+        assertEquals(WeightedBarcodeFailure.INVALID_CHECKSUM_OR_FORMAT, rejectedFine.reason)
     }
 }
