@@ -861,7 +861,7 @@ internal class LocalWorkflowController(
                 retailPhysical.deactivate()
             }
             mutableState.value = state.value.copy(search = value,
-                reference = if (state.value.workflow == LocalWorkflow.CASH || managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged)
+                reference = if (state.value.workflow == LocalWorkflow.CASH || state.value.workflow == LocalWorkflow.EXCEPTIONS || managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged)
                     null else state.value.reference,
                 // A page belongs to the exact accepted selector, not the text being edited.
                 // Keep saved operation identity and uncertainty; retire only read capabilities.
