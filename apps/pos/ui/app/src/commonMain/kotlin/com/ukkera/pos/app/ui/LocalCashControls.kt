@@ -9,18 +9,38 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalCashSection
 import com.ukkera.pos.app.LocalCashUiQuery
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
+import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
+import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Read controls stay under the entry controller's actor, pending-result and leave guards. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalCashControls(query: LocalCashUiQuery, enabled: Boolean,
-    select: (LocalCashUiQuery) -> Unit, destinations: () -> Unit) {
+internal fun LocalCashControls(
+    query: LocalCashUiQuery,
+    enabled: Boolean,
+    select: (LocalCashUiQuery) -> Unit,
+    destinations: () -> Unit,
+    peripherals: LocalPeripheralHardwareGateway? = null,
+    canKickDrawer: Boolean = false,
+) {
     val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    var kicking by remember { mutableStateOf(false) }
+    var drawerFeedback by remember { mutableStateOf<LocalReceiptDispatchStatus?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LocalCashSection.entries.forEach { section ->
@@ -47,7 +67,32 @@ internal fun LocalCashControls(query: LocalCashUiQuery, enabled: Boolean,
                 OutlinedButton(onClick = destinations, enabled = enabled, modifier = Modifier.touchTarget()) {
                     Text(language.text(LocalText("Safe destinations", "وجهات الخزنة")))
                 }
+                if (peripherals != null && canKickDrawer) {
+                    OutlinedButton(
+                        onClick = {
+                            if (kicking) return@OutlinedButton
+                            kicking = true
+                            scope.launch {
+                                val status = withContext(Dispatchers.Default) {
+                                    LocalSaleReceiptPrinter.dispatchDrawerKick(
+                                        gateway = peripherals,
+                                        purpose = "Operator cash-drawer open (Cash workspace)",
+                                    )
+                                }
+                                drawerFeedback = status
+                                kicking = false
+                            }
+                        },
+                        enabled = enabled && !kicking,
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(language.text(LocalText("Open cash drawer (No Sale)", "فتح درج النقدية (دون بيع)")))
+                    }
+                }
             }
+        }
+        drawerFeedback?.let { fb ->
+            Notice(language.text(fb.message), caution = fb.caution)
         }
         Text(language.text(if (query.showCounts) LocalText(
             "Read-only original counts and reasoned recounts, newest first. A cancelled closing cycle remains history, not a current count. Refresh after any session change; reading never submits a close or acknowledges money.",

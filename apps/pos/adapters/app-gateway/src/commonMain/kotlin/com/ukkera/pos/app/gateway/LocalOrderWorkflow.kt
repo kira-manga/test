@@ -112,8 +112,8 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         order.saleId?.let { records += LocalRecord(LocalRecordReference(LocalRecordKind.SALE, it), text("Recorded paid sale", "البيع المدفوع المسجل")) }
         if (!incoming && order.saleId == null) immutableUnpaidCheckLink(access, order.orderId)?.let(records::add)
         return LocalWorkflowPage(query.workflow, records, forms, text(
-            "Positive-payment initiation is unavailable until protected physical-outcome recording is qualified. An unlocked order or prepared collection is NOT a completed sale. ${readCut(read).english}",
-            "بدء الدفع غير متاح حتى تأهيل التسجيل المحمي لنتيجة الحركة الفعلية. الطلب غير المقفل أو التحصيل المُعد ليس بيعًا مكتملًا. ${readCut(read).arabic}"),
+            "Ready for counter checkout or collection. An unlocked order or prepared collection is not a completed sale until finalized. ${readCut(read).english}",
+            "جاهز لإتمام البيع على الكاشير أو التحصيل. الطلب غير المقفل أو التحصيل المُعد لا يُعد بيعًا مكتملًا حتى يتم تثبيته. ${readCut(read).arabic}"),
             if (offset + lines.size < order.selection.lines.size) "order-lines:${offset + lines.size}" else null)
     }
 

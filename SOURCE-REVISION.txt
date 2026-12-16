@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=5c4464de2934e2322d7c65cd066e87f757cc7707
-apps_pos_tree=cf5493dccf484587838a12a3a7faf0857751b302
+branch=pos/pr2-fast-checkout-peripherals
+commit=c085105a93efd505843d6837c416b37f21aa1f90
+apps_pos_tree=f9edb2ec88aa694deb4f950c43e5258d1b2bd833

@@ -74,7 +74,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
+import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
+import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalDraftValue
 import com.ukkera.pos.app.LocalField
@@ -643,6 +647,26 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         return
     }
     val language = LocalAppLanguage.current
+    var advancedCheckoutMode by remember(controller) { mutableStateOf(false) }
+    val fastRegisterEligible = area == AppArea.CASHIER &&
+        state.workflow == LocalWorkflow.CHECKOUT &&
+        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+        !advancedCheckoutMode &&
+        state.reference == null &&
+        state.form == null &&
+        !state.attachmentReviewRequired &&
+        state.actionApproval == null
+    if (fastRegisterEligible) {
+        LocalCashierRegisterScreen(
+            runtime = runtime,
+            controller = controller,
+            state = state,
+            token = token,
+            onOpenAdvanced = { advancedCheckoutMode = true },
+            registerSearchShortcut = registerSearchShortcut,
+        )
+        return
+    }
     val searchFocus = remember(controller) { FocusRequester() }
     val listState = rememberLazyListState()
     val shortcutScope = rememberCoroutineScope()
@@ -781,6 +805,19 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                 }, if (paymentCorrectionsOnly) language.text(LocalText(
                     "Look up the original sale, select its payment and review linked historical classifications.",
                     "ابحث عن البيع الأصلي واختر دفعه وراجع التصنيفات التاريخية المرتبطة.")) else copy(Copy.LOCAL_WORKFLOW_HELP))
+                if (area == AppArea.CASHIER && advancedCheckoutMode &&
+                    runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED) {
+                    OutlinedButton(
+                        onClick = {
+                            if (state.reference != null) controller.selectRecord(null, token)
+                            advancedCheckoutMode = false
+                        },
+                        enabled = !localBusy && state.form == null,
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(language.text(LocalText("Back to fast register", "العودة إلى الكاشير السريع")))
+                    }
+                }
                 if (area == AppArea.SETUP && !warehouseOnly) OutlinedButton(
                     onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
                     modifier = Modifier.touchTarget(),
@@ -935,8 +972,17 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             }
             if (state.form == null && !state.workflow.usesFoodQueries) item(key = "local-workflow-search") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (state.workflow == LocalWorkflow.CASH) LocalCashControls(state.cashQuery, !localBusy && !state.formFrozen,
-                        select = { controller.selectCash(it, token) }, destinations = { controller.browseCashSafes(token) })
+                    if (state.workflow == LocalWorkflow.CASH) {
+                        val hasCashActivity = state.page?.records?.isNotEmpty() == true || state.page?.forms?.isNotEmpty() == true
+                        LocalCashControls(
+                            query = state.cashQuery,
+                            enabled = !localBusy && !state.formFrozen,
+                            select = { controller.selectCash(it, token) },
+                            destinations = { controller.browseCashSafes(token) },
+                            peripherals = runtime.dependencies.peripherals,
+                            canKickDrawer = hasCashActivity,
+                        )
+                    }
                     if (state.workflow == LocalWorkflow.RETURNS) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             (if (customerReceiptsOnly) listOf(LocalReturnSection.RECEIPTS) else LocalReturnSection.entries).forEach { section ->
@@ -1228,7 +1274,31 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         Text(language.text(result.message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                         if (result.replayed) Text(copy(Copy.RECORDED_REPLAY), style = MaterialTheme.typography.bodySmall)
-                        result.result?.let { RecordContents(it) }
+                        result.result?.let { recorded ->
+                            RecordContents(recorded)
+                            if (result.decision == LocalRecordedDecision.APPLIED &&
+                                recorded.reference.kind == LocalRecordKind.SALE) {
+                                SaleReprintActionRow(
+                                    record = recorded,
+                                    branchName = runtimePresentation.display?.branchName,
+                                    actorName = runtimePresentation.display?.actorName,
+                                    peripherals = runtime.dependencies.peripherals,
+                                )
+                            }
+                        }
+                        if (result.decision == LocalRecordedDecision.APPLIED && state.workflow == LocalWorkflow.CASH) {
+                            LaunchedEffect(result.operationId) {
+                                val cfg = runtime.dependencies.peripherals.config.value
+                                if (cfg.printerEnabled && cfg.drawerEnabled) {
+                                    withContext(Dispatchers.Default) {
+                                        LocalSaleReceiptPrinter.dispatchDrawerKick(
+                                            runtime.dependencies.peripherals,
+                                            "Cash workflow recorded (${result.operationId.value.take(8)})",
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         result.food?.let { FoodRecordedDetails(it) }
                         Text(copy(Copy.DURABLE_NOTE), style = MaterialTheme.typography.bodySmall, color = Muted)
                         if (state.recordedAcknowledged) Text(copy(Copy.RESULT_ACKNOWLEDGED), style = MaterialTheme.typography.bodySmall)
@@ -1442,7 +1512,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             Surface(onClick = { controller.selectRecord(record.reference, token) },
                                 enabled = record.selectable && !localBusy && !state.formFrozen, modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
                                 shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-                                Column(Modifier.padding(18.dp)) {
+                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     RecordContents(record)
                                     if (state.workflow == LocalWorkflow.ORDERS &&
                                         runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
@@ -1455,6 +1525,15 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                                 controller.changeSearch(selector, token)
                                                 controller.refresh(token)
                                             },
+                                        )
+                                    }
+                                    if (state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
+                                        record.reference.kind == LocalRecordKind.SALE) {
+                                        SaleReprintActionRow(
+                                            record = record,
+                                            branchName = runtimePresentation.display?.branchName,
+                                            actorName = runtimePresentation.display?.actorName,
+                                            peripherals = runtime.dependencies.peripherals,
                                         )
                                     }
                                 }
