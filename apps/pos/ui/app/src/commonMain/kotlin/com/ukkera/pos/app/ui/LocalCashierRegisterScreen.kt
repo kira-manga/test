@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
@@ -102,6 +103,19 @@ internal data class RegisterCartItem(
     val quantityScale: Int,
 )
 
+private data class PendingScanAutoAdd(
+    val targetCode: String,
+    val qtyText: String,
+    val previousPage: LocalWorkflowPage?,
+)
+
+private data class ActiveDraftOrder(
+    val orderId: DomainId,
+    val cartSignature: List<Pair<DomainId, String>>,
+    val channel: String,
+    val activity: String,
+)
+
 private sealed interface RegisterPhase {
     data object Building : RegisterPhase
     data object Quoting : RegisterPhase
@@ -112,6 +126,7 @@ private sealed interface RegisterPhase {
         val atomicForm: LocalActionForm,
         val payableMinor: Long,
         val initialMethod: String,
+        val requiresPayment: Boolean = true,
     ) : RegisterPhase
     data object Committing : RegisterPhase
     data class Completed(
@@ -126,6 +141,8 @@ private sealed interface RegisterPhase {
     ) : RegisterPhase
     data class NeedsRecovery(
         val operationId: OperationId,
+        val action: LocalAction,
+        val preferredMethod: String = "CASH",
         val reason: LocalText,
         val checking: Boolean = false,
     ) : RegisterPhase
@@ -161,11 +178,50 @@ internal fun LocalCashierRegisterScreen(
     var selectedChannel by remember(controller) { mutableStateOf("COUNTER") }
     var selectedActivity by remember(controller) { mutableStateOf<String?>(null) }
     var phase by remember(controller) { mutableStateOf<RegisterPhase>(RegisterPhase.Building) }
+    var activeDraftOrder by remember(controller) { mutableStateOf<ActiveDraftOrder?>(null) }
+    var mutationInFlight by remember(controller) { mutableStateOf(false) }
     var errorBanner by remember(controller) { mutableStateOf<LocalText?>(null) }
     var scanBanner by remember(controller) { mutableStateOf<Pair<String, Boolean>?>(null) }
     var searchEnterHeld by remember(controller) { mutableStateOf(false) }
-    var pendingWeightScan by remember(controller) { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingWeightScan by remember(controller) { mutableStateOf<PendingScanAutoAdd?>(null) }
     var compactTicketOpen by remember(controller) { mutableStateOf(false) }
+
+    LaunchedEffect(phase, cart.size) {
+        val guard = when {
+            phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing || phase is RegisterPhase.NeedsRecovery ->
+                LeaveGuard.CRITICAL
+            phase is RegisterPhase.ConfirmPayment || cart.isNotEmpty() -> LeaveGuard.DIRTY
+            else -> LeaveGuard.CLEAN
+        }
+        controller.updateFastRegisterLeaveGuard(guard)
+    }
+    DisposableEffect(controller) {
+        onDispose { controller.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN) }
+    }
+
+    fun openAdvancedWithRecovery(operationId: OperationId? = null) {
+        controller.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN)
+        controller.refreshPending(token)
+        if (operationId != null) {
+            controller.lookup(operationId, token)
+        }
+        onOpenAdvanced()
+    }
+
+    fun requireActiveSession(): BranchUiSession? {
+        val session = runtime.localSessionFor(token)
+        if (session == null || !runtime.ownsLocalEntry(session, token) || !session.isCurrent()) {
+            errorBanner = LocalText("Sign in again to continue.", "سجّل الدخول مجددًا للمتابعة.")
+            return null
+        }
+        return session
+    }
+
+    fun handleSessionProblem(session: BranchUiSession, problem: LocalServiceProblem) {
+        if (problem == LocalServiceProblem.SESSION_ENDED) {
+            runtime.localSessionEnded(session)
+        }
+    }
 
     val page = state.page
     val skus = remember(page) {
@@ -233,17 +289,26 @@ internal fun LocalCashierRegisterScreen(
         }
     }
 
-    // Complete deferred weighed/scanned barcode auto-add after a barcode refresh returns a unique SKU.
-    LaunchedEffect(skus, pendingWeightScan) {
+    // Complete deferred weighed/scanned barcode auto-add ONLY after a fresh page arrives for targetCode.
+    LaunchedEffect(page, state.working, state.search, pendingWeightScan) {
         val pending = pendingWeightScan ?: return@LaunchedEffect
-        val (targetCode, qtyText) = pending
-        val matched = skus.singleOrNull()
-            ?: skus.firstOrNull { it.status?.english.equals(targetCode, ignoreCase = true) }
+        if (state.working) return@LaunchedEffect
+        if (page == null || page === pending.previousPage) return@LaunchedEffect
+        if (!state.search.trim().equals(pending.targetCode, ignoreCase = true)) {
+            pendingWeightScan = null
+            return@LaunchedEffect
+        }
+        val matched = skus.firstOrNull { sku ->
+            sku.status?.english.equals(pending.targetCode, ignoreCase = true) ||
+                sku.values.any { it.value.english.equals(pending.targetCode, ignoreCase = true) }
+        } ?: skus.singleOrNull()
         if (matched != null) {
-            addSkuToCart(matched, explicitQty = qtyText)
+            addSkuToCart(matched, explicitQty = pending.qtyText)
             pendingWeightScan = null
             controller.changeSearch("", token)
             controller.refresh(token)
+        } else {
+            pendingWeightScan = null
         }
     }
 
@@ -262,7 +327,8 @@ internal fun LocalCashierRegisterScreen(
 
     fun editItemQty(skuId: DomainId, raw: String) {
         if (phase !is RegisterPhase.Building) return
-        val cleaned = raw.filter { it in '0'..'9' || it == '.' }.take(16)
+        val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        val cleaned = normalized.filter { it in '0'..'9' || it == '.' }.take(16)
         val idx = cart.indexOfFirst { it.skuRef.id == skuId }
         if (idx < 0) return
         cart = cart.toMutableList().also { it[idx] = it[idx].copy(quantity = cleaned) }
@@ -295,7 +361,7 @@ internal fun LocalCashierRegisterScreen(
                             addSkuToCart(localMatch)
                             controller.changeSearch("", token)
                         } else {
-                            pendingWeightScan = barcode to "1"
+                            pendingWeightScan = PendingScanAutoAdd(barcode, "1", page)
                             controller.changeSearch(barcode, token)
                             controller.refresh(token)
                         }
@@ -311,17 +377,18 @@ internal fun LocalCashierRegisterScreen(
                             addSkuToCart(localMatch, explicitQty = kgText)
                             controller.changeSearch("", token)
                         } else {
-                            pendingWeightScan = decoded.itemCode to kgText
+                            pendingWeightScan = PendingScanAutoAdd(decoded.itemCode, kgText, page)
                             controller.changeSearch(decoded.itemCode, token)
                             controller.refresh(token)
                         }
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
+                        val priceText = "${formatEgpMinorCanonical(decoded.priceMinor)} EGP"
+                        pendingWeightScan = null
                         scanBanner = t(
-                            "Scale price label decoded: PLU ${decoded.itemCode}",
-                            "تمت قراءة ملصق سعر الميزان: الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)}",
-                        ) to false
-                        pendingWeightScan = decoded.itemCode to "1"
+                            "Scale price label decoded (PLU ${decoded.itemCode} · $priceText) — tap the item and verify exact weight/quantity before charging.",
+                            "تمت قراءة ملصق سعر الميزان (الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · ${BilingualRtlFormatting.isolateCode(priceText)}) — اختر الصنف وتأكد من الوزن/الكمية الدقيقة قبل التحصيل.",
+                        ) to true
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
@@ -348,14 +415,82 @@ internal fun LocalCashierRegisterScreen(
         }
     }
 
-    fun startQuoteAndPay(initialMethod: String) {
-        if (phase !is RegisterPhase.Building) return
-        if (cart.isEmpty()) return
-        val session = runtime.localSessionFor(token)
-        if (session == null) {
-            errorBanner = LocalText("Sign in again to continue.", "سجّل الدخول مجددًا للمتابعة.")
-            return
+    suspend fun readOrderAndEnterPayment(
+        session: BranchUiSession,
+        targetOrderId: DomainId,
+        preferredMethod: String,
+    ) {
+        val readOrder = session.workflows.read(
+            LocalWorkflowQuery(
+                workflow = LocalWorkflow.CHECKOUT,
+                reference = LocalRecordReference(LocalRecordKind.ORDER, targetOrderId),
+            ),
+        )
+        when (readOrder) {
+            is LocalReadResult.Available -> {
+                val orderPage = readOrder.page
+                val atomicForm = orderPage.forms.firstOrNull {
+                    it.action == LocalAction.SALE_FINALIZE && it.version == 3
+                }
+                val orderRecord = orderPage.records.firstOrNull {
+                    it.reference.kind == LocalRecordKind.ORDER
+                }
+                val lineRecords = orderPage.records.filter {
+                    it.reference.kind == LocalRecordKind.ORDER_LINE
+                }
+                if (atomicForm == null) {
+                    val payableText = orderRecord?.values
+                        ?.firstOrNull { it.label.english.contains("payable", ignoreCase = true) || it.label.english.contains("total", ignoreCase = true) }
+                        ?.value?.english ?: "—"
+                    phase = RegisterPhase.NeedsCashSession(targetOrderId, payableText)
+                    return
+                }
+                val atomicScalars = atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
+                val amountStr = (atomicScalars
+                    .firstOrNull { it.field == LocalField.AMOUNT }
+                    ?.initialValue as? LocalScalarValue.Decimal)?.canonical
+                val payableMinor = amountStr?.let(::parseEgpMinor)
+                if (payableMinor == null) {
+                    errorBanner = LocalText(
+                        "Order total could not be verified from Master. Open Advanced / Orders to review.",
+                        "تعذر التحقق من إجمالي الطلب من الجهاز الرئيسي. افتح المتقدم / الطلبات للمراجعة.",
+                    )
+                    phase = RegisterPhase.Building
+                    return
+                }
+                val paymentMethodField = atomicScalars.firstOrNull { it.field == LocalField.PAYMENT_METHOD }
+                val requiresPayment = payableMinor > 0L && paymentMethodField != null
+                val hasExternal = paymentMethodField?.choices?.any { it.code == "EXTERNAL" } == true
+                val effectiveMethod = when {
+                    !requiresPayment -> "NONE"
+                    preferredMethod == "EXTERNAL" && !hasExternal -> "CASH"
+                    else -> preferredMethod
+                }
+                phase = RegisterPhase.ConfirmPayment(
+                    orderId = targetOrderId,
+                    orderRecord = orderRecord,
+                    lineRecords = lineRecords,
+                    atomicForm = atomicForm,
+                    payableMinor = payableMinor,
+                    initialMethod = effectiveMethod,
+                    requiresPayment = requiresPayment,
+                )
+            }
+            is LocalReadResult.Unavailable -> {
+                handleSessionProblem(session, readOrder.problem)
+                errorBanner = LocalText(
+                    "Order was created, but quote details could not be read (${readOrder.problem.name}). Check Orders.",
+                    "تم إنشاء الطلب لكن تعذرت قراءة تفاصيل عرض السعر (${readOrder.problem.name}). راجع الطلبات.",
+                )
+                phase = RegisterPhase.Building
+            }
         }
+    }
+
+    fun startQuoteAndPay(initialMethod: String) {
+        if (phase !is RegisterPhase.Building || mutationInFlight || state.recoveryRequired || state.working) return
+        if (cart.isEmpty()) return
+        val session = requireActiveSession() ?: return
         val createForm = orderCreateForm
         if (createForm == null) {
             errorBanner = LocalText(
@@ -382,7 +517,7 @@ internal fun LocalCashierRegisterScreen(
         }
         val activityCode = selectedActivity ?: activityChoices.firstOrNull()?.code ?: "RETAIL"
         val channelCode = selectedChannel.ifBlank { channelChoices.firstOrNull()?.code ?: "COUNTER" }
-        val orderId = DomainId.random()
+        val cartSignature = cart.map { it.skuRef.id to parseCanonicalPositiveDecimal(it.quantity)!! }
         val lines = cart.map { item ->
             val qtyCanonical = parseCanonicalPositiveDecimal(item.quantity)!!
             LocalInputLine(
@@ -393,92 +528,165 @@ internal fun LocalCashierRegisterScreen(
                 ),
             )
         }
-        val createIntent = LocalCommandIntent(
-            operationId = OperationId.random(),
-            action = LocalAction.ORDER_CREATE,
-            formVersion = createForm.version,
-            reference = null,
-            values = listOf(
-                LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(orderId)),
-                LocalScalarInput(LocalField.EXPECTED_CATALOG_REVISION, expectedCatalogRev),
-                LocalScalarInput(LocalField.ACTIVITY, LocalScalarValue.Choice(activityCode)),
-                LocalScalarInput(LocalField.CHANNEL, LocalScalarValue.Choice(channelCode)),
-            ),
-            lineField = LocalField.LINES,
-            lines = lines,
-        )
 
+        mutationInFlight = true
         errorBanner = null
         phase = RegisterPhase.Quoting
         scope.launch {
+            var stagedOpId: OperationId? = null
+            var stagedAction = LocalAction.ORDER_CREATE
             try {
+                // Reuse or replace active unlocked draft order instead of orphaning duplicate orders on Master.
+                val existingDraft = activeDraftOrder
+                if (existingDraft != null && existingDraft.channel == channelCode && existingDraft.activity == activityCode) {
+                    if (existingDraft.cartSignature == cartSignature) {
+                        readOrderAndEnterPayment(session, existingDraft.orderId, initialMethod)
+                        return@launch
+                    }
+                    val existingRead = session.workflows.read(
+                        LocalWorkflowQuery(
+                            workflow = LocalWorkflow.CHECKOUT,
+                            reference = LocalRecordReference(LocalRecordKind.ORDER, existingDraft.orderId),
+                        ),
+                    )
+                    if (existingRead is LocalReadResult.Unavailable) {
+                        handleSessionProblem(session, existingRead.problem)
+                        if (existingRead.problem == LocalServiceProblem.SESSION_ENDED) {
+                            phase = RegisterPhase.Building
+                            return@launch
+                        }
+                        activeDraftOrder = null
+                    } else if (existingRead is LocalReadResult.Available) {
+                        val replaceForm = existingRead.page.forms.firstOrNull { it.action == LocalAction.ORDER_REPLACE }
+                        if (replaceForm != null) {
+                            stagedAction = LocalAction.ORDER_REPLACE
+                            val replaceValues = replaceForm.fields
+                                .filterIsInstance<LocalFormField.Scalar>()
+                                .mapNotNull { f -> f.initialValue?.let { LocalScalarInput(f.field, it) } }
+                            val replaceIntent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = LocalAction.ORDER_REPLACE,
+                                formVersion = replaceForm.version,
+                                reference = LocalRecordReference(LocalRecordKind.ORDER, existingDraft.orderId),
+                                values = replaceValues,
+                                lineField = LocalField.LINES,
+                                lines = lines,
+                            )
+                            when (val staged = session.workflows.stage(replaceIntent)) {
+                                is LocalStageResult.Staged -> {
+                                    stagedOpId = staged.operation.operationId
+                                    when (val submitted = session.workflows.submit(stagedOpId)) {
+                                        is LocalOperationResult.Recorded -> {
+                                            try {
+                                                session.workflows.acknowledgeRecorded(submitted.operationId)
+                                            } catch (c: CancellationException) {
+                                                throw c
+                                            } catch (_: Exception) {}
+                                            if (submitted.decision != LocalRecordedDecision.APPLIED) {
+                                                errorBanner = submitted.message
+                                                phase = RegisterPhase.Building
+                                                return@launch
+                                            }
+                                            activeDraftOrder = ActiveDraftOrder(existingDraft.orderId, cartSignature, channelCode, activityCode)
+                                            readOrderAndEnterPayment(session, existingDraft.orderId, initialMethod)
+                                            return@launch
+                                        }
+                                        is LocalOperationResult.Pending -> {
+                                            phase = RegisterPhase.NeedsRecovery(
+                                                operationId = submitted.operation.operationId,
+                                                action = LocalAction.ORDER_REPLACE,
+                                                preferredMethod = initialMethod,
+                                                reason = LocalText(
+                                                    "Order update requires supervisor approval or confirmation before checkout.",
+                                                    "يتطلب تحديث الطلب موافقة مشرف أو تأكيدًا قبل إتمام البيع.",
+                                                ),
+                                            )
+                                            return@launch
+                                        }
+                                        is LocalOperationResult.Unresolved -> {
+                                            handleSessionProblem(session, submitted.problem)
+                                            phase = RegisterPhase.NeedsRecovery(
+                                                operationId = submitted.operationId,
+                                                action = LocalAction.ORDER_REPLACE,
+                                                preferredMethod = initialMethod,
+                                                reason = LocalText(
+                                                    "Order update outcome is unresolved (${submitted.problem.name}). Check original outcome before retrying.",
+                                                    "نتيجة تحديث الطلب غير محسومة (${submitted.problem.name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
+                                                ),
+                                            )
+                                            return@launch
+                                        }
+                                    }
+                                }
+                                is LocalStageResult.NotStaged -> {
+                                    handleSessionProblem(session, staged.problem)
+                                    errorBanner = LocalText(
+                                        "Could not update order (${staged.problem.name}). Verify stock, pricing, and permissions.",
+                                        "تعذر تحديث الطلب (${staged.problem.name}). تحقق من المخزون والأسعار والصلاحيات.",
+                                    )
+                                    phase = RegisterPhase.Building
+                                    return@launch
+                                }
+                                is LocalStageResult.Uncertain -> {
+                                    staged.accessProblem?.let { handleSessionProblem(session, it) }
+                                    phase = RegisterPhase.NeedsRecovery(
+                                        operationId = staged.operationId,
+                                        action = LocalAction.ORDER_REPLACE,
+                                        preferredMethod = initialMethod,
+                                        reason = LocalText(
+                                            "Order update save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Inspect the saved operation before retrying.",
+                                            "حالة حفظ تحديث الطلب غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). افحص العملية المحفوظة قبل إعادة المحاولة.",
+                                        ),
+                                    )
+                                    return@launch
+                                }
+                            }
+                        } else {
+                            activeDraftOrder = null
+                        }
+                    }
+                }
+
+                val orderId = DomainId.random()
+                stagedAction = LocalAction.ORDER_CREATE
+                val createIntent = LocalCommandIntent(
+                    operationId = OperationId.random(),
+                    action = LocalAction.ORDER_CREATE,
+                    formVersion = createForm.version,
+                    reference = null,
+                    values = listOf(
+                        LocalScalarInput(LocalField.ORDER_ID, LocalScalarValue.Identifier(orderId)),
+                        LocalScalarInput(LocalField.EXPECTED_CATALOG_REVISION, expectedCatalogRev),
+                        LocalScalarInput(LocalField.ACTIVITY, LocalScalarValue.Choice(activityCode)),
+                        LocalScalarInput(LocalField.CHANNEL, LocalScalarValue.Choice(channelCode)),
+                    ),
+                    lineField = LocalField.LINES,
+                    lines = lines,
+                )
                 when (val staged = session.workflows.stage(createIntent)) {
                     is LocalStageResult.Staged -> {
-                        when (val submitted = session.workflows.submit(staged.operation.operationId)) {
+                        stagedOpId = staged.operation.operationId
+                        when (val submitted = session.workflows.submit(stagedOpId)) {
                             is LocalOperationResult.Recorded -> {
-                                runCatching { session.workflows.acknowledgeRecorded(submitted.operationId) }
+                                try {
+                                    session.workflows.acknowledgeRecorded(submitted.operationId)
+                                } catch (c: CancellationException) {
+                                    throw c
+                                } catch (_: Exception) {}
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
                                     errorBanner = submitted.message
                                     phase = RegisterPhase.Building
                                     return@launch
                                 }
                                 val createdOrderId = submitted.result?.reference?.id ?: orderId
-                                val readOrder = session.workflows.read(
-                                    LocalWorkflowQuery(
-                                        workflow = LocalWorkflow.CHECKOUT,
-                                        reference = LocalRecordReference(LocalRecordKind.ORDER, createdOrderId),
-                                    ),
-                                )
-                                when (readOrder) {
-                                    is LocalReadResult.Available -> {
-                                        val orderPage = readOrder.page
-                                        val atomicForm = orderPage.forms.firstOrNull {
-                                            it.action == LocalAction.SALE_FINALIZE && it.version == 3
-                                        }
-                                        val orderRecord = orderPage.records.firstOrNull {
-                                            it.reference.kind == LocalRecordKind.ORDER
-                                        }
-                                        val lineRecords = orderPage.records.filter {
-                                            it.reference.kind == LocalRecordKind.ORDER_LINE
-                                        }
-                                        if (atomicForm == null) {
-                                            val payableText = orderRecord?.values
-                                                ?.firstOrNull { it.label.english.contains("payable", ignoreCase = true) || it.label.english.contains("total", ignoreCase = true) }
-                                                ?.value?.english ?: "—"
-                                            phase = RegisterPhase.NeedsCashSession(createdOrderId, payableText)
-                                            return@launch
-                                        }
-                                        val amountStr = (atomicForm.fields
-                                            .filterIsInstance<LocalFormField.Scalar>()
-                                            .firstOrNull { it.field == LocalField.AMOUNT }
-                                            ?.initialValue as? LocalScalarValue.Decimal)?.canonical ?: "0.00"
-                                        val payableMinor = parseEgpMinor(amountStr) ?: 0L
-                                        val hasExternal = atomicForm.fields
-                                            .filterIsInstance<LocalFormField.Scalar>()
-                                            .firstOrNull { it.field == LocalField.PAYMENT_METHOD }
-                                            ?.choices?.any { it.code == "EXTERNAL" } == true
-                                        val effectiveMethod = if (initialMethod == "EXTERNAL" && !hasExternal) "CASH" else initialMethod
-                                        phase = RegisterPhase.ConfirmPayment(
-                                            orderId = createdOrderId,
-                                            orderRecord = orderRecord,
-                                            lineRecords = lineRecords,
-                                            atomicForm = atomicForm,
-                                            payableMinor = payableMinor,
-                                            initialMethod = effectiveMethod,
-                                        )
-                                    }
-                                    is LocalReadResult.Unavailable -> {
-                                        errorBanner = LocalText(
-                                            "Order was created, but quote details could not be read (${readOrder.problem.name}). Check Orders.",
-                                            "تم إنشاء الطلب لكن تعذرت قراءة تفاصيل عرض السعر (${readOrder.problem.name}). راجع الطلبات.",
-                                        )
-                                        phase = RegisterPhase.Building
-                                    }
-                                }
+                                activeDraftOrder = ActiveDraftOrder(createdOrderId, cartSignature, channelCode, activityCode)
+                                readOrderAndEnterPayment(session, createdOrderId, initialMethod)
                             }
                             is LocalOperationResult.Pending -> {
                                 phase = RegisterPhase.NeedsRecovery(
                                     operationId = submitted.operation.operationId,
+                                    action = LocalAction.ORDER_CREATE,
+                                    preferredMethod = initialMethod,
                                     reason = LocalText(
                                         "Order requires supervisor approval or confirmation before checkout.",
                                         "يتطلب الطلب موافقة مشرف أو تأكيدًا قبل إتمام البيع.",
@@ -486,8 +694,11 @@ internal fun LocalCashierRegisterScreen(
                                 )
                             }
                             is LocalOperationResult.Unresolved -> {
+                                handleSessionProblem(session, submitted.problem)
                                 phase = RegisterPhase.NeedsRecovery(
                                     operationId = submitted.operationId,
+                                    action = LocalAction.ORDER_CREATE,
+                                    preferredMethod = initialMethod,
                                     reason = LocalText(
                                         "Order outcome is unresolved (${submitted.problem.name}). Check the original outcome before retrying.",
                                         "نتيجة الطلب غير محسومة (${submitted.problem.name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
@@ -497,6 +708,7 @@ internal fun LocalCashierRegisterScreen(
                         }
                     }
                     is LocalStageResult.NotStaged -> {
+                        handleSessionProblem(session, staged.problem)
                         errorBanner = LocalText(
                             "Could not prepare order (${staged.problem.name}). Verify stock, pricing, and permissions.",
                             "تعذر تجهيز الطلب (${staged.problem.name}). تحقق من المخزون والأسعار والصلاحيات.",
@@ -504,8 +716,11 @@ internal fun LocalCashierRegisterScreen(
                         phase = RegisterPhase.Building
                     }
                     is LocalStageResult.Uncertain -> {
+                        staged.accessProblem?.let { handleSessionProblem(session, it) }
                         phase = RegisterPhase.NeedsRecovery(
                             operationId = staged.operationId,
+                            action = LocalAction.ORDER_CREATE,
+                            preferredMethod = initialMethod,
                             reason = LocalText(
                                 "Order save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Inspect the saved operation before retrying.",
                                 "حالة حفظ الطلب غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). افحص العملية المحفوظة قبل إعادة المحاولة.",
@@ -516,8 +731,23 @@ internal fun LocalCashierRegisterScreen(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                errorBanner = LocalText("Unable to reach the local Master.", "تعذر الاتصال بالجهاز الرئيسي المحلي.")
-                phase = RegisterPhase.Building
+                val retained = stagedOpId
+                if (retained != null) {
+                    phase = RegisterPhase.NeedsRecovery(
+                        operationId = retained,
+                        action = stagedAction,
+                        preferredMethod = initialMethod,
+                        reason = LocalText(
+                            "Connection interrupted after staging the order. Check the original operation outcome before retrying.",
+                            "انقطع الاتصال بعد تجهيز الطلب. تحقق من نتيجة العملية الأصلية قبل إعادة المحاولة.",
+                        ),
+                    )
+                } else {
+                    errorBanner = LocalText("Unable to reach the local Master.", "تعذر الاتصال بالجهاز الرئيسي المحلي.")
+                    phase = RegisterPhase.Building
+                }
+            } finally {
+                mutationInFlight = false
             }
         }
     }
@@ -530,25 +760,29 @@ internal fun LocalCashierRegisterScreen(
         terminal: String,
         externalRef: String,
     ) {
-        val session = runtime.localSessionFor(token) ?: return
+        if (phase !is RegisterPhase.ConfirmPayment || mutationInFlight) return
+        val session = requireActiveSession() ?: return
+        val effectiveMethod = if (!confirm.requiresPayment || confirm.payableMinor == 0L) "NONE" else methodCode
         val scalars = confirm.atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
         val values = mutableListOf<LocalScalarInput>()
         val nowIso = UtcInstant(Clock.System.now()).canonicalString()
         for (field in scalars) {
             when (field.field) {
-                LocalField.PAYMENT_METHOD -> values += LocalScalarInput(field.field, LocalScalarValue.Choice(methodCode))
-                LocalField.TENDERED_AMOUNT -> {
-                    val amountVal = if (methodCode == "CASH") formatEgpMinorCanonical(tenderedMinor)
+                LocalField.PAYMENT_METHOD -> if (effectiveMethod != "NONE") {
+                    values += LocalScalarInput(field.field, LocalScalarValue.Choice(effectiveMethod))
+                }
+                LocalField.TENDERED_AMOUNT -> if (effectiveMethod != "NONE") {
+                    val amountVal = if (effectiveMethod == "CASH") formatEgpMinorCanonical(tenderedMinor)
                     else formatEgpMinorCanonical(confirm.payableMinor)
                     values += LocalScalarInput(field.field, LocalScalarValue.Decimal(amountVal))
                 }
-                LocalField.TENDER_ID -> if (methodCode == "EXTERNAL" && !selectedTenderId.isNullOrBlank()) {
+                LocalField.TENDER_ID -> if (effectiveMethod == "EXTERNAL" && !selectedTenderId.isNullOrBlank()) {
                     values += LocalScalarInput(field.field, LocalScalarValue.Choice(selectedTenderId))
                 }
-                LocalField.PAYMENT_TERMINAL -> if (methodCode == "EXTERNAL" && terminal.isNotBlank()) {
+                LocalField.PAYMENT_TERMINAL -> if (effectiveMethod == "EXTERNAL" && terminal.isNotBlank()) {
                     values += LocalScalarInput(field.field, LocalScalarValue.Text(terminal.trim().take(128)))
                 }
-                LocalField.EXTERNAL_REFERENCE -> if (methodCode == "EXTERNAL" && externalRef.isNotBlank()) {
+                LocalField.EXTERNAL_REFERENCE -> if (effectiveMethod == "EXTERNAL" && externalRef.isNotBlank()) {
                     values += LocalScalarInput(field.field, LocalScalarValue.Text(externalRef.trim().take(128)))
                 }
                 LocalField.OCCURRED_AT -> values += LocalScalarInput(field.field, LocalScalarValue.Text(nowIso))
@@ -566,22 +800,29 @@ internal fun LocalCashierRegisterScreen(
             values = values,
         )
         val cartSnapshot = cart.toList()
+        mutationInFlight = true
         phase = RegisterPhase.Committing
         errorBanner = null
 
         scope.launch {
+            var stagedOpId: OperationId? = null
             try {
                 when (val staged = session.workflows.stage(intent)) {
                     is LocalStageResult.Staged -> {
-                        when (val submitted = session.workflows.submit(staged.operation.operationId)) {
+                        stagedOpId = staged.operation.operationId
+                        when (val submitted = session.workflows.submit(stagedOpId)) {
                             is LocalOperationResult.Recorded -> {
-                                runCatching { session.workflows.acknowledgeRecorded(submitted.operationId) }
+                                try {
+                                    session.workflows.acknowledgeRecorded(submitted.operationId)
+                                } catch (c: CancellationException) {
+                                    throw c
+                                } catch (_: Exception) {}
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
                                     errorBanner = submitted.message
                                     phase = confirm
                                     return@launch
                                 }
-                                val changeMinor = if (methodCode == "CASH") (tenderedMinor - confirm.payableMinor).coerceAtLeast(0L) else 0L
+                                val changeMinor = if (effectiveMethod == "CASH") (tenderedMinor - confirm.payableMinor).coerceAtLeast(0L) else 0L
                                 val receiptLines = cartSnapshot.mapIndexed { idx, item ->
                                     val masterLineAmount = confirm.lineRecords.getOrNull(idx)
                                         ?.values?.firstOrNull { it.label.english.contains("payable", ignoreCase = true) }
@@ -595,12 +836,19 @@ internal fun LocalCashierRegisterScreen(
                                     )
                                 }
                                 val totalText = "${formatEgpMinorCanonical(confirm.payableMinor)} EGP"
-                                val paidText = if (methodCode == "CASH") {
-                                    "${formatEgpMinorCanonical(tenderedMinor)} EGP"
-                                } else {
-                                    "$totalText (${t("Card", "بطاقة")})"
+                                val orderSubtotal = confirm.orderRecord?.values?.firstOrNull { v ->
+                                    val lbl = v.label.english.lowercase()
+                                    lbl.contains("before discount") || lbl.contains("subtotal") || lbl.contains("item net")
+                                }?.value?.english?.takeIf { it.isNotBlank() } ?: totalText
+                                val orderTax = confirm.orderRecord?.values?.firstOrNull { v ->
+                                    v.label.english.contains("tax", ignoreCase = true)
+                                }?.value?.english?.takeIf { it.isNotBlank() }
+                                val paidText = when (effectiveMethod) {
+                                    "CASH" -> "${formatEgpMinorCanonical(tenderedMinor)} EGP"
+                                    "EXTERNAL" -> "$totalText (${t("Card", "بطاقة")})"
+                                    else -> null
                                 }
-                                val changeText = if (methodCode == "CASH" && changeMinor > 0L) {
+                                val changeText = if (effectiveMethod == "CASH" && changeMinor > 0L) {
                                     "${formatEgpMinorCanonical(changeMinor)} EGP"
                                 } else null
                                 val committedSaleId = submitted.result?.reference?.id ?: saleIdFromForm
@@ -612,12 +860,14 @@ internal fun LocalCashierRegisterScreen(
                                     cashierName = runtimePresentation.display?.actorName ?: "Cashier",
                                     timestampUtc = nowIso,
                                     lines = receiptLines,
-                                    subtotalText = totalText,
+                                    subtotalText = orderSubtotal,
+                                    taxText = orderTax,
                                     totalText = totalText,
-                                    paymentMethodCode = methodCode,
+                                    paymentMethodCode = effectiveMethod,
                                     paidText = paidText,
                                     changeText = changeText,
                                 )
+                                activeDraftOrder = null
                                 cart = emptyList()
                                 compactTicketOpen = false
                                 phase = RegisterPhase.Completed(
@@ -642,6 +892,8 @@ internal fun LocalCashierRegisterScreen(
                             is LocalOperationResult.Pending -> {
                                 phase = RegisterPhase.NeedsRecovery(
                                     operationId = submitted.operation.operationId,
+                                    action = LocalAction.SALE_FINALIZE,
+                                    preferredMethod = effectiveMethod,
                                     reason = LocalText(
                                         "Checkout requires supervisor approval or confirmation before completion.",
                                         "يتطلب إتمام البيع موافقة مشرف أو تأكيدًا قبل الإنهاء.",
@@ -649,8 +901,11 @@ internal fun LocalCashierRegisterScreen(
                                 )
                             }
                             is LocalOperationResult.Unresolved -> {
+                                handleSessionProblem(session, submitted.problem)
                                 phase = RegisterPhase.NeedsRecovery(
                                     operationId = submitted.operationId,
+                                    action = LocalAction.SALE_FINALIZE,
+                                    preferredMethod = effectiveMethod,
                                     reason = LocalText(
                                         "Checkout outcome is unresolved (${submitted.problem.name}). Do not charge the customer again — check outcome first.",
                                         "نتيجة البيع غير محسومة (${submitted.problem.name}). لا تحصّل المبلغ مجددًا — تحقق من النتيجة أولًا.",
@@ -660,6 +915,7 @@ internal fun LocalCashierRegisterScreen(
                         }
                     }
                     is LocalStageResult.NotStaged -> {
+                        handleSessionProblem(session, staged.problem)
                         errorBanner = LocalText(
                             "Payment could not be staged (${staged.problem.name}). Verify cash drawer status and permissions.",
                             "تعذر تجهيز الدفع (${staged.problem.name}). تحقق من حالة درج النقدية والصلاحيات.",
@@ -667,8 +923,11 @@ internal fun LocalCashierRegisterScreen(
                         phase = confirm
                     }
                     is LocalStageResult.Uncertain -> {
+                        staged.accessProblem?.let { handleSessionProblem(session, it) }
                         phase = RegisterPhase.NeedsRecovery(
                             operationId = staged.operationId,
+                            action = LocalAction.SALE_FINALIZE,
+                            preferredMethod = effectiveMethod,
                             reason = LocalText(
                                 "Payment save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Check original outcome before retrying.",
                                 "حالة حفظ الدفع غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
@@ -679,8 +938,23 @@ internal fun LocalCashierRegisterScreen(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                errorBanner = LocalText("Unable to complete checkout on Master.", "تعذر إتمام البيع على الجهاز الرئيسي.")
-                phase = confirm
+                val retained = stagedOpId
+                if (retained != null) {
+                    phase = RegisterPhase.NeedsRecovery(
+                        operationId = retained,
+                        action = LocalAction.SALE_FINALIZE,
+                        preferredMethod = effectiveMethod,
+                        reason = LocalText(
+                            "Connection interrupted after staging checkout. Do not charge the customer again — check original outcome first.",
+                            "انقطع الاتصال بعد تجهيز الدفع. لا تحصّل المبلغ مجددًا — تحقق من النتيجة الأصلية أولًا.",
+                        ),
+                    )
+                } else {
+                    errorBanner = LocalText("Unable to complete checkout on Master.", "تعذر إتمام البيع على الجهاز الرئيسي.")
+                    phase = confirm
+                }
+            } finally {
+                mutationInFlight = false
             }
         }
     }
@@ -706,37 +980,67 @@ internal fun LocalCashierRegisterScreen(
     }
 
     fun checkRecoveryOutcome(recovery: RegisterPhase.NeedsRecovery) {
-        if (recovery.checking) return
-        val session = runtime.localSessionFor(token) ?: return
+        if (recovery.checking || mutationInFlight) return
+        val session = requireActiveSession() ?: return
+        mutationInFlight = true
         phase = recovery.copy(checking = true)
         scope.launch {
-            when (val looked = runCatching { session.workflows.lookup(recovery.operationId) }.getOrNull()) {
-                is LocalOperationResult.Recorded -> {
-                    runCatching { session.workflows.acknowledgeRecorded(looked.operationId) }
-                    if (looked.decision == LocalRecordedDecision.APPLIED) {
-                        val summary = looked.result?.let { rec ->
-                            LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
-                                record = rec,
+            try {
+                val looked = try {
+                    session.workflows.lookup(recovery.operationId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                when (looked) {
+                    is LocalOperationResult.Recorded -> {
+                        try {
+                            session.workflows.acknowledgeRecorded(looked.operationId)
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (_: Exception) {}
+                        val effectiveAction = looked.originalAction ?: recovery.action
+                        if (looked.decision == LocalRecordedDecision.APPLIED &&
+                            effectiveAction == LocalAction.SALE_FINALIZE &&
+                            looked.result?.reference?.kind == LocalRecordKind.SALE) {
+                            val summary = LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
+                                record = looked.result,
                                 branchName = runtimePresentation.display?.branchName,
                                 cashierName = runtimePresentation.display?.actorName,
                             )
-                        }
-                        if (summary != null) {
+                            activeDraftOrder = null
                             cart = emptyList()
                             phase = RegisterPhase.Completed(summary, reprintCount = 0, hardwareStatus = null)
-                        } else {
+                        } else if (looked.decision == LocalRecordedDecision.APPLIED &&
+                            effectiveAction in setOf(LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE)) {
+                            val recoveredOrderId = looked.result?.reference?.id
+                            if (recoveredOrderId != null) {
+                                readOrderAndEnterPayment(session, recoveredOrderId, recovery.preferredMethod)
+                            } else {
+                                phase = recovery.copy(checking = false)
+                                openAdvancedWithRecovery(recovery.operationId)
+                            }
+                        } else if (looked.decision != LocalRecordedDecision.APPLIED) {
                             errorBanner = looked.message
                             phase = RegisterPhase.Building
+                        } else {
+                            phase = recovery.copy(checking = false)
+                            openAdvancedWithRecovery(recovery.operationId)
                         }
-                    } else {
-                        errorBanner = looked.message
-                        phase = RegisterPhase.Building
+                    }
+                    is LocalOperationResult.Unresolved -> {
+                        handleSessionProblem(session, looked.problem)
+                        phase = recovery.copy(checking = false)
+                        openAdvancedWithRecovery(recovery.operationId)
+                    }
+                    else -> {
+                        phase = recovery.copy(checking = false)
+                        openAdvancedWithRecovery(recovery.operationId)
                     }
                 }
-                else -> {
-                    phase = recovery.copy(checking = false)
-                    onOpenAdvanced()
-                }
+            } finally {
+                mutationInFlight = false
             }
         }
     }
@@ -789,7 +1093,7 @@ internal fun LocalCashierRegisterScreen(
                     modifier = Modifier.touchTarget(),
                 ) { Text(copy(Copy.REFRESH)) }
                 OutlinedButton(
-                    onClick = onOpenAdvanced,
+                    onClick = { openAdvancedWithRecovery(null) },
                     enabled = !busy,
                     modifier = Modifier.touchTarget(),
                 ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
@@ -800,23 +1104,31 @@ internal fun LocalCashierRegisterScreen(
             }
 
             // Pending recovery alert banner
-            if (state.recoveryRequired || state.pending.isNotEmpty()) {
+            if (state.pending.isNotEmpty() || state.pendingProblem != null || state.recoveryRequired) {
                 Surface(shape = RoundedCornerShape(14.dp), color = AmberSurface, border = BorderStroke(1.dp, Outline)) {
                     Row(
                         Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            t(
+                        val bannerText = when {
+                            state.pending.isNotEmpty() -> t(
                                 "Pending or unresolved operation retained (${state.pending.size}). Resolve before starting new sales.",
                                 "توجد عملية معلقة أو غير محسومة (${language.digits(state.pending.size.toString())}). احسمها قبل بدء مبيعات جديدة.",
-                            ),
+                            )
+                            state.pendingProblem != null -> localProblem(state.pendingProblem)
+                            else -> t(
+                                "Checking saved operations before starting new sales…",
+                                "جارٍ التحقق من العمليات المحفوظة قبل بدء مبيعات جديدة…",
+                            )
+                        }
+                        Text(
+                            bannerText,
                             color = AmberText,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        Button(onClick = onOpenAdvanced, modifier = Modifier.touchTarget()) {
+                        Button(onClick = { openAdvancedWithRecovery(null) }, modifier = Modifier.touchTarget()) {
                             Text(t("Resolve now", "حسم الآن"))
                         }
                     }
@@ -902,7 +1214,7 @@ internal fun LocalCashierRegisterScreen(
                                     modifier = Modifier.touchTarget(),
                                 ) { Text(t("Check outcome", "فحص النتيجة")) }
                                 OutlinedButton(
-                                    onClick = onOpenAdvanced,
+                                    onClick = { openAdvancedWithRecovery(currentPhase.operationId) },
                                     enabled = !currentPhase.checking,
                                     modifier = Modifier.touchTarget(),
                                 ) { Text(t("Open full recovery view", "فتح عرض الاسترداد الكامل")) }
@@ -969,7 +1281,10 @@ internal fun LocalCashierRegisterScreen(
                                 onStepQty = ::updateItemQty,
                                 onEditQty = ::editItemQty,
                                 onRemove = ::removeItem,
-                                onClear = { cart = emptyList() },
+                                onClear = {
+                                    cart = emptyList()
+                                    activeDraftOrder = null
+                                },
                                 onPayCash = { startQuoteAndPay("CASH") },
                                 onPayCard = { startQuoteAndPay("EXTERNAL") },
                                 modifier = Modifier.width(if (availableWidth >= 920.dp) 370.dp else 320.dp).fillMaxHeight(),
@@ -993,7 +1308,10 @@ internal fun LocalCashierRegisterScreen(
                                     onStepQty = ::updateItemQty,
                                     onEditQty = ::editItemQty,
                                     onRemove = ::removeItem,
-                                    onClear = { cart = emptyList() },
+                                    onClear = {
+                                    cart = emptyList()
+                                    activeDraftOrder = null
+                                },
                                     onPayCash = { startQuoteAndPay("CASH") },
                                     onPayCard = { startQuoteAndPay("EXTERNAL") },
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -1323,16 +1641,16 @@ private fun RegisterPaymentConfirmationDialog(
     val externalTenders = remember(scalars) {
         scalars.firstOrNull { it.field == LocalField.TENDER_ID }?.choices.orEmpty()
     }
-    var method by remember(confirm.orderId) { mutableStateOf(confirm.initialMethod) }
-    var tenderedText by remember(confirm.orderId) { mutableStateOf(formatEgpMinorCanonical(confirm.payableMinor)) }
-    var selectedTenderId by remember(confirm.orderId) { mutableStateOf(externalTenders.firstOrNull()?.code) }
-    var terminal by remember(confirm.orderId) { mutableStateOf("") }
-    var externalRef by remember(confirm.orderId) { mutableStateOf("") }
+    var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
+    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(formatEgpMinorCanonical(confirm.payableMinor)) }
+    var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
+    var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+    var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
 
     val tenderedMinor = parseEgpMinor(tenderedText)
-    val cashSufficient = method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
-    val externalReady = method != "EXTERNAL" || !selectedTenderId.isNullOrBlank()
-    val changeMinor = if (method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
+    val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
+    val externalReady = !confirm.requiresPayment || method != "EXTERNAL" || !selectedTenderId.isNullOrBlank()
+    val changeMinor = if (confirm.requiresPayment && method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
         tenderedMinor - confirm.payableMinor
     } else 0L
 
@@ -1355,81 +1673,97 @@ private fun RegisterPaymentConfirmationDialog(
                         )
                     }
                 }
-                if (methods.size > 1) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        methods.forEach { choice ->
-                            FilterChip(
-                                selected = method == choice.code,
-                                onClick = { method = choice.code },
-                                label = { Text(language.text(choice.label)) },
-                                modifier = Modifier.touchTarget(),
+                if (!confirm.requiresPayment) {
+                    Text(
+                        t(
+                            "No payment due (0.00 EGP). Confirm to finalize the sale without opening the cash drawer.",
+                            "لا يوجد مبلغ مستحق (0.00 ج.م). أكّد لإتمام البيع دون فتح درج النقدية.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                } else {
+                    if (methods.size > 1) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            methods.forEach { choice ->
+                                FilterChip(
+                                    selected = method == choice.code,
+                                    onClick = { method = choice.code },
+                                    label = { Text(language.text(choice.label)) },
+                                    modifier = Modifier.touchTarget(),
+                                )
+                            }
+                        }
+                    }
+                    if (method == "CASH") {
+                        OutlinedTextField(
+                            value = tenderedText,
+                            onValueChange = { raw ->
+                                val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+                                tenderedText = normalized.filter { ch -> ch in '0'..'9' || ch == '.' }.take(16)
+                            },
+                            singleLine = true,
+                            isError = !cashSufficient,
+                            label = { Text(t("Cash received (EGP)", "المبلغ المستلم نقدًا (جنيه)")) },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { tenderedText = formatEgpMinorCanonical(confirm.payableMinor) }) {
+                                Text(t("Exact", "المبلغ الدقيق"))
+                            }
+                            listOf(5000L to "+50", 10000L to "+100", 20000L to "+200").forEach { (addMinor, label) ->
+                                OutlinedButton(onClick = {
+                                    val base = tenderedMinor ?: confirm.payableMinor
+                                    val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
+                                    tenderedText = formatEgpMinorCanonical(next)
+                                }) { Text(label) }
+                            }
+                        }
+                        if (cashSufficient && changeMinor > 0L) {
+                            TotalRow(
+                                t("Change due", "الباقي للعميل"),
+                                language.money(Money(Currency.EGP, changeMinor)),
+                                prominent = true,
                             )
                         }
-                    }
-                }
-                if (method == "CASH") {
-                    OutlinedTextField(
-                        value = tenderedText,
-                        onValueChange = { tenderedText = it.filter { ch -> ch in '0'..'9' || ch == '.' }.take(16) },
-                        singleLine = true,
-                        isError = !cashSufficient,
-                        label = { Text(t("Cash received (EGP)", "المبلغ المستلم نقدًا (جنيه)")) },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { tenderedText = formatEgpMinorCanonical(confirm.payableMinor) }) {
-                            Text(t("Exact", "المبلغ الدقيق"))
+                    } else {
+                        Text(t("Select card / external tender", "اختر وسيلة الدفع الخارجية / البطاقة"), style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            externalTenders.forEach { choice ->
+                                FilterChip(
+                                    selected = selectedTenderId == choice.code,
+                                    onClick = { selectedTenderId = choice.code },
+                                    label = { Text(language.text(choice.label)) },
+                                    modifier = Modifier.touchTarget(),
+                                )
+                            }
                         }
-                        listOf(5000L to "+50", 10000L to "+100", 20000L to "+200").forEach { (addMinor, label) ->
-                            OutlinedButton(onClick = {
-                                val next = ((confirm.payableMinor + addMinor - 1) / addMinor) * addMinor
-                                tenderedText = formatEgpMinorCanonical(maxOf(confirm.payableMinor, next))
-                            }) { Text(label) }
-                        }
-                    }
-                    if (cashSufficient && changeMinor > 0L) {
-                        TotalRow(
-                            t("Change due", "الباقي للعميل"),
-                            language.money(Money(Currency.EGP, changeMinor)),
-                            prominent = true,
+                        OutlinedTextField(
+                            value = terminal,
+                            onValueChange = { terminal = it.take(128) },
+                            singleLine = true,
+                            label = { Text(t("Terminal ID (optional)", "رقم جهاز الدفع (اختياري)")) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = externalRef,
+                            onValueChange = { externalRef = it.take(128) },
+                            singleLine = true,
+                            label = { Text(t("Approval / reference # (optional)", "رقم الموافقة / المرجع (اختياري)")) },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                } else {
-                    Text(t("Select card / external tender", "اختر وسيلة الدفع الخارجية / البطاقة"), style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        externalTenders.forEach { choice ->
-                            FilterChip(
-                                selected = selectedTenderId == choice.code,
-                                onClick = { selectedTenderId = choice.code },
-                                label = { Text(language.text(choice.label)) },
-                                modifier = Modifier.touchTarget(),
-                            )
-                        }
-                    }
-                    OutlinedTextField(
-                        value = terminal,
-                        onValueChange = { terminal = it.take(128) },
-                        singleLine = true,
-                        label = { Text(t("Terminal ID (optional)", "رقم جهاز الدفع (اختياري)")) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = externalRef,
-                        onValueChange = { externalRef = it.take(128) },
-                        singleLine = true,
-                        label = { Text(t("Approval / reference # (optional)", "رقم الموافقة / المرجع (اختياري)")) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    val paidMinor = if (method == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
-                    onCommit(method, paidMinor, selectedTenderId, terminal, externalRef)
+                    val commitMethod = if (!confirm.requiresPayment) "NONE" else method
+                    val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
+                    onCommit(commitMethod, paidMinor, selectedTenderId, terminal, externalRef)
                 },
                 enabled = cashSufficient && externalReady,
                 modifier = Modifier.touchTarget(),
@@ -1469,8 +1803,9 @@ private fun RegisterCompletedReceiptCard(
             receipt.changeText?.let { TotalRow(t("Change", "الباقي"), it, prominent = true) }
             HorizontalDivider(color = Outline)
             receipt.lines.forEach { line ->
+                val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${line.quantityText} × ${line.nameEn}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${line.quantityText} × $displayName", style = MaterialTheme.typography.bodyMedium)
                     Text(line.amountText, style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -1505,7 +1840,7 @@ private fun RegisterCompletedReceiptCard(
 // --- Pure exact-decimal helpers (ZERO floating-point math) ---
 
 internal fun parseEgpMinor(raw: String): Long? {
-    val trimmed = raw.trim()
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
     if (trimmed.isEmpty()) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
@@ -1529,7 +1864,7 @@ internal fun formatEgpMinorCanonical(minor: Long): String {
 }
 
 internal fun parseCanonicalPositiveDecimal(raw: String): String? {
-    val trimmed = raw.trim()
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
     if (trimmed.isEmpty()) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
@@ -1545,19 +1880,28 @@ internal fun parseCanonicalPositiveDecimal(raw: String): String? {
 internal fun normalizeCanonicalDecimal(raw: String, scale: Int): String =
     parseCanonicalPositiveDecimal(raw) ?: "1"
 
+private fun fractionalDigits(raw: String): Int {
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
+    val dot = normalized.indexOf('.')
+    if (dot < 0) return 0
+    return normalized.substring(dot + 1).trimEnd('0').length
+}
+
 internal fun addCanonicalDecimals(a: String, b: String, scale: Int): String {
-    val s = scale.coerceIn(0, 6)
+    val s = maxOf(scale, fractionalDigits(a), fractionalDigits(b)).coerceIn(0, 6)
     val factor = pow10(s)
     val va = parseScaled(a, s) ?: factor
     val vb = parseScaled(b, s) ?: factor
-    return formatScaled(va + vb, s)
+    val sum = if (va > Long.MAX_VALUE - vb) Long.MAX_VALUE else va + vb
+    return formatScaled(sum, s)
 }
 
 internal fun stepCanonicalDecimal(current: String, step: Int, scale: Int): String? {
-    val s = scale.coerceIn(0, 6)
+    val s = maxOf(scale, fractionalDigits(current)).coerceIn(0, 6)
     val factor = pow10(s)
     val cur = parseScaled(current, s) ?: factor
-    val next = cur + step.toLong() * factor
+    val delta = step.toLong() * factor
+    val next = if (delta > 0L && cur > Long.MAX_VALUE - delta) Long.MAX_VALUE else cur + delta
     return if (next <= 0L) null else formatScaled(next, s)
 }
 
@@ -1568,16 +1912,19 @@ private fun pow10(exp: Int): Long {
 }
 
 private fun parseScaled(raw: String, scale: Int): Long? {
-    val trimmed = raw.trim()
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
     if (trimmed.isEmpty()) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
     val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
+    if (whole < 0L) return null
     val fracRaw = if (parts.size == 2) parts[1] else ""
     if (fracRaw.any { it !in '0'..'9' }) return null
     val padded = fracRaw.take(scale).padEnd(scale, '0')
     val frac = if (scale == 0) 0L else (padded.toLongOrNull() ?: return null)
-    return whole * pow10(scale) + frac
+    val factor = pow10(scale)
+    if (whole > (Long.MAX_VALUE - frac) / factor) return null
+    return whole * factor + frac
 }
 
 private fun formatScaled(scaled: Long, scale: Int): String {

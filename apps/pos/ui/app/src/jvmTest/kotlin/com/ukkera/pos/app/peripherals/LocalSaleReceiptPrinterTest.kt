@@ -5,12 +5,14 @@ import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.catalog.ScaleDecodeResultV1
 import com.ukkera.pos.catalog.ScannerDecodeResultV1
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -125,5 +127,58 @@ class LocalSaleReceiptPrinterTest {
         val kickFault = LocalSaleReceiptPrinter.dispatchDrawerKick(offline, "No Sale")
         assertIs<LocalReceiptDispatchStatus.HardwareFault>(kickFault)
         assertEquals(listOf("No Sale"), offline.kickedPurposes)
+    }
+
+    @Test
+    fun kitchenKdsSuppressesDrawerKickDefaultReprintReportsOneAndCancellationPropagates(): Unit = runBlocking {
+        // 1. LAN_KITCHEN_KDS never kicks cash drawer even if drawerEnabled = true
+        val kdsGateway = FakePeripheralGateway(
+            LocalPeripheralStationConfig(
+                printerEnabled = true,
+                printerProtocol = LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+                printerHost = "192.168.1.55",
+                drawerEnabled = true,
+            ),
+        )
+        val kdsKick = LocalSaleReceiptPrinter.dispatchDrawerKick(kdsGateway, "No Sale")
+        assertIs<LocalReceiptDispatchStatus.NotConfigured>(kdsKick)
+        assertTrue(kdsGateway.kickedPurposes.isEmpty())
+
+        val kdsReceipt = LocalSaleReceiptPrinter.dispatchSaleReceipt(kdsGateway, sampleSummary("CASH"), isReprint = false)
+        assertIs<LocalReceiptDispatchStatus.Dispatched>(kdsReceipt)
+        assertFalse(kdsGateway.printedDocs[0].kickDrawerOnPrint)
+
+        // 2. Default reprintSequence = 0 is coerced to #1 in BOTH document and operator feedback
+        val posGateway = FakePeripheralGateway(
+            LocalPeripheralStationConfig(
+                printerEnabled = true,
+                printerHost = "192.168.1.50",
+                drawerEnabled = true,
+            ),
+        )
+        val defaultReprint = LocalSaleReceiptPrinter.dispatchSaleReceipt(posGateway, sampleSummary("CASH"), isReprint = true)
+        assertIs<LocalReceiptDispatchStatus.Dispatched>(defaultReprint)
+        assertEquals(1, posGateway.printedDocs[0].reprintSequence)
+        assertTrue(defaultReprint.message.english.contains("#1"))
+        assertFalse(defaultReprint.message.english.contains("#0"))
+
+        // 3. Zero-payable ("NONE") never kicks drawer
+        val zeroStatus = LocalSaleReceiptPrinter.dispatchSaleReceipt(posGateway, sampleSummary("NONE"), isReprint = false)
+        assertIs<LocalReceiptDispatchStatus.Dispatched>(zeroStatus)
+        assertFalse(posGateway.printedDocs[1].kickDrawerOnPrint)
+
+        // 4. CancellationException is propagated, never swallowed
+        val cancellingGateway = object : LocalPeripheralHardwareGateway by posGateway {
+            override suspend fun printReceipt(document: LocalReceiptPrintDocument): LocalPeripheralActionResult =
+                throw CancellationException("print cancelled")
+            override suspend fun kickCashDrawer(purpose: String): LocalPeripheralActionResult =
+                throw CancellationException("kick cancelled")
+        }
+        assertFailsWith<CancellationException> {
+            LocalSaleReceiptPrinter.dispatchSaleReceipt(cancellingGateway, sampleSummary("CASH"), isReprint = false)
+        }
+        assertFailsWith<CancellationException> {
+            LocalSaleReceiptPrinter.dispatchDrawerKick(cancellingGateway, "No Sale")
+        }
     }
 }

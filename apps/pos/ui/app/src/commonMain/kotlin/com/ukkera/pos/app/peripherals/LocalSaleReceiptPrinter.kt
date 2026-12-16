@@ -4,6 +4,7 @@ import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 
 /** Non-blocking hardware feedback shown to operators after a live receipt print or drawer kick. */
@@ -153,9 +154,14 @@ object LocalSaleReceiptPrinter {
             )
         }
         val doc = buildSaleReceiptDocument(summary, config, isReprint = isReprint, reprintSequence = reprintSequence)
-        return when (val result = runCatching { gateway.printReceipt(doc) }.getOrElse {
-            LocalPeripheralActionResult.FailedBeforeDispatch(it.message ?: "Printer transport error")
-        }) {
+        val result = try {
+            gateway.printReceipt(doc)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            LocalPeripheralActionResult.FailedBeforeDispatch(failure.message ?: "Printer transport error")
+        }
+        return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
                 if (doc.kickDrawerOnPrint) {
                     LocalText(
@@ -164,8 +170,8 @@ object LocalSaleReceiptPrinter {
                     )
                 } else if (isReprint) {
                     LocalText(
-                        "Marked reprint #$reprintSequence sent to printer (${result.transportSummary}).",
-                        "أُرسلت النسخة المطبوعة رقم #$reprintSequence إلى الطابعة (${result.transportSummary}).",
+                        "Marked reprint #${doc.reprintSequence} sent to printer (${result.transportSummary}).",
+                        "أُرسلت النسخة المطبوعة رقم #${doc.reprintSequence} إلى الطابعة (${result.transportSummary}).",
                     )
                 } else {
                     LocalText(
@@ -194,17 +200,23 @@ object LocalSaleReceiptPrinter {
         purpose: String,
     ): LocalReceiptDispatchStatus {
         val config = gateway.config.value
-        if (!config.printerEnabled || !config.drawerEnabled) {
+        if (!config.printerEnabled || !config.drawerEnabled ||
+            config.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) {
             return LocalReceiptDispatchStatus.NotConfigured(
                 LocalText(
-                    "RJ-11 cash drawer kick is not enabled on this station. Configure printer & drawer under Devices.",
-                    "فتح درج النقدية RJ-11 غير مفعّل على هذه المحطة. اضبط الطابعة والدرج من قسم الأجهزة.",
+                    "RJ-11 cash drawer kick is not enabled on this station. Configure a receipt printer & drawer under Devices.",
+                    "فتح درج النقدية RJ-11 غير مفعّل على هذه المحطة. اضبط طابعة إيصالات ودرجًا من قسم الأجهزة.",
                 ),
             )
         }
-        return when (val result = runCatching { gateway.kickCashDrawer(purpose) }.getOrElse {
-            LocalPeripheralActionResult.FailedBeforeDispatch(it.message ?: "Drawer kick transport error")
-        }) {
+        val result = try {
+            gateway.kickCashDrawer(purpose)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            LocalPeripheralActionResult.FailedBeforeDispatch(failure.message ?: "Drawer kick transport error")
+        }
+        return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
                 LocalText(
                     "Cash drawer opened (${result.transportSummary}).",
