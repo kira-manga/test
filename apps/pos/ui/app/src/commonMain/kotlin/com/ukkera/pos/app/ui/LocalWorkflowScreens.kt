@@ -1532,7 +1532,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         if (page.records.isEmpty()) item { Text(if (paymentCorrectionsOnly) language.text(LocalText(
                             "Enter payment-correction:SALE_UUID and choose Refresh to read the original payment and linked history.",
                             "أدخل payment-correction:SALE_UUID واختر تحديث لقراءة الدفع الأصلي والسجل المرتبط.")) else copy(Copy.NO_RECORDS), color = Muted) }
-                        items(page.records, key = { "record-${it.reference.kind}-${it.reference.id.value}" }) { record ->
+                        itemsIndexed(page.records, key = { index, it ->
+                            if (state.workflow == LocalWorkflow.EXCEPTIONS) "exc-$index-${it.reference.kind}-${it.reference.id.value}"
+                            else "record-${it.reference.kind}-${it.reference.id.value}"
+                        }) { _, record ->
                             Surface(onClick = { controller.selectRecord(record.reference, token) },
                                 enabled = record.selectable && !localBusy && !state.formFrozen, modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
                                 shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {

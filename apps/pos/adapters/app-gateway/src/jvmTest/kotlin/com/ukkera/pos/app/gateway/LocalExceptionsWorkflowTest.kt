@@ -1,15 +1,22 @@
 package com.ukkera.pos.app.gateway
 
+import com.ukkera.pos.app.LocalReadResult
 import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalRecordReference
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowQuery
+import com.ukkera.pos.database.LocalMasterChangeCursorV1
+import com.ukkera.pos.database.LocalMasterChangesClient
+import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterClient
 import com.ukkera.pos.database.LocalMasterEndpointHealth
+import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LookupReply
 import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadFailure
+import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
@@ -33,16 +40,18 @@ import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalSessionView
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
+import com.ukkera.pos.security.MonotonicMoment
 import com.ukkera.pos.security.OpaqueCredential
 import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.BusinessDate
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.security.MonotonicMoment
 import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -50,6 +59,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -72,6 +82,10 @@ class LocalExceptionsWorkflowTest {
 
     private fun buildAccess(
         isCurrent: () -> Boolean = { true },
+        installedReads: Set<ReadKey> = setOf(
+            LocalBranchSummaryCodec.QUERY,
+            LocalBranchReportReadCodec.QUERY,
+        ),
         reader: suspend (ReadRequest) -> ReadReply,
     ): GatewayAccess {
         val endpoint = object : LocalMasterClient {
@@ -111,10 +125,7 @@ class LocalExceptionsWorkflowTest {
         )
         val installation = LocalWorkflowInstallation(
             commands = emptySet(),
-            reads = setOf(
-                LocalBranchSummaryCodec.QUERY,
-                LocalBranchReportReadCodec.QUERY,
-            ),
+            reads = installedReads,
         )
         return GatewayAccess(endpoint, lease, view, installation)
     }
@@ -282,5 +293,202 @@ class LocalExceptionsWorkflowTest {
             readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
         }
         assertEquals(LocalServiceProblem.SESSION_ENDED, failure.problem)
+    }
+
+    @Test
+    fun zeroInstalledSourcesFailsClosedWithNotImplemented(): Unit = runBlocking {
+        val access = buildAccess(installedReads = emptySet()) { ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY) }
+        val failure = assertFailsWith<GatewayFailure> {
+            readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        }
+        assertEquals(LocalServiceProblem.NOT_IMPLEMENTED, failure.problem)
+    }
+
+    @Test
+    fun storageUncertainFailsClosedImmediatelyWithoutDowngradingToUnavailable(): Unit = runBlocking {
+        val access = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                else -> ReadReply.Unavailable(ReadFailure.STORAGE_UNCERTAIN)
+            }
+        }
+        val failure = assertFailsWith<GatewayFailure> {
+            readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        }
+        assertEquals(LocalServiceProblem.STORAGE_UNCERTAIN, failure.problem)
+    }
+
+    @Test
+    fun paginationRejectsUnsortedAndNonAdvancingPages(): Unit = runBlocking {
+        val rowA = LocalBranchReportRowV1(
+            id = DomainId("33000000-0000-4000-8000-000000000002"),
+            revision = Revision(1),
+            status = "OUTCOME_UNKNOWN",
+            pendingCount = 1,
+            amounts = unresolvedCollectionRow().amounts,
+        )
+        val rowB = LocalBranchReportRowV1(
+            id = DomainId("33000000-0000-4000-8000-000000000001"),
+            revision = Revision(1),
+            status = "OUTCOME_UNKNOWN",
+            pendingCount = 1,
+            amounts = unresolvedCollectionRow().amounts,
+        )
+        val unsortedAccess = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    val rows = if (q.section == LocalBranchReportSectionV1.COLLECTIONS) listOf(rowA, rowB) else emptyList()
+                    reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, rows, null, q.profile))
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+        val page = readLocalWorkflow(unsortedAccess, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
+        assertFalse(page.records.any { it.reference.id == rowA.id || it.reference.id == rowB.id })
+        assertTrue(assertNotNull(page.notice).english.contains("Temporarily unavailable:"))
+    }
+
+    @Test
+    fun acceptedReturnWithSettledRefundAndPendingStockDispositionIsSurfaced(): Unit = runBlocking {
+        val returnId = DomainId("44000000-0000-4000-8000-000000000001")
+        val saleId = DomainId("44000000-0000-4000-8000-000000000002")
+        val settledButStockPending = LocalBranchReportRowV1(
+            id = returnId,
+            revision = Revision(4),
+            relatedDocumentId = saleId,
+            status = "SETTLED",
+            pendingCount = 0,
+            amounts = listOf(
+                LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT, Money(Currency.EGP, 5_000L)),
+                LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_REFUNDS, Money(Currency.EGP, 5_000L)),
+                LocalBranchReportAmountV1(LocalBranchReportMetricV1.REFUND_DUE, egpZero),
+                LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_REFUNDS, Money(Currency.EGP, 5_000L)),
+                LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, egpZero),
+            ),
+            stockDispositionStatus = "PENDING",
+            completionStatus = "REFUND_SETTLED_STOCK_PENDING",
+        )
+        val access = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    val rows = if (q.section == LocalBranchReportSectionV1.ACCEPTED_RETURNS) listOf(settledButStockPending) else emptyList()
+                    reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, rows, null, q.profile))
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+        val page = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
+        assertTrue(page.records.any { it.reference.id == returnId && it.title.english == "Open return refund / disposition" })
+    }
+
+    @Test
+    fun freeTextSearchReferenceFilterAndCancellationPropagation(): Unit = runBlocking {
+        val access = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    val rows = when (q.section) {
+                        LocalBranchReportSectionV1.CASH_SESSIONS -> listOf(fullCashRow())
+                        LocalBranchReportSectionV1.COLLECTIONS -> listOf(unresolvedCollectionRow())
+                        else -> emptyList()
+                    }
+                    reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, rows, null, q.profile))
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+        val byText = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = collectionId.value.takeLast(12)))
+        assertEquals(listOf(collectionId), byText.records.map { it.reference.id })
+
+        val byRef = readLocalWorkflow(
+            access,
+            LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, reference = LocalRecordReference(LocalRecordKind.EXCEPTION, cashSessionId)),
+        )
+        assertEquals(listOf(cashSessionId), byRef.records.map { it.reference.id })
+
+        val cancellingAccess = buildAccess { throw CancellationException("cancelled") }
+        assertFailsWith<CancellationException> {
+            readLocalWorkflow(cancellingAccess, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        }
+    }
+
+    @Test
+    fun endpointGatewayWithReadViewsPreservesPartialDenialDisclosureWithoutSnapshotFailure(): Unit = runBlocking {
+        val sessionView = buildAccess { error("unused") }.view
+        var snapshotCalls = 0
+        val endpoint = object : LocalMasterClient, LocalMasterChangesClient {
+            override val health = MutableStateFlow(LocalMasterEndpointHealth.ACTIVE)
+            override suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply = error("unused")
+            override suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply = error("unused")
+            override suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply = when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                else -> ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
+            }
+            override suspend fun signIn(connectionId: DomainId, login: LocalLoginIdentifier, password: CharArray,
+                explicitDeviceMove: Boolean): LocalAuthenticationResult = error("unused")
+            override suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult = error("unused")
+            override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult =
+                LocalSessionViewResult.Current(sessionView)
+            override suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult = error("unused")
+            override suspend fun snapshot(
+                credentials: LocalGatewayCredentials,
+                profile: LocalMasterRpcWorkflowProfile,
+                selection: ReadRequest,
+                expectedCut: LocalMasterChangeCursorV1?,
+            ): LocalMasterChangesReplyV1 {
+                snapshotCalls++
+                error("EXCEPTIONS must bypass readViews snapshot batching")
+            }
+            override suspend fun pull(
+                credentials: LocalGatewayCredentials,
+                profile: LocalMasterRpcWorkflowProfile,
+                selection: ReadRequest,
+                cursor: LocalMasterChangeCursorV1,
+            ): LocalMasterChangesReplyV1 {
+                snapshotCalls++
+                error("EXCEPTIONS must bypass readViews pull")
+            }
+        }
+        val identity = LocalClientIdentity(scope, actorId, deviceId)
+        val journal = object : LocalClientIntentJournal(identity) {
+            override val readViews: LocalClientReadViewStore = object : LocalClientReadViewStore(identity) {
+                private var stored: StoredClientReadViewBatchV1? = null
+                override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> = JournalRead.Value(stored)
+                override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite {
+                    stored = batch
+                    return JournalWrite.DURABLE
+                }
+                override suspend fun close() {}
+            }
+            override suspend fun find(operationId: OperationId): JournalRead<StoredClientIntentV1?> = JournalRead.Value(null)
+            override suspend fun pending(): JournalRead<List<StoredClientIntentV1>> = JournalRead.Value(emptyList())
+            override suspend fun stage(intent: StoredClientIntentV1): JournalWrite = JournalWrite.DURABLE
+            override suspend fun markDispatched(operationId: OperationId): JournalWrite = JournalWrite.DURABLE
+            override suspend fun remember(operationId: OperationId, result: StoredKernelResultV1): JournalWrite = JournalWrite.DURABLE
+            override suspend fun acknowledge(operationId: OperationId, result: StoredKernelResultV1): JournalWrite = JournalWrite.DURABLE
+            override suspend fun close() {}
+        }
+        val gateway = LocalEndpointWorkflowGateway(
+            endpoint = endpoint,
+            journal = journal,
+            credentials = LocalWorkflowCredentialSource {
+                LocalWorkflowCredentialLease(
+                    LocalGatewayCredentials(connectionId, OpaqueCredential("test-bearer-token-0001".encodeToByteArray())),
+                ) { true }
+            },
+            installed = LocalWorkflowInstallation.remoteBusiness(),
+        )
+
+        val result = assertIs<LocalReadResult.Available>(gateway.read(LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS)))
+        assertEquals(0, snapshotCalls)
+        assertEquals(1, result.page.records.size)
+        val notice = assertNotNull(result.page.notice)
+        assertTrue(notice.english.contains("Not authorized for:"))
+        assertTrue(notice.english.contains("never treated as zero"))
     }
 }

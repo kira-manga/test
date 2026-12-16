@@ -928,7 +928,11 @@ public class LocalEndpointWorkflowGateway(
 
     override public suspend fun read(query: LocalWorkflowQuery): LocalReadResult = journal.requests.withLock {
         try { withAccess { access ->
-            val page = readViews?.read(access, query, ::readPage) ?: readPage(access, query)
+            // Multi-source supervisor exceptions disclosure reads each optional source directly so
+            // partial authorization denial discloses restricted sources without failing the whole view
+            // or exceeding single-batch readView projection ceilings.
+            val page = if (query.workflow == LocalWorkflow.EXCEPTIONS) readPage(access, query)
+                else readViews?.read(access, query, ::readPage) ?: readPage(access, query)
             LocalReadResult.Available(page)
         } }
         catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
@@ -954,6 +958,7 @@ public class LocalEndpointWorkflowGateway(
     override public fun readUpdates(query: LocalWorkflowQuery, pollingAllowed: () -> Boolean): Flow<LocalWorkflowReadUpdate> = flow {
         // Defer background polling while this view owns an active form or foreground operation.
         fun canPoll(): Boolean = pollingAllowed()
+        if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
         val views = readViews ?: return@flow
         // Bounded repair polling; hints are optional and no delivery-latency promise is inferred.
         while (currentCoroutineContext().isActive) {

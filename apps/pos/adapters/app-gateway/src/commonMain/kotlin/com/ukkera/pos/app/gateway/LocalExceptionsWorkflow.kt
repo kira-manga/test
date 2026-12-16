@@ -57,7 +57,8 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
         throw cancelled
     } catch (failure: GatewayFailure) {
         when (failure.problem) {
-            LocalServiceProblem.SESSION_ENDED -> throw failure
+            LocalServiceProblem.SESSION_ENDED,
+            LocalServiceProblem.STORAGE_UNCERTAIN -> throw failure
             LocalServiceProblem.DENIED -> {
                 deniedSources += label
                 null
@@ -82,7 +83,8 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
                 ),
             )
             val summary = LocalBranchSummaryCodec.decode(reply.payload)
-            if (summary.branchId != access.view.scope.branchId || summary.currency != Currency.EGP) unavailable()
+            if (summary.branchId != access.view.scope.branchId || summary.currency != Currency.EGP ||
+                !summary.wholePeriod || summary.periodFromInclusive != null || summary.periodThroughExclusive != null) unavailable()
             latestReply = reply
             if (summary.truncated) truncatedAny = true
             val attentionFlags = buildList {
@@ -229,6 +231,9 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
                                 row.metricAmount(LocalBranchReportMetricV1.LOCKED_PAYABLE)?.let {
                                     add(recordValue(text("Locked payable", "المستحق المقفل"), moneyText(it)))
                                 }
+                                row.metricAmount(LocalBranchReportMetricV1.ACTUAL_COLLECTIONS)?.let {
+                                    add(recordValue(text("Collected", "المحصّل"), moneyText(it)))
+                                }
                                 remaining?.let {
                                     add(recordValue(text("Remaining", "المتبقي"), moneyText(it)))
                                 }
@@ -247,13 +252,18 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
                 if (cut.truncated) truncatedAny = true
                 cut.rows.forEach { row ->
                     val due = row.metricAmount(LocalBranchReportMetricV1.REFUND_DUE)
-                    if (row.pendingCount > 0 || (due != null && due.minor > 0L) || row.status != "SETTLED") {
+                    val stockDispositionPending = row.completionStatus != null &&
+                        row.completionStatus != "SETTLED" && row.completionStatus != "COMPLETED"
+                    if (row.pendingCount > 0 || (due != null && due.minor > 0L) || row.status != "SETTLED" || stockDispositionPending) {
                         records += LocalRecord(
                             reference = LocalRecordReference(LocalRecordKind.EXCEPTION, row.id, row.revision),
                             title = text("Open return refund / disposition", "رد مرتجع أو تصرف مخزوني مفتوح"),
                             status = reportStatus(LocalBranchReportSectionV1.ACCEPTED_RETURNS, row.status, null),
                             values = buildList {
                                 row.relatedDocumentId?.let { add(recordValue(fieldLabel(LocalField.SALE_ID), literal(it.value))) }
+                                row.completionStatus?.let {
+                                    add(recordValue(text("Completion", "حالة الإكمال"), literal(it)))
+                                }
                                 row.metricAmount(LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT)?.let {
                                     add(recordValue(text("Accepted return", "المرتجع المقبول"), moneyText(it)))
                                 }
@@ -363,6 +373,7 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
         if (unavailableSources.isNotEmpty()) {
             throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
         }
+        throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     }
 
     val selectedId = query.reference?.id
@@ -460,8 +471,12 @@ private suspend fun readBoundedReportSection(
         if (page.section != section || page.profile != profile || page.delivery != LocalBranchReportDeliveryV1.VIEW ||
             page.after != after || page.rows.size > 5) unavailable()
         validateBranchReportRows(section, page.rows, reply.observedAt, profile)
+        val ids = page.rows.map { it.id.value }
+        if (ids != ids.distinct().sorted()) unavailable()
+        if (after != null && ids.any { it <= after.value }) unavailable()
         rows += page.rows
         val next = page.nextAfter
+        if (next != null && next != page.rows.lastOrNull()?.id) unavailable()
         if (next == null) {
             truncated = false
             break
