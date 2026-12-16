@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=32e83525f9d374623b20c5adc06c0952cf5b50ad
-apps_pos_tree=1adff8ab9f691276d45d4a41a037bd56e3a69019
+branch=pos/pr4c-lan-posix-fixes
+commit=ce69e55f58ccfc229f394bc941a039ff27bdb0da
+apps_pos_tree=a736b4fda26be81dbc3e8c9b4fce4e073a1921bb
