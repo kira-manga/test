@@ -2,6 +2,9 @@ package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.LocalEnrollmentResult
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalLanPairingCourierView
+import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentView
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollments
@@ -183,6 +186,11 @@ public class LocalSetupCoordinator(
     // SAME target existing-only; it never restarts the old connection or creates a target.
     private var lanAttachment: LanAttachment? = null
     private var lanNetworks: List<LocalSetupLanNetwork> = emptyList()
+    private var lanPairingServer: LanPairingServerHandle? = null
+    private var lanPairingState: LanPairingCourierState? = null
+    private var lanPairingInvite: LocalLanPairingInviteV1? = null
+    private var lanPairingStatus: LocalText? = null
+    private var lanPairingStatusCaution: Boolean = false
     private var active: Work? = null
     private var retiring = false
     private var retirement: CompletableDeferred<Unit>? = null
@@ -1266,6 +1274,14 @@ public class LocalSetupCoordinator(
     override fun startLanHost(input: LocalSetupLanInput) {
         start(LocalSetupWork.STARTING_LAN_HOST, LAN_HOST_PHASES) {
             prepareLanHost(LocalSetupLanSettings.from(input), automatic = false)
+        }
+    }
+
+    override fun reopenOperationalMasterForLanHost() {
+        start(LocalSetupWork.OPENING_ORIGINAL_INSTALLATION, setOf(LocalSetupPhase.INSTALLATION_RETAINED)) {
+            val target = requireTarget()
+            requireOriginal(lanAttachment == null && target.master?.mode?.value != LocalMasterLifecycleMode.OPERATIONAL)
+            operation { openOriginalInstallation(keepPendingOwner = false) }
         }
     }
 
@@ -3034,6 +3050,519 @@ public class LocalSetupCoordinator(
         }
     }
 
+    override fun startLanPairingCourier(bindAddress: String) {
+        withSetupLock(gate) {
+            if (retiring || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
+                view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER) return@withSetupLock
+            val target = native as? Target ?: return@withSetupLock
+            val trimmed = bindAddress.trim()
+            if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {
+                lanPairingStatus = LocalText(
+                    "Select or enter a private LAN IPv4 address (e.g. 192.168.x.x or 10.x.x.x) to host QR pairing.",
+                    "اختر أو أدخل عنوان IPv4 خاص بالشبكة المحلية (مثل 192.168.x.x أو 10.x.x.x) لاستضافة اقتران QR.",
+                )
+                lanPairingStatusCaution = true
+                publishLocked()
+                return@withSetupLock
+            }
+            stopLanPairingCourierLocked()
+            val token = DomainId.random().value.replace("-", "").lowercase()
+            val courierState = LanPairingCourierState(token) {
+                withSetupLock(gate) { publishLocked() }
+            }
+            try {
+                val handle = startLanPairingServer(trimmed, courierState, scope)
+                val invite = LocalLanPairingInviteV1(
+                    scope = target.context.materialAtOpen.coordinates.scope,
+                    hostAddress = handle.boundAddress,
+                    hostPort = handle.boundPort,
+                    pairingToken = token,
+                )
+                lanPairingServer = handle
+                lanPairingState = courierState
+                lanPairingInvite = invite
+                lanPairingStatus = LocalText(
+                    "QR & LAN pairing active on ${handle.boundAddress}:${handle.boundPort}. Scan or paste the code on the new device.",
+                    "اقتران QR والشبكة المحلية نشط على \u2066${handle.boundAddress}:${handle.boundPort}\u2069. امسح الرمز أو الصقه على الجهاز الجديد.",
+                )
+                lanPairingStatusCaution = false
+            } catch (e: Throwable) {
+                courierState.clearSecrets()
+                lanPairingStatus = LocalText(
+                    "Could not start LAN pairing listener: ${e.message ?: "unavailable"}. Offline .bin exchange remains available.",
+                    "تعذر بدء مستمع اقتران الشبكة المحلية: ${e.message ?: "غير متاح"}. يظل تبادل ملفات .bin غير المتصل متاحًا.",
+                )
+                lanPairingStatusCaution = true
+            }
+            publishLocked()
+        }
+    }
+
+    override fun stopLanPairingCourier() {
+        withSetupLock(gate) {
+            stopLanPairingCourierLocked()
+            publishLocked()
+        }
+    }
+
+    override fun acceptLanPairingInvite(rawCode: String) {
+        withSetupLock(gate) {
+            if (retiring || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
+                view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.FRESH_TARGET) return@withSetupLock
+            val parsed = LocalLanPairingInviteV1.parse(rawCode)
+            if (parsed == null) {
+                lanPairingStatus = LocalText(
+                    "Invalid QR / pairing code. Scan the Master's QR or paste the complete UKK1-... code.",
+                    "رمز QR أو الاقتران غير صالح. امسح رمز QR من الجهاز الرئيسي أو الصق رمز UKK1-... كاملًا.",
+                )
+                lanPairingStatusCaution = true
+            } else {
+                lanPairingInvite = parsed
+                lanPairingStatus = LocalText(
+                    "Pairing code loaded (${parsed.shortVerificationCode} · ${parsed.hostAddress}:${parsed.hostPort}). Branch UUIDs filled automatically.",
+                    "تم تحميل رمز الاقتران (\u2066${parsed.shortVerificationCode}\u2069 · \u2066${parsed.hostAddress}:${parsed.hostPort}\u2069). تمت تعبئة معرّفات الفرع تلقائيًا.",
+                )
+                lanPairingStatusCaution = false
+            }
+            publishLocked()
+        }
+    }
+
+    override fun receiveFreshDeviceIdentityFromLan(reviewId: DomainId) {
+        start(LocalSetupWork.IMPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER)
+            val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
+            val original = requireNotNull(target.freshPairingOriginal)
+            val bytes = withSetupLock(gate) { lanPairingState?.copyIdentity() }
+            if (bytes == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "No device identity received yet over LAN. Ask the new device to send its identity first.",
+                        "لم تصل هوية الجهاز عبر الشبكة المحلية بعد. اطلب من الجهاز الجديد إرسال هويته أولًا.",
+                    )
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation(clear = { bytes.fill(0) }) {
+                if (!freshMasterCurrent(target, client, original)) return@operation
+                val decoded = try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.SDK_IDENTITY.maximumBytes)
+                    LocalDevicePairingSdkIdentityV2.decode(bytes)
+                } catch (_: Exception) {
+                    freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
+                    return@operation
+                }
+                original.retainIdentity(decoded)
+                original.document = LocalSetupPairingDocumentView(
+                    LocalSetupPairingDocumentKind.SDK_IDENTITY,
+                    LocalSetupPairingDocumentOutcome.IMPORTED,
+                    bytes.size,
+                )
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "Device identity received over LAN (${bytes.size} bytes). Review and prepare the challenge.",
+                        "تم استلام هوية الجهاز عبر الشبكة المحلية (${bytes.size} بايت). راجعها وحضّر التحدي.",
+                    )
+                    lanPairingStatusCaution = false
+                }
+                presentFreshMaster(original, freshMasterStage(original))
+            }
+        }
+    }
+
+    override fun publishFreshDeviceChallengeToLan(reviewId: DomainId) {
+        start(LocalSetupWork.EXPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER)
+            val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
+            val original = requireNotNull(target.freshPairingOriginal)
+            val courierState = withSetupLock(gate) { lanPairingState }
+            if (courierState == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "Start QR & LAN pairing first before publishing the challenge over LAN.",
+                        "ابدأ اقتران QR والشبكة المحلية أولًا قبل نشر التحدي عبر الشبكة.",
+                    )
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                if (!readFreshMasterAction(target, client, original)) return@operation
+                val bytes = requireNotNull(original.action).challenge.copyWireBytes()
+                try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.CHALLENGE.maximumBytes)
+                    if (!freshMasterCurrent(target, client, original)) return@operation
+                    courierState.publishChallenge(bytes)
+                    original.document = LocalSetupPairingDocumentView(
+                        LocalSetupPairingDocumentKind.CHALLENGE,
+                        LocalSetupPairingDocumentOutcome.EXPORTED,
+                        bytes.size,
+                    )
+                    withSetupLock(gate) {
+                        lanPairingStatus = LocalText(
+                            "Challenge published over LAN (${bytes.size} bytes). Tap 'Fetch challenge over LAN' on the new device.",
+                            "تم نشر التحدي عبر الشبكة المحلية (${bytes.size} بايت). اضغط «جلب التحدي عبر الشبكة» على الجهاز الجديد.",
+                        )
+                        lanPairingStatusCaution = false
+                    }
+                    presentFreshMaster(original, freshMasterStage(original))
+                } finally { bytes.fill(0) }
+            }
+        }
+    }
+
+    override fun receiveFreshDevicePossessionFromLan(reviewId: DomainId) {
+        start(LocalSetupWork.IMPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER)
+            val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
+            val original = requireNotNull(target.freshPairingOriginal)
+            requireOriginal(original.action != null)
+            val bytes = withSetupLock(gate) { lanPairingState?.copyPossession() }
+            if (bytes == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "No signed device response received yet over LAN. Ask the new device to sign and send its proof.",
+                        "لم تصل استجابة الجهاز الموقّعة عبر الشبكة بعد. اطلب من الجهاز الجديد توقيع الإثبات وإرساله.",
+                    )
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation(clear = { bytes.fill(0) }) {
+                if (!freshMasterCurrent(target, client, original)) return@operation
+                val decoded = try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.POSSESSION.maximumBytes)
+                    LocalDevicePairingPossession.decode(bytes)
+                } catch (_: Exception) {
+                    freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
+                    return@operation
+                }
+                original.retainPossession(decoded)
+                original.document = LocalSetupPairingDocumentView(
+                    LocalSetupPairingDocumentKind.POSSESSION,
+                    LocalSetupPairingDocumentOutcome.IMPORTED,
+                    bytes.size,
+                )
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "Signed device proof received over LAN (${bytes.size} bytes). Verify proof and proceed to Company Head approval.",
+                        "تم استلام إثبات الجهاز الموقّع عبر الشبكة المحلية (${bytes.size} بايت). تحقّق من الإثبات وتابع اعتماد رئيس الشركة.",
+                    )
+                    lanPairingStatusCaution = false
+                }
+                presentFreshMaster(original, freshMasterStage(original))
+            }
+        }
+    }
+
+    override fun publishApprovedPairingMasterToLan(reviewId: DomainId) {
+        start(LocalSetupWork.EXPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER)
+            val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
+            val original = requireNotNull(target.freshPairingOriginal)
+            val courierState = withSetupLock(gate) { lanPairingState }
+            if (courierState == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText(
+                        "Start QR & LAN pairing first to deliver the Master approval over LAN.",
+                        "ابدأ اقتران QR والشبكة المحلية أولًا لتسليم اعتماد الجهاز الرئيسي عبر الشبكة.",
+                    )
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                if (!readFreshMasterAction(target, client, original)) return@operation
+                requireOriginal(original.nativeConfirmed && original.action?.phase == LocalDevicePairingPhase.APPROVED)
+                val approval = when (val read = client.recoverDevicePairingApproval(requireNotNull(original.action).originalActionId)) {
+                    is LocalCompanyAuthorityResult.Value -> read.value
+                    is LocalCompanyAuthorityResult.Unavailable -> {
+                        if (freshMasterCurrent(target, client, original)) freshDocumentFailure(authorityProblem(read))
+                        return@operation
+                    }
+                }
+                if (!freshMasterCurrent(target, client, original)) return@operation
+                requireOriginal(approval.originalActionId == original.action?.originalActionId &&
+                    approval.challengeDigest == original.action?.challenge?.challengeDigest)
+                val bytes = LocalDevicePairingMasterTransfer.capture(approval).copyWireBytes()
+                try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.APPROVED_MASTER.maximumBytes)
+                    courierState.publishApprovedMaster(bytes)
+                    original.document = LocalSetupPairingDocumentView(
+                        LocalSetupPairingDocumentKind.APPROVED_MASTER,
+                        LocalSetupPairingDocumentOutcome.EXPORTED,
+                        bytes.size,
+                    )
+                    withSetupLock(gate) {
+                        lanPairingStatus = LocalText(
+                            "Approved Master root published over LAN (${bytes.size} bytes). Tap 'Fetch Master approval over LAN' on the new device.",
+                            "تم نشر أصل واعتماد الجهاز الرئيسي عبر الشبكة المحلية (${bytes.size} بايت). اضغط «جلب اعتماد الرئيسي عبر الشبكة» على الجهاز الجديد.",
+                        )
+                        lanPairingStatusCaution = false
+                    }
+                    presentFreshMaster(original, freshMasterStage(original))
+                } finally { bytes.fill(0) }
+            }
+        }
+    }
+
+    override fun sendFreshDeviceIdentityOverLan(reviewId: DomainId) {
+        start(LocalSetupWork.EXPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET)
+            val owner = requireFreshTarget(); val original = owner.original
+            val invite = withSetupLock(gate) { lanPairingInvite }
+            if (invite == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                if (!readFreshTarget(owner, original, readPossession = false)) return@operation
+                val bytes = requireNotNull(original.identity).copyWireBytes()
+                try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.SDK_IDENTITY.maximumBytes)
+                    if (!freshTargetCurrent(owner, original)) return@operation
+                    when (val res = executeLanPairingClientRequest(invite, LanPairingVerb.PUT_IDENTITY, bytes)) {
+                        is LanPairingClientResult.Ok -> {
+                            if (!freshTargetCurrent(owner, original)) return@operation
+                            original.document = LocalSetupPairingDocumentView(
+                                LocalSetupPairingDocumentKind.SDK_IDENTITY,
+                                LocalSetupPairingDocumentOutcome.EXPORTED,
+                                bytes.size,
+                            )
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText(
+                                    "Device identity sent to Master over LAN (${bytes.size} bytes). Prepare the challenge on the Master, then fetch it here.",
+                                    "تم إرسال هوية الجهاز إلى الرئيسي عبر الشبكة المحلية (${bytes.size} بايت). حضّر التحدي على الرئيسي ثم اجلبه هنا.",
+                                )
+                                lanPairingStatusCaution = false
+                            }
+                            presentFreshTarget(original, freshTargetStage(original))
+                        }
+                        LanPairingClientResult.Pending, is LanPairingClientResult.Failed -> {
+                            val detail = (res as? LanPairingClientResult.Failed)?.reason ?: "Pending"
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText("Could not send identity over LAN: $detail", "تعذر إرسال الهوية عبر الشبكة: $detail")
+                                lanPairingStatusCaution = true
+                                publishLocked()
+                            }
+                        }
+                    }
+                } finally { bytes.fill(0) }
+            }
+        }
+    }
+
+    override fun fetchFreshDeviceChallengeFromLan(reviewId: DomainId) {
+        start(LocalSetupWork.IMPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET)
+            val owner = requireFreshTarget(); val original = owner.original
+            requireOriginal(original.identity != null)
+            val invite = withSetupLock(gate) { lanPairingInvite }
+            if (invite == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                when (val res = executeLanPairingClientRequest(invite, LanPairingVerb.GET_CHALLENGE)) {
+                    is LanPairingClientResult.Ok -> {
+                        val bytes = res.bytes
+                        try {
+                            if (!freshTargetCurrent(owner, original)) return@operation
+                            requireOriginal(!original.continuationAttempted && (original.responseCycle == 0 || original.continuationConfirmed))
+                            requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.CHALLENGE.maximumBytes)
+                            original.retainChallenge(LocalDevicePairingChallenge.decode(bytes))
+                            original.document = LocalSetupPairingDocumentView(
+                                LocalSetupPairingDocumentKind.CHALLENGE,
+                                LocalSetupPairingDocumentOutcome.IMPORTED,
+                                bytes.size,
+                            )
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText(
+                                    "Master challenge received over LAN (${bytes.size} bytes). Review and sign the response below.",
+                                    "تم استلام تحدي الرئيسي عبر الشبكة المحلية (${bytes.size} بايت). راجعه ووقّع الاستجابة أدناه.",
+                                )
+                                lanPairingStatusCaution = false
+                            }
+                            presentFreshTarget(original, freshTargetStage(original))
+                        } catch (_: Exception) {
+                            freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
+                        } finally { bytes.fill(0) }
+                    }
+                    LanPairingClientResult.Pending -> withSetupLock(gate) {
+                        lanPairingStatus = LocalText(
+                            "Master has not published the challenge yet. Prepare & publish it on the Master, then tap again.",
+                            "لم ينشر الجهاز الرئيسي التحدي بعد. حضّره وانشره على الرئيسي ثم اضغط مجددًا.",
+                        )
+                        lanPairingStatusCaution = false
+                        publishLocked()
+                    }
+                    is LanPairingClientResult.Failed -> withSetupLock(gate) {
+                        lanPairingStatus = LocalText("Could not fetch challenge over LAN: ${res.reason}", "تعذر جلب التحدي عبر الشبكة: ${res.reason}")
+                        lanPairingStatusCaution = true
+                        publishLocked()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun sendFreshDevicePossessionOverLan(reviewId: DomainId) {
+        start(LocalSetupWork.EXPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET)
+            val owner = requireFreshTarget(); val original = owner.original
+            val invite = withSetupLock(gate) { lanPairingInvite }
+            if (invite == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                if (!readFreshTarget(owner, original, readPossession = true)) return@operation
+                val bytes = requireNotNull(original.possession).copyWireBytes()
+                try {
+                    requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.POSSESSION.maximumBytes)
+                    if (!freshTargetCurrent(owner, original)) return@operation
+                    when (val res = executeLanPairingClientRequest(invite, LanPairingVerb.PUT_POSSESSION, bytes)) {
+                        is LanPairingClientResult.Ok -> {
+                            if (!freshTargetCurrent(owner, original)) return@operation
+                            original.document = LocalSetupPairingDocumentView(
+                                LocalSetupPairingDocumentKind.POSSESSION,
+                                LocalSetupPairingDocumentOutcome.EXPORTED,
+                                bytes.size,
+                            )
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText(
+                                    "Signed proof sent to Master over LAN (${bytes.size} bytes). Complete Company Head approval on the Master, then fetch approval here.",
+                                    "تم إرسال الإثبات الموقّع إلى الرئيسي عبر الشبكة (${bytes.size} بايت). أكمل اعتماد رئيس الشركة على الرئيسي ثم اجلب الاعتماد هنا.",
+                                )
+                                lanPairingStatusCaution = false
+                            }
+                            presentFreshTarget(original, freshTargetStage(original))
+                        }
+                        LanPairingClientResult.Pending, is LanPairingClientResult.Failed -> {
+                            val detail = (res as? LanPairingClientResult.Failed)?.reason ?: "Pending"
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText("Could not send proof over LAN: $detail", "تعذر إرسال الإثبات عبر الشبكة: $detail")
+                                lanPairingStatusCaution = true
+                                publishLocked()
+                            }
+                        }
+                    }
+                } finally { bytes.fill(0) }
+            }
+        }
+    }
+
+    override fun fetchApprovedPairingMasterFromLan(reviewId: DomainId) {
+        start(LocalSetupWork.IMPORTING_FRESH_DEVICE_DOCUMENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(selected.reviewId == reviewId && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET)
+            val owner = requireFreshTarget(); val original = owner.original
+            requireOriginal(original.identity != null)
+            val invite = withSetupLock(gate) { lanPairingInvite }
+            if (invite == null) {
+                withSetupLock(gate) {
+                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+                return@start operation {}
+            }
+            operation {
+                requireOriginal(!original.continuationAttempted)
+                if (!readFreshTarget(owner, original)) return@operation
+                requireOriginal(original.possession != null)
+                when (val res = executeLanPairingClientRequest(invite, LanPairingVerb.GET_APPROVED)) {
+                    is LanPairingClientResult.Ok -> {
+                        val bytes = res.bytes
+                        try {
+                            if (!freshTargetCurrent(owner, original)) return@operation
+                            requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.APPROVED_MASTER.maximumBytes)
+                            original.retainMasterTransfer(LocalDevicePairingMasterTransfer.decode(bytes))
+                            original.document = LocalSetupPairingDocumentView(
+                                LocalSetupPairingDocumentKind.APPROVED_MASTER,
+                                LocalSetupPairingDocumentOutcome.IMPORTED,
+                                bytes.size,
+                            )
+                            withSetupLock(gate) {
+                                lanPairingStatus = LocalText(
+                                    "Master approval & root received over LAN (${bytes.size} bytes). Verify and retain the Master below.",
+                                    "تم استلام اعتماد وأصل الجهاز الرئيسي عبر الشبكة (${bytes.size} بايت). تحقّق من الرئيسي واحفظه أدناه.",
+                                )
+                                lanPairingStatusCaution = false
+                            }
+                            presentFreshTarget(original, freshTargetStage(original))
+                        } catch (_: Exception) {
+                            freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
+                        } finally { bytes.fill(0) }
+                    }
+                    LanPairingClientResult.Pending -> withSetupLock(gate) {
+                        lanPairingStatus = LocalText(
+                            "Master approval is not published yet. Complete Company Head approval on the Master and tap 'Send approval over LAN', then retry here.",
+                            "لم يُنشر اعتماد الجهاز الرئيسي بعد. أكمل اعتماد رئيس الشركة على الرئيسي واضغط «نشر الاعتماد عبر الشبكة» ثم أعد المحاولة.",
+                        )
+                        lanPairingStatusCaution = false
+                        publishLocked()
+                    }
+                    is LanPairingClientResult.Failed -> withSetupLock(gate) {
+                        lanPairingStatus = LocalText("Could not fetch Master approval over LAN: ${res.reason}", "تعذر جلب اعتماد الرئيسي عبر الشبكة: ${res.reason}")
+                        lanPairingStatusCaution = true
+                        publishLocked()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopLanPairingCourierLocked() {
+        runCatching { lanPairingServer?.close() }
+        lanPairingServer = null
+        lanPairingState?.clearSecrets()
+        lanPairingState = null
+        lanPairingInvite = null
+        lanPairingStatus = null
+        lanPairingStatusCaution = false
+    }
+
+    private fun lanCourierViewLocked(): LocalLanPairingCourierView {
+        if (retiring || view.locked) return LocalLanPairingCourierView()
+        val state = lanPairingState
+        val invite = lanPairingInvite
+        return LocalLanPairingCourierView(
+            active = lanPairingServer != null || invite != null,
+            invite = invite,
+            identityReceivedOnLan = state?.hasIdentity() == true,
+            challengePublishedOnLan = state?.hasChallenge() == true,
+            possessionReceivedOnLan = state?.hasPossession() == true,
+            approvedMasterPublishedOnLan = state?.hasApprovedMaster() == true,
+            statusMessage = lanPairingStatus,
+            statusCaution = lanPairingStatusCaution,
+        )
+    }
+
     private fun freshExportResult(kind: LocalSetupPairingDocumentKind, count: Int,
         result: LocalSetupPairingDocumentExportResult): LocalSetupPairingDocumentView = when (result) {
         LocalSetupPairingDocumentExportResult.Completed -> LocalSetupPairingDocumentView(kind, LocalSetupPairingDocumentOutcome.EXPORTED, count)
@@ -3064,6 +3593,7 @@ public class LocalSetupCoordinator(
     }
 
     override fun closeFreshDevicePairing() {
+        withSetupLock(gate) { stopLanPairingCourierLocked() }
         start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
             val selected = requireNotNull(view.freshDevicePairing)
             if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET) {
@@ -4650,6 +5180,7 @@ public class LocalSetupCoordinator(
             result = CompletableDeferred()
             retirement = result
             retiring = true
+            stopLanPairingCourierLocked()
             retiringAt = try { elapsed() } catch (_: Exception) { null }
             admitted = active
             captured = native
@@ -5159,7 +5690,10 @@ public class LocalSetupCoordinator(
         publishLocked()
     }
     private fun publishLocked() {
-        view = view.copy(lan = lanViewLocked())
+        view = view.copy(
+            lan = lanViewLocked(),
+            freshDevicePairing = view.freshDevicePairing?.copy(lanCourier = lanCourierViewLocked()),
+        )
         published.value = if (view.locked) view.copy(companyReview = null, company = null,
             branchReview = null, native = null, receipt = null, firstAccountHeadLogin = null, definitionReview = null,
             employeeEnrollment = null, employeeEnrollments = null, employeePolicy = null, employeePolicies = null,

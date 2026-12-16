@@ -4,24 +4,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * macOS Master custody: the current uid's owner-only Application Support directory on a local
- * APFS/HFS volume, OS-protected Keychain keys (Data Protection Keychain when entitled, or login
- * Keychain when Data Protection specifically returns `-34018` on unprovisioned builds), and the
- * kernel boot session UUID.
+ * macOS (test-only) Master custody: the current uid's owner-only Application Support directory
+ * on a local APFS/HFS volume, data-protection Keychain keys and the kernel boot session UUID.
  */
 internal class MacDesktopOriginalOs private constructor(
     private val expected: SelfOwnedMacServiceIdentityV2,
     private val boot: MacOriginalBootSession,
-    private val keychainMode: MacMasterKeychainMode,
     override val files: DesktopFiles,
 ) : DesktopOriginalOs {
     override val platform: SelfOwnedNativePlatformV2 = SelfOwnedNativePlatformV2.MACOS
-    override val custody: DesktopKeyCustody = when (keychainMode) {
-        MacMasterKeychainMode.DATA_PROTECTION ->
-            MacDesktopKeyCustody(MacKeychainSecureIdentityStore.open(), PROTECTION)
-        MacMasterKeychainMode.LOGIN_KEYCHAIN ->
-            MacLoginDesktopKeyCustody(MacLoginKeychainSecureIdentityStore.openMaster(), PROTECTION)
-    }
+    override val custody: DesktopKeyCustody = MacDesktopKeyCustody(MacKeychainSecureIdentityStore.open(), PROTECTION)
     override val keySecurity: SelfOwnedNativeSecurityV1 = SelfOwnedNativeSecurityV1.SOFTWARE
     override val supportedProtections: Set<SelfOwnedKeyProtectionV1> = setOf(PROTECTION)
 
@@ -35,7 +27,7 @@ internal class MacDesktopOriginalOs private constructor(
     override fun elapsedMillis(): Long = boot.elapsedMillis()
     override fun elapsedRealtimeNanos(): Long = boot.elapsedMillis() * 1_000_000L
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore =
-        MacMasterKeychainSelection.openIdentityStore(keychainMode)
+        MacKeychainSecureIdentityStore.open()
     override fun warn(message: String) { System.err.println("UkkeraNativeOwner W $message") }
     override fun toString(): String = "MacDesktopOriginalOs([REDACTED])"
 
@@ -45,11 +37,10 @@ internal class MacDesktopOriginalOs private constructor(
 
         fun observe(expected: SelfOwnedMacServiceIdentityV2): MacDesktopOriginalOs {
             MacOriginalNative.requireSupported()
-            val keychainMode = MacMasterKeychainSelection.probeMode()
             val support = Path.of(System.getProperty("user.home"), "Library", "Application Support")
             val base = support.resolve(BASE)
             if (MacOriginalNative.lstat(base) == null) MacOriginalNative.mkdir(base)
-            return MacDesktopOriginalOs(expected, MacOriginalBootSession.observe(), keychainMode, MacMasterFiles(base.toString()))
+            return MacDesktopOriginalOs(expected, MacOriginalBootSession.observe(), MacMasterFiles(base.toString()))
         }
     }
 }

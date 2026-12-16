@@ -28,7 +28,7 @@ import com.ukkera.pos.security.DesktopSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.MacDesktopFiles
-import com.ukkera.pos.security.MacMasterKeychainSelection
+import com.ukkera.pos.security.MacKeychainSecureIdentityStore
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetV2
 import com.ukkera.pos.security.WindowsDpapiSecureIdentityStore
 import dev.p2pkit.core.security.JvmSecureIdentityStore
@@ -295,12 +295,12 @@ internal class DesktopMasterServiceHost private constructor(
                 endpoint = { slot -> DesktopSetupWindowsPipe.listen(expectedClientFamily = family, slot = slot) })
         }
 
-        /** macOS: the same signed app launched by its per-user LaunchAgent. */
+        /** macOS (test only): the same signed app launched by its per-user LaunchAgent. */
         fun mac(): DesktopMasterServiceHost {
             // Expected identity from the signing build; the running signature must match it exactly.
             val identity = DesktopMacServiceIdentity.configured().getOrThrow()
             return DesktopMasterServiceHost(identity,
-                identityStore = { MacMasterKeychainSelection.openIdentityStore() },
+                identityStore = { MacKeychainSecureIdentityStore.open() },
                 endpoint = { slot -> DesktopSetupUnixIpc.listen(macConsoleDirectory(slot)) })
         }
 

@@ -121,11 +121,23 @@ internal fun LocalSetupLanSection(
                     "Client attachment requires this exact retained fresh target and its native-verified original Master approval.",
                     "يتطلب اتصال العميل هذا الهدف الجديد المحفوظ بعينه واعتماد جهازه الرئيسي الأصلي المتحقق منه أصليًا.")
                 LocalSetupLanRole.HOST -> t(
-                    "Host attachment requires the retained operational Master opened from its existing installation. A fresh installation's initial lifetime is unavailable for this action.",
-                    "يتطلب اتصال المضيف الجهاز الرئيسي التشغيلي المحفوظ المفتوح من تثبيته الموجود. لا تتاح هذه الخطوة خلال دورة التشغيل الأولى لتثبيت جديد.")
+                    "This freshly installed Master must complete a one-step operational verification before hosting LAN clients. Tap below to activate operational hosting on this same installation.",
+                    "يجب إكمال خطوة التحقق التشغيلي لهذا الجهاز الرئيسي المثبّت حديثًا قبل استضافة عملاء الشبكة المحلية. اضغط أدناه لتفعيل الاستضافة التشغيلية على التثبيت نفسه.")
                 null -> t("Read this device's retained original setup before selecting a LAN attachment.",
                     "اقرأ الإعداد الأصلي المحفوظ لهذا الجهاز قبل اختيار اتصال بالشبكة المحلية.")
             }, caution = true)
+            if (role == LocalSetupLanRole.HOST && view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
+                Button(
+                    onClick = controller::reopenOperationalMasterForLanHost,
+                    enabled = idle && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED,
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) {
+                    Text(t(
+                        "Verify & activate Master for LAN hosting",
+                        "التحقق من الجهاز الرئيسي وتفعيله لاستضافة الشبكة المحلية",
+                    ))
+                }
+            }
         }
         if (lan.status == LocalSetupLanStatus.NOT_ATTACHED && available) {
             Notice(t("Choose a local network observed on this device, then review the exact settings. You can also enter a private network manually.",

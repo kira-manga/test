@@ -256,31 +256,23 @@ internal class MacClientTargetKey private constructor(private var key: Pointer?,
     }
 }
 
-/** Login-Keychain official SDK identity store for macOS desktop Client/Master (same contract as the data-protection store). */
-public class MacLoginKeychainSecureIdentityStore private constructor(private val service: String) : JvmSecureIdentityStore {
+/** Login-Keychain official SDK identity store for the macOS desktop Client (same contract as the data-protection store). */
+public class MacLoginKeychainSecureIdentityStore private constructor() : JvmSecureIdentityStore {
     private fun account(namespace: String): String {
         require(namespace.isNotEmpty())
         return MessageDigest.getInstance("SHA-256").digest(namespace.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }
-    override fun read(namespace: String): ByteArray? = MacLoginKeychain.passwordRead(service, account(namespace))
+    override fun read(namespace: String): ByteArray? = MacLoginKeychain.passwordRead(SERVICE, account(namespace))
     override fun putIfAbsent(namespace: String, value: ByteArray): ByteArray {
-        val created = MacLoginKeychain.passwordAdd(service, account(namespace), value)
+        val created = MacLoginKeychain.passwordAdd(SERVICE, account(namespace), value)
         val winner = checkNotNull(read(namespace)) { "Keychain identity disappeared during creation" }
         if (created && !MessageDigest.isEqual(value, winner)) { winner.fill(0); error("Keychain identity creation readback differs") }
         return winner
     }
-    override fun delete(namespace: String): Boolean = MacLoginKeychain.passwordDelete(service, account(namespace))
+    override fun delete(namespace: String): Boolean = MacLoginKeychain.passwordDelete(SERVICE, account(namespace))
     public companion object {
-        private const val CLIENT_SERVICE = "com.ukkera.pos.sdk.identity.login.v1"
-        private const val MASTER_SERVICE = "com.ukkera.pos.master.sdk.identity.login.v1"
-        public fun open(): MacLoginKeychainSecureIdentityStore {
-            MacLoginKeychain.requireSupported()
-            return MacLoginKeychainSecureIdentityStore(CLIENT_SERVICE)
-        }
-        public fun openMaster(): MacLoginKeychainSecureIdentityStore {
-            MacLoginKeychain.requireSupported()
-            return MacLoginKeychainSecureIdentityStore(MASTER_SERVICE)
-        }
+        private const val SERVICE = "com.ukkera.pos.sdk.identity.login.v1"
+        public fun open(): MacLoginKeychainSecureIdentityStore { MacLoginKeychain.requireSupported(); return MacLoginKeychainSecureIdentityStore() }
     }
 }
 

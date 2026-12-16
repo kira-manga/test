@@ -5,7 +5,9 @@ import com.ukkera.pos.security.SelfOwnedWindowsPackagedServiceIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsServiceIdentityV2
 import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedMacServiceIdentityV2
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +16,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.Outline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +62,8 @@ import com.ukkera.pos.types.DomainId
 public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null, lanPermissionGranted: Boolean = true,
-    onRequestLanPermission: (() -> Unit)? = null) {
+    onRequestLanPermission: (() -> Unit)? = null,
+    onScanPairingQr: (((String) -> Unit) -> Unit)? = null) {
     val profile = controller.compositionProfile
     val selected = view.freshDevicePairing
     val isMaster = selected?.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
@@ -138,8 +146,16 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                         if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET &&
                             (selected.responseCycle > 0 || selected.retirement != null || selected.continuationAttempted))
                             ReviewField(t("Retained response cycle (0 is initial)", "دورة الاستجابة المحفوظة (صفر هي الأولى)"), selected.responseCycle.toString())
+                        if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET) {
+                            FastClientLanPairingCard(
+                                controller = controller,
+                                selected = selected,
+                                enabled = enabled,
+                                onScanPairingQr = onScanPairingQr,
+                            )
+                        }
                         if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET && selected.stage == LocalSetupFreshDevicePairingStage.TARGET_INPUT)
-                            FreshTargetInputs(enabled, profile, controller::reviewFreshDeviceTarget)
+                            FreshTargetInputs(enabled, profile, selected.lanCourier.invite?.scope, controller::reviewFreshDeviceTarget)
                         selected.targetInput?.let { input ->
                             SectionHeading(t("Exact local target request", "طلب الهدف المحلي الدقيق"))
                             ScopeDetails(input.scope)
@@ -179,6 +195,12 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                     // Keep the reviewed identity above this item. Preparation and its native
                     // result share one scroll anchor, before the newly published proof details.
                     item(key = "original-master-document-exchange") {
+                        FastMasterLanPairingCard(
+                            controller = controller,
+                            view = view,
+                            selected = selected,
+                            enabled = enabled,
+                        )
                         Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         selected.document?.let { FreshPairingDocumentStatus(it) }
@@ -273,10 +295,22 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
 }
 
 @Composable
-private fun FreshTargetInputs(enabled: Boolean, profile: LocalCompositionSdkProfileV1?, review: (LocalSetupFreshDeviceTargetInput) -> Unit) {
-    var organization by remember { mutableStateOf("") }
-    var company by remember { mutableStateOf("") }
-    var branch by remember { mutableStateOf("") }
+private fun FreshTargetInputs(
+    enabled: Boolean,
+    profile: LocalCompositionSdkProfileV1?,
+    inviteScope: BranchScope?,
+    review: (LocalSetupFreshDeviceTargetInput) -> Unit,
+) {
+    var organization by remember { mutableStateOf(inviteScope?.organizationId?.value.orEmpty()) }
+    var company by remember { mutableStateOf(inviteScope?.companyId?.value.orEmpty()) }
+    var branch by remember { mutableStateOf(inviteScope?.branchId?.value.orEmpty()) }
+    LaunchedEffect(inviteScope) {
+        if (inviteScope != null) {
+            organization = inviteScope.organizationId.value
+            company = inviteScope.companyId.value
+            branch = inviteScope.branchId.value
+        }
+    }
     var name by remember { mutableStateOf("") }
     var capabilities by remember { mutableStateOf("") }
     val scope = remember(organization, company, branch) {
@@ -372,25 +406,221 @@ private fun FreshPairingActions(controller: LocalSetupController, selected: Loca
             modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export exact native retirement (R)", "إعادة قراءة الإنهاء الأصلي الدقيق وتصديره (R)")) }
     }
     if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET && selected.identity != null) {
-        OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.SDK_IDENTITY) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original identity (I)", "إعادة قراءة الهوية الأصلية وتصديرها (I)")) }
-        OutlinedButton(onClick = { controller.importFreshDeviceChallenge(reviewId) }, enabled = enabled && !selected.continuationAttempted &&
-            selected.stage !in setOf(LocalSetupFreshDevicePairingStage.TARGET_RETIREMENT_REVIEW, LocalSetupFreshDevicePairingStage.TARGET_CONTINUATION_UNRESOLVED),
-            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review the complete challenge (C)", "استيراد / مراجعة التحدي الكامل (C)")) }
-        OutlinedButton(onClick = { controller.importUnsignedDevicePairingRetirement(reviewId) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().touchTarget()) {
-            Text(if (selected.continuationAttempted || selected.stage == LocalSetupFreshDevicePairingStage.TARGET_CONTINUATION_UNRESOLVED)
-                t("Re-import exact retirement (R) for original recovery", "إعادة استيراد الإنهاء الدقيق (R) لاستعادة الأصل")
-                else t("Import / review the original retirement (R)", "استيراد / مراجعة الإنهاء الأصلي (R)"))
+        val lanActive = selected.lanCourier.invite != null
+        var showOfflineFiles by remember(reviewId, lanActive) { mutableStateOf(!lanActive) }
+        if (lanActive) {
+            SectionHeading(t("Direct over-LAN exchange (no .bin files)", "تبادل مباشر عبر الشبكة المحلية (دون ملفات .bin)"))
+            Button(
+                onClick = { controller.sendFreshDeviceIdentityOverLan(reviewId) },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget(),
+            ) { Text(t("1. Send device identity to Master over LAN", "1. إرسال هوية الجهاز إلى الرئيسي عبر الشبكة")) }
+            Button(
+                onClick = { controller.fetchFreshDeviceChallengeFromLan(reviewId) },
+                enabled = enabled && !selected.continuationAttempted &&
+                    selected.stage !in setOf(LocalSetupFreshDevicePairingStage.TARGET_RETIREMENT_REVIEW, LocalSetupFreshDevicePairingStage.TARGET_CONTINUATION_UNRESOLVED),
+                modifier = Modifier.fillMaxWidth().touchTarget(),
+            ) { Text(t("2. Fetch challenge from Master over LAN", "2. جلب التحدي من الرئيسي عبر الشبكة")) }
+            if (selected.possession != null) {
+                Button(
+                    onClick = { controller.sendFreshDevicePossessionOverLan(reviewId) },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) { Text(t("3. Send signed proof to Master over LAN", "3. إرسال الإثبات الموقّع إلى الرئيسي عبر الشبكة")) }
+                Button(
+                    onClick = { controller.fetchApprovedPairingMasterFromLan(reviewId) },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) { Text(t("4. Fetch Master approval over LAN", "4. جلب اعتماد الرئيسي عبر الشبكة")) }
+            }
         }
-        if (selected.possession != null) OutlinedButton(onClick = {
-            controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.POSSESSION)
-        }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original response (P)", "إعادة قراءة الاستجابة الأصلية وتصديرها (P)")) }
-        if (selected.possession != null) {
-            OutlinedButton(onClick = { controller.importApprovedPairingMaster(reviewId) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review original approval and root", "استيراد / مراجعة الاعتماد والأصل الأصليين")) }
-            OutlinedButton(onClick = { controller.recoverApprovedPairingMaster(reviewId) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read only the native-verified original Master", "قراءة الجهاز الرئيسي الأصلي المتحقق منه أصليًا فقط")) }
+        OutlinedButton(
+            onClick = { showOfflineFiles = !showOfflineFiles },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().touchTarget(),
+        ) {
+            Text(if (showOfflineFiles) t("Hide advanced / offline file pairing (.bin)", "إخفاء الاقتران المتقدم / بالملفات (.bin)")
+                else t("Advanced / offline file pairing (.bin)", "اقتران متقدم / بالملفات دون شبكة (.bin)"))
+        }
+        if (showOfflineFiles) {
+            OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.SDK_IDENTITY) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original identity (I)", "إعادة قراءة الهوية الأصلية وتصديرها (I)")) }
+            OutlinedButton(onClick = { controller.importFreshDeviceChallenge(reviewId) }, enabled = enabled && !selected.continuationAttempted &&
+                selected.stage !in setOf(LocalSetupFreshDevicePairingStage.TARGET_RETIREMENT_REVIEW, LocalSetupFreshDevicePairingStage.TARGET_CONTINUATION_UNRESOLVED),
+                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review the complete challenge (C)", "استيراد / مراجعة التحدي الكامل (C)")) }
+            OutlinedButton(onClick = { controller.importUnsignedDevicePairingRetirement(reviewId) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget()) {
+                Text(if (selected.continuationAttempted || selected.stage == LocalSetupFreshDevicePairingStage.TARGET_CONTINUATION_UNRESOLVED)
+                    t("Re-import exact retirement (R) for original recovery", "إعادة استيراد الإنهاء الدقيق (R) لاستعادة الأصل")
+                    else t("Import / review the original retirement (R)", "استيراد / مراجعة الإنهاء الأصلي (R)"))
+            }
+            if (selected.possession != null) OutlinedButton(onClick = {
+                controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.POSSESSION)
+            }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original response (P)", "إعادة قراءة الاستجابة الأصلية وتصديرها (P)")) }
+            if (selected.possession != null) {
+                OutlinedButton(onClick = { controller.importApprovedPairingMaster(reviewId) }, enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review original approval and root", "استيراد / مراجعة الاعتماد والأصل الأصليين")) }
+                OutlinedButton(onClick = { controller.recoverApprovedPairingMaster(reviewId) }, enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read only the native-verified original Master", "قراءة الجهاز الرئيسي الأصلي المتحقق منه أصليًا فقط")) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FastMasterLanPairingCard(
+    controller: LocalSetupController,
+    view: LocalSetupView,
+    selected: LocalSetupFreshDevicePairingView,
+    enabled: Boolean,
+) {
+    val courier = selected.lanCourier
+    val suggestedIp = view.lan.networks.firstOrNull { LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress) }?.localAddress
+        ?: view.lan.endpoint?.address?.takeIf { LocalLanPairingInviteV1.isAllowedLanInviteHost(it) }
+        ?: "127.0.0.1"
+    var bindAddress by remember(suggestedIp) { mutableStateOf(suggestedIp) }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Outline),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading(t("Fast QR & Direct LAN Pairing", "الاقتران السريع برمز QR والشبكة المحلية"))
+            Text(
+                t(
+                    "Pair a new tablet, phone, or register directly over your branch Wi-Fi/LAN without moving .bin files or typing UUIDs. Full native verification and Company Head approval still apply.",
+                    "اقرن جهازًا لوحيًا أو هاتفًا أو كاشيرًا جديدًا مباشرة عبر شبكة الفرع المحلية دون نقل ملفات .bin أو كتابة معرّفات UUID. تبقى كل خطوات التحقق الأصلي واعتماد رئيس الشركة سارية.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+            courier.statusMessage?.let { msg ->
+                Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution)
+            }
+            if (courier.invite == null) {
+                OutlinedTextField(
+                    value = bindAddress,
+                    onValueChange = { bindAddress = it.take(45) },
+                    enabled = enabled,
+                    singleLine = true,
+                    label = { Text(t("Master private LAN IPv4 address", "عنوان IPv4 المحلي للجهاز الرئيسي")) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (view.lan.networks.isNotEmpty()) {
+                    view.lan.networks.forEach { net ->
+                        OutlinedButton(
+                            onClick = { bindAddress = net.localAddress },
+                            enabled = enabled,
+                            modifier = Modifier.fillMaxWidth().touchTarget(),
+                        ) { Text("${net.interfaceName} · ${net.localAddress}") }
+                    }
+                }
+                Button(
+                    onClick = { controller.startLanPairingCourier(bindAddress) },
+                    enabled = enabled && LocalLanPairingInviteV1.isAllowedLanInviteHost(bindAddress.trim()),
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) { Text(t("Show QR & start LAN pairing", "عرض رمز QR وبدء الاقتران عبر الشبكة")) }
+            } else {
+                QrCodeCard(invite = courier.invite)
+                if (courier.identityReceivedOnLan &&
+                    (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT ||
+                        selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW)
+                ) {
+                    Button(
+                        onClick = { controller.receiveFreshDeviceIdentityFromLan(selected.reviewId) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                    ) { Text(t("Receive device identity from LAN", "استلام هوية الجهاز عبر الشبكة المحلية")) }
+                }
+                if (selected.challenge != null && !selected.retirementAttempted && selected.retirement == null) {
+                    Button(
+                        onClick = { controller.publishFreshDeviceChallengeToLan(selected.reviewId) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                    ) { Text(t("Send challenge to new device over LAN", "إرسال التحدي إلى الجهاز الجديد عبر الشبكة")) }
+                }
+                if (courier.possessionReceivedOnLan && selected.challenge != null) {
+                    Button(
+                        onClick = { controller.receiveFreshDevicePossessionFromLan(selected.reviewId) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                    ) { Text(t("Receive signed proof from LAN", "استلام الإثبات الموقّع عبر الشبكة المحلية")) }
+                }
+                if (selected.nativePhase == LocalDevicePairingPhase.APPROVED && selected.challenge?.requested?.masterSdkOriginal != null) {
+                    Button(
+                        onClick = { controller.publishApprovedPairingMasterToLan(selected.reviewId) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                    ) { Text(t("Send Master approval to new device over LAN", "إرسال اعتماد الرئيسي إلى الجهاز الجديد عبر الشبكة")) }
+                }
+                OutlinedButton(
+                    onClick = controller::stopLanPairingCourier,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) { Text(t("Stop QR / LAN pairing session", "إيقاف جلسة اقتران QR والشبكة")) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FastClientLanPairingCard(
+    controller: LocalSetupController,
+    selected: LocalSetupFreshDevicePairingView,
+    enabled: Boolean,
+    onScanPairingQr: (((String) -> Unit) -> Unit)?,
+) {
+    val courier = selected.lanCourier
+    var rawInviteInput by remember { mutableStateOf("") }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Outline),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading(t("Fast QR / Pairing Code Setup", "إعداد سريع برمز QR أو رمز الاقتران"))
+            Text(
+                t(
+                    "Scan the Master's QR code or paste its UKK1-... pairing code below. This automatically fills all branch UUIDs and connects directly over your local Wi-Fi/LAN without moving .bin files.",
+                    "امسح رمز QR من الجهاز الرئيسي أو الصق رمز UKK1-... أدناه. يعبئ ذلك جميع معرّفات الفرع تلقائيًا ويتصل مباشرة عبر الشبكة المحلية دون نقل ملفات .bin.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+            courier.statusMessage?.let { msg ->
+                Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution)
+            }
+            courier.invite?.let { inv ->
+                ReviewField(t("Paired Master LAN courier", "نقطة اقتران الرئيسي على الشبكة"), "${inv.hostAddress}:${inv.hostPort}")
+                ReviewField(t("Verification code", "رمز التحقق"), inv.shortVerificationCode)
+            }
+            if (onScanPairingQr != null) {
+                Button(
+                    onClick = {
+                        onScanPairingQr { scanned ->
+                            rawInviteInput = scanned
+                            controller.acceptLanPairingInvite(scanned)
+                        }
+                    },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                ) { Text(t("Scan Master QR code", "مسح رمز QR للجهاز الرئيسي")) }
+            }
+            OutlinedTextField(
+                value = rawInviteInput,
+                onValueChange = { rawInviteInput = it.take(512) },
+                enabled = enabled,
+                singleLine = true,
+                label = { Text(t("Paste Master pairing code (UKK1-... or ukkera-pair://...)", "الصق رمز الاقتران (UKK1-... أو ukkera-pair://...)")) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = { controller.acceptLanPairingInvite(rawInviteInput) },
+                enabled = enabled && rawInviteInput.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().touchTarget(),
+            ) { Text(t("Apply pairing code & auto-fill branch", "تطبيق رمز الاقتران وتعبئة بيانات الفرع تلقائيًا")) }
         }
     }
 }
@@ -411,28 +641,40 @@ private fun FreshPairingDocumentStatus(document: LocalSetupPairingDocumentView) 
 private fun FreshMasterDocumentActions(controller: LocalSetupController, selected: LocalSetupFreshDevicePairingView,
     enabled: Boolean, profile: LocalCompositionSdkProfileV1?, prepareChallenge: () -> Unit) {
     val reviewId = selected.reviewId
-    if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT ||
-        selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
-        OutlinedButton(onClick = { controller.importFreshDeviceIdentity(reviewId) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import the target identity document (I)", "استيراد مستند هوية الهدف (I)")) }
-        if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
-            val namespaceCompatible = selected.identity?.let { it.appId == profile?.appId(it.target.admission.scope) } == true
-            FreshExplicitAction(reviewId, enabled && namespaceCompatible,
-                t("I reviewed this complete native/SDK identity and requested admission for this original branch Master. Retain this exact request before preparing its challenge.",
-                    "راجعت هوية البيئة الأصلية وSDK كاملةً والقبول المطلوب لهذا الجهاز الرئيسي الأصلي للفرع. احفظ هذا الطلب بعينه قبل تحضير تحديه."),
-                t("Retain original request and prepare challenge", "حفظ الطلب الأصلي وتحضير التحدي"), prepareChallenge)
-        }
+    val lanActive = selected.lanCourier.invite != null
+    var showOfflineFiles by remember(reviewId, lanActive) { mutableStateOf(!lanActive) }
+    if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
+        val namespaceCompatible = selected.identity?.let { it.appId == profile?.appId(it.target.admission.scope) } == true
+        FreshExplicitAction(reviewId, enabled && namespaceCompatible,
+            t("I reviewed this complete native/SDK identity and requested admission for this original branch Master. Retain this exact request before preparing its challenge.",
+                "راجعت هوية البيئة الأصلية وSDK كاملةً والقبول المطلوب لهذا الجهاز الرئيسي الأصلي للفرع. احفظ هذا الطلب بعينه قبل تحضير تحديه."),
+            t("Retain original request and prepare challenge", "حفظ الطلب الأصلي وتحضير التحدي"), prepareChallenge)
     }
-    if (selected.challenge != null && !selected.retirementAttempted &&
-        selected.retirement == null && selected.stage !in setOf(LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIREMENT_UNRESOLVED,
-            LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIRED)) {
-        OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.CHALLENGE) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original challenge (C)", "إعادة قراءة التحدي الأصلي وتصديره (C)")) }
-        OutlinedButton(onClick = { controller.importFreshDevicePossession(reviewId) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review the exact response (P)", "استيراد / مراجعة الاستجابة الدقيقة (P)")) }
-        if (selected.nativePhase == LocalDevicePairingPhase.APPROVED && selected.challenge.requested.masterSdkOriginal != null)
-            OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.APPROVED_MASTER) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original approval and root", "إعادة قراءة الاعتماد والأصل الأصليين وتصديرهما")) }
+    OutlinedButton(
+        onClick = { showOfflineFiles = !showOfflineFiles },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().touchTarget(),
+    ) {
+        Text(if (showOfflineFiles) t("Hide advanced / offline file pairing (.bin)", "إخفاء الاقتران المتقدم / بالملفات (.bin)")
+            else t("Advanced / offline file pairing (.bin)", "اقتران متقدم / بالملفات دون شبكة (.bin)"))
+    }
+    if (showOfflineFiles) {
+        if (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT ||
+            selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW) {
+            OutlinedButton(onClick = { controller.importFreshDeviceIdentity(reviewId) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import the target identity document (I)", "استيراد مستند هوية الهدف (I)")) }
+        }
+        if (selected.challenge != null && !selected.retirementAttempted &&
+            selected.retirement == null && selected.stage !in setOf(LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIREMENT_UNRESOLVED,
+                LocalSetupFreshDevicePairingStage.MASTER_UNSIGNED_RETIRED)) {
+            OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.CHALLENGE) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original challenge (C)", "إعادة قراءة التحدي الأصلي وتصديره (C)")) }
+            OutlinedButton(onClick = { controller.importFreshDevicePossession(reviewId) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Import / review the exact response (P)", "استيراد / مراجعة الاستجابة الدقيقة (P)")) }
+            if (selected.nativePhase == LocalDevicePairingPhase.APPROVED && selected.challenge.requested.masterSdkOriginal != null)
+                OutlinedButton(onClick = { controller.exportFreshDeviceDocument(reviewId, LocalSetupPairingDocumentKind.APPROVED_MASTER) }, enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Re-read and export original approval and root", "إعادة قراءة الاعتماد والأصل الأصليين وتصديرهما")) }
+        }
     }
 }
 

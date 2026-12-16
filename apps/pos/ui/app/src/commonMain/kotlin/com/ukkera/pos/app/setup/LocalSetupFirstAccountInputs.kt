@@ -43,6 +43,10 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 
@@ -68,19 +72,21 @@ internal fun LocalSetupFirstAccountInputs(native: LocalSetupNativeView, headLogi
 }
 
 /** Shared complete employee definition editor. Selection data never grants native authority. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalSetupAccountDefinitionInputs(scope: BranchScope, actorId: DomainId,
     admittedDeviceIds: Set<DomainId>, enabled: Boolean, prepare: (LocalAccountProvisioning) -> Unit) {
     var login by remember(scope, actorId) { mutableStateOf("") }
     var sessions by remember(scope, actorId) { mutableStateOf("1") }
-    var accessMillis by remember(scope, actorId) { mutableStateOf("") }
-    var workMillis by remember(scope, actorId) { mutableStateOf("") }
+    var accessMinutes by remember(scope, actorId) { mutableStateOf("60") }
+    var workHours by remember(scope, actorId) { mutableStateOf("8") }
+    var showAdvancedTiming by remember(scope, actorId) { mutableStateOf(false) }
     var freeFailures by remember(scope, actorId) { mutableStateOf("3") }
-    var initialDelay by remember(scope, actorId) { mutableStateOf("1000") }
-    var maximumDelay by remember(scope, actorId) { mutableStateOf("900000") }
-    var attemptTimeout by remember(scope, actorId) { mutableStateOf("120000") }
+    var initialDelaySeconds by remember(scope, actorId) { mutableStateOf("1") }
+    var maximumDelayMinutes by remember(scope, actorId) { mutableStateOf("15") }
+    var attemptTimeoutSeconds by remember(scope, actorId) { mutableStateOf("120") }
     var approvalEnabled by remember(scope, actorId) { mutableStateOf(false) }
-    var approvalMillis by remember(scope, actorId) { mutableStateOf("") }
+    var approvalMinutes by remember(scope, actorId) { mutableStateOf("5") }
     var selfApprovals by remember(scope, actorId) { mutableStateOf("") }
     var grants by remember(scope, actorId) { mutableStateOf<List<PermissionGrant>>(emptyList()) }
     var consent by remember(scope, actorId) { mutableStateOf(false) }
@@ -102,25 +108,34 @@ internal fun LocalSetupAccountDefinitionInputs(scope: BranchScope, actorId: Doma
             Text(t("Remove grant", "إزالة الصلاحية") + " ${index + 1}")
         }
     }
-    LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024) {
+    LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024, humanFriendlyUnits = true) {
         grants = grants + it; consent = false
     }
     if (grants.isEmpty()) Notice(t("No grants selected: this employee will not have business-area access. Add the intended grants before review, or explicitly approve a no-access account.",
         "لم تُحدَّد صلاحيات: لن يتمكن الموظف من دخول أقسام الأعمال. أضف الصلاحيات المطلوبة قبل المراجعة أو اعتمد صراحة حسابًا بلا وصول."), caution = true)
 
     SectionHeading(t("Local session and authentication policy", "سياسة الجلسة والتحقق المحلي"))
+    Notice(t(
+        "Sensible defaults are pre-filled (1 hour access, 8 hour shift, 3 login attempts). Adjust any duration or expand advanced security timings if needed.",
+        "تمت تعبئة قيم افتراضية مناسبة مسبقًا (ساعة وصول، وردية 8 ساعات، 3 محاولات دخول). يمكنك تعديل أي مدة أو توسيع إعدادات الأمان المتقدمة عند الحاجة."))
     SetupInput(sessions, { sessions = it; consent = false }, t("Maximum concurrent sessions (1–16)", "أقصى جلسات متزامنة (1–16)"), enabled, 2)
-    SetupInput(accessMillis, { accessMillis = it; consent = false }, t("Access lifetime in milliseconds", "مدة الوصول بالمللي ثانية"), enabled, 19)
-    SetupInput(workMillis, { workMillis = it; consent = false }, t("Work lifetime in milliseconds (at least access lifetime)", "مدة العمل بالمللي ثانية (لا تقل عن مدة الوصول)"), enabled, 19)
-    SetupInput(freeFailures, { freeFailures = it; consent = false }, t("Free failed attempts (0–5)", "المحاولات الفاشلة قبل التأخير (0–5)"), enabled, 1)
-    SetupInput(initialDelay, { initialDelay = it; consent = false }, t("Initial delay in milliseconds", "التأخير الأولي بالمللي ثانية"), enabled, 19)
-    SetupInput(maximumDelay, { maximumDelay = it; consent = false }, t("Maximum delay in milliseconds", "أقصى تأخير بالمللي ثانية"), enabled, 19)
-    SetupInput(attemptTimeout, { attemptTimeout = it; consent = false }, t("Attempt timeout in milliseconds", "مهلة المحاولة بالمللي ثانية"), enabled, 19)
+    SetupInput(accessMinutes, { accessMinutes = it; consent = false }, t("Access session duration (minutes, e.g. 60)", "مدة جلسة الوصول (بالدقائق، مثل 60)"), enabled, 5)
+    SetupInput(workHours, { workHours = it; consent = false }, t("Work shift duration (hours, e.g. 8; at least access duration)", "مدة وردية العمل (بالساعات، مثل 8؛ لا تقل عن مدة الوصول)"), enabled, 3)
+    OutlinedButton(onClick = { showAdvancedTiming = !showAdvancedTiming }, enabled = enabled, modifier = Modifier.touchTarget()) {
+        Text(if (showAdvancedTiming) t("Hide advanced lockout & timeout timings", "إخفاء توقيتات القفل والمهل المتقدمة")
+            else t("Customize lockout & timeout timings (advanced)", "تخصيص توقيتات القفل والمهل (متقدم)"))
+    }
+    if (showAdvancedTiming) {
+        SetupInput(freeFailures, { freeFailures = it; consent = false }, t("Free failed attempts before lockout (0–5)", "المحاولات الفاشلة قبل التأخير (0–5)"), enabled, 1)
+        SetupInput(initialDelaySeconds, { initialDelaySeconds = it; consent = false }, t("Initial lockout delay (seconds, 1–60)", "التأخير الأولي بعد الفشل (بالثواني، 1–60)"), enabled, 3)
+        SetupInput(maximumDelayMinutes, { maximumDelayMinutes = it; consent = false }, t("Maximum lockout delay (minutes, 1–1440)", "أقصى تأخير بعد الفشل (بالدقائق، 1–1440)"), enabled, 5)
+        SetupInput(attemptTimeoutSeconds, { attemptTimeoutSeconds = it; consent = false }, t("Login attempt timeout (seconds, 1–300)", "مهلة محاولة الدخول (بالثواني، 1–300)"), enabled, 4)
+    }
     Consent(t("Include an explicit manager-approval policy", "تضمين سياسة صريحة لموافقة المدير"), approvalEnabled, enabled) {
         approvalEnabled = it; consent = false
     }
     if (approvalEnabled) {
-        SetupInput(approvalMillis, { approvalMillis = it; consent = false }, t("Approval lifetime in milliseconds", "مدة الموافقة بالمللي ثانية"), enabled, 19)
+        SetupInput(approvalMinutes, { approvalMinutes = it; consent = false }, t("Manager approval validity (minutes, 1–10)", "صلاحية موافقة المدير (بالدقائق، 1–10)"), enabled, 3)
         SetupLines(selfApprovals, { selfApprovals = it; consent = false }, t("Named self-approval action codes, one per line; empty means none", "رموز إجراءات الموافقة الذاتية، واحد في كل سطر؛ فارغ يعني لا شيء"), enabled, 8192)
     }
     if (invalid) Notice(t("Check the complete login, durations, throttle and approval fields. The original native owner also checks every field before retaining anything.",
@@ -128,13 +143,18 @@ internal fun LocalSetupAccountDefinitionInputs(scope: BranchScope, actorId: Doma
     Consent(t("Review exactly these selections, with no hidden grants or additional admitted devices", "مراجعة هذه الاختيارات بدقة دون صلاحيات خفية أو أجهزة إضافية مقبولة"), consent, enabled) { consent = it }
     Button(onClick = {
         val input = try {
-            val approval = if (approvalEnabled) LocalApprovalPolicy(approvalMillis.toLong(),
+            val accessMs = positiveWhole(accessMinutes) * 60_000L
+            val workMs = positiveWhole(workHours) * 3_600_000L
+            val initialMs = positiveWhole(initialDelaySeconds) * 1_000L
+            val maxDelayMs = positiveWhole(maximumDelayMinutes) * 60_000L
+            val timeoutMs = positiveWhole(attemptTimeoutSeconds) * 1_000L
+            val approval = if (approvalEnabled) LocalApprovalPolicy(positiveWhole(approvalMinutes) * 60_000L,
                 actionCodes(selfApprovals)) else null
             val policy = ActivatedLocalPolicy(scope, actorId, Revision(0), grants,
-                LocalSessionPolicy(sessions.toInt()), ThrottlePolicy(freeFailures.toInt(), initialDelay.toLong(),
-                    maximumDelay.toLong(), attemptTimeout.toLong()), approval)
-            LocalAccountProvisioning(actorId, LocalLoginIdentifier(login), policy,
-                LocalTokenPolicy(accessMillis.toLong(), workMillis.toLong()), admittedDeviceIds)
+                LocalSessionPolicy(sessions.trim().toInt()), ThrottlePolicy(freeFailures.trim().toInt(), initialMs,
+                    maxDelayMs, timeoutMs), approval)
+            LocalAccountProvisioning(actorId, LocalLoginIdentifier(login.trim()), policy,
+                LocalTokenPolicy(accessMs, workMs), admittedDeviceIds)
         } catch (_: Exception) { invalid = true; null }
         if (input != null) { invalid = false; consent = false; prepare(input) }
     }, enabled = enabled && consent, modifier = Modifier.fillMaxWidth().touchTarget()) {
@@ -142,8 +162,20 @@ internal fun LocalSetupAccountDefinitionInputs(scope: BranchScope, actorId: Doma
     }
 }
 
+private fun positiveWhole(text: String): Long {
+    val trimmed = text.trim()
+    require(trimmed.isNotEmpty() && trimmed.all { it in '0'..'9' })
+    return trimmed.toLong().also { require(it > 0L) }
+}
+
 @Composable
-internal fun LocalSetupGrantInput(scope: BranchScope, actor: DomainId, enabled: Boolean, add: (PermissionGrant) -> Unit) {
+internal fun LocalSetupGrantInput(
+    scope: BranchScope,
+    actor: DomainId,
+    enabled: Boolean,
+    humanFriendlyUnits: Boolean = false,
+    add: (PermissionGrant) -> Unit,
+) {
     var action by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
     var verb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var effect by remember { mutableStateOf(GrantEffect.ALLOW) }
@@ -164,15 +196,15 @@ internal fun LocalSetupGrantInput(scope: BranchScope, actor: DomainId, enabled: 
         Consent(t("Company scope instead of only this branch (account remains branch-local)", "نطاق الشركة بدل هذا الفرع فقط (يبقى الحساب محليًا للفرع)"), companyScope, enabled) { companyScope = it }
         Consent(t("Explicitly name only this employee", "تسمية هذا الموظف وحده صراحة"), named, enabled) { named = it }
         SetupLines(targets, { targets = it }, t("Exact target UUIDs, one per line; empty means no target restriction", "معرّفات الأهداف الدقيقة، واحد في كل سطر؛ فارغ يعني عدم تقييد الأهداف"), enabled, 9472)
-        LimitsInputs(limits, enabled) { limits = it }
+        LimitsInputs(limits, enabled, humanFriendlyUnits) { limits = it }
         Consent(t("Also impose a delegation ceiling", "فرض حد تفويض أيضًا"), hasCeiling, enabled) { hasCeiling = it }
-        if (hasCeiling) LimitsInputs(ceiling, enabled) { ceiling = it }
+        if (hasCeiling) LimitsInputs(ceiling, enabled, humanFriendlyUnits) { ceiling = it }
         if (invalid) Notice(t("Check the grant. An allowed monetary action needs an explicit amount or no-ceiling declaration; proportional actions also need a percentage ceiling. Target IDs must be distinct canonical UUIDs.",
             "تحقق من الصلاحية. يحتاج الإجراء النقدي المسموح مبلغًا صريحًا أو إعلان عدم وجود حد؛ وتحتاج الإجراءات النسبية حد نسبة أيضًا. يجب أن تكون معرّفات الأهداف UUID معيارية ومختلفة."), caution = true)
         OutlinedButton(onClick = {
             val grant = try {
-                val completeLimits = limits.value()
-                val completeCeiling = if (hasCeiling) ceiling.value() else null
+                val completeLimits = limits.value(humanFriendlyUnits)
+                val completeCeiling = if (hasCeiling) ceiling.value(humanFriendlyUnits) else null
                 if (effect == GrantEffect.ALLOW) {
                     requireUsefulLimits(action, completeLimits)
                     completeCeiling?.let { requireUsefulLimits(action, it) }
@@ -188,19 +220,73 @@ internal fun LocalSetupGrantInput(scope: BranchScope, actor: DomainId, enabled: 
 }
 
 private data class SetupLimitsDraft(val amount: String = "", val percentage: String = "", val unlimited: Boolean = false) {
-    fun value(): PermissionLimits {
+    fun value(humanFriendlyUnits: Boolean): PermissionLimits {
         require(!unlimited || amount.isEmpty())
-        return PermissionLimits(amount.takeIf { it.isNotEmpty() }?.let { Money(Currency.EGP, it.toLong()) },
-            percentage.takeIf { it.isNotEmpty() }?.toInt(), if (unlimited) NoMonetaryCeiling(Currency.EGP) else null)
+        val money = amount.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+            val minor = if (humanFriendlyUnits) parseEgpMajorToMinor(raw) else raw.toLong()
+            Money(Currency.EGP, minor)
+        }
+        val bps = percentage.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+            if (humanFriendlyUnits) parsePercentToBasisPoints(raw) else raw.toInt()
+        }
+        return PermissionLimits(money, bps, if (unlimited) NoMonetaryCeiling(Currency.EGP) else null)
     }
 }
 
+internal fun parseEgpMajorToMinor(text: String): Long {
+    val trimmed = text.trim()
+    require(trimmed.isNotEmpty() && !trimmed.startsWith("-"))
+    val minor = ExactDecimal.parse(trimmed, 2).toScaledLongExact(2)
+    require(minor >= 0L)
+    return minor
+}
+
+private fun parsePercentToBasisPoints(text: String): Int {
+    val trimmed = text.trim()
+    require(trimmed.isNotEmpty() && !trimmed.startsWith("-"))
+    val bps = ExactDecimal.parse(trimmed, 2).toScaledLongExact(2)
+    require(bps in 0L..10_000L)
+    return bps.toInt()
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LimitsInputs(value: SetupLimitsDraft, enabled: Boolean, change: (SetupLimitsDraft) -> Unit) {
-    SetupInput(value.amount, { change(value.copy(amount = it)) }, t("Maximum EGP amount in piastres (integer)", "أقصى مبلغ بالجنيه بوحدة القرش (عدد صحيح)"), enabled, 19)
-    SetupInput(value.percentage, { change(value.copy(percentage = it)) }, t("Maximum percentage in basis points (0–10000)", "أقصى نسبة بنقاط الأساس (0–10000)"), enabled, 5)
-    Consent(t("Explicitly no monetary ceiling, in EGP only (amount must be empty)", "عدم وجود حد نقدي صراحة بالجنيه فقط (يجب ترك المبلغ فارغًا)"), value.unlimited, enabled) {
-        change(value.copy(unlimited = it))
+private fun LimitsInputs(
+    value: SetupLimitsDraft,
+    enabled: Boolean,
+    humanFriendlyUnits: Boolean,
+    change: (SetupLimitsDraft) -> Unit,
+) {
+    if (humanFriendlyUnits) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("1000" to "1,000 EGP", "5000" to "5,000 EGP", "25000" to "25,000 EGP").forEach { (egp, label) ->
+                FilterChip(
+                    selected = !value.unlimited && value.amount == egp,
+                    enabled = enabled,
+                    onClick = { change(value.copy(amount = egp, unlimited = false)) },
+                    label = { Text(label) },
+                    modifier = Modifier.touchTarget(),
+                )
+            }
+            FilterChip(
+                selected = value.unlimited,
+                enabled = enabled,
+                onClick = { change(value.copy(amount = "", unlimited = true)) },
+                label = { Text(t("No ceiling", "بلا حد")) },
+                modifier = Modifier.touchTarget(),
+            )
+        }
+        SetupInput(value.amount, { change(value.copy(amount = it, unlimited = false)) }, t("Maximum amount in EGP (e.g. 5000 or 250.50)", "أقصى مبلغ بالجنيه المصري (مثل 5000 أو 250.50)"), enabled && !value.unlimited, 19)
+        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, t("Maximum percentage (0–100%, e.g. 15)", "أقصى نسبة مئوية (0–100%، مثل 15)"), enabled, 6)
+        Consent(t("Explicitly no monetary ceiling, in EGP only (amount must be empty)", "عدم وجود حد نقدي صراحة بالجنيه فقط (يجب ترك المبلغ فارغًا)"), value.unlimited, enabled) {
+            change(value.copy(unlimited = it, amount = if (it) "" else value.amount))
+        }
+    } else {
+        SetupInput(value.amount, { change(value.copy(amount = it)) }, t("Maximum EGP amount in piastres (integer)", "أقصى مبلغ بالجنيه بوحدة القرش (عدد صحيح)"), enabled, 19)
+        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, t("Maximum percentage in basis points (0–10000)", "أقصى نسبة بنقاط الأساس (0–10000)"), enabled, 5)
+        Consent(t("Explicitly no monetary ceiling, in EGP only (amount must be empty)", "عدم وجود حد نقدي صراحة بالجنيه فقط (يجب ترك المبلغ فارغًا)"), value.unlimited, enabled) {
+            change(value.copy(unlimited = it))
+        }
     }
 }
 

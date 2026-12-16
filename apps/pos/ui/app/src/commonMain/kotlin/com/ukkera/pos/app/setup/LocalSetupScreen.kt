@@ -747,7 +747,7 @@ internal fun t(english: String, arabic: String): String =
 
 @Composable
 private fun protectionText(value: SelfOwnedKeyProtectionV1): String = when (value) {
-    SelfOwnedKeyProtectionV1.OS_ISOLATED -> t("OS-isolated AndroidKeyStore (software permitted)", "AndroidKeyStore معزول بالنظام (يسمح بالتنفيذ البرمجي)")
+    SelfOwnedKeyProtectionV1.OS_ISOLATED -> LocalAppLanguage.current.text(localPlatformOsIsolatedCustodyLabel())
     SelfOwnedKeyProtectionV1.SECURE_HARDWARE -> t("Secure hardware required", "عتاد آمن مطلوب")
     SelfOwnedKeyProtectionV1.STRONGBOX -> t("StrongBox required", "StrongBox مطلوب")
 }

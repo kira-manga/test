@@ -111,6 +111,7 @@ public data class LocalSetupFreshDevicePairingView(
     /** Native verified-readback identity only, not a session or business grant. */
     public val verifiedMaster: LocalMasterSdkOriginal? = null,
     public val readmission: LocalSetupDeviceReadmissionSelection? = null,
+    public val lanCourier: LocalLanPairingCourierView = LocalLanPairingCourierView(),
 ) {
     override fun toString(): String = "LocalSetupFreshDevicePairingView([REDACTED])"
 }
