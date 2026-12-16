@@ -189,6 +189,10 @@ internal class CommerceLoan(private val borrowed: CommandReadView, override val 
         requiredMarker: String?,
         predicate: (CommittedCommandResultEvidence) -> Boolean,
     ): CommittedCommandResultEvidence? = borrowed.firstCommittedCommandResultForDocument(commands, documentId, requiredMarker, predicate)
+    override suspend fun scanCommittedCommandResults(
+        commands: Set<String>,
+        onResult: (CommittedCommandResultEvidence) -> Unit,
+    ): Boolean = borrowed.scanCommittedCommandResults(commands, onResult)
     override suspend fun financialOriginalSources(operationId: OperationId): RuntimeHistoricalFinancialSources? =
         borrowed.financialOriginalSources(operationId)
     override suspend fun cashConfigurationOriginalSources(operationId: OperationId): RuntimeHistoricalCashConfigurationSources? =

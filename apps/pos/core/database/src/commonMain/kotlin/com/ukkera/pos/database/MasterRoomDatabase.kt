@@ -163,6 +163,13 @@ internal class CommittedResultRow(
     val committedAt: String,
 )
 
+internal class CommittedEpochResultRow(
+    val epoch: Long,
+    val sequence: Long,
+    val result: ByteArray,
+    val committedAt: String,
+)
+
 @Dao
 internal interface MasterDao {
     @Query("SELECT * FROM branch_authority WHERE scope=:scope")
@@ -203,19 +210,20 @@ internal interface MasterDao {
     ): List<CommittedResultRow>
 
     @Query("""
-        SELECT sequence, result, committedAt
+        SELECT epoch, sequence, result, committedAt
         FROM operation_result
         WHERE scope=:scope AND outcome='committed' AND command IN (:commands)
-          AND sequence > :afterSequence
-        ORDER BY sequence ASC
+          AND (epoch > :afterEpoch OR (epoch = :afterEpoch AND sequence > :afterSequence))
+        ORDER BY epoch ASC, sequence ASC
         LIMIT :limit
     """)
     suspend fun committedCommandResultsPage(
         scope: String,
         commands: List<String>,
+        afterEpoch: Long,
         afterSequence: Long,
         limit: Int,
-    ): List<CommittedResultRow>
+    ): List<CommittedEpochResultRow>
 
     // Separate point lookups intentionally expose orphans. No join or length
     // predicate may turn a malformed/oversized pair into an apparent absence.

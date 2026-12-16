@@ -55,11 +55,15 @@ class LocalBranchSummaryBatchReadTest {
         val totalSelects = AtomicInteger(0)
         val aggregateSelects = AtomicInteger(0)
         val claimSelects = AtomicInteger(0)
+        val singlePassScanSelects = AtomicInteger(0)
+        val instrFallbackSelects = AtomicInteger(0)
 
         fun reset() {
             totalSelects.set(0)
             aggregateSelects.set(0)
             claimSelects.set(0)
+            singlePassScanSelects.set(0)
+            instrFallbackSelects.set(0)
         }
 
         override fun open(fileName: String): SQLiteConnection {
@@ -70,6 +74,8 @@ class LocalBranchSummaryBatchReadTest {
                     val isSelect = trimmed.startsWith("SELECT", ignoreCase = true)
                     val isAggregate = "aggregate_state" in trimmed
                     val isClaim = "unique_claim" in trimmed
+                    val isSinglePassScan = "operation_result" in trimmed && "ORDER BY epoch ASC, sequence ASC" in trimmed
+                    val isInstrFallback = "operation_result" in trimmed && "instr(result" in trimmed
                     val stmt = delegate.prepare(sql)
                     if (!isSelect) return stmt
                     return object : SQLiteStatement by stmt {
@@ -80,6 +86,8 @@ class LocalBranchSummaryBatchReadTest {
                                 totalSelects.incrementAndGet()
                                 if (isAggregate) aggregateSelects.incrementAndGet()
                                 if (isClaim) claimSelects.incrementAndGet()
+                                if (isSinglePassScan) singlePassScanSelects.incrementAndGet()
+                                if (isInstrFallback) instrFallbackSelects.incrementAndGet()
                             }
                             return stmt.step()
                         }
@@ -1309,6 +1317,136 @@ class LocalBranchSummaryBatchReadTest {
             )
             assertEquals(1, tue.paidSaleCount, "Legacy sale finalized Tuesday must be found past >64 colliding rows and attributed to Tuesday")
             assertEquals(finalized.sale.quote.payable, tue.paidSalesTotal)
+        } finally {
+            db.close()
+            dir.toFile().deleteRecursively()
+        }
+    }
+
+    /**
+     * PR #742 audit regression: verifies production CommerceReadHandler / CommerceLoan forwards
+     * scanCommittedCommandResults end-to-end (executing committedCommandResultsPage with 0
+     * instr() fallback queries) and paginates losslessly across >128 rows and multi-epoch
+     * boundaries sharing the same sequence number.
+     */
+    @Test
+    fun periodFilteredSummaryViaCommerceReadHandlerUsesSinglePassScanAcrossPagesAndEpochs(): Unit = runBlocking {
+        val dir = Files.createTempDirectory("ukkera-branch-summary-single-pass-epochs-")
+        val driver = CountingSQLiteDriver(BundledSQLiteDriver())
+        val (db, store) = openSummaryRoom(dir, driver) { true }
+        try {
+            val monStart = UtcInstant.parseCanonical("2026-10-19T00:00:00Z")
+            val monPayAt = UtcInstant.parseCanonical("2026-10-19T22:00:00Z")
+            val tueStart = UtcInstant.parseCanonical("2026-10-20T00:00:00Z")
+            val tueFinalizeAt = UtcInstant.parseCanonical("2026-10-20T09:00:00Z")
+            val wedStart = UtcInstant.parseCanonical("2026-10-21T00:00:00Z")
+
+            val finalized = createFinalizedSale(Currency.EGP, "100", "14", monPayAt.value)
+            seedBranchAndSales(db, listOf(finalized))
+
+            val resultJson = Json {
+                ignoreUnknownKeys = false
+                explicitNulls = true
+                encodeDefaults = true
+                isLenient = false
+                coerceInputValues = false
+            }
+            fun encodeSalesResult(result: LocalSalesResultV1): ByteArray =
+                resultJson.encodeToString(LocalSalesResultV1.serializer(), result).encodeToByteArray()
+
+            // Seed 128 committed rows in epoch 1 (sequences 1..128) filling the exact first 128-row page,
+            // plus the target Tuesday SALE_FINALIZED in epoch 2 at sequence 128 (the exact boundary sequence
+            // that single-column `sequence > :afterSequence` pagination would silently drop).
+            db.useWriterConnection { conn ->
+                conn.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                    val dao = db.facts()
+                    val authId = nextId().value
+                    for (seqNum in 1L..128L) {
+                        val noisePayload = encodeSalesResult(
+                            LocalSalesResultV1.Applied(
+                                action = LocalSalesAction.SALE_FINALIZED,
+                                documentId = nextId(),
+                                revisions = listOf(LocalSalesRevision(LocalSalesStoreProfile.SALE_KIND, nextId(), Revision(0))),
+                                amount = Money(Currency.EGP, 500),
+                            ),
+                        )
+                        dao.insertOperation(
+                            OperationRow(
+                                scope = scope.storageKey(),
+                                operationId = nextOp().value,
+                                actorId = actor.value,
+                                command = LocalSalesStoreProfile.COLLECTION_COMMAND.name,
+                                commandVersion = LocalSalesStoreProfile.COLLECTION_COMMAND.version,
+                                digest = sha256(noisePayload).value,
+                                outcome = "committed",
+                                result = noisePayload,
+                                resultHash = sha256(noisePayload).value,
+                                sequence = seqNum,
+                                epoch = 1L,
+                                committedAt = monPayAt.canonicalString(),
+                                authenticationId = authId,
+                                policyRevision = 1L,
+                            ),
+                        )
+                    }
+                    val actualFinalizePayload = encodeSalesResult(
+                        LocalSalesResultV1.Applied(
+                            action = LocalSalesAction.SALE_FINALIZED,
+                            documentId = finalized.sale.id,
+                            revisions = listOf(LocalSalesRevision(LocalSalesStoreProfile.SALE_KIND, finalized.sale.id, Revision(0))),
+                            amount = finalized.sale.quote.payable,
+                        ),
+                    )
+                    dao.insertOperation(
+                        OperationRow(
+                            scope = scope.storageKey(),
+                            operationId = nextOp().value,
+                            actorId = actor.value,
+                            command = LocalSalesStoreProfile.COLLECTION_COMMAND.name,
+                            commandVersion = LocalSalesStoreProfile.COLLECTION_COMMAND.version,
+                            digest = sha256(actualFinalizePayload).value,
+                            outcome = "committed",
+                            result = actualFinalizePayload,
+                            resultHash = sha256(actualFinalizePayload).value,
+                            sequence = 128L,
+                            epoch = 2L,
+                            committedAt = tueFinalizeAt.canonicalString(),
+                            authenticationId = authId,
+                            policyRevision = 1L,
+                        ),
+                    )
+                }
+            }
+
+            val principal = testPrincipal()
+            driver.reset()
+            val tue = LocalBranchSummaryCodec.decode(
+                assertIs<ReadReply.Data>(
+                    store.read(
+                        principal,
+                        LocalBranchSummaryCodec.read(
+                            LocalBranchSummaryQueryV1(Currency.EGP, 500, wholePeriod = true, periodFromInclusive = tueStart, periodThroughExclusive = wedStart),
+                        ),
+                    ),
+                ).payload,
+            )
+            assertEquals(1, tue.paidSaleCount, "Epoch 2 sequence 128 must not be dropped across the 128-row epoch 1 page boundary")
+            assertEquals(finalized.sale.quote.payable, tue.paidSalesTotal)
+            assertTrue(driver.singlePassScanSelects.get() >= 2, "Expected >= 2 single-pass paged scan queries across 129 rows, got ${driver.singlePassScanSelects.get()}")
+            assertEquals(0, driver.instrFallbackSelects.get(), "Expected 0 instr() fallback scans when CommerceLoan forwards scanCommittedCommandResults")
+
+            val mon = LocalBranchSummaryCodec.decode(
+                assertIs<ReadReply.Data>(
+                    store.read(
+                        principal,
+                        LocalBranchSummaryCodec.read(
+                            LocalBranchSummaryQueryV1(Currency.EGP, 500, wholePeriod = true, periodFromInclusive = monStart, periodThroughExclusive = tueStart),
+                        ),
+                    ),
+                ).payload,
+            )
+            assertEquals(0, mon.paidSaleCount, "Sale finalized Tuesday in epoch 2 must not be attributed to Monday")
+            assertEquals(0, driver.instrFallbackSelects.get(), "Expected 0 instr() fallback scans on Monday read as well")
         } finally {
             db.close()
             dir.toFile().deleteRecursively()

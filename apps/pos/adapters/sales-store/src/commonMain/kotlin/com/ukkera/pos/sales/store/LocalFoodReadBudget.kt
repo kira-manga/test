@@ -208,6 +208,14 @@ internal class FoodReadView(internal val borrowed: CommandReadView) : CommerceSt
         return borrowed.firstCommittedCommandResultForDocument(commands, documentId, requiredMarker, predicate)
     }
 
+    override suspend fun scanCommittedCommandResults(
+        commands: Set<String>,
+        onResult: (CommittedCommandResultEvidence) -> Unit,
+    ): Boolean {
+        call()
+        return borrowed.scanCommittedCommandResults(commands, onResult)
+    }
+
     override suspend fun financialOriginalSources(operationId: OperationId): RuntimeHistoricalFinancialSources? {
         call()
         val source = borrowed.financialOriginalSources(operationId)

@@ -290,14 +290,12 @@ public class LocalBranchSummaryReadHandler(
                 val decoded = runCatching { LocalSalesResultCodec.decode(ev.result) }.getOrNull()
                 if (decoded is LocalSalesResultV1.Applied) {
                     val docId = decoded.documentId
-                    if (docId != null) {
-                        when (decoded.action) {
-                            LocalSalesAction.SALE_FINALIZED ->
-                                if (docId !in retailSaleFinalizedMap) retailSaleFinalizedMap[docId] = ev.committedAt
-                            LocalSalesAction.COLLECTION_LOCKED ->
-                                if (docId !in retailCollectionLockedMap) retailCollectionLockedMap[docId] = ev.committedAt
-                            else -> Unit
-                        }
+                    when (decoded.action) {
+                        LocalSalesAction.SALE_FINALIZED ->
+                            if (docId !in retailSaleFinalizedMap) retailSaleFinalizedMap[docId] = ev.committedAt
+                        LocalSalesAction.COLLECTION_LOCKED ->
+                            if (docId !in retailCollectionLockedMap) retailCollectionLockedMap[docId] = ev.committedAt
+                        else -> Unit
                     }
                 }
             }

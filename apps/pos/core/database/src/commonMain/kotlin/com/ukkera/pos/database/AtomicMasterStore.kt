@@ -4862,12 +4862,14 @@ internal class TransactionView private constructor(
         if (commands.isEmpty()) return true
         val sortedCommands = commands.onEach(::requireProtocolName).sorted()
         val pageSize = 128
+        var afterEpoch = Long.MIN_VALUE
         var afterSequence = Long.MIN_VALUE
         try {
             while (true) {
                 val rows = dao.committedCommandResultsPage(
                     scope.storageKey(),
                     sortedCommands,
+                    afterEpoch,
                     afterSequence,
                     pageSize,
                 )
@@ -4881,7 +4883,9 @@ internal class TransactionView private constructor(
                     )
                 }
                 if (rows.size < pageSize) return true
-                afterSequence = rows.last().sequence
+                val last = rows.last()
+                afterEpoch = last.epoch
+                afterSequence = last.sequence
             }
         } catch (cancelled: CancellationException) {
             if (cancellation == null) cancellation = cancelled
