@@ -46,6 +46,7 @@ internal suspend fun readLocalWorkflow(access: GatewayAccess, query: LocalWorkfl
     LocalWorkflow.KITCHEN -> kitchenWorkflow(access, query)
     LocalWorkflow.FULFILLMENT -> fulfillmentWorkflow(access, query)
     LocalWorkflow.RETURNS -> returnCaseWorkflow(access, query)
+    LocalWorkflow.EXCEPTIONS -> exceptionsWorkflow(access, query)
     else -> throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     }
 }

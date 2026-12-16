@@ -1051,6 +1051,29 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             controller.selectPurchasing(state.purchasingQuery.copy(includeCosts = it), token)
                         }
                     }
+                    if (state.workflow == LocalWorkflow.EXCEPTIONS) {
+                        val activeExceptionFilter = state.search.trim().lowercase()
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val filters = listOf(
+                                "" to LocalText("All exceptions", "جميع الاستثناءات"),
+                                "cash" to LocalText("Cash & variances", "النقدية والفروقات"),
+                                "payments" to LocalText("Payments & refunds", "المدفوعات والمرتجعات"),
+                                "orders" to LocalText("Orders & claims", "الطلبات والمطالبات"),
+                            )
+                            items(filters, key = { it.first }) { (code, label) ->
+                                FilterChip(
+                                    selected = activeExceptionFilter == code || (code.isEmpty() && activeExceptionFilter == "all"),
+                                    enabled = !localBusy && !state.formFrozen,
+                                    onClick = {
+                                        controller.changeSearch(code, token)
+                                        controller.refresh(token)
+                                    },
+                                    label = { Text(language.text(label)) },
+                                    modifier = Modifier.touchTarget(),
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(value = state.search, onValueChange = { controller.changeSearch(it, token) },
                         enabled = !localBusy && !state.formFrozen && !(state.workflow == LocalWorkflow.INVENTORY &&
                             state.inventorySection == LocalInventorySection.SETUP), singleLine = true,
@@ -1091,6 +1114,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             Text(language.text(LocalText(
                                 "Use the tabs above for unpriced arrivals, new arrival forms, or serial lookups.",
                                 "استخدم علامات التبويب أعلاه للوصول غير المسعّر أو نماذج الوصول الجديدة أو البحث التسلسلي.")))
+                        }) else if (state.workflow == LocalWorkflow.EXCEPTIONS) ({
+                            Text(language.text(LocalText(
+                                "Filter by category above or search by exception ID, status, or amount.",
+                                "صفِّ حسب الفئة أعلاه أو ابحث بمعرّف الاستثناء أو الحالة أو المبلغ.")))
                         }) else null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),

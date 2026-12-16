@@ -32,7 +32,7 @@ internal fun requireLanBusinessWorkflow(query: LocalWorkflowQuery) {
     }
     if (query.workflow !in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS, LocalWorkflow.CASH,
             LocalWorkflow.CATALOG, LocalWorkflow.INVENTORY, LocalWorkflow.PURCHASING, LocalWorkflow.REPORTS,
-            LocalWorkflow.SETUP, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+            LocalWorkflow.SETUP, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.EXCEPTIONS)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     if (query.workflow == LocalWorkflow.KITCHEN) requireKitchenWorkflow(query)
 }
 

@@ -361,7 +361,7 @@ private fun validFoodRefundPayout(row: LocalBranchReportRowV1): Boolean {
     }
 }
 
-private fun reportStatus(section: LocalBranchReportSectionV1, status: String, profile: LocalBranchReportProjectionV1?): LocalText = when (section) {
+internal fun reportStatus(section: LocalBranchReportSectionV1, status: String, profile: LocalBranchReportProjectionV1?): LocalText = when (section) {
     LocalBranchReportSectionV1.CASH_SESSIONS -> when (status) {
         "OPEN" -> text("Open cash session", "جلسة نقدية مفتوحة")
         "CLOSING" -> text("Cash session closing", "جلسة نقدية قيد الإغلاق")
