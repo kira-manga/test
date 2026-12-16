@@ -145,6 +145,25 @@ internal fun LocalBranchReportScreen(
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 Notice(reportSectionNotice(state.branchReportQuery.section))
                 if (wholePeriodReport) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            ReportPeriodPreset.ALL_TIME to LocalText("All time", "كل الفترات"),
+                            ReportPeriodPreset.TODAY_UTC to LocalText("Today (UTC)", "اليوم (UTC)"),
+                            ReportPeriodPreset.LAST_7_DAYS to LocalText("Last 7 days", "آخر 7 أيام"),
+                            ReportPeriodPreset.LAST_30_DAYS to LocalText("Last 30 days", "آخر 30 يومًا"),
+                        ).forEach { (preset, label) ->
+                            OutlinedButton(
+                                onClick = {
+                                    val (from, through) = buildReportPeriodPresetBounds(preset)
+                                    periodFromInput = from?.canonicalString().orEmpty()
+                                    periodThroughInput = through?.canonicalString().orEmpty()
+                                    selectReportPeriod(from, through)
+                                },
+                                enabled = canRead,
+                                modifier = Modifier.touchTarget(),
+                            ) { Text(language.text(label)) }
+                        }
+                    }
                     OutlinedTextField(
                         value = periodFromInput,
                         onValueChange = { if (it.length <= 64) periodFromInput = it },
@@ -245,7 +264,21 @@ internal fun LocalBranchReportScreen(
                 }
                 // Retail and FOOD can genuinely share a UUID without sharing a document source.
                 items(page.documents, key = { "${page.section.name}/${it.id.value}" }) { document ->
-                    ReportDocumentCard(page.section, document)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReportDocumentCard(page.section, document)
+                        if (page.section == LocalBranchReportSection.PAID_SALES) {
+                            OutlinedButton(
+                                onClick = {
+                                    selectSection(LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS)
+                                    selectReportSale(document.id)
+                                },
+                                enabled = canRead,
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(reportText("Inspect tender breakdown for this sale", "عرض تفصيل وسائل الدفع لهذا البيع"))
+                            }
+                        }
+                    }
                 }
                 item {
                     Text(reportText("Documents on this page: ${language.digits(page.documents.size.toString())}. Only this page is displayed; use Whole-period summary for complete totals.",
