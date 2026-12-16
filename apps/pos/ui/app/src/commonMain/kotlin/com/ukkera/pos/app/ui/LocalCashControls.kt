@@ -36,6 +36,7 @@ internal fun LocalCashControls(
     destinations: () -> Unit,
     peripherals: LocalPeripheralHardwareGateway? = null,
     canKickDrawer: Boolean = false,
+    verifySessionCurrent: () -> Boolean = { true },
 ) {
     val language = LocalAppLanguage.current
     val scope = rememberCoroutineScope()
@@ -71,6 +72,15 @@ internal fun LocalCashControls(
                     OutlinedButton(
                         onClick = {
                             if (kicking) return@OutlinedButton
+                            if (!verifySessionCurrent()) {
+                                drawerFeedback = LocalReceiptDispatchStatus.HardwareFault(
+                                    LocalText(
+                                        "Active cash session could not be verified — sign in again before opening the drawer.",
+                                        "تعذر التحقق من الجلسة النشطة — سجّل الدخول مجددًا قبل فتح الدرج.",
+                                    ),
+                                )
+                                return@OutlinedButton
+                            }
                             kicking = true
                             scope.launch {
                                 val status = withContext(Dispatchers.Default) {

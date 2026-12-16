@@ -15,14 +15,11 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import platform.posix.AF_INET
 import platform.posix.EINPROGRESS
@@ -32,7 +29,6 @@ import platform.posix.F_SETFL
 import platform.posix.O_NONBLOCK
 import platform.posix.POLLIN
 import platform.posix.POLLOUT
-import platform.posix.SHUT_RDWR
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
 import platform.posix.SO_ERROR
@@ -58,14 +54,10 @@ import platform.posix.pollfd
 import platform.posix.recv
 import platform.posix.send
 import platform.posix.setsockopt
-import platform.posix.shutdown
 import platform.posix.sockaddr_in
 import platform.posix.socket
 import platform.posix.socklen_tVar
 import platform.posix.timeval
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun startLanPairingServer(
@@ -114,51 +106,23 @@ internal actual fun startLanPairingServer(
     }
 
     val fd = listenFd
-    val fdLock = LocalSetupMonitor()
-    var closeRequested = false
-    var fdClosed = false
-    val connectionSlots = Semaphore(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS)
-
     val job = scope.launch(Dispatchers.IO) {
-        memScoped {
-            val pfd = alloc<pollfd>()
-            while (isActive && !withSetupLock(fdLock) { closeRequested }) {
-                pfd.fd = fd
-                pfd.events = POLLIN.toShort()
-                pfd.revents = 0
-                val rc = poll(pfd.ptr, 1u, 250)
-                if (rc < 0) {
-                    if (errno == EINTR) continue
-                    break
-                }
-                if (rc == 0) continue
-                if (withSetupLock(fdLock) { closeRequested }) break
-                val clientFd = accept(fd, null, null)
-                if (clientFd < 0) continue
-                if (!connectionSlots.tryAcquire()) {
-                    close(clientFd)
-                    continue
-                }
-                launch(Dispatchers.IO) {
-                    try {
-                        handlePosixClient(clientFd, state)
-                    } finally {
-                        connectionSlots.release()
-                    }
+        try {
+            memScoped {
+                val pfd = alloc<pollfd>()
+                while (isActive) {
+                    pfd.fd = fd
+                    pfd.events = POLLIN.toShort()
+                    pfd.revents = 0
+                    val rc = poll(pfd.ptr, 1u, 500)
+                    if (rc <= 0) continue
+                    val clientFd = accept(fd, null, null)
+                    if (clientFd < 0) continue
+                    launch(Dispatchers.IO) { handlePosixClient(clientFd, state) }
                 }
             }
-        }
-    }
-
-    // Single-owner POSIX fd teardown: runs strictly once after the accept-loop coroutine terminates
-    // (or immediately if the scope was already cancelled before the loop started).
-    job.invokeOnCompletion {
-        withSetupLock(fdLock) {
-            closeRequested = true
-            if (!fdClosed) {
-                fdClosed = true
-                close(fd)
-            }
+        } finally {
+            close(fd)
         }
     }
 
@@ -166,17 +130,8 @@ internal actual fun startLanPairingServer(
         override val boundAddress: String = bindAddress
         override val boundPort: Int = assignedPort
         override fun close() {
-            val wakeFd = withSetupLock(fdLock) {
-                if (closeRequested || fdClosed) false
-                else {
-                    closeRequested = true
-                    true
-                }
-            }
-            if (wakeFd) {
-                shutdown(fd, SHUT_RDWR)
-            }
             job.cancel()
+            close(fd)
         }
     }
 }
@@ -184,26 +139,15 @@ internal actual fun startLanPairingServer(
 @OptIn(ExperimentalForeignApi::class)
 private fun handlePosixClient(fd: Int, state: LanPairingCourierState) {
     try {
-        val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
-        applySocketTimeouts(fd, LAN_PAIRING_CONNECTION_DEADLINE.inWholeSeconds)
-        val magic = readPosixLine(fd, 32, deadline) ?: return
+        applySocketTimeouts(fd, 10)
+        val magic = readPosixLine(fd, 32) ?: return
         if (magic != LAN_PAIRING_PROTOCOL_MAGIC) return
-        val token = readPosixLine(fd, 64, deadline) ?: return
-        val verbWire = readPosixLine(fd, 32, deadline) ?: return
-        val lenStr = readPosixLine(fd, 16, deadline) ?: return
-        val len = lenStr.toIntOrNull() ?: return
-        // Validate TTL, token, verb, and verb-specific payload cap BEFORE reading/allocating body.
-        val response = when (val check = state.validateHeader(token, verbWire, len)) {
-            is LanPairingHeaderValidation.Rejected -> check.response
-            is LanPairingHeaderValidation.Accepted -> {
-                val payload = readPosixExact(fd, len, deadline) ?: return
-                try {
-                    state.handleValidatedRequest(check.verb, payload)
-                } finally {
-                    payload.fill(0)
-                }
-            }
-        }
+        val token = readPosixLine(fd, 64) ?: return
+        val verb = readPosixLine(fd, 32) ?: return
+        val lenStr = readPosixLine(fd, 16) ?: return
+        val len = lenStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES } ?: return
+        val payload = readPosixExact(fd, len) ?: return
+        val response = state.handleRequest(token, verb, payload)
         sendPosixAll(fd, response)
     } finally {
         close(fd)
@@ -219,87 +163,63 @@ internal actual suspend fun executeLanPairingClientRequest(
     if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(invite.hostAddress)) {
         return@withContext LanPairingClientResult.Failed("Host address is not a private LAN IPv4 address")
     }
-    try {
-        memScoped {
-            val hints = alloc<addrinfo>()
-            memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
-            hints.ai_family = AF_INET
-            hints.ai_socktype = SOCK_STREAM
-            val resPtr = alloc<CPointerVar<addrinfo>>()
-            if (getaddrinfo(invite.hostAddress, invite.hostPort.toString(), hints.ptr, resPtr.ptr) != 0 || resPtr.value == null) {
-                return@memScoped LanPairingClientResult.Failed("Could not resolve Master LAN address")
-            }
-            val first = resPtr.value!!
-            var fd = -1
-            try {
-                val connectDeadline = TimeSource.Monotonic.markNow() + 5.seconds
-                var cursor: CPointer<addrinfo>? = first
-                while (cursor != null) {
-                    val ai = cursor.pointed
-                    val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
-                    if (candidate < 0) { cursor = ai.ai_next; continue }
-                    val one = alloc<IntVar>().apply { value = 1 }
-                    setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
-                    val origFlags = fcntl(candidate, F_GETFL, 0)
-                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
-                    val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
-                    val ok = if (rc == 0) true else if (errno == EINPROGRESS) {
-                        val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
-                        var pollRc: Int
-                        while (true) {
-                            val remainingMs = (connectDeadline - TimeSource.Monotonic.markNow()).inWholeMilliseconds
-                            if (remainingMs <= 0L) {
-                                pollRc = 0
-                                break
-                            }
-                            pollRc = poll(pfd.ptr, 1u, remainingMs.coerceAtMost(5_000L).toInt())
-                            if (pollRc < 0 && errno == EINTR) continue
-                            break
-                        }
-                        if (pollRc > 0) {
-                            val soErr = alloc<IntVar>()
-                            val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
-                            getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
-                        } else false
-                    } else false
-                    if (ok) {
-                        if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
-                        fd = candidate
-                        break
-                    }
-                    close(candidate)
-                    cursor = ai.ai_next
-                }
-                if (fd < 0) return@memScoped LanPairingClientResult.Failed("Could not connect to Master pairing endpoint")
-                val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
-                applySocketTimeouts(fd, LAN_PAIRING_CONNECTION_DEADLINE.inWholeSeconds)
-                val requestBytes = encodeLanPairingRequest(invite.pairingToken, verb, payload)
-                if (!sendPosixAll(fd, requestBytes)) return@memScoped LanPairingClientResult.Failed("Failed sending pairing frame")
-                val status = readPosixLine(fd, 32, deadline)
-                    ?: return@memScoped LanPairingClientResult.Failed("Empty reply from Master")
-                val lenStr = readPosixLine(fd, 16, deadline)
-                    ?: return@memScoped LanPairingClientResult.Failed("Truncated reply length")
-                val len = lenStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
-                    ?: return@memScoped LanPairingClientResult.Failed("Invalid reply length")
-                val body = readPosixExact(fd, len, deadline)
-                    ?: return@memScoped LanPairingClientResult.Failed("Truncated reply body")
-                when (status) {
-                    "OK" -> LanPairingClientResult.Ok(body)
-                    "PENDING" -> LanPairingClientResult.Pending
-                    "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Generate a new QR code.")
-                    "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
-                    else -> LanPairingClientResult.Failed("Master returned $status")
-                }
-            } finally {
-                if (fd >= 0) close(fd)
-                freeaddrinfo(first)
-            }
+    memScoped {
+        val hints = alloc<addrinfo>()
+        memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
+        hints.ai_family = AF_INET
+        hints.ai_socktype = SOCK_STREAM
+        val resPtr = alloc<CPointerVar<addrinfo>>()
+        if (getaddrinfo(invite.hostAddress, invite.hostPort.toString(), hints.ptr, resPtr.ptr) != 0 || resPtr.value == null) {
+            return@memScoped LanPairingClientResult.Failed("Could not resolve Master LAN address")
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (e: Exception) {
-        coroutineContext.ensureActive()
-        LanPairingClientResult.Failed(e.message ?: "LAN pairing exchange failed")
+        val first = resPtr.value!!
+        var fd = -1
+        try {
+            var cursor: CPointer<addrinfo>? = first
+            while (cursor != null) {
+                val ai = cursor.pointed
+                val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+                if (candidate < 0) { cursor = ai.ai_next; continue }
+                val one = alloc<IntVar>().apply { value = 1 }
+                setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+                val origFlags = fcntl(candidate, F_GETFL, 0)
+                if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
+                val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
+                val ok = if (rc == 0) true else if (errno == EINPROGRESS) {
+                    val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
+                    if (poll(pfd.ptr, 1u, 5_000) > 0) {
+                        val soErr = alloc<IntVar>()
+                        val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
+                        getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
+                    } else false
+                } else false
+                if (ok) {
+                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
+                    fd = candidate
+                    break
+                }
+                close(candidate)
+                cursor = ai.ai_next
+            }
+            if (fd < 0) return@memScoped LanPairingClientResult.Failed("Could not connect to Master pairing endpoint")
+            applySocketTimeouts(fd, 10)
+            val requestBytes = encodeLanPairingRequest(invite.pairingToken, verb, payload)
+            if (!sendPosixAll(fd, requestBytes)) return@memScoped LanPairingClientResult.Failed("Failed sending pairing frame")
+            val status = readPosixLine(fd, 32) ?: return@memScoped LanPairingClientResult.Failed("Empty reply from Master")
+            val lenStr = readPosixLine(fd, 16) ?: return@memScoped LanPairingClientResult.Failed("Truncated reply length")
+            val len = lenStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
+                ?: return@memScoped LanPairingClientResult.Failed("Invalid reply length")
+            val body = readPosixExact(fd, len) ?: return@memScoped LanPairingClientResult.Failed("Truncated reply body")
+            when (status) {
+                "OK" -> LanPairingClientResult.Ok(body)
+                "PENDING" -> LanPairingClientResult.Pending
+                "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
+                else -> LanPairingClientResult.Failed("Master returned $status")
+            }
+        } finally {
+            if (fd >= 0) close(fd)
+            freeaddrinfo(first)
+        }
     }
 }
 
@@ -334,40 +254,33 @@ private fun sendPosixAll(fd: Int, bytes: ByteArray): Boolean {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun readPosixLine(fd: Int, maxLength: Int, deadline: TimeMark): String? {
+private fun readPosixLine(fd: Int, maxLength: Int): String? {
     val out = ByteArray(maxLength)
-    var contentCount = 0
-    var rawCount = 0
-    val maxRawBytes = maxLength + 2
+    var count = 0
     val single = ByteArray(1)
     single.usePinned { pinned ->
-        while (rawCount <= maxRawBytes) {
-            if (deadline.hasPassedNow()) return null
+        while (count < maxLength) {
             val n = recv(fd, pinned.addressOf(0), 1.convert(), 0).toLong()
             if (n < 0) {
                 if (errno == EINTR) continue
                 return null
             }
             if (n == 0L) return null
-            rawCount++
             val b = single[0]
-            if (b == '\n'.code.toByte()) return out.copyOf(contentCount).decodeToString()
-            if (b == '\r'.code.toByte()) continue
-            if (contentCount >= maxLength) return null
-            out[contentCount++] = b
+            if (b == '\n'.code.toByte()) return out.copyOf(count).decodeToString()
+            if (b != '\r'.code.toByte()) out[count++] = b
         }
     }
     return null
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun readPosixExact(fd: Int, length: Int, deadline: TimeMark): ByteArray? {
+private fun readPosixExact(fd: Int, length: Int): ByteArray? {
     if (length == 0) return ByteArray(0)
     val out = ByteArray(length)
     out.usePinned { pinned ->
         var offset = 0
         while (offset < length) {
-            if (deadline.hasPassedNow()) return null
             val n = recv(fd, pinned.addressOf(offset), (length - offset).convert(), 0).toLong()
             if (n < 0) {
                 if (errno == EINTR) continue

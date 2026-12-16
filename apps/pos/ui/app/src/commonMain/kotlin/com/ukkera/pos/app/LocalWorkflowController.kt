@@ -244,6 +244,7 @@ internal class LocalWorkflowController(
     private var reportFileLifetime: LocalBranchReportExportLifetime? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
+    private var fastRegisterLeaveGuard = LeaveGuard.CLEAN
     private var frozen: LocalCommandIntent? = null
     private var originalAction: LocalAction? = null
     private var editorBeforeGuard: Long? = null
@@ -3531,15 +3532,23 @@ internal class LocalWorkflowController(
         job.start()
     }
 
+    fun updateFastRegisterLeaveGuard(desired: LeaveGuard) {
+        if (fastRegisterLeaveGuard == desired) return
+        fastRegisterLeaveGuard = desired
+        syncGuard()
+    }
+
     private fun syncGuard() {
         if (!current()) return
         val desired = when {
+            fastRegisterLeaveGuard == LeaveGuard.CRITICAL -> LeaveGuard.CRITICAL
             companyCatalogWorking || foodConfigurationWorking || returnRightsWorking || pricePolicyWorking || catalogReleaseWorking || serialRegistrationWorking -> LeaveGuard.CRITICAL
             retailPhysical.leaveGuard == LeaveGuard.CRITICAL || supplierPhysical.leaveGuard == LeaveGuard.CRITICAL -> LeaveGuard.CRITICAL
             state.value.busy in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.ACKNOWLEDGING,
                 LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP, LocalWorkBusy.DOCUMENT_IMPORT,
                 LocalWorkBusy.DOCUMENT_SAVE, LocalWorkBusy.DOCUMENT_TRANSFER, LocalWorkBusy.DOCUMENT_DOWNLOAD,
                 LocalWorkBusy.DOCUMENT_COMPLETION_RETRY, LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_RETIRE) -> LeaveGuard.CRITICAL
+            fastRegisterLeaveGuard == LeaveGuard.DIRTY -> LeaveGuard.DIRTY
             retailPhysical.leaveGuard == LeaveGuard.DIRTY || supplierPhysical.leaveGuard == LeaveGuard.DIRTY -> LeaveGuard.DIRTY
             companyCatalogDraft || foodConfigurationDraft || returnRightsDraft || pricePolicyDraft || catalogReleaseDraft || serialRegistrationDraft -> LeaveGuard.DIRTY
             state.value.actionApproval?.let { it.passwordEntry || it.confirmed } == true -> LeaveGuard.DIRTY

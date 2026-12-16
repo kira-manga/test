@@ -1,14 +1,10 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -17,8 +13,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 internal actual fun startLanPairingServer(
     bindAddress: String,
@@ -29,7 +23,6 @@ internal actual fun startLanPairingServer(
         "Pairing server bind address must be a private LAN or loopback IPv4 address"
     }
     val server = ServerSocket(0, 8, InetAddress.getByName(bindAddress))
-    val connectionSlots = Semaphore(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS)
     val job = scope.launch(Dispatchers.IO) {
         try {
             while (isActive && !server.isClosed) {
@@ -38,16 +31,8 @@ internal actual fun startLanPairingServer(
                 } catch (_: Exception) {
                     break
                 }
-                if (!connectionSlots.tryAcquire()) {
-                    runCatching { client.close() }
-                    continue
-                }
                 launch(Dispatchers.IO) {
-                    try {
-                        handleJcaClient(client, state)
-                    } finally {
-                        connectionSlots.release()
-                    }
+                    handleJcaClient(client, state)
                 }
             }
         } finally {
@@ -67,27 +52,17 @@ internal actual fun startLanPairingServer(
 private fun handleJcaClient(socket: Socket, state: LanPairingCourierState) {
     socket.use { s ->
         runCatching {
-            val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
-            s.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
+            s.soTimeout = 10_000
             val input = BufferedInputStream(s.getInputStream())
-            val magic = readBoundedLine(input, 32, deadline) ?: return
+            val magic = readBoundedLine(input, 32) ?: return
             if (magic != LAN_PAIRING_PROTOCOL_MAGIC) return
-            val token = readBoundedLine(input, 64, deadline) ?: return
-            val verbWire = readBoundedLine(input, 32, deadline) ?: return
-            val lengthStr = readBoundedLine(input, 16, deadline) ?: return
+            val token = readBoundedLine(input, 64) ?: return
+            val verb = readBoundedLine(input, 32) ?: return
+            val lengthStr = readBoundedLine(input, 16) ?: return
             val length = lengthStr.toIntOrNull() ?: return
-            // Validate TTL, token, verb, and verb-specific payload cap BEFORE reading/allocating body.
-            val response = when (val check = state.validateHeader(token, verbWire, length)) {
-                is LanPairingHeaderValidation.Rejected -> check.response
-                is LanPairingHeaderValidation.Accepted -> {
-                    val payload = readExactBytes(input, length, deadline) ?: return
-                    try {
-                        state.handleValidatedRequest(check.verb, payload)
-                    } finally {
-                        payload.fill(0)
-                    }
-                }
-            }
+            if (length < 0 || length > LAN_PAIRING_MAX_FRAME_BYTES) return
+            val payload = readExactBytes(input, length) ?: return
+            val response = state.handleRequest(token, verb, payload)
             val output = s.getOutputStream()
             output.write(response)
             output.flush()
@@ -104,72 +79,52 @@ internal actual suspend fun executeLanPairingClientRequest(
         return@withContext LanPairingClientResult.Failed("Host address is not a private LAN IPv4 address")
     }
     try {
-        val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
         Socket().use { socket ->
-            val cancelHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
-                if (cause != null) runCatching { socket.close() }
-            }
-            try {
-                socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
-                socket.connect(InetSocketAddress(InetAddress.getByName(invite.hostAddress), invite.hostPort), 5_000)
-                val frame = encodeLanPairingRequest(invite.pairingToken, verb, payload)
-                val out = socket.getOutputStream()
-                out.write(frame)
-                out.flush()
+            socket.soTimeout = 10_000
+            socket.connect(InetSocketAddress(InetAddress.getByName(invite.hostAddress), invite.hostPort), 5_000)
+            val frame = encodeLanPairingRequest(invite.pairingToken, verb, payload)
+            val out = socket.getOutputStream()
+            out.write(frame)
+            out.flush()
 
-                val input = BufferedInputStream(socket.getInputStream())
-                val status = readBoundedLine(input, 32, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Empty reply from Master") }
-                val lengthStr = readBoundedLine(input, 16, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Truncated reply length") }
-                val length = lengthStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
-                    ?: return@withContext LanPairingClientResult.Failed("Invalid reply length")
-                val body = readExactBytes(input, length, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Truncated reply body") }
-                when (status) {
-                    "OK" -> LanPairingClientResult.Ok(body)
-                    "PENDING" -> LanPairingClientResult.Pending
-                    "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Generate a new QR code.")
-                    "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
-                    else -> LanPairingClientResult.Failed("Master returned $status")
-                }
-            } finally {
-                cancelHook?.dispose()
+            val input = BufferedInputStream(socket.getInputStream())
+            val status = readBoundedLine(input, 32) ?: return@withContext LanPairingClientResult.Failed("Empty reply from Master")
+            val lengthStr = readBoundedLine(input, 16) ?: return@withContext LanPairingClientResult.Failed("Truncated reply length")
+            val length = lengthStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
+                ?: return@withContext LanPairingClientResult.Failed("Invalid reply length")
+            val body = readExactBytes(input, length) ?: return@withContext LanPairingClientResult.Failed("Truncated reply body")
+            when (status) {
+                "OK" -> LanPairingClientResult.Ok(body)
+                "PENDING" -> LanPairingClientResult.Pending
+                "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
+                else -> LanPairingClientResult.Failed("Master returned $status")
             }
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
     } catch (e: Exception) {
-        coroutineContext.ensureActive()
         LanPairingClientResult.Failed(e.message ?: "LAN pairing exchange failed")
     }
 }
 
-private fun readBoundedLine(input: InputStream, maxLength: Int, deadline: TimeMark): String? {
+private fun readBoundedLine(input: InputStream, maxLength: Int): String? {
     val buf = ByteArrayOutputStream(minOf(maxLength, 64))
-    var contentCount = 0
-    var rawCount = 0
-    val maxRawBytes = maxLength + 2 // Allow at most maxLength bytes plus optional \r and \n.
-    while (rawCount <= maxRawBytes) {
-        if (deadline.hasPassedNow()) return null
+    var count = 0
+    while (count <= maxLength) {
         val b = input.read()
         if (b < 0) return null
-        rawCount++
         if (b == '\n'.code) return buf.toByteArray().decodeToString()
-        if (b == '\r'.code) continue
-        if (contentCount >= maxLength) return null
-        buf.write(b)
-        contentCount++
+        if (b != '\r'.code) {
+            buf.write(b)
+            count++
+        }
     }
     return null
 }
 
-private fun readExactBytes(input: InputStream, length: Int, deadline: TimeMark): ByteArray? {
+private fun readExactBytes(input: InputStream, length: Int): ByteArray? {
     if (length == 0) return ByteArray(0)
     val out = ByteArray(length)
     var read = 0
     while (read < length) {
-        if (deadline.hasPassedNow()) return null
         val n = input.read(out, read, length - read)
         if (n <= 0) return null
         read += n

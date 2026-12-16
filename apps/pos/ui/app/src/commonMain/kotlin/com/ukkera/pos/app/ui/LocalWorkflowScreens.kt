@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
+import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
@@ -125,6 +126,7 @@ import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.launch
 
 internal data class CustomerReceiptLookupParse(
@@ -654,6 +656,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         !advancedCheckoutMode &&
         state.reference == null &&
         state.form == null &&
+        state.operation == null &&
+        state.operationId == null &&
         !state.attachmentReviewRequired &&
         state.actionApproval == null
     if (fastRegisterEligible) {
@@ -670,6 +674,37 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val searchFocus = remember(controller) { FocusRequester() }
     val listState = rememberLazyListState()
     val shortcutScope = rememberCoroutineScope()
+    val kickedCashOperations = remember(controller) { mutableSetOf<OperationId>() }
+    val recordedCashOp = state.operation as? LocalOperationResult.Recorded
+    LaunchedEffect(recordedCashOp?.operationId, recordedCashOp?.decision, recordedCashOp?.replayed, state.recordedAcknowledged, state.workflow) {
+        val op = recordedCashOp ?: return@LaunchedEffect
+        val drawerKickActions = setOf(
+            LocalAction.CASH_OPEN,
+            LocalAction.CASH_NON_SALE,
+            LocalAction.CASH_DROP_TO_SAFE,
+            LocalAction.CASH_RECEIVE_SAFE_FLOAT,
+        )
+        val opAction = op.originalAction
+        if (state.workflow == LocalWorkflow.CASH &&
+            op.decision == LocalRecordedDecision.APPLIED &&
+            !op.replayed &&
+            !state.recordedAcknowledged &&
+            opAction != null &&
+            opAction in drawerKickActions &&
+            op.operationId !in kickedCashOperations) {
+            val cfg = runtime.dependencies.peripherals.config.value
+            if (cfg.printerEnabled && cfg.drawerEnabled &&
+                cfg.printerProtocol != LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) {
+                kickedCashOperations.add(op.operationId)
+                withContext(Dispatchers.Default) {
+                    LocalSaleReceiptPrinter.dispatchDrawerKick(
+                        runtime.dependencies.peripherals,
+                        "Cash workflow recorded (${opAction.name}: ${op.operationId.value.take(8)})",
+                    )
+                }
+            }
+        }
+    }
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
     var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
@@ -973,14 +1008,18 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             if (state.form == null && !state.workflow.usesFoodQueries) item(key = "local-workflow-search") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.workflow == LocalWorkflow.CASH) {
-                        val hasCashActivity = state.page?.records?.isNotEmpty() == true || state.page?.forms?.isNotEmpty() == true
+                        val hasOpenCashSession = state.page?.records?.any {
+                            it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                                it.status?.english.equals("OPEN", ignoreCase = true)
+                        } == true
                         LocalCashControls(
                             query = state.cashQuery,
                             enabled = !localBusy && !state.formFrozen,
                             select = { controller.selectCash(it, token) },
                             destinations = { controller.browseCashSafes(token) },
                             peripherals = runtime.dependencies.peripherals,
-                            canKickDrawer = hasCashActivity,
+                            canKickDrawer = hasOpenCashSession,
+                            verifySessionCurrent = { runtime.localSessionFor(token)?.isCurrent() == true },
                         )
                     }
                     if (state.workflow == LocalWorkflow.RETURNS) {
@@ -1308,19 +1347,6 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     actorName = runtimePresentation.display?.actorName,
                                     peripherals = runtime.dependencies.peripherals,
                                 )
-                            }
-                        }
-                        if (result.decision == LocalRecordedDecision.APPLIED && state.workflow == LocalWorkflow.CASH) {
-                            LaunchedEffect(result.operationId) {
-                                val cfg = runtime.dependencies.peripherals.config.value
-                                if (cfg.printerEnabled && cfg.drawerEnabled) {
-                                    withContext(Dispatchers.Default) {
-                                        LocalSaleReceiptPrinter.dispatchDrawerKick(
-                                            runtime.dependencies.peripherals,
-                                            "Cash workflow recorded (${result.operationId.value.take(8)})",
-                                        )
-                                    }
-                                }
                             }
                         }
                         result.food?.let { FoodRecordedDetails(it) }

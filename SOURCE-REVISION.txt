@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=f937d7663ec2fba273f7d2a5be29ec3cd5e4b7b0
-apps_pos_tree=c38a626694c6b864b091f68c3718dfb7dcf506cd
+branch=pos/pr2b-cashier-peripherals-audit-fixes
+commit=57f8047c83fd4a2111702be624d32d980557bfbc
+apps_pos_tree=1383d92956991066924d1b5d878a6f29bbd1fb89

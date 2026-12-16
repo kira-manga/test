@@ -3,11 +3,6 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import kotlinx.coroutines.CoroutineScope
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 internal enum class LanPairingVerb(val wire: String, val maxPayloadBytes: Int) {
     PUT_IDENTITY("PUT_IDENTITY", LocalSetupPairingDocumentKind.SDK_IDENTITY.maximumBytes),
@@ -26,63 +21,38 @@ internal sealed interface LanPairingClientResult {
     data class Failed(val reason: String) : LanPairingClientResult
 }
 
-internal sealed interface LanPairingHeaderValidation {
-    data class Accepted(val verb: LanPairingVerb) : LanPairingHeaderValidation
-    data class Rejected(val response: ByteArray) : LanPairingHeaderValidation
-}
-
 internal class LanPairingCourierState(
     val pairingToken: String,
-    private val ttl: Duration = LAN_PAIRING_SESSION_TTL,
-    private val approvedGraceWindow: Duration = LAN_PAIRING_APPROVED_GRACE_WINDOW,
     private val onChanged: () -> Unit,
 ) {
     private val lock = LocalSetupMonitor()
-    private val createdMark: TimeMark = TimeSource.Monotonic.markNow()
-    private var approvedServedMark: TimeMark? = null
-    private var retired: Boolean = false
     private var identityBytes: ByteArray? = null
     private var challengeBytes: ByteArray? = null
     private var possessionBytes: ByteArray? = null
     private var approvedMasterBytes: ByteArray? = null
 
-    fun isExpired(): Boolean = withSetupLock(lock) { isExpiredLocked() }
+    fun hasIdentity(): Boolean = withSetupLock(lock) { identityBytes != null }
+    fun hasChallenge(): Boolean = withSetupLock(lock) { challengeBytes != null }
+    fun hasPossession(): Boolean = withSetupLock(lock) { possessionBytes != null }
+    fun hasApprovedMaster(): Boolean = withSetupLock(lock) { approvedMasterBytes != null }
 
-    private fun isExpiredLocked(): Boolean {
-        if (retired) return true
-        if (createdMark.elapsedNow() > ttl) return true
-        val served = approvedServedMark
-        if (served != null && served.elapsedNow() > approvedGraceWindow) return true
-        return false
-    }
-
-    fun hasIdentity(): Boolean = withSetupLock(lock) { !isExpiredLocked() && identityBytes != null }
-    fun hasChallenge(): Boolean = withSetupLock(lock) { !isExpiredLocked() && challengeBytes != null }
-    fun hasPossession(): Boolean = withSetupLock(lock) { !isExpiredLocked() && possessionBytes != null }
-    fun hasApprovedMaster(): Boolean = withSetupLock(lock) { !isExpiredLocked() && approvedMasterBytes != null }
-
-    fun copyIdentity(): ByteArray? = withSetupLock(lock) { if (isExpiredLocked()) null else identityBytes?.copyOf() }
-    fun copyPossession(): ByteArray? = withSetupLock(lock) { if (isExpiredLocked()) null else possessionBytes?.copyOf() }
+    fun copyIdentity(): ByteArray? = withSetupLock(lock) { identityBytes?.copyOf() }
+    fun copyPossession(): ByteArray? = withSetupLock(lock) { possessionBytes?.copyOf() }
 
     fun publishChallenge(bytes: ByteArray) {
         require(bytes.size in 1..LocalSetupPairingDocumentKind.CHALLENGE.maximumBytes)
-        withSetupLock(lock) {
-            if (!isExpiredLocked()) challengeBytes = bytes.copyOf()
-        }
+        withSetupLock(lock) { challengeBytes = bytes.copyOf() }
         onChanged()
     }
 
     fun publishApprovedMaster(bytes: ByteArray) {
         require(bytes.size in 1..LocalSetupPairingDocumentKind.APPROVED_MASTER.maximumBytes)
-        withSetupLock(lock) {
-            if (!isExpiredLocked()) approvedMasterBytes = bytes.copyOf()
-        }
+        withSetupLock(lock) { approvedMasterBytes = bytes.copyOf() }
         onChanged()
     }
 
     fun clearSecrets() {
         withSetupLock(lock) {
-            retired = true
             identityBytes?.fill(0); identityBytes = null
             challengeBytes?.fill(0); challengeBytes = null
             possessionBytes?.fill(0); possessionBytes = null
@@ -90,74 +60,36 @@ internal class LanPairingCourierState(
         }
     }
 
-    /**
-     * Validates session TTL, pairing token (constant-time), verb, and verb-specific payload
-     * size BEFORE any request body buffer is allocated or read from the socket.
-     */
-    fun validateHeader(token: String, verbWire: String, declaredLength: Int): LanPairingHeaderValidation {
-        if (isExpired()) return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("EXPIRED", ByteArray(0)))
-        if (!constantTimeEquals(token, pairingToken)) {
-            return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("UNAUTHORIZED", ByteArray(0)))
-        }
-        val verb = LanPairingVerb.fromWire(verbWire)
-            ?: return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("INVALID", ByteArray(0)))
-        if (declaredLength < 0 || declaredLength > verb.maxPayloadBytes) {
-            return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("TOO_LARGE", ByteArray(0)))
-        }
-        return LanPairingHeaderValidation.Accepted(verb)
-    }
-
-    /** Handles a validated, authenticated protocol exchange and returns the wire response frame. */
-    fun handleValidatedRequest(verb: LanPairingVerb, payload: ByteArray): ByteArray {
-        if (isExpired()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
+    /** Handles a single authenticated protocol exchange and returns the wire response frame. */
+    fun handleRequest(token: String, verbWire: String, payload: ByteArray): ByteArray {
+        if (!constantTimeEquals(token, pairingToken)) return encodeLanPairingResponse("UNAUTHORIZED", ByteArray(0))
+        val verb = LanPairingVerb.fromWire(verbWire) ?: return encodeLanPairingResponse("INVALID", ByteArray(0))
         if (payload.size > verb.maxPayloadBytes) return encodeLanPairingResponse("TOO_LARGE", ByteArray(0))
         return when (verb) {
             LanPairingVerb.PUT_IDENTITY -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
-                withSetupLock(lock) {
-                    if (isExpiredLocked()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                    identityBytes?.fill(0)
-                    identityBytes = payload.copyOf()
-                }
+                withSetupLock(lock) { identityBytes = payload.copyOf() }
                 onChanged()
                 encodeLanPairingResponse("OK", ByteArray(0))
             }
             LanPairingVerb.GET_CHALLENGE -> {
-                val data = withSetupLock(lock) { if (isExpiredLocked()) null else challengeBytes?.copyOf() }
-                if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
+                val data = withSetupLock(lock) { challengeBytes?.copyOf() }
+                if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
                 else encodeLanPairingResponse("OK", data)
             }
             LanPairingVerb.PUT_POSSESSION -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
-                withSetupLock(lock) {
-                    if (isExpiredLocked()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                    possessionBytes?.fill(0)
-                    possessionBytes = payload.copyOf()
-                }
+                withSetupLock(lock) { possessionBytes = payload.copyOf() }
                 onChanged()
                 encodeLanPairingResponse("OK", ByteArray(0))
             }
             LanPairingVerb.GET_APPROVED -> {
-                val data = withSetupLock(lock) {
-                    if (isExpiredLocked()) return@withSetupLock null
-                    approvedMasterBytes?.copyOf()?.also {
-                        if (approvedServedMark == null) approvedServedMark = TimeSource.Monotonic.markNow()
-                    }
-                }
-                if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
+                val data = withSetupLock(lock) { approvedMasterBytes?.copyOf() }
+                if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
                 else encodeLanPairingResponse("OK", data)
             }
         }
     }
-
-    /** Convenience wrapper for unit tests. */
-    fun handleRequest(token: String, verbWire: String, payload: ByteArray): ByteArray =
-        when (val check = validateHeader(token, verbWire, payload.size)) {
-            is LanPairingHeaderValidation.Rejected -> check.response
-            is LanPairingHeaderValidation.Accepted -> handleValidatedRequest(check.verb, payload)
-        }
 }
 
 internal interface LanPairingServerHandle {
@@ -168,10 +100,6 @@ internal interface LanPairingServerHandle {
 
 internal const val LAN_PAIRING_PROTOCOL_MAGIC: String = "UKKPAIR1"
 internal const val LAN_PAIRING_MAX_FRAME_BYTES: Int = 2_200_000
-internal const val LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS: Int = 4
-internal val LAN_PAIRING_CONNECTION_DEADLINE: Duration = 10.seconds
-internal val LAN_PAIRING_SESSION_TTL: Duration = 15.minutes
-internal val LAN_PAIRING_APPROVED_GRACE_WINDOW: Duration = 60.seconds
 
 internal fun encodeLanPairingRequest(token: String, verb: LanPairingVerb, payload: ByteArray): ByteArray {
     val header = "$LAN_PAIRING_PROTOCOL_MAGIC\n$token\n${verb.wire}\n${payload.size}\n".encodeToByteArray()
