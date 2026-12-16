@@ -3,17 +3,25 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.BufferedInputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class LocalLanPairingExchangeTest {
     private val scope = BranchScope(
@@ -31,6 +39,7 @@ class LocalLanPairingExchangeTest {
         val server = startLanPairingServer("127.0.0.1", courierState, serverScope)
         try {
             val invite = LocalLanPairingInviteV1(scope, server.boundAddress, server.boundPort, token)
+            assertFalse(invite.toString().contains(token), "Invite toString() must redact pairingToken")
             val wrongInvite = invite.copy(pairingToken = "fedcba9876543210fedcba9876543210")
 
             // Wrong token rejected
@@ -69,6 +78,76 @@ class LocalLanPairingExchangeTest {
             server.close()
             courierState.clearSecrets()
             serverScope.cancel()
+        }
+    }
+
+    @Test
+    fun rejectsOversizedPreAuthFramesCarriageReturnSpamAndExpiredSessions(): Unit = runBlocking {
+        val token = "0123456789abcdef0123456789abcdef"
+        val courierState = LanPairingCourierState(token) {}
+        val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = startLanPairingServer("127.0.0.1", courierState, serverScope)
+        try {
+            // 1. Pre-auth 2.2 MB frame rejected immediately without sending any body bytes
+            Socket("127.0.0.1", server.boundPort).use { s ->
+                s.soTimeout = 3_000
+                s.getOutputStream().write("$LAN_PAIRING_PROTOCOL_MAGIC\nwrongtoken\nGET_CHALLENGE\n2200000\n".encodeToByteArray())
+                s.getOutputStream().flush()
+                val reply = BufferedInputStream(s.getInputStream()).readAllBytes().decodeToString()
+                assertEquals("UNAUTHORIZED\n0\n", reply)
+            }
+
+            // 2. Valid token with oversized verb length rejected immediately before reading payload
+            Socket("127.0.0.1", server.boundPort).use { s ->
+                s.soTimeout = 3_000
+                s.getOutputStream().write("$LAN_PAIRING_PROTOCOL_MAGIC\n$token\nGET_CHALLENGE\n2200000\n".encodeToByteArray())
+                s.getOutputStream().flush()
+                val reply = BufferedInputStream(s.getInputStream()).readAllBytes().decodeToString()
+                assertEquals("TOO_LARGE\n0\n", reply)
+            }
+
+            // 3. Repeated \r spam closes connection without spinning
+            Socket("127.0.0.1", server.boundPort).use { s ->
+                s.soTimeout = 3_000
+                s.getOutputStream().write(ByteArray(128) { '\r'.code.toByte() })
+                s.getOutputStream().flush()
+                val reply = BufferedInputStream(s.getInputStream()).readAllBytes()
+                assertEquals(0, reply.size)
+            }
+        } finally {
+            server.close()
+            courierState.clearSecrets()
+            serverScope.cancel()
+        }
+
+        // 4. Expired session TTL returns EXPIRED
+        val shortState = LanPairingCourierState(token, ttl = 1.milliseconds) {}
+        Thread.sleep(20)
+        assertTrue(shortState.isExpired())
+        assertEquals("EXPIRED\n0\n", shortState.handleRequest(token, "GET_CHALLENGE", ByteArray(0)).decodeToString())
+    }
+
+    @Test
+    fun clientRequestPropagatesCancellationException(): Unit = runBlocking {
+        ServerSocket(0, 2, InetAddress.getByName("127.0.0.1")).use { silentServer ->
+            val invite = LocalLanPairingInviteV1(scope, "127.0.0.1", silentServer.localPort, "0123456789abcdef0123456789abcdef")
+            var sawCancellation = false
+            val job = launch(Dispatchers.IO) {
+                try {
+                    executeLanPairingClientRequest(invite, LanPairingVerb.GET_CHALLENGE)
+                } catch (cancelled: CancellationException) {
+                    sawCancellation = true
+                    throw cancelled
+                }
+            }
+            val accepted = silentServer.accept()
+            try {
+                job.cancel()
+                job.join()
+                assertTrue(sawCancellation, "CancellationException must propagate from executeLanPairingClientRequest")
+            } finally {
+                runCatching { accepted.close() }
+            }
         }
     }
 

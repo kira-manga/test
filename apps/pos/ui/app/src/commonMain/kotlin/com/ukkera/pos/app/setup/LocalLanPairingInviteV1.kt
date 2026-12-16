@@ -33,6 +33,9 @@ public data class LocalLanPairingInviteV1(
     /** Copyable text code for desktop/tablet setups without a camera. */
     public fun toCopyableCode(): String = CODE_PREFIX + encodeBase64Url(encodePayloadBytes())
 
+    override fun toString(): String =
+        "LocalLanPairingInviteV1(host=$hostAddress, port=$hostPort, code=$shortVerificationCode, token=[REDACTED])"
+
     private fun encodePayloadBytes(): ByteArray {
         val raw = buildString {
             append("1|")
