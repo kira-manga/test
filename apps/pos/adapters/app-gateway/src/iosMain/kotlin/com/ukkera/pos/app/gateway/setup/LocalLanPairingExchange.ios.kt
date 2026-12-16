@@ -1,0 +1,294 @@
+package com.ukkera.pos.app.gateway.setup
+
+import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.pointed
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import platform.posix.AF_INET
+import platform.posix.EINPROGRESS
+import platform.posix.EINTR
+import platform.posix.F_GETFL
+import platform.posix.F_SETFL
+import platform.posix.O_NONBLOCK
+import platform.posix.POLLIN
+import platform.posix.POLLOUT
+import platform.posix.SOCK_STREAM
+import platform.posix.SOL_SOCKET
+import platform.posix.SO_ERROR
+import platform.posix.SO_NOSIGPIPE
+import platform.posix.SO_RCVTIMEO
+import platform.posix.SO_REUSEADDR
+import platform.posix.SO_SNDTIMEO
+import platform.posix.accept
+import platform.posix.addrinfo
+import platform.posix.bind
+import platform.posix.close
+import platform.posix.connect
+import platform.posix.errno
+import platform.posix.fcntl
+import platform.posix.freeaddrinfo
+import platform.posix.getaddrinfo
+import platform.posix.getsockname
+import platform.posix.getsockopt
+import platform.posix.listen
+import platform.posix.memset
+import platform.posix.poll
+import platform.posix.pollfd
+import platform.posix.recv
+import platform.posix.send
+import platform.posix.setsockopt
+import platform.posix.sockaddr_in
+import platform.posix.socket
+import platform.posix.socklen_tVar
+import platform.posix.timeval
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun startLanPairingServer(
+    bindAddress: String,
+    state: LanPairingCourierState,
+    scope: CoroutineScope,
+): LanPairingServerHandle {
+    require(LocalLanPairingInviteV1.isAllowedLanInviteHost(bindAddress)) {
+        "Pairing server bind address must be a private LAN or loopback IPv4 address"
+    }
+    var listenFd = -1
+    var assignedPort = 0
+    memScoped {
+        val hints = alloc<addrinfo>()
+        memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
+        hints.ai_family = AF_INET
+        hints.ai_socktype = SOCK_STREAM
+        val resPtr = alloc<CPointerVar<addrinfo>>()
+        if (getaddrinfo(bindAddress, "0", hints.ptr, resPtr.ptr) != 0 || resPtr.value == null) {
+            error("Could not resolve LAN pairing bind address '$bindAddress'")
+        }
+        val first = resPtr.value!!
+        try {
+            val ai = first.pointed
+            listenFd = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+            check(listenFd >= 0) { "Could not open POSIX TCP socket (errno=$errno)" }
+            val one = alloc<IntVar>().apply { value = 1 }
+            setsockopt(listenFd, SOL_SOCKET, SO_REUSEADDR, one.ptr, sizeOf<IntVar>().convert())
+            setsockopt(listenFd, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+            if (bind(listenFd, ai.ai_addr, ai.ai_addrlen) != 0) {
+                val e = errno; close(listenFd); error("Could not bind LAN pairing socket (errno=$e)")
+            }
+            if (listen(listenFd, 8) != 0) {
+                val e = errno; close(listenFd); error("Could not listen on LAN pairing socket (errno=$e)")
+            }
+            val bound = alloc<sockaddr_in>()
+            val boundLen = alloc<socklen_tVar>().apply { value = sizeOf<sockaddr_in>().convert() }
+            if (getsockname(listenFd, bound.ptr.reinterpret(), boundLen.ptr) != 0) {
+                val e = errno; close(listenFd); error("Could not read bound port (errno=$e)")
+            }
+            val netPort = bound.sin_port.toInt() and 0xFFFF
+            assignedPort = ((netPort and 0xFF) shl 8) or ((netPort ushr 8) and 0xFF)
+        } finally {
+            freeaddrinfo(first)
+        }
+    }
+
+    val fd = listenFd
+    val job = scope.launch(Dispatchers.IO) {
+        try {
+            memScoped {
+                val pfd = alloc<pollfd>()
+                while (isActive) {
+                    pfd.fd = fd
+                    pfd.events = POLLIN.toShort()
+                    pfd.revents = 0
+                    val rc = poll(pfd.ptr, 1u, 500)
+                    if (rc <= 0) continue
+                    val clientFd = accept(fd, null, null)
+                    if (clientFd < 0) continue
+                    launch(Dispatchers.IO) { handlePosixClient(clientFd, state) }
+                }
+            }
+        } finally {
+            close(fd)
+        }
+    }
+
+    return object : LanPairingServerHandle {
+        override val boundAddress: String = bindAddress
+        override val boundPort: Int = assignedPort
+        override fun close() {
+            job.cancel()
+            close(fd)
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun handlePosixClient(fd: Int, state: LanPairingCourierState) {
+    try {
+        applySocketTimeouts(fd, 10)
+        val magic = readPosixLine(fd, 32) ?: return
+        if (magic != LAN_PAIRING_PROTOCOL_MAGIC) return
+        val token = readPosixLine(fd, 64) ?: return
+        val verb = readPosixLine(fd, 32) ?: return
+        val lenStr = readPosixLine(fd, 16) ?: return
+        val len = lenStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES } ?: return
+        val payload = readPosixExact(fd, len) ?: return
+        val response = state.handleRequest(token, verb, payload)
+        sendPosixAll(fd, response)
+    } finally {
+        close(fd)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual suspend fun executeLanPairingClientRequest(
+    invite: LocalLanPairingInviteV1,
+    verb: LanPairingVerb,
+    payload: ByteArray,
+): LanPairingClientResult = withContext(Dispatchers.IO) {
+    if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(invite.hostAddress)) {
+        return@withContext LanPairingClientResult.Failed("Host address is not a private LAN IPv4 address")
+    }
+    memScoped {
+        val hints = alloc<addrinfo>()
+        memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
+        hints.ai_family = AF_INET
+        hints.ai_socktype = SOCK_STREAM
+        val resPtr = alloc<CPointerVar<addrinfo>>()
+        if (getaddrinfo(invite.hostAddress, invite.hostPort.toString(), hints.ptr, resPtr.ptr) != 0 || resPtr.value == null) {
+            return@memScoped LanPairingClientResult.Failed("Could not resolve Master LAN address")
+        }
+        val first = resPtr.value!!
+        var fd = -1
+        try {
+            var cursor: CPointer<addrinfo>? = first
+            while (cursor != null) {
+                val ai = cursor.pointed
+                val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+                if (candidate < 0) { cursor = ai.ai_next; continue }
+                val one = alloc<IntVar>().apply { value = 1 }
+                setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+                val origFlags = fcntl(candidate, F_GETFL, 0)
+                if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
+                val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
+                val ok = if (rc == 0) true else if (errno == EINPROGRESS) {
+                    val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
+                    if (poll(pfd.ptr, 1u, 5_000) > 0) {
+                        val soErr = alloc<IntVar>()
+                        val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
+                        getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
+                    } else false
+                } else false
+                if (ok) {
+                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
+                    fd = candidate
+                    break
+                }
+                close(candidate)
+                cursor = ai.ai_next
+            }
+            if (fd < 0) return@memScoped LanPairingClientResult.Failed("Could not connect to Master pairing endpoint")
+            applySocketTimeouts(fd, 10)
+            val requestBytes = encodeLanPairingRequest(invite.pairingToken, verb, payload)
+            if (!sendPosixAll(fd, requestBytes)) return@memScoped LanPairingClientResult.Failed("Failed sending pairing frame")
+            val status = readPosixLine(fd, 32) ?: return@memScoped LanPairingClientResult.Failed("Empty reply from Master")
+            val lenStr = readPosixLine(fd, 16) ?: return@memScoped LanPairingClientResult.Failed("Truncated reply length")
+            val len = lenStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
+                ?: return@memScoped LanPairingClientResult.Failed("Invalid reply length")
+            val body = readPosixExact(fd, len) ?: return@memScoped LanPairingClientResult.Failed("Truncated reply body")
+            when (status) {
+                "OK" -> LanPairingClientResult.Ok(body)
+                "PENDING" -> LanPairingClientResult.Pending
+                "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
+                else -> LanPairingClientResult.Failed("Master returned $status")
+            }
+        } finally {
+            if (fd >= 0) close(fd)
+            freeaddrinfo(first)
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun applySocketTimeouts(fd: Int, seconds: Long) = memScoped {
+    val one = alloc<IntVar>().apply { value = 1 }
+    setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+    val tv = alloc<timeval>().apply {
+        tv_sec = seconds.convert()
+        tv_usec = 0
+    }
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, tv.ptr, sizeOf<timeval>().convert())
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun sendPosixAll(fd: Int, bytes: ByteArray): Boolean {
+    if (bytes.isEmpty()) return true
+    bytes.usePinned { pinned ->
+        var offset = 0
+        while (offset < bytes.size) {
+            val sent = send(fd, pinned.addressOf(offset), (bytes.size - offset).convert(), 0).toLong()
+            if (sent < 0) {
+                if (errno == EINTR) continue
+                return false
+            }
+            if (sent == 0L) return false
+            offset += sent.toInt()
+        }
+    }
+    return true
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun readPosixLine(fd: Int, maxLength: Int): String? {
+    val out = ByteArray(maxLength)
+    var count = 0
+    val single = ByteArray(1)
+    single.usePinned { pinned ->
+        while (count < maxLength) {
+            val n = recv(fd, pinned.addressOf(0), 1.convert(), 0).toLong()
+            if (n < 0) {
+                if (errno == EINTR) continue
+                return null
+            }
+            if (n == 0L) return null
+            val b = single[0]
+            if (b == '\n'.code.toByte()) return out.copyOf(count).decodeToString()
+            if (b != '\r'.code.toByte()) out[count++] = b
+        }
+    }
+    return null
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun readPosixExact(fd: Int, length: Int): ByteArray? {
+    if (length == 0) return ByteArray(0)
+    val out = ByteArray(length)
+    out.usePinned { pinned ->
+        var offset = 0
+        while (offset < length) {
+            val n = recv(fd, pinned.addressOf(offset), (length - offset).convert(), 0).toLong()
+            if (n < 0) {
+                if (errno == EINTR) continue
+                return null
+            }
+            if (n == 0L) return null
+            offset += n.toInt()
+        }
+    }
+    return out
+}

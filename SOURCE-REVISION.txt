@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
 branch=main
-commit=5c4464de2934e2322d7c65cd066e87f757cc7707
-apps_pos_tree=cf5493dccf484587838a12a3a7faf0857751b302
+commit=8489d03cc27000535b79a459e0b92f8cd608a6be
+apps_pos_tree=d101816568865be378b9c3a2e9f3643209b59406

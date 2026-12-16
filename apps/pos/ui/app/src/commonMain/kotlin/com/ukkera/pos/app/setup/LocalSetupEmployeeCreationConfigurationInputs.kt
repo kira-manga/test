@@ -31,8 +31,8 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     editing: () -> Unit,
 ) {
     SectionHeading(t("Authentication choices for delegated employee creation", "خيارات المصادقة لإنشاء الموظفين بالتفويض"))
-    Notice(t("Only the complete choices added here are delegated. Separate current grants and transfer ceilings remain required. Employee creation is not yet available in this release.",
-        "تُفوَّض الخيارات الكاملة المضافة هنا فقط. تظل الصلاحيات الحالية وحدود التفويض المنفصلة مطلوبة. إنشاء الموظفين غير متاح بعد في هذا الإصدار."))
+    Notice(t("Only the complete choices added here are delegated. Separate current grants and transfer ceilings remain required. Authorized branch administrators can create local employee accounts in People.",
+        "تُفوَّض الخيارات الكاملة المضافة هنا فقط. تظل الصلاحيات الحالية وحدود التفويض المنفصلة مطلوبة. يمكن لمسؤولي الفرع المخولين إنشاء حسابات الموظفين المحليين من قسم الأشخاص."))
     ReviewField(t("Added choices", "الخيارات المضافة"), profiles.size.toString())
     profiles.forEachIndexed { index, profile ->
         CreationAuthenticationProfileDetails(index, profile)

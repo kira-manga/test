@@ -2,7 +2,10 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import com.ukkera.pos.types.Money
  * Nothing is selected automatically. Every added grant enters the same complete
  * company-head review and real original installation as an individually entered grant.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalSetupPermissionSets(
     scope: BranchScope,
@@ -58,7 +62,7 @@ internal fun LocalSetupPermissionSets(
     val choice = selected ?: return
     val missing = choice.permissions.filter { permission -> grants.none { it.permission == permission } }
     val monetary = missing.any { it.action.requiredLimits != RequiredLimits.NONE }
-    val maximum = amount.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }?.toLongOrNull()
+    val maximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseEgpMajorToMinor(it) }.getOrNull() }
     val limitReady = !monetary || (noCeiling && amount.isEmpty()) || (!noCeiling && maximum != null)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,20 +75,38 @@ internal fun LocalSetupPermissionSets(
                 t(" — already listed; unchanged", " — موجودة بالفعل؛ دون تغيير") else "")
         }
         if (monetary) {
-            SetupInput(amount, { amount = it },
-                t("Ceiling for EACH added monetary action, in EGP piastres", "حد كل إجراء نقدي مضاف بوحدة القرش المصري"),
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("1000" to "1,000 EGP", "5000" to "5,000 EGP", "25000" to "25,000 EGP").forEach { (egp, label) ->
+                    FilterChip(
+                        selected = !noCeiling && amount == egp,
+                        enabled = enabled,
+                        onClick = { amount = egp; noCeiling = false },
+                        label = { Text(label) },
+                        modifier = Modifier.touchTarget(),
+                    )
+                }
+                FilterChip(
+                    selected = noCeiling,
+                    enabled = enabled,
+                    onClick = { amount = ""; noCeiling = true },
+                    label = { Text(t("No ceiling", "بلا حد")) },
+                    modifier = Modifier.touchTarget(),
+                )
+            }
+            SetupInput(amount, { amount = it; noCeiling = false },
+                t("Ceiling for EACH added monetary action in EGP (e.g. 5000)", "حد كل إجراء نقدي مضاف بالجنيه المصري (مثل 5000)"),
                 enabled && !noCeiling, 19)
             Consent(t("Explicitly no monetary ceiling for these added actions (EGP only)",
                 "دون حد نقدي صراحةً لهذه الإجراءات المضافة (بالجنيه المصري فقط)"), noCeiling, enabled) {
                 noCeiling = it
                 if (it) amount = ""
             }
-            Notice(t("No amount is assumed. Leave this blank to add nothing; zero is a zero ceiling, not unlimited. Different per-action limits remain available in the individual grant editor.",
-                "لا يُفترض أي مبلغ. اتركه فارغًا لعدم الإضافة؛ الصفر حد صفري وليس غير محدود. تظل الحدود المختلفة لكل إجراء متاحة في محرر الصلاحية الفردية."))
+            Notice(t("No amount is assumed. Choose a quick limit or enter an exact EGP ceiling; zero is a zero ceiling, not unlimited. Different per-action limits remain available in the individual grant editor.",
+                "لا يُفترض أي مبلغ. اختر حدًا سريعًا أو أدخل حدًا دقيقًا بالجنيه؛ الصفر حد صفري وليس غير محدود. تظل الحدود المختلفة لكل إجراء متاحة في محرر الصلاحية الفردية."))
         }
         OutlinedButton(onClick = {
             if (!enabled || selected !== choice || !limitReady || missing.isEmpty() || grants.size + missing.size > 1024) return@OutlinedButton
-            val currentMaximum = amount.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }?.toLongOrNull()
+            val currentMaximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseEgpMajorToMinor(it) }.getOrNull() }
             if (monetary && (if (noCeiling) amount.isNotEmpty() else currentMaximum == null)) return@OutlinedButton
             val monetaryLimits = when {
                 !monetary -> PermissionLimits()

@@ -133,8 +133,22 @@ public interface LocalSetupController {
     /** Separate review/head/admission route after actual original Master proof confirmation. */
     public fun handoffFreshDeviceAdmission(reviewId: DomainId) { }
     public fun closeFreshDevicePairing() { }
+    /** Fast QR & Direct Over-LAN pairing courier (transport convenience only; preserves full native verification and head approval). */
+    public fun startLanPairingCourier(bindAddress: String) { }
+    public fun stopLanPairingCourier() { }
+    public fun acceptLanPairingInvite(rawCode: String) { }
+    public fun receiveFreshDeviceIdentityFromLan(reviewId: DomainId) { }
+    public fun publishFreshDeviceChallengeToLan(reviewId: DomainId) { }
+    public fun receiveFreshDevicePossessionFromLan(reviewId: DomainId) { }
+    public fun publishApprovedPairingMasterToLan(reviewId: DomainId) { }
+    public fun sendFreshDeviceIdentityOverLan(reviewId: DomainId) { }
+    public fun fetchFreshDeviceChallengeFromLan(reviewId: DomainId) { }
+    public fun sendFreshDevicePossessionOverLan(reviewId: DomainId) { }
+    public fun fetchApprovedPairingMasterFromLan(reviewId: DomainId) { }
     /** Existing operational Master only. Does not reopen, install or authenticate an employee. */
     public fun startLanHost(input: LocalSetupLanInput) { }
+    /** Cleanly closes the initial-install handle and reopens the same retained Master in OPERATIONAL mode for LAN hosting. */
+    public fun reopenOperationalMasterForLanHost() { }
     /** Read-only native interface observations; never starts discovery or a transport role. */
     public fun refreshLanNetworks() { }
     /** Transfers the exact approved original target to an owner-scoped discovery lifetime. */
