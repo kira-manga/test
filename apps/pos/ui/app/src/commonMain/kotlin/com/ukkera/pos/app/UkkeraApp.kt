@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
@@ -249,6 +250,7 @@ private fun Sidebar(runtime: UkkeraRuntime, state: NavigationState, presentation
                         "▾",
                         color = Color(0xFFC5DBCF),
                         style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
             }
