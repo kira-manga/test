@@ -56,6 +56,11 @@ on:
         description: Install and verify the service-aware signed MSI control on Windows
         type: boolean
         default: false
+      windows_msi_run_id:
+        description: Optional run ID supplying pos-windows-fresh-service-test-msi-<run_id> for installed-ui Windows navigation
+        type: string
+        required: false
+        default: ''
       macos_console_navigation:
         description: Install the user LaunchAgent and open the real Master console through the macOS app
         type: boolean
@@ -95,6 +100,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          WINDOWS_MSI_RUN_ID: ${{ inputs.windows_msi_run_id }}
         run: |
           set -euo pipefail
           umask 077
@@ -102,16 +108,17 @@ jobs:
           mkdir -p "$work/public"
           case "$POS_UI_TARGET" in
             android)
-              cp testing-inputs/{ukkera-pos-testing.apk,apk-pair.json} "$work/"
-              export POS_UI_REVISION=46b89828ea133d9d5f7f802f2fa5546bbe3c31a6
+              gh run download 49728221550 --repo kira-manga/test --name pos-android-fresh-apk-49728221550 --dir "$work"
+              export POS_UI_REVISION=d05ddb2ed6226531cb51afed6d555fb4c5bdf617
               ;;
             windows)
-              gh run download 45051913690 --repo kira-manga/test --name pos-windows-fresh-service-test-msi-45051913690 --dir "$work/artifact"
-              export POS_UI_REVISION=e450ac51708ac9a2684187867e82467109b733d4
+              msi_run="${WINDOWS_MSI_RUN_ID:-45051913690}"
+              gh run download "$msi_run" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${msi_run}" --dir "$work/artifact"
+              export POS_UI_REVISION=d05ddb2ed6226531cb51afed6d555fb4c5bdf617
               ;;
             macos)
-              gh run download 44235850072 --repo kira-manga/test --name pos-macos-dmg-arm64-44235850072-1 --dir "$work/artifact"
-              export POS_UI_REVISION=3683670b29bb4cac7af7f0afcccd84c50627dca7
+              gh run download 49730931968 --repo kira-manga/test --name pos-macos-dmg-arm64-49730931968-1 --dir "$work/artifact"
+              export POS_UI_REVISION=d05ddb2ed6226531cb51afed6d555fb4c5bdf617
               ;;
           esac
           python scripts/pos/ui/prepare-artifact.py
@@ -586,7 +593,7 @@ jobs:
     timeout-minutes: 18
     env:
       POS_UI_TARGET: windows
-      POS_UI_REVISION: e450ac51708ac9a2684187867e82467109b733d4
+      POS_UI_REVISION: d05ddb2ed6226531cb51afed6d555fb4c5bdf617
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -602,7 +609,7 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/pos-ui"
           mkdir -p "$work/public"
-          gh run download 44257616578 --repo kira-manga/test --name pos-windows-msi-44257616578-1 --dir "$work/artifact"
+          gh run download 49730931968 --repo kira-manga/test --name pos-windows-msi-49730931968-1 --dir "$work/artifact"
           python scripts/pos/ui/prepare-artifact.py
       - name: Observe actual external-location UI and service identity
         if: inputs.windows_sparse_service
@@ -624,11 +631,13 @@ jobs:
           $work = Join-Path $env:RUNNER_TEMP 'pos-ui'
           $package = (Get-Content -LiteralPath (Join-Path $work 'package-path') -Raw).Trim()
           scripts/pos/ui/windows-service-msi-probe.ps1 -Package $package -Certificate apps/pos/apps/desktop/packaging/windows/UkkeraPOS-Test-Signing.cer -RetainVerifiedInstaller
+          $msiPath = Join-Path $work 'verified-msi/UkkeraPOS-Test-Service.msi'
+          (Get-FileHash -LiteralPath $msiPath -Algorithm SHA256).Hash.ToLowerInvariant() | Set-Content -NoNewline -LiteralPath (Join-Path $work 'verified-msi/msi.sha256')
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: inputs.windows_service_msi
         with:
           name: pos-windows-fresh-service-test-msi-${{ github.run_id }}
-          path: ${{ runner.temp }}/pos-ui/verified-msi/UkkeraPOS-Test-Service.msi
+          path: ${{ runner.temp }}/pos-ui/verified-msi
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

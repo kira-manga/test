@@ -15,11 +15,11 @@ jobs:
           - target: android
             network_side: android
             runner: ubuntu-24.04
-            revision: 46b89828ea133d9d5f7f802f2fa5546bbe3c31a6
+            revision: d05ddb2ed6226531cb51afed6d555fb4c5bdf617
           - target: macos
             network_side: ios
             runner: macos-26
-            revision: 3683670b29bb4cac7af7f0afcccd84c50627dca7
+            revision: d05ddb2ed6226531cb51afed6d555fb4c5bdf617
     runs-on: ${{ matrix.runner }}
     env:
       POS_UI_TARGET: ${{ matrix.target }}
@@ -54,9 +54,9 @@ jobs:
           mkdir -p "$work/public"
           python scripts/pos/ui/check-link-resources.py before_install
           if [[ "$POS_UI_TARGET" == android ]]; then
-            cp testing-inputs/{ukkera-pos-testing.apk,apk-pair.json} "$work/"
+            gh run download 49728221550 --repo kira-manga/test --name pos-android-fresh-apk-49728221550 --dir "$work"
           else
-            gh run download 44235850072 --repo kira-manga/test --name pos-macos-dmg-arm64-44235850072-1 --dir "$work/artifact"
+            gh run download 49730931968 --repo kira-manga/test --name pos-macos-dmg-arm64-49730931968-1 --dir "$work/artifact"
           fi
           python scripts/pos/ui/prepare-artifact.py
       - name: Generate the lane-local certificate and start the upstream rendezvous

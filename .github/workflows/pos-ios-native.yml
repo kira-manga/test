@@ -219,7 +219,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          pattern: pos-ios-*-${{ github.run_id }}-${{ github.run_attempt }}
+          pattern: pos-ios-*-${{ github.run_id }}-*
           path: stage-artifacts
 
       - name: Verify unified qualification gates
@@ -284,17 +284,19 @@ jobs:
               if expected and res != "success":
                   errors.append(f"stage {stage} expected success, got {res}")
 
-          def load_json(rel_path):
-              full = os.path.join("stage-artifacts", rel_path)
-              if not os.path.isfile(full):
-                  return None
-              with open(full, "r", encoding="utf-8") as fh:
-                  return json.load(fh)
+          def load_stage_json(prefix, rel_file):
+              for attempt in range(int(run_attempt), 0, -1):
+                  full = os.path.join("stage-artifacts", f"{prefix}-{run_id}-{attempt}", rel_file)
+                  if os.path.isfile(full):
+                      with open(full, "r", encoding="utf-8") as fh:
+                          return json.load(fh)
+              return None
 
           test_summary = None
           if run_tests:
-              test_summary = load_json(
-                  f"pos-ios-tests-{run_id}-{run_attempt}/diagnostics/kotlin-tests/ios-kotlin-test-summary.json"
+              test_summary = load_stage_json(
+                  "pos-ios-tests",
+                  "diagnostics/kotlin-tests/ios-kotlin-test-summary.json",
               )
               if not test_summary:
                   errors.append("missing ios-kotlin-test-summary.json from ios-kotlin-tests stage")
@@ -308,8 +310,9 @@ jobs:
 
           neg_summary = None
           if is_unfiltered_tests:
-              neg_summary = load_json(
-                  f"pos-ios-negative-probe-{run_id}-{run_attempt}/diagnostics/kotlin-tests/negative-unentitled-gateway-summary.json"
+              neg_summary = load_stage_json(
+                  "pos-ios-negative-probe",
+                  "diagnostics/kotlin-tests/negative-unentitled-gateway-summary.json",
               )
               if not neg_summary:
                   errors.append("missing negative-unentitled-gateway-summary.json from ios-negative-probe stage")
@@ -321,7 +324,7 @@ jobs:
 
           sim_manifest = None
           if build_sim:
-              sim_manifest = load_json(f"pos-ios-simulator-app-{run_id}-{run_attempt}/manifest.json")
+              sim_manifest = load_stage_json("pos-ios-simulator-app", "manifest.json")
               if not sim_manifest:
                   errors.append("missing manifest.json from ios-simulator-app stage")
               else:
@@ -333,7 +336,7 @@ jobs:
 
           archive_manifest = None
           if build_archive:
-              archive_manifest = load_json(f"pos-ios-device-archive-{run_id}-{run_attempt}/manifest.json")
+              archive_manifest = load_stage_json("pos-ios-device-archive", "manifest.json")
               if not archive_manifest:
                   errors.append("missing manifest.json from ios-device-archive stage")
               else:
