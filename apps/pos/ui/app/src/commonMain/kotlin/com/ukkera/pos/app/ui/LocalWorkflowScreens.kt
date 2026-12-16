@@ -648,7 +648,16 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val shortcutScope = rememberCoroutineScope()
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
-    val searchItemIndex = 1 + (if (showCatalogPublicationCards) 6 else 0) + (if (state.working) 1 else 0)
+    var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
+    val showCompanyCatalogCard = showCatalogPublicationCards && (companyCatalogBusy || catalogStep == CatalogPublicationStep.PRODUCT_SKU || catalogStep == CatalogPublicationStep.ALL)
+    val showFoodConfigCard = showCatalogPublicationCards && (foodConfigurationBusy || catalogStep == CatalogPublicationStep.FOOD_CONFIG || catalogStep == CatalogPublicationStep.ALL)
+    val showReturnRightsCard = showCatalogPublicationCards && (returnRightsBusy || catalogStep == CatalogPublicationStep.RETURN_RIGHTS || catalogStep == CatalogPublicationStep.ALL)
+    val showPricePolicyCard = showCatalogPublicationCards && (pricePolicyBusy || catalogStep == CatalogPublicationStep.PRICE_POLICY || catalogStep == CatalogPublicationStep.ALL)
+    val showCatalogReleaseCard = showCatalogPublicationCards && (catalogReleaseBusy || catalogStep == CatalogPublicationStep.CATALOG_RELEASE || catalogStep == CatalogPublicationStep.ALL)
+    val showSerialRegistrationCard = showCatalogPublicationCards && (serialRegistrationBusy || catalogStep == CatalogPublicationStep.SERIAL_REGISTRATION || catalogStep == CatalogPublicationStep.ALL)
+    val visibleCatalogCardsCount = (if (showCatalogPublicationCards) 1 else 0) +
+        listOf(showCompanyCatalogCard, showFoodConfigCard, showReturnRightsCard, showPricePolicyCard, showCatalogReleaseCard, showSerialRegistrationCard).count { it }
+    val searchItemIndex = 1 + visibleCatalogCardsCount + (if (state.working) 1 else 0)
     val focusSearch: () -> Unit = {
         if (state.form == null && !localBusy && !state.workflow.usesFoodQueries) {
             if (listState.layoutInfo.visibleItemsInfo.any { it.key == "local-workflow-search" }) {
@@ -840,8 +849,14 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     }
                 }
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-catalog-publication") {
+            if (showCatalogPublicationCards) item(key = "catalog-quick-guide-stepper") {
+                LocalCatalogQuickGuideCard(
+                    selectedStep = catalogStep,
+                    onSelectStep = { catalogStep = it },
+                    enabled = !state.working && state.form == null && !state.formFrozen,
+                )
+            }
+            if (showCompanyCatalogCard) item(key = "native-company-catalog-publication") {
                 LocalCompanyCatalogPublicationCard(runtime, token, model.companyCatalogDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !foodConfigurationBusy && !returnRightsBusy && !pricePolicyBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -853,8 +868,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     },
                     activationStaged = { controller.refreshConfigurationPending(it) })
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-food-configuration") {
+            if (showFoodConfigCard) item(key = "native-company-food-configuration") {
                 LocalFoodConfigurationCard(runtime, token, model.foodConfigurationDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !companyCatalogBusy && !returnRightsBusy && !pricePolicyBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -865,8 +879,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         controller.foodConfigurationGuard(draft || model.foodConfigurationDrafts.hasDraft, working)
                     }, activationStaged = { controller.refreshConfigurationPending(it) })
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-return-rights") {
+            if (showReturnRightsCard) item(key = "native-company-return-rights") {
                 LocalReturnRightsPublicationCard(runtime, token, model.returnRightsDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !companyCatalogBusy && !foodConfigurationBusy && !pricePolicyBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -877,8 +890,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         controller.returnRightsGuard(draft || model.returnRightsDrafts.hasDraft, working)
                     }, activationStaged = { controller.refreshConfigurationPending(it) })
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-price-policy") {
+            if (showPricePolicyCard) item(key = "native-company-price-policy") {
                 LocalPricePolicyPublicationCard(runtime, token, model.pricePolicyDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !companyCatalogBusy && !foodConfigurationBusy && !returnRightsBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -889,8 +901,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         controller.pricePolicyGuard(draft || model.pricePolicyDrafts.hasDraft, working)
                     }, receiptStaged = { controller.refreshConfigurationPending(it) })
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-catalog-release") {
+            if (showCatalogReleaseCard) item(key = "native-company-catalog-release") {
                 LocalCatalogReleasePublicationCard(runtime, token, model.catalogReleaseDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !companyCatalogBusy && !foodConfigurationBusy && !returnRightsBusy && !pricePolicyBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -901,8 +912,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         controller.catalogReleaseGuard(draft || model.catalogReleaseDrafts.hasDraft, working)
                     }, activationStaged = { controller.refreshConfigurationPending(it) })
             }
-            if (area == AppArea.CATALOG && state.reference?.kind !in setOf(
-                    LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)) item(key = "native-company-serial-registration") {
+            if (showSerialRegistrationCard) item(key = "native-company-serial-registration") {
                 LocalSerialRegistrationPublicationCard(runtime, token, model.serialRegistrationDrafts,
                     parentReady = !state.attachmentReviewRequired && !otherBusy && !companyCatalogBusy && !foodConfigurationBusy && !returnRightsBusy && !pricePolicyBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
                     mayStartNew = state.canStart,
@@ -961,6 +971,28 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             },
                         )
                     }
+                    if (state.workflow == LocalWorkflow.ORDERS &&
+                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
+                    ) {
+                        LocalOrdersQuickControls(
+                            currentSearch = state.search,
+                            enabled = !localBusy && !state.formFrozen,
+                            onApplySelector = { selector ->
+                                controller.changeSearch(selector, token)
+                                controller.refresh(token)
+                            },
+                        )
+                    }
+                    if (state.workflow == LocalWorkflow.RECEIVING) {
+                        LocalReceivingQuickControls(
+                            currentSearch = state.search,
+                            enabled = !localBusy && !state.formFrozen,
+                            onApplySelector = { selector ->
+                                controller.changeSearch(selector, token)
+                                controller.refresh(token)
+                            },
+                        )
+                    }
                     if (state.workflow == LocalWorkflow.INVENTORY) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(if (stockTransfersOnly) listOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
@@ -973,6 +1005,16 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                         LocalInventorySection.OPENING -> LocalText("Opening inventory", "المخزون الافتتاحي")
                                     })) }, modifier = Modifier.touchTarget())
                             }
+                        }
+                        if (state.inventorySection != LocalInventorySection.SETUP) {
+                            LocalInventoryQuickControls(
+                                currentSearch = state.search,
+                                enabled = !localBusy && !state.formFrozen,
+                                onApplySelector = { selector ->
+                                    controller.changeSearch(selector, token)
+                                    controller.refresh(token)
+                                },
+                            )
                         }
                     }
                     if (state.workflow == LocalWorkflow.PURCHASING) {
@@ -1030,26 +1072,25 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                 "Enter payment-correction:SALE_UUID, then choose Refresh.",
                                 "أدخل payment-correction:SALE_UUID ثم اختر تحديث.")))
                         }) else if (state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT, LocalWorkflow.RETURNS)) ({
-                            Column {
-                                if (state.workflow == LocalWorkflow.ORDERS) Text(language.text(LocalText(
-                                    "order:ID · handoff:ID · manager:ID (read-only) · reassign:ID (explicit manager action)",
-                                    "order:ID · handoff:ID · manager:ID (قراءة فقط) · reassign:ID (إجراء صريح للمدير)")))
-                                if (state.workflow != LocalWorkflow.RETURNS &&
-                                    runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED)
-                                    Text(language.text(LocalText("payment-correction:SALE (protected historical classification; no money movement)",
-                                        "payment-correction:SALE (تصنيف تاريخي محمي؛ دون حركة أموال)")))
-                                Text(language.text(LocalText(
-                                    "customer-receipt:SALE · customer-receipt-event:SALE:ORIGINAL-OPERATION (Returns: read-only evidence)",
-                                    "customer-receipt:SALE · customer-receipt-event:SALE:ORIGINAL-OPERATION (المرتجعات: دليل للقراءة فقط)")))
-                            }
-                        }) else if (stockTransfersOnly) ({
+                            Text(language.text(when (state.workflow) {
+                                LocalWorkflow.ORDERS -> LocalText(
+                                    "Use the tabs above or tap any order below; search by barcode or order ID.",
+                                    "استخدم علامات التبويب أعلاه أو اضغط على أي طلب أدناه؛ أو ابحث بالباركود أو معرف الطلب.")
+                                LocalWorkflow.RETURNS -> LocalText(
+                                    "Search by claim ID, or switch to Original receipt lookup above.",
+                                    "ابحث بمعرف المطالبة، أو انتقل إلى البحث عن الإيصال الأصلي أعلاه.")
+                                else -> LocalText(
+                                    "Scan a product barcode or search by SKU / order ID.",
+                                    "امسح باركود منتج أو ابحث بمعرف الصنف أو الطلب.")
+                            }))
+                        }) else if (stockTransfersOnly || state.workflow == LocalWorkflow.INVENTORY) ({
                             Text(language.text(LocalText(
-                                "sku:ID · transfer:ID · history on a selected position (cost permission required)",
-                                "sku:ID · transfer:ID · history في موضع مختار (يتطلب صلاحية التكلفة)")))
+                                "Use the tabs above to browse stock or look up a specific SKU or transfer ID.",
+                                "استخدم علامات التبويب أعلاه لتصفح المخزون أو البحث عن صنف أو نقل مخزون محدد.")))
                         }) else if (state.workflow == LocalWorkflow.RECEIVING) ({
                             Text(language.text(LocalText(
-                                "arrivals2 · arrival2:ID · arrival2-new:SUPPLIER/WAREHOUSE[/SKU-or--/DOCUMENT[,DOCUMENT]] · select a v2 warehouse/partition before arrival2-documents:DOCUMENT[,DOCUMENT], then Refresh · arrival2-serial:ID",
-                                "arrivals2 · arrival2:ID · arrival2-new:SUPPLIER/WAREHOUSE[/SKU-or--/DOCUMENT[,DOCUMENT]] · اختر مخزنًا أو جزءًا v2 قبل arrival2-documents:DOCUMENT[,DOCUMENT] ثم حدّث · arrival2-serial:ID")))
+                                "Use the tabs above for unpriced arrivals, new arrival forms, or serial lookups.",
+                                "استخدم علامات التبويب أعلاه للوصول غير المسعّر أو نماذج الوصول الجديدة أو البحث التسلسلي.")))
                         }) else null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
@@ -1401,7 +1442,22 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             Surface(onClick = { controller.selectRecord(record.reference, token) },
                                 enabled = record.selectable && !localBusy && !state.formFrozen, modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
                                 shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-                                Column(Modifier.padding(18.dp)) { RecordContents(record) }
+                                Column(Modifier.padding(18.dp)) {
+                                    RecordContents(record)
+                                    if (state.workflow == LocalWorkflow.ORDERS &&
+                                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                                        !state.managerOrderContext
+                                    ) {
+                                        LocalOrdersRecordQuickActions(
+                                            record = record,
+                                            enabled = !localBusy && !state.formFrozen,
+                                            onApplySelector = { selector ->
+                                                controller.changeSearch(selector, token)
+                                                controller.refresh(token)
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (state.managerOrderReview) page.managerQuoteDetails?.let { details ->

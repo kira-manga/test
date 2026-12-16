@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -218,17 +219,37 @@ private fun Sidebar(runtime: UkkeraRuntime, state: NavigationState, presentation
             Text(copy(Copy.BRAND), style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
         Text(copy(Copy.MENU), style = MaterialTheme.typography.labelSmall, color = Color(0xFFC5DBCF), modifier = Modifier.padding(vertical = 12.dp))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.stacks.keys.forEach { area ->
-                val isSelected = state.selectedArea == area
-                Button(onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                    modifier = Modifier.fillMaxWidth().touchTarget().semantics { selected = isSelected },
-                    shape = RoundedCornerShape(11.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = if (isSelected) Color(0xFFE7F2D0) else Forest,
-                        contentColor = if (isSelected) Forest else Color(0xFFDFECE4))) {
-                    PosIcon(areaGlyph(area), tint = if (isSelected) Forest else Color(0xFFDFECE4))
-                    Spacer(Modifier.width(12.dp))
-                    Text(areaTitle(area), modifier = Modifier.weight(1f))
+        val navScroll = rememberScrollState()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(Modifier.fillMaxSize().verticalScroll(navScroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.stacks.keys.forEach { area ->
+                    val isSelected = state.selectedArea == area
+                    Button(onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
+                        modifier = Modifier.fillMaxWidth().touchTarget().semantics { selected = isSelected },
+                        shape = RoundedCornerShape(11.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isSelected) Color(0xFFE7F2D0) else Forest,
+                            contentColor = if (isSelected) Forest else Color(0xFFDFECE4))) {
+                        PosIcon(areaGlyph(area), tint = if (isSelected) Forest else Color(0xFFDFECE4))
+                        Spacer(Modifier.width(12.dp))
+                        Text(areaTitle(area), modifier = Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            if (navScroll.canScrollForward) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Forest))),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Text(
+                        "▾",
+                        color = Color(0xFFC5DBCF),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
             }
         }
