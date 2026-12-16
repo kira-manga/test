@@ -1,0 +1,93 @@
+package com.ukkera.pos.security
+
+import com.sun.jna.Platform
+import dev.p2pkit.core.security.JvmSecureIdentityStore
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MacMasterKeychainSelectionTest {
+    @Test
+    fun selectModePrefersDataProtectionWhenEntitledAndFallsBackOnlyOnMissingEntitlement() {
+        assertEquals(
+            MacMasterKeychainMode.DATA_PROTECTION,
+            MacMasterKeychainSelection.selectMode(MacMasterKeychainSelection.ERR_SEC_SUCCESS),
+        )
+        assertEquals(
+            MacMasterKeychainMode.DATA_PROTECTION,
+            MacMasterKeychainSelection.selectMode(MacMasterKeychainSelection.ERR_SEC_ITEM_NOT_FOUND),
+        )
+        assertEquals(
+            MacMasterKeychainMode.LOGIN_KEYCHAIN,
+            MacMasterKeychainSelection.selectMode(MacMasterKeychainSelection.ERR_SEC_MISSING_ENTITLEMENT),
+        )
+    }
+
+    @Test
+    fun selectModeFailsClosedOnLockedOrDeniedKeychainErrors() {
+        val failingStatuses = listOf(-25308, -25293, -25291, -50, -1)
+        for (status in failingStatuses) {
+            assertFailsWith<IllegalStateException>("Status $status must fail closed") {
+                MacMasterKeychainSelection.selectMode(status)
+            }
+        }
+    }
+
+    @Test
+    fun loginDesktopCustodyRefusesHardwareProtectionDowngrade() {
+        val fakeStore = object : JvmSecureIdentityStore {
+            override fun read(namespace: String): ByteArray? = null
+            override fun putIfAbsent(namespace: String, value: ByteArray): ByteArray = value.copyOf()
+            override fun delete(namespace: String): Boolean = false
+        }
+        val secureHardwareFailure = assertFailsWith<SelfOwnedFailureV1> {
+            MacLoginDesktopKeyCustody(fakeStore, SelfOwnedKeyProtectionV1.SECURE_HARDWARE)
+        }
+        assertEquals(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM, secureHardwareFailure.reason)
+
+        val strongBoxFailure = assertFailsWith<SelfOwnedFailureV1> {
+            MacLoginDesktopKeyCustody(fakeStore, SelfOwnedKeyProtectionV1.STRONGBOX)
+        }
+        assertEquals(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM, strongBoxFailure.reason)
+    }
+
+    @Test
+    fun macHostProbesKeychainAndCompletesMasterCustodyRoundTripWithout34018() {
+        if (!Platform.isMac()) return
+        val mode = MacMasterKeychainSelection.probeMode()
+        val store = MacMasterKeychainSelection.openIdentityStore(mode)
+        val namespace = "ukkera-pr1-mac-master-test-${UUID.randomUUID()}"
+        val payload = "mac-master-roundtrip-${UUID.randomUUID()}".toByteArray(Charsets.UTF_8)
+        try {
+            assertNull(store.read(namespace))
+            assertContentEquals(payload, store.putIfAbsent(namespace, payload))
+            assertContentEquals(payload, assertNotNull(store.read(namespace)))
+        } finally {
+            store.delete(namespace)
+        }
+
+        if (mode == MacMasterKeychainMode.LOGIN_KEYCHAIN) {
+            val custody = MacLoginDesktopKeyCustody(store, SelfOwnedKeyProtectionV1.OS_ISOLATED)
+            val aesAlias = "pr1-aes-${UUID.randomUUID()}"
+            val aad = "aad-v1".toByteArray(Charsets.UTF_8)
+            val plaintext = "master-secret-payload".toByteArray(Charsets.UTF_8)
+            custody.createAes(aesAlias)
+            val (nonce, ciphertext) = custody.sealAes(aesAlias, aad, plaintext)
+            assertContentEquals(plaintext, custody.openAes(aesAlias, aad, nonce, ciphertext))
+
+            val p256Alias = "pr1-p256-${UUID.randomUUID()}"
+            assertNull(custody.p256Point(p256Alias))
+            val point = custody.createP256(p256Alias)
+            assertEquals(65, point.size)
+            assertContentEquals(point, assertNotNull(custody.p256Point(p256Alias)))
+            val message = "mac-master-p256-sign-check".toByteArray(Charsets.UTF_8)
+            val sig = custody.signP256(p256Alias, message)
+            assertTrue(JvmP256Primitives.verify(point, message, sig))
+        }
+    }
+}
