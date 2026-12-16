@@ -977,20 +977,14 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         LocalOrdersQuickControls(
                             currentSearch = state.search,
                             enabled = !localBusy && !state.formFrozen,
-                            onApplySelector = { selector ->
-                                controller.changeSearch(selector, token)
-                                controller.refresh(token)
-                            },
+                            onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                         )
                     }
                     if (state.workflow == LocalWorkflow.RECEIVING) {
                         LocalReceivingQuickControls(
                             currentSearch = state.search,
                             enabled = !localBusy && !state.formFrozen,
-                            onApplySelector = { selector ->
-                                controller.changeSearch(selector, token)
-                                controller.refresh(token)
-                            },
+                            onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                         )
                     }
                     if (state.workflow == LocalWorkflow.INVENTORY) {
@@ -1006,14 +1000,11 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     })) }, modifier = Modifier.touchTarget())
                             }
                         }
-                        if (state.inventorySection != LocalInventorySection.SETUP) {
+                        if (state.inventorySection in setOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)) {
                             LocalInventoryQuickControls(
                                 currentSearch = state.search,
                                 enabled = !localBusy && !state.formFrozen,
-                                onApplySelector = { selector ->
-                                    controller.changeSearch(selector, token)
-                                    controller.refresh(token)
-                                },
+                                onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                             )
                         }
                     }
@@ -1073,9 +1064,15 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                 "أدخل payment-correction:SALE_UUID ثم اختر تحديث.")))
                         }) else if (state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT, LocalWorkflow.RETURNS)) ({
                             Text(language.text(when (state.workflow) {
-                                LocalWorkflow.ORDERS -> LocalText(
-                                    "Use the tabs above or tap any order below; search by barcode or order ID.",
-                                    "استخدم علامات التبويب أعلاه أو اضغط على أي طلب أدناه؛ أو ابحث بالباركود أو معرف الطلب.")
+                                LocalWorkflow.ORDERS -> if (runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED) {
+                                    LocalText(
+                                        "Use the tabs above or tap any order below; search by barcode or order ID.",
+                                        "استخدم علامات التبويب أعلاه أو اضغط على أي طلب أدناه؛ أو ابحث بالباركود أو معرف الطلب.")
+                                } else {
+                                    LocalText(
+                                        "Tap any order below or search by barcode or order ID.",
+                                        "اضغط على أي طلب أدناه أو ابحث بالباركود أو معرف الطلب.")
+                                }
                                 LocalWorkflow.RETURNS -> LocalText(
                                     "Search by claim ID, or switch to Original receipt lookup above.",
                                     "ابحث بمعرف المطالبة، أو انتقل إلى البحث عن الإيصال الأصلي أعلاه.")
@@ -1451,10 +1448,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                         LocalOrdersRecordQuickActions(
                                             record = record,
                                             enabled = !localBusy && !state.formFrozen,
-                                            onApplySelector = { selector ->
-                                                controller.changeSearch(selector, token)
-                                                controller.refresh(token)
-                                            },
+                                            onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                                         )
                                     }
                                 }

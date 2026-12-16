@@ -874,6 +874,41 @@ internal class LocalWorkflowController(
         }
     }
 
+    /**
+     * Atomically applies a quick-control lookup selector, clearing any previously selected
+     * record reference and stale page before issuing a fresh Master-authorized read.
+     */
+    fun applyQuickSelector(value: String, token: NavigationToken) {
+        if (state.value.workflow == LocalWorkflow.REPORTS || state.value.workflow.usesFoodQueries) return
+        if (state.value.workflow == LocalWorkflow.INVENTORY &&
+            state.value.inventorySection !in setOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
+        ) return
+        if (paymentCorrectionsOnly && value.isNotEmpty() && !value.startsWith("payment-correction:")) return
+        if (customerReceiptsOnly && value.isNotEmpty() &&
+            !value.startsWith("customer-receipt:") && !value.startsWith("customer-receipt-event:")
+        ) return
+        if (!accepts(token) || state.value.working || state.value.form != null || state.value.formFrozen || value.length > 256) return
+        supplierPhysical.deactivate()
+        retailPhysical.deactivate()
+        mutableState.value = state.value.copy(
+            search = value,
+            reference = null,
+            page = null,
+            priceDraft = null,
+            pricePreview = null,
+            readProblem = null,
+        )
+        if (state.value.workflow != LocalWorkflow.CASH &&
+            !state.value.managerOrderContext &&
+            !value.startsWith("customer-receipt:") &&
+            !value.startsWith("customer-receipt-event:") &&
+            !value.startsWith("payment-correction:")
+        ) {
+            activateRetailPhysical(state.value.workflow, null, state.value.foodQuery)
+        }
+        load(null)
+    }
+
     fun selectWorkflow(workflow: LocalWorkflow, token: NavigationToken) {
         if (invoiceOnly && workflow != LocalWorkflow.PURCHASING) return
         if ((foodChecksOnly || foodCashFinancialOnly) && workflow != LocalWorkflow.FOOD) return

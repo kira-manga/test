@@ -299,15 +299,18 @@ internal fun buildReceivingNewArrivalSelector(
     val skuTrimmed = optionalSkuId.trim()
     val sku = if (skuTrimmed.isEmpty()) null else runCatching { DomainId(skuTrimmed) }.getOrNull() ?: return null
     val docs = optionalDocumentsCsv.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-    if (docs.any { runCatching { DomainId(it) }.isFailure }) return null
-    return buildString {
+    if (docs.size > 2) return null
+    val parsedDocs = docs.map { runCatching { DomainId(it) }.getOrNull() ?: return null }
+    if (parsedDocs.map { it.value }.distinct().size != parsedDocs.size) return null
+    val selector = buildString {
         append("arrival2-new:")
         append(sup.value).append('/').append(wh.value)
-        if (sku != null || docs.isNotEmpty()) {
+        if (sku != null || parsedDocs.isNotEmpty()) {
             append('/').append(sku?.value ?: "-")
-            if (docs.isNotEmpty()) append('/').append(docs.joinToString(","))
+            if (parsedDocs.isNotEmpty()) append('/').append(parsedDocs.joinToString(",") { it.value })
         }
     }
+    return selector.takeIf { it.length <= 256 }
 }
 
 internal fun buildReceivingLookupSelector(mode: ReceivingLookupMode, rawId: String): String? = when (mode) {
@@ -340,7 +343,15 @@ internal fun LocalReceivingQuickControls(
     var warehouseId by remember { mutableStateOf("") }
     var skuId by remember { mutableStateOf("") }
     var docsCsv by remember { mutableStateOf("") }
-    var lookupId by remember { mutableStateOf("") }
+    var lookupId by remember(currentSearch) {
+        mutableStateOf(
+            when {
+                currentSearch.startsWith("arrival2-serial:") -> currentSearch.removePrefix("arrival2-serial:")
+                currentSearch.startsWith("arrival2:") -> currentSearch.removePrefix("arrival2:")
+                else -> ""
+            },
+        )
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -367,17 +378,24 @@ internal fun LocalReceivingQuickControls(
         }
         if (mode == ReceivingLookupMode.NEW_ARRIVAL) {
             val built = buildReceivingNewArrivalSelector(supplierId, warehouseId, skuId, docsCsv)
+            val supplierInvalid = supplierId.isNotBlank() && runCatching { DomainId(supplierId.trim()) }.isFailure
+            val warehouseInvalid = warehouseId.isNotBlank() && runCatching { DomainId(warehouseId.trim()) }.isFailure
+            val skuInvalid = skuId.isNotBlank() && runCatching { DomainId(skuId.trim()) }.isFailure
+            val rawDocs = docsCsv.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+            val docsInvalid = rawDocs.size > 2 ||
+                rawDocs.any { runCatching { DomainId(it) }.isFailure } ||
+                rawDocs.map { runCatching { DomainId(it).value }.getOrNull() }.distinct().size != rawDocs.size
             Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(language.text(LocalText("Prepare unpriced supplier arrival", "تجهيز وصول مورد غير مسعّر")), style = MaterialTheme.typography.titleSmall)
-                    OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true,
+                    OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true, isError = supplierInvalid,
                         label = { Text(language.text(LocalText("Supplier ID (required)", "معرف المورد (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true,
+                    OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true, isError = warehouseInvalid,
                         label = { Text(language.text(LocalText("Warehouse ID (required)", "معرف المخزن (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true,
+                    OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true, isError = skuInvalid,
                         label = { Text(language.text(LocalText("Item / SKU ID (optional)", "معرف الصنف (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(docsCsv, { docsCsv = it.take(256) }, enabled = enabled, singleLine = true,
-                        label = { Text(language.text(LocalText("Supplier document IDs, comma-separated (optional)", "معرفات مستندات المورد مفصولة بفواصل (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(docsCsv, { docsCsv = it.take(128) }, enabled = enabled, singleLine = true, isError = docsInvalid,
+                        label = { Text(language.text(LocalText("Up to 2 unique supplier document IDs, comma-separated (optional)", "حتى معرفَين فريدين لمستندات المورد مفصولين بفواصل (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
                     Button(
                         onClick = { built?.let(onApplySelector) },
                         enabled = enabled && built != null,
