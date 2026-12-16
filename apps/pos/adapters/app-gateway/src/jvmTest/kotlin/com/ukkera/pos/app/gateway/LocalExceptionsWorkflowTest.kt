@@ -1,0 +1,286 @@
+package com.ukkera.pos.app.gateway
+
+import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.LocalWorkflowQuery
+import com.ukkera.pos.database.LocalMasterClient
+import com.ukkera.pos.database.LocalMasterEndpointHealth
+import com.ukkera.pos.database.LookupReply
+import com.ukkera.pos.database.MutationReply
+import com.ukkera.pos.database.MutationRequest
+import com.ukkera.pos.database.ReadFailure
+import com.ukkera.pos.database.ReadReply
+import com.ukkera.pos.database.ReadRequest
+import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.sales.store.LocalBranchReportAmountV1
+import com.ukkera.pos.sales.store.LocalBranchReportDeliveryV1
+import com.ukkera.pos.sales.store.LocalBranchReportMetricV1
+import com.ukkera.pos.sales.store.LocalBranchReportQueryV1
+import com.ukkera.pos.sales.store.LocalBranchReportReadCodec
+import com.ukkera.pos.sales.store.LocalBranchReportResultV1
+import com.ukkera.pos.sales.store.LocalBranchReportRowV1
+import com.ukkera.pos.sales.store.LocalBranchReportSectionV1
+import com.ukkera.pos.sales.store.LocalBranchSummaryCodec
+import com.ukkera.pos.sales.store.LocalBranchSummaryV1
+import com.ukkera.pos.security.ActivatedLocalPolicy
+import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.LocalAuthenticationResult
+import com.ukkera.pos.security.LocalGatewayCredentials
+import com.ukkera.pos.security.LocalLoginIdentifier
+import com.ukkera.pos.security.LocalSessionPolicy
+import com.ukkera.pos.security.LocalSessionView
+import com.ukkera.pos.security.LocalSessionViewResult
+import com.ukkera.pos.security.LocalSignOutResult
+import com.ukkera.pos.security.OpaqueCredential
+import com.ukkera.pos.security.SessionGeneration
+import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.types.BusinessDate
+import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.security.MonotonicMoment
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UtcInstant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class LocalExceptionsWorkflowTest {
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = false }
+    private val scope = BranchScope(
+        DomainId("11000000-0000-4000-8000-000000000001"),
+        DomainId("11000000-0000-4000-8000-000000000002"),
+        DomainId("11000000-0000-4000-8000-000000000003"),
+    )
+    private val actorId = DomainId("11000000-0000-4000-8000-000000000004")
+    private val deviceId = DomainId("11000000-0000-4000-8000-000000000005")
+    private val sessionId = DomainId("11000000-0000-4000-8000-000000000006")
+    private val connectionId = DomainId("11000000-0000-4000-8000-000000000007")
+    private val cashSessionId = DomainId("22000000-0000-4000-8000-000000000001")
+    private val collectionId = DomainId("22000000-0000-4000-8000-000000000002")
+    private val orderId = DomainId("22000000-0000-4000-8000-000000000003")
+    private val observedAt = UtcInstant.parseCanonical("2026-12-16T12:00:00Z")
+    private val egpZero = Money(Currency.EGP, 0L)
+
+    private fun buildAccess(
+        isCurrent: () -> Boolean = { true },
+        reader: suspend (ReadRequest) -> ReadReply,
+    ): GatewayAccess {
+        val endpoint = object : LocalMasterClient {
+            override val health = MutableStateFlow(LocalMasterEndpointHealth.ACTIVE)
+            override suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply =
+                error("Unused in exceptions read test")
+            override suspend fun lookup(credentials: LocalGatewayCredentials, identity: OperationIdentity): LookupReply =
+                error("Unused in exceptions read test")
+            override suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply = reader(request)
+            override suspend fun signIn(connectionId: DomainId, login: LocalLoginIdentifier, password: CharArray,
+                explicitDeviceMove: Boolean): LocalAuthenticationResult = error("Unused")
+            override suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult = error("Unused")
+            override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = error("Unused")
+            override suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult = error("Unused")
+        }
+        val lease = LocalWorkflowCredentialLease(
+            LocalGatewayCredentials(connectionId, OpaqueCredential("test-bearer-token-0001".encodeToByteArray())),
+            isCurrent,
+        )
+        val view = LocalSessionView(
+            actorId = actorId,
+            scope = scope,
+            deviceId = deviceId,
+            sessionId = sessionId,
+            generation = SessionGeneration(1),
+            login = LocalLoginIdentifier("supervisor"),
+            policy = ActivatedLocalPolicy(
+                scope = scope,
+                actorId = actorId,
+                revision = Revision(1),
+                grants = emptyList(),
+                sessionPolicy = LocalSessionPolicy(maximumConcurrentSessions = 2),
+                throttlePolicy = ThrottlePolicy(),
+            ),
+            accessExpiresAt = MonotonicMoment(deviceId, 1_000_000L),
+            workExpiresAt = MonotonicMoment(deviceId, 2_000_000L),
+        )
+        val installation = LocalWorkflowInstallation(
+            commands = emptySet(),
+            reads = setOf(
+                LocalBranchSummaryCodec.QUERY,
+                LocalBranchReportReadCodec.QUERY,
+            ),
+        )
+        return GatewayAccess(endpoint, lease, view, installation)
+    }
+
+    private fun summaryBytes(): StoredBytes {
+        val summary = LocalBranchSummaryV1(
+            branchId = scope.branchId,
+            currency = Currency.EGP,
+            observedAt = observedAt,
+            truncated = false,
+            paidSaleCount = 4,
+            paidSalesBeforeDiscount = Money(Currency.EGP, 50_000L),
+            paidSalesAdvertisedDiscount = egpZero,
+            paidSalesTotal = Money(Currency.EGP, 50_000L),
+            paidSalesItemNet = Money(Currency.EGP, 43_860L),
+            paidSalesItemTax = Money(Currency.EGP, 6_140L),
+            paidSalesChargeNet = egpZero,
+            paidSalesChargeTax = egpZero,
+            acceptedReturnCount = 0,
+            acceptedReturnAmount = egpZero,
+            actualRefunds = egpZero,
+            refundDue = Money(Currency.EGP, 2_500L),
+            cashRefunds = egpZero,
+            externalRefunds = egpZero,
+            cashSessionCount = 2,
+            openCashSessionCount = 1,
+            closedCashSessionCount = 1,
+            totalExpectedCash = Money(Currency.EGP, 25_000L),
+            totalClosingVariance = Money(Currency.EGP, -1_500L),
+            totalSafeDrops = egpZero,
+            safeTransferCount = 1,
+            pendingSafeTransferCount = 1,
+            totalSafeTransferAmount = Money(Currency.EGP, 10_000L),
+            containerDepositCount = 0,
+            containerDepositCollected = egpZero,
+            containerDepositRefunded = egpZero,
+            containerDepositOutstanding = egpZero,
+            collectionCount = 1,
+            collectionsLockedPayable = Money(Currency.EGP, 12_000L),
+            collectionsActualCollected = Money(Currency.EGP, 7_000L),
+            collectionsRemainingPayable = Money(Currency.EGP, 5_000L),
+            unresolvedCollectionAttempts = 1,
+            wholePeriod = true,
+        )
+        return StoredBytes(json.encodeToString(LocalBranchSummaryV1.serializer(), summary).encodeToByteArray())
+    }
+
+    private fun reportReply(page: LocalBranchReportResultV1.Page): ReadReply.Data =
+        ReadReply.Data(
+            StoredBytes(json.encodeToString(LocalBranchReportResultV1.serializer(), page).encodeToByteArray()),
+            Revision(9),
+            observedAt,
+        )
+
+    private fun fullCashRow(): LocalBranchReportRowV1 = LocalBranchReportRowV1(
+        id = cashSessionId,
+        revision = Revision(3),
+        status = "SUBMITTED_CLOSED",
+        businessDate = BusinessDate.parseCanonical("2026-12-16"),
+        pendingCount = 0,
+        amounts = listOf(
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.OPENING_FLOAT, Money(Currency.EGP, 10_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_RECEIVED, Money(Currency.EGP, 15_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CHANGE_GIVEN, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_REFUNDS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.PAY_INS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.PAY_OUTS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.SAFE_DROPS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXPECTED_CASH, Money(Currency.EGP, 25_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.RESERVED_CASH_OUT, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_COLLECTIONS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CLOSING_EXPECTED, Money(Currency.EGP, 25_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_COUNT, Money(Currency.EGP, 23_500L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.VARIANCE, Money(Currency.EGP, -1_500L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.RETAINED_FLOAT, Money(Currency.EGP, 10_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_SAFE_DELIVERY, Money(Currency.EGP, 13_500L)),
+        ),
+    )
+
+    private fun unresolvedCollectionRow(): LocalBranchReportRowV1 = LocalBranchReportRowV1(
+        id = collectionId,
+        revision = Revision(2),
+        relatedDocumentId = orderId,
+        status = "OUTCOME_UNKNOWN",
+        pendingCount = 1,
+        amounts = listOf(
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.LOCKED_PAYABLE, Money(Currency.EGP, 12_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_COLLECTIONS, Money(Currency.EGP, 7_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.REMAINING_COLLECTION, Money(Currency.EGP, 5_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_COLLECTIONS, Money(Currency.EGP, 7_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_COLLECTIONS, egpZero),
+        ),
+    )
+
+    @Test
+    fun exceptionsWorkflowSurfacesVariancesAndUnresolvedCollectionsWithoutNotImplemented(): Unit = runBlocking {
+        val access = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    val rows = when (q.section) {
+                        LocalBranchReportSectionV1.CASH_SESSIONS -> listOf(fullCashRow())
+                        LocalBranchReportSectionV1.COLLECTIONS -> listOf(unresolvedCollectionRow())
+                        else -> emptyList()
+                    }
+                    reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, rows, null, q.profile))
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+
+        val page = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        assertEquals(LocalWorkflow.EXCEPTIONS, page.workflow)
+        assertTrue(page.records.all { it.reference.kind == LocalRecordKind.EXCEPTION })
+        assertTrue(page.records.any { it.title.english == "Branch exceptions overview" })
+        assertTrue(page.records.any { it.reference.id == cashSessionId && it.title.english == "Cash session exception" })
+        assertTrue(page.records.any { it.reference.id == collectionId && it.title.english == "Unresolved retail collection" })
+        assertNotNull(page.notice)
+
+        // Category filter "cash" keeps overview + cash variance, omits unresolved retail collection
+        val cashOnly = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "cash"))
+        assertTrue(cashOnly.records.any { it.reference.id == cashSessionId })
+        assertFalse(cashOnly.records.any { it.reference.id == collectionId })
+
+        // Category filter "payments" keeps overview + unresolved collection, omits cash variance
+        val paymentsOnly = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
+        assertTrue(paymentsOnly.records.any { it.reference.id == collectionId })
+        assertFalse(paymentsOnly.records.any { it.reference.id == cashSessionId })
+    }
+
+    @Test
+    fun partialDenialDisclosesRestrictedSourcesInsteadOfZero(): Unit = runBlocking {
+        val access = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                else -> ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
+            }
+        }
+        val page = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        assertEquals(1, page.records.size)
+        val notice = assertNotNull(page.notice)
+        assertTrue(notice.english.contains("Not authorized for:"))
+        assertTrue(notice.english.contains("never treated as zero"))
+    }
+
+    @Test
+    fun totalDenialFailsClosedWithDenied(): Unit = runBlocking {
+        val access = buildAccess { ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED) }
+        val failure = assertFailsWith<GatewayFailure> {
+            readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        }
+        assertEquals(LocalServiceProblem.DENIED, failure.problem)
+    }
+
+    @Test
+    fun endedSessionPropagatesImmediately(): Unit = runBlocking {
+        var alive = true
+        val access = buildAccess(isCurrent = { alive }) {
+            alive = false
+            ReadReply.Unavailable(ReadFailure.AUTHORIZATION_DENIED)
+        }
+        val failure = assertFailsWith<GatewayFailure> {
+            readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS))
+        }
+        assertEquals(LocalServiceProblem.SESSION_ENDED, failure.problem)
+    }
+}

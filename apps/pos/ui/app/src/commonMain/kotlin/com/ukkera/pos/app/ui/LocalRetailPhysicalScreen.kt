@@ -66,6 +66,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 LocalWorkflow.FOOD -> if (foodRefundLane) retailText("Accepted FOOD cash-refund payout and same-cashier recovery", "صرف رد نقدية الطعام المقبول والاسترداد للموظف نفسه")
                     else retailText("Food cash collection and linked-evidence reconciliation", "تحصيل نقدية الطعام وتسوية الأدلة المرتبطة")
                 LocalWorkflow.RETURNS -> retailText("Accepted retail refund payout and same-ID reconciliation", "صرف رد التجزئة المقبول والتسوية بنفس المعرف")
+                LocalWorkflow.EXCEPTIONS -> retailText("Supervisor physical payment & refund reconciliation", "تسوية المشرف للمدفوعات والمرتجعات الفعلية")
                 else -> retailText("Retail collection, refund and reconciliation", "تحصيل التجزئة والرد والتسوية")
             })
             if (foodRefundLane) Notice(retailText(

@@ -1,4 +1,4 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=5c4464de2934e2322d7c65cd066e87f757cc7707
-apps_pos_tree=cf5493dccf484587838a12a3a7faf0857751b302
+branch=pos/pr3-supervisor-exceptions
+commit=09ef27770088c50f4a345cb93834564746867811
+apps_pos_tree=8188a6076419c787a507cfcd11d41bd9ab9cb6e3

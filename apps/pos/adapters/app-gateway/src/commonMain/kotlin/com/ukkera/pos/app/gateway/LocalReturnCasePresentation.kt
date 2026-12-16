@@ -110,7 +110,7 @@ private fun returnBindingValue(value: LocalReturnCaseReceiptBindingV1): LocalRec
 
 private fun returnIdsText(ids: List<DomainId>): LocalText = if (ids.isEmpty()) optionalReturnText(null) else literal(ids.joinToString("\n") { it.value })
 private fun optionalReturnText(value: String?): LocalText = value?.let(::literal) ?: text("Not supplied / not established", "غير مقدم أو غير متحقق منه")
-private fun returnCaseStage(value: LocalReturnCaseStageV1): LocalText = when (value) {
+internal fun returnCaseStage(value: LocalReturnCaseStageV1): LocalText = when (value) {
     LocalReturnCaseStageV1.PENDING -> text("Claim pending — not erased or paid", "مطالبة معلقة — لم تُمحَ ولم تُدفع")
     LocalReturnCaseStageV1.BOUND_UNACCEPTED -> text("Qualified refund claim — not yet accepted", "مطالبة رد مؤهلة — لم تُقبل بعد")
     LocalReturnCaseStageV1.ACCEPTED_DISPOSITION_PENDING -> text("Accepted — stock disposition remains separate", "مقبولة — التصرف بالمخزون منفصل")
