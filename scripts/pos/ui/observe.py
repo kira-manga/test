@@ -122,22 +122,33 @@ def click_known_windows_role(client, console=False):
 
 def observed_windows_service_console(capture, before_sha):
     # Verify the Windows Master console transitioned cleanly away from the
-    # Local Entry / Mode Selection screens and rendered connected console chrome.
+    # Local Entry / Mode Selection screens and rendered connected console chrome:
+    # top-left Material3 purple "Master employee administration" button plus
+    # lower emerald "Create a new local company" button inside LocalSetupScreen.
     from PIL import Image
 
     if hashlib.sha256(capture.read_bytes()).hexdigest() == before_sha:
         return False
     image = Image.open(capture).convert("RGB")
-    green_rows = []
-    for y in range(min(180, image.height)):
+    top_button_rows = []
+    for y in range(min(140, image.height)):
         cnt = sum(
-            1 for x in range(16, min(360, image.width), 6)
+            1 for x in range(16, min(300, image.width), 6)
+            if (70 <= image.getpixel((x, y))[0] <= 135 and
+                55 <= image.getpixel((x, y))[1] <= 115 and
+                130 <= image.getpixel((x, y))[2] <= 200)
+        )
+        if cnt >= 18:
+            top_button_rows.append(y)
+    bottom_green_rows = []
+    for y in range(min(360, image.height), image.height):
+        cnt = sum(
+            1 for x in range(100, min(700, image.width), 10)
             if image.getpixel((x, y))[0] < 40 and image.getpixel((x, y))[1] > 80
         )
-        if cnt >= 20:
-            green_rows.append(y)
-    # Connected Master console renders the top-left "Master employee administration" button.
-    return len(green_rows) >= 16
+        if cnt >= 30:
+            bottom_green_rows.append(y)
+    return len(top_button_rows) >= 16 and len(bottom_green_rows) >= 16
 
 
 def verify_macos_service(client, observed):
