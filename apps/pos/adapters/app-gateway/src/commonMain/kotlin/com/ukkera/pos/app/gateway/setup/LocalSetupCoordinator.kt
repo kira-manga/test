@@ -189,6 +189,7 @@ public class LocalSetupCoordinator(
     private var lanPairingServer: LanPairingServerHandle? = null
     private var lanPairingState: LanPairingCourierState? = null
     private var lanPairingInvite: LocalLanPairingInviteV1? = null
+    private var lanPairingExpiryJob: Job? = null
     private var lanPairingStatus: LocalText? = null
     private var lanPairingStatusCaution: Boolean = false
     private var active: Work? = null
@@ -1373,6 +1374,7 @@ public class LocalSetupCoordinator(
                     it.automaticResumeRequested = automatic
                     lanAttachment = it
                     target.lanTransferEntered = true
+                    stopLanPairingCourierLocked()
                     view = view.copy(freshDevicePairing = null)
                     publishLocked()
                 }
@@ -2589,6 +2591,7 @@ public class LocalSetupCoordinator(
                 val selection = com.ukkera.pos.app.setup.LocalSetupDeviceReadmissionSelection(deviceId, mode)
                 val original = LocalSetupFreshDeviceMasterOriginal(deviceAdmissionContext(target), DomainId.random(), selection)
                 target.freshPairingOriginal = original
+                withSetupLock(gate) { stopLanPairingCourierLocked() }
                 presentFreshMaster(original, LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT, inventory)
             }
         }
@@ -2604,6 +2607,7 @@ public class LocalSetupCoordinator(
                     it.requestId in target.confirmedFreshPairingRequests) }
                 val original = LocalSetupFreshDeviceMasterOriginal(deviceAdmissionContext(target), DomainId.random())
                 target.freshPairingOriginal = original
+                withSetupLock(gate) { stopLanPairingCourierLocked() }
                 presentFreshMaster(original, LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT, inventory)
             }
         }
@@ -2612,7 +2616,12 @@ public class LocalSetupCoordinator(
     override fun inspectFreshDevicePairing(originalRequestId: DomainId) {
         start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
             val target = requireDeviceAdmissionTarget(); val client = requireNotNull(target.localClient)
-            operation { inspectFreshMaster(target, client, originalRequestId) }
+            operation {
+                withSetupLock(gate) {
+                    if (target.freshPairingOriginal?.requestId != originalRequestId) stopLanPairingCourierLocked()
+                }
+                inspectFreshMaster(target, client, originalRequestId)
+            }
         }
     }
 
@@ -3070,8 +3079,10 @@ public class LocalSetupCoordinator(
             val courierState = LanPairingCourierState(token) {
                 withSetupLock(gate) { publishLocked() }
             }
+            var startedHandle: LanPairingServerHandle? = null
             try {
                 val handle = startLanPairingServer(trimmed, courierState, scope)
+                startedHandle = handle
                 val invite = LocalLanPairingInviteV1(
                     scope = target.context.materialAtOpen.coordinates.scope,
                     hostAddress = handle.boundAddress,
@@ -3081,12 +3092,31 @@ public class LocalSetupCoordinator(
                 lanPairingServer = handle
                 lanPairingState = courierState
                 lanPairingInvite = invite
+                lanPairingExpiryJob = scope.launch {
+                    delay(LAN_PAIRING_SESSION_TTL)
+                    withSetupLock(gate) {
+                        if (lanPairingState === courierState) {
+                            stopLanPairingCourierLocked()
+                            lanPairingStatus = LocalText(
+                                "QR & LAN pairing session expired after 15 minutes. Start a new session to pair another device.",
+                                "انتهت مهلة جلسة اقتران QR والشبكة المحلية بعد 15 دقيقة. ابدأ جلسة جديدة لاقتران جهاز آخر.",
+                            )
+                            lanPairingStatusCaution = false
+                            publishLocked()
+                        }
+                    }
+                }
                 lanPairingStatus = LocalText(
-                    "QR & LAN pairing active on ${handle.boundAddress}:${handle.boundPort}. Scan or paste the code on the new device.",
-                    "اقتران QR والشبكة المحلية نشط على \u2066${handle.boundAddress}:${handle.boundPort}\u2069. امسح الرمز أو الصقه على الجهاز الجديد.",
+                    "QR & LAN pairing active on ${handle.boundAddress}:${handle.boundPort} (valid 15 min). Scan or paste the code on the new device.",
+                    "اقتران QR والشبكة المحلية نشط على \u2066${handle.boundAddress}:${handle.boundPort}\u2069 (صالح 15 دقيقة). امسح الرمز أو الصقه على الجهاز الجديد.",
                 )
                 lanPairingStatusCaution = false
-            } catch (e: Throwable) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                runCatching { startedHandle?.close() }
+                courierState.clearSecrets()
+                throw cancelled
+            } catch (e: Exception) {
+                runCatching { startedHandle?.close() }
                 courierState.clearSecrets()
                 lanPairingStatus = LocalText(
                     "Could not start LAN pairing listener: ${e.message ?: "unavailable"}. Offline .bin exchange remains available.",
@@ -3538,6 +3568,8 @@ public class LocalSetupCoordinator(
     }
 
     private fun stopLanPairingCourierLocked() {
+        lanPairingExpiryJob?.cancel()
+        lanPairingExpiryJob = null
         runCatching { lanPairingServer?.close() }
         lanPairingServer = null
         lanPairingState?.clearSecrets()
@@ -3593,9 +3625,9 @@ public class LocalSetupCoordinator(
     }
 
     override fun closeFreshDevicePairing() {
-        withSetupLock(gate) { stopLanPairingCourierLocked() }
         start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
             val selected = requireNotNull(view.freshDevicePairing)
+            withSetupLock(gate) { stopLanPairingCourierLocked() }
             if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET) {
                 operation {
                     val owner = native as? FreshDeviceTarget
@@ -3785,6 +3817,7 @@ public class LocalSetupCoordinator(
                     }
                 }
                 if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
+                withSetupLock(gate) { stopLanPairingCourierLocked() }
                 target.deviceAdmissionOriginal = null
                 change { it.copy(phase = LocalSetupPhase.INSTALLATION_RETAINED,
                     deviceAdmissions = null, deviceAdmission = null, problem = null) }
@@ -5102,6 +5135,7 @@ public class LocalSetupCoordinator(
     }
 
     override fun lockPresentation(): Unit = withSetupLock(gate) {
+        stopLanPairingCourierLocked()
         view = view.copy(locked = true)
         publishLocked()
     }
