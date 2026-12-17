@@ -56,6 +56,8 @@ internal actual fun startLanPairingServer(
             runCatching { server.close() }
         }
     }
+    // Also unblock server.accept() if the parent scope cancels without calling handle.close().
+    job.invokeOnCompletion { runCatching { server.close() } }
     return object : LanPairingServerHandle {
         override val boundAddress: String = bindAddress
         override val boundPort: Int = server.localPort
