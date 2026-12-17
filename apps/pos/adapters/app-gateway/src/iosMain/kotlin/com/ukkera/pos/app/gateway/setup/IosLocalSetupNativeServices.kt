@@ -455,6 +455,36 @@ public class IosLocalSetupNativeServices private constructor(
     private var lifecycleTransfer: Lifecycle? = null
     private var clientTransfer: Client? = null
     private var foregroundActive = true
+    private val backupLock = NSRecursiveLock()
+    private var cachedMasterBackups: LocalSetupMasterBackups? = null
+
+    /**
+     * Encrypted full-state Master backup custody in `NSURLIsExcludedFromBackupKey` private iOS
+     * storage, sealed by a non-exportable iOS Keychain key per composition (LIVE vs training).
+     */
+    override val masterBackups: LocalSetupMasterBackups?
+        get() {
+            backupLock.lock()
+            return try {
+                cachedMasterBackups ?: runCatching {
+                    val backupRoot = "${containerBase.trimEnd('/')}/master-backups-${composition.directoryLabel}"
+                    val keys = com.ukkera.pos.recovery.store.IosKeychainMasterBackupKeyCustody.openOrCreate(
+                        namespace = composition,
+                        purpose = "ios-master-backup-${composition.directoryLabel}",
+                        keyIdFilePath = "$backupRoot/backup-key.id",
+                        appIdGroup = if (isSimulatorFixture) null else expectedTarget.appIdGroup,
+                    )
+                    IosLocalSetupMasterBackups(
+                        keys = keys,
+                        archiveDirectoryPath = "$backupRoot/archives",
+                        captureDirectoryPath = "$backupRoot/capture",
+                        restoreDirectoryPath = "$backupRoot/restore",
+                    )
+                }.getOrNull()?.also { cachedMasterBackups = it }
+            } finally {
+                backupLock.unlock()
+            }
+        }
 
     override suspend fun observeLanNetworks(): List<LocalSetupLanNetwork> =
         IosLocalSetupNativeLanNetworks.observe()
@@ -799,6 +829,33 @@ public class IosLocalSetupNativeServices private constructor(
             refreshHostingState()
             return result
         }
+
+        override suspend fun captureFullStateSnapshot(destinationPath: String): com.ukkera.pos.database.LocalMasterStateCapture? =
+            service?.captureFullStateSnapshot(destinationPath)
+
+        override suspend fun inspectCompactionStatus(
+            now: com.ukkera.pos.types.UtcInstant,
+            alreadyArchivedThroughSequence: Long?,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? =
+            service?.inspectCompactionStatus(now, alreadyArchivedThroughSequence, policy)
+
+        override suspend fun executeBackupGatedCompaction(
+            now: com.ukkera.pos.types.UtcInstant,
+            backupCoverage: com.ukkera.pos.database.LocalVerifiedBackupCoverageV1?,
+            verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+            archiveSegmentSink: com.ukkera.pos.database.LocalCompactedArchiveSinkV1?,
+            alreadyArchivedThroughSequence: Long?,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 =
+            service?.executeBackupGatedCompaction(
+                now = now,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            ) ?: com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable
 
         override fun denyNewWork() {
             service?.denyNewWork()

@@ -31,6 +31,8 @@ public object SelfOwnedIosNativeProfileV1 {
     /** Maximum sealed file size permitted for iOS encrypted Client journal files (#438). */
     public const val MAXIMUM_CLIENT_JOURNAL_FILE_BYTES: Int =
         MAXIMUM_CLIENT_JOURNAL_PLAINTEXT_BYTES + AES_GCM_ENVELOPE_OVERHEAD_BYTES
+    /** Maximum plaintext size permitted per encrypted iOS Master backup chunk (4 MiB). */
+    public const val MAXIMUM_BACKUP_CHUNK_BYTES: Int = 4 * 1024 * 1024
 }
 
 /**
