@@ -14,7 +14,7 @@ permissions:
 jobs:
   telemetry-matrix:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Overnight telemetry & 12 EN+AR PNGs (${{ matrix.label }})
+    name: Overnight telemetry & 42 EN+AR PNGs (${{ matrix.label }})
     strategy:
       fail-fast: false
       matrix:
@@ -117,7 +117,7 @@ jobs:
             "${GRADLE_CMD[@]}"
           fi
 
-      - name: Verify telemetry JSONs and 12 EN+AR PNG screenshots
+      - name: Verify telemetry JSONs and 42 EN+AR PNG screenshots
         shell: bash
         run: |
           set -euo pipefail
@@ -128,7 +128,7 @@ jobs:
           test -s "$OUT_DIR/ui-telemetry.json"
           PNG_COUNT="$(find "$OUT_DIR/screenshots" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
           echo "PNG_COUNT=$PNG_COUNT"
-          [[ "$PNG_COUNT" -eq 12 ]]
+          [[ "$PNG_COUNT" -eq 42 ]]
           cp SOURCE-REVISION.txt "$OUT_DIR/SOURCE-REVISION.txt"
           echo "=== engine-telemetry.json ==="
           cat "$OUT_DIR/engine-telemetry.json"

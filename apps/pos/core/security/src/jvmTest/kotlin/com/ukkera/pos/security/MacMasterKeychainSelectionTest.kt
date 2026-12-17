@@ -74,20 +74,27 @@ class MacMasterKeychainSelectionTest {
         if (mode == MacMasterKeychainMode.LOGIN_KEYCHAIN) {
             val custody = MacLoginDesktopKeyCustody(store, SelfOwnedKeyProtectionV1.OS_ISOLATED)
             val aesAlias = "pr1-aes-${UUID.randomUUID()}"
-            val aad = "aad-v1".toByteArray(Charsets.UTF_8)
-            val plaintext = "master-secret-payload".toByteArray(Charsets.UTF_8)
-            custody.createAes(aesAlias)
-            val (nonce, ciphertext) = custody.sealAes(aesAlias, aad, plaintext)
-            assertContentEquals(plaintext, custody.openAes(aesAlias, aad, nonce, ciphertext))
-
             val p256Alias = "pr1-p256-${UUID.randomUUID()}"
-            assertNull(custody.p256Point(p256Alias))
-            val point = custody.createP256(p256Alias)
-            assertEquals(65, point.size)
-            assertContentEquals(point, assertNotNull(custody.p256Point(p256Alias)))
-            val message = "mac-master-p256-sign-check".toByteArray(Charsets.UTF_8)
-            val sig = custody.signP256(p256Alias, message)
-            assertTrue(JvmP256Primitives.verify(point, message, sig))
+            val p256Tag = MacDesktopAliasTag(p256Alias).applicationTag()
+            try {
+                val aad = "aad-v1".toByteArray(Charsets.UTF_8)
+                val plaintext = "master-secret-payload".toByteArray(Charsets.UTF_8)
+                custody.createAes(aesAlias)
+                val (nonce, ciphertext) = custody.sealAes(aesAlias, aad, plaintext)
+                assertContentEquals(plaintext, custody.openAes(aesAlias, aad, nonce, ciphertext))
+
+                assertNull(custody.p256Point(p256Alias))
+                val point = custody.createP256(p256Alias)
+                assertEquals(65, point.size)
+                assertContentEquals(point, assertNotNull(custody.p256Point(p256Alias)))
+                val message = "mac-master-p256-sign-check".toByteArray(Charsets.UTF_8)
+                val sig = custody.signP256(p256Alias, message)
+                assertTrue(JvmP256Primitives.verify(point, message, sig))
+            } finally {
+                runCatching { store.delete("ukkera.desktop-master.aes.v2/$aesAlias") }
+                runCatching { MacLoginKeychain.keyDelete(p256Tag) }
+                p256Tag.fill(0)
+            }
         }
     }
 }
