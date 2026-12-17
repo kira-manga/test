@@ -108,17 +108,17 @@ jobs:
           mkdir -p "$work/public"
           case "$POS_UI_TARGET" in
             android)
-              gh run download 49964785059 --repo kira-manga/test --name pos-android-fresh-apk-49964785059 --dir "$work"
-              export POS_UI_REVISION=47b615fb4efd294a6d87c0c8b5036939c2d17759
+              gh run download 49991230785 --repo kira-manga/test --name pos-android-fresh-apk-49991230785 --dir "$work"
+              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
               ;;
             windows)
-              msi_run="${WINDOWS_MSI_RUN_ID:-49964774332}"
+              msi_run="${WINDOWS_MSI_RUN_ID:-49991220278}"
               gh run download "$msi_run" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${msi_run}" --dir "$work/artifact"
-              export POS_UI_REVISION=47b615fb4efd294a6d87c0c8b5036939c2d17759
+              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
               ;;
             macos)
-              gh run download 49964763310 --repo kira-manga/test --name pos-macos-dmg-arm64-49964763310-1 --dir "$work/artifact"
-              export POS_UI_REVISION=47b615fb4efd294a6d87c0c8b5036939c2d17759
+              gh run download 49991210136 --repo kira-manga/test --name pos-macos-dmg-arm64-49991210136-1 --dir "$work/artifact"
+              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
               ;;
           esac
           python scripts/pos/ui/prepare-artifact.py
