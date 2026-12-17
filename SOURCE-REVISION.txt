@@ -1,3 +1,3 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
+branch=feat/pr5-peripherals-polish
+commit=26428f2cdc26797d845b6ae39952ef67a2a7c194

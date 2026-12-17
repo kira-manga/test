@@ -182,7 +182,7 @@ public class IosPosSceneHost private constructor(
                     )
                 }
             }
-            LocalMasterOperatingNotice(hosting, language)
+            LocalMasterOperatingNotice(hosting, language, iosForegroundOnly = true)
         }
     }
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalDrawerPin
@@ -238,6 +239,20 @@ internal fun LocalPeripheralsSettingsSection(
                     "تعمل برامج تشغيل الأجهزة الطرفية بمعزل تام عن العهدة المالية للجهاز الرئيسي: لا تؤثر أعطال الطابعة أو الدرج على المبيعات المسجلة أو أرصدة النقدية.",
                 ),
             )
+            if (caps.platformFamily == PlatformFamily.IOS && (!caps.supportsUsbEscPos || !caps.supportsBluetoothEscPos)) {
+                val ios = BilingualRtlFormatting.isolateCode("iOS")
+                val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
+                val hid = BilingualRtlFormatting.isolateCode("HID")
+                val usb = BilingualRtlFormatting.isolateCode("USB")
+                val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
+                val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
+                Notice(
+                    t(
+                        "iOS hardware platform note: use LAN TCP/IP 9100 ESC/POS thermal printers, HID keyboard-wedge USB/Bluetooth barcode scanners, and EAN-13 scale labels. Apple iOS restricts direct USB/Bluetooth raw thermal printing to MFi ExternalAccessory hardware bridges.",
+                        "ملاحظة منصة $ios للعتاد: استخدم طابعات الشبكة الحرارية $tcp وماسحات الباركود $hid ($usb/بلوتوث) وملصقات الميزان $ean13. يقيّد نظام $ios الطباعة الحرارية المباشرة عبر $usb أو البلوتوث بملحقات $mfi المعتمدة.",
+                    ),
+                )
+            }
 
             // --- 1. Printer & Cash Drawer ---
             HorizontalDivider(color = Outline)
@@ -318,9 +333,24 @@ internal fun LocalPeripheralsSettingsSection(
                     label = {
                         Text(
                             if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_USB) {
-                                t("USB device path or VID:PID (e.g. /dev/usb/lp0 or 04B8:0202)", "مسار جهاز USB أو VID:PID")
+                                t(
+                                    "USB device path or VID:PID (e.g. /dev/usb/lp0 or 04B8:0202)",
+                                    "مسار جهاز ${BilingualRtlFormatting.isolateCode("USB")} أو ${BilingualRtlFormatting.isolateCode("VID:PID")}",
+                                )
+                            } else if (caps.platformFamily == PlatformFamily.DESKTOP) {
+                                val spp = BilingualRtlFormatting.isolateCode("SPP")
+                                val rfcomm0 = BilingualRtlFormatting.isolateCode("/dev/rfcomm0")
+                                val macCu = BilingualRtlFormatting.isolateCode("/dev/cu.*")
+                                val com3 = BilingualRtlFormatting.isolateCode("COM3")
+                                t(
+                                    "Bluetooth SPP OS serial port (e.g. /dev/rfcomm0, /dev/cu.*, or COM3)",
+                                    "منفذ بلوتوث $spp التسلسلي (مثل $rfcomm0 أو $macCu أو $com3)",
+                                )
                             } else {
-                                t("Bluetooth MAC address (e.g. 00:11:22:33:44:55)", "عنوان MAC للبلوتوث")
+                                t(
+                                    "Bluetooth MAC address (e.g. 00:11:22:33:44:55)",
+                                    "عنوان ${BilingualRtlFormatting.isolateCode("MAC")} للبلوتوث",
+                                )
                             },
                         )
                     },

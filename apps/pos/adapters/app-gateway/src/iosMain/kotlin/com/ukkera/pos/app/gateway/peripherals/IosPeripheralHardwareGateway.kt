@@ -7,6 +7,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
@@ -87,30 +88,39 @@ public interface IosExternalPeripheralTransportHook {
 public fun createIosPeripheralHardwareGateway(
     externalHook: IosExternalPeripheralTransportHook? = null,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
-): LocalPeripheralHardwareGateway = LocalPeripheralHardwareDriverBase(
-    capabilities = LocalPeripheralDriverCapabilities(
-        platformFamily = PlatformFamily.IOS,
-        supportsTcpEscPos = true,
-        supportsUsbEscPos = externalHook != null,
-        supportsBluetoothEscPos = externalHook != null,
-        supportsSerialScanner = externalHook != null,
-        supportsSerialScale = externalHook != null,
-        transportNotes = LocalText(
-            if (externalHook != null) {
-                "iOS native drivers active: TCP/IP 9100 ESC/POS BSD sockets, ExternalAccessory/Bluetooth bridge, HID keyboard-wedge scanner, and EAN-13 scale labels."
-            } else {
-                "iOS native drivers active: TCP/IP 9100 ESC/POS BSD sockets, HID keyboard-wedge scanner, and EAN-13 scale labels (MFi ExternalAccessory/BLE requires host accessory bridge)."
-            },
-            if (externalHook != null) {
-                "برامج تشغيل iOS الأصلية مفعّلة: منافذ شبكة TCP/IP 9100 وجسر ExternalAccessory/البلوتوث وماسح HID وملصقات الميزان EAN-13."
-            } else {
-                "برامج تشغيل iOS الأصلية مفعّلة: منافذ شبكة TCP/IP 9100 وماسح HID وملصقات الميزان EAN-13 (يتطلب MFi/البلوتوث جسر الملحقات)."
-            },
+): LocalPeripheralHardwareGateway {
+    val ios = BilingualRtlFormatting.isolateCode("iOS")
+    val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
+    val extAcc = BilingualRtlFormatting.isolateCode("ExternalAccessory")
+    val hid = BilingualRtlFormatting.isolateCode("HID")
+    val usb = BilingualRtlFormatting.isolateCode("USB")
+    val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
+    val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
+    return LocalPeripheralHardwareDriverBase(
+        capabilities = LocalPeripheralDriverCapabilities(
+            platformFamily = PlatformFamily.IOS,
+            supportsTcpEscPos = true,
+            supportsUsbEscPos = externalHook != null,
+            supportsBluetoothEscPos = externalHook != null,
+            supportsSerialScanner = externalHook != null,
+            supportsSerialScale = externalHook != null,
+            transportNotes = LocalText(
+                if (externalHook != null) {
+                    "iOS native drivers active: TCP/IP 9100 ESC/POS BSD sockets, ExternalAccessory/Bluetooth bridge, HID keyboard-wedge scanner, and EAN-13 scale labels."
+                } else {
+                    "iOS native drivers active: TCP/IP 9100 ESC/POS network printers, HID keyboard-wedge USB/Bluetooth scanners, and EAN-13 scale labels. Direct USB/Bluetooth thermal printers on iOS require Apple MFi ExternalAccessory hardware entitlements and a dedicated host accessory bridge."
+                },
+                if (externalHook != null) {
+                    "برامج تشغيل $ios الأصلية مفعّلة: منافذ شبكة $tcp وجسر $extAcc/البلوتوث وماسح $hid وملصقات الميزان $ean13."
+                } else {
+                    "برامج تشغيل $ios الأصلية مفعّلة: طابعات الشبكة $tcp وماسحات $hid ($usb/بلوتوث) وملصقات الميزان $ean13. تتطلب طابعات $usb/البلوتوث المباشرة على $ios ترخيص $mfi وجسر ملحقات خاصًا."
+                },
+            ),
         ),
-    ),
-    transport = IosPeripheralByteTransport(externalHook),
-    initialConfig = initialConfig,
-)
+        transport = IosPeripheralByteTransport(externalHook),
+        initialConfig = initialConfig,
+    )
+}
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosPeripheralByteTransport(
