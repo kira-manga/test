@@ -32,7 +32,10 @@ import platform.posix.EINTR
 import platform.posix.F_GETFL
 import platform.posix.F_SETFL
 import platform.posix.O_NONBLOCK
+import platform.posix.POLLERR
+import platform.posix.POLLHUP
 import platform.posix.POLLIN
+import platform.posix.POLLNVAL
 import platform.posix.POLLOUT
 import platform.posix.SHUT_RDWR
 import platform.posix.SOCK_STREAM
@@ -139,7 +142,9 @@ internal actual fun startLanPairingServer(
                 }
                 if (rc == 0) continue
                 if (withSetupLock(fdLock) { closeRequested }) break
-                if ((pfd.revents.toInt() and POLLIN) == 0) continue
+                val revents = pfd.revents.toInt()
+                if ((revents and (POLLERR or POLLHUP or POLLNVAL)) != 0) break
+                if ((revents and POLLIN) == 0) continue
                 val clientFd = accept(fd, null, null)
                 if (clientFd < 0) continue
                 // Darwin/BSD inherits O_NONBLOCK onto accepted sockets; restore blocking mode with explicit timeouts.
@@ -253,39 +258,45 @@ internal actual suspend fun executeLanPairingClientRequest(
                     val ai = cursor.pointed
                     val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
                     if (candidate < 0) { cursor = ai.ai_next; continue }
-                    val one = alloc<IntVar>().apply { value = 1 }
-                    setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
-                    val origFlags = fcntl(candidate, F_GETFL, 0)
-                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
-                    val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
-                    val ok = if (rc == 0) true else if (errno == EINPROGRESS) {
-                        val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
-                        var pollRc: Int
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val remainingMs = (connectDeadline - TimeSource.Monotonic.markNow()).inWholeMilliseconds
-                            if (remainingMs <= 0L) {
-                                pollRc = 0
+                    var transferred = false
+                    try {
+                        val one = alloc<IntVar>().apply { value = 1 }
+                        setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+                        val origFlags = fcntl(candidate, F_GETFL, 0)
+                        if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
+                        val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
+                        val ok = if (rc == 0) true else if (errno == EINPROGRESS) {
+                            val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
+                            var pollRc: Int
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val remainingMs = (-connectDeadline.elapsedNow()).inWholeMilliseconds
+                                if (remainingMs <= 0L) {
+                                    pollRc = 0
+                                    break
+                                }
+                                pollRc = poll(pfd.ptr, 1u, remainingMs.coerceAtMost(250L).toInt())
+                                if (pollRc == 0) continue
+                                if (pollRc < 0 && errno == EINTR) continue
                                 break
                             }
-                            pollRc = poll(pfd.ptr, 1u, remainingMs.coerceAtMost(250L).toInt())
-                            if (pollRc == 0) continue
-                            if (pollRc < 0 && errno == EINTR) continue
+                            if (pollRc > 0) {
+                                val soErr = alloc<IntVar>()
+                                val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
+                                getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
+                            } else false
+                        } else false
+                        if (ok) {
+                            if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
+                            fd = candidate
+                            transferred = true
+                            withSetupLock(clientFdLock) { activeFd = candidate }
+                            coroutineContext.ensureActive()
                             break
                         }
-                        if (pollRc > 0) {
-                            val soErr = alloc<IntVar>()
-                            val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
-                            getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
-                        } else false
-                    } else false
-                    if (ok) {
-                        if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
-                        fd = candidate
-                        withSetupLock(clientFdLock) { activeFd = candidate }
-                        break
+                    } finally {
+                        if (!transferred) close(candidate)
                     }
-                    close(candidate)
                     cursor = ai.ai_next
                 }
                 if (fd < 0) return@memScoped LanPairingClientResult.Failed("Could not connect to Master pairing endpoint")
