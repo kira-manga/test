@@ -1,3 +1,3 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
+branch=feat/pr1-camera-qr-scanner
+commit=be9c28addfe3cdafd7793dd422d805b77bb76107
