@@ -31,6 +31,7 @@ import com.ukkera.pos.sales.store.LocalBranchReportRowV1
 import com.ukkera.pos.sales.store.LocalBranchReportSectionV1
 import com.ukkera.pos.sales.store.LocalBranchSummaryCodec
 import com.ukkera.pos.sales.store.LocalBranchSummaryV1
+import com.ukkera.pos.sales.store.LocalReturnCompletionStatusV1
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalAuthenticationResult
@@ -53,6 +54,7 @@ import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -348,41 +350,103 @@ class LocalExceptionsWorkflowTest {
         val page = readLocalWorkflow(unsortedAccess, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
         assertFalse(page.records.any { it.reference.id == rowA.id || it.reference.id == rowB.id })
         assertTrue(assertNotNull(page.notice).english.contains("Temporarily unavailable:"))
+
+        // Forged nextAfter that does not match the last row ID on the page must also be rejected
+        val forgedNextAfterAccess = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    if (q.section == LocalBranchReportSectionV1.COLLECTIONS) {
+                        val forgedCursor = DomainId("33000000-0000-4000-8000-000000000099")
+                        reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, listOf(rowB), forgedCursor, q.profile))
+                    } else {
+                        reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, emptyList(), null, q.profile))
+                    }
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+        val forgedPage = readLocalWorkflow(forgedNextAfterAccess, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
+        assertFalse(forgedPage.records.any { it.reference.id == rowB.id })
+        assertTrue(assertNotNull(forgedPage.notice).english.contains("Temporarily unavailable:"))
+
+        // Multi-page non-advancing cursor (page 2 row <= after cursor) must also be rejected
+        val nonAdvancingAccess = buildAccess { request ->
+            when (request.query) {
+                LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
+                LocalBranchReportReadCodec.QUERY -> {
+                    val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
+                    if (q.section == LocalBranchReportSectionV1.COLLECTIONS) {
+                        if (q.after == null) {
+                            reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, null, listOf(rowB), rowB.id, q.profile))
+                        } else {
+                            // Repeats rowB which is <= q.after (non-advancing)
+                            reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, listOf(rowB), null, q.profile))
+                        }
+                    } else {
+                        reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, emptyList(), null, q.profile))
+                    }
+                }
+                else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
+            }
+        }
+        val nonAdvancingPage = readLocalWorkflow(nonAdvancingAccess, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
+        assertFalse(nonAdvancingPage.records.any { it.reference.id == rowB.id })
+        assertTrue(assertNotNull(nonAdvancingPage.notice).english.contains("Temporarily unavailable:"))
     }
 
     @Test
     fun acceptedReturnWithSettledRefundAndPendingStockDispositionIsSurfaced(): Unit = runBlocking {
-        val returnId = DomainId("44000000-0000-4000-8000-000000000001")
+        val pendingReturnId = DomainId("44000000-0000-4000-8000-000000000001")
+        val completedReturnId = DomainId("44000000-0000-4000-8000-000000000003")
         val saleId = DomainId("44000000-0000-4000-8000-000000000002")
+        val returnAmounts = listOf(
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT, Money(Currency.EGP, 5_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_REFUNDS, Money(Currency.EGP, 5_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.REFUND_DUE, egpZero),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_REFUNDS, Money(Currency.EGP, 5_000L)),
+            LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, egpZero),
+        )
         val settledButStockPending = LocalBranchReportRowV1(
-            id = returnId,
+            id = pendingReturnId,
             revision = Revision(4),
             relatedDocumentId = saleId,
             status = "SETTLED",
             pendingCount = 0,
-            amounts = listOf(
-                LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT, Money(Currency.EGP, 5_000L)),
-                LocalBranchReportAmountV1(LocalBranchReportMetricV1.ACTUAL_REFUNDS, Money(Currency.EGP, 5_000L)),
-                LocalBranchReportAmountV1(LocalBranchReportMetricV1.REFUND_DUE, egpZero),
-                LocalBranchReportAmountV1(LocalBranchReportMetricV1.CASH_REFUNDS, Money(Currency.EGP, 5_000L)),
-                LocalBranchReportAmountV1(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, egpZero),
-            ),
+            amounts = returnAmounts,
             stockDispositionStatus = "PENDING",
-            completionStatus = "REFUND_SETTLED_STOCK_PENDING",
+            completionStatus = LocalReturnCompletionStatusV1.REFUND_SETTLED_STOCK_PENDING.name,
+        )
+        val fullyCompletedReturn = LocalBranchReportRowV1(
+            id = completedReturnId,
+            revision = Revision(5),
+            relatedDocumentId = saleId,
+            status = "SETTLED",
+            pendingCount = 0,
+            amounts = returnAmounts,
+            stockDispositionStatus = "POSTED",
+            completionStatus = LocalReturnCompletionStatusV1.COMPLETE.name,
         )
         val access = buildAccess { request ->
             when (request.query) {
                 LocalBranchSummaryCodec.QUERY -> ReadReply.Data(summaryBytes(), Revision(9), observedAt)
                 LocalBranchReportReadCodec.QUERY -> {
                     val q = json.decodeFromString(LocalBranchReportQueryV1.serializer(), request.payload.bytes().decodeToString())
-                    val rows = if (q.section == LocalBranchReportSectionV1.ACCEPTED_RETURNS) listOf(settledButStockPending) else emptyList()
+                    val rows = if (q.section == LocalBranchReportSectionV1.ACCEPTED_RETURNS) {
+                        listOf(settledButStockPending, fullyCompletedReturn)
+                    } else emptyList()
                     reportReply(LocalBranchReportResultV1.Page(q.section, q.delivery, q.after, rows, null, q.profile))
                 }
                 else -> ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
             }
         }
         val page = readLocalWorkflow(access, LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS, search = "payments"))
-        assertTrue(page.records.any { it.reference.id == returnId && it.title.english == "Open return refund / disposition" })
+        assertTrue(page.records.any { it.reference.id == pendingReturnId && it.title.english == "Open return refund / disposition" })
+        assertFalse(
+            page.records.any { it.reference.id == completedReturnId },
+            "Fully COMPLETE accepted return must NOT be surfaced as an open exception",
+        )
     }
 
     @Test
@@ -490,5 +554,10 @@ class LocalExceptionsWorkflowTest {
         val notice = assertNotNull(result.page.notice)
         assertTrue(notice.english.contains("Not authorized for:"))
         assertTrue(notice.english.contains("never treated as zero"))
+
+        // readUpdates() must also bypass readViews snapshot/pull completely
+        val updates = gateway.readUpdates(LocalWorkflowQuery(LocalWorkflow.EXCEPTIONS)).toList()
+        assertEquals(0, snapshotCalls)
+        assertTrue(updates.isEmpty())
     }
 }
