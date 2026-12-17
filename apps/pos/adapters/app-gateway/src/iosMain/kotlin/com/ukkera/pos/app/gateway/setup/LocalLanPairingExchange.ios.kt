@@ -20,7 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -128,49 +128,7 @@ internal actual fun startLanPairingServer(
     var fdClosed = false
     val connectionSlots = Semaphore(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS)
 
-    val job = scope.launch(Dispatchers.IO) {
-        memScoped {
-            val pfd = alloc<pollfd>()
-            while (isActive && !withSetupLock(fdLock) { closeRequested }) {
-                pfd.fd = fd
-                pfd.events = POLLIN.toShort()
-                pfd.revents = 0
-                val rc = poll(pfd.ptr, 1u, 250)
-                if (rc < 0) {
-                    if (errno == EINTR) continue
-                    break
-                }
-                if (rc == 0) continue
-                if (withSetupLock(fdLock) { closeRequested }) break
-                val revents = pfd.revents.toInt()
-                if ((revents and (POLLERR or POLLHUP or POLLNVAL)) != 0) break
-                if ((revents and POLLIN) == 0) continue
-                val clientFd = accept(fd, null, null)
-                if (clientFd < 0) continue
-                // Darwin/BSD inherits O_NONBLOCK onto accepted sockets; restore blocking mode with explicit timeouts.
-                val clientFlags = fcntl(clientFd, F_GETFL, 0)
-                if (clientFlags >= 0) {
-                    fcntl(clientFd, F_SETFL, clientFlags and O_NONBLOCK.inv())
-                }
-                if (!connectionSlots.tryAcquire()) {
-                    close(clientFd)
-                    continue
-                }
-                launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
-                    try {
-                        if (isActive) handlePosixClient(clientFd, state)
-                    } finally {
-                        close(clientFd)
-                        connectionSlots.release()
-                    }
-                }
-            }
-        }
-    }
-
-    // Single-owner POSIX fd teardown: runs strictly once after the accept-loop coroutine terminates
-    // (or immediately if the scope was already cancelled before the loop started).
-    job.invokeOnCompletion {
+    fun closeListenFdOnce() {
         withSetupLock(fdLock) {
             closeRequested = true
             if (!fdClosed) {
@@ -179,6 +137,53 @@ internal actual fun startLanPairingServer(
             }
         }
     }
+
+    val job = scope.launch(Dispatchers.IO) {
+        try {
+            memScoped {
+                val pfd = alloc<pollfd>()
+                while (isActive && !withSetupLock(fdLock) { closeRequested }) {
+                    pfd.fd = fd
+                    pfd.events = POLLIN.toShort()
+                    pfd.revents = 0
+                    val rc = poll(pfd.ptr, 1u, 250)
+                    if (rc < 0) {
+                        if (errno == EINTR) continue
+                        break
+                    }
+                    if (rc == 0) continue
+                    if (withSetupLock(fdLock) { closeRequested }) break
+                    val revents = pfd.revents.toInt()
+                    if ((revents and (POLLERR or POLLHUP or POLLNVAL)) != 0) break
+                    if ((revents and POLLIN) == 0) continue
+                    val clientFd = accept(fd, null, null)
+                    if (clientFd < 0) continue
+                    // Darwin/BSD inherits O_NONBLOCK onto accepted sockets; restore blocking mode with explicit timeouts.
+                    val clientFlags = fcntl(clientFd, F_GETFL, 0)
+                    if (clientFlags >= 0) {
+                        fcntl(clientFd, F_SETFL, clientFlags and O_NONBLOCK.inv())
+                    }
+                    if (!connectionSlots.tryAcquire()) {
+                        close(clientFd)
+                        continue
+                    }
+                    launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
+                        try {
+                            if (isActive) handlePosixClient(clientFd, state)
+                        } finally {
+                            close(clientFd)
+                            connectionSlots.release()
+                        }
+                    }
+                }
+            }
+        } finally {
+            closeListenFdOnce()
+        }
+    }
+
+    // Fallback single-owner POSIX fd teardown if the scope was already cancelled before the loop started.
+    job.invokeOnCompletion { closeListenFdOnce() }
 
     return object : LanPairingServerHandle {
         override val boundAddress: String = bindAddress
@@ -243,8 +248,10 @@ internal actual suspend fun executeLanPairingClientRequest(
             var fd = -1
             val clientFdLock = LocalSetupMonitor()
             var activeFd = -1
-            val cancelHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
-                if (cause != null) {
+            val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
                     withSetupLock(clientFdLock) {
                         if (activeFd >= 0) shutdown(activeFd, SHUT_RDWR)
                     }
@@ -323,8 +330,8 @@ internal actual suspend fun executeLanPairingClientRequest(
                     else -> LanPairingClientResult.Failed("Master returned $status")
                 }
             } finally {
-                cancelHook?.dispose()
                 withSetupLock(clientFdLock) { activeFd = -1 }
+                cancelWatcher.cancel()
                 if (fd >= 0) close(fd)
                 freeaddrinfo(first)
             }

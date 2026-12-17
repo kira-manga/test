@@ -5,7 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -18,6 +18,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -29,13 +31,17 @@ internal actual fun startLanPairingServer(
     require(LocalLanPairingInviteV1.isAllowedLanInviteHost(bindAddress)) {
         "Pairing server bind address must be a private LAN or loopback IPv4 address"
     }
-    val server = ServerSocket(0, 8, InetAddress.getByName(bindAddress))
+    val server = ServerSocket(0, 8, InetAddress.getByName(bindAddress)).apply {
+        soTimeout = 250
+    }
     val connectionSlots = Semaphore(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS)
     val job = scope.launch(Dispatchers.IO) {
         try {
             while (isActive && !server.isClosed) {
                 val client = try {
                     server.accept()
+                } catch (_: SocketTimeoutException) {
+                    continue
                 } catch (_: Exception) {
                     break
                 }
@@ -56,7 +62,7 @@ internal actual fun startLanPairingServer(
             runCatching { server.close() }
         }
     }
-    // Also unblock server.accept() if the parent scope cancels without calling handle.close().
+    // Fallback close if the parent scope was already cancelled before the accept loop started.
     job.invokeOnCompletion { runCatching { server.close() } }
     return object : LanPairingServerHandle {
         override val boundAddress: String = bindAddress
@@ -108,8 +114,13 @@ internal actual suspend fun executeLanPairingClientRequest(
     try {
         val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
         Socket().use { socket ->
-            val cancelHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
-                if (cause != null) runCatching { socket.close() }
+            val finished = AtomicBoolean(false)
+            val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!finished.get()) runCatching { socket.close() }
+                }
             }
             try {
                 socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
@@ -136,7 +147,8 @@ internal actual suspend fun executeLanPairingClientRequest(
                     else -> LanPairingClientResult.Failed("Master returned $status")
                 }
             } finally {
-                cancelHook?.dispose()
+                finished.set(true)
+                cancelWatcher.cancel()
             }
         }
     } catch (cancelled: CancellationException) {

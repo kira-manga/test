@@ -6,10 +6,12 @@ import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.io.BufferedInputStream
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -183,11 +185,36 @@ class LocalLanPairingExchangeTest {
             val accepted = silentServer.accept()
             try {
                 job.cancel()
-                job.join()
-                assertTrue(sawCancellation, "CancellationException must propagate from executeLanPairingClientRequest")
+                withTimeout(2_000) { job.join() }
+                assertTrue(sawCancellation, "CancellationException must propagate promptly from executeLanPairingClientRequest")
             } finally {
                 runCatching { accepted.close() }
             }
+        }
+    }
+
+    @Test
+    fun cancellingServerScopeUnblocksAcceptAndClosesPortPromptly(): Unit = runBlocking {
+        val token = "0123456789abcdef0123456789abcdef"
+        val courierState = LanPairingCourierState(token) {}
+        val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = startLanPairingServer("127.0.0.1", courierState, serverScope)
+        try {
+            // Confirm the accept loop is actively serving before cancelling the parent scope.
+            val invite = LocalLanPairingInviteV1(scope, server.boundAddress, server.boundPort, token)
+            assertEquals(LanPairingClientResult.Pending, executeLanPairingClientRequest(invite, LanPairingVerb.GET_CHALLENGE))
+            // Cancel parent scope directly WITHOUT calling server.close().
+            serverScope.cancel()
+            withTimeout(2_000) {
+                serverScope.coroutineContext[Job]?.join()
+            }
+            assertFailsWith<Exception>("Server port must close promptly after parent scope cancellation") {
+                Socket("127.0.0.1", server.boundPort).close()
+            }
+        } finally {
+            server.close()
+            courierState.clearSecrets()
+            serverScope.cancel()
         }
     }
 
