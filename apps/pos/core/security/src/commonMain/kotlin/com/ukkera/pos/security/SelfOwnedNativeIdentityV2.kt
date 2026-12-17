@@ -37,9 +37,9 @@ internal object SelfOwnedNativeIdentityProfileV2 {
         SelfOwnedInstalledTargetBindingWireV1.MAXIMUM_BINDING_BYTES
 }
 
-/** Closed native platform discriminator for this profile. Android and iOS are not accepted. */
+/** Closed native platform discriminator for this profile. Wire ID 3 remains permanently unassigned. */
 internal enum class SelfOwnedNativePlatformV2(val wireId: Int) {
-    WINDOWS(1), MACOS(2);
+    WINDOWS(1), MACOS(2), LINUX(4);
 
     companion object {
         fun fromWireId(value: Int): SelfOwnedNativePlatformV2? =
@@ -100,6 +100,27 @@ internal sealed interface SelfOwnedNativeNamespaceV2 {
 
         override fun toString(): String = "SelfOwnedNativeNamespaceV2.Mac([REDACTED])"
     }
+
+    data class Linux(
+        override val canonicalPath: String,
+        val uid: Int,
+        val volumeUuid: String,
+        val directoryInode: Long,
+        val lockInode: Long,
+        val databaseDirectoryInode: Long,
+    ) : SelfOwnedNativeNamespaceV2 {
+        override val platform: SelfOwnedNativePlatformV2 get() = SelfOwnedNativePlatformV2.LINUX
+
+        init {
+            require(selfOwnedPosixTargetPath(canonicalPath))
+            require(uid >= 0)
+            require(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(volumeUuid))
+            require(directoryInode > 0 && lockInode > 0 && databaseDirectoryInode > 0)
+            require(setOf(directoryInode, lockInode, databaseDirectoryInode).size == 3)
+        }
+
+        override fun toString(): String = "SelfOwnedNativeNamespaceV2.Linux([REDACTED])"
+    }
 }
 
 /**
@@ -122,6 +143,13 @@ internal sealed interface SelfOwnedNativeBootSessionV2 {
         override val bootSessionId: String get() = bootSessionUuid
         init { require(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(bootSessionUuid)) }
         override fun toString(): String = "SelfOwnedNativeBootSessionV2.Mac([REDACTED])"
+    }
+
+    data class Linux(val bootSessionUuid: String) : SelfOwnedNativeBootSessionV2 {
+        override val platform: SelfOwnedNativePlatformV2 get() = SelfOwnedNativePlatformV2.LINUX
+        override val bootSessionId: String get() = bootSessionUuid
+        init { require(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(bootSessionUuid)) }
+        override fun toString(): String = "SelfOwnedNativeBootSessionV2.Linux([REDACTED])"
     }
 }
 
@@ -183,6 +211,7 @@ internal class SelfOwnedNativeSourceV2 internal constructor(
         platform = when (installedTarget.platform) {
             SelfOwnedInstalledTargetPlatformV1.WINDOWS -> SelfOwnedNativePlatformV2.WINDOWS
             SelfOwnedInstalledTargetPlatformV1.MACOS -> SelfOwnedNativePlatformV2.MACOS
+            SelfOwnedInstalledTargetPlatformV1.LINUX -> SelfOwnedNativePlatformV2.LINUX
             SelfOwnedInstalledTargetPlatformV1.ANDROID ->
                 throw IllegalArgumentException("Android is not a V2 native target")
             SelfOwnedInstalledTargetPlatformV1.IOS ->
@@ -338,6 +367,7 @@ internal data class SelfOwnedNativeBindingBodyV2(
         val platform = when (installedTarget.platform) {
             SelfOwnedInstalledTargetPlatformV1.WINDOWS -> SelfOwnedNativePlatformV2.WINDOWS
             SelfOwnedInstalledTargetPlatformV1.MACOS -> SelfOwnedNativePlatformV2.MACOS
+            SelfOwnedInstalledTargetPlatformV1.LINUX -> SelfOwnedNativePlatformV2.LINUX
             SelfOwnedInstalledTargetPlatformV1.ANDROID ->
                 throw IllegalArgumentException("Android is not a V2 native target")
             SelfOwnedInstalledTargetPlatformV1.IOS ->

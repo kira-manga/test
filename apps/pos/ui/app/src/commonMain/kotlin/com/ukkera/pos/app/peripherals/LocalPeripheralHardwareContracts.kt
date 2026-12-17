@@ -133,7 +133,7 @@ data class LocalPeripheralStationConfig(
                     }
                 LocalPrinterTransportProtocol.ESC_POS_USB, LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH ->
                     if (printerDeviceEndpoint.trim().isEmpty() || printerDeviceEndpoint.length > 160) {
-                        return "Enter a valid USB device path/VID:PID or Bluetooth MAC address."
+                        return "Enter a valid USB device path/VID:PID, desktop Bluetooth SPP serial port, or Bluetooth MAC address."
                     }
             }
         }

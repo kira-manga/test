@@ -67,6 +67,9 @@ kotlin {
             implementation(kotlin("test-junit"))
             implementation(libs.sqlite.bundled)
         }
+        iosTest.dependencies {
+            implementation(libs.sqlite.bundled)
+        }
     }
 }
 // JVM workflow tests use UI-owned seams and controlled database/security DATA constructors only.

@@ -86,7 +86,12 @@ public class DesktopLocalSetupNativeServices(
 
     override val compositionProfile: LocalCompositionSdkProfileV1 =
         trainingSlot?.let { LocalTrainingSdkProfileV1(it) } ?: LocalMasterSdkProfileV1
+    @Volatile
     private var freshTargetTransfer: FreshDeviceTarget? = null
+
+    override val clientArchivePruner: LocalClientArchivePruner = CompositeLocalClientArchivePruner {
+        freshTargetTransfer?.activeClientArchivePruners().orEmpty()
+    }
 
     override suspend fun openProvisioner(originalOnly: Boolean): LocalProvisionerOpenResult =
         LocalProvisionerOpenResult.Unavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
@@ -144,6 +149,9 @@ public class DesktopLocalSetupNativeServices(
         val value: DesktopClientTargetHandle get() = checkNotNull(acquired)
         fun capture(value: DesktopClientTargetHandle) { acquired = value }
         fun owns(client: LanClient): Boolean = synchronized(attachmentGate) { !denied && lanClient === client }
+        fun activeClientArchivePruners(): List<LocalClientArchivePruner> = synchronized(attachmentGate) {
+            if (denied) emptyList() else lanClient?.activeClientArchivePruners().orEmpty()
+        }
 
         fun retainLanClient(scope: CoroutineScope, originalPairingActionId: DomainId, settings: LocalSetupLanSettings): LanClient =
             synchronized(attachmentGate) {
@@ -233,7 +241,9 @@ public class DesktopLocalSetupNativeServices(
         private var networkReselectionRequired: Boolean = false
         private val transportChanging = AtomicBoolean(false)
         private var custody: PairedDeviceCredentialJournalCustody? = null
-        private var credentials: DesktopPairedDeviceClientCredentials? = null
+        @Volatile private var credentials: DesktopPairedDeviceClientCredentials? = null
+        fun activeClientArchivePruners(): List<LocalClientArchivePruner> =
+            credentials?.activeClientArchivePruners().orEmpty()
         private val authentication = AtomicReference<LanAuthentication?>(null)
         private val retired = CompletableDeferred<Unit>()
         private val denialFailure = AtomicReference<Throwable?>(null)

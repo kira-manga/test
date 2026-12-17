@@ -79,6 +79,7 @@ public fun LocalSetupScreen(
     onRequestLanPermission: (() -> Unit)? = null,
     employeePolicyTarget: LocalSetupEmployeePolicyTarget? = null,
     onEmployeePolicyTargetCleared: (() -> Unit)? = null,
+    onScanPairingQr: (((String) -> Unit) -> Unit)? = null,
 ) {
     val view by controller.state.collectAsState()
     val training = compositionMode == LocalSetupCompositionMode.TRAINING
@@ -102,7 +103,7 @@ public fun LocalSetupScreen(
     }
     if (!view.locked && view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
         LocalSetupFreshDevicePairingScreen(controller, view, language, onLanguageChange, safeModifier, onBack,
-            lanPermissionGranted, onRequestLanPermission)
+            lanPermissionGranted, onRequestLanPermission, onScanPairingQr)
         return
     }
     val definition = view.definitionReview

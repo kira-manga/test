@@ -1555,4 +1555,100 @@ class IosMasterClientCompositionNativeSupportingTest {
         }
         }
     }
+
+    @Test
+    fun iosEncryptedClientIntentJournalPrunesSegmentsOlderThanCutoffAndSurvivesColdReopen() = runBlocking {
+        val base = freshContainerBase()
+        val slot = SelfOwnedIosCompositionNamespaceV1(LocalSetupCompositionMode.TRAINING, LocalTrainingCompositionSlot.TRAINING_2)
+        val expected = syntheticAppIdentity()
+        val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
+        val deviceId = DomainId.random()
+        val actorId = DomainId.random()
+        val intentOwner = LocalClientIdentity(scope, actorId, deviceId)
+        val intentJournalId = DomainId.random()
+        val keyId = DomainId.random()
+        val purpose = "ios-prune-${keyId.value.take(12)}"
+
+        val oldTime = UtcInstant.parseCanonical("2026-01-01T00:00:00Z")
+        val recentTime = UtcInstant.parseCanonical("2026-12-01T00:00:00Z")
+        val cutoff = UtcInstant.parseCanonical("2026-09-01T00:00:00Z")
+        val oldOps = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) { OperationId.random() }
+        val recentOps = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) { OperationId.random() }
+        val pendingOp = OperationId.random()
+
+        val ns1 = IosSimulatorFixtureNamespace.createNew(expected, slot, base)
+        val key1 = IosSelfOwnedStorageKey.createNew(slot, purpose, keyId, appIdGroup = null)
+        try {
+            val journal = IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                intentOwner,
+                ns1.asJournalAccess(),
+                key1,
+                intentJournalId,
+            )
+            try {
+                var seq = 1L
+                for ((idx, opId) in oldOps.withIndex()) {
+                    val staged = syntheticStagedIntent(intentOwner, opId, "OLD-$idx")
+                    val rec = syntheticRecordedResult(intentOwner, opId, seq++).copy(recordedAt = oldTime)
+                    assertEquals(JournalWrite.DURABLE, journal.stage(staged))
+                    assertEquals(JournalWrite.DURABLE, journal.markDispatched(opId))
+                    assertEquals(JournalWrite.DURABLE, journal.remember(opId, rec))
+                    assertEquals(JournalWrite.DURABLE, journal.acknowledge(opId, rec))
+                }
+                for ((idx, opId) in recentOps.withIndex()) {
+                    val staged = syntheticStagedIntent(intentOwner, opId, "NEW-$idx")
+                    val rec = syntheticRecordedResult(intentOwner, opId, seq++).copy(recordedAt = recentTime)
+                    assertEquals(JournalWrite.DURABLE, journal.stage(staged))
+                    assertEquals(JournalWrite.DURABLE, journal.markDispatched(opId))
+                    assertEquals(JournalWrite.DURABLE, journal.remember(opId, rec))
+                    assertEquals(JournalWrite.DURABLE, journal.acknowledge(opId, rec))
+                }
+                assertEquals(JournalWrite.DURABLE, journal.stage(syntheticStagedIntent(intentOwner, pendingOp, "PEND")))
+
+                val pruner = com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner {
+                    listOfNotNull(journal.clientArchivePrunerOrNull())
+                }
+                val pruned = assertIs<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned>(
+                    pruner.pruneOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+                )
+                assertEquals(1L, pruned.prunedSegmentCount)
+                assertEquals(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT.toLong(), pruned.prunedOperationCount)
+                assertTrue(pruned.reclaimedBytes > 0L)
+
+                assertEquals(
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible,
+                    pruner.pruneOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+                )
+            } finally {
+                journal.close()
+            }
+        } finally {
+            key1.close()
+            ns1.close()
+        }
+
+        val ns2 = IosSimulatorFixtureNamespace.openExisting(expected, slot, base)
+        val key2 = IosSelfOwnedStorageKey.reopenExistingOnly(slot, purpose, keyId, appIdGroup = null)
+        try {
+            val reopened = IosEncryptedClientIntentJournal.openExistingForSimulatorFixture(
+                intentOwner,
+                ns2.asJournalAccess(),
+                key2,
+                intentJournalId,
+            )
+            try {
+                val pending = reopened.pending()
+                assertTrue(pending is JournalRead.Value && pending.value.map { it.operationId } == listOf(pendingOp))
+                val recentFound = reopened.find(recentOps.first())
+                assertTrue(recentFound is JournalRead.Value && recentFound.value != null)
+                val oldFound = reopened.find(oldOps.first())
+                assertTrue(oldFound is JournalRead.Value && oldFound.value == null)
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            key2.close()
+            ns2.close()
+        }
+    }
 }

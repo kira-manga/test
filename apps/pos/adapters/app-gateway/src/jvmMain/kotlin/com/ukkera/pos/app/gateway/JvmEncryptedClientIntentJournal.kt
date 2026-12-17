@@ -375,6 +375,9 @@ public class JvmEncryptedClientIntentJournal private constructor(
             }
         }
 
+    override internal fun clientArchivePrunerOrNull(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        asClientArchivePruner()
+
     override public suspend fun close() {
         closed.set(true) // suppress new interaction before waiting for any in-flight disk operation
         // Closing is ownership cleanup, not a cancellable UI operation. In particular a cancelled

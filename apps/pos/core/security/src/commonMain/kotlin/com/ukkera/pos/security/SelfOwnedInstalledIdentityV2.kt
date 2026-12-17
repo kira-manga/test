@@ -94,7 +94,7 @@ public sealed class SelfOwnedInstalledIdentityResultV2<out T> {
         SelfOwnedInstalledIdentityResultV2<Nothing>()
 }
 
-public enum class SelfOwnedInstalledIdentityPlatformV2 { WINDOWS, MACOS, IOS }
+public enum class SelfOwnedInstalledIdentityPlatformV2 { WINDOWS, MACOS, IOS, LINUX }
 
 public enum class SelfOwnedInstalledIdentityRoleV2 { UI_CLIENT, MASTER_SERVICE, ACTIVE_APP }
 
@@ -132,6 +132,16 @@ public enum class SelfOwnedInstalledIdentityTargetKindV2(
         "IOS_ACTIVE_APP_V1",
         SelfOwnedInstalledIdentityPlatformV2.IOS,
         SelfOwnedInstalledIdentityRoleV2.ACTIVE_APP,
+    ),
+    LINUX_SERVICE_V1(
+        "LINUX_SERVICE_V1",
+        SelfOwnedInstalledIdentityPlatformV2.LINUX,
+        SelfOwnedInstalledIdentityRoleV2.MASTER_SERVICE,
+    ),
+    LINUX_UI_V1(
+        "LINUX_UI_V1",
+        SelfOwnedInstalledIdentityPlatformV2.LINUX,
+        SelfOwnedInstalledIdentityRoleV2.UI_CLIENT,
     );
 
     public companion object {
@@ -184,6 +194,16 @@ public enum class SelfOwnedInstalledIdentityFactoryV2(
         SelfOwnedInstalledIdentityPlatformV2.IOS,
         SelfOwnedInstalledIdentityRoleV2.ACTIVE_APP,
         null,
+    ),
+    LINUX_UI(
+        SelfOwnedInstalledIdentityPlatformV2.LINUX,
+        SelfOwnedInstalledIdentityRoleV2.UI_CLIENT,
+        SelfOwnedInstalledIdentityTargetKindV2.LINUX_UI_V1,
+    ),
+    LINUX_SERVICE(
+        SelfOwnedInstalledIdentityPlatformV2.LINUX,
+        SelfOwnedInstalledIdentityRoleV2.MASTER_SERVICE,
+        SelfOwnedInstalledIdentityTargetKindV2.LINUX_SERVICE_V1,
     ),
 }
 
@@ -288,6 +308,32 @@ public data class SelfOwnedIosActiveAppIdentityV2(
     override val kind: SelfOwnedInstalledIdentityTargetKindV2
         get() = SelfOwnedInstalledIdentityTargetKindV2.IOS_ACTIVE_APP_V1
     override fun toString(): String = "SelfOwnedIosActiveAppIdentityV2([REDACTED])"
+}
+
+public data class SelfOwnedLinuxServiceIdentityV2(
+    public val signingIdentifier: String,
+    public val uid: Int,
+) : SelfOwnedInstalledIdentityTargetV2 {
+    init {
+        require(SelfOwnedInstalledIdentityGrammarV2.signingIdentifier(signingIdentifier))
+        require(uid >= 0)
+    }
+    override val kind: SelfOwnedInstalledIdentityTargetKindV2
+        get() = SelfOwnedInstalledIdentityTargetKindV2.LINUX_SERVICE_V1
+    override fun toString(): String = "SelfOwnedLinuxServiceIdentityV2([REDACTED])"
+}
+
+public data class SelfOwnedLinuxUiIdentityV2(
+    public val signingIdentifier: String,
+    public val uid: Int,
+) : SelfOwnedInstalledIdentityTargetV2 {
+    init {
+        require(SelfOwnedInstalledIdentityGrammarV2.signingIdentifier(signingIdentifier))
+        require(uid >= 0)
+    }
+    override val kind: SelfOwnedInstalledIdentityTargetKindV2
+        get() = SelfOwnedInstalledIdentityTargetKindV2.LINUX_UI_V1
+    override fun toString(): String = "SelfOwnedLinuxUiIdentityV2([REDACTED])"
 }
 
 /**
@@ -510,6 +556,20 @@ public object SelfOwnedInstalledIdentityV2 {
                         expected.bundleIdentifier, actual.bundleIdentifier,
                     ) || expected.appIdGroup != actual.appIdGroup
                 ) SelfOwnedInstalledIdentityRefusalV2.REFUSE_IDENTITY_MISMATCH else null
+            }
+            SelfOwnedInstalledIdentityTargetKindV2.LINUX_SERVICE_V1 -> {
+                expected as SelfOwnedLinuxServiceIdentityV2
+                actual as SelfOwnedLinuxServiceIdentityV2
+                if (expected.signingIdentifier != actual.signingIdentifier || expected.uid != actual.uid) {
+                    SelfOwnedInstalledIdentityRefusalV2.REFUSE_IDENTITY_MISMATCH
+                } else null
+            }
+            SelfOwnedInstalledIdentityTargetKindV2.LINUX_UI_V1 -> {
+                expected as SelfOwnedLinuxUiIdentityV2
+                actual as SelfOwnedLinuxUiIdentityV2
+                if (expected.signingIdentifier != actual.signingIdentifier || expected.uid != actual.uid) {
+                    SelfOwnedInstalledIdentityRefusalV2.REFUSE_IDENTITY_MISMATCH
+                } else null
             }
         }
     }

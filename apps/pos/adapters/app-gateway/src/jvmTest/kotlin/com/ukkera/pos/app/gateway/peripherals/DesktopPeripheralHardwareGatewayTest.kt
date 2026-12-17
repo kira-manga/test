@@ -4,6 +4,7 @@ import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDrawerPin
 import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
+import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalReceiptLineItem
 import com.ukkera.pos.app.peripherals.LocalReceiptPrintDocument
@@ -14,11 +15,21 @@ import com.ukkera.pos.catalog.ScannerDecodeResultV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayOutputStream
+import java.io.Closeable
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.nio.channels.ClosedByInterruptException
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -331,6 +342,276 @@ class DesktopPeripheralHardwareGatewayTest {
             assertNotNull(DesktopPeripheralByteTransport.validateExistingDeviceTarget(tempFile.toString(), osName = "Linux"))
         } finally {
             Files.deleteIfExists(tempFile)
+        }
+    }
+
+    @Test
+    fun desktopBluetoothSppCapabilityEnabledAndEnforcesOsSerialPortAllowlist() = runTest {
+        val gateway = createDesktopPeripheralHardwareGateway()
+        assertTrue(gateway.capabilities.supportsBluetoothEscPos, "Desktop supports paired Bluetooth SPP OS serial ports")
+
+        // Raw MAC address fails closed with actionable desktop serial-port guidance
+        assertTrue(
+            gateway.updateConfig(
+                LocalPeripheralStationConfig(
+                    printerEnabled = true,
+                    printerProtocol = LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH,
+                    printerDeviceEndpoint = "00:11:22:33:44:55",
+                ),
+            ).isSuccess,
+        )
+        val macRefused = assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(
+            gateway.printReceipt(EscPosReceiptBuilderV1.sampleBilingualTestReceipt("Branch")),
+        )
+        assertTrue(macRefused.reason.contains("serial port", ignoreCase = true))
+
+        // Valid allowlisted but unattached OS Bluetooth SPP port fails closed before dispatch
+        val isWindows = System.getProperty("os.name").orEmpty().contains("windows", ignoreCase = true)
+        val unattachedPort = if (isWindows) "COM999" else "/dev/rfcomm99"
+        assertTrue(
+            gateway.updateConfig(
+                LocalPeripheralStationConfig(
+                    printerEnabled = true,
+                    printerProtocol = LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH,
+                    printerDeviceEndpoint = unattachedPort,
+                ),
+            ).isSuccess,
+        )
+        val unattached = assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(
+            gateway.printReceipt(EscPosReceiptBuilderV1.sampleBilingualTestReceipt("Branch")),
+        )
+        assertTrue(unattached.reason.contains("not attached", ignoreCase = true))
+
+        // Windows COM10+ normalization always targets the Win32 device namespace (\\.\COM<n>), never CWD files.
+        assertEquals("\\\\.\\COM3", DesktopPeripheralByteTransport.normalizeOsDevicePath("COM3", osName = "Windows 11"))
+        assertEquals("\\\\.\\COM12", DesktopPeripheralByteTransport.normalizeOsDevicePath("com12", osName = "Windows 11"))
+        assertEquals("\\\\.\\COM12", DesktopPeripheralByteTransport.normalizeOsDevicePath("\\\\.\\COM12", osName = "Windows 11"))
+        assertEquals("/dev/rfcomm0", DesktopPeripheralByteTransport.normalizeOsDevicePath("/dev/rfcomm0", osName = "Linux"))
+
+        // Reject macOS dial-in /dev/tty.* (blocking CD) and reject /dev/usb/lp* / traversal for Bluetooth SPP.
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/tty.Printer-SPP", osName = "Mac OS X"))
+        assertNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/cu.Printer-SPP", osName = "Mac OS X", bluetoothOnly = true))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/usb/lp0", osName = "Linux", bluetoothOnly = true))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/lp0", osName = "Linux", bluetoothOnly = true))
+        assertNotNull(DesktopPeripheralByteTransport.validateOsDevicePath("/dev/rfcomm0/../sda", osName = "Linux", bluetoothOnly = true))
+
+        // Reject symlinks and regular files in validateExistingDeviceTarget on Unix.
+        val tempDir = Files.createTempDirectory("ukkera-bt-target-test-")
+        try {
+            val regularFile = Files.createFile(tempDir.resolve("regular"))
+            val symlink = Files.createSymbolicLink(tempDir.resolve("link"), regularFile)
+            assertNotNull(DesktopPeripheralByteTransport.validateExistingDeviceTarget(regularFile.toString(), osName = "Linux"))
+            val symlinkError = DesktopPeripheralByteTransport.validateExistingDeviceTarget(symlink.toString(), osName = "Linux")
+            assertNotNull(symlinkError)
+            assertTrue(symlinkError.contains("symbolic link", ignoreCase = true))
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+
+        // Defense-in-depth: reject non-COM Win32 devices directly in validateExistingDeviceTarget.
+        assertNotNull(DesktopPeripheralByteTransport.validateExistingDeviceTarget("\\\\.\\NUL", osName = "Windows 11"))
+
+        // Oversized and empty payloads fail closed before dispatch on all OSes.
+        val oversized = assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(
+            DesktopPeripheralByteTransport.sendBluetooth(
+                deviceAddress = unattachedPort,
+                payload = ByteArray(DesktopPeripheralByteTransport.MAX_OS_DEVICE_PAYLOAD_BYTES + 1),
+                writeTimeoutMs = 1_000,
+            ),
+        )
+        assertTrue(oversized.reason.contains("out of bounds", ignoreCase = true))
+
+        val empty = assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(
+            DesktopPeripheralByteTransport.sendBluetooth(
+                deviceAddress = unattachedPort,
+                payload = ByteArray(0),
+                writeTimeoutMs = 1_000,
+            ),
+        )
+        assertTrue(empty.reason.contains("out of bounds", ignoreCase = true))
+    }
+
+    @Test
+    fun boundedOsDeviceWriteClosesHandleAndReturnsLostResponseOnUninterruptibleStall() {
+        runBlocking {
+        val handleClosed = AtomicBoolean(false)
+        val unblocked = CountDownLatch(1)
+        val startNanos = System.nanoTime()
+        val result = DesktopPeripheralByteTransport.executeBoundedDeviceWrite(
+            normalizedPath = "\\\\.\\COM3",
+            labelPrefix = "Bluetooth SPP",
+            payloadSize = 16,
+            boundedTimeoutMs = 250L,
+        ) { registerHandle, markWriteStarted ->
+            registerHandle(
+                Closeable {
+                    handleClosed.set(true)
+                    unblocked.countDown()
+                },
+            )
+            markWriteStarted()
+            // Simulate an uninterruptible blocking write (e.g. Windows FileOutputStream.write)
+            // that ignores Thread.interrupt() and only unblocks when the handle is closed.
+            val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (unblocked.count > 0 && System.nanoTime() < deadlineNanos) {
+                try {
+                    val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime()).coerceAtLeast(1L)
+                    unblocked.await(remainingMs, TimeUnit.MILLISECONDS)
+                } catch (_: InterruptedException) {
+                    // Ignore thread interrupt to prove handle closure unblocks the call promptly.
+                }
+            }
+            throw IOException("Handle closed due to timeout")
+        }
+        val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+        assertTrue(handleClosed.get(), "Timeout watchdog must close the active OS handle while write is stalled")
+        assertTrue(elapsedMs < 3_000L, "Expected watchdog handle closure to unblock stalled write promptly, took ${elapsedMs}ms")
+        val uncertain = assertIs<LocalPeripheralActionResult.Uncertain>(result)
+        assertEquals(LocalPeripheralUncertainCause.LOST_RESPONSE, uncertain.cause)
+        }
+    }
+
+    @Test
+    fun boundedOsDeviceWriteReturnsLostResponseOnClosedByInterruptTimeout() {
+        runBlocking {
+        val unblocked = CountDownLatch(1)
+        val result = DesktopPeripheralByteTransport.executeBoundedDeviceWrite(
+            normalizedPath = "/dev/rfcomm0",
+            labelPrefix = "Bluetooth SPP",
+            payloadSize = 16,
+            boundedTimeoutMs = 250L,
+        ) { registerHandle, markWriteStarted ->
+            registerHandle(Closeable { unblocked.countDown() })
+            markWriteStarted()
+            try {
+                unblocked.await(5, TimeUnit.SECONDS)
+            } catch (_: InterruptedException) {
+                throw ClosedByInterruptException()
+            }
+            throw ClosedByInterruptException()
+        }
+        val uncertain = assertIs<LocalPeripheralActionResult.Uncertain>(result)
+        assertEquals(LocalPeripheralUncertainCause.LOST_RESPONSE, uncertain.cause)
+        }
+    }
+
+    @Test
+    fun boundedOsDeviceWriteClosesHandleAndPropagatesExternalCancellationAcrossDispatchers() {
+        runBlocking {
+        val dispatchers = listOf(Dispatchers.Default, Dispatchers.IO)
+        for (dispatcher in dispatchers) {
+            repeat(5) { iteration ->
+                val started = CountDownLatch(1)
+                val handleClosed = AtomicBoolean(false)
+                val unblocked = CountDownLatch(1)
+                val startNanos = System.nanoTime()
+                val caughtCancellation = AtomicBoolean(false)
+                var unexpectedReturn: LocalPeripheralActionResult? = null
+                val job = launch(dispatcher) {
+                    try {
+                        unexpectedReturn = DesktopPeripheralByteTransport.executeBoundedDeviceWrite(
+                            normalizedPath = "\\\\.\\COM3",
+                            labelPrefix = "Bluetooth SPP",
+                            payloadSize = 16,
+                            boundedTimeoutMs = 10_000L,
+                        ) { registerHandle, markWriteStarted ->
+                            registerHandle(
+                                Closeable {
+                                    handleClosed.set(true)
+                                    unblocked.countDown()
+                                },
+                            )
+                            markWriteStarted()
+                            started.countDown()
+                            val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                            while (unblocked.count > 0 && System.nanoTime() < deadlineNanos) {
+                                try {
+                                    val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime()).coerceAtLeast(1L)
+                                    unblocked.await(remainingMs, TimeUnit.MILLISECONDS)
+                                } catch (_: InterruptedException) {
+                                    // Uninterruptible write; only handle closure unblocks.
+                                }
+                            }
+                            throw IOException("Handle closed due to external cancellation")
+                        }
+                    } catch (cancelled: CancellationException) {
+                        caughtCancellation.set(true)
+                        throw cancelled
+                    }
+                }
+                assertTrue(started.await(5, TimeUnit.SECONDS), "Write failed to start ($dispatcher #$iteration)")
+                job.cancel()
+                job.join()
+                val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+                assertNull(unexpectedReturn, "External cancellation must not return a result ($dispatcher #$iteration)")
+                assertTrue(handleClosed.get(), "External cancellation must close the active OS handle immediately ($dispatcher #$iteration)")
+                assertTrue(caughtCancellation.get(), "External cancellation must propagate CancellationException ($dispatcher #$iteration)")
+                assertTrue(elapsedMs < 3_000L, "External cancellation must unblock promptly ($dispatcher #$iteration), took ${elapsedMs}ms")
+            }
+        }
+        }
+    }
+
+    @Test
+    fun boundedOsDeviceWritePropagatesExternalCancellationOnClosedByInterruptException() {
+        runBlocking {
+        repeat(5) { iteration ->
+            val started = CountDownLatch(1)
+            val unblocked = CountDownLatch(1)
+            val caughtCancellation = AtomicBoolean(false)
+            var unexpectedReturn: LocalPeripheralActionResult? = null
+            val job = launch(Dispatchers.Default) {
+                try {
+                    unexpectedReturn = DesktopPeripheralByteTransport.executeBoundedDeviceWrite(
+                        normalizedPath = "/dev/rfcomm0",
+                        labelPrefix = "Bluetooth SPP",
+                        payloadSize = 16,
+                        boundedTimeoutMs = 10_000L,
+                    ) { registerHandle, markWriteStarted ->
+                        registerHandle(Closeable { unblocked.countDown() })
+                        markWriteStarted()
+                        started.countDown()
+                        try {
+                            unblocked.await(5, TimeUnit.SECONDS)
+                        } catch (_: InterruptedException) {
+                            throw ClosedByInterruptException()
+                        }
+                        throw ClosedByInterruptException()
+                    }
+                } catch (cancelled: CancellationException) {
+                    caughtCancellation.set(true)
+                    throw cancelled
+                }
+            }
+            assertTrue(started.await(5, TimeUnit.SECONDS), "Write failed to start (#$iteration)")
+            job.cancel()
+            job.join()
+            assertNull(unexpectedReturn, "External cancellation with ClosedByInterruptException must not return Uncertain/Failed (#$iteration)")
+            assertTrue(caughtCancellation.get(), "External cancellation with ClosedByInterruptException must propagate CancellationException (#$iteration)")
+        }
+        }
+    }
+
+    @Test
+    fun boundedOsDeviceWriteFailsClosedWhenWorkerThreadIsPreInterrupted() {
+        runBlocking {
+            val handleClosed = AtomicBoolean(false)
+            val result = DesktopPeripheralByteTransport.executeBoundedDeviceWrite(
+                normalizedPath = "/dev/rfcomm0",
+                labelPrefix = "Bluetooth SPP",
+                payloadSize = 16,
+                boundedTimeoutMs = 5_000L,
+            ) { registerHandle, markWriteStarted ->
+                try {
+                    Thread.currentThread().interrupt()
+                    registerHandle(Closeable { handleClosed.set(true) })
+                    markWriteStarted()
+                } finally {
+                    Thread.interrupted()
+                }
+            }
+            assertTrue(handleClosed.get(), "Pre-interrupted worker thread must close registered handle before aborting")
+            assertIs<LocalPeripheralActionResult.FailedBeforeDispatch>(result)
         }
     }
 }

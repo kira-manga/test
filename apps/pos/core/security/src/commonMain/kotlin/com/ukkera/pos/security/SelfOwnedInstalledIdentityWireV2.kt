@@ -196,6 +196,12 @@ public object SelfOwnedInstalledIdentityWireV2 {
             is SelfOwnedIosActiveAppIdentityV2 -> {
                 string(value.bundleIdentifier); string(value.appIdGroup)
             }
+            is SelfOwnedLinuxServiceIdentityV2 -> {
+                string(value.signingIdentifier); int(value.uid)
+            }
+            is SelfOwnedLinuxUiIdentityV2 -> {
+                string(value.signingIdentifier); int(value.uid)
+            }
         }
     }
 
@@ -292,6 +298,18 @@ public object SelfOwnedInstalledIdentityWireV2 {
                 refuse(SelfOwnedInstalledIdentityRefusalV2.REFUSE_GRAMMAR)
             }
             SelfOwnedIosActiveAppIdentityV2(bundle, group)
+        }
+        SelfOwnedInstalledIdentityTargetKindV2.LINUX_SERVICE_V1 -> {
+            val signing = reader.string()
+            val uid = reader.int()
+            requireSigningIdentifier(signing)
+            SelfOwnedLinuxServiceIdentityV2(signing, uid)
+        }
+        SelfOwnedInstalledIdentityTargetKindV2.LINUX_UI_V1 -> {
+            val signing = reader.string()
+            val uid = reader.int()
+            requireSigningIdentifier(signing)
+            SelfOwnedLinuxUiIdentityV2(signing, uid)
         }
     }
 

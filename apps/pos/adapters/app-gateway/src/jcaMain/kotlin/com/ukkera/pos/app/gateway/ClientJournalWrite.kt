@@ -42,21 +42,36 @@ internal sealed class ClientJournalWrite {
             manifestCiphertext.fill(0)
         }
     }
+
+    class Prune(
+        override val previousSequence: Long,
+        override val previousDigest: String,
+        override val nextDigest: String,
+        val prunedSegmentNames: List<String>,
+        val manifestCiphertext: ByteArray,
+    ) : ClientJournalWrite() {
+        override fun clear() {
+            manifestCiphertext.fill(0)
+        }
+    }
 }
 
 /** Persisted local recovery format; independent of the unchanged journal/credential formats. */
 internal object ClientJournalWriteCodecV1 {
     const val FILE_NAME = "write-ahead.v1.pending"
     const val MAX_HEADER_BYTES = 117
+    const val MAX_PRUNE_SEGMENTS = 256
     const val MAX_COMPACT_HEADER_BYTES =
         4 + 8 + 32 + 32 + 2 + 27 + 4 + ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT * 43 + 4 + 4
     private const val MAGIC = 0x41435731
     private const val MAGIC_COMPACT_V2 = 0x41435732
+    private const val MAGIC_PRUNE_V3 = 0x41435733
     private const val ARCHIVE_NAME_BYTES = 43 // 36-char UUID + ".v1.enc"
 
     fun encode(value: ClientJournalWrite, maximumCiphertext: Int, maximumSegmentCiphertext: Int = 0): ByteArray = when (value) {
         is ClientJournalWrite.Single -> encodeSingle(value, maximumCiphertext)
         is ClientJournalWrite.Compact -> encodeCompact(value, maximumCiphertext, maximumSegmentCiphertext)
+        is ClientJournalWrite.Prune -> encodePrune(value, maximumCiphertext)
     }
 
     fun decode(bytes: ByteArray, maximumCiphertext: Int, maximumSegmentCiphertext: Int = 0): ClientJournalWrite {
@@ -65,6 +80,7 @@ internal object ClientJournalWriteCodecV1 {
         return when (magic) {
             MAGIC -> decodeSingle(bytes, maximumCiphertext)
             MAGIC_COMPACT_V2 -> decodeCompact(bytes, maximumCiphertext, maximumSegmentCiphertext)
+            MAGIC_PRUNE_V3 -> decodePrune(bytes, maximumCiphertext)
             else -> error("client.journal.write-format")
         }
     }
@@ -216,6 +232,87 @@ internal object ClientJournalWriteCodecV1 {
             if (i > 0) check(value.compactedNames[i - 1] < name)
         }
         check(value.segmentCiphertext.size in 1..maximumSegmentCiphertext)
+        check(value.manifestCiphertext.size in 1..maximumManifestCiphertext)
+    }
+
+    private fun encodePrune(
+        value: ClientJournalWrite.Prune,
+        maximumManifestCiphertext: Int,
+    ): ByteArray {
+        validatePrune(value, maximumManifestCiphertext)
+        val nameBytesList = value.prunedSegmentNames.map { it.encodeToByteArray(throwOnInvalidSequence = true) }
+        val namesTotal = nameBytesList.sumOf { 2 + it.size }
+        val out = ByteBuffer.allocate(4 + 8 + 32 + 32 + 4 + namesTotal + 4 + value.manifestCiphertext.size)
+        try {
+            out.putInt(MAGIC_PRUNE_V3).putLong(value.previousSequence)
+            decodeHex(value.previousDigest, 32).useWiped(out::put)
+            decodeHex(value.nextDigest, 32).useWiped(out::put)
+            out.putInt(nameBytesList.size)
+            for (nameBytes in nameBytesList) {
+                out.putShort(nameBytes.size.toShort()).put(nameBytes)
+            }
+            out.putInt(value.manifestCiphertext.size).put(value.manifestCiphertext)
+            return out.array().copyOf(out.position())
+        } finally {
+            out.array().fill(0)
+            nameBytesList.forEach { it.fill(0) }
+        }
+    }
+
+    private fun decodePrune(
+        bytes: ByteArray,
+        maximumManifestCiphertext: Int,
+    ): ClientJournalWrite.Prune {
+        val maxPruneHeader = 4 + 8 + 32 + 32 + 4 + MAX_PRUNE_SEGMENTS * (2 + 64) + 4
+        check(bytes.size in 86..(maxPruneHeader + maximumManifestCiphertext))
+        val input = ByteBuffer.wrap(bytes)
+        check(input.int == MAGIC_PRUNE_V3)
+        val sequence = input.long
+        fun digest(): String = ByteArray(32).useWiped { input.get(it); encodeHex(it) }
+        val previous = digest()
+        val next = digest()
+        val count = input.int
+        check(count in 1..MAX_PRUNE_SEGMENTS)
+        val names = ArrayList<String>(count)
+        for (i in 0 until count) {
+            check(input.remaining() >= 2)
+            val len = input.short.toInt() and 0xffff
+            check(len in 1..64 && input.remaining() >= len)
+            names += ByteArray(len).useWiped { input.get(it); it.decodeToString(throwOnInvalidSequence = true) }
+        }
+        check(input.remaining() >= 4)
+        val manSize = input.int
+        check(manSize in 1..maximumManifestCiphertext && manSize == input.remaining())
+        val manBytes = ByteArray(manSize)
+        try {
+            input.get(manBytes)
+            val value = ClientJournalWrite.Prune(
+                previousSequence = sequence,
+                previousDigest = previous,
+                nextDigest = next,
+                prunedSegmentNames = names,
+                manifestCiphertext = manBytes,
+            )
+            validatePrune(value, maximumManifestCiphertext)
+            encodePrune(value, maximumManifestCiphertext).useWiped { check(it.contentEquals(bytes)) }
+            return value
+        } catch (failure: Throwable) {
+            manBytes.fill(0)
+            throw failure
+        }
+    }
+
+    private fun validatePrune(
+        value: ClientJournalWrite.Prune,
+        maximumManifestCiphertext: Int,
+    ) {
+        validateHeader(value)
+        check(value.prunedSegmentNames.size in 1..MAX_PRUNE_SEGMENTS)
+        for (i in value.prunedSegmentNames.indices) {
+            val name = value.prunedSegmentNames[i]
+            check(ClientArchiveSegmentCodecV2.isSegmentName(name))
+            if (i > 0) check(value.prunedSegmentNames[i - 1] < name)
+        }
         check(value.manifestCiphertext.size in 1..maximumManifestCiphertext)
     }
 }

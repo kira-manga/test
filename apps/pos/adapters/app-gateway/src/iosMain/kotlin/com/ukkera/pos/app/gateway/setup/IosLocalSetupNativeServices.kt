@@ -453,8 +453,53 @@ public class IosLocalSetupNativeServices private constructor(
 
     private var masterTransfer: Master? = null
     private var lifecycleTransfer: Lifecycle? = null
+    @kotlin.concurrent.Volatile
     private var clientTransfer: Client? = null
+    @kotlin.concurrent.Volatile
+    private var pairedClientArchivePruner: LocalClientArchivePruner? = null
     private var foregroundActive = true
+    private val backupLock = NSRecursiveLock()
+    private var cachedMasterBackups: LocalSetupMasterBackups? = null
+
+    /**
+     * Encrypted full-state Master backup custody in `NSURLIsExcludedFromBackupKey` private iOS
+     * storage, sealed by a non-exportable iOS Keychain key per composition (LIVE vs training).
+     */
+    override val masterBackups: LocalSetupMasterBackups?
+        get() {
+            backupLock.lock()
+            return try {
+                cachedMasterBackups ?: runCatching {
+                    val backupRoot = "${containerBase.trimEnd('/')}/master-backups-${composition.directoryLabel}"
+                    val keys = com.ukkera.pos.recovery.store.IosKeychainMasterBackupKeyCustody.openOrCreate(
+                        namespace = composition,
+                        purpose = "ios-master-backup-${composition.directoryLabel}",
+                        keyIdFilePath = "$backupRoot/backup-key.id",
+                        appIdGroup = if (isSimulatorFixture) null else expectedTarget.appIdGroup,
+                    )
+                    IosLocalSetupMasterBackups(
+                        keys = keys,
+                        archiveDirectoryPath = "$backupRoot/archives",
+                        captureDirectoryPath = "$backupRoot/capture",
+                        restoreDirectoryPath = "$backupRoot/restore",
+                    )
+                }.getOrNull()?.also { cachedMasterBackups = it }
+            } finally {
+                backupLock.unlock()
+            }
+        }
+
+    /** Attaches or clears the paired Client-only installation's >90-day archive pruner (#730). */
+    public fun setPairedClientArchivePruner(pruner: LocalClientArchivePruner?) {
+        pairedClientArchivePruner = pruner
+    }
+
+    override val clientArchivePruner: LocalClientArchivePruner = CompositeLocalClientArchivePruner {
+        buildList {
+            clientTransfer?.activeClientArchivePruners()?.let(::addAll)
+            pairedClientArchivePruner?.let(::add)
+        }
+    }
 
     override suspend fun observeLanNetworks(): List<LocalSetupLanNetwork> =
         IosLocalSetupNativeLanNetworks.observe()
@@ -800,6 +845,33 @@ public class IosLocalSetupNativeServices private constructor(
             return result
         }
 
+        override suspend fun captureFullStateSnapshot(destinationPath: String): com.ukkera.pos.database.LocalMasterStateCapture? =
+            service?.captureFullStateSnapshot(destinationPath)
+
+        override suspend fun inspectCompactionStatus(
+            now: com.ukkera.pos.types.UtcInstant,
+            alreadyArchivedThroughSequence: Long?,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionStatusV1? =
+            service?.inspectCompactionStatus(now, alreadyArchivedThroughSequence, policy)
+
+        override suspend fun executeBackupGatedCompaction(
+            now: com.ukkera.pos.types.UtcInstant,
+            backupCoverage: com.ukkera.pos.database.LocalVerifiedBackupCoverageV1?,
+            verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+            archiveSegmentSink: com.ukkera.pos.database.LocalCompactedArchiveSinkV1?,
+            alreadyArchivedThroughSequence: Long?,
+            policy: com.ukkera.pos.database.BranchOperationalCompactionPolicyV1,
+        ): com.ukkera.pos.database.LocalMasterCompactionOutcomeV1 =
+            service?.executeBackupGatedCompaction(
+                now = now,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            ) ?: com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable
+
         override fun denyNewWork() {
             service?.denyNewWork()
             refreshHostingState()
@@ -853,11 +925,16 @@ public class IosLocalSetupNativeServices private constructor(
         private val intentJournal: IosEncryptedClientIntentJournal,
     ) : LocalSetupClient {
         val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
+        @kotlin.concurrent.Volatile
         private var active = true
+        @kotlin.concurrent.Volatile
         private var closed = false
         private val closeMutex = Mutex()
 
         override fun isCurrent(): Boolean = active && !closed
+
+        fun activeClientArchivePruners(): List<LocalClientArchivePruner> =
+            if (!isCurrent()) emptyList() else listOfNotNull(intentJournal.clientArchivePrunerOrNull())
 
         override fun denyNewWork() {
             active = false
@@ -980,8 +1057,18 @@ public class IosPairedClientInstallation private constructor(
     private val rpcClientOwner: IosOriginalRpcClientOwner?,
 ) {
     private val closeMutex = Mutex()
+    @kotlin.concurrent.Volatile
     private var closed = false
     private val pubOwner = Any()
+
+    /** Hash-chain-preserving >90-day client archive pruner for this paired iOS Client (#730). */
+    public fun asClientArchivePruner(): LocalClientArchivePruner = LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+        if (closed) {
+            LocalClientArchivePruneOutcomeV1.Unavailable
+        } else {
+            runtime.asClientArchivePruner().pruneOlderThan(cutoff, minimumRetainedSegments)
+        }
+    }
 
     init {
         localClient.publish(

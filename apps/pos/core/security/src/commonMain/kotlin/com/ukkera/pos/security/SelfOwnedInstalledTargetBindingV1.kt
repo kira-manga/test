@@ -10,7 +10,7 @@ package com.ukkera.pos.security
  * their existing V2 target record unchanged. iOS uses the additive owner-approved P1 policy
  * boundary; the historical factory/decode paths still refuse it with `REFUSE_POLICY_PENDING`.
  */
-public enum class SelfOwnedInstalledTargetPlatformV1 { ANDROID, WINDOWS, MACOS, IOS }
+public enum class SelfOwnedInstalledTargetPlatformV1 { ANDROID, WINDOWS, MACOS, IOS, LINUX }
 
 public sealed interface SelfOwnedInstalledTargetBindingV1 {
     public val platform: SelfOwnedInstalledTargetPlatformV1
@@ -121,7 +121,8 @@ public sealed interface SelfOwnedInstalledTargetBindingV1 {
             target: SelfOwnedInstalledIdentityTargetV2,
         ): SelfOwnedInstalledIdentityResultV2<SelfOwnedInstalledTargetBindingV1> = when (target.kind.platform) {
             SelfOwnedInstalledIdentityPlatformV2.WINDOWS,
-            SelfOwnedInstalledIdentityPlatformV2.MACOS ->
+            SelfOwnedInstalledIdentityPlatformV2.MACOS,
+            SelfOwnedInstalledIdentityPlatformV2.LINUX ->
                 SelfOwnedInstalledIdentityResultV2.Data(SelfOwnedNativeInstalledTargetBindingV1(target))
             SelfOwnedInstalledIdentityPlatformV2.IOS ->
                 // The historical factory path stays P1-pending; use acceptApprovedIos instead.
@@ -163,6 +164,7 @@ public class SelfOwnedNativeInstalledTargetBindingV1 internal constructor(
     override val platform: SelfOwnedInstalledTargetPlatformV1 = when (target.kind.platform) {
         SelfOwnedInstalledIdentityPlatformV2.WINDOWS -> SelfOwnedInstalledTargetPlatformV1.WINDOWS
         SelfOwnedInstalledIdentityPlatformV2.MACOS -> SelfOwnedInstalledTargetPlatformV1.MACOS
+        SelfOwnedInstalledIdentityPlatformV2.LINUX -> SelfOwnedInstalledTargetPlatformV1.LINUX
         SelfOwnedInstalledIdentityPlatformV2.IOS -> error("iOS binding is unavailable")
     }
     override val targetKind: String get() = target.kind.wireName

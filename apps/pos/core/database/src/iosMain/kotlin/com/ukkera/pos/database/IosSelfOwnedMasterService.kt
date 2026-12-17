@@ -537,6 +537,123 @@ public class IosSelfOwnedMasterService private constructor(
         try { dynamicPeers.remove(connectionId) } finally { peerLock.unlock() }
     }
 
+    /**
+     * Consistent full-state SQLite snapshot via `VACUUM INTO` under this Master's writer gate,
+     * paired with the exact Room binding & history anchor at that cut. DATA only; null when
+     * not operational, closing, or busy.
+     */
+    public suspend fun captureFullStateSnapshot(destinationPath: String): LocalMasterStateCapture? {
+        if (destinationPath.isBlank() || !destinationPath.startsWith("/") ||
+            destinationPath.split('/').any { it == ".." } ||
+            destinationPath.any { it == '\'' || it == '\u0000' || it.isISOControl() }
+        ) return null
+        if (!gate.tryLock()) return null
+        return try {
+            if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+                return null
+            }
+            val binding = room.captureFullStateSnapshotWithAnchor(destinationPath)
+            val anchor = binding.historyAnchor
+            val historyDigest = anchor.latestEnvelopeHash
+                ?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+                ?: sha256("ios-history-anchor|${coordinates.installationId.value}|${anchor.roomIdentityHash}".encodeToByteArray()).value
+            LocalMasterStateCapture(
+                scope = coordinates.scope,
+                installationId = coordinates.installationId,
+                schemaVersion = anchor.schemaVersion,
+                roomIdentityHash = anchor.roomIdentityHash,
+                historyGeneration = anchor.journalEnvelopeCount,
+                historyRecordDigest = PayloadDigest(historyDigest),
+            )
+        } finally {
+            gate.unlock()
+        }
+    }
+
+    /**
+     * Non-blocking idle read of 90-day operational compaction eligibility (#730 / Decision #6).
+     * Returns null when the Master is not operational, closing, or currently busy.
+     */
+    public suspend fun inspectCompactionStatus(
+        now: com.ukkera.pos.types.UtcInstant,
+        alreadyArchivedThroughSequence: Long? = null,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionStatusV1? {
+        if (!gate.tryLock()) return null
+        return try {
+            if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+                return null
+            }
+            room.assertActive()
+            val binding = room.observeCurrentBindingSuspend()
+            val authority = binding.historyAnchor.branchAuthorities.singleOrNull()?.let { a ->
+                AuthorityIdentity(
+                    assignmentId = DomainId(a.assignmentId),
+                    deviceId = DomainId(a.deviceId),
+                    epoch = Revision(a.epoch),
+                )
+            } ?: return null
+            LocalMasterCompactionSupportV1.inspectStatus(
+                database = room.database,
+                scope = coordinates.scope,
+                authority = authority,
+                installationId = coordinates.installationId,
+                now = now,
+                hasActiveHolds = false,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            )
+        } finally {
+            gate.unlock()
+        }
+    }
+
+    /**
+     * Non-blocking idle backup-gated 90-day compaction execution (#730 / Decision #6).
+     */
+    public suspend fun executeBackupGatedCompaction(
+        now: com.ukkera.pos.types.UtcInstant,
+        backupCoverage: LocalVerifiedBackupCoverageV1?,
+        verifier: com.ukkera.pos.recovery.RecoveryEvidenceVerifier,
+        archiveSegmentSink: LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionOutcomeV1 {
+        if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+            return LocalMasterCompactionOutcomeV1.Unavailable
+        }
+        if (!gate.tryLock()) return LocalMasterCompactionOutcomeV1.Busy
+        return try {
+            if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+                return LocalMasterCompactionOutcomeV1.Unavailable
+            }
+            room.assertActive()
+            val binding = room.observeCurrentBindingSuspend()
+            val authority = binding.historyAnchor.branchAuthorities.singleOrNull()?.let { a ->
+                AuthorityIdentity(
+                    assignmentId = DomainId(a.assignmentId),
+                    deviceId = DomainId(a.deviceId),
+                    epoch = Revision(a.epoch),
+                )
+            } ?: return LocalMasterCompactionOutcomeV1.Unavailable
+            LocalMasterCompactionSupportV1.executeBackupGated(
+                database = room.database,
+                scope = coordinates.scope,
+                authority = authority,
+                installationId = coordinates.installationId,
+                now = now,
+                hasActiveHolds = false,
+                backupCoverage = backupCoverage,
+                verifier = verifier,
+                archiveSegmentSink = archiveSegmentSink,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            )
+        } finally {
+            gate.unlock()
+        }
+    }
+
     public fun denyNewWork() {
         denied = true
         runCatching { composition.endpoint.stopAccepting() }

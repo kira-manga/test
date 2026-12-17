@@ -122,6 +122,7 @@ public class DesktopMasterSetupNativeServices(
         trainingSlot?.let { LocalTrainingSdkProfileV1(it) } ?: LocalMasterSdkProfileV1
     private var masterTransfer: Master? = null
     private var lifecycleTransfer: Lifecycle? = null
+    @Volatile
     private var clientTransfer: Client? = null
     /** The ONE service journal storage whose custody the installed physical gate uses. */
     private var serviceStorage: DesktopClientJournalStorage? = null
@@ -133,8 +134,12 @@ public class DesktopMasterSetupNativeServices(
     override val masterBackups: LocalSetupMasterBackups? get() = synchronized(backupGate) {
         backups ?: platform.masterBackups?.let { open -> runCatching(open).getOrNull() }?.also { backups = it }
     }
-    override val clientArchivePruner: LocalClientArchivePruner? get() =
-        platform.clientArchivePruner?.let { open -> runCatching(open).getOrNull() }
+    override val clientArchivePruner: LocalClientArchivePruner = CompositeLocalClientArchivePruner {
+        buildList {
+            clientTransfer?.acquiredOrNull()?.activeClientArchivePruners()?.let(::addAll)
+            platform.clientArchivePruner?.let { open -> runCatching(open).getOrNull() }?.let(::add)
+        }
+    }
 
     override suspend fun openProvisioner(originalOnly: Boolean): LocalProvisionerOpenResult = platform.openProvisioner(originalOnly)
     override suspend fun openTarget(preparation: Boolean): SelfOwnedNativeOpenResult = platform.openTarget(preparation)
@@ -396,6 +401,7 @@ public class DesktopMasterSetupNativeServices(
         val owner: DesktopMasterSetupNativeServices get() = this@DesktopMasterSetupNativeServices
         @Volatile private var acquired: DesktopLocalBranchRuntime? = null
         val value: DesktopLocalBranchRuntime get() = checkNotNull(acquired)
+        fun acquiredOrNull(): DesktopLocalBranchRuntime? = acquired
         fun capture(value: DesktopLocalBranchRuntime) { acquired = value }
         override fun isCurrent(): Boolean = value.isCurrent()
         override fun denyNewWork(): Unit = value.denyNewWork()

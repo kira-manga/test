@@ -3,6 +3,8 @@ package com.ukkera.pos.app.setup
 import com.ukkera.pos.security.SelfOwnedWindowsPackagedAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsPackagedServiceIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsServiceIdentityV2
+import com.ukkera.pos.security.SelfOwnedLinuxServiceIdentityV2
+import com.ukkera.pos.security.SelfOwnedLinuxUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedMacServiceIdentityV2
 import androidx.compose.foundation.BorderStroke
@@ -798,6 +800,14 @@ private fun FreshChallengeDetails(challenge: LocalDevicePairingChallenge) {
             is SelfOwnedMacServiceIdentityV2 -> {
                 ReviewField(t("Master macOS signing identifier", "معرّف توقيع macOS للجهاز الرئيسي"), native.signingIdentifier)
                 ReviewField(t("Master macOS designated requirement SHA-256", "بصمة المتطلب المعيّن لـ macOS للجهاز الرئيسي"), native.designatedRequirementSha256)
+            }
+            is SelfOwnedLinuxUiIdentityV2 -> {
+                ReviewField(t("Master Linux application identifier", "معرّف تطبيق Linux للجهاز الرئيسي"), native.signingIdentifier)
+                ReviewField(t("Master Linux user UID", "معرّف مستخدم Linux للجهاز الرئيسي"), native.uid.toString())
+            }
+            is SelfOwnedLinuxServiceIdentityV2 -> {
+                ReviewField(t("Master Linux service identifier", "معرّف خدمة Linux للجهاز الرئيسي"), native.signingIdentifier)
+                ReviewField(t("Master Linux service UID", "معرّف مستخدم خدمة Linux للجهاز الرئيسي"), native.uid.toString())
             }
             else -> Unit
         }

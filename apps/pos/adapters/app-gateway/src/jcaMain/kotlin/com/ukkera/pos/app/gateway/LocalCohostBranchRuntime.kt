@@ -93,6 +93,10 @@ public open class LocalCohostBranchRuntime internal constructor(
 
     public fun isCurrent(): Boolean = closure.get() == null && connections.value?.isCurrent() == true
 
+    /** Active client intent archive pruners owned by this cohost runtime (#730 / Decision #6). */
+    public fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+        if (isCurrent()) journals.activeClientArchivePruners() else emptyList()
+
     /** Immediate client unpublication; never closes the master or discards pending evidence. */
     public fun denyNewWork() {
         synchronized(publicationGate) { employeePublications.value = null; connections.value = null }
@@ -432,5 +436,6 @@ internal interface SameCohostClientJournals : LocalClientIntentJournalSource {
     suspend fun acquireEmployee(custody: AndroidEmployeeClientCustody, action: NativeEmployeeClientJournalAction): Boolean
     /** Physical participation join; platforms without physical custody return false. */
     suspend fun admitEmployeePhysical(custody: AndroidEmployeeClientCustody): Boolean
+    fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> = emptyList()
     suspend fun close()
 }

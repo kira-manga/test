@@ -21,7 +21,7 @@ import sanitize_diagnostics
 
 
 NOTES = {"README-ARTIFACTS.txt", "SOURCE-REVISION.txt"}
-PACKAGES = (".apk", ".dmg", ".msi", ".msix", ".app.zip", ".xcarchive.zip")
+PACKAGES = (".apk", ".dmg", ".msi", ".msix", ".deb", ".tar.gz", ".app.zip", ".xcarchive.zip")
 
 
 def check_regular_tree(root: Path) -> None:

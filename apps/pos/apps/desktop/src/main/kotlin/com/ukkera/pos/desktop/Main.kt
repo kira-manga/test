@@ -50,9 +50,14 @@ fun main(args: Array<String>) {
     args.singleOrNull()?.takeIf { it.startsWith(DesktopMasterConsoleProbe.ARGUMENT) }?.let {
         kotlin.system.exitProcess(DesktopMasterConsoleProbe.run(java.io.File(it.substringAfter('='))))
     }
-    // Started by the Service Control Manager only; never opens a window in session 0.
+    // Started by the OS service supervisor (Windows SCM / macOS LaunchAgent / Linux systemd --user); never opens a window.
     if (args.firstOrNull() == DesktopWindowsService.ARGUMENT) {
-        kotlin.system.exitProcess(if (com.sun.jna.Platform.isMac()) DesktopMasterServiceHost.runMac() else DesktopWindowsService.run())
+        val code = when {
+            com.sun.jna.Platform.isMac() -> DesktopMasterServiceHost.runMac()
+            com.sun.jna.Platform.isLinux() -> DesktopMasterServiceHost.runLinux()
+            else -> DesktopWindowsService.run()
+        }
+        kotlin.system.exitProcess(code)
     }
     val composition = DesktopClientComposition.observe()
     val dependencies = AppDependencies(

@@ -83,7 +83,7 @@ internal data class TargetDesktopNamespaceV2(val platform: SelfOwnedNativePlatfo
                 require(SelfOwnedInstalledIdentityGrammarV2.accountSid(owner))
                 require(listOf(directoryId, lockId).all { id -> id.length == 32 && id.all { it in '0'..'9' || it in 'a'..'f' } })
             }
-            SelfOwnedNativePlatformV2.MACOS -> {
+            SelfOwnedNativePlatformV2.MACOS, SelfOwnedNativePlatformV2.LINUX -> {
                 require(canonicalPath.startsWith('/') && canonicalPath.split('/').none { it == "." || it == ".." } &&
                     names.any { canonicalPath.endsWith("/$it") })
                 require(owner.toIntOrNull()?.let { it >= 0 && it.toString() == owner } == true)
@@ -106,6 +106,7 @@ internal sealed interface TargetOrigin {
             require(when (namespace.platform) {
                 SelfOwnedNativePlatformV2.WINDOWS -> installed is SelfOwnedWindowsPackagedAppIdentityV2
                 SelfOwnedNativePlatformV2.MACOS -> installed is SelfOwnedMacUiIdentityV2
+                SelfOwnedNativePlatformV2.LINUX -> installed is SelfOwnedLinuxUiIdentityV2
             })
         }
         override val variant: TargetWireVariant get() = TargetWireVariant.DESKTOP_V2

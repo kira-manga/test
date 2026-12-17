@@ -24,7 +24,7 @@ options:
   --pos-root PATH       POS Gradle build directory (default: <repo>/apps/pos)
   --out PATH            artifact payload directory
   --work-dir PATH       disposable build/diagnostics directory
-  --format dmg|msi      package format (default: host platform)
+  --format dmg|msi|deb  package format (default: host platform)
   --arch arm64|x64      expected host architecture (default: host)
   --smoke               launch the packaged app with --smoke-exit after packaging
   --source-revision SHA original source revision to record
@@ -50,12 +50,16 @@ fail() { echo "error: $*" >&2; exit 2; }
 
 case "$(uname -s)" in
   Darwin) HOST_OS=macos ;;
+  Linux) HOST_OS=linux ;;
   MINGW*|MSYS*|CYGWIN*) HOST_OS=windows ;;
-  *) fail "desktop packaging is supported on macOS (dmg) and Windows (msi), not $(uname -s)." ;;
+  *) fail "desktop packaging is supported on macOS (dmg), Linux (deb), and Windows (msi), not $(uname -s)." ;;
 esac
 
 if [[ -z "$FORMAT" ]]; then
-  if [[ "$HOST_OS" == "macos" ]]; then FORMAT=dmg; else FORMAT=msi; fi
+  if [[ "$HOST_OS" == "macos" ]]; then FORMAT=dmg
+  elif [[ "$HOST_OS" == "linux" ]]; then FORMAT=deb
+  else FORMAT=msi
+  fi
 fi
 case "$FORMAT" in
   dmg)
@@ -64,13 +68,19 @@ case "$FORMAT" in
     COMPOSE_DIR=dmg
     EXT=dmg
     ;;
+  deb)
+    [[ "$HOST_OS" == "linux" ]] || fail "DEB packaging requires Linux."
+    GRADLE_TASK=packageDeb
+    COMPOSE_DIR=deb
+    EXT=deb
+    ;;
   msi)
     [[ "$HOST_OS" == "windows" ]] || fail "MSI packaging requires Windows."
     GRADLE_TASK=packageMsi
     COMPOSE_DIR=msi
     EXT=msi
     ;;
-  *) fail "--format must be dmg or msi." ;;
+  *) fail "--format must be dmg, deb, or msi." ;;
 esac
 
 if [[ -z "$ARCH" ]]; then
@@ -176,11 +186,15 @@ SIGNING_STATUS="unsigned-local-test"
 BUILD_STATUS="running"
 FINALIZED=0
 MOUNT_POINT=""
+LINUX_PROBE_TMP=""
 
 cleanup() {
   status=$?
   if [[ -n "$MOUNT_POINT" && -d "$MOUNT_POINT" ]]; then
     hdiutil detach "$MOUNT_POINT" >/dev/null 2>&1 || hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
+  fi
+  if [[ -n "$LINUX_PROBE_TMP" && -d "$LINUX_PROBE_TMP" ]]; then
+    rm -rf "$LINUX_PROBE_TMP" || true
   fi
   if [[ "$FINALIZED" == "0" && -d "$DIAG" ]]; then
     BUILD_STATUS="failed"
@@ -286,7 +300,10 @@ echo "Building $FORMAT with :apps:desktop:$GRADLE_TASK ..."
   fi
   # Keep this array nonempty: the system Bash on macOS treats an empty array
   # expansion as unbound under set -u.
-  GRADLE_TARGET_ARGS=("$GRADLE_TASK")
+  GRADLE_TARGET_ARGS=(":apps:desktop:$GRADLE_TASK")
+  if [[ "$FORMAT" == "deb" ]]; then
+    GRADLE_TARGET_ARGS+=(":apps:desktop:createDistributable")
+  fi
   if [[ "$FORMAT" == "msi" ]]; then
     # Actual Windows AccessCheck rejects an unpackaged non-administrator token.
     # The MSIX installation probe separately tests the matching packaged token.
@@ -419,6 +436,79 @@ PY
   fi
   hdiutil detach "$MOUNT_POINT" > "$DIAG/dmg-detach.txt" 2>&1 || hdiutil detach "$MOUNT_POINT" -force > "$DIAG/dmg-detach.txt" 2>&1
   MOUNT_POINT=""
+elif [[ "$FORMAT" == "deb" ]]; then
+  [[ "$(uname -s)" == "Linux" ]] || fail "DEB verification requires Linux."
+  APP_IMAGE_DIR="$POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS"
+  [[ -d "$APP_IMAGE_DIR" ]] || fail "Linux createDistributable did not produce $APP_IMAGE_DIR."
+  TARBALL="UkkeraPOS-linux-$ARCH.tar.gz"
+  tar -czf "$OUT_DIR/$TARBALL" -C "$(dirname "$APP_IMAGE_DIR")" "$(basename "$APP_IMAGE_DIR")"
+  echo "tarball=$OUT_DIR/$TARBALL" >> "$DIAG/package-path.txt"
+  dpkg-deb -I "$FINAL_PACKAGE" > "$DIAG/deb-info.txt" 2>&1
+  dpkg-deb -c "$FINAL_PACKAGE" > "$DIAG/deb-contents.txt" 2>&1
+  EXTRACT_DIR="$WORK_DIR/deb-extract"
+  mkdir -p "$EXTRACT_DIR"
+  dpkg-deb -x "$FINAL_PACKAGE" "$EXTRACT_DIR"
+  ELF_PATH="$(find "$EXTRACT_DIR" -type f -name 'UkkeraPOS' -print -quit)"
+  [[ -n "$ELF_PATH" && -x "$ELF_PATH" ]] || fail "DEB extraction did not contain executable UkkeraPOS binary."
+  file "$ELF_PATH" > "$DIAG/deb-executable-file.txt" 2>&1
+  LINUX_PROBE_TMP="$(mktemp -d /tmp/ukpos-XXXXXX)"
+  chmod 0700 "$LINUX_PROBE_TMP"
+  mkdir -p -m 0700 "$LINUX_PROBE_TMP/data" "$LINUX_PROBE_TMP/run"
+  # Native Linux custody, client target, client journal, and Master console Unix-IPC probes.
+  for probe in identity client-target client-journal; do
+    if XDG_DATA_HOME="$LINUX_PROBE_TMP/data" XDG_RUNTIME_DIR="$LINUX_PROBE_TMP/run" \
+      "$ELF_PATH" "--$probe-probe=$DIAG/linux-$probe-probe.txt" > "$DIAG/linux-$probe-probe.log" 2>&1; then
+      echo "probe_exit=0" >> "$DIAG/linux-$probe-probe.log"
+      grep -q '^DATA ' "$DIAG/linux-$probe-probe.txt" || fail "Linux $probe probe did not emit DATA."
+    else
+      rc=$?
+      echo "probe_exit=$rc" >> "$DIAG/linux-$probe-probe.log"
+      fail "Linux $probe probe failed ($rc); see diagnostics/linux-$probe-probe.txt."
+    fi
+  done
+  if XDG_DATA_HOME="$LINUX_PROBE_TMP/data" XDG_RUNTIME_DIR="$LINUX_PROBE_TMP/run" \
+    "$ELF_PATH" "--master-console-probe=$DIAG/linux-master-console-probe.txt" > "$DIAG/linux-master-console-probe.log" 2>&1; then
+    echo "probe_exit=0" >> "$DIAG/linux-master-console-probe.log"
+    grep -q '^DATA platform=linux console=true nativeAgent=true$' "$DIAG/linux-master-console-probe.txt" || \
+      fail "Linux Master console probe did not confirm native service/UI IPC handshake."
+  else
+    rc=$?
+    echo "probe_exit=$rc" >> "$DIAG/linux-master-console-probe.log"
+    fail "Linux Master console probe failed ($rc); see diagnostics/linux-master-console-probe.txt."
+  fi
+  if [[ "$SMOKE" == "1" ]]; then
+    echo "Launching packaged Linux app with --smoke-exit ..."
+    if XDG_DATA_HOME="$LINUX_PROBE_TMP/data" XDG_RUNTIME_DIR="$LINUX_PROBE_TMP/run" \
+      "$PYTHON" - "$ELF_PATH" "$DIAG/deb-smoke.log" <<'PY'
+import shutil
+import subprocess
+import sys
+
+executable, log_path = sys.argv[1], sys.argv[2]
+cmd = [executable, "--smoke-exit"]
+if shutil.which("xvfb-run"):
+    cmd = ["xvfb-run", "-a"] + cmd
+try:
+    with open(log_path, "w", encoding="utf-8") as log:
+        result = subprocess.run(
+            cmd,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=60,
+        )
+    print(f"exit_code={result.returncode}")
+    raise SystemExit(0 if result.returncode == 0 else 1)
+except subprocess.TimeoutExpired:
+    print("timeout=60s")
+    raise SystemExit(124)
+PY
+    then
+      SMOKE_STATUS="passed"
+    else
+      SMOKE_STATUS="failed"
+      fail "packaged Linux app did not exit successfully for --smoke-exit."
+    fi
+  fi
 else
   [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]] || fail "MSI verification requires Windows."
   MSI_WIN="$(cygpath -w "$FINAL_PACKAGE")"

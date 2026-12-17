@@ -1,11 +1,15 @@
 package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
+import com.ukkera.pos.security.LinuxClientJournalKeyStore
+import com.ukkera.pos.security.LinuxDesktopFiles
+import com.ukkera.pos.security.LinuxInstalledApplicationIdentity
 import com.ukkera.pos.security.MacClientJournalKeyStore
 import com.ukkera.pos.security.MacDesktopFiles
 import com.ukkera.pos.security.MacInstalledApplicationIdentity
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityResultV2
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityWireV2
+import com.ukkera.pos.security.SelfOwnedLinuxUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.security.SelfOwnedWindowsPackagedAppIdentityV2
@@ -74,6 +78,35 @@ internal class MacJournalPlatformFacts(private val expected: SelfOwnedMacUiIdent
     }
 }
 
+/** Linux user-vault custody of desktop client journal keys (`0700`/`0600` XDG vault). */
+internal class LinuxJournalKeys(private val store: LinuxClientJournalKeyStore) : DesktopJournalKeys {
+    override fun keyNames(prefix: String): List<String> = store.keyNames(prefix)
+    override fun keyExists(name: String): Boolean = store.keyExists(name)
+    override fun createKey(name: String, protection: SelfOwnedKeyProtectionV1) {
+        check(protection == SelfOwnedKeyProtectionV1.OS_ISOLATED) { "Only the OS-isolated Linux user vault profile is implemented" }
+        store.createKey(name)
+    }
+    override fun deleteKey(name: String) = store.deleteKey(name)
+    override fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any {
+        check(protection == SelfOwnedKeyProtectionV1.OS_ISOLATED)
+        return store.inspectKey(name)
+    }
+    override fun encrypt(name: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> = store.encrypt(name, aad, plaintext)
+    override fun decrypt(name: String, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray =
+        store.decrypt(name, nonce, ciphertext, aad)
+}
+
+/** Linux desktop app facts bound into desktop journal AEAD. */
+internal class LinuxJournalPlatformFacts(private val expected: SelfOwnedLinuxUiIdentityV2, parent: Path) : DesktopJournalPlatformFacts {
+    override val targetDigest: String = SelfOwnedInstalledIdentityWireV2.encodeTarget(expected).let { bytes ->
+        try { MessageDigest.getInstance("SHA-256").digest(bytes).useWiped(::encodeHex) } finally { bytes.fill(0) }
+    }
+    override val volumeId: String = LinuxDesktopFiles.volumeUuid(parent)
+    override fun requireCurrent() {
+        check(LinuxInstalledApplicationIdentity.captureUi(expected) is SelfOwnedInstalledIdentityResultV2.Data) { "client.journal.unavailable" }
+    }
+}
+
 /** Desktop Master SERVICE custody: the service's own OS key custody and secret-store key index. */
 internal class MasterServiceJournalKeys(private val custody: DesktopMasterClientJournalCustody) : DesktopJournalKeys {
     override fun keyNames(prefix: String): List<String> = custody.keyNames(prefix)
@@ -120,5 +153,11 @@ public object DesktopClientJournalStorages {
     public fun mac(expected: SelfOwnedMacUiIdentityV2): DesktopClientJournalStorage {
         val parent = MacDesktopFiles.applicationSupport()
         return DesktopClientJournalStorage(parent, MacJournalKeys(MacClientJournalKeyStore.open()), MacJournalPlatformFacts(expected, parent))
+    }
+
+    /** Linux desktop app: XDG user data directory, OS-isolated Linux user vault keys, UID-bound identity facts. */
+    public fun linux(expected: SelfOwnedLinuxUiIdentityV2): DesktopClientJournalStorage {
+        val parent = LinuxDesktopFiles.clientDataDirectory()
+        return DesktopClientJournalStorage(parent, LinuxJournalKeys(LinuxClientJournalKeyStore.open()), LinuxJournalPlatformFacts(expected, parent))
     }
 }

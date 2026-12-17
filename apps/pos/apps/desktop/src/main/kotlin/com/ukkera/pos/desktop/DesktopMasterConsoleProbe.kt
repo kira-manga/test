@@ -82,6 +82,26 @@ internal object DesktopMasterConsoleProbe {
                         }
                     }
                 }
+                Platform.isLinux() -> {
+                    phase = "AGENT"
+                    if (!DesktopLinuxServiceAgent.isInstalled()) {
+                        installedAgent = true
+                        DesktopLinuxServiceAgent.install().getOrThrow()
+                    }
+                    phase = "SOCKET_CONNECT"
+                    runBlocking {
+                        withTimeout(30_000) {
+                            var connected: DesktopSetupIpcConnection? = null
+                            while (connected == null) {
+                                connected = runCatching {
+                                    DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.linuxConsoleDirectory())
+                                }.getOrNull()
+                                if (connected == null) delay(100)
+                            }
+                            checkNotNull(connected)
+                        }
+                    }
+                }
                 else -> error("Unsupported platform")
             }
             retainedConnection = connection
@@ -100,9 +120,12 @@ internal object DesktopMasterConsoleProbe {
                     check(checkNotNull(controller).connected.value)
                 }
             }
-            result = if (Platform.isWindows())
-                "DATA platform=windows console=true ordinaryToken=true primaryToken=true integrity=MEDIUM packageClaim=true foreignClaimDenied=true pipeInstanceDenied=true aclMutationDenied=true processQuery=true processControlDenied=true tokenQuery=true tokenControlDenied=true"
-            else "DATA platform=macos console=true nativeAgent=true"
+            result = when {
+                Platform.isWindows() ->
+                    "DATA platform=windows console=true ordinaryToken=true primaryToken=true integrity=MEDIUM packageClaim=true foreignClaimDenied=true pipeInstanceDenied=true aclMutationDenied=true processQuery=true processControlDenied=true tokenQuery=true tokenControlDenied=true"
+                Platform.isLinux() -> "DATA platform=linux console=true nativeAgent=true"
+                else -> "DATA platform=macos console=true nativeAgent=true"
+            }
             code = 0
         } catch (failure: Exception) {
             val site = failure.stackTrace.firstOrNull { it.className.startsWith("com.ukkera.pos.desktop.") }
@@ -136,7 +159,12 @@ internal object DesktopMasterConsoleProbe {
             }
             scope.cancel()
             if (installedAgent) {
-                if (DesktopMacServiceAgent.uninstall().isFailure) {
+                val uninstallResult = if (Platform.isLinux()) {
+                    DesktopLinuxServiceAgent.uninstall()
+                } else {
+                    DesktopMacServiceAgent.uninstall()
+                }
+                if (uninstallResult.isFailure) {
                     result = "FAILED phase=AGENT_CLOSE"
                     code = 1
                 }

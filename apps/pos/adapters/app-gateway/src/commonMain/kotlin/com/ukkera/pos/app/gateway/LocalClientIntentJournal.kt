@@ -74,6 +74,8 @@ public abstract class LocalClientIntentJournal internal constructor(public val o
     internal open suspend fun appendDocumentaryCompletionRetry(source: StoredClientDocumentarySourceV1): JournalWrite = JournalWrite.UNAVAILABLE
     internal open suspend fun documentarySource(documentId: DomainId): JournalRead<StoredClientDocumentarySourceV1?> = JournalRead.Unavailable
     internal open suspend fun documentarySources(): JournalRead<List<StoredClientDocumentarySourceV1>> = JournalRead.Unavailable
+    /** Optional hash-chain-preserving >90-day archive segment pruner for this journal custody. */
+    internal open fun clientArchivePrunerOrNull(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner? = null
     /** Retires client access only. It must not stop the branch master or erase durable evidence. */
     public abstract suspend fun close()
 }

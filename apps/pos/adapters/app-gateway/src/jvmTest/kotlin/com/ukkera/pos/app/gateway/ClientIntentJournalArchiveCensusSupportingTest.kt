@@ -945,6 +945,166 @@ class ClientIntentJournalArchiveCensusSupportingTest {
         }
     }
 
+    @Test
+    fun jcaAndroidEncryptedClientIntentJournalPrunesSegmentsOlderThanCutoffAndSurvivesColdReopen() = runBlocking {
+        val root = tempRoot("jca-prune-e2e-")
+        val keys = MemoryDesktopKeys()
+        val facts = object : DesktopJournalPlatformFacts {
+            override val targetDigest = "c".repeat(64)
+            override val volumeId = "0123abcd-0000-4000-8000-00000000abcf"
+            override fun requireCurrent() = Unit
+        }
+        val journalId = id(910)
+        val keyId = id(911)
+
+        fun openShared(enroll: Boolean, recoverWrites: Boolean): Pair<TestIntentFile, AndroidEncryptedClientIntentJournal> {
+            val work = ClientJournalWork(checkNotNull(ClientJournalProcessLease.acquire(journalId)), JvmClientJournalProcess())
+            val binding = object : ClientJournalBindingFacts {
+                override val rootName = "intents-prune"
+                override val aeadDomain = "ukkera.test.jca-prune.aead.v1"
+                override val headDigestDomain = "ukkera.test.jca-prune.head.v1"
+                override val keyAliasNamespace = "ukkera.test.jca-prune.key/"
+                override val headAliasNamespace = "ukkera.test.jca-prune.head/"
+                override fun isCurrent() = true
+                override fun permitsEnrollment() = enroll
+                override fun requireCoordinates(
+                    owner: LocalClientDeviceIdentity,
+                    actor: DomainId?,
+                    journalId: DomainId,
+                    keyId: DomainId,
+                    protection: SelfOwnedKeyProtectionV1,
+                ) = Unit
+                override val fixedKind = ClientJournalKind.INTENTS
+                override val employeeEnrollmentCommitment: String? = null
+                override val pairedDeviceEnrollmentCommitment: String? = null
+                override val pairedActorEnrollmentCommitment: String? = null
+            }
+            val file = TestIntentFile(
+                LocalClientDeviceIdentity(scope, deviceId),
+                actorId,
+                journalId,
+                keyId,
+                work,
+                binding,
+                DesktopClientJournalNative(root, work, keys, facts),
+            )
+            val outcome = runBlocking {
+                work.run {
+                    object : ClientJournalTask<Unit> {
+                        override fun execute() {
+                            file.openNative(enroll = enroll, recoverWrites = recoverWrites)
+                            AndroidEncryptedClientIntentJournal.validateExisting(file)
+                            file.admitNativeHead(enroll)
+                            file.assertContinuity()
+                        }
+                        override fun discard(value: Unit) { file.closeNative() }
+                        override fun clearInputs() = Unit
+                    }
+                }
+            }
+            assertIs<ClientJournalOutcome.Value<Unit>>(outcome)
+            return file to AndroidEncryptedClientIntentJournal.fromExisting(file)
+        }
+
+        val oldTime = UtcInstant.parseCanonical("2026-01-01T00:00:00Z")
+        val recentTime = UtcInstant.parseCanonical("2026-12-01T00:00:00Z")
+        val cutoff = UtcInstant.parseCanonical("2026-09-01T00:00:00Z")
+        val oldOps = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) { OperationId.random() }
+        val recentOps = List(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT) { OperationId.random() }
+        val pendingOp = OperationId.random()
+
+        // Use a ~500-char bilingual note per old entry (~2.9 KiB/entry) so all 256 entries pack into
+        // Segment 1 at ~740 KiB (> 256 KiB loose-entry delete cap and safely < 1 MiB segment max).
+        val largeNote = "X".repeat(500)
+        fun stageAndAckAt(
+            journal: AndroidEncryptedClientIntentJournal,
+            opId: OperationId,
+            recordedAt: UtcInstant,
+            note: String = "Synthetic archive census op",
+        ) = runBlocking {
+            val (baseStaged, recordedBase) = intentAndResult(opId)
+            val staged = if (note == "Synthetic archive census op") {
+                baseStaged
+            } else {
+                baseStaged.copy(label = JournalTextV1(note, note))
+            }
+            val recorded = recordedBase.copy(recordedAt = recordedAt)
+            assertEquals(JournalWrite.DURABLE, journal.stage(staged))
+            assertEquals(JournalWrite.DURABLE, journal.markDispatched(opId))
+            assertEquals(JournalWrite.DURABLE, journal.remember(opId, recorded))
+            assertEquals(JournalWrite.DURABLE, journal.acknowledge(opId, recorded))
+        }
+
+        val (file1, journal1) = openShared(enroll = true, recoverWrites = false)
+        try {
+            oldOps.forEach { stageAndAckAt(journal1, it, oldTime, largeNote) }
+            recentOps.forEach { stageAndAckAt(journal1, it, recentTime) }
+            val (pendingStaged, _) = intentAndResult(pendingOp)
+            assertEquals(JournalWrite.DURABLE, journal1.stage(pendingStaged))
+
+            val composite = com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner {
+                listOfNotNull(journal1.clientArchivePrunerOrNull())
+            }
+            val pruned = assertIs<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned>(
+                composite.pruneOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+            )
+            assertEquals(1L, pruned.prunedSegmentCount)
+            assertEquals(ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT.toLong(), pruned.prunedOperationCount)
+            assertEquals(true, pruned.reclaimedBytes > 256L * 1024L, "Expected >256 KiB segment to be pruned cleanly, got ${pruned.reclaimedBytes}")
+
+            // Second prune at the same cutoff must return NothingEligible (seg-2 is recent and tail).
+            assertEquals(
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible,
+                composite.pruneOlderThan(cutoff = cutoff, minimumRetainedSegments = 1),
+            )
+        } finally {
+            journal1.close()
+            file1.closeOwner()
+        }
+
+        // Cold reopen MUST verify seg-2 against manifest.prunedHeadDigest and keep pending + recent intact.
+        val (file2, journal2) = openShared(enroll = false, recoverWrites = false)
+        try {
+            val pending = assertIs<JournalRead.Value<List<StoredClientIntentV1>>>(journal2.pending()).value
+            assertEquals(listOf(pendingOp), pending.map { it.operationId })
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(recentOps.first())).value)
+            assertNotNull(assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(recentOps.last())).value)
+            assertEquals(null, assertIs<JournalRead.Value<StoredClientIntentV1?>>(journal2.find(oldOps.first())).value)
+        } finally {
+            journal2.close()
+            file2.closeOwner()
+        }
+    }
+
+    @Test
+    fun compositeClientArchivePrunerHandlesEmptyAndAggregatesOutcomes() = runBlocking {
+        val cutoff = UtcInstant.parseCanonical("2026-09-01T00:00:00Z")
+        val empty = com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner { emptyList() }
+        assertEquals(
+            com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible,
+            empty.pruneOlderThan(cutoff, 1),
+        )
+        val combined = com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner {
+            listOf(
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { _, _ ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned(1L, 256L, 4096L)
+                },
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { _, _ ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible
+                },
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { _, _ ->
+                    com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned(2L, 512L, 8192L)
+                },
+            )
+        }
+        val result = assertIs<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned>(
+            combined.pruneOlderThan(cutoff, 1),
+        )
+        assertEquals(3L, result.prunedSegmentCount)
+        assertEquals(768L, result.prunedOperationCount)
+        assertEquals(12288L, result.reclaimedBytes)
+    }
+
     private class TestIntentFile(
         owner: LocalClientDeviceIdentity,
         actor: DomainId,

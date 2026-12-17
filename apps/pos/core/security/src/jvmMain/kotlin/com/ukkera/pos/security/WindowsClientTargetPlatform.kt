@@ -159,5 +159,13 @@ public class DesktopClientTargetHandle internal constructor(private val target: 
         public fun openExistingWindows(expected: SelfOwnedWindowsPackagedAppIdentityV2,
             slot: LocalTrainingCompositionSlot?): DesktopClientTargetHandle =
             DesktopClientTargetHandle(DesktopDevicePairingTarget.openExisting(WindowsClientTargetPlatform.observe(expected, slot)))
+
+        /** Linux desktop app: explicit FIRST preparation in the fixed XDG slot directory. */
+        public fun prepareNewLinux(slot: LocalTrainingCompositionSlot?, scope: BranchScope, capabilities: Set<String>): DesktopClientTargetHandle =
+            DesktopClientTargetHandle(DesktopDevicePairingTarget.prepareNew(LinuxClientTargetPlatform.observe(slot), scope, capabilities))
+
+        /** Linux desktop app: existing-only open of the same slot's original target. */
+        public fun openExistingLinux(slot: LocalTrainingCompositionSlot?): DesktopClientTargetHandle =
+            DesktopClientTargetHandle(DesktopDevicePairingTarget.openExisting(LinuxClientTargetPlatform.observe(slot)))
     }
 }

@@ -184,6 +184,10 @@ internal class DesktopOriginalNamespaceV2(
                     writer.int(value.uid); writer.string(value.volumeUuid); writer.long(value.directoryInode)
                     writer.long(value.lockInode); writer.long(value.databaseDirectoryInode)
                 }
+                is SelfOwnedNativeNamespaceV2.Linux -> {
+                    writer.int(value.uid); writer.string(value.volumeUuid); writer.long(value.directoryInode)
+                    writer.long(value.lockInode); writer.long(value.databaseDirectoryInode)
+                }
             }
             val bytes = writer.finish()
             try { sha256(bytes) } finally { bytes.fill(0) }

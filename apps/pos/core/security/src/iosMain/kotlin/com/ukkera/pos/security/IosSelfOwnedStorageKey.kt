@@ -124,6 +124,37 @@ public class IosSelfOwnedStorageKey private constructor(
         return openBounded(envelope, aad, maximumPlaintextBytes)
     }
 
+    /**
+     * Seals an encrypted iOS Master backup chunk bounded by [maximumPlaintextBytes] (up to
+     * [SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES] = 4 MiB) while keeping [seal]
+     * strictly capped at [SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES] (256 KiB).
+     */
+    public fun sealBackupChunk(
+        plaintext: ByteArray,
+        aad: ByteArray,
+        maximumPlaintextBytes: Int = SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES,
+    ): ByteArray {
+        require(maximumPlaintextBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES) {
+            "iOS backup chunk plaintext limit out of bounds: $maximumPlaintextBytes"
+        }
+        return sealBounded(plaintext, aad, maximumPlaintextBytes)
+    }
+
+    /**
+     * Opens and authenticates an encrypted iOS Master backup chunk [envelope] bounded by
+     * [maximumPlaintextBytes] (up to [SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES]).
+     */
+    public fun openBackupChunk(
+        envelope: ByteArray,
+        aad: ByteArray,
+        maximumPlaintextBytes: Int = SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES,
+    ): ByteArray {
+        require(maximumPlaintextBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_BACKUP_CHUNK_BYTES) {
+            "iOS backup chunk plaintext limit out of bounds: $maximumPlaintextBytes"
+        }
+        return openBounded(envelope, aad, maximumPlaintextBytes)
+    }
+
     private fun sealBounded(plaintext: ByteArray, aad: ByteArray, maximumPlaintextBytes: Int): ByteArray {
         check(!closed) { "iOS storage key is closed" }
         require(plaintext.isNotEmpty() && plaintext.size <= maximumPlaintextBytes) {

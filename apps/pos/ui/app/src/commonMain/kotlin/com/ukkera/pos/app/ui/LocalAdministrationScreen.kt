@@ -105,8 +105,24 @@ internal fun LocalAdministrationScreen(runtime: UkkeraRuntime, area: AppArea, mo
                 LocalEmployeeCreationInputs(controller, state, token)
                 LocalEmployeeCreationRecoveryCard(controller, state, token)
             }
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) item {
-                LocalRoleTemplatesSection(controller, state, token)
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && (controller.roleTemplatesConfigured || view != null)) item {
+                if (controller.roleTemplatesConfigured) {
+                    LocalRoleTemplatesSection(controller, state, token)
+                } else if (onEmployeePolicyRequest != null) {
+                    Notice(
+                        adminText(
+                            "To edit an employee’s complete policy from this Master console, select the employee below and open “Review this employee’s policy in local setup”.",
+                            "لتعديل سياسة موظف كاملةً من وحدة تحكم الجهاز الرئيسي هذه، اختر الموظف أدناه وافتح «مراجعة سياسة هذا الموظف في الإعداد المحلي».",
+                        ),
+                    )
+                } else {
+                    Notice(
+                        adminText(
+                            "Role templates and live employee policy editing are managed directly on the branch Master device to preserve Master-authoritative access control.",
+                            "تُدار قوالب الأدوار وتعديل سياسات الموظفين مباشرةً من الجهاز الرئيسي للفرع للحفاظ على سلطة التحكم في الصلاحيات.",
+                        ),
+                    )
+                }
             }
             if (directory == LocalAdministrationDirectory.DEVICES) item(key = "station-peripherals-settings") {
                 LocalPeripheralsSettingsSection(

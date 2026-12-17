@@ -164,15 +164,36 @@ public class IosSelfOwnedMasterRoom private constructor(
      * Observes the current committed schema/history anchor on the active writer connection and
      * returns an updated [IosMasterOriginalDatabaseBindingV1] bound to this exact file identity (#441).
      */
-    public fun observeCurrentBinding(): IosMasterOriginalDatabaseBindingV1 {
+    public fun observeCurrentBinding(): IosMasterOriginalDatabaseBindingV1 = runBlocking {
+        observeCurrentBindingSuspend()
+    }
+
+    /** Suspending variant of [observeCurrentBinding] safe for coroutine callers. */
+    public suspend fun observeCurrentBindingSuspend(): IosMasterOriginalDatabaseBindingV1 {
         assertActive()
-        val currentHistory = runBlocking {
-            database.useWriterConnection { connection ->
-                readHistoryAnchorFromTransactor(connection)
-            }
+        val currentHistory = database.useWriterConnection { connection ->
+            readHistoryAnchorFromTransactor(connection)
         }
         assertActive()
         return initialBinding.copy(historyAnchor = currentHistory)
+    }
+
+    /**
+     * Captures a consistent SQLite snapshot via `VACUUM INTO ?` and reads the exact committed
+     * history anchor inside the **same** writer-connection acquisition so concurrent endpoint
+     * commits cannot skew the snapshot relative to the reported anchor.
+     */
+    internal suspend fun captureFullStateSnapshotWithAnchor(destinationPath: String): IosMasterOriginalDatabaseBindingV1 {
+        assertActive()
+        val capturedHistory = database.useWriterConnection { connection ->
+            connection.usePrepared("VACUUM INTO ?") { stmt ->
+                stmt.bindText(1, destinationPath)
+                stmt.step()
+            }
+            readHistoryAnchorFromTransactor(connection)
+        }
+        assertActive()
+        return initialBinding.copy(historyAnchor = capturedHistory)
     }
 
     /** Re-verifies active lifecycle, native namespace/boot continuity, and exact database file identity. */

@@ -9,9 +9,9 @@ on:
         default: ""
         type: string
       platforms:
-        description: Build both platforms or only the platform being requalified
+        description: Build all desktop platforms or only the platform being requalified
         type: choice
-        options: [all, macos, windows]
+        options: [all, macos, windows, linux]
         default: all
         required: true
       desktop_smoke:
@@ -34,7 +34,7 @@ env:
 
 jobs:
   macos:
-    if: inputs.platforms != 'windows'
+    if: inputs.platforms == 'all' || inputs.platforms == 'macos'
     name: macOS DMG (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -184,7 +184,7 @@ jobs:
           if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
 
   windows:
-    if: inputs.platforms != 'macos'
+    if: inputs.platforms == 'all' || inputs.platforms == 'windows'
     name: Windows MSI (x64)
     runs-on: windows-2025
     timeout-minutes: 120
@@ -314,4 +314,114 @@ jobs:
         run: |
           set -euo pipefail
           summary="build/pos-public-artifacts/desktop-windows-x64/diagnostics/summary.txt"
+          if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  linux:
+    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
+    name: Linux DEB + Distributable (x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Verify authorized auxiliary repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
+            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Locate POS independent Gradle build
+        id: pos
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACE="$(pwd)"
+          if [[ -x "$WORKSPACE/apps/pos/gradlew" ]]; then
+            echo "root=$WORKSPACE/apps/pos" >> "$GITHUB_OUTPUT"
+          elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
+            echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Linux packaging and headless display tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fakeroot dpkg-dev binutils xvfb
+
+      - name: Show runner native toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+          uname -a
+          jpackage --version
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: pos-desktop-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+          restore-keys: |
+            pos-desktop-${{ runner.os }}-x64-
+
+      - name: Build Linux DEB + tar.gz and run native custody probes
+        shell: bash
+        env:
+          POS_ROOT: ${{ steps.pos.outputs.root }}
+          DESKTOP_SMOKE: ${{ inputs.desktop_smoke && '1' || '0' }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          bash "$PWD/scripts/pos/desktop/package-desktop.sh" \
+            --pos-root "$POS_ROOT" \
+            --format deb \
+            --arch x64 \
+            --source-revision "${SOURCE_REVISION:-}"
+
+      - name: Validate public artifact staging
+        id: public_safe
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="$(command -v python3 || command -v python)"
+          "$PYTHON" scripts/pos/publish_public_artifact.py \
+            --candidate "build/pos-artifacts/desktop-linux-x64" \
+            --output "build/pos-public-artifacts/desktop-linux-x64"
+
+      - name: Upload Linux DEB, tar.gz and diagnostics
+        if: always() && steps.public_safe.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pos-linux-deb-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/pos-public-artifacts/desktop-linux-x64
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish job summary
+        if: always() && steps.public_safe.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          summary="build/pos-public-artifacts/desktop-linux-x64/diagnostics/summary.txt"
           if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi

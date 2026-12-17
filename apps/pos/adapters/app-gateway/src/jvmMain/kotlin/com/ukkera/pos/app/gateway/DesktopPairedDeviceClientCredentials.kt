@@ -93,6 +93,12 @@ public class DesktopPairedDeviceClientCredentials private constructor(
     public fun isCurrent(): Boolean = closure.get() == null && !denied && file.isCurrentOwner(facet) &&
         actorAllocationOwner?.isCurrent() != false
 
+    /** Active actor intent archive pruners owned by this paired device client (#730 / Decision #6). */
+    public fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+        synchronized(actorGate) {
+            if (!isCurrent()) emptyList() else actorSource?.activeClientArchivePruners().orEmpty()
+        }
+
     /** One root-retained source for the SAME final RPC owner; fresh Master Current admits each actor.
      * A credentials-only acquisition never gains actor custody afterwards. */
     public fun actorIntentSource(rpc: LocalOriginalRpcAuthenticationSource): LocalAuthenticatedClientIntentJournalSource? {

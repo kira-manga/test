@@ -91,6 +91,7 @@ public class IosPosSceneHost private constructor(
     public var onHostingStateChanged: ((String) -> Unit)? = null
 
     private var pairedClient: IosPairedClientInstallation? = null
+    private val qrScanner = IosPairingQrScanner()
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
     private val isClosedOrClosing: Boolean
@@ -161,6 +162,11 @@ public class IosPosSceneHost private constructor(
                             onBack = { choose(SceneRoute.CHOICE) },
                             employeePolicyTarget = employeePolicyTarget,
                             onEmployeePolicyTargetCleared = { employeePolicyTarget = null },
+                            onScanPairingQr = { onScanned ->
+                                if (sceneForeground && !isClosedOrClosing) {
+                                    qrScanner.startScan(language, onScanned)
+                                }
+                            },
                         )
                     }
                 }
@@ -182,7 +188,9 @@ public class IosPosSceneHost private constructor(
                     )
                 }
             }
-            LocalMasterOperatingNotice(hosting, language)
+            LocalMasterOperatingNotice(hosting, language, iosForegroundOnly = true)
+        }.also { controller ->
+            qrScanner.bind(controller)
         }
     }
 
@@ -205,6 +213,7 @@ public class IosPosSceneHost private constructor(
         if (isClosedOrClosing) return
         employeePolicyTarget = null
         sceneForeground = false
+        qrScanner.dismiss()
         setupServices?.setSceneForeground(false)
         setupCoordinator?.lockPresentation()
         appHost.lockForBackground()
@@ -214,6 +223,7 @@ public class IosPosSceneHost private constructor(
     public fun releaseViewController(retiring: UIViewController) {
         check(NSThread.isMainThread) { "releaseViewController must run on Main" }
         sceneForeground = false
+        qrScanner.unbind(retiring)
         setupServices?.setSceneForeground(false)
         setupCoordinator?.lockPresentation()
         appHost.releaseViewController(retiring)
@@ -234,6 +244,7 @@ public class IosPosSceneHost private constructor(
             "Paired Client installation must publish into this scene's LocalClientPublication"
         }
         pairedClient = client
+        setupServices?.setPairedClientArchivePruner(client.asClientArchivePruner())
         refreshHostingProjection()
     }
 
@@ -246,6 +257,7 @@ public class IosPosSceneHost private constructor(
         hostingObserverJob = null
         val clientToClose = pairedClient
         pairedClient = null
+        setupServices?.setPairedClientArchivePruner(null)
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
@@ -254,6 +266,7 @@ public class IosPosSceneHost private constructor(
         try { clientToClose?.close() } catch (t: Throwable) { record(t) }
         try { setupCoordinator?.requestRetirement()?.await() } catch (t: Throwable) { record(t) }
         val closeUiOnMain: () -> Unit = {
+            runCatching { qrScanner.close() }
             try { appHost.close() } catch (t: Throwable) { record(t) }
             hostingStateFlow.value = IosForegroundHostingState.INACTIVE
             onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
@@ -280,8 +293,10 @@ public class IosPosSceneHost private constructor(
         hostingObserverJob = null
         val clientToClose = pairedClient
         pairedClient = null
+        setupServices?.setPairedClientArchivePruner(null)
         val coordinator = setupCoordinator
         if (NSThread.isMainThread) {
+            runCatching { qrScanner.close() }
             runCatching { appHost.close() }
             hostingStateFlow.value = IosForegroundHostingState.INACTIVE
             onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
@@ -295,6 +310,7 @@ public class IosPosSceneHost private constructor(
                 runCatching { clientToClose?.close() }
                 runCatching { coordinator?.requestRetirement()?.await() }
                 withContext(Dispatchers.Main.immediate) {
+                    runCatching { qrScanner.close() }
                     runCatching { appHost.close() }
                     hostingStateFlow.value = IosForegroundHostingState.INACTIVE
                     onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
@@ -340,6 +356,7 @@ public class IosPosSceneHost private constructor(
     }
 
     private fun choose(next: SceneRoute) {
+        qrScanner.dismiss()
         employeePolicyTarget = null
         if (route == SceneRoute.SETUP && next != SceneRoute.SETUP) {
             setupCoordinator?.lockPresentation()

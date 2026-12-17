@@ -498,8 +498,10 @@ internal class IosPrivateNamespaceLease private constructor(
     fun deleteLegacyRootJournalFileIfPresent(name: String) {
         withLifecycleLock {
             requireSafeFileName(name)
-            require(name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX)) {
-                "Legacy iOS root journal delete is restricted to loose intent archives"
+            val isArchive = name.startsWith(LEGACY_INTENT_ARCHIVE_PREFIX) && name.endsWith(LEGACY_INTENT_ARCHIVE_SUFFIX)
+            val isSegment = name.startsWith(LEGACY_INTENT_SEGMENT_PREFIX) && name.endsWith(LEGACY_INTENT_SEGMENT_SUFFIX)
+            require(isArchive || isSegment) {
+                "Legacy iOS root journal delete is restricted to loose intent archives and sealed intent segments"
             }
             legacyRootJournalMaximumBytes(name)
             deleteFileIfPresent(name)

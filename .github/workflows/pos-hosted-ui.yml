@@ -61,6 +61,21 @@ on:
         type: string
         required: false
         default: ''
+      windows_desktop_run_id:
+        description: Optional pos-desktop-native run ID supplying pos-windows-msi-<run_id>-1 for building UkkeraPOS-Test-Service.msi
+        type: string
+        required: false
+        default: ''
+      macos_desktop_run_id:
+        description: Optional pos-desktop-native run ID supplying pos-macos-dmg-arm64-<run_id>-1 for macOS console navigation
+        type: string
+        required: false
+        default: ''
+      expected_source_revision:
+        description: Optional expected POS source revision overriding the default pinned revision
+        type: string
+        required: false
+        default: ''
       macos_console_navigation:
         description: Install the user LaunchAgent and open the real Master console through the macOS app
         type: boolean
@@ -101,6 +116,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WINDOWS_MSI_RUN_ID: ${{ inputs.windows_msi_run_id }}
+          MACOS_DESKTOP_RUN_ID: ${{ inputs.macos_desktop_run_id }}
+          EXPECTED_SOURCE_REVISION: ${{ inputs.expected_source_revision }}
         run: |
           set -euo pipefail
           umask 077
@@ -109,16 +126,17 @@ jobs:
           case "$POS_UI_TARGET" in
             android)
               gh run download 49991230785 --repo kira-manga/test --name pos-android-fresh-apk-49991230785 --dir "$work"
-              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
+              export POS_UI_REVISION="${EXPECTED_SOURCE_REVISION:-4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817}"
               ;;
             windows)
               msi_run="${WINDOWS_MSI_RUN_ID:-49991220278}"
               gh run download "$msi_run" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${msi_run}" --dir "$work/artifact"
-              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
+              export POS_UI_REVISION="${EXPECTED_SOURCE_REVISION:-4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817}"
               ;;
             macos)
-              gh run download 49991210136 --repo kira-manga/test --name pos-macos-dmg-arm64-49991210136-1 --dir "$work/artifact"
-              export POS_UI_REVISION=4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817
+              mac_run="${MACOS_DESKTOP_RUN_ID:-49991210136}"
+              gh run download "$mac_run" --repo kira-manga/test --name "pos-macos-dmg-arm64-${mac_run}-1" --dir "$work/artifact"
+              export POS_UI_REVISION="${EXPECTED_SOURCE_REVISION:-4fcb8bb8e30d51a9e4d1081cc8cb06a315a14817}"
               ;;
           esac
           python scripts/pos/ui/prepare-artifact.py
@@ -605,11 +623,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          WINDOWS_DESKTOP_RUN_ID: ${{ inputs.windows_desktop_run_id }}
+          EXPECTED_SOURCE_REVISION: ${{ inputs.expected_source_revision }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-ui"
           mkdir -p "$work/public"
-          gh run download 49730931968 --repo kira-manga/test --name pos-windows-msi-49730931968-1 --dir "$work/artifact"
+          win_run="${WINDOWS_DESKTOP_RUN_ID:-49730931968}"
+          gh run download "$win_run" --repo kira-manga/test --name "pos-windows-msi-${win_run}-1" --dir "$work/artifact"
+          export POS_UI_REVISION="${EXPECTED_SOURCE_REVISION:-d05ddb2ed6226531cb51afed6d555fb4c5bdf617}"
           python scripts/pos/ui/prepare-artifact.py
       - name: Observe actual external-location UI and service identity
         if: inputs.windows_sparse_service

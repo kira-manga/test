@@ -64,6 +64,13 @@ internal class PairedDeviceActorIntentSource(
         }
     }
 
+    internal fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+        synchronized(gate) {
+            if (!isCurrent()) emptyList() else published.values.mapNotNull { retained ->
+                if (!retained.owner.isCurrent()) null else retained.owner.intentJournal?.clientArchivePrunerOrNull()
+            }
+        }
+
     internal val physicalOriginal: com.ukkera.pos.security.PairedDeviceCredentialJournalCustody
         get() = ledger.nativeOriginal
 

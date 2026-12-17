@@ -711,7 +711,12 @@ internal class AndroidClientJournalNative(
         val path = File(archiveDirectory, name)
         if (absent(path)) return
         val before = stamp(Os.lstat(path.path))
-        requireFile(before, MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES, allowEmpty = false)
+        val maximum = if (ClientArchiveSegmentCodecV2.isSegmentName(name)) {
+            ClientJournalFileCore.MAX_SEGMENT_ENVELOPE_BYTES
+        } else {
+            MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES
+        }
+        requireFile(before, maximum, allowEmpty = false)
         Os.remove(path.path)
         Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
         assertBase()
