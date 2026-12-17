@@ -26,6 +26,8 @@ import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.DesktopMasterServiceDirectories
 import com.ukkera.pos.security.DesktopSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
+import com.ukkera.pos.security.LinuxDesktopFiles
+import com.ukkera.pos.security.LinuxSecureIdentityStore
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.MacDesktopFiles
 import com.ukkera.pos.security.MacMasterKeychainSelection
@@ -312,6 +314,29 @@ internal class DesktopMasterServiceHost private constructor(
         fun runMac(): Int {
             if (!Platform.isMac()) return 3
             val host = runCatching { mac() }.getOrElse { return 4 }
+            return runPosixHost(host)
+        }
+
+        /** Linux: the per-user Master service launched by `systemd --user` or background supervisor. */
+        fun linux(): DesktopMasterServiceHost {
+            val identity = LinuxDesktopFiles.observeOwnServiceIdentity()
+            return DesktopMasterServiceHost(identity,
+                identityStore = { LinuxSecureIdentityStore.openMaster() },
+                endpoint = { slot -> DesktopSetupUnixIpc.listen(linuxConsoleDirectory(slot)) })
+        }
+
+        /** The per-user console directory both the Linux Master service and UI resolve (prefers `$XDG_RUNTIME_DIR`). */
+        fun linuxConsoleDirectory(slot: LocalTrainingCompositionSlot? = null): Path =
+            LinuxDesktopFiles.runtimeDirectory().resolve("master-console" + desktopMasterConsoleSuffix(slot))
+
+        /** Runs the Linux service mode until SIGTERM/SIGINT terminates the process. */
+        fun runLinux(): Int {
+            if (!Platform.isLinux()) return 3
+            val host = runCatching { linux() }.getOrElse { return 4 }
+            return runPosixHost(host)
+        }
+
+        private fun runPosixHost(host: DesktopMasterServiceHost): Int {
             val stopped = java.util.concurrent.CountDownLatch(1)
             val outcome = AtomicReference<DesktopMasterStopOutcome?>(null)
             Runtime.getRuntime().addShutdownHook(Thread {

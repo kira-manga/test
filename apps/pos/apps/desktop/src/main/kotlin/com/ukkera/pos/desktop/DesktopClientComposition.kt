@@ -15,6 +15,8 @@ import com.ukkera.pos.app.gateway.setup.LocalLanLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
 import com.ukkera.pos.security.DesktopClientTargetHandle
+import com.ukkera.pos.security.LinuxDesktopFiles
+import com.ukkera.pos.security.LinuxSecureIdentityStore
 import com.ukkera.pos.security.MacDesktopFiles
 import com.ukkera.pos.security.MacLoginKeychainSecureIdentityStore
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityResultV2
@@ -65,6 +67,7 @@ internal class DesktopClientComposition private constructor(private val platform
             when {
                 Platform.isWindows() -> windows()
                 Platform.isMac() -> mac()
+                Platform.isLinux() -> linux()
                 else -> null
             }
         }.getOrNull()
@@ -91,6 +94,16 @@ internal class DesktopClientComposition private constructor(private val platform
                 journalStorage = { DesktopClientJournalStorages.mac(identity) },
                 identityStore = { MacLoginKeychainSecureIdentityStore.open() },
             ), MacDesktopFiles.applicationSupport())
+        }
+
+        private fun linux(): DesktopClientComposition {
+            val identity = LinuxDesktopFiles.observeOwnUiIdentity()
+            return DesktopClientComposition(DesktopClientSetupPlatform(
+                prepare = { slot, scope, capabilities -> DesktopClientTargetHandle.prepareNewLinux(slot, scope, capabilities) },
+                openExisting = { slot -> DesktopClientTargetHandle.openExistingLinux(slot) },
+                journalStorage = { DesktopClientJournalStorages.linux(identity) },
+                identityStore = { LinuxSecureIdentityStore.openClient() },
+            ), LinuxDesktopFiles.clientDataDirectory())
         }
     }
 }

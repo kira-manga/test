@@ -95,6 +95,25 @@ internal sealed interface SelfOwnedRegistryNamespaceV2 {
 
         override fun toString(): String = "SelfOwnedRegistryNamespaceV2.Mac([REDACTED])"
     }
+
+    data class Linux(
+        override val canonicalPath: String,
+        val uid: Int,
+        val volumeUuid: String,
+        val directoryInode: Long,
+        val lockInode: Long,
+    ) : SelfOwnedRegistryNamespaceV2 {
+        override val platform: SelfOwnedNativePlatformV2 get() = SelfOwnedNativePlatformV2.LINUX
+
+        init {
+            require(selfOwnedPosixProvisionerPath(canonicalPath))
+            require(uid >= 0)
+            require(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(volumeUuid))
+            require(directoryInode > 0 && lockInode > 0 && directoryInode != lockInode)
+        }
+
+        override fun toString(): String = "SelfOwnedRegistryNamespaceV2.Linux([REDACTED])"
+    }
 }
 
 /** One original provisioner key intent; [startedBoot] is the full OS boot session, never a count. */
@@ -367,8 +386,9 @@ internal fun selfOwnedNativePlatformOf(target: SelfOwnedNativeInstalledTargetBin
     when (target.platform) {
         SelfOwnedInstalledTargetPlatformV1.WINDOWS -> SelfOwnedNativePlatformV2.WINDOWS
         SelfOwnedInstalledTargetPlatformV1.MACOS -> SelfOwnedNativePlatformV2.MACOS
+        SelfOwnedInstalledTargetPlatformV1.LINUX -> SelfOwnedNativePlatformV2.LINUX
         SelfOwnedInstalledTargetPlatformV1.ANDROID, SelfOwnedInstalledTargetPlatformV1.IOS ->
-            throw IllegalArgumentException("Only Windows/macOS are V2 native provisioner targets")
+            throw IllegalArgumentException("Only Windows/macOS/Linux are V2 native provisioner targets")
     }
 
 private fun selfOwnedFileId128(value: String): Boolean =

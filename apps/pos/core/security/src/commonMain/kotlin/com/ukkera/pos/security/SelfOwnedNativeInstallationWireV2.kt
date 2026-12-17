@@ -322,7 +322,8 @@ internal object SelfOwnedNativeInstallationWireV2 {
         } finally { preparationBytes.fill(0) }
         when (preparation.preparation.target.kind.platform) {
             SelfOwnedInstalledIdentityPlatformV2.WINDOWS,
-            SelfOwnedInstalledIdentityPlatformV2.MACOS -> Unit
+            SelfOwnedInstalledIdentityPlatformV2.MACOS,
+            SelfOwnedInstalledIdentityPlatformV2.LINUX -> Unit
             SelfOwnedInstalledIdentityPlatformV2.IOS ->
                 refuse(SelfOwnedInstalledIdentityRefusalV2.REFUSE_POLICY_PENDING)
         }
@@ -348,6 +349,9 @@ internal object SelfOwnedNativeInstallationWireV2 {
             SelfOwnedNativePlatformV2.MACOS -> SelfOwnedNativeNamespaceV2.Mac(
                 string(), int(), string(), long(), long(), long(),
             )
+            SelfOwnedNativePlatformV2.LINUX -> SelfOwnedNativeNamespaceV2.Linux(
+                string(), int(), string(), long(), long(), long(),
+            )
         }
     }
 
@@ -360,6 +364,7 @@ internal object SelfOwnedNativeInstallationWireV2 {
         return when (platform) {
             SelfOwnedNativePlatformV2.WINDOWS -> SelfOwnedNativeBootSessionV2.Windows(id)
             SelfOwnedNativePlatformV2.MACOS -> SelfOwnedNativeBootSessionV2.Mac(id)
+            SelfOwnedNativePlatformV2.LINUX -> SelfOwnedNativeBootSessionV2.Linux(id)
         }
     }
 
@@ -404,6 +409,10 @@ internal object SelfOwnedNativeInstallationWireV2 {
                 string(value.databaseDirectoryFileId)
             }
             is SelfOwnedNativeNamespaceV2.Mac -> {
+                string(value.canonicalPath); int(value.uid); string(value.volumeUuid)
+                long(value.directoryInode); long(value.lockInode); long(value.databaseDirectoryInode)
+            }
+            is SelfOwnedNativeNamespaceV2.Linux -> {
                 string(value.canonicalPath); int(value.uid); string(value.volumeUuid)
                 long(value.directoryInode); long(value.lockInode); long(value.databaseDirectoryInode)
             }

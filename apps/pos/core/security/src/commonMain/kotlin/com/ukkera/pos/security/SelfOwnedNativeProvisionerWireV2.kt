@@ -439,12 +439,17 @@ internal object SelfOwnedNativeProvisionerWireV2 {
                 string(value.canonicalPath); int(value.uid); string(value.volumeUuid)
                 long(value.directoryInode); long(value.lockInode)
             }
+            is SelfOwnedRegistryNamespaceV2.Linux -> {
+                string(value.canonicalPath); int(value.uid); string(value.volumeUuid)
+                long(value.directoryInode); long(value.lockInode)
+            }
         }
     }
 
     private fun SelfOwnedIdentityReader.namespaceBody(): SelfOwnedRegistryNamespaceV2 = when (platform()) {
         SelfOwnedNativePlatformV2.WINDOWS -> SelfOwnedRegistryNamespaceV2.Windows(string(), string(), string(), string(), string())
         SelfOwnedNativePlatformV2.MACOS -> SelfOwnedRegistryNamespaceV2.Mac(string(), int(), string(), long(), long())
+        SelfOwnedNativePlatformV2.LINUX -> SelfOwnedRegistryNamespaceV2.Linux(string(), int(), string(), long(), long())
     }
 
     private fun SelfOwnedIdentityReader.platform(): SelfOwnedNativePlatformV2 =
@@ -461,6 +466,7 @@ internal object SelfOwnedNativeProvisionerWireV2 {
         return when (platform) {
             SelfOwnedNativePlatformV2.WINDOWS -> SelfOwnedNativeBootSessionV2.Windows(id)
             SelfOwnedNativePlatformV2.MACOS -> SelfOwnedNativeBootSessionV2.Mac(id)
+            SelfOwnedNativePlatformV2.LINUX -> SelfOwnedNativeBootSessionV2.Linux(id)
         }
     }
 

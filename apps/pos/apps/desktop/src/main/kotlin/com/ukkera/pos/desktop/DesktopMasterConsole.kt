@@ -75,6 +75,7 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
     if (current == null) {
         Column {
             if (unavailable && Platform.isMac()) MacServiceAgentActions(language, actionScope = scope) { attempt++ }
+            if (unavailable && Platform.isLinux()) LinuxServiceAgentActions(language, actionScope = scope) { attempt++ }
             LocalSetupConnectionScreen(if (unavailable) LocalSetupConnectionPhase.UNAVAILABLE else LocalSetupConnectionPhase.CONNECTING,
                 language, onLanguageChange, onRetry = { attempt++ }, onBack = onBack)
         }
@@ -117,6 +118,13 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                             "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
                             else "Restart the Master service after updating the app to enable employee administration.", Modifier.padding(16.dp))
                         if (Platform.isMac()) MacServiceAgentActions(
+                            language = language,
+                            actionScope = scope,
+                            onBeforeChange = {
+                                current.close(); controller = null; employee = false
+                            },
+                        ) { attempt++ }
+                        if (Platform.isLinux()) LinuxServiceAgentActions(
                             language = language,
                             actionScope = scope,
                             onBeforeChange = {
@@ -186,8 +194,60 @@ private fun MacServiceAgentActions(
     }
 }
 
+/** Linux: install or remove the per-user systemd/background Master service. */
+@Composable
+private fun LinuxServiceAgentActions(
+    language: AppLanguage,
+    actionScope: kotlinx.coroutines.CoroutineScope,
+    onBeforeChange: () -> Unit = {},
+    onChanged: () -> Unit,
+) {
+    val arabic = language == AppLanguage.ARABIC
+    var message by remember { mutableStateOf<String?>(null) }
+    var installed by remember { mutableStateOf<Boolean?>(null) }
+    var busy by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        installed = withContext(Dispatchers.IO) { DesktopLinuxServiceAgent.isInstalled() }
+        busy = false
+    }
+    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (installed != true) Button(enabled = !busy && installed != null, onClick = {
+            if (busy) return@Button
+            busy = true
+            actionScope.launch {
+                onBeforeChange()
+                val outcome = withContext(Dispatchers.IO) {
+                    val error = DesktopLinuxServiceAgent.install().exceptionOrNull()?.message
+                    error to DesktopLinuxServiceAgent.isInstalled()
+                }
+                message = outcome.first
+                installed = outcome.second
+                busy = false
+                onChanged()
+            }
+        }) { Text(if (arabic) "تشغيل خدمة الخادم الرئيسي" else "Install & start Master service") }
+        else OutlinedButton(enabled = !busy, onClick = {
+            if (busy) return@OutlinedButton
+            busy = true
+            actionScope.launch {
+                onBeforeChange()
+                val outcome = withContext(Dispatchers.IO) {
+                    val error = DesktopLinuxServiceAgent.uninstall().exceptionOrNull()?.message
+                    error to DesktopLinuxServiceAgent.isInstalled()
+                }
+                message = outcome.first
+                installed = outcome.second
+                busy = false
+                onChanged()
+            }
+        }) { Text(if (arabic) "إيقاف وإزالة خدمة الخادم الرئيسي" else "Stop & remove Master service") }
+        message?.let { Text(it) }
+    }
+}
+
 private fun openMasterConsole(slot: LocalTrainingCompositionSlot?): DesktopSetupIpcConnection = when {
     Platform.isWindows() -> DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName, slot)
     Platform.isMac() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.macConsoleDirectory(slot))
+    Platform.isLinux() -> DesktopSetupUnixIpc.connect(DesktopMasterServiceHost.linuxConsoleDirectory(slot))
     else -> error("No desktop Master service on this platform")
 }

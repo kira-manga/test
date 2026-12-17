@@ -20,6 +20,7 @@ public object DesktopMasterServiceDirectories {
     private fun setup(service: SelfOwnedInstalledIdentityTargetV2, suffix: String): Path = when (service) {
         is SelfOwnedWindowsPackagedServiceIdentityV2, is SelfOwnedWindowsServiceIdentityV2 -> windows(service, WINDOWS_NAME + suffix)
         is SelfOwnedMacServiceIdentityV2 -> mac(service, MAC_NAME + suffix)
+        is SelfOwnedLinuxServiceIdentityV2 -> linux(service, suffix)
         else -> selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     }
 
@@ -54,5 +55,13 @@ public object DesktopMasterServiceDirectories {
         val descriptor = MacOriginalNative.openDirectory(path)
         try { MacOriginalNative.requireNoExtendedAcl(descriptor.fd) } finally { descriptor.closeConfirmed() }
         return path
+    }
+
+    private fun linux(service: SelfOwnedLinuxServiceIdentityV2, suffix: String): Path {
+        LinuxOriginalNative.requireSupported()
+        if (LinuxInstalledApplicationIdentity.captureService(service) !is SelfOwnedInstalledIdentityResultV2.Data) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+        }
+        return LinuxDesktopFiles.masterSetupDirectory(suffix)
     }
 }

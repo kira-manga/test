@@ -131,7 +131,7 @@ private class SdkIdentityFieldsV2(
         require(ids.distinct().size == ids.size)
         require((nativeApplication == null) != (installedApplication == null))
         require(installedApplication == null || installedApplication is SelfOwnedWindowsPackagedAppIdentityV2 ||
-            installedApplication is SelfOwnedMacUiIdentityV2)
+            installedApplication is SelfOwnedMacUiIdentityV2 || installedApplication is SelfOwnedLinuxUiIdentityV2)
         require(appId.value.length in 1..LocalDevicePairingProfileV2.MAXIMUM_SDK_APP_ID_BYTES)
         val encodedAppId = appId.value.encodeToByteArray()
         try { require(encodedAppId.size in 1..LocalDevicePairingProfileV2.MAXIMUM_SDK_APP_ID_BYTES) }

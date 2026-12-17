@@ -17,6 +17,7 @@ internal object DesktopIdentityProbe {
         val (code, line) = when {
             Platform.isWindows() -> windows()
             Platform.isMac() -> mac()
+            Platform.isLinux() -> linux()
             else -> 2 to "UNSUPPORTED_PLATFORM"
         }
         output.writeText(line + "\n")
@@ -33,6 +34,8 @@ internal object DesktopIdentityProbe {
                     com.ukkera.pos.app.gateway.DesktopClientJournalStorages.windows(DesktopWindowsPackageIdentity.TEST.target()))
                 Platform.isMac() -> com.ukkera.pos.app.gateway.DesktopClientJournalProbe.run(
                     com.ukkera.pos.app.gateway.DesktopClientJournalStorages.mac(com.ukkera.pos.security.MacDesktopFiles.observeOwnIdentity()))
+                Platform.isLinux() -> com.ukkera.pos.app.gateway.DesktopClientJournalProbe.run(
+                    com.ukkera.pos.app.gateway.DesktopClientJournalStorages.linux(com.ukkera.pos.security.LinuxDesktopFiles.observeOwnUiIdentity()))
                 else -> "UNSUPPORTED_PLATFORM"
             }
         }.getOrElse(::failureLine)
@@ -56,18 +59,24 @@ internal object DesktopIdentityProbe {
      * synthetic scope: prepare, close, reopen existing-only and compare. Never touches LIVE.
      */
     fun runClientTarget(output: File): Int {
-        val (code, line) = if (!Platform.isWindows() && !Platform.isMac()) 2 to "UNSUPPORTED_PLATFORM" else runCatching {
+        val (code, line) = if (!Platform.isWindows() && !Platform.isMac() && !Platform.isLinux()) 2 to "UNSUPPORTED_PLATFORM" else runCatching {
             val slot = com.ukkera.pos.security.LocalTrainingCompositionSlot.TRAINING_2
             val synthetic = com.ukkera.pos.types.DomainId.random()
             val scope = com.ukkera.pos.security.BranchScope(com.ukkera.pos.types.DomainId.random(),
                 com.ukkera.pos.types.DomainId.random(), synthetic)
             val handles = com.ukkera.pos.security.DesktopClientTargetHandle
-            val first = if (Platform.isMac()) handles.prepareNewMac(slot, scope, setOf("probe"))
-                else handles.prepareNewWindows(DesktopWindowsPackageIdentity.TEST.target(), slot, scope, setOf("probe"))
+            val first = when {
+                Platform.isMac() -> handles.prepareNewMac(slot, scope, setOf("probe"))
+                Platform.isLinux() -> handles.prepareNewLinux(slot, scope, setOf("probe"))
+                else -> handles.prepareNewWindows(DesktopWindowsPackageIdentity.TEST.target(), slot, scope, setOf("probe"))
+            }
             val reference = first.original(); val descriptor = first.descriptor().copyWireBytes()
             first.closeNow()
-            val reopened = if (Platform.isMac()) handles.openExistingMac(slot)
-                else handles.openExistingWindows(DesktopWindowsPackageIdentity.TEST.target(), slot)
+            val reopened = when {
+                Platform.isMac() -> handles.openExistingMac(slot)
+                Platform.isLinux() -> handles.openExistingLinux(slot)
+                else -> handles.openExistingWindows(DesktopWindowsPackageIdentity.TEST.target(), slot)
+            }
             val same = reopened.original() == reference && reopened.descriptor().copyWireBytes().contentEquals(descriptor)
             reopened.closeNow()
             if (same) 0 to "DATA phase=${reference.phase} reopened=true" else 1 to "MISMATCH phase=${reference.phase}"
@@ -100,4 +109,10 @@ internal object DesktopIdentityProbe {
             is SelfOwnedInstalledIdentityResultV2.Refused -> 1 to "REFUSED ${result.code}"
         }
     }
+
+    private fun linux(): Pair<Int, String> =
+        when (val result = com.ukkera.pos.security.LinuxInstalledApplicationIdentity.observeUi(com.ukkera.pos.security.LinuxDesktopFiles.CLIENT_APP_ID)) {
+            is SelfOwnedInstalledIdentityResultV2.Data -> 0 to "DATA id=${result.value.signingIdentifier} uid=${result.value.uid}"
+            is SelfOwnedInstalledIdentityResultV2.Refused -> 1 to "REFUSED ${result.code}"
+        }
 }

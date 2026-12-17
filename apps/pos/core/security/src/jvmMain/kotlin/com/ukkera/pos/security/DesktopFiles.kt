@@ -85,12 +85,16 @@ internal interface DesktopFiles {
             directory.fileId, lock.fileId, database.fileId)
         SelfOwnedNativePlatformV2.MACOS -> SelfOwnedNativeNamespaceV2.Mac(path, ownerName.toInt(), volume,
             directory.fileId.toLong(), lock.fileId.toLong(), database.fileId.toLong())
+        SelfOwnedNativePlatformV2.LINUX -> SelfOwnedNativeNamespaceV2.Linux(path, ownerName.toInt(), volume,
+            directory.fileId.toLong(), lock.fileId.toLong(), database.fileId.toLong())
     }
 
     fun registryNamespace(path: String, volume: String, directory: DesktopStamp, lock: DesktopStamp): SelfOwnedRegistryNamespaceV2 =
         when (platform) {
             SelfOwnedNativePlatformV2.WINDOWS -> SelfOwnedRegistryNamespaceV2.Windows(path, ownerName, volume, directory.fileId, lock.fileId)
             SelfOwnedNativePlatformV2.MACOS -> SelfOwnedRegistryNamespaceV2.Mac(path, ownerName.toInt(), volume,
+                directory.fileId.toLong(), lock.fileId.toLong())
+            SelfOwnedNativePlatformV2.LINUX -> SelfOwnedRegistryNamespaceV2.Linux(path, ownerName.toInt(), volume,
                 directory.fileId.toLong(), lock.fileId.toLong())
         }
 
@@ -99,12 +103,12 @@ internal interface DesktopFiles {
         when (platform) {
             SelfOwnedNativePlatformV2.WINDOWS -> NativeHistoryDatabaseBindingWindowsV1(
                 NativeHistoryDatabaseIdentityWindowsV1(stamp.volume, stamp.fileId, stamp.owner), namespaceDigest, roomIdentity)
-            SelfOwnedNativePlatformV2.MACOS -> NativeHistoryDatabaseIdentityV2(stamp.volume.toLong(), stamp.fileId.toLong(),
-                stamp.owner.toInt(), namespaceDigest, roomIdentity)
+            SelfOwnedNativePlatformV2.MACOS, SelfOwnedNativePlatformV2.LINUX -> NativeHistoryDatabaseIdentityV2(
+                stamp.volume.toLong(), stamp.fileId.toLong(), stamp.owner.toInt(), namespaceDigest, roomIdentity)
         }
 
     fun matchesDatabase(stamp: DesktopStamp, identity: NativeHistoryDatabaseIdentity): Boolean = when (identity) {
-        is NativeHistoryDatabaseIdentityV2 -> platform == SelfOwnedNativePlatformV2.MACOS &&
+        is NativeHistoryDatabaseIdentityV2 -> (platform == SelfOwnedNativePlatformV2.MACOS || platform == SelfOwnedNativePlatformV2.LINUX) &&
             stamp.volume == identity.device.toString() && stamp.fileId == identity.inode.toString() && stamp.owner == identity.uid.toString()
         is NativeHistoryDatabaseBindingWindowsV1 -> platform == SelfOwnedNativePlatformV2.WINDOWS &&
             stamp.volume == identity.file.volumeSerial && stamp.fileId == identity.file.fileId && stamp.owner == identity.file.ownerSid

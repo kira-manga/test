@@ -35,7 +35,8 @@ public class DesktopPairedDevicePhysicalJournalCustody internal constructor(
 
     init {
         check(original.protection == SelfOwnedKeyProtectionV1.OS_ISOLATED && installed == original.sdkOriginal.identity.installedApplication &&
-            ((installed is SelfOwnedMacUiIdentityV2 && kind == DesktopPairedDevicePhysicalStorageKind.POSIX_FULL_WRITE_FORCE_V1) ||
+            (((installed is SelfOwnedMacUiIdentityV2 || installed is SelfOwnedLinuxUiIdentityV2) &&
+                kind == DesktopPairedDevicePhysicalStorageKind.POSIX_FULL_WRITE_FORCE_V1) ||
                 (installed is SelfOwnedWindowsPackagedAppIdentityV2 && kind == DesktopPairedDevicePhysicalStorageKind.WINDOWS_NTFS_FULL_WRITE_FLUSH_V1)))
     }
     internal override fun matches(original: PairedDeviceCredentialJournalCustody): Boolean = this.original === original

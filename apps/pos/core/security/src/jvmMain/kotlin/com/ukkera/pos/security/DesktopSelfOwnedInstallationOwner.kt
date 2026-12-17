@@ -47,6 +47,7 @@ internal object DesktopNativeOriginalOs {
             name.startsWith("windows") && service.kind.platform == SelfOwnedInstalledIdentityPlatformV2.WINDOWS &&
                 service.kind.role == SelfOwnedInstalledIdentityRoleV2.MASTER_SERVICE -> WindowsDesktopOriginalOs.observe(service)
             name.startsWith("mac") && service is SelfOwnedMacServiceIdentityV2 -> MacDesktopOriginalOs.observe(service)
+            name.startsWith("linux") && service is SelfOwnedLinuxServiceIdentityV2 -> LinuxDesktopOriginalOs.observe(service)
             else -> selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
         }
     }

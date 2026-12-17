@@ -17,7 +17,9 @@ internal enum class SelfOwnedOriginalFormat {
         fun of(target: SelfOwnedInstalledTargetBindingV1): SelfOwnedOriginalFormat = when (target.platform) {
             SelfOwnedInstalledTargetPlatformV1.ANDROID ->
                 if (target is SelfOwnedAndroidInstalledTargetBindingV1) V1 else unsupported()
-            SelfOwnedInstalledTargetPlatformV1.WINDOWS, SelfOwnedInstalledTargetPlatformV1.MACOS ->
+            SelfOwnedInstalledTargetPlatformV1.WINDOWS,
+            SelfOwnedInstalledTargetPlatformV1.MACOS,
+            SelfOwnedInstalledTargetPlatformV1.LINUX ->
                 if (target is SelfOwnedNativeInstalledTargetBindingV1) V2 else unsupported()
             SelfOwnedInstalledTargetPlatformV1.IOS -> unsupported()
         }
@@ -40,6 +42,8 @@ internal fun selfOwnedOriginalFormat(target: SelfOwnedInstalledTargetBindingV1, 
             bootMark.ledger.bootSession is SelfOwnedNativeBootSessionV2.Windows && principal is SelfOwnedProcessPrincipal.WindowsSid
         SelfOwnedInstalledTargetPlatformV1.MACOS -> bootMark is SelfOwnedBootMark.Session &&
             bootMark.ledger.bootSession is SelfOwnedNativeBootSessionV2.Mac && principal is SelfOwnedProcessPrincipal.MacUid
+        SelfOwnedInstalledTargetPlatformV1.LINUX -> bootMark is SelfOwnedBootMark.Session &&
+            bootMark.ledger.bootSession is SelfOwnedNativeBootSessionV2.Linux && principal is SelfOwnedProcessPrincipal.LinuxUid
         SelfOwnedInstalledTargetPlatformV1.IOS -> false
     }
     if (!consistent) selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
@@ -110,6 +114,10 @@ internal sealed interface SelfOwnedProcessPrincipal {
     data class MacUid(val uid: Int) : SelfOwnedProcessPrincipal {
         init { require(uid >= 0) }
         override fun toString(): String = "SelfOwnedProcessPrincipal.MacUid([REDACTED])"
+    }
+    data class LinuxUid(val uid: Int) : SelfOwnedProcessPrincipal {
+        init { require(uid >= 0) }
+        override fun toString(): String = "SelfOwnedProcessPrincipal.LinuxUid([REDACTED])"
     }
 }
 
