@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -39,7 +40,7 @@ public fun LocalSetupModeSelectionScreen(
 ) {
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
                     Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
