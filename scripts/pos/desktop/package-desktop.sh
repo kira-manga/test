@@ -466,14 +466,19 @@ elif [[ "$FORMAT" == "deb" ]]; then
       fail "Linux $probe probe failed ($rc); see diagnostics/linux-$probe-probe.txt."
     fi
   done
-  if XDG_DATA_HOME="$LINUX_PROBE_TMP/data" XDG_RUNTIME_DIR="$LINUX_PROBE_TMP/run" \
-    "$ELF_PATH" "--master-console-probe=$DIAG/linux-master-console-probe.txt" > "$DIAG/linux-master-console-probe.log" 2>&1; then
+  # Run --master-console-probe in the real user session environment (matching macOS) so a
+  # systemd --user managed service and the probe share the same XDG_RUNTIME_DIR / XDG_DATA_HOME.
+  if "$ELF_PATH" "--master-console-probe=$DIAG/linux-master-console-probe.txt" > "$DIAG/linux-master-console-probe.log" 2>&1; then
     echo "probe_exit=0" >> "$DIAG/linux-master-console-probe.log"
     grep -q '^DATA platform=linux console=true nativeAgent=true$' "$DIAG/linux-master-console-probe.txt" || \
       fail "Linux Master console probe did not confirm native service/UI IPC handshake."
   else
     rc=$?
     echo "probe_exit=$rc" >> "$DIAG/linux-master-console-probe.log"
+    echo "xdg_runtime_dir=${XDG_RUNTIME_DIR:-<unset>} xdg_data_home=${XDG_DATA_HOME:-<unset>}" >> "$DIAG/linux-master-console-probe.log"
+    (systemctl --user show-environment 2>&1 || true) | head -n 20 >> "$DIAG/linux-master-console-probe.log"
+    (journalctl --user -u ukkera-pos-master.service -n 40 --no-pager 2>&1 || true) >> "$DIAG/linux-master-console-probe.log"
+    [[ -f "$HOME/.local/share/ukkera-pos/master-service.log" ]] && tail -n 40 "$HOME/.local/share/ukkera-pos/master-service.log" >> "$DIAG/linux-master-console-probe.log"
     fail "Linux Master console probe failed ($rc); see diagnostics/linux-master-console-probe.txt."
   fi
   if [[ "$SMOKE" == "1" ]]; then
