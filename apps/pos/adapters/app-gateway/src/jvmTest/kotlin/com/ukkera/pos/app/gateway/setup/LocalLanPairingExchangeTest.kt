@@ -125,6 +125,46 @@ class LocalLanPairingExchangeTest {
         Thread.sleep(20)
         assertTrue(shortState.isExpired())
         assertEquals("EXPIRED\n0\n", shortState.handleRequest(token, "GET_CHALLENGE", ByteArray(0)).decodeToString())
+
+        // 5. Approved grace window expires cleanly after GET_APPROVED
+        val graceState = LanPairingCourierState(token, approvedGraceWindow = 1.milliseconds) {}
+        graceState.publishApprovedMaster("approved".encodeToByteArray())
+        assertTrue(graceState.handleRequest(token, "GET_APPROVED", ByteArray(0)).decodeToString().startsWith("OK\n"))
+        Thread.sleep(20)
+        assertTrue(graceState.isExpired())
+        assertEquals("EXPIRED\n0\n", graceState.handleRequest(token, "GET_APPROVED", ByteArray(0)).decodeToString())
+    }
+
+    @Test
+    fun enforcesConcurrentConnectionCap(): Unit = runBlocking {
+        val token = "0123456789abcdef0123456789abcdef"
+        val courierState = LanPairingCourierState(token) {}
+        val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = startLanPairingServer("127.0.0.1", courierState, serverScope)
+        val holders = mutableListOf<Socket>()
+        try {
+            // Occupy all LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS (4) slots with silent open sockets
+            repeat(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS) {
+                val s = Socket("127.0.0.1", server.boundPort)
+                s.getOutputStream().write("$LAN_PAIRING_PROTOCOL_MAGIC\n".encodeToByteArray())
+                s.getOutputStream().flush()
+                holders += s
+            }
+            Thread.sleep(150)
+            // 5th concurrent connection must be rejected immediately (EOF without response)
+            Socket("127.0.0.1", server.boundPort).use { fifth ->
+                fifth.soTimeout = 2_000
+                fifth.getOutputStream().write("$LAN_PAIRING_PROTOCOL_MAGIC\n$token\nGET_CHALLENGE\n0\n".encodeToByteArray())
+                fifth.getOutputStream().flush()
+                val reply = BufferedInputStream(fifth.getInputStream()).readAllBytes()
+                assertEquals(0, reply.size, "5th concurrent connection must be dropped immediately when cap is full")
+            }
+        } finally {
+            holders.forEach { runCatching { it.close() } }
+            server.close()
+            courierState.clearSecrets()
+            serverScope.cancel()
+        }
     }
 
     @Test
