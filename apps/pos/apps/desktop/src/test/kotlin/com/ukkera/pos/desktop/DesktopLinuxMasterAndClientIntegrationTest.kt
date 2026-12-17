@@ -53,7 +53,7 @@ import kotlin.test.assertTrue
  */
 class DesktopLinuxMasterAndClientIntegrationTest {
 
-    private inline fun withIsolatedLinuxRoot(block: (Path) -> Unit) {
+    private fun withIsolatedLinuxRoot(block: (Path) -> Unit) {
         assumeTrue("Linux host required", Platform.isLinux())
         val tempRoot = Files.createTempDirectory("ukkera-linux-desktop-test-")
         try {

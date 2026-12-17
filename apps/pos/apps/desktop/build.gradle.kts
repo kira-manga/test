@@ -48,6 +48,8 @@ compose.desktop {
         }
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            // Required by DesktopSetupUnixIpc (jdk.net.ExtendedSocketOptions.SO_PEERCRED) in packaged macOS/Linux runtimes.
+            modules("jdk.net", "jdk.crypto.ec", "java.logging")
             packageName = "UkkeraPOS"
             packageVersion = "0.1.0"
             description = "Ukkera POS local qualification shell — not a live checkout"
