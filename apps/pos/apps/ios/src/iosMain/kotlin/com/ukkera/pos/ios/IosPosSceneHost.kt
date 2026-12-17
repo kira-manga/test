@@ -234,6 +234,7 @@ public class IosPosSceneHost private constructor(
             "Paired Client installation must publish into this scene's LocalClientPublication"
         }
         pairedClient = client
+        setupServices?.setPairedClientArchivePruner(client.asClientArchivePruner())
         refreshHostingProjection()
     }
 
@@ -246,6 +247,7 @@ public class IosPosSceneHost private constructor(
         hostingObserverJob = null
         val clientToClose = pairedClient
         pairedClient = null
+        setupServices?.setPairedClientArchivePruner(null)
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
@@ -280,6 +282,7 @@ public class IosPosSceneHost private constructor(
         hostingObserverJob = null
         val clientToClose = pairedClient
         pairedClient = null
+        setupServices?.setPairedClientArchivePruner(null)
         val coordinator = setupCoordinator
         if (NSThread.isMainThread) {
             runCatching { appHost.close() }

@@ -453,8 +453,23 @@ public class IosLocalSetupNativeServices private constructor(
 
     private var masterTransfer: Master? = null
     private var lifecycleTransfer: Lifecycle? = null
+    @kotlin.concurrent.Volatile
     private var clientTransfer: Client? = null
+    @kotlin.concurrent.Volatile
+    private var pairedClientArchivePruner: LocalClientArchivePruner? = null
     private var foregroundActive = true
+
+    /** Attaches or clears the paired Client-only installation's >90-day archive pruner (#730). */
+    public fun setPairedClientArchivePruner(pruner: LocalClientArchivePruner?) {
+        pairedClientArchivePruner = pruner
+    }
+
+    override val clientArchivePruner: LocalClientArchivePruner = CompositeLocalClientArchivePruner {
+        buildList {
+            clientTransfer?.activeClientArchivePruners()?.let(::addAll)
+            pairedClientArchivePruner?.let(::add)
+        }
+    }
 
     override suspend fun observeLanNetworks(): List<LocalSetupLanNetwork> =
         IosLocalSetupNativeLanNetworks.observe()
@@ -853,11 +868,16 @@ public class IosLocalSetupNativeServices private constructor(
         private val intentJournal: IosEncryptedClientIntentJournal,
     ) : LocalSetupClient {
         val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
+        @kotlin.concurrent.Volatile
         private var active = true
+        @kotlin.concurrent.Volatile
         private var closed = false
         private val closeMutex = Mutex()
 
         override fun isCurrent(): Boolean = active && !closed
+
+        fun activeClientArchivePruners(): List<LocalClientArchivePruner> =
+            if (!isCurrent()) emptyList() else listOfNotNull(intentJournal.clientArchivePrunerOrNull())
 
         override fun denyNewWork() {
             active = false
@@ -980,8 +1000,18 @@ public class IosPairedClientInstallation private constructor(
     private val rpcClientOwner: IosOriginalRpcClientOwner?,
 ) {
     private val closeMutex = Mutex()
+    @kotlin.concurrent.Volatile
     private var closed = false
     private val pubOwner = Any()
+
+    /** Hash-chain-preserving >90-day client archive pruner for this paired iOS Client (#730). */
+    public fun asClientArchivePruner(): LocalClientArchivePruner = LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+        if (closed) {
+            LocalClientArchivePruneOutcomeV1.Unavailable
+        } else {
+            runtime.asClientArchivePruner().pruneOlderThan(cutoff, minimumRetainedSegments)
+        }
+    }
 
     init {
         localClient.publish(

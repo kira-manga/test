@@ -36,6 +36,9 @@ public class AndroidOriginalClientJournals private constructor(
     override public suspend fun current(owner: LocalClientIdentity): LocalClientIntentJournal? =
         intents.takeIf { closure.get() == null && it.owner == owner }
 
+    internal fun activeIntentJournalOrNull(): LocalClientIntentJournal? =
+        intents.takeIf { closure.get() == null && intentsOwner.isCurrent() }
+
     public suspend fun close(): Unit = withContext(NonCancellable) {
         val result = CompletableDeferred<Unit>()
         if (!closure.compareAndSet(null, result)) { checkNotNull(closure.get()).await(); return@withContext }

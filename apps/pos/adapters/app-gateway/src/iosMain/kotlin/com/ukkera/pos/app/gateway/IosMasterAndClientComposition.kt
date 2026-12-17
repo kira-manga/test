@@ -141,6 +141,19 @@ public class IosLocalMasterBranchRuntime private constructor(
     /** Number of actor intent journals currently retained by this runtime (for lifecycle verification). */
     internal suspend fun retainedActorJournalCount(): Int = lifecycleMutex.withLock { actorJournals.size }
 
+    /** Hash-chain-preserving >90-day client archive pruner across all retained actor journals (#730). */
+    public fun asClientArchivePruner(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+            val snapshot = lifecycleMutex.withLock {
+                if (readPhase() != RetirementPhase.ACTIVE) {
+                    return@LocalClientArchivePruner com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
+                }
+                actorJournals.values.mapNotNull { it.clientArchivePrunerOrNull() }
+            }
+            com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner { snapshot }
+                .pruneOlderThan(cutoff, minimumRetainedSegments)
+        }
+
     /**
      * Retires client access, stops Master endpoint ingress, awaits worker quiescence, closes all
      * retained actor journals and the credential journal, and finally closes the owned Room database.
@@ -605,6 +618,19 @@ public class IosLocalClientBranchRuntime private constructor(
 
     /** Number of actor intent journals currently retained by this runtime (for lifecycle verification). */
     internal suspend fun retainedActorJournalCount(): Int = lifecycleMutex.withLock { actorJournals.size }
+
+    /** Hash-chain-preserving >90-day client archive pruner across all retained actor journals (#730). */
+    public fun asClientArchivePruner(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+            val snapshot = lifecycleMutex.withLock {
+                if (readPhase() != RetirementPhase.ACTIVE) {
+                    return@LocalClientArchivePruner com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
+                }
+                actorJournals.values.mapNotNull { it.clientArchivePrunerOrNull() }
+            }
+            com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner { snapshot }
+                .pruneOlderThan(cutoff, minimumRetainedSegments)
+        }
 
     /**
      * Composes real Client-only [AppDependencies] for [com.ukkera.pos.app.IosAppHost] with

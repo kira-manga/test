@@ -42,6 +42,12 @@ public class AndroidPairedDeviceClientCredentials private constructor(
     public fun isCurrent(): Boolean = closure.get() == null && credentialsOwner.isCurrent() &&
         actorAllocationOwner?.isCurrent() != false
 
+    /** Active actor intent archive pruners owned by this paired device client (#730 / Decision #6). */
+    public fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+        synchronized(actorGate) {
+            if (!isCurrent()) emptyList() else actorSource?.activeClientArchivePruners().orEmpty()
+        }
+
     /** One root-retained source for the SAME final actual RPC owner. The source's sign-in
      * handshake independently obtains fresh Master Current with the live sign-in bearer;
      * current(identity) never enrolls or reads RETAINED tokens. This cannot add actor custody

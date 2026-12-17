@@ -198,6 +198,9 @@ internal abstract class ClientJournalFileCore(
         val sealedSegmentCount: Long,
         val sealedArchivedCount: Long,
         val sealedHeadDigest: String?,
+        val prunedSegmentFloor: Long,
+        val prunedArchivedCount: Long,
+        val prunedHeadDigest: String?,
         val sourceRecords: List<StoredClientDocumentarySourceV1>,
     )
 
@@ -486,8 +489,10 @@ internal abstract class ClientJournalFileCore(
         visitLoose: (OperationId, ByteArray) -> Unit,
         onSealedOperation: (OperationId) -> Unit = {},
         onSealedSegment: ((String, ByteArray) -> Unit)? = null,
+        prunedSegmentFloor: Long = 0L,
+        prunedHeadDigest: String? = null,
     ): ArchiveInventorySummary {
-        known(intents)
+        known(intents && prunedSegmentFloor >= 0L)
         native.assertBase()
         checkedKey()
         val previous = archiveStamps
@@ -519,10 +524,10 @@ internal abstract class ClientJournalFileCore(
         if (previous != null) known(previous.keys == observed.keys)
         segments.sortBy { it.first }
         val newSealedIndex = HashMap<OperationId, String>(segments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
-        var expectedPrevDigest: String? = null
+        var expectedPrevDigest: String? = prunedHeadDigest
         for (i in segments.indices) {
             val (segIndex, segName, segMark) = segments[i]
-            known(segIndex == (i + 1).toLong())
+            known(segIndex == prunedSegmentFloor + (i + 1).toLong())
             val snapshot = native.readSnapshot(segName, true, MAX_SEGMENT_ENVELOPE_BYTES)
             try {
                 known(snapshot.mark == segMark)
@@ -549,7 +554,7 @@ internal abstract class ClientJournalFileCore(
         return ArchiveInventorySummary(
             totalCount = Math.addExact(looseIds.size.toLong(), newSealedIndex.size.toLong()),
             looseCount = looseIds.size.toLong(),
-            sealedSegmentCount = segments.size.toLong(),
+            sealedSegmentCount = Math.addExact(prunedSegmentFloor, segments.size.toLong()),
             sealedArchivedCount = newSealedIndex.size.toLong(),
             sealedHeadDigest = expectedPrevDigest,
         )
@@ -561,6 +566,9 @@ internal abstract class ClientJournalFileCore(
         sealedArchivedCount: Long,
         sealedHeadDigest: String?,
         sourceRecords: List<StoredClientDocumentarySourceV1>,
+        prunedSegmentFloor: Long = 0L,
+        prunedArchivedCount: Long = 0L,
+        prunedHeadDigest: String? = null,
     ): Boolean {
         if (!intents || phase != Phase.OPEN || !headAdmitted) return false
         val census = intentArchiveCensus ?: return false
@@ -568,12 +576,17 @@ internal abstract class ClientJournalFileCore(
         val sealedIndex = sealedArchiveIndex ?: return false
         val dirState = verifiedArchiveDirState ?: return false
         val currentDirState = native.archiveDirectoryState() ?: return false
-        val total = Math.addExact((expected.size - sealedSegmentFileCount).toLong(), sealedIndex.size.toLong())
+        val onDiskTotal = Math.addExact((expected.size - sealedSegmentFileCount).toLong(), sealedIndex.size.toLong())
+        val expectedActiveSegments = sealedSegmentCount - prunedSegmentFloor
+        val expectedActiveSealed = sealedArchivedCount - prunedArchivedCount
         return currentDirState == dirState && census.archiveDirState == dirState &&
-            census.archivedCount == archivedCount && total == archivedCount &&
-            census.sealedSegmentCount == sealedSegmentCount && sealedSegmentFileCount.toLong() == sealedSegmentCount &&
-            census.sealedArchivedCount == sealedArchivedCount && sealedIndex.size.toLong() == sealedArchivedCount &&
+            census.archivedCount == archivedCount && Math.addExact(onDiskTotal, prunedArchivedCount) == archivedCount &&
+            census.sealedSegmentCount == sealedSegmentCount && sealedSegmentFileCount.toLong() == expectedActiveSegments &&
+            census.sealedArchivedCount == sealedArchivedCount && sealedIndex.size.toLong() == expectedActiveSealed &&
             census.sealedHeadDigest == sealedHeadDigest &&
+            census.prunedSegmentFloor == prunedSegmentFloor &&
+            census.prunedArchivedCount == prunedArchivedCount &&
+            census.prunedHeadDigest == prunedHeadDigest &&
             census.sourceRecords == sourceRecords
     }
 
@@ -583,20 +596,35 @@ internal abstract class ClientJournalFileCore(
         sealedArchivedCount: Long,
         sealedHeadDigest: String?,
         sourceRecords: List<StoredClientDocumentarySourceV1>,
+        prunedSegmentFloor: Long = 0L,
+        prunedArchivedCount: Long = 0L,
+        prunedHeadDigest: String? = null,
     ) {
         if (!intents || phase != Phase.OPEN) { intentArchiveCensus = null; return }
         val expected = archiveStamps
         val sealedIndex = sealedArchiveIndex
         val dirState = verifiedArchiveDirState
-        val total = if (expected != null && sealedIndex != null) {
+        val onDiskTotal = if (expected != null && sealedIndex != null) {
             Math.addExact((expected.size - sealedSegmentFileCount).toLong(), sealedIndex.size.toLong())
         } else -1L
+        val expectedActiveSegments = sealedSegmentCount - prunedSegmentFloor
+        val expectedActiveSealed = sealedArchivedCount - prunedArchivedCount
         intentArchiveCensus = if (expected != null && sealedIndex != null && dirState != null &&
-            total == archivedCount &&
-            sealedSegmentFileCount.toLong() == sealedSegmentCount &&
-            sealedIndex.size.toLong() == sealedArchivedCount
+            Math.addExact(onDiskTotal, prunedArchivedCount) == archivedCount &&
+            sealedSegmentFileCount.toLong() == expectedActiveSegments &&
+            sealedIndex.size.toLong() == expectedActiveSealed
         ) {
-            IntentArchiveCensus(dirState, archivedCount, sealedSegmentCount, sealedArchivedCount, sealedHeadDigest, sourceRecords)
+            IntentArchiveCensus(
+                dirState,
+                archivedCount,
+                sealedSegmentCount,
+                sealedArchivedCount,
+                sealedHeadDigest,
+                prunedSegmentFloor,
+                prunedArchivedCount,
+                prunedHeadDigest,
+                sourceRecords,
+            )
         } else null
     }
 
@@ -669,6 +697,79 @@ internal abstract class ClientJournalFileCore(
         } finally { snapshot.clear() }
         native.assertBase(); checkedKey()
         return true
+    }
+
+    internal fun inspectSealedSegment(
+        segmentName: String,
+        visit: (segmentDigestHex: String, plaintext: ByteArray, ciphertextByteCount: Long) -> Unit,
+    ) {
+        known(intents && ClientArchiveSegmentCodecV2.isSegmentName(segmentName))
+        val expectedMark = requireNotNull(archiveStamps)[segmentName] ?: error("client.journal.unavailable")
+        native.assertBase()
+        val snapshot = native.readSnapshot(segmentName, true, MAX_SEGMENT_ENVELOPE_BYTES)
+        try {
+            known(snapshot.mark == expectedMark)
+            val byteCount = snapshot.bytes.size.toLong()
+            checkedKey()
+            decrypt(snapshot.bytes, "archive-segment/" + segmentName, ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                visit(snapshot.mark.digest, plain, byteCount)
+            }
+        } finally { snapshot.clear() }
+        native.assertBase(); checkedKey()
+    }
+
+    internal fun pruneSegments(
+        prunedSegmentNames: List<String>,
+        prunedOperationIds: List<OperationId>,
+        buildNextManifestPlaintext: () -> ByteArray,
+    ) {
+        known(intents && prunedSegmentNames.size in 1..ClientJournalWriteCodecV1.MAX_PRUNE_SEGMENTS)
+        val sortedNames = prunedSegmentNames.sorted()
+        known(sortedNames.distinct().size == sortedNames.size)
+        assertContinuity()
+        known(headAdmitted)
+        val retained = requireNotNull(archiveStamps)
+        known(sortedNames.all { ClientArchiveSegmentCodecV2.isSegmentName(it) && it in retained })
+        val removedSet = sortedNames.toHashSet()
+        intentArchiveCensus = null
+        val beforeDigest = completeDigest()
+        val sequence = requireNotNull(head).settledSequence(beforeDigest)
+        val encryptedManifest = buildNextManifestPlaintext().useWiped { plain ->
+            known(plain.size in 1..maximumManifest)
+            encrypt(plain, "manifest")
+        }
+        try {
+            val manifestDigest = digest(encryptedManifest).useWiped(::encodeHex)
+            val nextDigest = completeDigestWithArchiveDelta(
+                manifestDigest = manifestDigest,
+                addedName = null,
+                addedDigest = null,
+                removedNames = removedSet,
+            )
+            val write = ClientJournalWrite.Prune(
+                previousSequence = sequence,
+                previousDigest = beforeDigest,
+                nextDigest = nextDigest,
+                prunedSegmentNames = sortedNames,
+                manifestCiphertext = encryptedManifest.copyOf(),
+            )
+            try {
+                val ahead = ClientJournalWriteCodecV1.encode(
+                    write,
+                    maximumManifest + ENVELOPE_BYTES,
+                ).useWiped { encoded ->
+                    native.writeNewFile(ClientJournalWriteCodecV1.FILE_NAME, encoded, maximumWriteAhead)
+                }
+                native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
+                known(completeDigest() == beforeDigest)
+                checkedKey()
+                requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
+                finishPreparedPrune(write, ahead, prunedOperationIds)
+                assertContinuity()
+            } finally { write.clear() }
+        } finally {
+            encryptedManifest.fill(0)
+        }
     }
 
     fun appendArchive(operationId: OperationId, plaintext: ByteArray) {
@@ -851,6 +952,11 @@ internal abstract class ClientJournalFileCore(
                         requireNotNull(head).recoverPrepared(write.previousSequence, write.previousDigest, write.nextDigest)
                         finishPreparedCompaction(write, ahead.mark)
                     }
+                    is ClientJournalWrite.Prune -> {
+                        known(intents)
+                        requireNotNull(head).recoverPrepared(write.previousSequence, write.previousDigest, write.nextDigest)
+                        finishPreparedPrune(write, ahead.mark, prunedOperationIds = null)
+                    }
                 }
                 recoveredWriteHead = true
             } finally { write.clear() }
@@ -987,6 +1093,95 @@ internal abstract class ClientJournalFileCore(
         try { known(actual.bytes.contentEquals(write.ciphertext)) } finally { actual.clear() }
         native.syncDirectories(archive)
         known(capturePreparedCut(write, expectTargetPublished = true) == write.nextDigest)
+        requireWriteAhead(ahead)
+        requireNotNull(head).finishPrepared(write.nextDigest)
+        native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
+        native.requireActive()
+        native.removeWriteAhead()
+        checkNames(); native.assertBase()
+        requireNotNull(head).requireCurrent(completeDigest())
+    }
+
+    /** Complete a native-fenced archive prune write-ahead (normal commit or crash recovery). */
+    private fun finishPreparedPrune(
+        write: ClientJournalWrite.Prune,
+        ahead: ClientJournalMark,
+        prunedOperationIds: List<OperationId>?,
+    ) {
+        known(intents)
+        requireWriteAhead(ahead)
+        requireNotNull(head).requireCurrent(write.nextDigest)
+        checkedKey()
+        decrypt(write.manifestCiphertext, "manifest", maximumManifest).useWiped { }
+
+        // Step A: Durably commit updated manifest BEFORE deleting pruned segment files.
+        val currentManifest = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES)
+        val manifestAlreadyUpdated = try { currentManifest.bytes.contentEquals(write.manifestCiphertext) } finally { currentManifest.clear() }
+        if (!manifestAlreadyUpdated) {
+            native.publishPrepared(MANIFEST, false, write.manifestCiphertext, maximumManifest + ENVELOPE_BYTES) {
+                requireWriteAhead(ahead)
+                requireNotNull(head).requireCurrent(write.nextDigest)
+            }
+        } else if (native.exists(TEMPORARY)) {
+            native.removePublishedTemporary(MANIFEST, false, write.manifestCiphertext, maximumManifest + ENVELOPE_BYTES) {
+                requireNotNull(head).requireCurrent(write.nextDigest)
+            }
+        }
+
+        // Step B: Delete pruned sealed segment files and fsync archive directory.
+        for (segName in write.prunedSegmentNames) {
+            native.deleteArchiveIfPresent(segName)
+        }
+        native.syncDirectories(archive = true)
+
+        // Step C: Force-read published manifest, refresh archive stamps/index, verify exact post-prune digest.
+        val manifestForced = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES, force = true)
+        val newManifestMark = try {
+            known(manifestForced.bytes.contentEquals(write.manifestCiphertext))
+            manifestForced.mark
+        } finally { manifestForced.clear() }
+        native.syncDirectories(archive = true)
+        native.assertBase(); checkNames(writeAhead = true)
+        manifestStamp = newManifestMark
+
+        val previous = archiveStamps
+        val dirBefore = native.archiveDirectoryState()
+        if (headAdmitted && previous != null) {
+            for (segName in write.prunedSegmentNames) previous.remove(segName)
+            checkArchiveNamesMatchExpected(previous)
+            val segIndex = sealedArchiveIndex
+            if (segIndex != null) {
+                if (prunedOperationIds != null) {
+                    for (opId in prunedOperationIds) segIndex.remove(opId)
+                } else {
+                    val removedSet = write.prunedSegmentNames.toHashSet()
+                    segIndex.entries.removeAll { it.value in removedSet }
+                }
+            }
+            sealedSegmentFileCount = previous.keys.count(ClientArchiveSegmentCodecV2::isSegmentName)
+        } else {
+            val observed = java.util.TreeMap<String, ClientJournalMark>()
+            var segCount = 0
+            native.archiveNames { name ->
+                val maxBytes = validateArchiveFileName(name)
+                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
+                val snap = native.readSnapshot(name, true, maxBytes)
+                try {
+                    observed[name] = snap.mark
+                    if (ClientArchiveSegmentCodecV2.isSegmentName(name)) segCount++
+                } finally { snap.clear() }
+            }
+            archiveStamps = observed
+            sealedSegmentFileCount = segCount
+            sealedArchiveIndex = null
+        }
+        clearArchiveDigestCache()
+        val dirAfter = native.archiveDirectoryState()
+        verifiedArchiveDirState = if (dirBefore != null && dirBefore == dirAfter) dirAfter else null
+        checkedKey(); native.assertBase()
+        known(completeDigest() == write.nextDigest)
+
+        // Step D: Prune old anti-rollback head and remove write-ahead.
         requireWriteAhead(ahead)
         requireNotNull(head).finishPrepared(write.nextDigest)
         native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)

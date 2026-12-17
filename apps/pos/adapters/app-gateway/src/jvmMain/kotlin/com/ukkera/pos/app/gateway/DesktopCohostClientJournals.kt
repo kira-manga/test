@@ -288,6 +288,9 @@ internal class DesktopOriginalClientJournals private constructor(
     override suspend fun current(owner: LocalClientIdentity): LocalClientIntentJournal? =
         intents.takeIf { closure.get() == null && it.owner == owner }
 
+    fun activeIntentJournalOrNull(): LocalClientIntentJournal? =
+        intents.takeIf { closure.get() == null && intentsOwner.isCurrent() }
+
     suspend fun close(): Unit = withContext(NonCancellable) {
         val result = CompletableDeferred<Unit>()
         if (!closure.compareAndSet(null, result)) { checkNotNull(closure.get()).await(); return@withContext }
@@ -411,6 +414,18 @@ internal class DesktopSameCohostClientJournals(
         val physical = originalClient.physicalRecordingGate() as? DesktopOriginalPhysicalJournalExecutionGate ?: return@withLock false
         if (!physical.ownsStorage(storage)) return@withLock false
         physical.admitEmployee(originalClient, entry.custody, entry.native) && closure.get() == null && entry.current()
+    }
+
+    override fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> {
+        if (closure.get() != null) return emptyList()
+        val pruners = mutableListOf<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner>()
+        original.activeIntentJournalOrNull()?.clientArchivePrunerOrNull()?.let { pruners += it }
+        for (employee in employees.get()) {
+            if (employee.current()) {
+                employee.intents.clientArchivePrunerOrNull()?.let { pruners += it }
+            }
+        }
+        return pruners
     }
 
     override suspend fun close(): Unit = withContext(NonCancellable) {

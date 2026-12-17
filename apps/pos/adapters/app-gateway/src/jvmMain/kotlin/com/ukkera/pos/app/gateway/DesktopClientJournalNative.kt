@@ -211,7 +211,12 @@ internal class DesktopClientJournalNative(
         val path = archiveDirectory.resolve(name)
         if (absent(path)) return
         val before = stamp(path)
-        requireFile(before, MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES, allowEmpty = false)
+        val maximum = if (ClientArchiveSegmentCodecV2.isSegmentName(name)) {
+            ClientJournalFileCore.MAX_SEGMENT_ENVELOPE_BYTES
+        } else {
+            MAX_CLIENT_ENTRY_BYTES + ClientJournalFileCore.ENVELOPE_BYTES
+        }
+        requireFile(before, maximum, allowEmpty = false)
         Files.delete(path)
         syncDirectory(archiveDirectory)
         assertBase()

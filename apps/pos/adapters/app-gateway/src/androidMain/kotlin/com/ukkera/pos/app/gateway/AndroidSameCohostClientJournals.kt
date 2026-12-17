@@ -87,6 +87,18 @@ internal class AndroidSameCohostClientJournals(
         physical.admitEmployee(originalClient, entry.custody, entry.native) && closure.get() == null && entry.current()
     }
 
+    override fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> {
+        if (closure.get() != null) return emptyList()
+        val pruners = mutableListOf<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner>()
+        original.activeIntentJournalOrNull()?.clientArchivePrunerOrNull()?.let { pruners += it }
+        for (employee in employees.get()) {
+            if (employee.current()) {
+                employee.intents.clientArchivePrunerOrNull()?.let { pruners += it }
+            }
+        }
+        return pruners
+    }
+
     /** Close every employee intent before the original device credential owner. Any unknown
      * close is retained as failure; low-level real OS leases are never released by this list. */
     override suspend fun close(): Unit = withContext(NonCancellable) {

@@ -107,6 +107,50 @@ public fun interface LocalClientArchivePruner {
     ): LocalClientArchivePruneOutcomeV1
 }
 
+/**
+ * Aggregates >90-day client archive pruning across all active local/paired actor journals owned by
+ * a platform runtime. Returns [LocalClientArchivePruneOutcomeV1.NothingEligible] when the pruner
+ * is bound on this station but no active actor journal currently has eligible >90-day segments.
+ */
+public class CompositeLocalClientArchivePruner(
+    private val pruners: () -> Collection<LocalClientArchivePruner>,
+) : LocalClientArchivePruner {
+    override suspend fun pruneOlderThan(
+        cutoff: com.ukkera.pos.types.UtcInstant,
+        minimumRetainedSegments: Int,
+    ): LocalClientArchivePruneOutcomeV1 {
+        val active = pruners()
+        if (active.isEmpty()) return LocalClientArchivePruneOutcomeV1.NothingEligible
+        var prunedSegments = 0L
+        var prunedOperations = 0L
+        var reclaimedBytes = 0L
+        var sawEligibleOrNothing = false
+        for (pruner in active) {
+            when (val outcome = pruner.pruneOlderThan(cutoff, minimumRetainedSegments)) {
+                is LocalClientArchivePruneOutcomeV1.Pruned -> {
+                    sawEligibleOrNothing = true
+                    prunedSegments += outcome.prunedSegmentCount
+                    prunedOperations += outcome.prunedOperationCount
+                    reclaimedBytes += outcome.reclaimedBytes
+                }
+                LocalClientArchivePruneOutcomeV1.NothingEligible -> {
+                    sawEligibleOrNothing = true
+                }
+                LocalClientArchivePruneOutcomeV1.Unavailable -> Unit
+            }
+        }
+        return when {
+            prunedSegments > 0L -> LocalClientArchivePruneOutcomeV1.Pruned(
+                prunedSegmentCount = prunedSegments,
+                prunedOperationCount = prunedOperations,
+                reclaimedBytes = reclaimedBytes,
+            )
+            sawEligibleOrNothing -> LocalClientArchivePruneOutcomeV1.NothingEligible
+            else -> LocalClientArchivePruneOutcomeV1.Unavailable
+        }
+    }
+}
+
 public sealed interface LocalClientArchivePruneOutcomeV1 {
     public data class Pruned(
         public val prunedSegmentCount: Long,

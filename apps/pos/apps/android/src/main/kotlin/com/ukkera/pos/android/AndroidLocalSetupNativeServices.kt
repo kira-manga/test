@@ -149,8 +149,18 @@ internal class AndroidLocalSetupNativeServices(
         }.getOrNull()?.also { backups = it }
     }
     private var lifecycleTransfer: Lifecycle? = null
+    @Volatile
     private var clientTransfer: Client? = null
+    @Volatile
     private var freshTargetTransfer: FreshDeviceTarget? = null
+
+    override val clientArchivePruner: com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        com.ukkera.pos.app.gateway.setup.CompositeLocalClientArchivePruner {
+            buildList {
+                clientTransfer?.acquiredOrNull()?.activeClientArchivePruners()?.let(::addAll)
+                freshTargetTransfer?.activeClientArchivePruners()?.let(::addAll)
+            }
+        }
 
     override suspend fun openProvisioner(originalOnly: Boolean): LocalProvisionerOpenResult {
         val slot = trainingSlot
@@ -303,6 +313,10 @@ internal class AndroidLocalSetupNativeServices(
         val value: AndroidDevicePairingTarget get() = checkNotNull(acquired)
         fun capture(value: AndroidDevicePairingTarget) { acquired = value }
         fun owns(client: LanClient): Boolean = synchronized(attachmentGate) { !denied && lanClient === client }
+        fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+            synchronized(attachmentGate) {
+                if (denied) emptyList() else lanClient?.activeClientArchivePruners().orEmpty()
+            }
 
         fun retainLanClient(scope: CoroutineScope, originalPairingActionId: DomainId,
             settings: LocalSetupLanSettings): LanClient = synchronized(attachmentGate) {
@@ -622,7 +636,9 @@ internal class AndroidLocalSetupNativeServices(
         private var networkReselectionRequired: Boolean = false
         private val transportChanging = AtomicBoolean(false)
         private var custody: PairedDeviceCredentialJournalCustody? = null
-        private var credentials: AndroidPairedDeviceClientCredentials? = null
+        @Volatile private var credentials: AndroidPairedDeviceClientCredentials? = null
+        fun activeClientArchivePruners(): List<com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner> =
+            credentials?.activeClientArchivePruners().orEmpty()
         private val authentication = AtomicReference<LanAuthentication?>(null)
         private val retired = CompletableDeferred<Unit>()
         private val denialFailure = AtomicReference<Throwable?>(null)
@@ -960,6 +976,7 @@ internal class AndroidLocalSetupNativeServices(
         val owner: AndroidLocalSetupNativeServices get() = this@AndroidLocalSetupNativeServices
         @Volatile private var acquired: AndroidLocalBranchRuntime? = null
         val value: AndroidLocalBranchRuntime get() = checkNotNull(acquired)
+        fun acquiredOrNull(): AndroidLocalBranchRuntime? = acquired
         fun capture(value: AndroidLocalBranchRuntime) { acquired = value }
         override fun isCurrent(): Boolean = value.isCurrent()
         override fun denyNewWork(): Unit = value.denyNewWork()

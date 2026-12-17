@@ -136,6 +136,9 @@ public class IosEncryptedClientIntentJournal private constructor(
         val sealedSegmentCount: Long,
         val sealedArchivedCount: Long,
         val sealedHeadDigest: String?,
+        val prunedSegmentFloor: Long,
+        val prunedArchivedCount: Long,
+        val prunedHeadDigest: String?,
         val sourceRecords: List<StoredClientDocumentarySourceV1>,
         val looseArchiveNames: List<String>,
         val looseArchiveNameSet: Set<String>,
@@ -371,6 +374,109 @@ public class IosEncryptedClientIntentJournal private constructor(
             }
         }
 
+    /**
+     * Safely prunes sealed archive segments strictly older than [cutoff] while preserving the
+     * continuous SHA-256 hash chain anchor ([IosClientIntentManifestV1.prunedSegmentFloor],
+     * [IosClientIntentManifestV1.prunedHeadDigest]) and retaining at least
+     * [minimumRetainedSegments] newest sealed segments (#730 / Decision #6).
+     */
+    public suspend fun pruneArchivedSegmentsOlderThan(
+        cutoff: com.ukkera.pos.types.UtcInstant,
+        minimumRetainedSegments: Int = 1,
+    ): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1 {
+        require(minimumRetainedSegments >= 1) { "At least one tail segment must be retained" }
+        return withIoLock {
+            if (closed) return@withIoLock com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
+            try {
+                namespace.assertContinuity()
+                val manifest = readState().manifest
+                val committedSegmentCount = manifest.sealedSegmentCountOrZero
+                val currentFloor = manifest.prunedSegmentFloorOrZero
+                val retainedSegments = committedSegmentCount - currentFloor
+                if (retainedSegments <= minimumRetainedSegments.toLong()) {
+                    return@withIoLock com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible
+                }
+                val maxCandidateIndex = committedSegmentCount - minimumRetainedSegments.toLong()
+                val documentaryOps = manifest.sourceRecords.flatMapTo(HashSet()) { it.operationIds }
+                val activeOps = manifest.entries.mapTo(HashSet()) { it.operationId }
+
+                var newFloor = currentFloor
+                var newPrunedHeadDigest = manifest.prunedHeadDigest
+                var prunedOpsCount = 0L
+                var reclaimedBytes = 0L
+                val toDelete = mutableListOf<String>()
+
+                for (segIndex in (currentFloor + 1L)..maxCandidateIndex) {
+                    val segName = segmentFilename(segIndex)
+                    val sealed = readSegmentBytes(segName)
+                        ?: error("iOS client intent segment missing during prune")
+                    val segDigest = sha256(sealed).value
+                    var allEligible = true
+                    var segOpsCount = 0L
+                    storageKey.openJournal(sealed, segmentAad(segName), ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
+                        val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
+                        check(parsed.previousSegmentDigest == newPrunedHeadDigest)
+                        segOpsCount = parsed.operationIds.size.toLong()
+                        for (opId in parsed.operationIds) {
+                            if (opId in activeOps || opId in documentaryOps) {
+                                allEligible = false
+                                break
+                            }
+                            val entryBytes = ClientArchiveSegmentCodecV2.extractEntry(plain, opId, segIndex)
+                                ?: error("iOS client intent segment missing indexed operation")
+                            val entry = entryBytes.useWiped(::decodeEntry)
+                            check(entry.operationId == opId && entry.acknowledged)
+                            if (entry.iosDocumentaryCommand()) {
+                                allEligible = false
+                                break
+                            }
+                            val recorded = entry.recorded
+                            if (recorded == null || recorded.recordedAt >= cutoff) {
+                                allEligible = false
+                                break
+                            }
+                        }
+                    }
+                    if (!allEligible) break
+                    newFloor = segIndex
+                    newPrunedHeadDigest = segDigest
+                    prunedOpsCount += segOpsCount
+                    reclaimedBytes += sealed.size.toLong()
+                    toDelete += segName
+                }
+
+                if (toDelete.isEmpty()) {
+                    return@withIoLock com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.NothingEligible
+                }
+
+                val updatedManifest = manifest.withPrunedSegments(
+                    prunedFloor = newFloor,
+                    addedPrunedCount = prunedOpsCount,
+                    prunedDigest = checkNotNull(newPrunedHeadDigest),
+                )
+                // Commit manifest floor/digest atomically BEFORE deleting pruned segment files.
+                writeManifest(updatedManifest)
+                for (segName in toDelete) {
+                    deleteArchiveFile(segName)
+                }
+                verifiedCensus = null
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Pruned(
+                    prunedSegmentCount = toDelete.size.toLong(),
+                    prunedOperationCount = prunedOpsCount,
+                    reclaimedBytes = reclaimedBytes,
+                )
+            } catch (_: Throwable) {
+                verifiedCensus = null
+                com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
+            }
+        }
+    }
+
+    override internal fun clientArchivePrunerOrNull(): com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner =
+        com.ukkera.pos.app.gateway.setup.LocalClientArchivePruner { cutoff, minimumRetainedSegments ->
+            pruneArchivedSegmentsOlderThan(cutoff, minimumRetainedSegments)
+        }
+
     override public suspend fun close() {
         withContext(NonCancellable + Dispatchers.IO) {
             ioMutex.withLock { closed = true }
@@ -427,6 +533,9 @@ public class IosEncryptedClientIntentJournal private constructor(
             census.sealedSegmentCount == manifest.sealedSegmentCountOrZero &&
             census.sealedArchivedCount == manifest.sealedArchivedCountOrZero &&
             census.sealedHeadDigest == manifest.sealedHeadDigest &&
+            census.prunedSegmentFloor == manifest.prunedSegmentFloorOrZero &&
+            census.prunedArchivedCount == manifest.prunedArchivedCountOrZero &&
+            census.prunedHeadDigest == manifest.prunedHeadDigest &&
             census.sourceRecords == manifest.sourceRecords &&
             census.looseArchiveNames == archiveFiles &&
             census.segmentNames == segmentFiles &&
@@ -498,15 +607,19 @@ public class IosEncryptedClientIntentJournal private constructor(
             segIndex to segName
         }.sortedBy { it.first }
         val committedSegmentCount = manifest.sealedSegmentCountOrZero
-        val hasExtraCandidate = parsedSegments.size.toLong() == committedSegmentCount + 1L
-        check(parsedSegments.size.toLong() == committedSegmentCount || hasExtraCandidate)
-        val committedEnd = committedSegmentCount.toInt()
+        val prunedFloor = manifest.prunedSegmentFloorOrZero
+        val stalePrunedSegments = parsedSegments.filter { it.first <= prunedFloor }
+        val activeSegments = parsedSegments.filter { it.first > prunedFloor }
+        val expectedActiveCount = committedSegmentCount - prunedFloor
+        val hasExtraCandidate = activeSegments.size.toLong() == expectedActiveCount + 1L
+        check(activeSegments.size.toLong() == expectedActiveCount || hasExtraCandidate)
+        val committedEnd = expectedActiveCount.toInt()
         val newSealedIndex = HashMap<OperationId, String>(committedEnd.coerceAtLeast(1) * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
         val staleCompactedLoose = HashSet<OperationId>()
-        var expectedPrevDigest: String? = null
+        var expectedPrevDigest: String? = manifest.prunedHeadDigest
         for (i in 0 until committedEnd) {
-            val (segIndex, segName) = parsedSegments[i]
-            check(segIndex == (i + 1).toLong())
+            val (segIndex, segName) = activeSegments[i]
+            check(segIndex == prunedFloor + (i + 1).toLong())
             val isLatestCommitted = segIndex == committedSegmentCount
             val sealed = readSegmentBytes(segName)
                 ?: error("iOS client intent segment missing during scan")
@@ -545,15 +658,22 @@ public class IosEncryptedClientIntentJournal private constructor(
             }
             expectedPrevDigest = segDigest
         }
-        check(newSealedIndex.size.toLong() == manifest.sealedArchivedCountOrZero)
+        check(newSealedIndex.size.toLong() + manifest.prunedArchivedCountOrZero == manifest.sealedArchivedCountOrZero)
         check(expectedPrevDigest == manifest.sealedHeadDigest)
         var effectiveSegmentFiles = segmentFiles
+        if (stalePrunedSegments.isNotEmpty()) {
+            val stalePrunedNames = stalePrunedSegments.mapTo(HashSet()) { it.second }
+            for (staleName in stalePrunedNames) {
+                deleteArchiveFile(staleName)
+            }
+            effectiveSegmentFiles = effectiveSegmentFiles.filterNot { it in stalePrunedNames }
+        }
         if (hasExtraCandidate) {
             // Tolerate crash after segment creation (Step 1) before manifest update (Step 2)
             // ONLY when the extra segment is at exact next index, chains from manifest.sealedHeadDigest,
             // authenticates under AEAD, and every entry is still intact as a matching loose file.
             check(staleCompactedLoose.isEmpty())
-            val (extraIndex, extraName) = parsedSegments[committedEnd]
+            val (extraIndex, extraName) = activeSegments[committedEnd]
             check(extraIndex == committedSegmentCount + 1L)
             val sealed = readSegmentBytes(extraName)
                 ?: error("iOS client intent segment missing during scan")
@@ -573,10 +693,10 @@ public class IosEncryptedClientIntentJournal private constructor(
                 }
             }
             deleteArchiveFile(extraName)
-            effectiveSegmentFiles = segmentFiles.filterNot { it == extraName }
+            effectiveSegmentFiles = effectiveSegmentFiles.filterNot { it == extraName }
         }
         val effectiveLooseCount = looseCount - staleCompactedLoose.size.toLong()
-        check(effectiveLooseCount + newSealedIndex.size.toLong() == manifest.archivedCount + duplicates)
+        check(effectiveLooseCount + newSealedIndex.size.toLong() + manifest.prunedArchivedCountOrZero == manifest.archivedCount + duplicates)
         var effectiveArchiveFiles = archiveFiles
         if (staleCompactedLoose.isNotEmpty()) {
             val staleFileNames = staleCompactedLoose.mapTo(HashSet()) { archiveFilename(it) }
@@ -593,6 +713,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                 sealedSegmentCount = manifest.sealedSegmentCountOrZero,
                 sealedArchivedCount = manifest.sealedArchivedCountOrZero,
                 sealedHeadDigest = manifest.sealedHeadDigest,
+                prunedSegmentFloor = manifest.prunedSegmentFloorOrZero,
+                prunedArchivedCount = manifest.prunedArchivedCountOrZero,
+                prunedHeadDigest = manifest.prunedHeadDigest,
                 sourceRecords = manifest.sourceRecords,
                 looseArchiveNames = effectiveArchiveFiles,
                 looseArchiveNameSet = effectiveArchiveFiles.toHashSet(),
@@ -707,6 +830,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                     sealedSegmentCount = updatedManifest.sealedSegmentCountOrZero,
                     sealedArchivedCount = updatedManifest.sealedArchivedCountOrZero,
                     sealedHeadDigest = updatedManifest.sealedHeadDigest,
+                    prunedSegmentFloor = updatedManifest.prunedSegmentFloorOrZero,
+                    prunedArchivedCount = updatedManifest.prunedArchivedCountOrZero,
+                    prunedHeadDigest = updatedManifest.prunedHeadDigest,
                     sourceRecords = updatedManifest.sourceRecords,
                     looseArchiveNames = remainingLoose,
                     looseArchiveNameSet = remainingLoose.toHashSet(),
@@ -730,6 +856,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                 previousCensus.sealedSegmentCount == manifest.sealedSegmentCountOrZero &&
                 previousCensus.sealedArchivedCount == manifest.sealedArchivedCountOrZero &&
                 previousCensus.sealedHeadDigest == manifest.sealedHeadDigest &&
+                previousCensus.prunedSegmentFloor == manifest.prunedSegmentFloorOrZero &&
+                previousCensus.prunedArchivedCount == manifest.prunedArchivedCountOrZero &&
+                previousCensus.prunedHeadDigest == manifest.prunedHeadDigest &&
                 previousCensus.sourceRecords == manifest.sourceRecords
             ) {
                 previousCensus.copy(manifestDigest = newDigest)
@@ -1186,10 +1315,18 @@ private data class IosClientIntentManifestV1(
     val sealedArchivedCount: Long? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val sealedHeadDigest: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val prunedSegmentFloor: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val prunedArchivedCount: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val prunedHeadDigest: String? = null,
 ) {
     val sourceRecords: List<StoredClientDocumentarySourceV1> get() = documentarySources.orEmpty()
     val sealedSegmentCountOrZero: Long get() = sealedSegmentCount ?: 0L
     val sealedArchivedCountOrZero: Long get() = sealedArchivedCount ?: 0L
+    val prunedSegmentFloorOrZero: Long get() = prunedSegmentFloor ?: 0L
+    val prunedArchivedCountOrZero: Long get() = prunedArchivedCount ?: 0L
 
     fun validate(expectedOwner: LocalClientIdentity, expectedJournalId: DomainId, expectedKeyId: DomainId) {
         check(profile == "ukkera.ios.client-intents/v1" && owner == expectedOwner &&
@@ -1198,11 +1335,23 @@ private data class IosClientIntentManifestV1(
             entries.size <= MAX_CLIENT_PENDING && archivedCount <= Long.MAX_VALUE - entries.size)
         if (sealedSegmentCount == null) {
             check(sealedArchivedCount == null && sealedHeadDigest == null)
+            check(prunedSegmentFloor == null && prunedArchivedCount == null && prunedHeadDigest == null)
         } else {
             check(sealedSegmentCount >= 1L)
             check(sealedArchivedCount != null && sealedArchivedCount in sealedSegmentCount..archivedCount)
             check(sealedHeadDigest != null && sealedHeadDigest.length == 64 &&
                 sealedHeadDigest.all { it in '0'..'9' || it in 'a'..'f' })
+            if (prunedSegmentFloor == null) {
+                check(prunedArchivedCount == null && prunedHeadDigest == null)
+            } else {
+                check(prunedSegmentFloor in 1L..sealedSegmentCount)
+                check(prunedArchivedCount != null && prunedArchivedCount in prunedSegmentFloor..sealedArchivedCount)
+                check(prunedHeadDigest != null && prunedHeadDigest.length == 64 &&
+                    prunedHeadDigest.all { it in '0'..'9' || it in 'a'..'f' })
+                if (prunedSegmentFloor == sealedSegmentCount) {
+                    check(prunedArchivedCount == sealedArchivedCount && prunedHeadDigest == sealedHeadDigest)
+                }
+            }
         }
         check(entries.map { it.operationId }.toSet().size == entries.size && entries.none { it.acknowledged })
         check(documentarySources == null || sourceRecords.size in 1..MAX_CLIENT_DOCUMENTARY_SOURCES)
@@ -1230,6 +1379,16 @@ private data class IosClientIntentManifestV1(
             sealedSegmentCount = segmentCount,
             sealedArchivedCount = sealedArchivedCountOrZero + addedArchivedCount,
             sealedHeadDigest = headDigest,
+        )
+    }
+
+    fun withPrunedSegments(prunedFloor: Long, addedPrunedCount: Long, prunedDigest: String): IosClientIntentManifestV1 {
+        check(revision < Long.MAX_VALUE && prunedArchivedCountOrZero <= Long.MAX_VALUE - addedPrunedCount)
+        return copy(
+            revision = revision + 1L,
+            prunedSegmentFloor = prunedFloor,
+            prunedArchivedCount = prunedArchivedCountOrZero + addedPrunedCount,
+            prunedHeadDigest = prunedDigest,
         )
     }
 
