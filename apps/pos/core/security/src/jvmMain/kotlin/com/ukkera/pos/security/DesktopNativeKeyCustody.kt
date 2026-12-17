@@ -273,7 +273,7 @@ internal class MacLoginDesktopKeyCustody(
             block(tag)
         } catch (failure: SelfOwnedFailureV1) {
             throw failure
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         } finally {
             tag.fill(0)

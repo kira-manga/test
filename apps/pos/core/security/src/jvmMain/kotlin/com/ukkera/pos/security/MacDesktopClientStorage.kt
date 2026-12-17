@@ -191,6 +191,19 @@ internal object MacLoginKeychain {
         return when (status) { NOT_FOUND -> null; SUCCESS -> checkNotNull(result.value); else -> error("Client key lookup failed ($status)") }
     }
 
+    /** Deletes the exact tagged private key when present; returns true if deleted. */
+    fun keyDelete(tag: ByteArray): Boolean {
+        requireSupported()
+        val status = Dict().use { query ->
+            query.constant("kSecClass", "kSecClassKey")
+            query.constant("kSecAttrKeyClass", "kSecAttrKeyClassPrivate")
+            query.data("kSecAttrApplicationTag", tag)
+            base(query)
+            api.SecItemDelete(query.ref)
+        }
+        return when (status) { SUCCESS -> true; NOT_FOUND -> false; else -> error("Client key deletion failed ($status)") }
+    }
+
     /** 65-byte uncompressed public point; the private key must not be exportable. */
     fun publicPoint(privateKey: Pointer): ByteArray {
         api.SecKeyCopyExternalRepresentation(privateKey, null)?.let { exported ->

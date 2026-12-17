@@ -1,3 +1,3 @@
 repository=ukkera/kmp-apps
-branch=main
-commit=8e7666e205397f5606fe1f07c6034a4af9d80923
+branch=pos/pr6-full-visual-capture-and-cleanup
+commit=5cae9b2db14590f522fe4f0ce64189292cb62969
