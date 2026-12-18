@@ -149,6 +149,7 @@ def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fall
             pass
     # Fallback: re-anchor at Explicit branch LAN attachment and fill manual private LAN fields verbatim
     _scroll_to_lan_section_top(ui)
+    print(f"[{ui.platform}] _select_lan_network_or_fill fallback top texts: {ui.dump_tree_text(max_nodes=800)[:35]}", flush=True)
     ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=16, direction="down")
     ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=10, direction="down")
     ui.fill_field("Numeric private local address", target_ip, scroll_attempts=10, direction="down")
@@ -554,9 +555,14 @@ def run_client(
                 break
             print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} waiting for review...", flush=True)
 
-        ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
-        ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=8)
-        time.sleep(2.5)
+        for verify_try in range(3):
+            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
+            time.sleep(0.5)
+            ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=8)
+            time.sleep(3.0)
+            if not ui.find_node("Verify and retain this original Master", timeout_ms=2000, scroll_attempts=0):
+                break
+            print(f"[client:{ui.platform}] Verify and retain still visible after attempt {verify_try + 1}; retrying...", flush=True)
         ui.screenshot("cross_os_client", "client_approval_verified", "Client verified and retained original Master approval")
         relay.publish_phase(ph("client_approval_fetched"), {"fetched": True})
 

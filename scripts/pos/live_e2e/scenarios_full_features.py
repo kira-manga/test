@@ -198,7 +198,8 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                 for _ in range(1):
                     ui.scroll_down(multiplier=1)
                     time.sleep(0.05)
-                safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8)
+                if not safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8):
+                    safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=4)
         elif ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
             ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=28, direction=scroll_dir)
             if needs_ceiling:
@@ -257,14 +258,15 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                 print(f"[{ui.platform}] reconnect click failed: {exc}", flush=True)
             raise AssertionError(f"[{ui.platform}] Master IPC disconnected right after Approve and install")
         for ack_label in (
+            "Understood",
             "Enroll this original client once",
             "Finish the original acknowledgement",
             "Open and verify the same original installation",
         ):
-            if ui.find_node(ack_label, timeout_ms=1200, scroll_attempts=2):
+            if ui.find_node(ack_label, timeout_ms=1200, scroll_attempts=0 if ack_label == "Understood" else 2):
                 print(f"[{ui.platform}] post-install poll={poll_idx}: clicking {ack_label!r}", flush=True)
                 try:
-                    ui.click_text(ack_label, timeout_ms=5000, scroll_attempts=4)
+                    ui.click_text(ack_label, timeout_ms=5000, scroll_attempts=0 if ack_label == "Understood" else 4)
                 except Exception as exc:
                     print(f"[{ui.platform}] transient ack click {ack_label!r}: {exc}", flush=True)
                 time.sleep(2.0)
