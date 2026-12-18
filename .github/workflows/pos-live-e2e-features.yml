@@ -266,17 +266,31 @@ jobs:
           ))
           ')"
           xcrun simctl bootstatus "$SIM_UDID" -b
-          echo "Original app codesign:"
-          codesign -dv --verbose=2 "$APP_BUNDLE" 2>&1 || true
-          codesign -d --entitlements :- "$APP_BUNDLE" 2>&1 || true
-          # Re-sign with DER entitlements (--generate-entitlement-der is required by iOS 15+/26.2 SpringBoard/SBMainWorkspace)
-          codesign --force --sign - --generate-entitlement-der --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
+          # Sign Simulator .app with keychain-access-groups ONLY (matching UkkeraPos.entitlements; omitting fake application-identifier which iOS 26.2 SpringBoard/SBMainWorkspace denies)
+          cat > "$work/sim-keychain.entitlements" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array>
+              <string>TEAM123456.com.ukkera.pos.local</string>
+            </array>
+          </dict>
+          </plist>
+          EOF
+          cp -R "$APP_BUNDLE" "$work/app/UkkeraPos-orig.app"
+          codesign --force --sign - --identifier "$BUNDLE_ID" --generate-entitlement-der --entitlements "$work/sim-keychain.entitlements" "$APP_BUNDLE"
           codesign --verify --strict --verbose=2 "$APP_BUNDLE"
           xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          if ! SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"; then
-            echo "simctl launch failed — recent SpringBoard/UkkeraPos logs:"
-            xcrun simctl spawn "$SIM_UDID" log show --last 2m --style compact --predicate 'process == "SpringBoard" OR process == "UkkeraPos" OR process == "launchd_sim"' 2>&1 | tail -n 60 || true
-            exit 1
+          if ! SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"; then
+            echo "Keychain-entitlement signed launch failed; stdout/stderr/crash:"
+            cat "$work/report/ios-stdout.log" "$work/report/ios-stderr.log" 2>/dev/null || true
+            ls -la "$HOME/Library/Logs/DiagnosticReports/" 2>/dev/null | tail -n 20 || true
+            echo "Retrying with original xcodebuild-signed .app (no re-sign)..."
+            xcrun simctl uninstall "$SIM_UDID" "$BUNDLE_ID" || true
+            xcrun simctl install "$SIM_UDID" "$work/app/UkkeraPos-orig.app"
+            SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"
           fi
           echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
           echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
