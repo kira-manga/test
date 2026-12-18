@@ -212,7 +212,8 @@ jobs:
                 \$curMask = '{0}.{1}.{2}.{3}' -f ((\$maskInt -shr 24) -band 255), ((\$maskInt -shr 16) -band 255), ((\$maskInt -shr 8) -band 255), (\$maskInt -band 255)
                 \$curGw = \$defRoute.NextHop
                 \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.Name -match '^(vEthernet|WSL|Hyper-V)' } | ForEach-Object {
+                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and (\$_.Name -match '^(vEthernet|WSL|Hyper-V)' -or \$_.InterfaceDescription -match 'Mellanox|Virtual|Hyper-V') } | ForEach-Object {
+                  Write-Host ('Disabling competing adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex + ' desc=' + \$_.InterfaceDescription)
                   Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
                 }
                 & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host

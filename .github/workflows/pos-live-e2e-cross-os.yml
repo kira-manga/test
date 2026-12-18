@@ -212,10 +212,12 @@ jobs:
                 \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
                 Write-Host \"Primary default-route IfIdx=\$ifIdx Name='\$ifName' IP=\$curIp/\$curPrefix Mask=\$curMask GW=\$curGw DNS=(\$curDns -join ',')\"
                 Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.Name -match '^(vEthernet|WSL|Hyper-V)' } | ForEach-Object {
-                  Write-Host ('Disabling competing virtual adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex)
+                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and (\$_.Name -match '^(vEthernet|WSL|Hyper-V)' -or \$_.InterfaceDescription -match 'Mellanox|Virtual|Hyper-V') } | ForEach-Object {
+                  Write-Host ('Disabling competing adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex + ' desc=' + \$_.InterfaceDescription)
                   Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
                 }
+                Write-Host 'Remaining UP adapters after cleanup:'
+                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
                 # Atomically pin Azure DHCP IP + gateway + DNS as static BEFORE adding secondary private LAN IP, otherwise New-NetIPAddress drops DHCP and severs Azure uplink!
                 & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
                 if (\$curDns.Count -gt 0) {
