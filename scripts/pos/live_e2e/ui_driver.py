@@ -387,33 +387,58 @@ class PosLiveUiSession:
             raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
 
         last_cy: float | None = None
+        prev_cy: float | None = None
+        stuck_count = 0
+        scan_dir = direction
+        zero_bounds_count = 0
         for attempt in range(scroll_attempts + 6):
             node = found["node"]
             b = node.get("bounds") or {}
-            if b and b.get("height", 0) > 0:
-                last_cy = b["y"] + b.get("height", 0) / 2.0
+            has_box = bool(b and b.get("height", 0) > 0 and b.get("width", 0) > 0)
+            if has_box:
+                last_cy = b["y"] + b["height"] / 2.0
             # Pre-scroll on macOS and Windows (where top header/menu or bottom Dock/Taskbar can intercept clicks)
             # when clearly outside the safe viewport. On Linux AT-SPI2 / mobile, try semantic element.click first
             # because AT-SPI2 can report stale unscrolled bounds on non-focusable rows even when visually onscreen.
             if self.platform in ("macos", "windows") and not self._is_onscreen(node):
-                if b and b.get("height", 0) > 0:
-                    cy = b["y"] + b.get("height", 0) / 2.0
+                if attempt == 0 or attempt % 6 == 0:
+                    print(
+                        f"[{self.platform}] pre-scroll attempt={attempt} label={text_contains!r} bounds={b} visible={node.get('visible')} scan_dir={scan_dir} stuck={stuck_count}",
+                        flush=True,
+                    )
+                if has_box:
+                    cy = b["y"] + b["height"] / 2.0
+                    if prev_cy is not None and abs(cy - prev_cy) < 4.0:
+                        stuck_count += 1
+                    else:
+                        stuck_count = 0
+                    prev_cy = cy
                     dist = abs(cy - (self.height / 2.0))
-                    # Proportional scroll distance so deep Grant lists scroll back quickly on macOS/Windows.
-                    boost = max(1, min(6, int(dist / 160.0)))
-                    if cy < 95:
+                    # Proportional scroll distance so deep Grant lists scroll quickly on macOS/Windows.
+                    boost = max(1, min(14, int(dist / 140.0)))
+                    want_up = cy < 95
+                    if stuck_count >= 2:
+                        # Either we hit the viewport boundary or accessibility reports clamped sentinel bounds
+                        # for offscreen nodes (e.g., Windows JAB y<=0). Flip direction to sweep the other way.
+                        scan_dir = "down" if (want_up if stuck_count == 2 else scan_dir == "up") else "up"
+                        stuck_count = 0
+                        if scan_dir == "up":
+                            self.scroll_up(multiplier=5)
+                        else:
+                            self.scroll_down(multiplier=5)
+                    elif want_up:
                         self.scroll_up(multiplier=boost)
                     else:
                         self.scroll_down(multiplier=boost)
-                elif direction == "up":
-                    self.scroll_up(multiplier=4)
-                elif last_cy is not None and last_cy > self.height / 2.0:
-                    # We previously saw it below the fold, scrolled down, and overshot it past the top.
-                    self.scroll_up()
-                    last_cy = 0.0
                 else:
-                    self.scroll_down()
-                time.sleep(0.35)
+                    zero_bounds_count += 1
+                    if zero_bounds_count in (5, 13, 21):
+                        scan_dir = "down" if scan_dir == "up" else "up"
+                    if scan_dir == "up":
+                        self.scroll_up(multiplier=5)
+                    else:
+                        self.scroll_down(multiplier=5)
+                time.sleep(0.32)
                 refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0)
                 if refound:
                     found = refound
@@ -559,19 +584,19 @@ class PosLiveUiSession:
             # so issue multiple bounded 10-line wheel events for proportional scrolling.
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            repeats = max(1, min(6, multiplier))
+            repeats = max(1, min(14, multiplier))
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 10}, check=False)
-                time.sleep(0.05)
+                time.sleep(0.03)
         elif self.platform == "windows":
             # Windows wheel notches scroll ~180px at dy=3; repeat bounded dy=3 events for deep lists
             # while avoiding huge single-event jumps that overshoot controls on a 768px viewport.
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            repeats = max(1, min(6, multiplier))
+            repeats = max(1, min(14, multiplier))
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 3}, check=False)
-                time.sleep(0.05)
+                time.sleep(0.03)
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
@@ -591,17 +616,17 @@ class PosLiveUiSession:
         elif self.platform == "macos":
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            repeats = max(1, min(6, multiplier))
+            repeats = max(1, min(14, multiplier))
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -10}, check=False)
-                time.sleep(0.05)
+                time.sleep(0.03)
         elif self.platform == "windows":
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            repeats = max(1, min(6, multiplier))
+            repeats = max(1, min(14, multiplier))
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -3}, check=False)
-                time.sleep(0.05)
+                time.sleep(0.03)
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)

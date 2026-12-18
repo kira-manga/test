@@ -157,17 +157,17 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ]
     for idx, (gs_label, needs_ceiling) in enumerate(grant_sets):
         scroll_dir = "down" if idx == 0 else "up"
-        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=16, direction=scroll_dir):
-            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=16, direction=scroll_dir)
+        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
+            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=28, direction=scroll_dir)
             if needs_ceiling:
-                safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=12)
-            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
+                safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=14)
+            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=12)
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
-    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=35)
+    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=45)
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
-    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=45)
+    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=85)
     ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
