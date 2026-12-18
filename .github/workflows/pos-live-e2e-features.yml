@@ -252,7 +252,7 @@ jobs:
               export UI_TEST_BASH
               POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
               LAUNCH_CMD="pwsh -NoProfile -Command \"Start-Process -FilePath '$POS_BIN_CLEAN'\""
-              READY_CMD="sleep 3"
+              READY_CMD="pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1"
               ;;
             macos)
               LAUNCH_CMD="open '$POS_APP'"
