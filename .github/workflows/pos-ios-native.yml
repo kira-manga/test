@@ -49,6 +49,11 @@ on:
         required: false
         default: ""
         type: string
+      simulator_qualification_entitlements:
+        description: Embed simulator-test.entitlements into __TEXT,__entitlements on the Debug Simulator binary for E2E Keychain qualification (opt-in, never used for device archives)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -170,6 +175,7 @@ jobs:
           run_ios_kotlin_tests: "0"
           build_simulator: "1"
           simulator_smoke: ${{ inputs.simulator_smoke && '1' || '0' }}
+          simulator_qualification_entitlements: ${{ inputs.simulator_qualification_entitlements && '1' || '0' }}
           build_device_archive: "0"
           device_archive_configuration: ${{ inputs.device_archive_configuration }}
 

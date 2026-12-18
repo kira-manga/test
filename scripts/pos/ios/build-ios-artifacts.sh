@@ -789,6 +789,13 @@ fi
 
 SIM_RESULT="$WORK_DIR/result-bundles/simulator-build.xcresult"
 rm -rf "$SIM_RESULT"
+SIM_EXTRA_BUILD_ARGS=()
+if [[ "${SIMULATOR_QUALIFICATION_ENTITLEMENTS:-0}" == "1" ]]; then
+  SIM_ENT_PLIST="$POS_ROOT/core/security/src/iosTest/resources/simulator-test.entitlements"
+  [[ -f "$SIM_ENT_PLIST" ]] || fail "simulator-test.entitlements not found at $SIM_ENT_PLIST"
+  echo "Embedding simulator qualification entitlements into __TEXT,__entitlements from $SIM_ENT_PLIST"
+  SIM_EXTRA_BUILD_ARGS+=("OTHER_LDFLAGS=\$(inherited) -framework UkkeraPos -Wl,-sectcreate,__TEXT,__entitlements,$SIM_ENT_PLIST")
+fi
 echo "Building simulator app (Debug)..."
 (
   set -o pipefail
@@ -807,11 +814,17 @@ echo "Building simulator app (Debug)..."
     PROVISIONING_PROFILE_SPECIFIER= \
     ONLY_ACTIVE_ARCH=YES \
     ARCHS=arm64 \
+    ${SIM_EXTRA_BUILD_ARGS[@]+"${SIM_EXTRA_BUILD_ARGS[@]}"} \
     build 2>&1 | tee "$DIAG/simulator-build.log"
 )
 
 SIM_APP="$WORK_DIR/derived-data-simulator/Build/Products/Debug-iphonesimulator/UkkeraPos.app"
 [[ -d "$SIM_APP" ]] || fail "simulator app was not produced at $SIM_APP"
+if [[ "${SIMULATOR_QUALIFICATION_ENTITLEMENTS:-0}" == "1" ]]; then
+  otool -s __TEXT __entitlements "$SIM_APP/UkkeraPos" > "$DIAG/simulator-entitlements-section.txt" 2>&1
+  grep -q "Contents of (__TEXT,__entitlements) section" "$DIAG/simulator-entitlements-section.txt" \
+    || fail "simulator executable is missing expected __TEXT,__entitlements section"
+fi
 plutil -lint "$SIM_APP/Info.plist" > "$DIAG/plutil-simulator-app.txt" 2>&1
 plutil -p "$SIM_APP/Info.plist" > "$DIAG/simulator-app-info-plist.txt" 2>&1
 ACTUAL_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$SIM_APP/Info.plist")"

@@ -35,6 +35,9 @@ inputs:
   simulator_smoke:
     required: false
     default: "0"
+  simulator_qualification_entitlements:
+    required: false
+    default: "0"
   build_device_archive:
     required: false
     default: "0"
@@ -137,6 +140,7 @@ runs:
         RUN_NEGATIVE_GATEWAY_PROBE_ONLY: ${{ inputs.run_negative_gateway_probe_only }}
         BUILD_SIMULATOR: ${{ inputs.build_simulator }}
         SIMULATOR_SMOKE: ${{ inputs.simulator_smoke }}
+        SIMULATOR_QUALIFICATION_ENTITLEMENTS: ${{ inputs.simulator_qualification_entitlements }}
         BUILD_DEVICE_ARCHIVE: ${{ inputs.build_device_archive }}
         DEVICE_ARCHIVE_CONFIGURATION: ${{ inputs.device_archive_configuration }}
         DIAGNOSTIC_TEST_MODULES: ${{ inputs.diagnostic_test_modules }}
