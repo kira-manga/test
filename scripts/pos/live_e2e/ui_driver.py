@@ -321,7 +321,7 @@ class PosLiveUiSession:
     def _is_onscreen(self, node: dict) -> bool:
         b = node.get("bounds") or {}
         if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
-            return True
+            return bool(node.get("visible", True))
         cy = b["y"] + b["height"] / 2.0
         top_margin = 90 if self.platform in ("macos", "windows") else 30
         bottom_margin = 95 if self.platform in ("macos", "windows") else 40
@@ -386,9 +386,9 @@ class PosLiveUiSession:
                     self.cmd("pointer.click", {"x": cx, "y": cy})
                     time.sleep(0.35)
                     return node
-                if "offscreen" in msg or "not_actionable" in msg or "stale" in msg:
+                if "offscreen" in msg or "not_actionable" in msg or "not_visible" in msg or "hidden" in msg or "stale" in msg:
                     self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
-                    if b and (b["y"] + b.get("height", 0) / 2.0) < 60:
+                    if b and (b["y"] + b.get("height", 0) / 2.0) < 95:
                         self.scroll_up()
                     else:
                         self.scroll_down()
