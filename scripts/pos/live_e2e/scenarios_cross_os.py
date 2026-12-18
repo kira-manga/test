@@ -610,19 +610,36 @@ def run_client(
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], host_info["employee_login"], scroll_attempts=4)
         ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
         ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-        time.sleep(3.0)
-        # If the Master (or another Client) holds an active session for this employee, explicitly confirm session replacement.
-        if ui.find_node("Replace this account", timeout_ms=3000, scroll_attempts=2) or ui.find_node("Another session exists", timeout_ms=1500, scroll_attempts=0):
-            ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
-            ui.click_text("Replace this account", timeout_ms=8000, scroll_attempts=4)
-            time.sleep(0.5)
-            ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-            time.sleep(3.5)
-        assert (
-            ui.find_node("Sell", timeout_ms=15000, scroll_attempts=2)
-            or ui.find_node("Orders", timeout_ms=4000, scroll_attempts=2)
-            or ui.find_node("Cash drawer", timeout_ms=4000, scroll_attempts=2)
-        ), f"[client:{ui.platform}] Remote Client did not reach live operational POS workspace after sign-in"
+        # Wait up to 35s for either live POS workspace OR explicit active-session replacement prompt
+        signed_in = False
+        replaced = False
+        sign_in_deadline = time.monotonic() + 35.0
+        while time.monotonic() < sign_in_deadline:
+            if (
+                ui.find_node("Sell", timeout_ms=1500, scroll_attempts=0)
+                or ui.find_node("Orders", timeout_ms=800, scroll_attempts=0)
+                or ui.find_node("Cash drawer", timeout_ms=800, scroll_attempts=0)
+            ):
+                signed_in = True
+                break
+            if not replaced and (
+                ui.find_node("Replace this account", timeout_ms=1500, scroll_attempts=4, direction="down")
+                or ui.find_node("Another session exists", timeout_ms=800, scroll_attempts=0)
+            ):
+                print(f"[client:{ui.platform}] Detected active-session replacement prompt; confirming...", flush=True)
+                replaced = True
+                if ui.find_node("Password", timeout_ms=1500, scroll_attempts=4, direction="up"):
+                    ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+                ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
+                time.sleep(0.8)
+                ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
+                time.sleep(2.5)
+                continue
+            time.sleep(1.0)
+        if not signed_in:
+            ui._dump_diagnostic_tree("client_sign_in_failed")
+            print(f"[client:{ui.platform}] sign-in failure visible texts: {ui.dump_tree_text(max_nodes=800)[:40]}", flush=True)
+        assert signed_in, f"[client:{ui.platform}] Remote Client did not reach live operational POS workspace after sign-in"
         ui.screenshot("cross_os_client", "client_signed_in_live_pos", "Remote Client signed into live operational POS over LAN")
         relay.publish_phase(ph("client_signed_in"), {"signed_in": True})
 
