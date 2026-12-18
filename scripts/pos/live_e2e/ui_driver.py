@@ -480,9 +480,9 @@ class PosLiveUiSession:
             has_box = bool(b and b.get("height", 0) > 0 and b.get("width", 0) > 0)
             if has_box:
                 last_cy = b["y"] + b["height"] / 2.0
-            # Pre-scroll on macOS, Windows, and Android when clearly outside the safe viewport
-            # (e.g. behind macOS Dock, Windows Taskbar, or Android bottom navigation bar).
-            if self.platform in ("macos", "windows", "android") and not self._is_onscreen(node):
+            # Pre-scroll on macOS, Windows, Android, and iOS when clearly outside the safe viewport
+            # (e.g. behind macOS Dock, Windows Taskbar, Android nav bar, or iOS home indicator).
+            if self.platform in ("macos", "windows", "android", "ios") and not self._is_onscreen(node):
                 if attempt == 0 or attempt % 6 == 0:
                     print(
                         f"[{self.platform}] pre-scroll attempt={attempt} label={text_contains!r} bounds={b} visible={node.get('visible')} scan_dir={scan_dir} stuck={stuck_count}",
@@ -579,15 +579,15 @@ class PosLiveUiSession:
     def _enter_focused_text(self, value: str, *, replace: bool = True) -> None:
         time.sleep(0.45 if self.platform == "ios" else 0.2)
         if self.platform == "ios":
-            # On iOS Simulator (Compose Multiplatform UITextInput + AXe), text.replace can drop
-            # text on freshly-focused empty fields; prefer direct text.insert when empty or retry.
+            # On iOS Simulator (Compose Multiplatform UITextInput + AXe v2.1.1), text.replace
+            # silently no-ops on freshly focused fields, whereas direct text.insert works reliably.
             if replace:
-                r = self.cmd("text.replace", {"text": value}, check=False)
-                if isinstance(r, dict) and r.get("ok") is False:
-                    self.cmd("text.insert", {"text": value}, check=False)
-            else:
-                self.cmd("text.insert", {"text": value}, check=False)
-            time.sleep(0.4)
+                self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                time.sleep(0.1)
+                self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                time.sleep(0.1)
+            self.cmd("text.insert", {"text": value})
+            time.sleep(0.35)
             return
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
@@ -624,32 +624,22 @@ class PosLiveUiSession:
             prefer_editable=True,
         )
         if self.platform == "ios":
-            # On iOS Simulator, verify the typed text actually landed in the field; if not, tap
-            # its center directly and use text.insert (handles Compose UITextInput focus latency).
+            # On iOS Simulator, verify the typed text actually landed in the field; if not,
+            # re-locate via fresh accessibility snapshot (never stale pre-scroll bounds!) and retry.
             self._enter_focused_text(value, replace=replace)
             probe = value.strip()
             if probe and not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
-                b = node.get("bounds") or {}
-                if b and b.get("width", 0) > 0 and b.get("height", 0) > 0:
-                    cx = int(b["x"] + b["width"] / 2.0)
-                    cy = int(b["y"] + b["height"] / 2.0)
-                    self.cmd("pointer.click", {"x": cx, "y": cy}, check=False)
-                    time.sleep(0.5)
+                self._bring_onscreen_and_click(
+                    label_contains,
+                    timeout_ms=5000,
+                    scroll_attempts=2,
+                    direction=direction,
+                    exact_only=exact_only,
+                    prefer_editable=True,
+                )
+                time.sleep(0.45)
                 self.cmd("text.insert", {"text": value}, check=False)
-                time.sleep(0.4)
-                if not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
-                    # Second fallback: re-click via element.click + direct text.insert
-                    self._bring_onscreen_and_click(
-                        label_contains,
-                        timeout_ms=5000,
-                        scroll_attempts=2,
-                        direction=direction,
-                        exact_only=exact_only,
-                        prefer_editable=True,
-                    )
-                    time.sleep(0.5)
-                    self.cmd("text.insert", {"text": value}, check=False)
-                    time.sleep(0.4)
+                time.sleep(0.35)
             return
         self._enter_focused_text(value, replace=replace)
 
