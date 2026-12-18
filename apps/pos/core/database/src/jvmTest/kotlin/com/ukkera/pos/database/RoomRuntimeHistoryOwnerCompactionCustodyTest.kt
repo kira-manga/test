@@ -52,7 +52,7 @@ import org.junit.Assume.assumeTrue
 class RoomRuntimeHistoryOwnerCompactionCustodyTest {
 
     @Test
-    fun ownedRoomMasterInspectAndBackupGatedCompactionPreserveOperationalCustody() = runBlocking {
+    fun ownedRoomMasterInspectAndBackupGatedCompactionPreserveOperationalCustody(): Unit = runBlocking {
         assumeTrue(System.getProperty("os.name") == "Linux")
         withTimeout(150_000L) {
             val fixture = DeviceReadmissionNativeEffectsSupportingTest.Fixture("owned-room-compaction-custody")
@@ -115,7 +115,7 @@ class RoomRuntimeHistoryOwnerCompactionCustodyTest {
     }
 
     @Test
-    fun backupGatedCompactionRunsIoSinkOutsideReadLoanAndPropagatesCancellation() = runBlocking {
+    fun backupGatedCompactionRunsIoSinkOutsideReadLoanAndPropagatesCancellation(): Unit = runBlocking {
         val fixture = StoreFixture()
         try {
             fixture.seed()
@@ -251,6 +251,7 @@ class RoomRuntimeHistoryOwnerCompactionCustodyTest {
                     readLoan = trackedReader,
                 )
             }
+            Unit
         } finally {
             fixture.close()
         }
