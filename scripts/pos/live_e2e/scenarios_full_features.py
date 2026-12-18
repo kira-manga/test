@@ -171,9 +171,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
-    ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=25)
-    ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=8)
-    ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=8)
+    ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=75)
+    ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
+    ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=12)
     ui.click_text("I reviewed ALL grants", timeout_ms=8000, scroll_attempts=8)
     ui.click_text("Approve and install the original first account", timeout_ms=8000, scroll_attempts=6)
 

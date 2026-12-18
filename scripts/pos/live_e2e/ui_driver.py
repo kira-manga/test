@@ -345,11 +345,10 @@ class PosLiveUiSession:
         for attempt in range(scroll_attempts + 4):
             node = found["node"]
             b = node.get("bounds") or {}
-            if b and not self._is_onscreen(node):
-                print(
-                    f"[{self.platform}] node '{text_contains}' offscreen attempt={attempt} bounds={b} viewport={self.width}x{self.height}",
-                    flush=True,
-                )
+            # Only pre-scroll on macOS (where top menu/bottom Dock can intercept clicks) when clearly offscreen.
+            # On Linux AT-SPI2 / Windows JAB / mobile, try semantic element.click first because AT-SPI2 can report
+            # stale unscrolled bounds on non-focusable rows even when visually onscreen and semantically actionable.
+            if self.platform == "macos" and b and not self._is_onscreen(node):
                 cy = b["y"] + b.get("height", 0) / 2.0
                 if cy < 60:
                     self.scroll_up()
@@ -379,7 +378,6 @@ class PosLiveUiSession:
                     time.sleep(0.35)
                     return node
                 if "offscreen" in msg or "not_actionable" in msg or "stale" in msg:
-                    # Try built-in scroll_into_view first, then directional scroll
                     self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
                     if b and (b["y"] + b.get("height", 0) / 2.0) < 60:
                         self.scroll_up()
