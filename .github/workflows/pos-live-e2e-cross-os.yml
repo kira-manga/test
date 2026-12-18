@@ -62,6 +62,7 @@ jobs:
       POS_PLATFORM: ${{ matrix.os }}
       POS_PAIR_LABEL: ${{ inputs.master_os }}-master-to-${{ inputs.client_os }}-client
       POS_LAN_IP: ${{ inputs.master_os == 'android' && '192.168.137.10' || '192.168.137.20' }}
+      POS_CLIENT_LOCAL_IP: ${{ matrix.os == 'android' && '192.168.137.10' || '192.168.137.30' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -125,16 +126,28 @@ jobs:
             linux)
               sudo ip link add poslan0 type dummy 2>/dev/null || true
               sudo ip addr replace "$POS_LAN_IP/24" dev poslan0
+              if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
+                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" dev poslan0 2>/dev/null || true
+              fi
               sudo ip link set poslan0 up
               ;;
             macos|ios)
-              sudo ifconfig lo0 alias "$POS_LAN_IP" 255.255.255.0 up
+              # Alias onto non-loopback en0 so LocalSetupNativeLanNetworks (which filters isLoopbackAddress) discovers it!
+              IFACE="$(route -n get default 2>/dev/null | awk '/interface:/{print $2}' | head -n1)"
+              IFACE="${IFACE:-en0}"
+              sudo ifconfig "$IFACE" alias "$POS_LAN_IP" 255.255.255.0
+              if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
+                sudo ifconfig "$IFACE" alias "$POS_CLIENT_LOCAL_IP" 255.255.255.0
+              fi
               ;;
             windows)
               powershell.exe -NoProfile -Command "
                 \$nic = Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Select-Object -First 1;
                 if (-not (Get-NetIPAddress -IPAddress '$POS_LAN_IP' -ErrorAction SilentlyContinue)) {
                   New-NetIPAddress -InterfaceIndex \$nic.ifIndex -IPAddress '$POS_LAN_IP' -PrefixLength 24 | Out-Null
+                }
+                if ('$POS_ROLE' -eq 'client' -and '$POS_CLIENT_LOCAL_IP' -ne '$POS_LAN_IP' -and -not (Get-NetIPAddress -IPAddress '$POS_CLIENT_LOCAL_IP' -ErrorAction SilentlyContinue)) {
+                  New-NetIPAddress -InterfaceIndex \$nic.ifIndex -IPAddress '$POS_CLIENT_LOCAL_IP' -PrefixLength 24 | Out-Null
                 }
               "
               ;;
@@ -268,11 +281,18 @@ jobs:
             ORIGIN_ARGS=(--origin "$(cat "$relay/peer/origin")")
           fi
 
+          # When Android is Master, lan_relay.py runs on the Linux host (192.168.137.20 on uilan0)
+          # and dials OUT to Android emulator (192.168.137.10); bind relay to 127.0.0.1 on that host.
+          RELAY_BIND_IP="$POS_LAN_IP"
+          if [[ "$POS_PLATFORM" == "android" && "$POS_ROLE" == "master" ]]; then
+            RELAY_BIND_IP="127.0.0.1"
+          fi
+
           python scripts/pos/live_e2e/lan_relay.py "$RELAY_ROLE" \
             --cert "$relay/public/cert.pem" \
             --key "$relay/key.pem" \
             --peer-cert "$relay/peer/cert.pem" \
-            --bind-ip "$POS_LAN_IP" \
+            --bind-ip "$RELAY_BIND_IP" \
             --control-port 19440 \
             --ws-port 8788 \
             --ready "$relay/ready" \
@@ -325,6 +345,7 @@ jobs:
             --platform "$POS_PLATFORM" \
             --pair-label "$POS_PAIR_LABEL" \
             --lan-ip "$POS_LAN_IP" \
+            --client-local-ip "$POS_CLIENT_LOCAL_IP" \
             --uita-dir "$GITHUB_WORKSPACE/ui-client" \
             --work-dir "$work/uita" \
             --report-dir "$report" \
