@@ -377,7 +377,8 @@ class PosLiveUiSession:
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -6}, check=False)
+            # In ui-test-actions desktop_driver.py, positive dy scrolls DOWN across Linux, Windows, and macOS.
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 10}, check=False)
 
     def scroll_up(self) -> None:
         if self.platform in ("android", "ios"):
@@ -388,7 +389,7 @@ class PosLiveUiSession:
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 6}, check=False)
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -10}, check=False)
 
     def record_step(self, feature: str, name: str, fn):
         t0 = time.monotonic()
