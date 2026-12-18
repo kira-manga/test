@@ -24,7 +24,7 @@ on:
         default: '50231547883'
       macos_run_id:
         type: string
-        default: '50219198825'
+        default: '50230473348'
       android_run_id:
         type: string
         default: '50229195037'

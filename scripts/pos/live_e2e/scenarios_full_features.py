@@ -155,9 +155,10 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ("Returns & refunds (branch-configurable per employee)", True),
         ("Local administration: employees, role templates and device admission", False),
     ]
-    for gs_label, needs_ceiling in grant_sets:
-        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=14):
-            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=12)
+    for idx, (gs_label, needs_ceiling) in enumerate(grant_sets):
+        scroll_dir = "down" if idx == 0 else "up"
+        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=16, direction=scroll_dir):
+            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=16, direction=scroll_dir)
             if needs_ceiling:
                 safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=12)
             safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
@@ -277,8 +278,9 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         time.sleep(1.5)
         ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
-    # Sign in with valid credentials
-    safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
+    # Sign in with valid credentials (Account field already holds login on mobile)
+    if ui.platform not in ("android", "ios"):
+        safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
     time.sleep(2.5)
