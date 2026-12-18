@@ -400,10 +400,7 @@ class PosLiveUiSession:
                     cy = b["y"] + b.get("height", 0) / 2.0
                     dist = abs(cy - (self.height / 2.0))
                     # Proportional scroll distance so deep Grant lists scroll back quickly on macOS/Windows.
-                    if self.platform == "macos":
-                        boost = max(1, min(6, int(dist / 160.0)))
-                    else:
-                        boost = max(1, min(4, int(dist / max(220.0, self.height * 0.5))))
+                    boost = max(1, min(6, int(dist / 160.0)))
                     if cy < 95:
                         self.scroll_up(multiplier=boost)
                     else:
@@ -564,13 +561,19 @@ class PosLiveUiSession:
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 10}, check=False)
                 time.sleep(0.05)
+        elif self.platform == "windows":
+            # Windows wheel notches scroll ~180px at dy=3; repeat bounded dy=3 events for deep lists
+            # while avoiding huge single-event jumps that overshoot controls on a 768px viewport.
+            cx = max(200, self.width // 2)
+            cy = max(200, self.height // 2)
+            repeats = max(1, min(6, multiplier))
+            for _ in range(repeats):
+                self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 3}, check=False)
+                time.sleep(0.05)
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            # In ui-test-actions desktop_driver.py, positive dy scrolls DOWN across Linux, Windows, and macOS.
-            # Windows wheel notches scroll ~3 lines each; dy=3 (~180px) avoids overshooting controls off a 768px viewport.
-            base = 3 if self.platform == "windows" else 10
-            dy = min(40, base * max(1, multiplier))
+            dy = min(40, 10 * max(1, multiplier))
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def scroll_up(self, multiplier: int = 1) -> None:
@@ -590,11 +593,17 @@ class PosLiveUiSession:
             for _ in range(repeats):
                 self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -10}, check=False)
                 time.sleep(0.05)
+        elif self.platform == "windows":
+            cx = max(200, self.width // 2)
+            cy = max(200, self.height // 2)
+            repeats = max(1, min(6, multiplier))
+            for _ in range(repeats):
+                self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -3}, check=False)
+                time.sleep(0.05)
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            base = 3 if self.platform == "windows" else 10
-            dy = -min(40, base * max(1, multiplier))
+            dy = -min(40, 10 * max(1, multiplier))
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def record_step(self, feature: str, name: str, fn):
