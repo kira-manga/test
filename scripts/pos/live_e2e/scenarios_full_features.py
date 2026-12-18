@@ -169,7 +169,10 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
 
     # First employee account with Admin + Setup + Returns + Cashier grants
     ui.click_text("Define the first employee account", timeout_ms=10000, scroll_attempts=8)
-    ui.find_node("Define the first LOCAL employee", timeout_ms=15000, scroll_attempts=6)
+    time.sleep(1.5)
+    ui.find_node("Define the first LOCAL employee", timeout_ms=15000, scroll_attempts=0)
+    if not ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=6, direction="down"):
+        ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=8, direction="up")
     ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
 
     # Add Cashier + Setup + Returns + Admin grant sets in exact top-to-bottom UI order
