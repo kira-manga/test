@@ -432,12 +432,11 @@ class PosLiveUiSession:
                         self.scroll_down(multiplier=boost)
                 else:
                     zero_bounds_count += 1
-                    # Blind-scan step MUST stay smaller than the usable viewport (~620px on Windows 1024x768)
+                    # Blind-scan step MUST stay smaller than the usable viewport (~600px on 1024x768)
                     # so we never vault completely over a 48px button between snapshots!
-                    blind_mult = 2 if self.platform == "windows" else 3
-                    flip_at = 10 if direction == "up" else max(28, int(scroll_attempts * 0.7))
-                    if zero_bounds_count == flip_at:
-                        scan_dir = "down" if scan_dir == "up" else "up"
+                    blind_mult = 2 if self.platform == "windows" else 5
+                    if direction == "up" and zero_bounds_count == 10:
+                        scan_dir = "down"
                     if scan_dir == "up":
                         self.scroll_up(multiplier=blind_mult)
                     else:
@@ -565,7 +564,7 @@ class PosLiveUiSession:
                 self._enter_focused_text(value, replace=replace)
                 return
             if attempt < scroll_attempts:
-                mult = 2 if self.platform == "windows" else (3 if self.platform == "macos" else 1)
+                mult = 2 if self.platform == "windows" else (5 if self.platform == "macos" else 1)
                 self.scroll_down(multiplier=mult)
                 time.sleep(0.32)
 

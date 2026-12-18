@@ -280,10 +280,10 @@ def run_client(
         ui.screenshot("cross_os_client", "client_entry_screen", f"Client entry screen ({ui.platform})")
         ui.click_text("Set up or inspect the original local branch", timeout_ms=15000, scroll_attempts=3)
         time.sleep(0.8)
-        if ui.find_node("LIVE production setup", timeout_ms=4000):
+        if ui.find_node("LIVE production setup", timeout_ms=5000):
             ui.click_text("LIVE production setup", timeout_ms=8000, scroll_attempts=3)
-            time.sleep(0.8)
-        ui.click_text("Prepare this new device as a pairing target", timeout_ms=12000, scroll_attempts=10)
+            time.sleep(2.0)
+        ui.click_text("Prepare this new device as a pairing target", timeout_ms=25000, scroll_attempts=12)
         time.sleep(0.8)
         ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client Fast QR / UKK1 pairing screen")
 
