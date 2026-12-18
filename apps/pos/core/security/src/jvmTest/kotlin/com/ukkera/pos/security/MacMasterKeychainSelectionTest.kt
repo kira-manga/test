@@ -103,6 +103,43 @@ class MacMasterKeychainSelectionTest {
     }
 
     @Test
+    fun loginKeychainPrivateKeyAttributeVerificationEnforcesNonExtractablePermanentP256() {
+        val valid = MacLoginKeychain.LoginPrivateKeyAttributes(
+            isPermanent = true,
+            isExtractable = false,
+            keySizeInBits = 256,
+            isPrivateClass = true,
+            isEcPrimeRandom = true,
+        )
+        MacLoginKeychain.verifyPrivateKeyAttributes(valid)
+
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isExtractable = true))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isExtractable = null))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isPermanent = false))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isPermanent = null))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(keySizeInBits = 384))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(keySizeInBits = null))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isPrivateClass = false))
+        }
+        assertFailsWith<IllegalStateException> {
+            MacLoginKeychain.verifyPrivateKeyAttributes(valid.copy(isEcPrimeRandom = false))
+        }
+    }
+
+    @Test
     fun macHostProbesKeychainAndCompletesMasterCustodyRoundTripWithout34018() {
         if (!Platform.isMac()) return
         val mode = MacMasterKeychainSelection.probeMode()

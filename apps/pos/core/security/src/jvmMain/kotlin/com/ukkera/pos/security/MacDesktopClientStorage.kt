@@ -28,12 +28,17 @@ internal object MacLoginKeychain {
         fun SecItemAdd(attributes: Pointer, result: PointerByReference?): Int
         fun SecItemDelete(query: Pointer): Int
         fun SecKeyCreateRandomKey(parameters: Pointer, error: PointerByReference?): Pointer?
+        fun SecKeyCopyAttributes(key: Pointer): Pointer?
         fun SecKeyCopyPublicKey(key: Pointer): Pointer?
         fun SecKeyCopyExternalRepresentation(key: Pointer, error: PointerByReference?): Pointer?
         fun SecKeyCreateSignature(key: Pointer, algorithm: Pointer, data: Pointer, error: PointerByReference?): Pointer?
     }
     private interface Cf : Library {
+        fun CFBooleanGetTypeID(): NativeLong
+        fun CFBooleanGetValue(value: Pointer): Byte
+        fun CFNumberGetTypeID(): NativeLong
         fun CFNumberCreate(allocator: Pointer?, type: NativeLong, value: Pointer): Pointer?
+        fun CFNumberGetValue(number: Pointer, type: NativeLong, valuePtr: Pointer): Byte
         fun CFArrayGetCount(array: Pointer): NativeLong
         fun CFArrayGetValueAtIndex(array: Pointer, index: NativeLong): Pointer?
         fun CFArrayGetTypeID(): NativeLong
@@ -204,10 +209,84 @@ internal object MacLoginKeychain {
         return when (status) { SUCCESS -> true; NOT_FOUND -> false; else -> error("Client key deletion failed ($status)") }
     }
 
-    /** 65-byte uncompressed public point; the private key must not be exportable. */
+    internal data class LoginPrivateKeyAttributes(
+        val isPermanent: Boolean?,
+        val isExtractable: Boolean?,
+        val keySizeInBits: Int?,
+        val isPrivateClass: Boolean,
+        val isEcPrimeRandom: Boolean,
+    )
+
+    internal fun verifyPrivateKeyAttributes(attributes: LoginPrivateKeyAttributes) {
+        check(attributes.isPrivateClass) { "Login keychain key is not a private key" }
+        check(attributes.isEcPrimeRandom) { "Login keychain key is not EC P-256" }
+        check(attributes.keySizeInBits == 256) { "Login keychain key size is not 256 bits" }
+        check(attributes.isPermanent == true) { "Login keychain key is not permanent" }
+        check(attributes.isExtractable == false) { "Login keychain key is extractable" }
+    }
+
+    private fun optionalBool(dict: Pointer, key: String): Boolean? {
+        val value = cf.CFDictionaryGetValue(dict, MacSecurityNative.constant(key)) ?: return null
+        val typeId = cf.CFGetTypeID(value)
+        if (typeId == cfx.CFBooleanGetTypeID()) {
+            return cfx.CFBooleanGetValue(value) != 0.toByte()
+        }
+        if (typeId == cfx.CFNumberGetTypeID()) {
+            return Memory(4).use { memory ->
+                check(cfx.CFNumberGetValue(value, NativeLong(3), memory) != 0.toByte()) {
+                    "Keychain boolean attribute is unavailable"
+                }
+                val intValue = memory.getInt(0)
+                check(intValue == 0 || intValue == 1) { "Keychain boolean attribute is invalid" }
+                intValue == 1
+            }
+        }
+        error("Keychain boolean attribute has unexpected type")
+    }
+
+    private fun optionalInt(dict: Pointer, key: String): Int? {
+        val value = cf.CFDictionaryGetValue(dict, MacSecurityNative.constant(key)) ?: return null
+        check(cf.CFGetTypeID(value) == cfx.CFNumberGetTypeID()) { "Keychain number attribute has unexpected type" }
+        return Memory(4).use { memory ->
+            check(cfx.CFNumberGetValue(value, NativeLong(3), memory) != 0.toByte()) {
+                "Keychain number attribute is unavailable"
+            }
+            memory.getInt(0)
+        }
+    }
+
+    private fun matchesStringConstant(dict: Pointer, key: String, expectedConstant: String): Boolean {
+        val value = cf.CFDictionaryGetValue(dict, MacSecurityNative.constant(key)) ?: return false
+        return cf.CFGetTypeID(value) == cf.CFStringGetTypeID() &&
+            cf.CFEqual(value, MacSecurityNative.constant(expectedConstant)) != 0.toByte()
+    }
+
+    /**
+     * 65-byte uncompressed public point; verifies the login-Keychain private key's OS attributes
+     * (`kSecAttrIsPermanent == true`, `kSecAttrIsExtractable == false`, EC P-256 private) via
+     * `SecKeyCopyAttributes` without invoking `SecKeyCopyExternalRepresentation` on the private
+     * key (on macOS 15 Sequoia's file-based login Keychain, `SecKeyCopyExternalRepresentation`
+     * returns raw private key material even when `kSecAttrIsExtractable` is stored as `false`).
+     */
     fun publicPoint(privateKey: Pointer): ByteArray {
-        api.SecKeyCopyExternalRepresentation(privateKey, null)?.let { exported ->
-            cf.CFRelease(exported); error("Client target key is extractable")
+        val attributes = checkNotNull(api.SecKeyCopyAttributes(privateKey)) {
+            "Client target key attributes unavailable"
+        }
+        try {
+            check(cf.CFGetTypeID(attributes) == cf.CFDictionaryGetTypeID()) {
+                "Client target key attributes are not a dictionary"
+            }
+            verifyPrivateKeyAttributes(
+                LoginPrivateKeyAttributes(
+                    isPermanent = optionalBool(attributes, "kSecAttrIsPermanent"),
+                    isExtractable = optionalBool(attributes, "kSecAttrIsExtractable"),
+                    keySizeInBits = optionalInt(attributes, "kSecAttrKeySizeInBits"),
+                    isPrivateClass = matchesStringConstant(attributes, "kSecAttrKeyClass", "kSecAttrKeyClassPrivate"),
+                    isEcPrimeRandom = matchesStringConstant(attributes, "kSecAttrKeyType", "kSecAttrKeyTypeECSECPrimeRandom"),
+                ),
+            )
+        } finally {
+            cf.CFRelease(attributes)
         }
         val publicKey = checkNotNull(api.SecKeyCopyPublicKey(privateKey))
         try {
