@@ -172,37 +172,83 @@ jobs:
           sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
           sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
           sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
-          # 1-second preflight probe inside gui/$UID session verifying SecKeyCreateRandomKey (non-extractable P-256, kSecUseAuthenticationUIFail)
+          # Preflight probe inside gui/$UID session testing non-extractable P-256 creation in login keychain on macOS 15
           sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" swift -e '
             import Foundation; import Security
-            let tag = "com.ukkera.pos.e2e.probe".data(using: .utf8)!
-            let priv: [String: Any] = [
-              kSecAttrIsPermanent as String: true,
-              kSecAttrApplicationTag as String: tag,
-              kSecAttrIsExtractable as String: false,
-              kSecAttrIsSensitive as String: true
-            ]
-            let params: [String: Any] = [
-              kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
-              kSecAttrKeySizeInBits as String: 256,
-              kSecAttrIsExtractable as String: false,
-              kSecAttrIsSensitive as String: true,
-              kSecUseDataProtectionKeychain as String: false,
-              kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail,
-              kSecPrivateKeyAttrs as String: priv
-            ]
-            var err: Unmanaged<CFError>?
-            if let key = SecKeyCreateRandomKey(params as CFDictionary, &err) {
-              var extErr: Unmanaged<CFError>?
-              let privExt = SecKeyCopyExternalRepresentation(key, &extErr)
+            func inspect(_ label: String, _ key: SecKey?, _ tag: Data, _ err: Unmanaged<CFError>?) {
+              guard let key = key else {
+                let e = err?.takeRetainedValue()
+                print("PROBE[\(label)]=FAIL code=\(e.map { CFErrorGetCode($0) } ?? -1) desc=\(String(describing: e))")
+                return
+              }
+              let privExt = SecKeyCopyExternalRepresentation(key, nil)
+              let attrs = (SecKeyCopyAttributes(key) as? [String: Any]) ?? [:]
+              let attrExtr = attrs[kSecAttrIsExtractable as String]
+              let attrPerm = attrs[kSecAttrIsPermanent as String]
               let pub = SecKeyCopyPublicKey(key)
               let pubExt = pub.flatMap { SecKeyCopyExternalRepresentation($0, nil) }
-              print("MACOS_KEYCHAIN_PROBE=OK privExtractable=\(privExt != nil) pubOk=\(pub != nil) pubLen=\((pubExt as Data?)?.count ?? -1)")
+              var fetched: CFTypeRef?
+              let q: [String: Any] = [
+                kSecClass as String: kSecClassKey,
+                kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+                kSecAttrApplicationTag as String: tag,
+                kSecReturnRef as String: true,
+                kSecMatchLimit as String: kSecMatchLimitOne,
+                kSecUseDataProtectionKeychain as String: false
+              ]
+              let fStatus = SecItemCopyMatching(q as CFDictionary, &fetched)
+              var fetchedExt: Bool? = nil
+              if fStatus == errSecSuccess, let fk = fetched {
+                fetchedExt = SecKeyCopyExternalRepresentation(fk as! SecKey, nil) != nil
+              }
+              let msg = "probe".data(using: .utf8)! as CFData
+              let sig = SecKeyCreateSignature(key, .ecdsaSignatureMessageX962SHA256, msg, nil)
+              print("PROBE[\(label)]=OK privExt=\(privExt != nil) attrExtr=\(String(describing: attrExtr)) attrPerm=\(String(describing: attrPerm)) fetchedStatus=\(fStatus) fetchedExt=\(String(describing: fetchedExt)) pubLen=\((pubExt as Data?)?.count ?? -1) sigOk=\(sig != nil)")
               let delQ: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag, kSecUseDataProtectionKeychain as String: false]
               SecItemDelete(delQ as CFDictionary)
-            } else {
-              let e = err?.takeRetainedValue()
-              print("MACOS_KEYCHAIN_PROBE=FAIL code=\(e.map { CFErrorGetCode($0) } ?? -1) desc=\(String(describing: e))")
+            }
+            // Variant 1: current MacLoginKeychain.keyCreate
+            do {
+              let tag = "com.ukkera.pos.e2e.v1".data(using: .utf8)!
+              let priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true]
+              let params: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecUseDataProtectionKeychain as String: false, kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail, kSecPrivateKeyAttrs as String: priv]
+              var err: Unmanaged<CFError>?
+              inspect("v1_current", SecKeyCreateRandomKey(params as CFDictionary, &err), tag, err)
+            }
+            // Variant 2: top-level kSecAttrIsPermanent + kSecAttrCanSign only
+            do {
+              let tag = "com.ukkera.pos.e2e.v2".data(using: .utf8)!
+              let priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecAttrCanSign as String: true, kSecAttrCanDecrypt as String: false, kSecAttrCanUnwrap as String: false, kSecAttrCanDerive as String: false]
+              let params: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256, kSecAttrIsPermanent as String: true, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecUseDataProtectionKeychain as String: false, kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail, kSecPrivateKeyAttrs as String: priv]
+              var err: Unmanaged<CFError>?
+              inspect("v2_toplevel_perm", SecKeyCreateRandomKey(params as CFDictionary, &err), tag, err)
+            }
+            // Variant 3: SecKeyGeneratePair (legacy file-based keychain generator)
+            do {
+              let tag = "com.ukkera.pos.e2e.v3".data(using: .utf8)!
+              let priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true]
+              let pub: [String: Any] = [kSecAttrIsPermanent as String: false]
+              let params: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecUseDataProtectionKeychain as String: false, kSecPrivateKeyAttrs as String: priv, kSecPublicKeyAttrs as String: pub]
+              var pubKey: SecKey?; var privKey: SecKey?
+              let st = SecKeyGeneratePair(params as CFDictionary, &pubKey, &privKey)
+              print("PROBE[v3_genpair_status]=\(st)")
+              inspect("v3_genpair", privKey, tag, nil)
+            }
+            // Variant 4: SecKeyCreateRandomKey with kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            do {
+              let tag = "com.ukkera.pos.e2e.v4".data(using: .utf8)!
+              let priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+              let params: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecUseDataProtectionKeychain as String: false, kSecPrivateKeyAttrs as String: priv]
+              var err: Unmanaged<CFError>?
+              inspect("v4_accessible", SecKeyCreateRandomKey(params as CFDictionary, &err), tag, err)
+            }
+            // Variant 5: SecKeyCreateRandomKey WITHOUT kSecUseDataProtectionKeychain (default)
+            do {
+              let tag = "com.ukkera.pos.e2e.v5".data(using: .utf8)!
+              let priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true]
+              let params: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256, kSecAttrIsExtractable as String: false, kSecAttrIsSensitive as String: true, kSecPrivateKeyAttrs as String: priv]
+              var err: Unmanaged<CFError>?
+              inspect("v5_no_dp_key", SecKeyCreateRandomKey(params as CFDictionary, &err), tag, err)
             }
           ' || true
           echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
