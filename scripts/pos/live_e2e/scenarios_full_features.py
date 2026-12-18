@@ -245,20 +245,26 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=4)
         ui.click_text("Employee sign-in / existing branch", timeout_ms=8000, scroll_attempts=3)
     time.sleep(1.0)
-    ui.screenshot(feature, "employee_sign_in_screen", "Employee sign-in screen")
+    ui.screenshot(feature, "workspace_welcome_screen", "Choose your workspace welcome screen")
+
+    # Welcome screen shows "Choose your workspace" -> "Sign in to your branch" -> button "Sign in"
+    if ui.find_node("Choose your workspace", timeout_ms=4000) or ui.find_node("Sign in to your branch", timeout_ms=2000):
+        ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
+        time.sleep(1.0)
+    ui.screenshot(feature, "employee_sign_in_screen", "Employee sign-in form")
 
     # Test wrong-password throttling first (Feature 2)
-    safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
+    safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", "WrongPassword!999", secret_index=0, secret_count=1, scroll_attempts=4)
     if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
-        time.sleep(1.2)
+        time.sleep(1.5)
         ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
     # Sign in with valid credentials
-    safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
+    safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
-    time.sleep(2.0)
+    time.sleep(2.5)
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
 
 
