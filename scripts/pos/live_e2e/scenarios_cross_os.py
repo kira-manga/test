@@ -98,11 +98,12 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
     _scroll_to_lan_section_top(ui)
-    if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
-        safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=4, direction="down")
-        time.sleep(1.5)
-    if not safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=18, direction="down"):
-        safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=18, direction="up")
+    if ui.platform in ("macos", "ios"):
+        if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
+            safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=4, direction="down")
+            time.sleep(1.5)
+    if not safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=24, direction="down"):
+        safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=24, direction="up")
     time.sleep(1.5)
     # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}" directly below "Find local networks".
     # Keep scan bounded (8 steps) so we NEVER scroll past LocalSetupLanSection into the bottom of the pairing screen!
