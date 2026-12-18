@@ -192,8 +192,12 @@ jobs:
               kSecPrivateKeyAttrs as String: priv
             ]
             var err: Unmanaged<CFError>?
-            if let _ = SecKeyCreateRandomKey(params as CFDictionary, &err) {
-              print("MACOS_KEYCHAIN_PROBE=OK")
+            if let key = SecKeyCreateRandomKey(params as CFDictionary, &err) {
+              var extErr: Unmanaged<CFError>?
+              let privExt = SecKeyCopyExternalRepresentation(key, &extErr)
+              let pub = SecKeyCopyPublicKey(key)
+              let pubExt = pub.flatMap { SecKeyCopyExternalRepresentation($0, nil) }
+              print("MACOS_KEYCHAIN_PROBE=OK privExtractable=\(privExt != nil) pubOk=\(pub != nil) pubLen=\((pubExt as Data?)?.count ?? -1)")
               let delQ: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag, kSecUseDataProtectionKeychain as String: false]
               SecItemDelete(delQ as CFDictionary)
             } else {
@@ -262,9 +266,18 @@ jobs:
           ))
           ')"
           xcrun simctl bootstatus "$SIM_UDID" -b
-          codesign --force --sign - --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
+          echo "Original app codesign:"
+          codesign -dv --verbose=2 "$APP_BUNDLE" 2>&1 || true
+          codesign -d --entitlements :- "$APP_BUNDLE" 2>&1 || true
+          # Re-sign with DER entitlements (--generate-entitlement-der is required by iOS 15+/26.2 SpringBoard/SBMainWorkspace)
+          codesign --force --sign - --generate-entitlement-der --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
+          codesign --verify --strict --verbose=2 "$APP_BUNDLE"
           xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          if ! SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"; then
+            echo "simctl launch failed — recent SpringBoard/UkkeraPos logs:"
+            xcrun simctl spawn "$SIM_UDID" log show --last 2m --style compact --predicate 'process == "SpringBoard" OR process == "UkkeraPos" OR process == "launchd_sim"' 2>&1 | tail -n 60 || true
+            exit 1
+          fi
           echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
           echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
