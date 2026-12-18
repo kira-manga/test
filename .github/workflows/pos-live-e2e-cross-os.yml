@@ -110,7 +110,7 @@ jobs:
               sleep 1
             done
             test -s "$relay/public/origin"
-            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 60
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
             echo "Relay tunnel origin published."
           fi
 

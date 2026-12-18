@@ -103,20 +103,40 @@ def resolve_via_doh(hostname: str) -> str | None:
     return None
 
 
-def wait_for_origin_dns(origin_file: Path, timeout_sec: int = 60) -> None:
+def resolve_relay_edge_ip(hostname: str) -> tuple[str | None, str]:
+    """Resolve hostname via DoH, falling back to trycloudflare.com anycast edge IP when subdomain DNS lags."""
+    doh_ip = resolve_via_doh(hostname)
+    if doh_ip:
+        return doh_ip, "doh"
+    if hostname.lower().endswith(".trycloudflare.com"):
+        try:
+            infos = socket.getaddrinfo("trycloudflare.com", 443, socket.AF_INET, socket.SOCK_STREAM)
+            if infos:
+                return str(infos[0][4][0]), "trycloudflare-apex-os"
+        except OSError:
+            pass
+        apex_ip = resolve_via_doh("trycloudflare.com")
+        if apex_ip:
+            return apex_ip, "trycloudflare-apex-doh"
+    return None, "none"
+
+
+def wait_for_origin_dns(origin_file: Path, timeout_sec: int = 5) -> None:
     raw = origin_file.read_text(encoding="utf-8").strip()
     origin_file.write_text(raw + "\n", encoding="utf-8")
     host = urlsplit(raw).hostname
     if not host:
         return
-    deadline = time.monotonic() + timeout_sec
-    while time.monotonic() < deadline:
+    deadline = time.monotonic() + max(0, timeout_sec)
+    while True:
         ip = resolve_via_doh(host)
         if ip:
             print(f"[wait-dns] {host} resolved via DoH -> {ip}", flush=True)
             return
+        if time.monotonic() >= deadline:
+            break
         time.sleep(2)
-    print(f"[wait-dns] WARNING: {host} did not resolve via DoH within {timeout_sec}s; continuing anyway", flush=True)
+    print(f"[wait-dns] {host} DNS not yet propagated (clients will route via trycloudflare apex edge SNI)", flush=True)
 
 
 def generate_identity(work_dir: Path) -> None:
@@ -520,10 +540,10 @@ class RelayBridge:
                         try:
                             socket.getaddrinfo(hostname, port)
                         except OSError:
-                            doh_ip = await asyncio.to_thread(resolve_via_doh, hostname)
-                            if doh_ip:
-                                print(f"[client] OS DNS failed for {hostname}; resolved via DoH -> {doh_ip}", flush=True)
-                                raw_sock = await asyncio.to_thread(socket.create_connection, (doh_ip, port), 15)
+                            edge_ip, via = await asyncio.to_thread(resolve_relay_edge_ip, hostname)
+                            if edge_ip:
+                                print(f"[client] OS DNS unavailable for {hostname}; connecting via {via} -> {edge_ip}:{port}", flush=True)
+                                raw_sock = await asyncio.to_thread(socket.create_connection, (edge_ip, port), 15)
                                 connect_kwargs["sock"] = raw_sock
                                 if scheme == "wss":
                                     connect_kwargs["server_hostname"] = hostname
