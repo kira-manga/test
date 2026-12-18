@@ -499,7 +499,9 @@ class PosLiveUiSession:
         time.sleep(0.2)
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
-            if not r or r.get("ok") is False:
+            # Note: cmd() returns reply.get("result", {}) on ok=True (which may be {}),
+            # and {"ok": False, ...} on failure. Never treat {} as failure or text gets doubled!
+            if isinstance(r, dict) and r.get("ok") is False:
                 self.cmd("text.insert", {"text": value})
         else:
             self.cmd("text.insert", {"text": value})

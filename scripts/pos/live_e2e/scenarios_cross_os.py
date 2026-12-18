@@ -126,9 +126,17 @@ def run_master(
     def start_courier_and_publish():
         ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
         time.sleep(1.0)
-        ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10)
+        # Prefer clicking the observed LAN interface chip ("{iface} · {lan_ip}") when present
+        # (avoids re-entering an already auto-filled TextField on Android), else fill manually.
+        if ui.find_node(f"· {lan_ip}", timeout_ms=3000, scroll_attempts=6):
+            ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=4)
+            time.sleep(0.5)
+        elif not ui.find_node(lan_ip, timeout_ms=2000, scroll_attempts=2):
+            ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10)
         ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
         time.sleep(2.0)
+        ui.scroll_down(multiplier=2)
+        time.sleep(0.4)
         ui.screenshot("cross_os_master", "qr_and_ukk1_active", f"Master QR & UKK1-... courier active on {lan_ip}")
         code, host, port = extract_ukk1_from_ui(ui)
         relay.expose_port(port, local_host=host, local_port=port)
