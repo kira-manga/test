@@ -366,10 +366,13 @@ class PosLiveUiSession:
             if self.platform in ("macos", "windows") and not self._is_onscreen(node):
                 if b and b.get("height", 0) > 0:
                     cy = b["y"] + b.get("height", 0) / 2.0
+                    dist = abs(cy - (self.height / 2.0))
+                    # Proportional scroll distance so deep Grant lists scroll back in 1-2 steps on macOS.
+                    boost = max(1, min(4, int(dist / max(220.0, self.height * 0.5))))
                     if cy < 95:
-                        self.scroll_up()
+                        self.scroll_up(multiplier=boost)
                     else:
-                        self.scroll_down()
+                        self.scroll_down(multiplier=boost)
                 elif last_cy is not None and last_cy > self.height / 2.0:
                     # We previously saw it below the fold, scrolled down, and overshot it past the top.
                     self.scroll_up()
@@ -507,7 +510,7 @@ class PosLiveUiSession:
             f"[{self.platform}] Could not find password control '{label_contains}' (index={secret_index}/{secret_count})"
         )
 
-    def scroll_down(self) -> None:
+    def scroll_down(self, multiplier: int = 1) -> None:
         if self.platform in ("android", "ios"):
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.72)
@@ -522,10 +525,11 @@ class PosLiveUiSession:
             cy = max(200, self.height // 2)
             # In ui-test-actions desktop_driver.py, positive dy scrolls DOWN across Linux, Windows, and macOS.
             # Windows wheel notches scroll ~3 lines each; dy=3 (~180px) avoids overshooting controls off a 768px viewport.
-            dy = 3 if self.platform == "windows" else 8
+            base = 3 if self.platform == "windows" else 10
+            dy = min(40, base * max(1, multiplier))
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
-    def scroll_up(self) -> None:
+    def scroll_up(self, multiplier: int = 1) -> None:
         if self.platform in ("android", "ios"):
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.28)
@@ -538,7 +542,8 @@ class PosLiveUiSession:
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            dy = -3 if self.platform == "windows" else -8
+            base = 3 if self.platform == "windows" else 10
+            dy = -min(40, base * max(1, multiplier))
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def record_step(self, feature: str, name: str, fn):

@@ -207,22 +207,29 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     ui.screenshot("11_backup_maintenance", "setup_maintenance_scroll", "Master setup maintenance & backup section")
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
+        print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
         time.sleep(2.5)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
         if safe_click_any(ui, ["Verify"], timeout_ms=5000, scroll_attempts=6):
+            print(f"[{ui.platform}] backup: clicked Verify", flush=True)
             time.sleep(2.0)
             ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
         if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=4000, scroll_attempts=4):
+            print(f"[{ui.platform}] backup: clicked Restore to held candidate", flush=True)
             time.sleep(2.0)
             ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate")
 
     if safe_click_any(ui, ["Check storage status"], timeout_ms=4000, scroll_attempts=8):
+        print(f"[{ui.platform}] maintenance: clicked Check storage status", flush=True)
         time.sleep(1.5)
+        ui.screenshot("11_backup_maintenance", "storage_status_checked", "Storage maintenance status checked")
     if safe_click_any(ui, ["Run safe compaction", "Run compaction now"], timeout_ms=4000, scroll_attempts=6):
+        print(f"[{ui.platform}] maintenance: clicked Run safe compaction", flush=True)
         time.sleep(1.5)
         ui.screenshot("11_backup_maintenance", "storage_compaction", "90-day storage compaction status")
 
     prune_node = ui.find_node("Prune >90d client archive", timeout_ms=5000, scroll_attempts=8) or ui.find_node("Prune client archive", timeout_ms=2000, scroll_attempts=2)
+    print(f"[{ui.platform}] maintenance: prune_node found={prune_node is not None}", flush=True)
     if prune_node:
         enabled = prune_node["node"].get("enabled", True)
         if not enabled:
