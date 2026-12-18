@@ -152,19 +152,38 @@ def run_master(
             if s > 1 and ui.find_node("Stop QR / LAN pairing session", timeout_ms=2500, scroll_attempts=4, direction="up"):
                 ui.click_text("Stop QR / LAN pairing session", timeout_ms=8000, scroll_attempts=6)
                 time.sleep(1.0)
-            # FastMasterLanPairingCard sits BELOW Explicit branch LAN attachment (Item 1 in LazyColumn);
-            # search DOWN first so observed "{iface} · {lan_ip}" chips (e.g. wlan0 · 192.168.137.10 on Android) are tapped cleanly.
-            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=12, direction="down"):
-                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=8, direction="down")
-                time.sleep(0.5)
-            elif ui.find_node(f"· {lan_ip}", timeout_ms=2500, scroll_attempts=10, direction="up"):
-                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=8, direction="up")
-                time.sleep(0.5)
-            else:
-                if ui.find_node("Master private LAN IPv4 address", timeout_ms=3000, scroll_attempts=10, direction="up"):
-                    ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="up")
-                else:
-                    ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="down")
+            # Scroll down PAST Item 0 (Explicit branch LAN attachment) into Item 1 (FastMasterLanPairingCard)
+            # so we NEVER accidentally tap LocalSetupLanSection's "{iface} · {ip} · {cidr}" button instead of
+            # FastMasterLanPairingCard's "{iface} · {ip}" chip or "Master private LAN IPv4 address" field!
+            ui.find_node("Fast QR & Direct LAN Pairing", timeout_ms=4000, scroll_attempts=14, direction="down")
+            time.sleep(0.4)
+            # Scroll slightly more so the IP input + observed "{iface} · {ip}" chips are well inside the viewport
+            ui.scroll_down(multiplier=2)
+            time.sleep(0.4)
+            # Match ONLY a FastMasterLanPairingCard chip (contains "· {lan_ip}" and does NOT contain "/" CIDR)
+            chip_clicked = False
+            for attempt in range(4):
+                snap = ui.tree_snapshot(max_nodes=1200)
+                for n in snap.get("nodes", []):
+                    for key in ("text", "name", "label"):
+                        txt = str(n.get(key) or "").strip()
+                        if f"· {lan_ip}" in txt and "/" not in txt:
+                            try:
+                                ui._bring_onscreen_and_click(txt, timeout_ms=5000, scroll_attempts=0, exact_only=True)
+                                chip_clicked = True
+                                time.sleep(0.5)
+                                break
+                            except Exception:
+                                pass
+                    if chip_clicked:
+                        break
+                if chip_clicked:
+                    break
+                ui.scroll_down(multiplier=2)
+                time.sleep(0.3)
+            if not chip_clicked:
+                # Directly overwrite "Master private LAN IPv4 address" (clearing any pre-filled default IP like 10.0.2.15 / 10.1.0.108)
+                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="up")
                 time.sleep(0.4)
             ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
             time.sleep(2.0)
