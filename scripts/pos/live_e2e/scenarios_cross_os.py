@@ -81,31 +81,38 @@ def extract_assigned_lan_port(ui: PosLiveUiSession, lan_ip: str) -> int | None:
     return None
 
 
+def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
+    """Scroll UP cleanly to the 'Explicit branch LAN attachment' heading (Item 0) so we never overshoot to the bottom."""
+    for _ in range(20):
+        if ui.find_node("Explicit branch LAN attachment", timeout_ms=900, scroll_attempts=0):
+            return
+        ui.scroll_up(multiplier=5)
+        time.sleep(0.22)
+    # Fallback in case we are already above it (e.g. on LocalSetupScreen)
+    ui.find_node("Explicit branch LAN attachment", timeout_ms=3000, scroll_attempts=10, direction="down")
+
+
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
-    # LocalSetupLanSection sits at the TOP (Item 0) of LocalSetupFreshDevicePairingScreen;
-    # scroll up first so "Find local networks" and observed "{iface} · {ip} · {cidr}" buttons are in view.
-    for _ in range(10):
-        if ui.find_node("Find local networks", timeout_ms=1200, scroll_attempts=0):
-            break
-        ui.scroll_up(multiplier=5)
-        time.sleep(0.25)
-    if not safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="up"):
-        safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="down")
-    time.sleep(1.2)
-    # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}"
-    if ui.find_node(f"· {target_ip} ·", timeout_ms=4000, scroll_attempts=8, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=6, direction="up"):
+    _scroll_to_lan_section_top(ui)
+    if not safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="down"):
+        safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="up")
+    time.sleep(1.5)
+    # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}" directly below "Find local networks".
+    # Keep scan bounded (4 steps) so we NEVER scroll past LocalSetupLanSection into the bottom of the pairing screen!
+    if ui.find_node(f"· {target_ip} ·", timeout_ms=3000, scroll_attempts=4, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=4, direction="up"):
         try:
-            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=6, direction="down")
+            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=4, direction="down")
             time.sleep(0.5)
             return
         except Exception:
             pass
-    # Fallback: fill manual private LAN fields verbatim
-    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=8, direction="down")
-    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=6, direction="down")
-    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=6, direction="down")
-    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=6, direction="down")
+    # Fallback: re-anchor at Explicit branch LAN attachment and fill manual private LAN fields verbatim
+    _scroll_to_lan_section_top(ui)
+    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=10, direction="down")
+    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=8, direction="down")
+    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=8, direction="down")
+    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=8, direction="down")
 
 
 def _phase(name: str, client_count: int, slot: int) -> str:
@@ -288,16 +295,23 @@ def run_master(
         ui.record_step("cross_os_master", f"lan_pairing_handshake{suffix}", complete_pairing_handshake)
 
     def start_lan_host_and_coordinate_live_work():
-        # Activate & start LAN Host right inside LocalSetupLanSection (visible at top of pairing/setup screen)
-        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=10, direction="up"):
-            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=8, direction="up")
-            time.sleep(2.5)
+        # Return to LocalSetupScreen if we are on the tall pairing screen (optional, cleaner scroll),
+        # then scroll cleanly UP to Explicit branch LAN attachment and activate Master for LAN hosting if needed.
+        _scroll_to_lan_section_top(ui)
+        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=3000, scroll_attempts=5, direction="down"):
+            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=5, direction="down")
+            # Wait for operational Master reopen to complete and reveal "Find local networks"
+            wait_deadline = time.monotonic() + 20.0
+            while time.monotonic() < wait_deadline:
+                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=2, direction="down"):
+                    break
+                time.sleep(1.0)
 
         iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else "Ethernet")
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
-        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=10)
+        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=12, direction="down")
         time.sleep(0.8)
-        ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=10)
+        ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=12, direction="down")
 
         deadline = time.monotonic() + 30.0
         rpc_port = None
