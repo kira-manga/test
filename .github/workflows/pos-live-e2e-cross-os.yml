@@ -15,13 +15,13 @@ on:
         required: true
       linux_run_id:
         type: string
-        default: '50173716907'
+        default: '50217024470'
       windows_desktop_run_id:
         type: string
         default: '50212624362'
       windows_service_msi_run_id:
         type: string
-        default: '50173734617'
+        default: '50215095165'
       macos_run_id:
         type: string
         default: '50168725565'

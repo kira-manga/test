@@ -270,7 +270,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     if safe_click_any(ui, ["Test print", "Hardware test", "Print test receipt"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(1.5)
         ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
-    if safe_click_any(ui, ["Test drawer", "Kick drawer", "Open Cash Drawer (No Sale)", "Open Cash Drawer"], timeout_ms=4000, scroll_attempts=6):
+    if safe_click_any(ui, ["Test drawer", "Kick drawer", "Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(1.5)
         ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
 
@@ -292,7 +292,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     if safe_click_any(ui, ["Drawer", "Cash"], timeout_ms=5000, scroll_attempts=3):
         time.sleep(0.8)
         ui.screenshot("04_peripherals_drawer", "cash_drawer_workspace", "Cash Drawer workspace")
-        if safe_click_any(ui, ["Open Cash Drawer (No Sale)"], timeout_ms=3000, scroll_attempts=5):
+        if safe_click_any(ui, ["Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=3000, scroll_attempts=5):
             time.sleep(1.2)
             ui.screenshot("04_peripherals_drawer", "no_sale_drawer_kick", "Open Cash Drawer (No Sale) invoked")
 
