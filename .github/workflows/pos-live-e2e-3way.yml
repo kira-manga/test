@@ -109,7 +109,8 @@ jobs:
           mkdir -p "$relay/public"
           python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
           if [[ "$POS_ROLE" == "master" ]]; then
-            python ui-client/verification/mobile-lan/open-tunnel.py "$relay/tunnel" "$relay/public/origin" \
+            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
+              ui-client/verification/mobile-lan/open-tunnel.py \
               > "$relay/tunnel.log" 2>&1 &
             echo "$!" > "$relay/tunnel.pid"
             for _ in $(seq 1 90); do

@@ -100,11 +100,11 @@ jobs:
           mkdir -p "$relay/public"
           python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
           if [[ "$POS_ROLE" == "master" ]]; then
-            # Start Cloudflare Quick Tunnel pointing to localhost:19441 for mutual-auth WebSocket relay
-            python ui-client/verification/mobile-lan/open-tunnel.py "$relay/tunnel" "$relay/public/origin" \
+            # Start HTTPS/WSS reverse tunnel (localhost.run primary, cloudflared fallback) -> 127.0.0.1:8788
+            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
+              ui-client/verification/mobile-lan/open-tunnel.py \
               > "$relay/tunnel.log" 2>&1 &
             echo "$!" > "$relay/tunnel.pid"
-            # Wait for origin URL (open-tunnel.py targets 127.0.0.1:8765 by default; verify port!)
             for _ in $(seq 1 90); do
               if [[ -s "$relay/public/origin" ]]; then break; fi
               sleep 1

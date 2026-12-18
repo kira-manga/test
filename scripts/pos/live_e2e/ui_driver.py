@@ -695,10 +695,15 @@ class PosLiveUiSession:
         replace: bool = True,
     ) -> None:
         """Fill a password field across all platforms, handling ui-test-actions v5.x password label redaction."""
-        # Fast path: unredacted label match (desktop & v4.x)
-        found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0)
+        # Fast path: unredacted label match (desktop, iOS, & v4.x)
+        found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
         if found:
-            self._bring_onscreen_and_click(label_contains, timeout_ms=5000, scroll_attempts=max(scroll_attempts, 8))
+            self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=5000,
+                scroll_attempts=max(scroll_attempts, 8),
+                prefer_editable=True,
+            )
             self._enter_focused_text(value, replace=replace, is_password=True)
             return
 
@@ -718,17 +723,25 @@ class PosLiveUiSession:
                 b = n.get("bounds") or {}
                 if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
                     pw_nodes.append(n)
-            # Also check if label became visible after scrolling
+            # Also check if label became visible after scrolling (Compose on iOS exposes
+            # both an editable textbox node and an inner static text node with the same label).
             labeled = [
                 n for n in nodes
                 if n.get("visible", True)
                 and any(label_contains in str(n.get(k) or "") for k in ("text", "name", "label"))
                 and self._is_onscreen(n)
             ]
-            if len(labeled) == 1 and any(
-                (labeled[0].get("properties") or {}).get(p) for p in ("editable", "password")
-            ):
-                self.cmd("element.click", self._click_params(snap_id, labeled[0]["id"]))
+            editable_labeled = [
+                n for n in labeled
+                if str(n.get("role") or "").lower() in (
+                    "textbox", "text_field", "edit_text", "password_field",
+                    "secure_text_field", "text_box", "edit",
+                )
+                or any((n.get("properties") or {}).get(p) for p in ("editable", "password"))
+            ]
+            if editable_labeled:
+                editable_labeled.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                self.cmd("element.click", self._click_params(snap_id, editable_labeled[0]["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
