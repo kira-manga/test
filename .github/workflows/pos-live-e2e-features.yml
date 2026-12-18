@@ -23,7 +23,7 @@ on:
       macos_run_id:
         description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
-        default: '50168725565'
+        default: '50219198825'
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
@@ -234,7 +234,7 @@ jobs:
             --host 127.0.0.1 --port 9100 --control-port 19100 \
             --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
           TCP_PID=$!
-          trap 'rc=$?; if [[ "$POS_PLATFORM" == "macos" ]]; then mkdir -p "$report/macos-service-logs"; cp -R "$HOME/Library/Logs"/com.ukkera.pos* "$report/macos-service-logs/" 2>/dev/null || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          trap 'rc=$?; if [[ "$POS_PLATFORM" == "macos" ]]; then mkdir -p "$report/macos-service-logs"; cp -R "$HOME/Library/Logs"/com.ukkera.pos* "$report/macos-service-logs/" 2>/dev/null || true; fi; if [[ "$POS_PLATFORM" == "windows" ]]; then pwsh -NoProfile -Command "Get-Service UkkeraPOSTestMaster -ErrorAction SilentlyContinue | Format-List | Out-File \"$report/windows-service.log\"; Get-WinEvent -LogName Application -MaxEvents 30 -ErrorAction SilentlyContinue | Format-List TimeCreated,ProviderName,LevelDisplayName,Message | Out-File -Append \"$report/windows-service.log\"; Get-ChildItem -Path \"C:\\ProgramData\\UkkeraPOS\" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length | Out-File -Append \"$report/windows-service.log\"" 2>/dev/null || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
           sleep 1
 
           LAUNCH_CMD=""

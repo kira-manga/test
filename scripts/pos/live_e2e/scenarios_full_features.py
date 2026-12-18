@@ -240,11 +240,18 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
 def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, password: str, *, feature: str = "02_auth") -> None:
     """Switch from Master setup to Master employee workspace and sign in."""
-    if not safe_click_any(ui, ["Master employee administration", "Employee sign-in / existing branch"], timeout_ms=4000, scroll_attempts=2):
-        # Scroll UP to the top of LocalSetupScreen to click "Device choices", then open Employee sign-in
-        safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=3000, scroll_attempts=18, direction="up")
-        time.sleep(0.8)
-        ui.click_text("Employee sign-in / existing branch", timeout_ms=10000, scroll_attempts=4)
+    if ui.platform in ("windows", "macos", "linux"):
+        ui.click_text("Master employee administration", timeout_ms=10000, scroll_attempts=3)
+    else:
+        if not safe_click_any(ui, ["Employee sign-in / existing branch"], timeout_ms=3000, scroll_attempts=2):
+            # Scroll UP to the top of LocalSetupScreen to click "Device choices"
+            safe_click_any(ui, ["Device choices"], timeout_ms=3000, scroll_attempts=18, direction="up")
+            time.sleep(0.8)
+            # If we landed on "Choose the setup composition", click "Back to device choices"
+            if ui.find_node("Back to device choices", timeout_ms=3000):
+                ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+                time.sleep(0.8)
+            ui.click_text("Employee sign-in / existing branch", timeout_ms=10000, scroll_attempts=4)
     time.sleep(1.0)
     ui.screenshot(feature, "workspace_welcome_screen", "Choose your workspace welcome screen")
 
