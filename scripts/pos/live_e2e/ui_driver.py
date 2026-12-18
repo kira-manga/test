@@ -298,6 +298,38 @@ class PosLiveUiSession:
                 out.append(text)
         return out
 
+    @staticmethod
+    def _node_rank(node: dict, query: str) -> tuple[int, int, int]:
+        role = str(node.get("role") or "").lower()
+        interactive = role in (
+            "button", "push button", "push_button", "toggle button", "toggle_button",
+            "check box", "checkbox", "check_box", "radio button", "radio_button",
+            "text", "textbox", "edit", "text_field", "password", "password text",
+            "password_field", "secure_text_field", "menu item", "menu_item",
+            "page tab", "page_tab", "tab", "switch", "link", "combo box", "combobox",
+        ) or bool((node.get("properties") or {}).get("clickable")) or bool((node.get("properties") or {}).get("editable"))
+        # Note: on Android/iOS Compose, text buttons often have role="button" or clickable=True;
+        # on Linux AT-SPI2, headings are role="label" and buttons are role="push button".
+        is_heading_label = role in ("label", "static_text", "static text", "heading") and not bool(
+            (node.get("properties") or {}).get("clickable")
+        )
+        texts = [str(node.get(k) or "").strip() for k in ("text", "name", "label")]
+        q = query.strip()
+        exact = any(t == q for t in texts if t)
+        enabled = bool(node.get("enabled", True))
+        return (
+            0 if (interactive and not is_heading_label) else (1 if not is_heading_label else 2),
+            0 if exact else 1,
+            0 if enabled else 1,
+        )
+
+    def _pick_best_node(self, res: dict, text_contains: str) -> dict | None:
+        nodes = res.get("nodes") or []
+        if not nodes:
+            return None
+        best = min(nodes, key=lambda n: self._node_rank(n, text_contains))
+        return {"snapshot_id": res["snapshot_id"], "node": best, "matched": res.get("matched", len(nodes))}
+
     def find_node(self, text_contains: str, *, timeout_ms: int = 8000, scroll_attempts: int = 0, direction: str = "down") -> dict | None:
         res = self.cmd(
             "element.wait",
@@ -305,7 +337,7 @@ class PosLiveUiSession:
             check=False,
         )
         if res.get("matched", 0) >= 1 and res.get("nodes"):
-            return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
+            return self._pick_best_node(res, text_contains)
         for _ in range(scroll_attempts):
             if direction == "up":
                 self.scroll_up()
@@ -318,7 +350,7 @@ class PosLiveUiSession:
                 check=False,
             )
             if res.get("matched", 0) >= 1 and res.get("nodes"):
-                return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
+                return self._pick_best_node(res, text_contains)
         return None
 
     def _is_onscreen(self, node: dict) -> bool:

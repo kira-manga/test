@@ -11,11 +11,11 @@ on:
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
         type: string
-        default: '50217024470'
+        default: '50228728830'
       windows_desktop_run_id:
         description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
         type: string
-        default: '50212624362'
+        default: '50228733442'
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string

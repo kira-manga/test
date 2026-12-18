@@ -222,6 +222,8 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     if safe_click_any(ui, ["Check storage status"], timeout_ms=4000, scroll_attempts=8):
         print(f"[{ui.platform}] maintenance: clicked Check storage status", flush=True)
         time.sleep(1.5)
+        ui.scroll_down()
+        time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "storage_status_checked", "Storage maintenance status checked")
     if safe_click_any(ui, ["Run safe compaction", "Run compaction now"], timeout_ms=4000, scroll_attempts=6):
         print(f"[{ui.platform}] maintenance: clicked Run safe compaction", flush=True)
