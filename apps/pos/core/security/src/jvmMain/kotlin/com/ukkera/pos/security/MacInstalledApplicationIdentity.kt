@@ -33,12 +33,88 @@ public object MacInstalledApplicationIdentity {
         captureServiceWithResourcePolicy(expected, validateResources = true)
 
     /**
-     * Fast continuity recheck for an already full-bundle-verified Master service process. Verifies
-     * live kernel dynamic code-signing validity (`csops(CS_OPS_STATUS)` -> `CS_VALID`), packaged
-     * launcher path, signing identifier, Team ID, compiled Apple-anchor requirement over the
-     * Mach-O executable (`SecStaticCodeCheckValidity` with `kSecCSDoNotValidateResources`), and
-     * designated-requirement SHA-256 without re-hashing the ~200 MB JRE/JAR bundle resources on
-     * every `requireCurrent()` call inside a 30-second watched native operation.
+     * Captures full bundle + Apple-anchor code-signing verification ([captureService]) and binds a
+     * live XNU kernel continuity token (`pid`, `CS_OPS_STATUS`/`CS_VALID`, `CS_OPS_CDHASH`, and
+     * canonical packaged launcher path) so subsequent in-process continuity checks stay kernel-enforced
+     * without invoking `trustd` XPC on every `requireCurrent()` inside a 30-second watched operation.
+     */
+    internal fun captureServiceWithContinuity(expected: SelfOwnedMacServiceIdentityV2):
+        SelfOwnedInstalledIdentityResultV2<MacVerifiedServiceContinuity> {
+        val verified = when (val full = captureService(expected)) {
+            is SelfOwnedInstalledIdentityResultV2.Refused -> return SelfOwnedInstalledIdentityResultV2.Refused(full.code)
+            is SelfOwnedInstalledIdentityResultV2.Data -> full.value
+        }
+        return try {
+            val pid = ProcessHandle.current().pid().toInt()
+            val (statusRc, statusFlags) = readDynamicCsStatus(pid)
+            val (cdHashRc, cdHash) = readDynamicCdHash(pid)
+            try {
+                if (!isDynamicCodeSigningValid(statusRc, statusFlags) || !isValidCdHash(cdHashRc, cdHash)) {
+                    return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                }
+                val launcher = References().use { requirePackagedLauncher(it) }
+                SelfOwnedInstalledIdentityResultV2.Data(MacVerifiedServiceContinuity(verified, pid, cdHash, launcher))
+            } finally {
+                cdHash.fill(0)
+            }
+        } catch (_: UnsupportedLauncher) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PROCESS_IDENTITY_UNSUPPORTED)
+        } catch (_: Exception) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        } catch (_: LinkageError) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        }
+    }
+
+    /**
+     * Kernel-enforced continuity check for an already full-bundle-verified Master service process.
+     * Verifies live `pid`, kernel dynamic `CS_VALID` (`csops(CS_OPS_STATUS)`), constant-time kernel
+     * Code Directory hash equality (`csops(CS_OPS_CDHASH)`), and canonical packaged `.app` launcher
+     * continuity (`proc_pidpath` + `CFBundleGetMainBundle` + `Files.isSameFile`).
+     */
+    internal fun verifyServiceContinuity(expected: MacVerifiedServiceContinuity):
+        SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> {
+        if (!Platform.isMac() || Native.POINTER_SIZE != 8) {
+            return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PLATFORM_MISMATCH)
+        }
+        return try {
+            val actualPid = ProcessHandle.current().pid().toInt()
+            val (statusRc, statusFlags) = readDynamicCsStatus(actualPid)
+            val (cdHashRc, actualCdHash) = readDynamicCdHash(actualPid)
+            val expectedCdHash = expected.copyCdHash()
+            try {
+                val actualLauncher = References().use { requirePackagedLauncher(it) }
+                val sameLauncher = Files.isSameFile(actualLauncher, expected.launcherPath)
+                if (!matchesVerifiedContinuity(
+                        expectedPid = expected.pid,
+                        actualPid = actualPid,
+                        csopsStatusRc = statusRc,
+                        csStatusFlags = statusFlags,
+                        csopsCdHashRc = cdHashRc,
+                        expectedCdHash = expectedCdHash,
+                        actualCdHash = actualCdHash,
+                        sameLauncherFile = sameLauncher,
+                    )
+                ) {
+                    return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                }
+                SelfOwnedInstalledIdentityResultV2.Data(expected.identity)
+            } finally {
+                actualCdHash.fill(0)
+                expectedCdHash.fill(0)
+            }
+        } catch (_: UnsupportedLauncher) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PROCESS_IDENTITY_UNSUPPORTED)
+        } catch (_: Exception) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        } catch (_: LinkageError) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        }
+    }
+
+    /**
+     * Fast continuity recheck for an already full-bundle-verified Master service process without
+     * re-hashing the ~200 MB JRE/JAR bundle resources.
      */
     internal fun captureServiceContinuity(expected: SelfOwnedMacServiceIdentityV2):
         SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> =
@@ -87,10 +163,33 @@ public object MacInstalledApplicationIdentity {
 
     internal const val K_SEC_CS_DO_NOT_VALIDATE_RESOURCES: Int = 1 shl 2
     internal const val CS_OPS_STATUS: Int = 0
+    internal const val CS_OPS_CDHASH: Int = 5
+    internal const val CS_CDHASH_LEN: Int = 20
     internal const val CS_VALID: Int = 0x00000001
 
     internal fun isDynamicCodeSigningValid(csopsReturn: Int, statusFlags: Int): Boolean =
         csopsReturn == 0 && (statusFlags and CS_VALID) != 0
+
+    internal fun isValidCdHash(csopsReturn: Int, cdHash: ByteArray): Boolean =
+        csopsReturn == 0 && cdHash.size == CS_CDHASH_LEN && cdHash.any { it != 0.toByte() }
+
+    internal fun matchesVerifiedContinuity(
+        expectedPid: Int,
+        actualPid: Int,
+        csopsStatusRc: Int,
+        csStatusFlags: Int,
+        csopsCdHashRc: Int,
+        expectedCdHash: ByteArray,
+        actualCdHash: ByteArray,
+        sameLauncherFile: Boolean,
+    ): Boolean =
+        expectedPid > 0 &&
+            actualPid == expectedPid &&
+            isDynamicCodeSigningValid(csopsStatusRc, csStatusFlags) &&
+            isValidCdHash(0, expectedCdHash) &&
+            isValidCdHash(csopsCdHashRc, actualCdHash) &&
+            MessageDigest.isEqual(expectedCdHash, actualCdHash) &&
+            sameLauncherFile
 
     private val proc: MacProcessPath by lazy { Native.load("proc", MacProcessPath::class.java) }
     private val csopsLib: MacCsopsNative by lazy { Native.load("System", MacCsopsNative::class.java) }
@@ -172,14 +271,25 @@ public object MacInstalledApplicationIdentity {
         }
     }
 
-    private fun checkDynamicCsValid(): Boolean = Memory(4L).use { status ->
-        status.clear()
-        val pid = ProcessHandle.current().pid().toInt()
-        val rc = csopsLib.csops(pid, CS_OPS_STATUS, status, NativeLong(4L))
-        isDynamicCodeSigningValid(rc, status.getInt(0))
+    private fun checkDynamicCsValid(): Boolean {
+        val (rc, flags) = readDynamicCsStatus(ProcessHandle.current().pid().toInt())
+        return isDynamicCodeSigningValid(rc, flags)
     }
 
-    private fun requirePackagedLauncher(refs: References) {
+    private fun readDynamicCsStatus(pid: Int): Pair<Int, Int> = Memory(4L).use { status ->
+        status.clear()
+        val rc = csopsLib.csops(pid, CS_OPS_STATUS, status, NativeLong(4L))
+        rc to status.getInt(0)
+    }
+
+    private fun readDynamicCdHash(pid: Int): Pair<Int, ByteArray> = Memory(CS_CDHASH_LEN.toLong()).use { buf ->
+        buf.clear()
+        val rc = csopsLib.csops(pid, CS_OPS_CDHASH, buf, NativeLong(CS_CDHASH_LEN.toLong()))
+        val bytes = if (rc == 0) buf.getByteArray(0, CS_CDHASH_LEN) else ByteArray(0)
+        rc to bytes
+    }
+
+    private fun requirePackagedLauncher(refs: References): Path {
         val bundle = MacSecurityNative.cf.CFBundleGetMainBundle() ?: throw UnsupportedLauncher()
         val executable = MacSecurityNative.cf.CFBundleCopyExecutableURL(bundle) ?: throw UnsupportedLauncher()
         refs.retainCopied(executable)
@@ -199,6 +309,7 @@ public object MacInstalledApplicationIdentity {
             actual.fileName.toString().lowercase() in setOf("java", "javaw", "sh", "bash", "zsh", "python", "python3")) {
             throw UnsupportedLauncher()
         }
+        return actual
     }
 
     private fun tokens(value: String): List<String> {
@@ -254,6 +365,17 @@ public object MacInstalledApplicationIdentity {
         }
         override fun close() { values.asReversed().forEach { MacSecurityNative.cf.CFRelease(it) } }
     }
+}
+
+internal class MacVerifiedServiceContinuity internal constructor(
+    val identity: SelfOwnedMacServiceIdentityV2,
+    internal val pid: Int,
+    cdHash: ByteArray,
+    internal val launcherPath: Path,
+) {
+    private val cdHash: ByteArray = cdHash.copyOf()
+    internal fun copyCdHash(): ByteArray = cdHash.copyOf()
+    override fun toString(): String = "MacVerifiedServiceContinuity([REDACTED])"
 }
 
 internal interface MacProcessPath : Library {

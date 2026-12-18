@@ -19,6 +19,12 @@ internal interface SelfOwnedProcessPlatform {
     fun terminate(pid: Int)
     fun info(message: String)
     fun warn(message: String)
+    /**
+     * Optional synchronous pre-halt diagnostic flush for platforms whose [terminate] calls
+     * `Runtime.getRuntime().halt(70)` immediately (where an asynchronous coroutine warn would
+     * always lose the race). Must never block or throw; returns true when already emitted.
+     */
+    fun recordExclusionBeforeTerminate(message: String): Boolean = false
     /** Native errno of a platform exception, when it carries one. */
     fun errno(failure: Throwable): Int? = null
 }

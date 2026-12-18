@@ -10,7 +10,7 @@ import java.nio.file.Path
  * kernel boot session UUID.
  */
 internal class MacDesktopOriginalOs private constructor(
-    private val expected: SelfOwnedMacServiceIdentityV2,
+    private val continuity: MacVerifiedServiceContinuity,
     private val boot: MacOriginalBootSession,
     private val keychainMode: MacMasterKeychainMode,
     override val files: DesktopFiles,
@@ -26,7 +26,7 @@ internal class MacDesktopOriginalOs private constructor(
     override val supportedProtections: Set<SelfOwnedKeyProtectionV1> = setOf(PROTECTION)
 
     override fun observeInstalledTarget(): SelfOwnedNativeInstalledTargetBindingV1 =
-        when (val actual = MacInstalledApplicationIdentity.captureServiceContinuity(expected)) {
+        when (val actual = MacInstalledApplicationIdentity.verifyServiceContinuity(continuity)) {
             is SelfOwnedInstalledIdentityResultV2.Data -> SelfOwnedNativeInstalledTargetBindingV1(actual.value)
             is SelfOwnedInstalledIdentityResultV2.Refused -> selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
         }
@@ -45,14 +45,15 @@ internal class MacDesktopOriginalOs private constructor(
 
         fun observe(expected: SelfOwnedMacServiceIdentityV2): MacDesktopOriginalOs {
             MacOriginalNative.requireSupported()
-            if (MacInstalledApplicationIdentity.captureService(expected) !is SelfOwnedInstalledIdentityResultV2.Data) {
-                selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+            val continuity = when (val verified = MacInstalledApplicationIdentity.captureServiceWithContinuity(expected)) {
+                is SelfOwnedInstalledIdentityResultV2.Data -> verified.value
+                is SelfOwnedInstalledIdentityResultV2.Refused -> selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
             }
             val keychainMode = MacMasterKeychainSelection.probeMode()
             val support = Path.of(System.getProperty("user.home"), "Library", "Application Support")
             val base = support.resolve(BASE)
             if (MacOriginalNative.lstat(base) == null) MacOriginalNative.mkdir(base)
-            return MacDesktopOriginalOs(expected, MacOriginalBootSession.observe(), keychainMode, MacMasterFiles(base.toString()))
+            return MacDesktopOriginalOs(continuity, MacOriginalBootSession.observe(), keychainMode, MacMasterFiles(base.toString()))
         }
     }
 }

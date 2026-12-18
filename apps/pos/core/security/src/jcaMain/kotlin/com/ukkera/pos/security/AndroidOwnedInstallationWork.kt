@@ -624,13 +624,17 @@ internal class AndroidOwnedInstallationWork(
             val deadlineMillis = watched?.deadlineMillis
             // Direct OS sampling cannot recursively request exclusion through clock().
             val elapsedMillis = try { platform.elapsedMillis() } catch (_: Throwable) { null }
+            val message = "Native process exclusion requested: reason=${reason.name}; " +
+                "phase=${phase ?: "none"}; elapsedMillis=${elapsedMillis ?: "unavailable"}; " +
+                "deadlineMillis=${deadlineMillis ?: "none"}; origin=${origin ?: "unobserved"}"
+            // Desktop terminate() calls Runtime.getRuntime().halt(70) immediately, so flush the
+            // fixed-text scalar diagnostic synchronously when supported; Android retains async warn.
+            if (try { platform.recordExclusionBeforeTerminate(message) } catch (_: Throwable) { false }) return
             // Capture scalars only, never the budget/token or native inputs. This is best
             // effort: asynchronous logging can lose the race with SIG9 and proves no closure.
             scope.launch {
                 try {
-                    platform.warn("Native process exclusion requested: reason=${reason.name}; " +
-                        "phase=${phase ?: "none"}; elapsedMillis=${elapsedMillis ?: "unavailable"}; " +
-                        "deadlineMillis=${deadlineMillis ?: "none"}; origin=${origin ?: "unobserved"}")
+                    platform.warn(message)
                 } catch (_: Throwable) { /* logging cannot change denial or native custody */ }
             }
         } catch (_: Throwable) {

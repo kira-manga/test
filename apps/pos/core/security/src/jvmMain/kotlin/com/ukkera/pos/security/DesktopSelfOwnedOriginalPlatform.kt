@@ -165,6 +165,15 @@ internal class DesktopSelfOwnedProcess(private val os: DesktopOriginalOs) : Self
     }
     override fun info(message: String) = os.info(message)
     override fun warn(message: String) = os.warn(message)
+    override fun recordExclusionBeforeTerminate(message: String): Boolean {
+        return try {
+            os.warn(message)
+            System.err.flush()
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
 }
 
 /** Shared [DevicePairingKitOwner] over the desktop LAN Kit and OS identity store (V2 Master DATA). */
