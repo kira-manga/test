@@ -94,6 +94,13 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
     for _ in range(12):
         ui.scroll_up(multiplier=6)
         time.sleep(0.15)
+    if ui.platform == "windows" and not ui.find_node("Explicit branch LAN attachment", timeout_ms=1000, scroll_attempts=0):
+        # Ensure the Ukkera POS window has foreground focus by clicking its left margin (non-interactive padding)
+        ui.cmd("pointer.click", {"x": 10, "y": max(200, ui.height // 2)}, check=False)
+        time.sleep(0.2)
+        for _ in range(16):
+            ui.scroll_up(multiplier=6)
+            time.sleep(0.15)
 
 
 def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str) -> None:
@@ -634,12 +641,12 @@ def run_client(
             ):
                 print(f"[client:{ui.platform}] Detected active-session replacement prompt; confirming...", flush=True)
                 replaced = True
-                if ui.find_node("Password", timeout_ms=1500, scroll_attempts=4, direction="up"):
-                    ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+                # Unconditionally call fill_password (do NOT gate on find_node("Password") because Android redacts password labels!)
+                ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(0.8)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
-                time.sleep(2.5)
+                time.sleep(3.0)
                 continue
             time.sleep(1.0)
         if not signed_in:
