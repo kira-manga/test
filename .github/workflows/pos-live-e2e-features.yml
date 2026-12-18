@@ -159,7 +159,8 @@ jobs:
           ditto "$APP" "$work/installed/UkkeraPOS.app"
           hdiutil detach "$work/mount" >/dev/null || true
           codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
-          # Provision a fresh unlocked user default keychain ONLY (excluding locked login.keychain-db from search list so SecItemCopyMatching with kSecUseAuthenticationUIFail never hits -25308)
+          # Provision a fresh unlocked user default keychain ONLY (excluding locked login.keychain-db from search list)
+          # AND unlock it inside BOTH the current session AND the gui/$UID audit session used by launchd LaunchAgents!
           KC="$HOME/Library/Keychains/ukkera-e2e.keychain-db"
           rm -f "$KC"
           KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
@@ -168,8 +169,38 @@ jobs:
           security unlock-keychain -p "$KC_PASS" "$KC"
           security list-keychains -d user -s "$KC"
           security default-keychain -d user -s "$KC"
-          security default-keychain -d user || true
-          security list-keychains -d user || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
+          # 1-second preflight probe inside gui/$UID session verifying SecKeyCreateRandomKey (non-extractable P-256, kSecUseAuthenticationUIFail)
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" swift -e '
+            import Foundation; import Security
+            let tag = "com.ukkera.pos.e2e.probe".data(using: .utf8)!
+            let priv: [String: Any] = [
+              kSecAttrIsPermanent as String: true,
+              kSecAttrApplicationTag as String: tag,
+              kSecAttrIsExtractable as String: false,
+              kSecAttrIsSensitive as String: true
+            ]
+            let params: [String: Any] = [
+              kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+              kSecAttrKeySizeInBits as String: 256,
+              kSecAttrIsExtractable as String: false,
+              kSecAttrIsSensitive as String: true,
+              kSecUseDataProtectionKeychain as String: false,
+              kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail,
+              kSecPrivateKeyAttrs as String: priv
+            ]
+            var err: Unmanaged<CFError>?
+            if let _ = SecKeyCreateRandomKey(params as CFDictionary, &err) {
+              print("MACOS_KEYCHAIN_PROBE=OK")
+              let delQ: [String: Any] = [kSecClass as String: kSecClassKey, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag, kSecUseDataProtectionKeychain as String: false]
+              SecItemDelete(delQ as CFDictionary)
+            } else {
+              let e = err?.takeRetainedValue()
+              print("MACOS_KEYCHAIN_PROBE=FAIL code=\(e.map { CFErrorGetCode($0) } ?? -1) desc=\(String(describing: e))")
+            }
+          ' || true
           echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
           echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
 

@@ -231,7 +231,9 @@ jobs:
               security unlock-keychain -p "$KC_PASS" "$KC"
               security list-keychains -d user -s "$KC"
               security default-keychain -d user -s "$KC"
-              security default-keychain -d user || true
+              sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
+              sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
+              sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
               echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
               echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
               ;;
