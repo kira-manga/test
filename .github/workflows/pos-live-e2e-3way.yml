@@ -20,16 +20,16 @@ on:
         default: android
       linux_run_id:
         type: string
-        default: '50263683800'
+        default: '50302005787'
       windows_service_msi_run_id:
         type: string
-        default: '50266629416'
+        default: '50305737668'
       macos_run_id:
         type: string
         default: '50324614499'
       android_run_id:
         type: string
-        default: '50264420890'
+        default: '50302038473'
       ios_run_id:
         type: string
         default: '50179436852'
@@ -54,17 +54,14 @@ jobs:
             role: master
             slot: 0
             os: ${{ inputs.master_os }}
-            client_ip: '192.168.137.20'
           - node_id: client1
             role: client
             slot: 1
             os: ${{ inputs.client1_os }}
-            client_ip: '192.168.137.31'
           - node_id: client2
             role: client
             slot: 2
             os: ${{ inputs.client2_os }}
-            client_ip: '192.168.137.32'
     runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[matrix.os] }}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -73,8 +70,10 @@ jobs:
       POS_CLIENT_SLOT: ${{ matrix.slot }}
       POS_PLATFORM: ${{ matrix.os }}
       POS_PAIR_LABEL: 3way-${{ inputs.master_os }}-m-${{ inputs.client1_os }}-c1-${{ inputs.client2_os }}-c2
-      POS_LAN_IP: '192.168.137.20'
-      POS_CLIENT_LOCAL_IP: ${{ matrix.os == 'android' && '192.168.137.10' || matrix.client_ip }}
+      POS_MASTER_IP: ${{ fromJSON('{"linux":"192.168.137.20","windows":"192.168.137.21","macos":"192.168.137.22"}')[inputs.master_os] }}
+      POS_CLIENT1_IP: ${{ inputs.client1_os == 'android' && '192.168.137.10' || (inputs.client1_os == 'ios' && '192.168.137.2' || '192.168.137.31') }}
+      POS_CLIENT2_IP: ${{ inputs.client2_os == 'android' && '192.168.137.10' || (inputs.client2_os == 'ios' && '192.168.137.2' || '192.168.137.32') }}
+      POS_LAN_IP: ${{ fromJSON('{"linux":"192.168.137.20","windows":"192.168.137.21","macos":"192.168.137.22"}')[inputs.master_os] }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -100,7 +99,7 @@ jobs:
       - name: Install Python relay & UI dependencies
         shell: bash
         run: |
-          python -m pip install --disable-pip-version-check --quiet pillow websockets==15.0.1 aiohttp
+          python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp
 
       - name: Generate ephemeral Ed25519 relay certificate & Cloudflare Quick Tunnel (master)
         shell: bash
@@ -128,41 +127,102 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Configure private LAN IPv4 alias for 3-way hub relay
-        if: matrix.os != 'android'
+      - name: Configure isolated L3 private LAN & packet bridge driver
         shell: bash
         run: |
           set -euo pipefail
+          relay="$RUNNER_TEMP/pos-relay"
+          mkdir -p "$relay"
+          if [[ "$POS_NODE_ID" == "master" ]]; then
+            POS_LOCAL_IP="$POS_MASTER_IP"
+            POS_CLIENT_LOCAL_IP="$POS_MASTER_IP"
+            POS_PEER_IPS=("$POS_CLIENT1_IP" "$POS_CLIENT2_IP")
+          elif [[ "$POS_NODE_ID" == "client1" ]]; then
+            POS_LOCAL_IP="$POS_CLIENT1_IP"
+            POS_CLIENT_LOCAL_IP="$POS_CLIENT1_IP"
+            POS_PEER_IPS=("$POS_MASTER_IP")
+          else
+            POS_LOCAL_IP="$POS_CLIENT2_IP"
+            POS_CLIENT_LOCAL_IP="$POS_CLIENT2_IP"
+            POS_PEER_IPS=("$POS_MASTER_IP")
+          fi
+          echo "POS_LOCAL_IP=$POS_LOCAL_IP" >> "$GITHUB_ENV"
+          echo "POS_CLIENT_LOCAL_IP=$POS_CLIENT_LOCAL_IP" >> "$GITHUB_ENV"
+
           case "$POS_PLATFORM" in
             linux)
-              # Use a veth pair (BROADCAST,MULTICAST,UP,LOWER_UP) — dummy interfaces lack multicast/broadcast and fail P2pKit mDNS LAN Host start.
-              sudo ip link del a0poslan 2>/dev/null || true
-              sudo ip link add a0poslan type veth peer name a0poslanp
-              sudo ip addr replace "$POS_LAN_IP/24" broadcast 192.168.137.255 dev a0poslan
-              if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
-                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" broadcast 192.168.137.255 dev a0poslan 2>/dev/null || true
-              fi
-              sudo ip link set a0poslanp up
-              sudo ip link set a0poslan up
+              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
+              sudo ip netns del posapp 2>/dev/null || true
+              sudo ip link del veth_pos 2>/dev/null || true
+              sudo ip netns add posapp
+              sudo ip link add veth_pos type veth peer name eth0 netns posapp
+              sudo ip link set veth_pos up
+              sudo ethtool -K veth_pos tx off rx off 2>/dev/null || true
+              sudo ip netns exec posapp ip link set lo up
+              sudo ip netns exec posapp ip link set eth0 up
+              sudo ip netns exec posapp ethtool -K eth0 tx off rx off 2>/dev/null || true
+              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev eth0
+              GUEST_MAC="$(sudo ip netns exec posapp cat /sys/class/net/eth0/address)"
+              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
+              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
+              echo "L3_IFNAME=veth_pos" >> "$GITHUB_ENV"
+              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              echo "Linux posapp netns eth0=$POS_LOCAL_IP/24 mac=$GUEST_MAC peers=${POS_PEER_IPS[*]}"
+              ;;
+            android)
+              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
+              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
+              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
+              echo "L3_IFNAME=uilan0" >> "$GITHUB_ENV"
               ;;
             macos|ios)
-              IFACE="$(route -n get default 2>/dev/null | awk '/interface:/{print $2}' | head -n1)"
-              IFACE="${IFACE:-en0}"
-              sudo ifconfig "$IFACE" alias "$POS_LAN_IP" 255.255.255.0
-              if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
-                sudo ifconfig "$IFACE" alias "$POS_CLIENT_LOCAL_IP" 255.255.255.0
-              fi
+              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
+              sudo ifconfig feth80 destroy 2>/dev/null || true
+              sudo ifconfig feth81 destroy 2>/dev/null || true
+              sudo ifconfig feth80 create
+              sudo ifconfig feth81 create
+              sudo ifconfig feth80 peer feth81
+              sudo ifconfig feth80 inet "$POS_LOCAL_IP" netmask 255.255.255.0 up
+              sudo ifconfig feth81 up
+              GUEST_MAC="$(ifconfig feth80 | awk '/ether/{print $2}')"
+              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
+              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
+              echo "L3_IFNAME=feth81" >> "$GITHUB_ENV"
+              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              echo "Darwin feth80=$POS_LOCAL_IP/24 mac=$GUEST_MAC (bridge=feth81) peers=${POS_PEER_IPS[*]}"
               ;;
             windows)
+              PEER_CSV="$(IFS=,; echo "${POS_PEER_IPS[*]}")"
               powershell.exe -NoProfile -Command "
-                \$nic = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1;
-                if (-not \$nic) { throw 'No active IPv4 adapter found on Windows runner' }
-                if (-not (Get-NetIPAddress -IPAddress '$POS_LAN_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$nic.InterfaceIndex -IPAddress '$POS_LAN_IP' -PrefixLength 24 | Out-Null
+                \$ErrorActionPreference = 'Stop'
+                \$wdDir = Join-Path \$env:RUNNER_TEMP 'pos-relay\windivert'
+                New-Item -ItemType Directory -Force -Path \$wdDir | Out-Null
+                \$zip = Join-Path \$wdDir 'WinDivert.zip'
+                Invoke-WebRequest -Uri 'https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip' -OutFile \$zip
+                Expand-Archive -Path \$zip -DestinationPath \$wdDir -Force
+                \$dll = (Get-ChildItem -Path \$wdDir -Recurse -Filter 'WinDivert.dll' | Where-Object { \$_.FullName -match 'x64' } | Select-Object -First 1).FullName
+                if (-not \$dll) { throw 'WinDivert x64 DLL not found' }
+                \$defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
+                \$ifIdx = \$defRoute.InterfaceIndex
+                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.Name -match '^(vEthernet|WSL|Hyper-V)' } | ForEach-Object {
+                  Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
                 }
-                if ('$POS_ROLE' -eq 'client' -and '$POS_CLIENT_LOCAL_IP' -ne '$POS_LAN_IP' -and -not (Get-NetIPAddress -IPAddress '$POS_CLIENT_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$nic.InterfaceIndex -IPAddress '$POS_CLIENT_LOCAL_IP' -PrefixLength 24 | Out-Null
+                if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
+                  New-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -PrefixLength 24 -SkipAsSource \$true | Out-Null
                 }
+                foreach (\$peerIp in '$PEER_CSV'.Split(',')) {
+                  if (-not \$peerIp) { continue }
+                  \$octets = \$peerIp.Split('.')
+                  \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
+                  Remove-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress \$peerIp -Confirm:\$false -ErrorAction SilentlyContinue
+                  New-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress \$peerIp -LinkLayerAddress \$peerMac -State Permanent | Out-Null
+                }
+                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-In' -Direction Inbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
+                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-Out' -Direction Outbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
+                'L3_NIC_MODE=windivert' | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
+                \"L3_IFINDEX=\$ifIdx\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
+                \"L3_WINDIVERT_DLL=\$dll\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
+                Write-Host \"Windows single-NIC IfIdx=\$ifIdx local=$POS_LOCAL_IP peers=$PEER_CSV dll=\$dll\"
               "
               ;;
           esac
@@ -244,7 +304,11 @@ jobs:
               (cd ui-client && LAN_KEEP=1 bash verification/mobile-lan/preflight-android.sh)
               export PATH="$ANDROID_HOME/platform-tools:$PATH"
               echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-              sudo ip addr replace "$POS_LAN_IP/24" dev uilan0
+              GUEST_MAC="$(ip neigh show 192.168.137.10 dev uilan0 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="lladdr"){print $(i+1); exit}}' || true)"
+              if [[ -n "$GUEST_MAC" ]]; then
+                echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              fi
+              echo "Android wlan0=192.168.137.10/24 mac=${GUEST_MAC:-auto} (bridge=uilan0)"
               adb -s emulator-5554 shell wm size 1080x1920
               adb -s emulator-5554 shell wm density 180
               adb -s emulator-5554 shell svc power stayon true
@@ -285,7 +349,7 @@ jobs:
               ;;
           esac
 
-      - name: Attach 3-way mutual-auth hub relay & run live 3-Way Convergence E2E
+      - name: Attach 3-way mutual-auth L3 hub relay & run live 3-Way Convergence E2E
         shell: bash
         run: |
           set -euo pipefail
@@ -293,6 +357,25 @@ jobs:
           work="$RUNNER_TEMP/pos-e2e"
           report="$work/report"
           mkdir -p "$relay/peers" "$report"
+
+          L3_ARGS=(
+            --l3-nic-mode "$L3_NIC_MODE"
+            --l3-local-ip "$POS_LOCAL_IP"
+          )
+          if [[ "$L3_NIC_MODE" == "frame-port" ]]; then
+            L3_ARGS+=(--l3-frame-port-bin "$L3_FRAME_PORT_BIN" --l3-ifname "$L3_IFNAME")
+            if [[ -n "${L3_GUEST_MAC:-}" ]]; then
+              L3_ARGS+=(--l3-guest-mac "$L3_GUEST_MAC")
+            fi
+          elif [[ "$L3_NIC_MODE" == "windivert" ]]; then
+            L3_ARGS+=(--l3-windivert-dll "$L3_WINDIVERT_DLL" --l3-ifindex "$L3_IFINDEX")
+          fi
+          UNIX_CTRL_ARGS=()
+          RELAY_CTRL_URL="http://127.0.0.1:19440"
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
+            UNIX_CTRL_ARGS=(--control-unix-socket /tmp/pos-relay-control.sock)
+            RELAY_CTRL_URL="unix:///tmp/pos-relay-control.sock"
+          fi
 
           if [[ "$POS_ROLE" == "master" ]]; then
             for pid in client1 client2; do
@@ -310,11 +393,15 @@ jobs:
               --key "$relay/key.pem" \
               --peer-cert "client1=$relay/peers/client1/cert.pem" \
               --peer-cert "client2=$relay/peers/client2/cert.pem" \
-              --bind-ip "$POS_LAN_IP" \
+              --bind-ip "127.0.0.1" \
               --control-port 19440 \
               --ws-port 8788 \
               --ready "$relay/ready" \
-              --stats "$report/relay-stats-hub.json" > "$report/relay-hub.log" 2>&1 &
+              --stats "$report/relay-stats-hub.json" \
+              ${UNIX_CTRL_ARGS[@]+"${UNIX_CTRL_ARGS[@]}"} \
+              "${L3_ARGS[@]}" \
+              --l3-peer-ip "client1=$POS_CLIENT1_IP" \
+              --l3-peer-ip "client2=$POS_CLIENT2_IP" > "$report/relay-hub.log" 2>&1 &
             RELAY_PID=$!
           else
             mkdir -p "$relay/peers/master"
@@ -330,31 +417,68 @@ jobs:
               --cert "$relay/public/cert.pem" \
               --key "$relay/key.pem" \
               --peer-cert "$relay/peers/master/cert.pem" \
-              --bind-ip "$POS_LAN_IP" \
+              --bind-ip "127.0.0.1" \
               --control-port 19440 \
               --ws-port 8788 \
               --origin "$(cat "$relay/peers/master/origin")" \
               --ready "$relay/ready" \
-              --stats "$report/relay-stats-${POS_NODE_ID}.json" > "$report/relay-${POS_NODE_ID}.log" 2>&1 &
+              --stats "$report/relay-stats-${POS_NODE_ID}.json" \
+              ${UNIX_CTRL_ARGS[@]+"${UNIX_CTRL_ARGS[@]}"} \
+              "${L3_ARGS[@]}" \
+              --l3-peer-ip "$POS_MASTER_IP" > "$report/relay-${POS_NODE_ID}.log" 2>&1 &
             RELAY_PID=$!
           fi
 
-          python scripts/pos/live_e2e/tcp9100_listener.py \
-            --host 127.0.0.1 --port 9100 --control-port 19100 \
-            --output "$report/tcp9100-${POS_NODE_ID}.json" > "$report/tcp9100.log" 2>&1 &
+          PY_BIN="$(command -v python)"
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
+            sudo ip netns exec posapp sudo -u "$(id -un)" \
+              "$PY_BIN" scripts/pos/live_e2e/tcp9100_listener.py \
+              --host 127.0.0.1 --port 9100 --control-port 19100 \
+              --output "$report/tcp9100-${POS_NODE_ID}.json" > "$report/tcp9100.log" 2>&1 &
+          else
+            "$PY_BIN" scripts/pos/live_e2e/tcp9100_listener.py \
+              --host 127.0.0.1 --port 9100 --control-port 19100 \
+              --output "$report/tcp9100-${POS_NODE_ID}.json" > "$report/tcp9100.log" 2>&1 &
+          fi
           TCP_PID=$!
           trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
 
-          for _ in $(seq 1 240); do
+          for _ in $(seq 1 360); do
             if [[ -f "$relay/ready" ]]; then break; fi
             sleep 1
           done
           if [[ ! -f "$relay/ready" ]]; then
-            echo "3-way relay did not become ready within 240s"
+            echo "3-way relay did not become ready within 360s"
             cat "$report"/relay-*.log 2>/dev/null || true
             exit 1
           fi
-          echo "3-way Ed25519 mutual-auth hub READY!"
+          echo "3-way Ed25519 mutual-auth L3 hub READY!"
+
+          PING_TARGETS=("$POS_MASTER_IP")
+          if [[ "$POS_ROLE" == "master" ]]; then
+            PING_TARGETS=("$POS_CLIENT1_IP" "$POS_CLIENT2_IP")
+          fi
+          for tgt in "${PING_TARGETS[@]}"; do
+            PING_OK=0
+            for attempt in $(seq 1 12); do
+              case "$POS_PLATFORM" in
+                linux)
+                  if sudo ip netns exec posapp ping -c 1 -W 2 "$tgt" >/dev/null 2>&1; then PING_OK=1; break; fi
+                  ;;
+                android)
+                  if adb -s emulator-5554 shell ping -I wlan0 -c 1 -W 2 "$tgt" >/dev/null 2>&1; then PING_OK=1; break; fi
+                  ;;
+                macos|ios)
+                  if ping -c 1 -W 2000 "$tgt" >/dev/null 2>&1; then PING_OK=1; break; fi
+                  ;;
+                windows)
+                  if ping -n 1 -w 2000 -S "$POS_LOCAL_IP" "$tgt" >/dev/null 2>&1; then PING_OK=1; break; fi
+                  ;;
+              esac
+              sleep 2
+            done
+            echo "L3_PING_PREFLIGHT ($POS_LOCAL_IP -> $tgt): ok=$PING_OK"
+          done
 
           LAUNCH_CMD=""
           READY_CMD=""
@@ -379,24 +503,51 @@ jobs:
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
               ;;
             ios)
-              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID")
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID" --ios-axe-path "$POS_IOS_AXE")
               ;;
           esac
 
-          python scripts/pos/live_e2e/scenarios_cross_os.py \
-            --role "$POS_ROLE" \
-            --platform "$POS_PLATFORM" \
-            --pair-label "$POS_PAIR_LABEL" \
-            --client-count 2 \
-            --client-slot "$POS_CLIENT_SLOT" \
-            --lan-ip "$POS_LAN_IP" \
-            --client-local-ip "$POS_CLIENT_LOCAL_IP" \
-            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
-            --work-dir "$work/uita" \
-            --report-dir "$report" \
-            --launch-cmd "$LAUNCH_CMD" \
-            --ready-cmd "$READY_CMD" \
-            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
+            mkdir -p /tmp/pos-netns-runtime
+            chmod 0700 /tmp/pos-netns-runtime
+            sudo ip netns exec posapp sudo -u "$(id -un)" env \
+              HOME="$HOME" \
+              PATH="$PATH" \
+              RUNNER_TEMP="$RUNNER_TEMP" \
+              GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              XDG_RUNTIME_DIR="/tmp/pos-netns-runtime" \
+              "$PY_BIN" scripts/pos/live_e2e/scenarios_cross_os.py \
+                --role "$POS_ROLE" \
+                --platform "$POS_PLATFORM" \
+                --pair-label "$POS_PAIR_LABEL" \
+                --client-count 2 \
+                --client-slot "$POS_CLIENT_SLOT" \
+                --lan-ip "$POS_LAN_IP" \
+                --client-local-ip "$POS_CLIENT_LOCAL_IP" \
+                --relay-control-url "$RELAY_CTRL_URL" \
+                --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+                --work-dir "$work/uita" \
+                --report-dir "$report" \
+                --launch-cmd "$LAUNCH_CMD" \
+                --ready-cmd "$READY_CMD" \
+                ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+          else
+            "$PY_BIN" scripts/pos/live_e2e/scenarios_cross_os.py \
+              --role "$POS_ROLE" \
+              --platform "$POS_PLATFORM" \
+              --pair-label "$POS_PAIR_LABEL" \
+              --client-count 2 \
+              --client-slot "$POS_CLIENT_SLOT" \
+              --lan-ip "$POS_LAN_IP" \
+              --client-local-ip "$POS_CLIENT_LOCAL_IP" \
+              --relay-control-url "$RELAY_CTRL_URL" \
+              --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+              --work-dir "$work/uita" \
+              --report-dir "$report" \
+              --launch-cmd "$LAUNCH_CMD" \
+              --ready-cmd "$READY_CMD" \
+              ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

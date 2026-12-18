@@ -126,6 +126,26 @@ def _phase(name: str, client_count: int, slot: int) -> str:
     return name if client_count <= 1 else f"c{slot}_{name}"
 
 
+def _wait_and_click_lan_button(ui: PosLiveUiSession, label: str, timeout_s: float = 45.0) -> None:
+    """Wait for a LAN pairing action button on FastMasterLanPairingCard, searching both DOWN and UP."""
+    deadline = time.monotonic() + timeout_s
+    attempt = 0
+    while time.monotonic() < deadline:
+        if ui.find_node(label, timeout_ms=1500, scroll_attempts=0):
+            ui.click_text(label, timeout_ms=10000, scroll_attempts=0)
+            return
+        direction = "down" if (attempt % 2 == 0) else "up"
+        if ui.find_node(label, timeout_ms=2500, scroll_attempts=10, direction=direction):
+            ui.click_text(label, timeout_ms=10000, scroll_attempts=4, direction=direction)
+            return
+        attempt += 1
+        time.sleep(1.0)
+    if ui.find_node(label, timeout_ms=3000, scroll_attempts=20, direction="down"):
+        ui.click_text(label, timeout_ms=12000, scroll_attempts=10, direction="down")
+    else:
+        ui.click_text(label, timeout_ms=12000, scroll_attempts=20, direction="up")
+
+
 def run_master(
     ui: PosLiveUiSession,
     relay: RelayClient,
@@ -227,31 +247,21 @@ def run_master(
         def complete_pairing_handshake(s: int = slot, sfx: str = suffix):
             # 1. Receive client identity over LAN -> review -> prepare challenge -> publish over LAN
             relay.wait_phase(_phase("client_identity_sent", client_count, s), timeout=300.0)
-            deadline = time.monotonic() + 45.0
-            while time.monotonic() < deadline:
-                if ui.find_node("Receive device identity from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
-                    break
-                time.sleep(1.5)
-            ui.click_text("Receive device identity from LAN", timeout_ms=15000, scroll_attempts=20, direction="up")
+            _wait_and_click_lan_button(ui, "Receive device identity from LAN", timeout_s=45.0)
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"identity_received_from_lan{sfx}", f"Master received client {s} identity over LAN")
 
             ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=36)
             ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=16)
             time.sleep(2.0)
-            ui.click_text("Send challenge to new device over LAN", timeout_ms=12000, scroll_attempts=36, direction="up")
+            _wait_and_click_lan_button(ui, "Send challenge to new device over LAN", timeout_s=30.0)
             time.sleep(1.0)
             ui.screenshot("cross_os_master", f"challenge_sent_over_lan{sfx}", f"Master sent challenge to client {s} over LAN")
             relay.publish_phase(_phase("master_challenge_sent", client_count, s), {"sent": True})
 
             # 2. Receive client signed proof over LAN -> verify -> handoff to Company Head approval & admission
             relay.wait_phase(_phase("client_proof_sent", client_count, s), timeout=300.0)
-            deadline = time.monotonic() + 45.0
-            while time.monotonic() < deadline:
-                if ui.find_node("Receive signed proof from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
-                    break
-                time.sleep(1.5)
-            ui.click_text("Receive signed proof from LAN", timeout_ms=15000, scroll_attempts=24, direction="up")
+            _wait_and_click_lan_button(ui, "Receive signed proof from LAN", timeout_s=45.0)
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"proof_received_from_lan{sfx}", f"Master received client {s} signed proof over LAN")
 
