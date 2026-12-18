@@ -90,7 +90,7 @@ jobs:
       - name: Install Python relay & UI dependencies
         shell: bash
         run: |
-          python -m pip install --disable-pip-version-check --quiet pillow websockets==15.0.1 aiohttp
+          python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp
 
       - name: Generate ephemeral Ed25519 relay certificate & Cloudflare Quick Tunnel (master)
         shell: bash
@@ -199,17 +199,17 @@ jobs:
                 \$dll = (Get-ChildItem -Path \$wdDir -Recurse -Filter 'WinDivert.dll' | Where-Object { \$_.FullName -match 'x64' } | Select-Object -First 1).FullName
                 if (-not \$dll) { throw 'WinDivert x64 DLL not found' }
 
-                # Identify single primary default-route adapter; disable any competing virtual UP adapters (P2pKit competing==0).
+                # Identify primary default-route adapter; disable only virtual competing adapters (vEthernet/WSL/Hyper-V) so P2pKit competing==0 without touching Azure uplink.
                 \$defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
                 \$ifIdx = \$defRoute.InterfaceIndex
-                Write-Host 'Active adapters before cleanup:'
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx } | ForEach-Object {
-                  Write-Host ('Disabling competing adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex)
+                Write-Host ('Primary default-route IfIdx=' + \$ifIdx)
+                Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
+                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.Name -match '^(vEthernet|WSL|Hyper-V)' } | ForEach-Object {
+                  Write-Host ('Disabling competing virtual adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex)
                   Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
                 }
                 if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -PrefixLength 24 | Out-Null
+                  New-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -PrefixLength 24 -SkipAsSource \$true | Out-Null
                 }
                 \$octets = '$POS_PEER_IP'.Split('.')
                 \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
@@ -422,12 +422,12 @@ jobs:
           TCP_PID=$!
           trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
 
-          for _ in $(seq 1 240); do
+          for _ in $(seq 1 360); do
             if [[ -f "$relay/ready" ]]; then break; fi
             sleep 1
           done
           if [[ ! -f "$relay/ready" ]]; then
-            echo "Relay did not become ready within 240s; log:"
+            echo "Relay did not become ready within 360s; log:"
             cat "$report/relay-${POS_ROLE}.log" || true
             cat "$relay/tunnel.log" 2>/dev/null || true
             exit 1
