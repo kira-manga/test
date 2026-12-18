@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.platforms == 'macos-arm64' && '[{"runner":"macos-26","arch":"arm64"}]' || '[{"runner":"macos-26","arch":"arm64"},{"runner":"macos-26-intel","arch":"x64"}]') }}
+        include: ${{ fromJSON(inputs.platforms == 'macos-arm64' && '[{"runner":"macos-15","arch":"arm64"}]' || '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-26-intel","arch":"x64"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:

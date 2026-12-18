@@ -65,7 +65,7 @@ jobs:
             slot: 2
             os: ${{ inputs.client2_os }}
             client_ip: '192.168.137.32'
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-26","android":"ubuntu-24.04","ios":"macos-15"}')[matrix.os] }}
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[matrix.os] }}
     env:
       GH_TOKEN: ${{ github.token }}
       POS_NODE_ID: ${{ matrix.node_id }}

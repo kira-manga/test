@@ -45,7 +45,7 @@ jobs:
   live-ui-features:
     if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
     name: Live UI 13-Feature E2E (${{ inputs.platform }})
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-26","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.platform] }}
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.platform] }}
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
