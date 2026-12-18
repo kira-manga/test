@@ -178,23 +178,46 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.click_text("I reviewed ALL grants", timeout_ms=8000, scroll_attempts=8)
     ui.click_text("Approve and install the original first account", timeout_ms=8000, scroll_attempts=6)
 
-    # Wait through installation & acknowledgement states cleanly
+    # Wait through installation & acknowledgement states cleanly (with fast-fail diagnostics)
     deadline = time.monotonic() + 180
+    poll_idx = 0
     while time.monotonic() < deadline:
+        poll_idx += 1
         if ui.find_node("Pair a new target through this original Master", timeout_ms=1500, scroll_attempts=2):
             break
+        if ui.find_node("Original state is uncertain", timeout_ms=400, scroll_attempts=0):
+            print(f"[{ui.platform}] post-install poll={poll_idx}: detected ORIGINAL_UNRESOLVED (STATE_UNCERTAIN)!", flush=True)
+            ui.screenshot("01_onboarding", "post_install_state_uncertain", "Post-install ORIGINAL_UNRESOLVED diagnostic")
+            raise AssertionError(f"[{ui.platform}] Master installation landed on ORIGINAL_UNRESOLVED (STATE_UNCERTAIN)")
+        if ui.find_node("Reconnect to setup", timeout_ms=400, scroll_attempts=0):
+            print(f"[{ui.platform}] post-install poll={poll_idx}: detected IPC disconnect (Reconnect to setup)!", flush=True)
+            ui.screenshot("01_onboarding", "post_install_ipc_disconnected", "Post-install IPC disconnect diagnostic")
+            # Try one reconnect to see whether service recovered or stayed down
+            try:
+                ui.click_text("Reconnect to setup", timeout_ms=5000, scroll_attempts=2)
+                time.sleep(3.0)
+                ui.screenshot("01_onboarding", "post_install_after_reconnect", "State after clicking Reconnect to setup")
+                texts = [n.get("text") or n.get("name") or "" for n in ui.dump_tree(max_depth=12) if (n.get("text") or n.get("name"))]
+                print(f"[{ui.platform}] after reconnect visible texts (top 25): {texts[:25]}", flush=True)
+            except Exception as exc:
+                print(f"[{ui.platform}] reconnect click failed: {exc}", flush=True)
+            raise AssertionError(f"[{ui.platform}] Master IPC disconnected right after Approve and install")
         for ack_label in (
             "Enroll this original client once",
             "Finish the original acknowledgement",
             "Open and verify the same original installation",
         ):
             if ui.find_node(ack_label, timeout_ms=1200, scroll_attempts=2):
+                print(f"[{ui.platform}] post-install poll={poll_idx}: clicking {ack_label!r}", flush=True)
                 try:
                     ui.click_text(ack_label, timeout_ms=5000, scroll_attempts=4)
                 except Exception as exc:
                     print(f"[{ui.platform}] transient ack click {ack_label!r}: {exc}", flush=True)
                 time.sleep(2.0)
                 break
+        if poll_idx % 10 == 0:
+            texts = [n.get("text") or n.get("name") or "" for n in ui.dump_tree(max_depth=10) if (n.get("text") or n.get("name"))]
+            print(f"[{ui.platform}] post-install poll={poll_idx} visible texts (top 15): {texts[:15]}", flush=True)
         time.sleep(1.0)
 
     assert ui.find_node("Pair a new target through this original Master", timeout_ms=15000, scroll_attempts=8), \
@@ -294,15 +317,16 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     time.sleep(0.8)
     ui.screenshot("04_peripherals_drawer", "peripherals_settings_initial", "Peripherals settings initial view")
 
-    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100 + RJ-11 cash drawer kick
+    # Enable thermal printer TCP/IP 9100 -> 10.0.2.2:9100 on Android emulator (host loopback) or 127.0.0.1:9100 elsewhere
+    printer_host = "10.0.2.2" if ui.platform == "android" else "127.0.0.1"
     safe_click_any(ui, ["Enable thermal printer on this station"], timeout_ms=4000, scroll_attempts=8)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
-    safe_enter_any(ui, ["Printer IP / Hostname"], "127.0.0.1", scroll_attempts=8)
+    safe_enter_any(ui, ["Printer IP / Hostname"], printer_host, scroll_attempts=8)
     safe_enter_any(ui, ["Port"], "9100", scroll_attempts=6)
     safe_click_any(ui, ["Enable RJ-11 cash drawer kick"], timeout_ms=4000, scroll_attempts=8)
     safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=5000, scroll_attempts=8)
     time.sleep(0.8)
-    ui.screenshot("04_peripherals_drawer", "peripherals_tcp9100_saved", "Peripherals configured to 127.0.0.1:9100")
+    ui.screenshot("04_peripherals_drawer", "peripherals_tcp9100_saved", f"Peripherals configured to {printer_host}:9100")
 
     tcp9100.reset()
     # Hardware test print & drawer kick
