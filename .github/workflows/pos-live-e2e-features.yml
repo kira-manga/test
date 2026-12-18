@@ -222,8 +222,10 @@ jobs:
           ))
           ')"
           xcrun simctl bootstatus "$SIM_UDID" -b
+          codesign --force --sign - --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
           xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
           echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "Booted iOS Simulator $SIM_UDID with $BUNDLE_ID"

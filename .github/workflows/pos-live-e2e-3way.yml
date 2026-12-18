@@ -241,7 +241,14 @@ jobs:
               echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
               ;;
             ios)
-              mkdir -p "$work/app"
+              mkdir -p "$work/app" "$work/axe"
+              asset=AXe-macOS-v2.1.1-universal.tar.gz
+              curl -fsSL --retry 3 "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset" -o "$work/$asset"
+              printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$work/$asset" | shasum -a 256 -c -
+              tar -xzf "$work/$asset" -C "$work/axe"
+              AXE_BIN="$(find "$work/axe" -name axe -type f -print -quit)"
+              test -x "$AXE_BIN"
+              echo "POS_IOS_AXE=$AXE_BIN" >> "$GITHUB_ENV"
               gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
                 --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
               ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
@@ -255,8 +262,10 @@ jobs:
               print(next(d["udid"] for k in reversed(sorted(data)) if ".iOS-" in k for d in data[k] if d["name"].startswith("iPhone") and d["isAvailable"]))
               ')"
               xcrun simctl bootstatus "$SIM_UDID" -b
+              codesign --force --sign - --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
               xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+              SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+              echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
               echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
               ;;
