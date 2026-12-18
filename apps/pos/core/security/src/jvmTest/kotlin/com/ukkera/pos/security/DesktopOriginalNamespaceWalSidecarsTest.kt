@@ -175,7 +175,7 @@ class DesktopOriginalNamespaceWalSidecarsTest {
         private val nextId = AtomicLong(1L)
 
         fun markUnowned(path: Path) {
-            unownedPaths += path.toAbsolutePath().normalize()
+            unownedPaths.add(path.toAbsolutePath().normalize())
         }
 
         private fun resolve(path: String): Path = Path.of(path).toAbsolutePath().normalize()
