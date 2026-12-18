@@ -153,6 +153,16 @@ jobs:
           ditto "$APP" "$work/installed/UkkeraPOS.app"
           hdiutil detach "$work/mount" >/dev/null || true
           codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
+          # Ensure an unlocked default user Keychain exists on the headless macOS runner
+          # (matches a real user's GUI login session where macOS automatically unlocks login.keychain-db)
+          KC="$HOME/Library/Keychains/pos-e2e-login.keychain-db"
+          KC_PASS="$(openssl rand -hex 16)"
+          security delete-keychain "$KC" 2>/dev/null || true
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security default-keychain -d user -s "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
           echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
           echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
 
@@ -226,7 +236,7 @@ jobs:
             --host 127.0.0.1 --port 9100 --control-port 19100 \
             --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
           TCP_PID=$!
-          trap 'rc=$?; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          trap 'rc=$?; if [[ "$POS_PLATFORM" == "macos" ]]; then mkdir -p "$report/macos-service-logs"; cp -R "$HOME/Library/Logs"/com.ukkera.pos* "$report/macos-service-logs/" 2>/dev/null || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
           sleep 1
 
           LAUNCH_CMD=""
