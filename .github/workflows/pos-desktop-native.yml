@@ -11,7 +11,7 @@ on:
       platforms:
         description: Build all desktop platforms or only the platform being requalified
         type: choice
-        options: [all, macos, windows, linux]
+        options: [all, macos, macos-arm64, windows, linux]
         default: all
         required: true
       desktop_smoke:
@@ -34,16 +34,12 @@ env:
 
 jobs:
   macos:
-    if: inputs.platforms == 'all' || inputs.platforms == 'macos'
+    if: inputs.platforms == 'all' || inputs.platforms == 'macos' || inputs.platforms == 'macos-arm64'
     name: macOS DMG (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-26
-            arch: arm64
-          - runner: macos-26-intel
-            arch: x64
+        include: ${{ fromJSON(inputs.platforms == 'macos-arm64' && '[{"runner":"macos-26","arch":"arm64"}]' || '[{"runner":"macos-26","arch":"arm64"},{"runner":"macos-26-intel","arch":"x64"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
