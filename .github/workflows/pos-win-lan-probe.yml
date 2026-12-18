@@ -1,0 +1,119 @@
+name: POS Windows LAN Probe (temporary diagnostic)
+
+on:
+  workflow_dispatch:
+    inputs:
+      windows_service_msi_run_id:
+        type: string
+        required: false
+        default: '50305737668'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    if: github.repository == 'kira-manga/test'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/live_e2e
+            apps/pos/apps/desktop/packaging/windows
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure single-NIC 192.168.137.31 + install MSIX + run ProbeWinLan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
+          $ifIdx = $defRoute.InterfaceIndex
+          $ifName = (Get-NetAdapter -InterfaceIndex $ifIdx).Name
+          $curAddr = Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '192.168.137.31' } | Select-Object -First 1
+          $curIp = $curAddr.IPAddress
+          $curPrefix = $curAddr.PrefixLength
+          $maskInt = ([uint32]0xFFFFFFFF) -shl (32 - $curPrefix)
+          $curMask = ([System.Net.IPAddress]::new([BitConverter]::GetBytes([System.Net.IPAddress]::HostToNetworkOrder([int]$maskInt)))).IPAddressToString
+          $curGw = $defRoute.NextHop
+          $curDns = @(Get-DnsClientServerAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Select-Object -ExpandProperty ServerAddresses)
+
+          Get-NetAdapter -IncludeHidden | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceIndex -ne $ifIdx -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' } | ForEach-Object {
+            Write-Host "Disabling: $($_.Name) idx=$($_.InterfaceIndex) desc=$($_.InterfaceDescription)"
+            Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
+          }
+          & netsh interface ipv4 set address name="$ifName" source=static address=$curIp mask=$curMask gateway=$curGw gwmetric=1 | Out-Host
+          if ($curDns.Count -gt 0) {
+            & netsh interface ipv4 set dnsservers name="$ifName" source=static address=$($curDns[0]) register=primary validate=no | Out-Host
+          }
+          & netsh interface ipv4 add address name="$ifName" address=192.168.137.31 mask=255.255.255.0 skipassource=true | Out-Host
+
+          $work = Join-Path $env:RUNNER_TEMP "pos-probe"
+          New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
+          $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
+          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
+
+          $pkg = Get-AppxPackage -Name "Ukkera.POS.Test"
+          Write-Host "APPX InstallLocation=$($pkg.InstallLocation)"
+          Get-ChildItem -Path $pkg.InstallLocation -Depth 2 | Select-Object FullName | Out-Host
+          $appDir = Join-Path $pkg.InstallLocation "app"
+          Write-Host "P2PKIT_JARS:"
+          Get-ChildItem -Path $appDir -Filter "*p2p*" | Select-Object Name, Length | Out-Host
+
+          & java -cp "$appDir\*" scripts\pos\live_e2e\ProbeWinLan.java 192.168.137.31 | Out-Host
+
+          # Also test actually starting P2pKit via JvmLanDataTransport with Kotlin reflection
+          Write-Host "=== Testing JvmLanDataTransport.start(Host) and start(DialOnly) directly ==="
+          $probeKt = @"
+          import dev.p2pkit.transport.lan.*;
+          import dev.p2pkit.core.transport.*;
+          import dev.p2pkit.core.*;
+          import java.lang.reflect.*;
+          import java.util.*;
+          import kotlin.coroutines.*;
+          public class ProbeStart {
+              public static void main(String[] args) throws Exception {
+                  String ifName = args[0];
+                  String ip = args[1];
+                  OrganizationLan lan = new OrganizationLan(List.of("192.168.137.0/24"), ifName, ip, 0);
+                  System.out.println("CREATED OrganizationLan=" + lan);
+                  // Also check JvmOrganizationLanKt.readWindowsIpSocketSnapshot
+                  Class<?> winCls = Class.forName("dev.p2pkit.transport.lan.JvmWindowsIpInterfacesKt");
+                  Method m = winCls.getDeclaredMethod("readWindowsIpSocketSnapshot");
+                  m.setAccessible(true);
+                  System.out.println("readWindowsIpSocketSnapshot=" + m.invoke(null));
+                  // Check JvmLanBindingKt.readJvmLanInterfaceSnapshots
+                  Class<?> bindCls = Class.forName("dev.p2pkit.transport.lan.JvmLanBindingKt");
+                  Method m2 = bindCls.getDeclaredMethod("readJvmLanInterfaceSnapshots");
+                  m2.setAccessible(true);
+                  System.out.println("readJvmLanInterfaceSnapshots=" + m2.invoke(null));
+                  // Check OrganizationLanKt.isForbiddenLanInterface
+                  Class<?> orgKt = Class.forName("dev.p2pkit.transport.lan.OrganizationLanKt");
+                  Method m3 = orgKt.getDeclaredMethod("isForbiddenLanInterface", String.class);
+                  m3.setAccessible(true);
+                  System.out.println("isForbidden(" + ifName + ")=" + m3.invoke(null, ifName));
+                  // Check OrganizationLan.allows("192.168.137.20") and isLocal(ip)
+                  System.out.println("allows(192.168.137.20)=" + lan.allows("192.168.137.20"));
+                  Method isLoc = OrganizationLan.class.getDeclaredMethod("isLocal\$p2p_transport_lan", String.class);
+                  isLoc.setAccessible(true);
+                  System.out.println("isLocal(" + ip + ")=" + isLoc.invoke(lan, ip));
+              }
+          }
+          "@
+          Set-Content -Path "$work\ProbeStart.java" -Value $probeKt
+          $ethName = (& java -cp "$appDir\*" scripts\pos\live_e2e\ProbeWinLan.java 192.168.137.31 | Select-String "^TARGET_NAME=" | ForEach-Object { $_.Line.Split('=')[1] })
+          & java -cp "$appDir\*" "$work\ProbeStart.java" "$ethName" "192.168.137.31" | Out-Host
