@@ -391,6 +391,19 @@ class PosLiveUiSession:
                     f"[{self.platform}] element.click failed attempt={attempt} label={text_contains!r} role={node.get('role')} bounds={b} exc={exc}",
                     flush=True,
                 )
+                if "disabled" in msg:
+                    time.sleep(1.0)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0)
+                    if refound:
+                        found = refound
+                    continue
+                if "stale" in msg:
+                    time.sleep(0.3)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0)
+                    if refound:
+                        found = refound
+                        continue
+                    raise AssertionError(f"[{self.platform}] Control '{text_contains}' disappeared after stale snapshot")
                 if b and b.get("width", 0) > 0 and b.get("height", 0) > 0 and self._is_onscreen(node) and (
                     "not_actionable" in msg or "unclickable" in msg
                 ):
@@ -399,7 +412,7 @@ class PosLiveUiSession:
                     self.cmd("pointer.click", {"x": cx, "y": cy})
                     time.sleep(0.35)
                     return node
-                if "offscreen" in msg or "not_actionable" in msg or "not_visible" in msg or "hidden" in msg or "stale" in msg:
+                if "offscreen" in msg or "not_actionable" in msg or "not_visible" in msg or "hidden" in msg:
                     self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
                     if b and (b["y"] + b.get("height", 0) / 2.0) < 95:
                         self.scroll_up()

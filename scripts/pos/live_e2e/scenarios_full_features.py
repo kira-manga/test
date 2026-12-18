@@ -180,20 +180,20 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     # Wait through installation & acknowledgement states cleanly
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
-        if ui.find_node("Enroll this original client once", timeout_ms=2500, scroll_attempts=4):
-            ui.click_text("Enroll this original client once", timeout_ms=6000, scroll_attempts=2)
-            time.sleep(2.0)
-            continue
-        if ui.find_node("Finish the original acknowledgement", timeout_ms=1200):
-            ui.click_text("Finish the original acknowledgement", timeout_ms=4000, scroll_attempts=2)
-            time.sleep(1.5)
-            continue
-        if ui.find_node("Open and verify the same original installation", timeout_ms=1200):
-            ui.click_text("Open and verify the same original installation", timeout_ms=4000, scroll_attempts=2)
-            time.sleep(1.5)
-            continue
-        if ui.find_node("Pair a new target through this original Master", timeout_ms=2000, scroll_attempts=4):
+        if ui.find_node("Pair a new target through this original Master", timeout_ms=1500, scroll_attempts=2):
             break
+        for ack_label in (
+            "Enroll this original client once",
+            "Finish the original acknowledgement",
+            "Open and verify the same original installation",
+        ):
+            if ui.find_node(ack_label, timeout_ms=1200, scroll_attempts=2):
+                try:
+                    ui.click_text(ack_label, timeout_ms=5000, scroll_attempts=4)
+                except Exception as exc:
+                    print(f"[{ui.platform}] transient ack click {ack_label!r}: {exc}", flush=True)
+                time.sleep(2.0)
+                break
         time.sleep(1.0)
 
     assert ui.find_node("Pair a new target through this original Master", timeout_ms=15000, scroll_attempts=8), \
