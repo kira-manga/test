@@ -271,14 +271,14 @@ jobs:
             --ws-port 8788 \
             --ready "$relay/ready" \
             --stats "$report/relay-stats-${POS_ROLE}.json" \
-            "${ORIGIN_ARGS[@]}" > "$report/relay-${POS_ROLE}.log" 2>&1 &
+            ${ORIGIN_ARGS[@]+"${ORIGIN_ARGS[@]}"} > "$report/relay-${POS_ROLE}.log" 2>&1 &
           RELAY_PID=$!
 
           python scripts/pos/live_e2e/tcp9100_listener.py \
             --host 127.0.0.1 --port 9100 --control-port 19100 \
             --output "$report/tcp9100-${POS_ROLE}.json" > "$report/tcp9100.log" 2>&1 &
           TCP_PID=$!
-          trap 'kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true' EXIT
+          trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
 
           for _ in $(seq 1 120); do
             if [[ -f "$relay/ready" ]]; then break; fi
@@ -321,7 +321,7 @@ jobs:
             --report-dir "$report" \
             --launch-cmd "$LAUNCH_CMD" \
             --ready-cmd "$READY_CMD" \
-            "${EXTRA_ARGS[@]}"
+            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

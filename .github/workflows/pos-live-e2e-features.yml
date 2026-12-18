@@ -221,7 +221,7 @@ jobs:
             --host 127.0.0.1 --port 9100 --control-port 19100 \
             --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
           TCP_PID=$!
-          trap 'kill "$TCP_PID" 2>/dev/null || true' EXIT
+          trap 'rc=$?; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
           sleep 1
 
           LAUNCH_CMD=""
@@ -258,7 +258,7 @@ jobs:
             --report-dir "$report" \
             --launch-cmd "$LAUNCH_CMD" \
             --ready-cmd "$READY_CMD" \
-            "${EXTRA_ARGS[@]}"
+            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
