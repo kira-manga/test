@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -24,7 +24,9 @@ public class DesktopMasterEmployeeGateway internal constructor(
     private val live: () -> Boolean,
     private val send: (DesktopSetupIpcWire.Frame) -> Boolean,
     private val disconnectTransport: () -> Unit,
+    private val requestTimeoutMillis: Long = 120_000L,
 ) : BranchUiGateway {
+    init { require(requestTimeoutMillis > 0L) }
     private val ids = AtomicLong()
     private val pending = ConcurrentHashMap<Long, CompletableDeferred<IpcMessage.EmployeeReply>>()
     private class OperationUnavailable : IllegalStateException("Master operation is unavailable")
@@ -52,7 +54,8 @@ public class DesktopMasterEmployeeGateway internal constructor(
             check(send(frame))
             transferred = true
             frame = null // writer owns/clears buffers after the transfer
-            return withTimeout(120_000L) { result.await() }
+            return withTimeoutOrNull(requestTimeoutMillis) { result.await() }
+                ?: throw IllegalStateException("Master console IPC request timed out")
         } finally {
             pending.remove(id)
             frame?.clear()
@@ -97,6 +100,10 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 if (reply.problem == "OPERATION_UNAVAILABLE") throw OperationUnavailable()
                 check(reply.problem == null)
                 return DesktopMasterEmployeeData.decode(checkNotNull(reply.payload))
+            } catch (cancelled: CancellationException) {
+                // Navigating away from a loading view cancels its in-flight IPC read coroutine
+                // without invalidating the authenticated employee session or transport framing.
+                throw cancelled
             } catch (failure: Exception) {
                 if (failure !is OperationUnavailable) deny()
                 throw failure
