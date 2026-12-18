@@ -152,10 +152,10 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8)
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
-    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=15)
+    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=35)
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
-    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=20)
+    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=45)
     ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")

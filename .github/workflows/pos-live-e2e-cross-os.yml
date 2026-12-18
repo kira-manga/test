@@ -172,18 +172,18 @@ jobs:
               powershell.exe -NoProfile -Command '
                 $ErrorActionPreference = "Stop"
                 $work = Join-Path $env:RUNNER_TEMP "pos-e2e"
-                New-Item -ItemType Directory -Force -Path "$work\cert", "$work\msi" | Out-Null
-                gh run download "${{ inputs.windows_desktop_run_id }}" --repo kira-manga/test --name "pos-windows-msi-${{ inputs.windows_desktop_run_id }}-1" --dir "$work\cert"
+                New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
+                $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
+                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
                 gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-                $cer = Get-ChildItem -Path "$work\cert" -Recurse -Filter "*.cer" | Select-Object -First 1
-                if ($cer) { Import-Certificate -FilePath $cer.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null }
                 $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
                 $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
                 if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
-                $exe = Get-ChildItem -Path "$env:ProgramFiles\UkkeraPOS", "$env:LOCALAPPDATA\UkkeraPOS", "C:\Program Files" -Recurse -Filter "UkkeraPOS.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-                $jab = Get-ChildItem -Path $env:JAVA_HOME, "$($exe.Directory.Parent.FullName)" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+                $app = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\ukkera-pos-test.exe"
+                $jab = Get-ChildItem -Path $env:JAVA_HOME, "$env:ProgramFiles\UkkeraPOS", "C:\Program Files\Java" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
                 if ($jab) { & $jab.FullName -enable }
-                "POS_BIN=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+                "POS_BIN=$app" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
               '
               ;;
             macos)
@@ -302,7 +302,7 @@ jobs:
               ;;
             windows)
               LAUNCH_CMD="powershell.exe -NoProfile -Command \"Start-Process -FilePath '$POS_BIN'\""
-              READY_CMD="powershell.exe -NoProfile -Command \"for (\$i=0; \$i -lt 40; \$i++) { if (Get-Process -Name UkkeraPOS -ErrorAction SilentlyContinue | Where-Object { \$_.MainWindowHandle -ne 0 }) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1\""
+              READY_CMD="powershell.exe -NoProfile -Command \"for (\$i=0; \$i -lt 40; \$i++) { if (Get-Process -ErrorAction SilentlyContinue | Where-Object { (\$_.Name -like '*ukkera*') -and \$_.MainWindowHandle -ne 0 }) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1\""
               ;;
             macos)
               LAUNCH_CMD="open '$POS_APP'"

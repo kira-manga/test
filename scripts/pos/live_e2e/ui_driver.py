@@ -276,7 +276,7 @@ class PosLiveUiSession:
         return path
 
     def tree_snapshot(self, max_nodes: int = 800) -> dict:
-        return self.cmd("tree.snapshot", {"max_nodes": max_nodes}, check=False)
+        return self.cmd("tree.snapshot", {}, check=False)
 
     def dump_tree_text(self, max_nodes: int = 800) -> list[str]:
         snap = self.tree_snapshot(max_nodes=max_nodes)
@@ -362,6 +362,14 @@ class PosLiveUiSession:
                 return node
             except ClientError as exc:
                 msg = str(exc).lower()
+                if "not_actionable" in msg and "offscreen" not in msg and b and self._is_onscreen(node):
+                    # On Linux AT-SPI2 / Windows JAB, Compose Text inside a selectable Row/Radio/Checkbox
+                    # is exposed as a non-actionable label while the enclosing Row handles pointer clicks.
+                    cx = int(b["x"] + b["width"] / 2.0)
+                    cy = int(b["y"] + b["height"] / 2.0)
+                    self.cmd("pointer.click", {"x": cx, "y": cy})
+                    time.sleep(0.35)
+                    return node
                 if "offscreen" in msg or "not_actionable" in msg or "stale" in msg:
                     # Try built-in scroll_into_view first, then directional scroll
                     self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
