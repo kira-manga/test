@@ -763,7 +763,23 @@ class PosLiveUiSession:
         )
 
     def scroll_down(self, multiplier: int = 1) -> None:
-        if self.platform in ("android", "ios"):
+        if self.platform == "ios":
+            cx = max(100, self.width // 2)
+            repeats = max(1, min(8, multiplier))
+            y1 = int(self.height * (0.84 if multiplier > 1 else 0.78))
+            y2 = int(self.height * (0.14 if multiplier > 1 else 0.22))
+            dur = 140 if multiplier > 1 else 220
+            steps = 8 if multiplier > 1 else 12
+            hold = 0 if multiplier > 1 else 80
+            for _ in range(repeats):
+                self.cmd(
+                    "pointer.drag",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": dur, "steps": steps, "end_hold_ms": hold},
+                    check=False,
+                )
+                if repeats > 1:
+                    time.sleep(0.08)
+        elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.72)
             y2 = int(self.height * 0.28)
@@ -797,7 +813,23 @@ class PosLiveUiSession:
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def scroll_up(self, multiplier: int = 1) -> None:
-        if self.platform in ("android", "ios"):
+        if self.platform == "ios":
+            cx = max(100, self.width // 2)
+            repeats = max(1, min(8, multiplier))
+            y1 = int(self.height * (0.18 if multiplier > 1 else 0.24))
+            y2 = int(self.height * (0.84 if multiplier > 1 else 0.78))
+            dur = 140 if multiplier > 1 else 220
+            steps = 8 if multiplier > 1 else 12
+            hold = 0 if multiplier > 1 else 80
+            for _ in range(repeats):
+                self.cmd(
+                    "pointer.drag",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": dur, "steps": steps, "end_hold_ms": hold},
+                    check=False,
+                )
+                if repeats > 1:
+                    time.sleep(0.08)
+        elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.28)
             y2 = int(self.height * 0.72)

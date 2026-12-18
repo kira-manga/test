@@ -178,6 +178,12 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
+    if ui.platform == "ios":
+        # Fast-flick past the ~34 verbose Grant cards without slow per-scroll accessibility snapshots
+        for _ in range(10):
+            ui.scroll_down(multiplier=3)
+            time.sleep(0.15)
+
     ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=75)
     ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
     ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=12)

@@ -208,28 +208,6 @@ jobs:
               ;;
           esac
 
-      - name: Generate ephemeral Ed25519 relay certificate & WSS reverse tunnel (master)
-        shell: bash
-        run: |
-          set -euo pipefail
-          relay="$RUNNER_TEMP/pos-relay"
-          mkdir -p "$relay/public"
-          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
-          if [[ "$POS_ROLE" == "master" ]]; then
-            # Start HTTPS/WSS reverse tunnel AFTER L3 NIC setup so Windows static-IP netsh never resets the SSH tunnel!
-            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
-              ui-client/verification/mobile-lan/open-tunnel.py \
-              > "$relay/tunnel.log" 2>&1 &
-            echo "$!" > "$relay/tunnel.pid"
-            for _ in $(seq 1 90); do
-              if [[ -s "$relay/public/origin" ]]; then break; fi
-              sleep 1
-            done
-            test -s "$relay/public/origin"
-            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
-            echo "Relay tunnel origin published."
-          fi
-
       - name: Collect Linux Master service logs on failure/completion
         if: always() && matrix.os == 'linux'
         shell: bash
@@ -239,13 +217,6 @@ jobs:
           cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true
           journalctl --user -u ukkera-pos-master.service --no-pager -n 300 > "$report/linux-service-logs/journalctl-master.log" 2>&1 || true
           ip -4 addr show > "$report/linux-service-logs/ip-addr.txt" 2>&1 || true
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pos-relay-${{ matrix.role }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/pos-relay/public
-          if-no-files-found: error
-          retention-days: 1
 
       - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
         if: matrix.os == 'linux'
@@ -371,6 +342,35 @@ jobs:
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
               ;;
           esac
+
+      - name: Generate ephemeral Ed25519 relay certificate & WSS reverse tunnel (master)
+        shell: bash
+        run: |
+          set -euo pipefail
+          relay="$RUNNER_TEMP/pos-relay"
+          mkdir -p "$relay/public"
+          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
+          if [[ "$POS_ROLE" == "master" ]]; then
+            # Start HTTPS/WSS reverse tunnel AFTER package install so 127.0.0.1:8788 binds immediately in the next step!
+            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
+              ui-client/verification/mobile-lan/open-tunnel.py \
+              > "$relay/tunnel.log" 2>&1 &
+            echo "$!" > "$relay/tunnel.pid"
+            for _ in $(seq 1 90); do
+              if [[ -s "$relay/public/origin" ]]; then break; fi
+              sleep 1
+            done
+            test -s "$relay/public/origin"
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
+            echo "Relay tunnel origin published."
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-relay-${{ matrix.role }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pos-relay/public
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Attach mutual-TLS cross-job relay & run live Cross-OS E2E scenario
         shell: bash

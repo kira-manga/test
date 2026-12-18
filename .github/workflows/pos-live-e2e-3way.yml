@@ -220,34 +220,6 @@ jobs:
               ;;
           esac
 
-      - name: Generate ephemeral Ed25519 relay certificate & WSS reverse tunnel (master)
-        shell: bash
-        run: |
-          set -euo pipefail
-          relay="$RUNNER_TEMP/pos-relay"
-          mkdir -p "$relay/public"
-          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
-          if [[ "$POS_ROLE" == "master" ]]; then
-            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
-              ui-client/verification/mobile-lan/open-tunnel.py \
-              > "$relay/tunnel.log" 2>&1 &
-            echo "$!" > "$relay/tunnel.pid"
-            for _ in $(seq 1 90); do
-              if [[ -s "$relay/public/origin" ]]; then break; fi
-              sleep 1
-            done
-            test -s "$relay/public/origin"
-            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
-            echo "3-way relay tunnel origin published."
-          fi
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pos-3way-relay-${{ matrix.node_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/pos-relay/public
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
         if: matrix.os == 'linux'
         shell: bash
@@ -371,6 +343,34 @@ jobs:
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
               ;;
           esac
+
+      - name: Generate ephemeral Ed25519 relay certificate & WSS reverse tunnel (master)
+        shell: bash
+        run: |
+          set -euo pipefail
+          relay="$RUNNER_TEMP/pos-relay"
+          mkdir -p "$relay/public"
+          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
+          if [[ "$POS_ROLE" == "master" ]]; then
+            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
+              ui-client/verification/mobile-lan/open-tunnel.py \
+              > "$relay/tunnel.log" 2>&1 &
+            echo "$!" > "$relay/tunnel.pid"
+            for _ in $(seq 1 90); do
+              if [[ -s "$relay/public/origin" ]]; then break; fi
+              sleep 1
+            done
+            test -s "$relay/public/origin"
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
+            echo "3-way relay tunnel origin published."
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-3way-relay-${{ matrix.node_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pos-relay/public
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Attach 3-way mutual-auth L3 hub relay & run live 3-Way Convergence E2E
         shell: bash
