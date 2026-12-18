@@ -30,26 +30,20 @@ import time
 from ui_driver import PosLiveUiSession, Tcp9100Client
 
 
-def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 6) -> str | None:
+def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 8) -> str | None:
     for label in candidates:
         found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
         if found:
-            ui.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
-            time.sleep(0.35)
+            ui._bring_onscreen_and_click(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
             return label
     return None
 
 
-def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 5) -> str | None:
+def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 8) -> str | None:
     for label in candidates:
         found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts)
         if found:
-            ui.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
-            time.sleep(0.2)
-            r = ui.cmd("text.replace", {"text": value}, check=False)
-            if not r or r.get("ok") is False:
-                ui.cmd("text.insert", {"text": value})
-            time.sleep(0.25)
+            ui.fill_field(label, value, scroll_attempts=scroll_attempts)
             return label
     return None
 

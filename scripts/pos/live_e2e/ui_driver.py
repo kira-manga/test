@@ -303,21 +303,62 @@ class PosLiveUiSession:
                 return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
         return None
 
-    def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 6) -> dict:
+    def _is_onscreen(self, node: dict) -> bool:
+        b = node.get("bounds") or {}
+        if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
+            return True
+        cy = b["y"] + b["height"] / 2.0
+        top_margin = 55 if self.platform == "macos" else 30
+        bottom_margin = 95 if self.platform == "macos" else 40
+        return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
+
+    def _bring_onscreen_and_click(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
+        _, ClientError, _ = _import_uita(self.library_dir)
         found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
         if not found:
             self.screenshot("diagnostics", f"missing_{text_contains[:24].replace(' ', '_')}", f"Missing control: {text_contains}")
             raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
-        self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
-        time.sleep(0.35)
-        return found["node"]
 
-    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 4, replace: bool = True) -> None:
-        found = self.find_node(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
-        if not found:
-            self.screenshot("diagnostics", f"missing_field_{label_contains[:20].replace(' ', '_')}", f"Missing field: {label_contains}")
-            raise AssertionError(f"[{self.platform}] Could not find field '{label_contains}'")
-        self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
+        for attempt in range(scroll_attempts + 4):
+            node = found["node"]
+            b = node.get("bounds") or {}
+            if b and not self._is_onscreen(node):
+                cy = b["y"] + b.get("height", 0) / 2.0
+                if cy < 60:
+                    self.scroll_up()
+                else:
+                    self.scroll_down()
+                time.sleep(0.35)
+                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0)
+                if refound:
+                    found = refound
+                continue
+            try:
+                self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": node["id"]})
+                time.sleep(0.35)
+                return node
+            except ClientError as exc:
+                msg = str(exc).lower()
+                if "offscreen" in msg or "not_actionable" in msg or "stale" in msg:
+                    # Try built-in scroll_into_view first, then directional scroll
+                    self.cmd("element.scroll_into_view", {"snapshot_id": found["snapshot_id"], "id": node["id"]}, check=False)
+                    if b and (b["y"] + b.get("height", 0) / 2.0) < 60:
+                        self.scroll_up()
+                    else:
+                        self.scroll_down()
+                    time.sleep(0.4)
+                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0)
+                    if refound:
+                        found = refound
+                    continue
+                raise
+        raise AssertionError(f"[{self.platform}] Control '{text_contains}' remained offscreen/unclickable after {scroll_attempts} scrolls")
+
+    def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
+        return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+
+    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 10, replace: bool = True) -> None:
+        self._bring_onscreen_and_click(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
         time.sleep(0.2)
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
@@ -336,7 +377,18 @@ class PosLiveUiSession:
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -5}, check=False)
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -6}, check=False)
+
+    def scroll_up(self) -> None:
+        if self.platform in ("android", "ios"):
+            cx = max(100, self.width // 2)
+            y1 = int(self.height * 0.28)
+            y2 = int(self.height * 0.72)
+            self.cmd("pointer.drag", {"x1": cx, "y1": y1, "x2": cx, "y2": y2, "duration_ms": 280}, check=False)
+        else:
+            cx = max(200, self.width // 2)
+            cy = max(200, self.height // 2)
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 6}, check=False)
 
     def record_step(self, feature: str, name: str, fn):
         t0 = time.monotonic()
