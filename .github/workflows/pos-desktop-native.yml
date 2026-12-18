@@ -214,6 +214,13 @@ jobs:
             exit 1
           fi
 
+      - name: Set up JDK 17 (bundled Windows runtime for P2pKit OrganizationLan compatibility)
+        id: jdk17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -249,6 +256,7 @@ jobs:
           POS_ROOT: ${{ steps.pos.outputs.root }}
           DESKTOP_SMOKE: ${{ inputs.desktop_smoke && '1' || '0' }}
           SOURCE_REVISION: ${{ inputs.source_revision }}
+          UKKERA_DESKTOP_RUNTIME_JAVA_HOME: ${{ steps.jdk17.outputs.path }}
         run: |
           set -euo pipefail
           bash "$PWD/scripts/pos/desktop/package-desktop.sh" \
@@ -262,6 +270,7 @@ jobs:
         env:
           PFX_BASE64: ${{ secrets.POS_WINDOWS_TEST_PFX_BASE64 }}
           POS_MSIX_PFX_PASSWORD: ${{ secrets.POS_WINDOWS_TEST_PFX_PASSWORD }}
+          UKKERA_DESKTOP_RUNTIME_JAVA_HOME: ${{ steps.jdk17.outputs.path }}
         run: |
           $ErrorActionPreference = 'Stop'
           # The bash step output is a POSIX-style path; PowerShell needs the native workspace path.
@@ -270,6 +279,10 @@ jobs:
           ./gradlew.bat --no-daemon :apps:desktop:createDistributable --console=plain
           if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
           Pop-Location
+          $relFile = "$env:POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS/runtime/release"
+          $relContent = Get-Content -LiteralPath $relFile -Raw
+          Write-Host "Bundled Windows runtime/release:`n$relContent"
+          if ($relContent -notmatch 'JAVA_VERSION="17\.') { throw "Expected bundled JDK 17 runtime in $relFile, got: $relContent" }
           $pfx = Join-Path $env:RUNNER_TEMP 'pos-test-signing.pfx'
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
           $env:POS_MSIX_PFX_PATH = $pfx
