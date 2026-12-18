@@ -11,23 +11,23 @@ on:
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
         type: string
-        default: '50263683800'
+        default: '50302005787'
       windows_desktop_run_id:
         description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
         type: string
-        default: '50263690722'
+        default: '50302022242'
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string
-        default: '50266629416'
+        default: '50305737668'
       macos_run_id:
         description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
-        default: '50279349010'
+        default: '50324614499'
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
-        default: '50264420890'
+        default: '50302038473'
       ios_run_id:
         description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
         type: string
