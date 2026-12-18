@@ -318,11 +318,28 @@ class PosLiveUiSession:
         bottom_margin = 95 if self.platform == "macos" else 40
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
+    def _dump_diagnostic_tree(self, slug: str) -> None:
+        try:
+            diag_dir = self.report_dir / "diagnostics"
+            diag_dir.mkdir(parents=True, exist_ok=True)
+            lines = self.dump_tree_text(max_nodes=800)
+            (diag_dir / f"tree_{slug}.txt").write_text("\n".join(lines), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _click_params(self, snapshot_id: str, node_id: str) -> dict:
+        params: dict = {"snapshot_id": snapshot_id, "id": node_id}
+        if self.platform == "android":
+            params["hold_ms"] = 50
+        return params
+
     def _bring_onscreen_and_click(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
         _, ClientError, _ = _import_uita(self.library_dir)
         found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
         if not found:
-            self.screenshot("diagnostics", f"missing_{text_contains[:24].replace(' ', '_')}", f"Missing control: {text_contains}")
+            slug = text_contains[:24].replace(" ", "_").replace("/", "_")
+            self.screenshot("diagnostics", f"missing_{slug}", f"Missing control: {text_contains}")
+            self._dump_diagnostic_tree(f"missing_{slug}")
             raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
 
         for attempt in range(scroll_attempts + 4):
@@ -340,7 +357,7 @@ class PosLiveUiSession:
                     found = refound
                 continue
             try:
-                self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": node["id"]})
+                self.cmd("element.click", self._click_params(found["snapshot_id"], node["id"]))
                 time.sleep(0.35)
                 return node
             except ClientError as exc:
@@ -363,8 +380,7 @@ class PosLiveUiSession:
     def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
         return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
 
-    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 10, replace: bool = True) -> None:
-        self._bring_onscreen_and_click(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
+    def _enter_focused_text(self, value: str, *, replace: bool = True) -> None:
         time.sleep(0.2)
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
@@ -374,12 +390,84 @@ class PosLiveUiSession:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
+    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 10, replace: bool = True) -> None:
+        self._bring_onscreen_and_click(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
+        self._enter_focused_text(value, replace=replace)
+
+    def fill_password(
+        self,
+        label_contains: str,
+        value: str,
+        *,
+        secret_index: int = 0,
+        secret_count: int = 1,
+        scroll_attempts: int = 12,
+        replace: bool = True,
+    ) -> None:
+        """Fill a password field across all platforms, handling ui-test-actions v5.x password label redaction."""
+        # Fast path: unredacted label match (desktop & v4.x)
+        found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0)
+        if found:
+            self._bring_onscreen_and_click(label_contains, timeout_ms=5000, scroll_attempts=4)
+            self._enter_focused_text(value, replace=replace)
+            return
+
+        # Redacted password path: find visible editable password controls by top-to-bottom bounds order
+        for attempt in range(scroll_attempts + 1):
+            snap = self.cmd("tree.snapshot", {}, check=False) or {}
+            nodes = snap.get("nodes") or []
+            snap_id = snap.get("snapshot_id", "")
+            pw_nodes = []
+            for n in nodes:
+                if not n.get("visible", True) or not n.get("enabled", True):
+                    continue
+                props = n.get("properties") or {}
+                role = str(n.get("role") or "").lower()
+                is_pw = bool(props.get("password")) or role in ("password_field", "secure_text_field", "password")
+                is_edit = bool(props.get("editable", True))
+                b = n.get("bounds") or {}
+                if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
+                    pw_nodes.append(n)
+            # Also check if label became visible after scrolling
+            labeled = [
+                n for n in nodes
+                if n.get("visible", True)
+                and any(label_contains in str(n.get(k) or "") for k in ("text", "name", "label"))
+                and self._is_onscreen(n)
+            ]
+            if len(labeled) == 1 and any(
+                (labeled[0].get("properties") or {}).get(p) for p in ("editable", "password")
+            ):
+                self.cmd("element.click", self._click_params(snap_id, labeled[0]["id"]))
+                self._enter_focused_text(value, replace=replace)
+                return
+            if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
+                pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                target = pw_nodes[secret_index]
+                self.cmd("element.click", self._click_params(snap_id, target["id"]))
+                self._enter_focused_text(value, replace=replace)
+                return
+            if attempt < scroll_attempts:
+                self.scroll_down()
+                time.sleep(0.35)
+
+        slug = label_contains[:24].replace(" ", "_").replace("/", "_")
+        self.screenshot("diagnostics", f"missing_pw_{slug}", f"Missing password control: {label_contains}")
+        self._dump_diagnostic_tree(f"missing_pw_{slug}")
+        raise AssertionError(
+            f"[{self.platform}] Could not find password control '{label_contains}' (index={secret_index}/{secret_count})"
+        )
+
     def scroll_down(self) -> None:
         if self.platform in ("android", "ios"):
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.72)
             y2 = int(self.height * 0.28)
-            self.cmd("pointer.drag", {"x1": cx, "y1": y1, "x2": cx, "y2": y2, "duration_ms": 280}, check=False)
+            self.cmd(
+                "pointer.drag",
+                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                check=False,
+            )
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
@@ -391,7 +479,11 @@ class PosLiveUiSession:
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.28)
             y2 = int(self.height * 0.72)
-            self.cmd("pointer.drag", {"x1": cx, "y1": y1, "x2": cx, "y2": y2, "duration_ms": 280}, check=False)
+            self.cmd(
+                "pointer.drag",
+                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                check=False,
+            )
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)

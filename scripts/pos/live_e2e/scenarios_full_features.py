@@ -101,11 +101,12 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.screenshot("01_onboarding", "create_company_filled", "Filled company & OS-isolated custody")
     ui.click_text("Prepare and review the original company", timeout_ms=8000, scroll_attempts=6)
     time.sleep(1.0)
-    ui.find_node("Confirm this original company", timeout_ms=20000, scroll_attempts=8)
+    assert ui.find_node("Confirm this original company", timeout_ms=20000, scroll_attempts=8), \
+        "Confirm this original company screen did not appear"
     ui.screenshot("01_onboarding", "confirm_company_root", "Original company root review")
 
-    ui.fill_field("New installer password", creds["installer_pass"], scroll_attempts=6)
-    ui.fill_field("Independent new head password", creds["head_pass"], scroll_attempts=6)
+    ui.fill_password("New installer password", creds["installer_pass"], secret_index=0, secret_count=2, scroll_attempts=10)
+    ui.fill_password("Independent new head password", creds["head_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
     ui.click_text("I reviewed this original root", timeout_ms=8000, scroll_attempts=6)
     ui.click_text("Retain this local company and head", timeout_ms=8000, scroll_attempts=6)
 
@@ -122,7 +123,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.find_node("Original branch allocation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "branch_allocation_review", "Original branch allocation review")
 
-    ui.fill_field("Fresh installer password", creds["installer_pass"], scroll_attempts=8)
+    ui.fill_password("Fresh installer password", creds["installer_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
     ui.click_text("Prepare only these original branch/device IDs", timeout_ms=8000, scroll_attempts=6)
     ui.click_text("Retain original preparation", timeout_ms=8000, scroll_attempts=6)
     time.sleep(1.5)
@@ -159,9 +160,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
-    ui.fill_field("Existing company-head password", creds["head_pass"], scroll_attempts=25)
-    ui.fill_field("New first-employee password", creds["admin_pass"], scroll_attempts=8)
-    ui.fill_field("Confirm employee password", creds["admin_pass"], scroll_attempts=8)
+    ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=25)
+    ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=8)
+    ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=8)
     ui.click_text("I reviewed ALL grants", timeout_ms=8000, scroll_attempts=8)
     ui.click_text("Approve and install the original first account", timeout_ms=8000, scroll_attempts=6)
 
@@ -235,14 +236,14 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
 
     # Test wrong-password throttling first (Feature 2)
     safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
-    safe_enter_any(ui, ["Password"], "WrongPassword!999", scroll_attempts=3)
+    ui.fill_password("Password", "WrongPassword!999", secret_index=0, secret_count=1, scroll_attempts=4)
     if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
         time.sleep(1.2)
         ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
     # Sign in with valid credentials
     safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
-    safe_enter_any(ui, ["Password"], password, scroll_attempts=3)
+    ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
     time.sleep(2.0)
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")

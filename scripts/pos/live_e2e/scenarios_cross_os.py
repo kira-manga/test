@@ -129,7 +129,7 @@ def run_master(ui: PosLiveUiSession, relay: RelayClient, tcp9100: Tcp9100Client,
         time.sleep(1.5)
         ui.screenshot("cross_os_master", "proof_received_from_lan", "Master received client signed proof over LAN")
         # Company Head approve & admit
-        safe_enter_any(ui, ["Company-head password", "Existing company-head password", "Head password"], creds["head_pass"], scroll_attempts=8)
+        ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
         safe_click_any(ui, ["Approve and admit", "Admit device", "Approve device"], timeout_ms=8000, scroll_attempts=8)
         time.sleep(2.0)
         ui.click_text("Send Master approval to new device over LAN", timeout_ms=10000, scroll_attempts=6)
