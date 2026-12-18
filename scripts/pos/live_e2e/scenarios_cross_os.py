@@ -130,8 +130,6 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str) -> None:
 
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
-    if ui.platform == "windows":
-        _windows_probe_and_ensure_single_nic(target_ip, "before_select")
     _scroll_to_lan_section_top(ui)
     if ui.platform in ("macos", "ios"):
         if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):

@@ -196,11 +196,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         for _ in range(80):
             ui.scroll_down(multiplier=1)
             time.sleep(0.05)
-    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25):
+    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 45):
         ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=8, direction="up")
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
-    ui.click_text("Review exactly these selections", timeout_ms=4000, scroll_attempts=20)
+    ui.click_text("Review exactly these selections", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 85)
     ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
