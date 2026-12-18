@@ -536,6 +536,7 @@ class RelayBridge:
                             "max_size": 4 * 1024 * 1024,
                             "ping_interval": 20,
                             "ping_timeout": 20,
+                            "additional_headers": {"X-Pinggy-No-Screen": "1"},
                         }
                         try:
                             socket.getaddrinfo(hostname, port)

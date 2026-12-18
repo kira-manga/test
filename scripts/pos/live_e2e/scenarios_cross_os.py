@@ -486,15 +486,18 @@ def run_client(
         relay.wait_phase(ph("master_challenge_sent"), timeout=300.0)
         time.sleep(1.0)
         for fetch_try in range(3):
-            ui.click_text("2. Fetch challenge from Master over LAN", timeout_ms=12000, scroll_attempts=12)
-            time.sleep(2.5)
-            if ui.find_node("I reviewed the complete original Master context", timeout_ms=6000, scroll_attempts=10, direction="up") or \
-               ui.find_node("I reviewed the complete original Master context", timeout_ms=4000, scroll_attempts=10, direction="down"):
+            if not ui.find_node("2. Fetch challenge from Master over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
+                # Challenge review screen already opened on previous click
                 break
-            print(f"[client:{ui.platform}] Fetch challenge attempt {fetch_try + 1} did not open review yet; retrying...", flush=True)
+            ui.click_text("2. Fetch challenge from Master over LAN", timeout_ms=12000, scroll_attempts=12)
+            time.sleep(3.0)
+            if ui.find_node("I reviewed the complete original Master context", timeout_ms=6000, scroll_attempts=14, direction="down") or \
+               ui.find_node("I reviewed the complete original Master context", timeout_ms=4000, scroll_attempts=14, direction="up"):
+                break
+            print(f"[client:{ui.platform}] Fetch challenge attempt {fetch_try + 1} waiting for review...", flush=True)
         ui.screenshot("cross_os_client", "client_challenge_fetched", "Client fetched Master challenge over LAN")
 
-        ui.click_text("I reviewed the complete original Master context", timeout_ms=10000, scroll_attempts=16)
+        ui.click_text("I reviewed the complete original Master context", timeout_ms=12000, scroll_attempts=20)
         ui.click_text("Retain exact signing intent and respond once", timeout_ms=10000, scroll_attempts=8)
         time.sleep(2.5)
 
@@ -507,14 +510,16 @@ def run_client(
         relay.wait_phase(ph("master_approval_sent"), timeout=300.0)
         time.sleep(1.0)
         for app_try in range(3):
-            ui.click_text("4. Fetch Master approval over LAN", timeout_ms=12000, scroll_attempts=14)
-            time.sleep(2.5)
-            if ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=6000, scroll_attempts=10, direction="up") or \
-               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=4000, scroll_attempts=10, direction="down"):
+            if not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
                 break
-            print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} did not open review yet; retrying...", flush=True)
+            ui.click_text("4. Fetch Master approval over LAN", timeout_ms=12000, scroll_attempts=14)
+            time.sleep(3.0)
+            if ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=6000, scroll_attempts=14, direction="down") or \
+               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=4000, scroll_attempts=14, direction="up"):
+                break
+            print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} waiting for review...", flush=True)
 
-        ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=16)
+        ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
         ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=8)
         time.sleep(2.5)
         ui.screenshot("cross_os_client", "client_approval_verified", "Client verified and retained original Master approval")
