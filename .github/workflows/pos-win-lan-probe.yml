@@ -36,6 +36,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP "pos-probe"
+          New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
+          $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
+          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
+
           $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
           $ifIdx = $defRoute.InterfaceIndex
           $ifName = (Get-NetAdapter -InterfaceIndex $ifIdx).Name
@@ -57,16 +67,6 @@ jobs:
             & netsh interface ipv4 set dnsservers name="$ifName" source=static address=$($curDns[0]) register=primary validate=no | Out-Host
           }
           & netsh interface ipv4 add address name="$ifName" address=192.168.137.31 mask=255.255.255.0 skipassource=true | Out-Host
-
-          $work = Join-Path $env:RUNNER_TEMP "pos-probe"
-          New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
-          $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
-          $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
 
           $pkg = Get-AppxPackage -Name "Ukkera.POS.Test"
           $appDir = Join-Path $pkg.InstallLocation "app"
