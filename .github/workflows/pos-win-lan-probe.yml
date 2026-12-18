@@ -42,8 +42,10 @@ jobs:
           $curAddr = Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '192.168.137.31' } | Select-Object -First 1
           $curIp = $curAddr.IPAddress
           $curPrefix = $curAddr.PrefixLength
-          $maskInt = ([uint32]0xFFFFFFFF) -shl (32 - $curPrefix)
-          $curMask = ([System.Net.IPAddress]::new([BitConverter]::GetBytes([System.Net.IPAddress]::HostToNetworkOrder([int]$maskInt)))).IPAddressToString
+          $maskInt = ([uint32]::MaxValue) -shl (32 - $curPrefix)
+          $bytes = [BitConverter]::GetBytes($maskInt)
+          [Array]::Reverse($bytes)
+          $curMask = ([System.Net.IPAddress]::new($bytes)).IPAddressToString
           $curGw = $defRoute.NextHop
           $curDns = @(Get-DnsClientServerAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Select-Object -ExpandProperty ServerAddresses)
 
