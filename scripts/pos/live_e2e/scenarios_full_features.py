@@ -184,7 +184,22 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ]
     for idx, (gs_label, needs_ceiling) in enumerate(grant_sets):
         scroll_dir = "down" if idx == 0 else "up"
-        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
+        if ui.platform == "ios":
+            if idx > 0:
+                for _ in range(3):
+                    ui.scroll_up(multiplier=1)
+                    time.sleep(0.05)
+            if safe_click_any(ui, [gs_label], timeout_ms=4000, scroll_attempts=12, direction=scroll_dir):
+                if needs_ceiling:
+                    for _ in range(2):
+                        ui.scroll_down(multiplier=1)
+                        time.sleep(0.05)
+                    safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=8)
+                for _ in range(1):
+                    ui.scroll_down(multiplier=1)
+                    time.sleep(0.05)
+                safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8)
+        elif ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
             ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=28, direction=scroll_dir)
             if needs_ceiling:
                 safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=14)
@@ -207,7 +222,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
 
     if ui.platform == "ios":
         # Pre-scroll past the ~34 verbose Grant cards without slow per-scroll accessibility snapshots
-        for _ in range(85):
+        for _ in range(105):
             ui.scroll_down(multiplier=1)
             time.sleep(0.05)
 
@@ -590,6 +605,7 @@ def main() -> int:
         device=args.device,
         launch_cmd=args.launch_cmd,
         ready_cmd=args.ready_cmd,
+        duration_minutes=55 if args.platform == "ios" else 35,
         app_ids=args.app_ids,
         ios_axe_path=args.ios_axe_path,
     )

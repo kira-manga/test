@@ -15,7 +15,7 @@ on:
       windows_desktop_run_id:
         description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
         type: string
-        default: '50302022242'
+        default: '50388227602'
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string
@@ -46,7 +46,7 @@ jobs:
     if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
     name: Live UI 13-Feature E2E (${{ inputs.platform }})
     runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.platform] }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     env:
       GH_TOKEN: ${{ github.token }}
       POS_PLATFORM: ${{ inputs.platform }}
