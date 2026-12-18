@@ -11,23 +11,23 @@ on:
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
         type: string
-        default: '50235933338'
+        default: '50263683800'
       windows_desktop_run_id:
         description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
         type: string
-        default: '50236483212'
+        default: '50263690722'
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string
-        default: '50239128477'
+        default: '50266629416'
       macos_run_id:
         description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
-        default: '50236489275'
+        default: '50279349010'
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
-        default: '50229195037'
+        default: '50264420890'
       ios_run_id:
         description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
         type: string
@@ -58,6 +58,7 @@ jobs:
             scripts/pos/live_e2e
             scripts/pos/ui
             apps/pos/apps/desktop/packaging/windows
+            apps/pos/core/security/src/iosTest/resources
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
