@@ -223,12 +223,13 @@ jobs:
               APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
               ditto "$APP" "$work/installed/UkkeraPOS.app"
               hdiutil detach "$work/mount" >/dev/null || true
-              KC="$work/ukkera-e2e.keychain-db"
+              KC="$HOME/Library/Keychains/ukkera-e2e.keychain-db"
+              rm -f "$KC"
               KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
               security create-keychain -p "$KC_PASS" "$KC"
-              security set-keychain-settings -lut 7200 "$KC"
+              security set-keychain-settings "$KC"
               security unlock-keychain -p "$KC_PASS" "$KC"
-              security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+              security list-keychains -d user -s "$KC"
               security default-keychain -d user -s "$KC"
               security default-keychain -d user || true
               echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
