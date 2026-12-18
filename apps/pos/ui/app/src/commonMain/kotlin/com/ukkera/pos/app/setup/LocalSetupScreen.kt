@@ -67,6 +67,7 @@ import com.ukkera.pos.types.DomainId
  * employee login or receipt-as-readiness shortcut. Password text is transient Compose
  * input only: never rememberSaveable, a route, state flow, saved-state handle or a log.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun LocalSetupScreen(
     controller: LocalSetupController,
@@ -120,12 +121,16 @@ public fun LocalSetupScreen(
         PosTheme {
             Column(safeModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
                 .widthIn(max = 960.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                if (onBack != null) {
-                    OutlinedButton(onClick = { controller.lockPresentation(); onBack() }, modifier = Modifier.touchTarget()) {
-                        Text(t("Device choices", "خيارات الجهاز"))
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (onBack != null) {
+                        OutlinedButton(onClick = { controller.lockPresentation(); onBack() }, modifier = Modifier.touchTarget()) {
+                            Text(t("Device choices", "خيارات الجهاز"))
+                        }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
                         Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
                     }
@@ -612,6 +617,7 @@ private fun InstallationHeld() {
  * Complete typed D7 DATA review. Only a real controller binding offers separate password
  * submission; an unbound review remains read-only. No checkbox/digest manufactures approval.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun LocalSetupDefinitionReviewScreen(
     review: LocalSetupDefinitionReview,
@@ -635,15 +641,21 @@ public fun LocalSetupDefinitionReviewScreen(
         PosTheme {
             LazyColumn(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    onBack?.let { back -> OutlinedButton(onClick = back, modifier = Modifier.touchTarget()) {
-                        Text(t("Device choices", "خيارات الجهاز"))
-                    } }
-                    onLock?.let { lock -> OutlinedButton(onClick = lock, modifier = Modifier.touchTarget()) {
-                        Text(t("Lock setup", "قفل الإعداد"))
-                    } }
-                    onLanguageChange?.let { change -> OutlinedButton(onClick = { change(language.toggle()) }, modifier = Modifier.touchTarget()) {
-                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                    } }
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        onBack?.let { back -> OutlinedButton(onClick = back, modifier = Modifier.touchTarget()) {
+                            Text(t("Device choices", "خيارات الجهاز"))
+                        } }
+                        onLock?.let { lock -> OutlinedButton(onClick = lock, modifier = Modifier.touchTarget()) {
+                            Text(t("Lock setup", "قفل الإعداد"))
+                        } }
+                        onLanguageChange?.let { change -> OutlinedButton(onClick = { change(language.toggle()) }, modifier = Modifier.touchTarget()) {
+                            Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
+                        } }
+                    }
                     SectionHeading(t("Review the COMPLETE original installation", "مراجعة التثبيت الأصلي الكامل"),
                         t("All grants, limits, configuration and device admission are shown. No hidden administrator preset.",
                             "تظهر جميع الصلاحيات والحدود والإعدادات وقبول الجهاز. لا يوجد إعداد مدير مخفي."))

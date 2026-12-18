@@ -148,18 +148,18 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.find_node("Define the first LOCAL employee", timeout_ms=15000, scroll_attempts=6)
     ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
 
-    # Add Admin + Setup + Returns + Cashier grant sets
+    # Add Cashier + Setup + Returns + Admin grant sets in exact top-to-bottom UI order
     grant_sets = [
-        ("Local administration: employees, role templates and device admission", False),
+        ("Cashier: own sales and drawer", True),
         ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
         ("Returns & refunds (branch-configurable per employee)", True),
-        ("Cashier: own sales and drawer", True),
+        ("Local administration: employees, role templates and device admission", False),
     ]
     for gs_label, needs_ceiling in grant_sets:
         if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=14):
             ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=12)
             if needs_ceiling:
-                safe_click_any(ui, ["Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=12)
+                safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=12)
             safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
@@ -322,44 +322,51 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     safe_enter_any(ui, ["Port"], "9100", scroll_attempts=4)
     safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
 
-    # Cash Drawer area
-    if safe_click_any(ui, ["Drawer", "Cash"], timeout_ms=5000, scroll_attempts=3):
+    # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
+    if safe_click_any(ui, ["Cash drawer", "Drawer"], timeout_ms=5000, scroll_attempts=4):
         time.sleep(0.8)
         ui.screenshot("04_peripherals_drawer", "cash_drawer_workspace", "Cash Drawer workspace")
-        if safe_click_any(ui, ["Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=3000, scroll_attempts=5):
-            time.sleep(1.2)
+        if safe_click_any(ui, ["Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
+            time.sleep(1.5)
             ui.screenshot("04_peripherals_drawer", "no_sale_drawer_kick", "Open Cash Drawer (No Sale) invoked")
+        cap2 = tcp9100.status()
+        print(f"[{ui.platform}] TCP-9100 after No-Sale drawer kick: events={cap2['event_count']} kicks={cap2['total_drawer_kicks']} bytes={cap2['total_bytes']}", flush=True)
 
 
 def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
-    """Navigate every workspace area live in English (LTR) and Arabic (RTL), capturing full screenshots."""
+    """Navigate every workspace area live in English (LTR) and Arabic (RTL) using exact strings.xml labels."""
     workspace_tour = [
-        ("03_catalog", ["Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
-        ("05_cashier", ["Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
+        ("03_catalog", ["Catalog & prices", "Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
+        ("05_cashier", ["Sell", "Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
         ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
         ("07_stock_purchasing", ["Stock"], "stock_inventory_en", "Inventory & Receiving workspace (EN)"),
         ("07_stock_purchasing", ["Purchasing"], "purchasing_suppliers_en", "Purchasing, Suppliers, POs, Invoices (EN)"),
-        ("02_people_roles", ["People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
-        ("09_exceptions", ["Exceptions"], "exceptions_reconciliation_en", "Supervisor Exceptions & Reconciliation (EN)"),
+        ("02_people_roles", ["People & access", "People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
+        ("04_peripherals_drawer", ["Setup"], "branch_setup_en", "Branch Setup workspace (EN)"),
         ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
     ]
     for feature, nav_labels, slug, caption in workspace_tour:
-        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=3):
+        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=4):
             time.sleep(0.9)
             ui.screenshot(feature, slug, caption)
-            # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen KDS, Fulfillment, Exceptions)
+            # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen workflow, Fulfillment & delivery, Exceptions & reconciliation)
             if "Orders" in nav_labels:
-                for sub_feat, sub_label, sub_slug in (
-                    ("06_orders_returns", "Returns", "returns_refunds_en"),
-                    ("08_food_kds", "Floor", "restaurant_floor_en"),
-                    ("08_food_kds", "Food", "restaurant_food_en"),
-                    ("08_food_kds", "Kitchen", "kitchen_kds_en"),
-                    ("08_food_kds", "Fulfillment", "fulfillment_board_en"),
-                    ("09_exceptions", "Exceptions", "supervisor_exceptions_en"),
+                for sub_feat, sub_candidates, sub_slug in (
+                    ("06_orders_returns", ["Returns"], "returns_refunds_en"),
+                    ("08_food_kds", ["Floor", "Tables"], "restaurant_floor_en"),
+                    ("08_food_kds", ["Food", "Dine-in"], "restaurant_food_en"),
+                    ("08_food_kds", ["Kitchen workflow", "Kitchen"], "kitchen_kds_en"),
+                    ("08_food_kds", ["Fulfillment & delivery", "Fulfillment"], "fulfillment_board_en"),
+                    ("09_exceptions", ["Exceptions & reconciliation", "Exceptions"], "supervisor_exceptions_en"),
                 ):
-                    if safe_click_any(ui, [sub_label], timeout_ms=2500, scroll_attempts=2):
+                    if safe_click_any(ui, sub_candidates, timeout_ms=2500, scroll_attempts=3):
                         time.sleep(0.7)
-                        ui.screenshot(sub_feat, sub_slug, f"{sub_label} live workspace (EN)")
+                        ui.screenshot(sub_feat, sub_slug, f"{sub_candidates[0]} live workspace (EN)")
+            # Inside Stock, also check Receiving & inspection
+            if "Stock" in nav_labels:
+                if safe_click_any(ui, ["Receiving & inspection", "Receiving"], timeout_ms=2500, scroll_attempts=3):
+                    time.sleep(0.7)
+                    ui.screenshot("07_stock_purchasing", "receiving_inspection_en", "Receiving & inspection live workspace (EN)")
             # Inside Reports, click UTC period presets & CSV Export
             if "Reports" in nav_labels:
                 for preset in ("Today (UTC)", "Last 7 days", "Last 30 days", "All time"):
@@ -368,25 +375,36 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 safe_click_any(ui, ["Read whole-period summary"], timeout_ms=3000, scroll_attempts=4)
                 time.sleep(0.8)
                 ui.screenshot("10_reports_csv", "reports_all_presets_checked_en", "Reports after UTC period presets")
-                if safe_click_any(ui, ["Export CSV", "CSV"], timeout_ms=3000, scroll_attempts=5):
+                if safe_click_any(
+                    ui,
+                    [
+                        "Choose local destination · export a fresh page",
+                        "Choose local destination · export complete current section",
+                        "Review original local export receipts",
+                        "Export CSV",
+                    ],
+                    timeout_ms=3000,
+                    scroll_attempts=6,
+                ):
                     time.sleep(1.0)
                     ui.screenshot("10_reports_csv", "reports_csv_export_triggered", "Native CSV export flow")
 
-    # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces!
-    if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=3):
+    # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces using exact strings.xml AR labels!
+    if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=4):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         for ar_label, slug in (
-            ("الكاشير", "cashier_register_ar_rtl"),
+            ("بيع", "cashier_register_ar_rtl"),
             ("الطلبات", "orders_ar_rtl"),
-            ("الدرج", "drawer_ar_rtl"),
+            ("درج النقدية", "drawer_ar_rtl"),
             ("المخزون", "stock_ar_rtl"),
             ("التقارير", "reports_ar_rtl"),
-            ("الكتالوج", "catalog_ar_rtl"),
-            ("الموظفون", "people_roles_ar_rtl"),
+            ("الأصناف والأسعار", "catalog_ar_rtl"),
+            ("الأفراد والصلاحيات", "people_roles_ar_rtl"),
+            ("المشتريات", "purchasing_ar_rtl"),
             ("الأجهزة", "devices_peripherals_ar_rtl"),
         ):
-            if safe_click_any(ui, [ar_label], timeout_ms=2500, scroll_attempts=2):
+            if safe_click_any(ui, [ar_label], timeout_ms=2500, scroll_attempts=3):
                 time.sleep(0.8)
                 ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
         # Toggle back to English

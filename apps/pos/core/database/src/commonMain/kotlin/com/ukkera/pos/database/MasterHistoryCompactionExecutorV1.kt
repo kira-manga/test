@@ -164,7 +164,7 @@ public data class CompactedArchiveSegmentV1(
 }
 
 @Serializable
-private data class ArchivedOperationRecordV1(
+internal data class ArchivedOperationRecordV1(
     val tombstone: CompactedOperationTombstoneV1,
     val resultHex: String,
     val envelopeHex: String,
@@ -172,12 +172,22 @@ private data class ArchivedOperationRecordV1(
 )
 
 @Serializable
-private data class ArchivedFragmentRecordV1(
+internal data class ArchivedFragmentRecordV1(
     val ordinal: Long,
     val byteCount: Long,
     val payloadHex: String,
     val payloadHash: String,
 )
+
+internal data class CompactionArchiveReadBundleV1(
+    val archivedRecords: List<ArchivedOperationRecordV1>,
+    val settledAggregateKeys: List<String>,
+    val openReservationCount: Int = 0,
+    val openOrderOrCollectionCount: Int = 0,
+) {
+    val hasOpenOperationalRecords: Boolean
+        get() = openReservationCount > 0 || openOrderOrCollectionCount > 0
+}
 
 @Serializable
 public data class CompactionEligibilityWindowV1(
@@ -257,6 +267,29 @@ public class MasterHistoryCompactionExecutorV1(
         openRecordSequenceFloor: Long? = null,
         protectedOperationIds: Set<OperationId> = emptySet(),
         ignoreStoreSyncOutbox: Boolean = true,
+    ): CompactionEligibilityWindowV1 = database.useReaderConnection { connection ->
+        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+            computeEligibilityOnConnection(
+                connection = connection,
+                scope = scope,
+                authority = authority,
+                now = now,
+                openRecordSequenceFloor = openRecordSequenceFloor,
+                protectedOperationIds = protectedOperationIds,
+                ignoreStoreSyncOutbox = ignoreStoreSyncOutbox,
+            )
+        }
+    }
+
+    /** Single-transaction eligibility read compatible with owned read-only rolled-back Room frames. */
+    internal suspend fun computeEligibilityOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        now: UtcInstant,
+        openRecordSequenceFloor: Long? = null,
+        protectedOperationIds: Set<OperationId> = emptySet(),
+        ignoreStoreSyncOutbox: Boolean = true,
     ): CompactionEligibilityWindowV1 {
         val scopeKey = scope.storageKey()
         val epoch = authority.epoch.value
@@ -270,55 +303,50 @@ public class MasterHistoryCompactionExecutorV1(
             val resultBytes: Long,
         )
 
-        val (rows, pendingOutboxOpIds) = database.useReaderConnection { connection ->
-            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
-                val seqRows = usePrepared(
-                    """
-                    SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
-                    FROM journal_envelope j
-                    JOIN operation_result o
-                      ON o.scope = j.scope AND o.operationId = j.operationId
-                    WHERE j.scope = ? AND j.epoch = ?
-                    ORDER BY j.sequence ASC
-                    """.trimIndent(),
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    stmt.bindLong(2, epoch)
-                    buildList {
-                        while (stmt.step()) {
-                            add(
-                                SeqRow(
-                                    sequence = stmt.getLong(0),
-                                    operationId = stmt.getText(1),
-                                    committedAt = stmt.getText(2),
-                                    envelopeBytes = stmt.getLong(3),
-                                    resultBytes = stmt.getLong(4),
-                                ),
-                            )
-                        }
-                    }
+        val rows = connection.usePrepared(
+            """
+            SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
+            FROM journal_envelope j
+            JOIN operation_result o
+              ON o.scope = j.scope AND o.operationId = j.operationId
+            WHERE j.scope = ? AND j.epoch = ?
+            ORDER BY j.sequence ASC
+            """.trimIndent(),
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            stmt.bindLong(2, epoch)
+            buildList {
+                while (stmt.step()) {
+                    add(
+                        SeqRow(
+                            sequence = stmt.getLong(0),
+                            operationId = stmt.getText(1),
+                            committedAt = stmt.getText(2),
+                            envelopeBytes = stmt.getLong(3),
+                            resultBytes = stmt.getLong(4),
+                        ),
+                    )
                 }
-                val outboxOpIds = if (ignoreStoreSyncOutbox) {
-                    usePrepared(
-                        "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ? AND kind != ?",
-                    ) { stmt ->
-                        stmt.bindText(1, scopeKey)
-                        stmt.bindText(2, SYNC_JOB)
-                        buildSet {
-                            while (stmt.step()) add(stmt.getText(0))
-                        }
-                    }
-                } else {
-                    usePrepared(
-                        "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
-                    ) { stmt ->
-                        stmt.bindText(1, scopeKey)
-                        buildSet {
-                            while (stmt.step()) add(stmt.getText(0))
-                        }
-                    }
+            }
+        }
+        val pendingOutboxOpIds = if (ignoreStoreSyncOutbox) {
+            connection.usePrepared(
+                "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ? AND kind != ?",
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindText(2, SYNC_JOB)
+                buildSet {
+                    while (stmt.step()) add(stmt.getText(0))
                 }
-                seqRows to outboxOpIds
+            }
+        } else {
+            connection.usePrepared(
+                "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                buildSet {
+                    while (stmt.step()) add(stmt.getText(0))
+                }
             }
         }
 
@@ -456,379 +484,439 @@ public class MasterHistoryCompactionExecutorV1(
             )
         }
 
+        val bundle = database.useReaderConnection { connection ->
+            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                readArchiveRecordsOnConnection(connection, scope, authority, range)
+            }
+        }
+        return sealArchiveCompactionFromRecords(
+            scope = scope,
+            authority = authority,
+            eligibility = eligibility,
+            archivedRecords = bundle.archivedRecords,
+            settledAggregateKeys = bundle.settledAggregateKeys,
+            coverage = coverage,
+            admission = admission,
+            observation = observation,
+            now = now,
+            coversOpenCustodyOrShift = coversOpenCustodyOrShift,
+            referencedByActiveRemedyOrClaim = referencedByActiveRemedyOrClaim,
+            backupEvidenceFactory = backupEvidenceFactory,
+        )
+    }
+
+    /** Single-transaction read of eligible archive rows for owned read-only rolled-back Room frames. */
+    internal suspend fun readArchiveRecordsOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        range: SequenceRange,
+    ): CompactionArchiveReadBundleV1 {
         val scopeKey = scope.storageKey()
         val epoch = authority.epoch.value
+        val ops = connection.usePrepared(
+            """
+            SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                   o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                   o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
+                   j.assignmentId
+            FROM journal_envelope j
+            JOIN operation_result o
+              ON o.scope = j.scope AND o.operationId = j.operationId
+            WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+            ORDER BY j.sequence ASC
+            """.trimIndent(),
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            stmt.bindLong(2, epoch)
+            stmt.bindLong(3, range.first.value)
+            stmt.bindLong(4, range.last.value)
+            buildList {
+                while (stmt.step()) {
+                    val seq = stmt.getLong(0)
+                    val opId = stmt.getText(1)
+                    val prevHash = stmt.getText(2)
+                    val jHash = stmt.getText(3)
+                    val envBytes = stmt.getBlob(4)
+                    val actorId = stmt.getText(5)
+                    val cmd = stmt.getText(6)
+                    val cmdVer = stmt.getLong(7).toInt()
+                    val digest = stmt.getText(8)
+                    val outcome = stmt.getText(9)
+                    val resHash = stmt.getText(10)
+                    val committedAt = stmt.getText(11)
+                    val resBytes = stmt.getBlob(12)
+                    val authId = stmt.getText(13)
+                    val policyRev = stmt.getLong(14)
+                    val assignmentId = stmt.getText(15)
+                    check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
+                    check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
+                    val tombstone = CompactedOperationTombstoneV1(
+                        scope = scopeKey,
+                        operationId = opId,
+                        epoch = epoch,
+                        sequence = seq,
+                        actorId = actorId,
+                        command = cmd,
+                        commandVersion = cmdVer,
+                        semanticDigest = digest,
+                        outcome = outcome,
+                        resultHash = resHash,
+                        journalHash = jHash,
+                        previousJournalHash = prevHash,
+                        committedAt = committedAt,
+                    )
+                    val opRow = OperationRow(
+                        scope = scopeKey, operationId = opId, actorId = actorId,
+                        command = cmd, commandVersion = cmdVer, digest = digest, outcome = outcome,
+                        result = resBytes, resultHash = resHash, sequence = seq, epoch = epoch,
+                        committedAt = committedAt, authenticationId = authId, policyRevision = policyRev,
+                    )
+                    val jRow = JournalRow(
+                        scope = scopeKey, sequence = seq, operationId = opId,
+                        assignmentId = assignmentId, epoch = epoch, previousHash = prevHash,
+                        hash = jHash, envelope = envBytes,
+                    )
+                    add(Triple(tombstone, opRow, jRow))
+                }
+            }
+        }
 
-        val (archivedRecords, settledAggregateKeys) = database.useReaderConnection { connection ->
-            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
-                val ops = usePrepared(
-                    """
-                    SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
-                           o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
-                           o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
-                           j.assignmentId
-                    FROM journal_envelope j
-                    JOIN operation_result o
-                      ON o.scope = j.scope AND o.operationId = j.operationId
-                    WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
-                    ORDER BY j.sequence ASC
-                    """.trimIndent(),
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    stmt.bindLong(2, epoch)
-                    stmt.bindLong(3, range.first.value)
-                    stmt.bindLong(4, range.last.value)
-                    buildList {
-                        while (stmt.step()) {
-                            val seq = stmt.getLong(0)
-                            val opId = stmt.getText(1)
-                            val prevHash = stmt.getText(2)
-                            val jHash = stmt.getText(3)
-                            val envBytes = stmt.getBlob(4)
-                            val actorId = stmt.getText(5)
-                            val cmd = stmt.getText(6)
-                            val cmdVer = stmt.getLong(7).toInt()
-                            val digest = stmt.getText(8)
-                            val outcome = stmt.getText(9)
-                            val resHash = stmt.getText(10)
-                            val committedAt = stmt.getText(11)
-                            val resBytes = stmt.getBlob(12)
-                            val authId = stmt.getText(13)
-                            val policyRev = stmt.getLong(14)
-                            val assignmentId = stmt.getText(15)
-                            check(sha256(envBytes).value == jHash) { "compaction.source.journal_hash_mismatch" }
-                            check(sha256(resBytes).value == resHash) { "compaction.source.result_hash_mismatch" }
-                            val tombstone = CompactedOperationTombstoneV1(
-                                scope = scopeKey,
-                                operationId = opId,
-                                epoch = epoch,
-                                sequence = seq,
-                                actorId = actorId,
-                                command = cmd,
-                                commandVersion = cmdVer,
-                                semanticDigest = digest,
-                                outcome = outcome,
-                                resultHash = resHash,
-                                journalHash = jHash,
-                                previousJournalHash = prevHash,
-                                committedAt = committedAt,
-                            )
-                            val opRow = OperationRow(
-                                scope = scopeKey, operationId = opId, actorId = actorId,
-                                command = cmd, commandVersion = cmdVer, digest = digest, outcome = outcome,
-                                result = resBytes, resultHash = resHash, sequence = seq, epoch = epoch,
-                                committedAt = committedAt, authenticationId = authId, policyRevision = policyRev,
-                            )
-                            val jRow = JournalRow(
-                                scope = scopeKey, sequence = seq, operationId = opId,
-                                assignmentId = assignmentId, epoch = epoch, previousHash = prevHash,
-                                hash = jHash, envelope = envBytes,
-                            )
-                            add(Triple(tombstone, opRow, jRow))
-                        }
+        val compactedOpIds = ops.mapTo(HashSet()) { it.first.operationId }
+        val candidateSettledKeys = linkedSetOf<String>()
+
+        // 1. Collect settled historical aggregate keys from real retained journal envelopes
+        //    (both legacy envelopes and streamed v2 fragments).
+        for ((tombstone, opRow, jRow) in ops) {
+            val isStreamedV2 = extractFramedEnvelopeTag(jRow.envelope) == "ukkera.journal/root/v2"
+            if (isStreamedV2) {
+                val parser = StockFrameStreamDecoderV2 { rawFrame ->
+                    val decoded = RetainedCommandFramesV2.decode(rawFrame)
+                    if (decoded is RetainedCommandFrameV2.Write && decoded.value.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                        candidateSettledKeys += "${decoded.value.key.kind}/${decoded.value.key.id.value}"
                     }
                 }
-
-                val compactedOpIds = ops.mapTo(HashSet()) { it.first.operationId }
-                val candidateSettledKeys = linkedSetOf<String>()
-
-                // 1. Collect settled historical aggregate keys from real retained journal envelopes
-                //    (both legacy envelopes and streamed v2 fragments).
-                for ((tombstone, opRow, jRow) in ops) {
-                    val isStreamedV2 = extractFramedEnvelopeTag(jRow.envelope) == "ukkera.journal/root/v2"
-                    if (isStreamedV2) {
-                        val parser = StockFrameStreamDecoderV2 { rawFrame ->
-                            val decoded = RetainedCommandFramesV2.decode(rawFrame)
-                            if (decoded is RetainedCommandFrameV2.Write && decoded.value.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
-                                candidateSettledKeys += "${decoded.value.key.kind}/${decoded.value.key.id.value}"
-                            }
-                        }
-                        try {
-                            usePrepared(
-                                "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
-                            ) { stmt ->
-                                stmt.bindText(1, scopeKey)
-                                stmt.bindText(2, tombstone.operationId)
-                                while (stmt.step()) {
-                                    val byteCount = stmt.getLong(0)
-                                    check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
-                                        "compaction.fragment_size_invalid:${tombstone.operationId}"
-                                    }
-                                    val storedPayload = stmt.getBlob(1)
-                                    val plainPayload = StorageBlobCompressionV1.decode(
-                                        storedPayload,
-                                        STOCK_JOURNAL_FRAGMENT_BYTES_V2,
-                                        expectedLength = byteCount.toInt(),
-                                    )
-                                    if (plainPayload !== storedPayload) storedPayload.fill(0)
-                                    val payloadHash = stmt.getText(2)
-                                    try {
-                                        check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
-                                            "compaction.fragment_hash_mismatch:${tombstone.operationId}"
-                                        }
-                                        parser.append(plainPayload)
-                                    } finally {
-                                        plainPayload.fill(0)
-                                    }
-                                }
-                            }
-                            parser.finish()
-                        } finally {
-                            parser.clear()
-                        }
-                    } else {
-                        val decoded = runCatching {
-                            decodeRetainedCommand(scope, OperationId(tombstone.operationId), opRow, jRow)
-                        }.getOrNull()
-                        if (decoded != null) {
-                            for (write in decoded.aggregateWrites) {
-                                if (write.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
-                                    candidateSettledKeys += "${write.key.kind}/${write.key.id.value}"
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 2. Collect open/unknown reservations first so neither they nor their linked
-                // allocations, orders, or collections can ever be pruned.
-                val openReservationIds = HashSet<String>()
-                val protectedLinkedKeys = HashSet<String>()
-                usePrepared(
-                    "SELECT recordKind, recordId, orderId, collectionId FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    while (stmt.step()) {
-                        val kind = stmt.getText(0)
-                        val resId = stmt.getText(1)
-                        val orderId = stmt.getText(2)
-                        val collectionId = stmt.getText(3)
-                        openReservationIds += resId
-                        protectedLinkedKeys += "$kind/$resId"
-                        protectedLinkedKeys += "sales.order/$orderId"
-                        protectedLinkedKeys += "sales.collection/$collectionId"
-                    }
-                }
-                if (openReservationIds.isNotEmpty()) {
-                    usePrepared(
-                        "SELECT recordKind, recordId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?",
-                    ) { stmt ->
-                        stmt.bindText(1, scopeKey)
-                        while (stmt.step()) {
-                            if (stmt.getText(2) in openReservationIds) {
-                                protectedLinkedKeys += "${stmt.getText(0)}/${stmt.getText(1)}"
-                            }
-                        }
-                    }
-                }
-
-                // Collect settled historical stock reservation/allocation index rows produced by compacted operations.
-                usePrepared("SELECT recordKind, recordId, producerOperationId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?") { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    while (stmt.step()) {
-                        val kind = stmt.getText(0)
-                        val id = stmt.getText(1)
-                        val producerOpId = stmt.getText(2)
-                        val resId = stmt.getText(3)
-                        if (producerOpId in compactedOpIds &&
-                            resId !in openReservationIds &&
-                            kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS
-                        ) {
-                            candidateSettledKeys += "$kind/$id"
-                        }
-                    }
-                }
-                usePrepared("SELECT recordKind, recordId, producerOperationId FROM stock_reservation_index_v2 WHERE scope = ? AND status IN (3, 4) AND exposure != 4") { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    while (stmt.step()) {
-                        val kind = stmt.getText(0)
-                        val id = stmt.getText(1)
-                        val producerOpId = stmt.getText(2)
-                        if (producerOpId in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
-                            candidateSettledKeys += "$kind/$id"
-                        }
-                    }
-                }
-                candidateSettledKeys.removeAll(protectedLinkedKeys)
-
-                // 3. Exclude ANY aggregate key touched by hot operations (both v1 and streamed v2 across all epochs)
-                // and verify sales.order / sales.collection candidates are actually settled/closed.
-                if (candidateSettledKeys.isNotEmpty()) {
-                    val hotStreamedOpIds = mutableListOf<String>()
-                    usePrepared(
-                        """
-                        SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
-                               o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
-                               o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
-                               j.assignmentId, j.epoch
-                        FROM journal_envelope j
-                        JOIN operation_result o
-                          ON o.scope = j.scope AND o.operationId = j.operationId
-                        WHERE j.scope = ? AND (j.epoch != ? OR j.sequence > ?)
-                        """.trimIndent(),
-                    ) { stmt ->
-                        stmt.bindText(1, scopeKey)
-                        stmt.bindLong(2, epoch)
-                        stmt.bindLong(3, range.last.value)
-                        while (stmt.step()) {
-                            val opIdStr = stmt.getText(1)
-                            val rowEpoch = stmt.getLong(16)
-                            val envelopeBytes = stmt.getBlob(4)
-                            val opRow = OperationRow(
-                                scope = scopeKey, operationId = opIdStr, actorId = stmt.getText(5),
-                                command = stmt.getText(6), commandVersion = stmt.getLong(7).toInt(),
-                                digest = stmt.getText(8), outcome = stmt.getText(9),
-                                result = stmt.getBlob(12), resultHash = stmt.getText(10),
-                                sequence = stmt.getLong(0), epoch = rowEpoch,
-                                committedAt = stmt.getText(11), authenticationId = stmt.getText(13),
-                                policyRevision = stmt.getLong(14),
-                            )
-                            val jRow = JournalRow(
-                                scope = scopeKey, sequence = stmt.getLong(0), operationId = opIdStr,
-                                assignmentId = stmt.getText(15), epoch = rowEpoch,
-                                previousHash = stmt.getText(2), hash = stmt.getText(3),
-                                envelope = envelopeBytes,
-                            )
-                            val rootTag = extractFramedEnvelopeTag(envelopeBytes)
-                            when (rootTag) {
-                                "ukkera.journal/root/v2" -> hotStreamedOpIds += opIdStr
-                                "ukkera.journal/v1",
-                                StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG,
-                                NativeOriginalRetainedCodecV1.JOURNAL_TAG -> {
-                                    val decoded = decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
-                                        ?: error("compaction.hot_operation_decode_failed:$opIdStr")
-                                    for (write in decoded.aggregateWrites) {
-                                        candidateSettledKeys.remove("${write.key.kind}/${write.key.id.value}")
-                                    }
-                                }
-                                else -> {
-                                    // Non-framed synthetic test envelopes carry no retained aggregate writes.
-                                }
-                            }
-                        }
-                    }
-                    // Exclude every aggregate key written by hot streamed v2 operations via their retained fragments.
-                    for (hotOpId in hotStreamedOpIds) {
-                        val parser = StockFrameStreamDecoderV2 { rawFrame ->
-                            val decoded = RetainedCommandFramesV2.decode(rawFrame)
-                            if (decoded is RetainedCommandFrameV2.Write) {
-                                candidateSettledKeys.remove("${decoded.value.key.kind}/${decoded.value.key.id.value}")
-                            }
-                        }
-                        try {
-                            usePrepared(
-                                "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
-                            ) { stmt ->
-                                stmt.bindText(1, scopeKey)
-                                stmt.bindText(2, hotOpId)
-                                while (stmt.step()) {
-                                    val byteCount = stmt.getLong(0)
-                                    check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
-                                        "compaction.hot_fragment_size_invalid:$hotOpId"
-                                    }
-                                    val storedPayload = stmt.getBlob(1)
-                                    val plainPayload = StorageBlobCompressionV1.decode(
-                                        storedPayload,
-                                        STOCK_JOURNAL_FRAGMENT_BYTES_V2,
-                                        expectedLength = byteCount.toInt(),
-                                    )
-                                    if (plainPayload !== storedPayload) storedPayload.fill(0)
-                                    val payloadHash = stmt.getText(2)
-                                    try {
-                                        check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
-                                            "compaction.hot_fragment_hash_mismatch:$hotOpId"
-                                        }
-                                        parser.append(plainPayload)
-                                    } finally {
-                                        plainPayload.fill(0)
-                                    }
-                                }
-                            }
-                            parser.finish()
-                        } finally {
-                            parser.clear()
-                        }
-                    }
-                    // Verify sales.order / sales.collection candidates are actually settled/closed before pruning.
-                    val orderOrCollectionCandidates = candidateSettledKeys.filter {
-                        it.startsWith("sales.order/") || it.startsWith("sales.collection/")
-                    }
-                    for (candidateKey in orderOrCollectionCandidates) {
-                        val slash = candidateKey.indexOf('/')
-                        val kind = candidateKey.substring(0, slash)
-                        val id = candidateKey.substring(slash + 1)
-                        val settled = usePrepared(
-                            "SELECT payload FROM aggregate_state WHERE scope = ? AND kind = ? AND id = ?",
-                        ) { stmt ->
-                            stmt.bindText(1, scopeKey)
-                            stmt.bindText(2, kind)
-                            stmt.bindText(3, id)
-                            if (!stmt.step()) false else {
-                                val stored = stmt.getBlob(0)
-                                val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
-                                if (plain !== stored) stored.fill(0)
-                                val text = try { plain.decodeToString() } finally { plain.fill(0) }
-                                isSettledOrderOrCollectionJson(kind, text)
-                            }
-                        }
-                        if (!settled) candidateSettledKeys.remove(candidateKey)
-                    }
-                }
-
-                val records = ops.map { (tombstone, opRow, jRow) ->
-                    val fragments = usePrepared(
-                        """
-                        SELECT ordinal, byteCount, payload, payloadHash
-                        FROM journal_fragment_v2
-                        WHERE scope = ? AND operationId = ?
-                        ORDER BY ordinal ASC
-                        """.trimIndent(),
+                try {
+                    connection.usePrepared(
+                        "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
                     ) { stmt ->
                         stmt.bindText(1, scopeKey)
                         stmt.bindText(2, tombstone.operationId)
-                        buildList {
-                            while (stmt.step()) {
-                                val ordinal = stmt.getLong(0)
-                                val byteCount = stmt.getLong(1)
-                                check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
-                                    "compaction.source.fragment_size_invalid"
+                        while (stmt.step()) {
+                            val byteCount = stmt.getLong(0)
+                            check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                                "compaction.fragment_size_invalid:${tombstone.operationId}"
+                            }
+                            val storedPayload = stmt.getBlob(1)
+                            val plainPayload = StorageBlobCompressionV1.decode(
+                                storedPayload,
+                                STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                expectedLength = byteCount.toInt(),
+                            )
+                            if (plainPayload !== storedPayload) storedPayload.fill(0)
+                            val payloadHash = stmt.getText(2)
+                            try {
+                                check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                    "compaction.fragment_hash_mismatch:${tombstone.operationId}"
                                 }
-                                val storedPayload = stmt.getBlob(2)
-                                val plainPayload = StorageBlobCompressionV1.decode(
-                                    storedPayload,
-                                    STOCK_JOURNAL_FRAGMENT_BYTES_V2,
-                                    expectedLength = byteCount.toInt(),
-                                )
-                                if (plainPayload !== storedPayload) storedPayload.fill(0)
-                                val payloadHash = stmt.getText(3)
-                                try {
-                                    check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
-                                        "compaction.source.fragment_hash_mismatch"
-                                    }
-                                    add(
-                                        ArchivedFragmentRecordV1(
-                                            ordinal = ordinal,
-                                            byteCount = byteCount,
-                                            payloadHex = compactionBytesToHex(plainPayload),
-                                            payloadHash = payloadHash,
-                                        ),
-                                    )
-                                } finally {
-                                    plainPayload.fill(0)
-                                }
+                                parser.append(plainPayload)
+                            } finally {
+                                plainPayload.fill(0)
                             }
                         }
                     }
-                    ArchivedOperationRecordV1(
-                        tombstone = tombstone,
-                        resultHex = compactionBytesToHex(opRow.result),
-                        envelopeHex = compactionBytesToHex(jRow.envelope),
-                        fragments = fragments,
-                    )
+                    parser.finish()
+                } finally {
+                    parser.clear()
                 }
-                records to candidateSettledKeys.sorted()
+            } else {
+                val decoded = runCatching {
+                    decodeRetainedCommand(scope, OperationId(tombstone.operationId), opRow, jRow)
+                }.getOrNull()
+                if (decoded != null) {
+                    for (write in decoded.aggregateWrites) {
+                        if (write.key.kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                            candidateSettledKeys += "${write.key.kind}/${write.key.id.value}"
+                        }
+                    }
+                }
             }
         }
+
+        // 2. Collect open/unknown reservations first so neither they nor their linked
+        // allocations, orders, or collections can ever be pruned.
+        val openReservationIds = HashSet<String>()
+        val protectedLinkedKeys = HashSet<String>()
+        connection.usePrepared(
+            "SELECT recordKind, recordId, orderId, collectionId FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val kind = stmt.getText(0)
+                val resId = stmt.getText(1)
+                val orderId = stmt.getText(2)
+                val collectionId = stmt.getText(3)
+                openReservationIds += resId
+                protectedLinkedKeys += "$kind/$resId"
+                protectedLinkedKeys += "sales.order/$orderId"
+                protectedLinkedKeys += "sales.collection/$collectionId"
+            }
+        }
+        if (openReservationIds.isNotEmpty()) {
+            connection.usePrepared(
+                "SELECT recordKind, recordId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?",
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                while (stmt.step()) {
+                    if (stmt.getText(2) in openReservationIds) {
+                        protectedLinkedKeys += "${stmt.getText(0)}/${stmt.getText(1)}"
+                    }
+                }
+            }
+        }
+
+        // Collect settled historical stock reservation/allocation index rows produced by compacted operations.
+        connection.usePrepared("SELECT recordKind, recordId, producerOperationId, reservationId FROM stock_allocation_index_v2 WHERE scope = ?") { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val kind = stmt.getText(0)
+                val id = stmt.getText(1)
+                val producerOpId = stmt.getText(2)
+                val resId = stmt.getText(3)
+                if (producerOpId in compactedOpIds &&
+                    resId !in openReservationIds &&
+                    kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS
+                ) {
+                    candidateSettledKeys += "$kind/$id"
+                }
+            }
+        }
+        connection.usePrepared("SELECT recordKind, recordId, producerOperationId FROM stock_reservation_index_v2 WHERE scope = ? AND status IN (3, 4) AND exposure != 4") { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val kind = stmt.getText(0)
+                val id = stmt.getText(1)
+                val producerOpId = stmt.getText(2)
+                if (producerOpId in compactedOpIds && kind in SETTLED_COMPACTABLE_AGGREGATE_KINDS) {
+                    candidateSettledKeys += "$kind/$id"
+                }
+            }
+        }
+        candidateSettledKeys.removeAll(protectedLinkedKeys)
+
+        // 3. Exclude ANY aggregate key touched by hot operations (both v1 and streamed v2 across all epochs)
+        // and verify sales.order / sales.collection candidates are actually settled/closed.
+        if (candidateSettledKeys.isNotEmpty()) {
+            val hotStreamedOpIds = mutableListOf<String>()
+            connection.usePrepared(
+                """
+                SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                       o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                       o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
+                       j.assignmentId, j.epoch
+                FROM journal_envelope j
+                JOIN operation_result o
+                  ON o.scope = j.scope AND o.operationId = j.operationId
+                WHERE j.scope = ? AND (j.epoch != ? OR j.sequence > ?)
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindLong(2, epoch)
+                stmt.bindLong(3, range.last.value)
+                while (stmt.step()) {
+                    val opIdStr = stmt.getText(1)
+                    val rowEpoch = stmt.getLong(16)
+                    val envelopeBytes = stmt.getBlob(4)
+                    val opRow = OperationRow(
+                        scope = scopeKey, operationId = opIdStr, actorId = stmt.getText(5),
+                        command = stmt.getText(6), commandVersion = stmt.getLong(7).toInt(),
+                        digest = stmt.getText(8), outcome = stmt.getText(9),
+                        result = stmt.getBlob(12), resultHash = stmt.getText(10),
+                        sequence = stmt.getLong(0), epoch = rowEpoch,
+                        committedAt = stmt.getText(11), authenticationId = stmt.getText(13),
+                        policyRevision = stmt.getLong(14),
+                    )
+                    val jRow = JournalRow(
+                        scope = scopeKey, sequence = stmt.getLong(0), operationId = opIdStr,
+                        assignmentId = stmt.getText(15), epoch = rowEpoch,
+                        previousHash = stmt.getText(2), hash = stmt.getText(3),
+                        envelope = envelopeBytes,
+                    )
+                    val rootTag = extractFramedEnvelopeTag(envelopeBytes)
+                    when (rootTag) {
+                        "ukkera.journal/root/v2" -> hotStreamedOpIds += opIdStr
+                        "ukkera.journal/v1",
+                        StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG,
+                        NativeOriginalRetainedCodecV1.JOURNAL_TAG -> {
+                            val decoded = decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
+                                ?: error("compaction.hot_operation_decode_failed:$opIdStr")
+                            for (write in decoded.aggregateWrites) {
+                                candidateSettledKeys.remove("${write.key.kind}/${write.key.id.value}")
+                            }
+                        }
+                        else -> {
+                            // Non-framed synthetic test envelopes carry no retained aggregate writes.
+                        }
+                    }
+                }
+            }
+            // Exclude every aggregate key written by hot streamed v2 operations via their retained fragments.
+            for (hotOpId in hotStreamedOpIds) {
+                val parser = StockFrameStreamDecoderV2 { rawFrame ->
+                    val decoded = RetainedCommandFramesV2.decode(rawFrame)
+                    if (decoded is RetainedCommandFrameV2.Write) {
+                        candidateSettledKeys.remove("${decoded.value.key.kind}/${decoded.value.key.id.value}")
+                    }
+                }
+                try {
+                    connection.usePrepared(
+                        "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                    ) { stmt ->
+                        stmt.bindText(1, scopeKey)
+                        stmt.bindText(2, hotOpId)
+                        while (stmt.step()) {
+                            val byteCount = stmt.getLong(0)
+                            check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                                "compaction.hot_fragment_size_invalid:$hotOpId"
+                            }
+                            val storedPayload = stmt.getBlob(1)
+                            val plainPayload = StorageBlobCompressionV1.decode(
+                                storedPayload,
+                                STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                                expectedLength = byteCount.toInt(),
+                            )
+                            if (plainPayload !== storedPayload) storedPayload.fill(0)
+                            val payloadHash = stmt.getText(2)
+                            try {
+                                check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                    "compaction.hot_fragment_hash_mismatch:$hotOpId"
+                                }
+                                parser.append(plainPayload)
+                            } finally {
+                                plainPayload.fill(0)
+                            }
+                        }
+                    }
+                    parser.finish()
+                } finally {
+                    parser.clear()
+                }
+            }
+            // Verify sales.order / sales.collection candidates are actually settled/closed before pruning.
+            val orderOrCollectionCandidates = candidateSettledKeys.filter {
+                it.startsWith("sales.order/") || it.startsWith("sales.collection/")
+            }
+            for (candidateKey in orderOrCollectionCandidates) {
+                val slash = candidateKey.indexOf('/')
+                val kind = candidateKey.substring(0, slash)
+                val id = candidateKey.substring(slash + 1)
+                val settled = connection.usePrepared(
+                    "SELECT payload FROM aggregate_state WHERE scope = ? AND kind = ? AND id = ?",
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindText(2, kind)
+                    stmt.bindText(3, id)
+                    if (!stmt.step()) false else {
+                        val stored = stmt.getBlob(0)
+                        val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
+                        if (plain !== stored) stored.fill(0)
+                        val text = try { plain.decodeToString() } finally { plain.fill(0) }
+                        isSettledOrderOrCollectionJson(kind, text)
+                    }
+                }
+                if (!settled) candidateSettledKeys.remove(candidateKey)
+            }
+        }
+
+        val records = ops.map { (tombstone, opRow, jRow) ->
+            val fragments = connection.usePrepared(
+                """
+                SELECT ordinal, byteCount, payload, payloadHash
+                FROM journal_fragment_v2
+                WHERE scope = ? AND operationId = ?
+                ORDER BY ordinal ASC
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindText(2, tombstone.operationId)
+                buildList {
+                    while (stmt.step()) {
+                        val ordinal = stmt.getLong(0)
+                        val byteCount = stmt.getLong(1)
+                        check(byteCount in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) {
+                            "compaction.source.fragment_size_invalid"
+                        }
+                        val storedPayload = stmt.getBlob(2)
+                        val plainPayload = StorageBlobCompressionV1.decode(
+                            storedPayload,
+                            STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                            expectedLength = byteCount.toInt(),
+                        )
+                        if (plainPayload !== storedPayload) storedPayload.fill(0)
+                        val payloadHash = stmt.getText(3)
+                        try {
+                            check(plainPayload.size.toLong() == byteCount && sha256(plainPayload).value == payloadHash) {
+                                "compaction.source.fragment_hash_mismatch"
+                            }
+                            add(
+                                ArchivedFragmentRecordV1(
+                                    ordinal = ordinal,
+                                    byteCount = byteCount,
+                                    payloadHex = compactionBytesToHex(plainPayload),
+                                    payloadHash = payloadHash,
+                                ),
+                            )
+                        } finally {
+                            plainPayload.fill(0)
+                        }
+                    }
+                }
+            }
+            ArchivedOperationRecordV1(
+                tombstone = tombstone,
+                resultHex = compactionBytesToHex(opRow.result),
+                envelopeHex = compactionBytesToHex(jRow.envelope),
+                fragments = fragments,
+            )
+        }
+        return CompactionArchiveReadBundleV1(
+            archivedRecords = records,
+            settledAggregateKeys = candidateSettledKeys.sorted(),
+        )
+    }
+
+    /** Pure in-memory sealing and policy verification executed OUTSIDE owned Room frames/watchdogs. */
+    internal suspend fun sealArchiveCompactionFromRecords(
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        eligibility: CompactionEligibilityWindowV1,
+        archivedRecords: List<ArchivedOperationRecordV1>,
+        settledAggregateKeys: List<String>,
+        coverage: HistoryCoverage,
+        admission: RecoveryAdmissionState,
+        observation: CoordinatedLookupObservation,
+        now: UtcInstant,
+        coversOpenCustodyOrShift: Boolean = false,
+        referencedByActiveRemedyOrClaim: Boolean = false,
+        backupEvidenceFactory: suspend (CompactedArchiveSegmentV1) -> RecoveryEvidenceRef?,
+    ): MasterPhysicalCompactionOutcomeV1 {
+        val range = eligibility.eligibleRange
+            ?: return MasterPhysicalCompactionOutcomeV1.NothingEligible(eligibility)
+        val preRefusalReason = when {
+            admission.branchId != scope.branchId -> CompactionRefusalReasonV1.WRONG_BRANCH
+            admission.holds.isNotEmpty() -> CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE
+            coversOpenCustodyOrShift || referencedByActiveRemedyOrClaim ->
+                CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE
+            else -> null
+        }
+        if (preRefusalReason != null) {
+            return MasterPhysicalCompactionOutcomeV1.Refused(
+                reason = preRefusalReason,
+                eligibility = eligibility,
+                coverageAssessment = HistoryCoveragePolicy(verifier).assess(coverage, observation),
+            )
+        }
+        val scopeKey = scope.storageKey()
 
         check(archivedRecords.isNotEmpty()) { "compaction.source.empty_segment" }
         // Verify contiguous hash-chain linkage across the archived prefix.

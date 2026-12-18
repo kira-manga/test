@@ -518,7 +518,9 @@ private object WindowsSecureIdentityNative {
 
     fun validateExistingDirectory(path: Path, accountSid: ByteArray) {
         val handle = openDirectory(path, FILE_READ_ATTRIBUTES or READ_CONTROL)
-        useHandle(handle) { opened -> validateDirectoryHandle(opened, accountSid) }
+        useHandle(handle) { opened ->
+            validateDirectoryHandle(opened, accountSid, allowOsServiceProfileParentOwner = true)
+        }
     }
 
     fun ensurePrivateDirectory(path: Path, accountSid: ByteArray) {
@@ -553,7 +555,11 @@ private object WindowsSecureIdentityNative {
         return handle
     }
 
-    fun validateDirectoryHandle(handle: Pointer, accountSid: ByteArray): WindowsDirectoryIdentity {
+    fun validateDirectoryHandle(
+        handle: Pointer,
+        accountSid: ByteArray,
+        allowOsServiceProfileParentOwner: Boolean = false,
+    ): WindowsDirectoryIdentity {
         val information = WindowsByHandleFileInformation()
         check(kernel.GetFileInformationByHandle(handle, information) != 0) {
             "Windows identity directory information failed (${Native.getLastError()})"
@@ -575,7 +581,7 @@ private object WindowsSecureIdentityNative {
         check(information.nFileIndexHigh != 0 || information.nFileIndexLow != 0) {
             "Windows identity storage directory identity is unavailable"
         }
-        requireOwner(handle, accountSid)
+        requireOwner(handle, accountSid, allowOsServiceProfileParentOwner = allowOsServiceProfileParentOwner)
         return WindowsDirectoryIdentity(information.dwVolumeSerialNumber,
             information.nFileIndexHigh, information.nFileIndexLow)
     }
@@ -604,7 +610,11 @@ private object WindowsSecureIdentityNative {
         }
     }
 
-    fun requireOwner(handle: Pointer, accountSid: ByteArray) {
+    fun requireOwner(
+        handle: Pointer,
+        accountSid: ByteArray,
+        allowOsServiceProfileParentOwner: Boolean = false,
+    ) {
         val owner = PointerByReference()
         val descriptor = PointerByReference()
         val result = advapi.GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION,
@@ -613,15 +623,38 @@ private object WindowsSecureIdentityNative {
         val security = checkNotNull(descriptor.value) { "Windows identity owner descriptor is absent" }
         try {
             val actual = checkNotNull(owner.value) { "Windows identity owner SID is absent" }
-            Memory(accountSid.size.toLong()).use { expected ->
+            val matchedDirect = Memory(accountSid.size.toLong()).use { expected ->
                 expected.write(0, accountSid, 0, accountSid.size)
-                check(advapi.EqualSid(actual, expected) != 0) {
+                advapi.EqualSid(actual, expected) != 0
+            }
+            if (!matchedDirect) {
+                val permittedParent = allowOsServiceProfileParentOwner &&
+                    isPermittedWindowsKnownFolderParentOwner(sidString(accountSid), sidString(actual))
+                check(permittedParent) {
                     "Windows identity storage is owned by another account"
                 }
             }
         } finally {
             kernel.LocalFree(security)
         }
+    }
+
+    private fun sidString(sid: Pointer): String {
+        val stringSid = PointerByReference()
+        check(advapi.ConvertSidToStringSidW(sid, stringSid) != 0) {
+            "Windows identity SID string conversion failed"
+        }
+        val text = checkNotNull(stringSid.value) { "Windows identity SID string is absent" }
+        return try {
+            text.getWideString(0)
+        } finally {
+            kernel.LocalFree(text)
+        }
+    }
+
+    private fun sidString(sidBytes: ByteArray): String = Memory(sidBytes.size.toLong()).use { memory ->
+        memory.write(0, sidBytes, 0, sidBytes.size)
+        sidString(memory)
     }
 
     fun requirePrivateAcl(handle: Pointer, accountSid: ByteArray) {
@@ -1157,6 +1190,23 @@ private const val FORMAT_VERSION = 1
 private const val MAX_VALUE_BYTES = 768 * 1024
 private const val MAX_CIPHERTEXT_BYTES = MAX_VALUE_BYTES + 64 * 1024
 private const val INNER_HEADER_SIZE = 8 + 32 + 4
+private val WINDOWS_BUILTIN_SERVICE_ACCOUNT_SIDS = setOf("S-1-5-19", "S-1-5-20")
+private val WINDOWS_OS_SERVICE_PROFILE_PARENT_OWNER_SIDS = setOf("S-1-5-18", "S-1-5-32-544")
+
+/**
+ * Windows provisions built-in service profile folders (e.g. `C:\Windows\ServiceProfiles\LocalService\AppData\Local`)
+ * owned by `BUILTIN\Administrators` (`S-1-5-32-544`) or `NT AUTHORITY\SYSTEM` (`S-1-5-18`) rather than the
+ * service SID itself. Only the OS-provided `FOLDERID_LocalAppData` parent directory may use this check when
+ * running as `LocalService` (`S-1-5-19`) or `NetworkService` (`S-1-5-20`); all Ukkera-created subdirectories,
+ * lock files, and registry keys still require exact owner == current account SID and an owner-only protected DACL.
+ */
+internal fun isPermittedWindowsKnownFolderParentOwner(accountSid: String, actualOwnerSid: String): Boolean {
+    if (accountSid.isBlank() || actualOwnerSid.isBlank()) return false
+    return actualOwnerSid == accountSid ||
+        (accountSid in WINDOWS_BUILTIN_SERVICE_ACCOUNT_SIDS &&
+            actualOwnerSid in WINDOWS_OS_SERVICE_PROFILE_PARENT_OWNER_SIDS)
+}
+
 private const val OUTER_HEADER_SIZE = 8 + 4 + 32 + 4
 private const val MAX_PLAINTEXT_BYTES = INNER_HEADER_SIZE + MAX_VALUE_BYTES
 private const val MAX_STORED_BYTES = OUTER_HEADER_SIZE + MAX_CIPHERTEXT_BYTES

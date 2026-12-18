@@ -2,7 +2,6 @@ package com.ukkera.pos.database
 
 import androidx.room3.Transactor
 import androidx.room3.useReaderConnection
-import androidx.room3.useWriterConnection
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.recovery.AvailableHistoryRange
 import com.ukkera.pos.recovery.AvailableHistorySource
@@ -23,6 +22,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.JournalSequence
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 
 /**
@@ -105,6 +105,22 @@ public sealed interface LocalMasterCompactionOutcomeV1 {
     public data object Unavailable : LocalMasterCompactionOutcomeV1
 }
 
+internal data class CompactionInspectionSnapshotV1(
+    val status: LocalMasterCompactionStatusV1,
+    val eligibility: CompactionEligibilityWindowV1,
+    val journalBounds: Pair<Long, Long>?,
+)
+
+internal sealed interface CompactionReadLoanResult<out T> {
+    data class Value<T>(val value: T) : CompactionReadLoanResult<T>
+    data object Busy : CompactionReadLoanResult<Nothing>
+    data object Unavailable : CompactionReadLoanResult<Nothing>
+}
+
+internal interface CompactionReadLoanProvider {
+    suspend fun <T> read(block: suspend (Transactor) -> T): CompactionReadLoanResult<T>
+}
+
 internal object LocalMasterCompactionSupportV1 {
     private val RefuseAllVerifier: RecoveryEvidenceVerifier = RecoveryEvidenceVerifier { EvidenceVerification.REFUSED }
     internal const val BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE: String = "BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE"
@@ -120,15 +136,40 @@ internal object LocalMasterCompactionSupportV1 {
         hasActiveHolds: Boolean,
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
-    ): LocalMasterCompactionStatusV1 {
+    ): LocalMasterCompactionStatusV1 = database.useReaderConnection { connection ->
+        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+            inspectStatusOnConnection(
+                connection = connection,
+                scope = scope,
+                authority = authority,
+                installationId = installationId,
+                now = now,
+                hasActiveHolds = hasActiveHolds,
+                alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                policy = policy,
+            ).status
+        }
+    }
+
+    /** Single-transaction status inspection compatible with owned read-only rolled-back Room frames. */
+    internal suspend fun inspectStatusOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        installationId: DomainId,
+        now: UtcInstant,
+        hasActiveHolds: Boolean,
+        alreadyArchivedThroughSequence: Long? = null,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): CompactionInspectionSnapshotV1 {
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = RefuseAllVerifier)
-        val window = executor.computeEligibility(
-            database = database,
+        val window = executor.computeEligibilityOnConnection(
+            connection = connection,
             scope = scope,
             authority = authority,
             now = now,
         )
-        val (openReservations, openOrdersOrCollections) = countOpenOperationalRecords(database, scope)
+        val (openReservations, openOrdersOrCollections) = countOpenOperationalRecordsOnConnection(connection, scope)
         val eligibleRange = window.eligibleRange
         val alreadyCovered = alreadyArchivedThroughSequence != null &&
             eligibleRange != null &&
@@ -138,11 +179,16 @@ internal object LocalMasterCompactionSupportV1 {
         val effectiveOps = if (alreadyCovered) 0L else window.eligibleOperationCount
         val effectiveBytes = if (alreadyCovered) 0L else window.eligibleRawBytes
         val newestEligibleCommittedAt = if (effectiveFirst != null && effectiveLast != null) {
-            readMaxCommittedAtMillis(database, scope, authority, effectiveFirst, effectiveLast)
+            readMaxCommittedAtMillisOnConnection(connection, scope, authority, effectiveFirst, effectiveLast)
         } else {
             null
         }
-        return LocalMasterCompactionStatusV1(
+        val journalBounds = if (effectiveFirst != null && effectiveLast != null) {
+            readJournalBoundsOnConnection(connection, scope, authority)
+        } else {
+            null
+        }
+        val status = LocalMasterCompactionStatusV1(
             headSequence = window.headSequence,
             positionProtectedFloor = window.positionProtectedFloor,
             byteProtectedFloor = window.byteProtectedFloor,
@@ -164,6 +210,11 @@ internal object LocalMasterCompactionSupportV1 {
             eligibleNewestCommittedAtMillis = newestEligibleCommittedAt,
             alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
         )
+        return CompactionInspectionSnapshotV1(
+            status = status,
+            eligibility = window,
+            journalBounds = journalBounds,
+        )
     }
 
     internal suspend fun executeBackupGated(
@@ -178,24 +229,74 @@ internal object LocalMasterCompactionSupportV1 {
         archiveSegmentSink: LocalCompactedArchiveSinkV1?,
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionOutcomeV1 = executeBackupGatedWithReader(
+        scope = scope,
+        authority = authority,
+        installationId = installationId,
+        now = now,
+        hasActiveHolds = hasActiveHolds,
+        backupCoverage = backupCoverage,
+        verifier = verifier,
+        archiveSegmentSink = archiveSegmentSink,
+        alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+        policy = policy,
+        readLoan = object : CompactionReadLoanProvider {
+            override suspend fun <T> read(block: suspend (Transactor) -> T): CompactionReadLoanResult<T> =
+                CompactionReadLoanResult.Value(
+                    database.useReaderConnection { connection ->
+                        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                            block(connection)
+                        }
+                    },
+                )
+        },
+    )
+
+    /**
+     * Executes backup-gated compaction using short single-transaction SQL reads via [readLoan]
+     * while running LZ4/JSON archive sealing and durable [archiveSegmentSink] persistence strictly
+     * outside any owned Room loan, coroutine custody element, or native operation watchdog.
+     */
+    internal suspend fun executeBackupGatedWithReader(
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        installationId: DomainId,
+        now: UtcInstant,
+        hasActiveHolds: Boolean,
+        backupCoverage: LocalVerifiedBackupCoverageV1?,
+        verifier: RecoveryEvidenceVerifier,
+        archiveSegmentSink: LocalCompactedArchiveSinkV1?,
+        alreadyArchivedThroughSequence: Long? = null,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+        readLoan: CompactionReadLoanProvider,
     ): LocalMasterCompactionOutcomeV1 {
-        val status = inspectStatus(
-            database = database,
-            scope = scope,
-            authority = authority,
-            installationId = installationId,
-            now = now,
-            hasActiveHolds = hasActiveHolds,
-            alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
-            policy = policy,
-        )
+        val inspection = when (
+            val loan = readLoan.read { connection ->
+                inspectStatusOnConnection(
+                    connection = connection,
+                    scope = scope,
+                    authority = authority,
+                    installationId = installationId,
+                    now = now,
+                    hasActiveHolds = hasActiveHolds,
+                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                    policy = policy,
+                )
+            }
+        ) {
+            CompactionReadLoanResult.Busy -> return LocalMasterCompactionOutcomeV1.Busy
+            CompactionReadLoanResult.Unavailable -> return LocalMasterCompactionOutcomeV1.Unavailable
+            is CompactionReadLoanResult.Value -> loan.value
+        }
+        val status = inspection.status
         if (hasActiveHolds) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE.name,
                 status = status,
             )
         }
-        if (!status.hasEligiblePrefix) {
+        val eligibleRange = inspection.eligibility.eligibleRange
+        if (!status.hasEligiblePrefix || eligibleRange == null) {
             return LocalMasterCompactionOutcomeV1.NothingEligible(status)
         }
         if (backupCoverage == null) {
@@ -220,7 +321,13 @@ internal object LocalMasterCompactionSupportV1 {
                 status = status,
             )
         }
-        val (firstSeq, lastSeq) = readJournalBounds(database, scope, authority)
+        if (status.hasOpenOperationalRecords) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE.name,
+                status = status,
+            )
+        }
+        val (firstSeq, lastSeq) = inspection.journalBounds
             ?: return LocalMasterCompactionOutcomeV1.NothingEligible(status)
 
         val verifiedBackupProof = backupCoverage.proof
@@ -291,15 +398,52 @@ internal object LocalMasterCompactionSupportV1 {
         }
 
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = combinedVerifier)
-        val outcome = executor.executeArchiveCompaction(
-            database = database,
+        val bundle = when (
+            val loan = readLoan.read { connection ->
+                val (openRes, openOrders) = countOpenOperationalRecordsOnConnection(connection, scope)
+                if (openRes > 0 || openOrders > 0) {
+                    CompactionArchiveReadBundleV1(
+                        archivedRecords = emptyList(),
+                        settledAggregateKeys = emptyList(),
+                        openReservationCount = openRes,
+                        openOrderOrCollectionCount = openOrders,
+                    )
+                } else {
+                    executor.readArchiveRecordsOnConnection(
+                        connection = connection,
+                        scope = scope,
+                        authority = authority,
+                        range = eligibleRange,
+                    )
+                }
+            }
+        ) {
+            CompactionReadLoanResult.Busy -> return LocalMasterCompactionOutcomeV1.Busy
+            CompactionReadLoanResult.Unavailable -> return LocalMasterCompactionOutcomeV1.Unavailable
+            is CompactionReadLoanResult.Value -> loan.value
+        }
+        if (bundle.hasOpenOperationalRecords) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE.name,
+                status = status.copy(
+                    openReservationCount = bundle.openReservationCount,
+                    openOrderOrCollectionCount = bundle.openOrderOrCollectionCount,
+                ),
+            )
+        }
+
+        // Seal and persist strictly outside any Room read loan or native watchdog.
+        val outcome = executor.sealArchiveCompactionFromRecords(
             scope = scope,
             authority = authority,
+            eligibility = inspection.eligibility,
+            archivedRecords = bundle.archivedRecords,
+            settledAggregateKeys = bundle.settledAggregateKeys,
             coverage = coverage,
             admission = admission,
             observation = observation,
             now = now,
-            coversOpenCustodyOrShift = status.hasOpenOperationalRecords,
+            coversOpenCustodyOrShift = false,
             referencedByActiveRemedyOrClaim = false,
             backupEvidenceFactory = { verifiedBackupProof },
         )
@@ -308,17 +452,13 @@ internal object LocalMasterCompactionSupportV1 {
             is MasterPhysicalCompactionOutcomeV1.Compacted -> {
                 val persisted = try {
                     archiveSegmentSink.persist(installationId, outcome.archiveSegment)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     false
                 }
                 if (!persisted) {
                     return LocalMasterCompactionOutcomeV1.Refused(ARCHIVE_PERSIST_FAILED, status)
-                }
-                // Safe idle WAL truncation only AFTER the sealed archive segment is durably persisted.
-                runCatching {
-                    database.useWriterConnection { conn ->
-                        conn.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { stmt -> while (stmt.step()) Unit }
-                    }
                 }
                 LocalMasterCompactionOutcomeV1.Compacted(
                     status = status.copy(alreadyArchivedThroughSequence = outcome.archiveSegment.lastSequence),
@@ -336,100 +476,88 @@ internal object LocalMasterCompactionSupportV1 {
         }
     }
 
-    private suspend fun countOpenOperationalRecords(
-        database: MasterRoomDatabase,
+    private suspend fun countOpenOperationalRecordsOnConnection(
+        connection: Transactor,
         scope: BranchScope,
     ): Pair<Int, Int> {
         val scopeKey = scope.storageKey()
-        return database.useReaderConnection { connection ->
-            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
-                var openReservations = 0
-                usePrepared(
-                    "SELECT COUNT(*) FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    if (stmt.step()) openReservations = stmt.getLong(0).toInt()
-                }
-                var openOrdersOrCollections = 0
-                usePrepared(
-                    "SELECT kind, payload FROM aggregate_state WHERE scope = ? AND kind IN ('sales.order', 'sales.collection')",
-                ) { stmt ->
-                    stmt.bindText(1, scopeKey)
-                    while (stmt.step()) {
-                        val kind = stmt.getText(0)
-                        val stored = stmt.getBlob(1)
-                        val jsonText = try {
-                            val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
-                            if (plain !== stored) stored.fill(0)
-                            try {
-                                plain.decodeToString(throwOnInvalidSequence = true)
-                            } finally {
-                                plain.fill(0)
-                            }
-                        } catch (_: Exception) {
-                            stored.fill(0)
-                            null
-                        }
-                        if (jsonText == null || !MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson(kind, jsonText)) {
-                            openOrdersOrCollections++
-                        }
+        var openReservations = 0
+        connection.usePrepared(
+            "SELECT COUNT(*) FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            if (stmt.step()) openReservations = stmt.getLong(0).toInt()
+        }
+        var openOrdersOrCollections = 0
+        connection.usePrepared(
+            "SELECT kind, payload FROM aggregate_state WHERE scope = ? AND kind IN ('sales.order', 'sales.collection')",
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val kind = stmt.getText(0)
+                val stored = stmt.getBlob(1)
+                val jsonText = try {
+                    val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
+                    if (plain !== stored) stored.fill(0)
+                    try {
+                        plain.decodeToString(throwOnInvalidSequence = true)
+                    } finally {
+                        plain.fill(0)
                     }
+                } catch (_: Exception) {
+                    stored.fill(0)
+                    null
                 }
-                openReservations to openOrdersOrCollections
+                if (jsonText == null || !MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson(kind, jsonText)) {
+                    openOrdersOrCollections++
+                }
             }
         }
+        return openReservations to openOrdersOrCollections
     }
 
-    private suspend fun readMaxCommittedAtMillis(
-        database: MasterRoomDatabase,
+    private suspend fun readMaxCommittedAtMillisOnConnection(
+        connection: Transactor,
         scope: BranchScope,
         authority: AuthorityIdentity,
         firstSequence: Long,
         lastSequence: Long,
-    ): Long? = database.useReaderConnection { connection ->
-        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
-            usePrepared(
-                """
-                SELECT o.committedAt
-                FROM journal_envelope j
-                JOIN operation_result o
-                  ON o.scope = j.scope AND o.operationId = j.operationId
-                WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
-                """.trimIndent(),
-            ) { stmt ->
-                stmt.bindText(1, scope.storageKey())
-                stmt.bindLong(2, authority.epoch.value)
-                stmt.bindLong(3, firstSequence)
-                stmt.bindLong(4, lastSequence)
-                var maxMillis: Long? = null
-                while (stmt.step()) {
-                    val millis = runCatching {
-                        UtcInstant.parseCanonical(stmt.getText(0)).value.toEpochMilliseconds()
-                    }.getOrNull() ?: return@usePrepared null
-                    if (maxMillis == null || millis > maxMillis) maxMillis = millis
-                }
-                maxMillis
-            }
+    ): Long? = connection.usePrepared(
+        """
+        SELECT o.committedAt
+        FROM journal_envelope j
+        JOIN operation_result o
+          ON o.scope = j.scope AND o.operationId = j.operationId
+        WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+        """.trimIndent(),
+    ) { stmt ->
+        stmt.bindText(1, scope.storageKey())
+        stmt.bindLong(2, authority.epoch.value)
+        stmt.bindLong(3, firstSequence)
+        stmt.bindLong(4, lastSequence)
+        var maxMillis: Long? = null
+        while (stmt.step()) {
+            val millis = runCatching {
+                UtcInstant.parseCanonical(stmt.getText(0)).value.toEpochMilliseconds()
+            }.getOrNull() ?: return@usePrepared null
+            if (maxMillis == null || millis > maxMillis) maxMillis = millis
         }
+        maxMillis
     }
 
-    private suspend fun readJournalBounds(
-        database: MasterRoomDatabase,
+    private suspend fun readJournalBoundsOnConnection(
+        connection: Transactor,
         scope: BranchScope,
         authority: AuthorityIdentity,
-    ): Pair<Long, Long>? = database.useReaderConnection { connection ->
-        connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
-            usePrepared(
-                "SELECT MIN(sequence), MAX(sequence) FROM journal_envelope WHERE scope = ? AND epoch = ?",
-            ) { stmt ->
-                stmt.bindText(1, scope.storageKey())
-                stmt.bindLong(2, authority.epoch.value)
-                if (stmt.step() && !stmt.isNull(0) && !stmt.isNull(1)) {
-                    stmt.getLong(0) to stmt.getLong(1)
-                } else {
-                    null
-                }
-            }
+    ): Pair<Long, Long>? = connection.usePrepared(
+        "SELECT MIN(sequence), MAX(sequence) FROM journal_envelope WHERE scope = ? AND epoch = ?",
+    ) { stmt ->
+        stmt.bindText(1, scope.storageKey())
+        stmt.bindLong(2, authority.epoch.value)
+        if (stmt.step() && !stmt.isNull(0) && !stmt.isNull(1)) {
+            stmt.getLong(0) to stmt.getLong(1)
+        } else {
+            null
         }
     }
 }

@@ -14,8 +14,10 @@ import com.ukkera.pos.app.setup.LocalSetupModeSelectionScreen
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.ukkera.pos.app.AppDependencies
@@ -127,9 +129,20 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         val number = slot.ordinal + 1
         if (arabic) " · تدريب اصطناعي $number" else " · Synthetic training $number"
     }.orEmpty()
+    val workArea = remember {
+        runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+    }
+    val (initialWidthDp, initialHeightDp) = clampedDesktopWindowSize(
+        availableWidthDp = workArea?.width,
+        availableHeightDp = workArea?.height,
+    )
     Window(
         title = title + trainingTitle,
-        state = rememberWindowState(width = 1320.dp, height = 860.dp),
+        state = rememberWindowState(
+            width = initialWidthDp.dp,
+            height = initialHeightDp.dp,
+            position = WindowPosition.Aligned(Alignment.Center),
+        ),
         onCloseRequest = {
             val activeRuntime = masterRuntime ?: runtime
             activeRuntime.navigate(NavigationAction.CloseHost, activeRuntime.navigator.token(), exit)
@@ -166,4 +179,27 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         // Explicit bounded local launch check; never enters training or simulates authentication.
         if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); exit() }
     }
+}
+
+/**
+ * Clamps the preferred desktop window size to the usable desktop work area so smaller POS displays
+ * (e.g. 1024x768, 1366x768, or HiDPI-scaled screens) never place submit buttons behind the OS taskbar or dock.
+ */
+internal fun clampedDesktopWindowSize(
+    preferredWidthDp: Int = 1320,
+    preferredHeightDp: Int = 860,
+    availableWidthDp: Int?,
+    availableHeightDp: Int?,
+): Pair<Int, Int> {
+    val width = if (availableWidthDp != null && availableWidthDp > 0) {
+        minOf(preferredWidthDp, availableWidthDp)
+    } else {
+        preferredWidthDp
+    }
+    val height = if (availableHeightDp != null && availableHeightDp > 0) {
+        minOf(preferredHeightDp, availableHeightDp)
+    } else {
+        preferredHeightDp
+    }
+    return width to height
 }

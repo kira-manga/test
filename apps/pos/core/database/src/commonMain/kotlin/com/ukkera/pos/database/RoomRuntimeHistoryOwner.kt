@@ -120,32 +120,41 @@ internal class RoomRuntimeHistoryOwner private constructor(
         }
 
     /**
-     * Non-blocking idle compaction eligibility read (#730 / Decision #6). Returns null if the
-     * Master is currently busy with a write loan or not operational so checkout is never stalled.
+     * Non-blocking idle read-only compaction loan under a genuine owned read-only Room frame
+     * (`beginReadOnlyRoomFrame` + single rolled-back `DEFERRED` transaction) so `AndroidSelfOwnedRoomDriver`
+     * authorization, native custody framing, and checkout non-blocking semantics are all preserved.
      */
-    internal suspend fun inspectCompactionStatus(
-        now: com.ukkera.pos.types.UtcInstant,
-        alreadyArchivedThroughSequence: Long? = null,
-        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
-    ): LocalMasterCompactionStatusV1? {
+    private suspend fun <T> readOnlyCompactionLoan(
+        read: suspend (Transactor) -> T,
+    ): CompactionReadLoanResult<T> {
         currentCoroutineContext().ensureActive()
-        if (!loans.tryLock()) return null
+        if (!loans.tryLock()) return CompactionReadLoanResult.Busy
         return try {
-            if (active != null || serialLoan != null || mode != Mode.OPERATIONAL || retailCashierPreview) {
-                null
+            if (checkpointAdmissionHeld ||
+                original.record.pending != null ||
+                active != null ||
+                serialLoan != null ||
+                mode != Mode.OPERATIONAL ||
+                retailCashierPreview
+            ) {
+                CompactionReadLoanResult.Unavailable
             } else {
-                val hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null
-                val installationId = original.record.allocation.coordinates.installationId
-                LocalMasterCompactionSupportV1.inspectStatus(
-                    database = database,
-                    scope = originalScope,
-                    authority = originalAuthority,
-                    installationId = installationId,
-                    now = now,
-                    hasActiveHolds = hasActiveHolds,
-                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
-                    policy = policy,
-                )
+                try {
+                    val value = writerLoanLocked(
+                        approvedOperationId = null,
+                        readOnly = true,
+                        maxBusyAttempts = 1,
+                        block = { connection ->
+                            connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
+                                val result = read(connection)
+                                rollback(result)
+                            }
+                        },
+                    )
+                    CompactionReadLoanResult.Value(value)
+                } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+                    CompactionReadLoanResult.Busy
+                }
             }
         } finally {
             loans.unlock()
@@ -153,9 +162,41 @@ internal class RoomRuntimeHistoryOwner private constructor(
     }
 
     /**
+     * Non-blocking idle compaction eligibility read (#730 / Decision #6). Returns null if the
+     * Master is currently busy with a write loan, held, or not operational so checkout is never stalled.
+     */
+    internal suspend fun inspectCompactionStatus(
+        now: com.ukkera.pos.types.UtcInstant,
+        alreadyArchivedThroughSequence: Long? = null,
+        policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+    ): LocalMasterCompactionStatusV1? {
+        val installationId = original.record.allocation.coordinates.installationId
+        return when (
+            val loan = readOnlyCompactionLoan { connection ->
+                LocalMasterCompactionSupportV1.inspectStatusOnConnection(
+                    connection = connection,
+                    scope = originalScope,
+                    authority = originalAuthority,
+                    installationId = installationId,
+                    now = now,
+                    hasActiveHolds = false,
+                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+                    policy = policy,
+                ).status
+            }
+        ) {
+            is CompactionReadLoanResult.Value -> loan.value
+            CompactionReadLoanResult.Busy,
+            CompactionReadLoanResult.Unavailable -> null
+        }
+    }
+
+    /**
      * Non-blocking idle backup-gated compaction execution (#730 / Decision #6). Never weakens
      * live Room v10 immutable triggers and refuses fail-closed without verified covering backup proof,
-     * durable archive persistence, or while any hold is active.
+     * durable archive persistence, or while any hold is active. SQL reads run inside short owned
+     * read-only rolled-back frames; archive sealing and [archiveSegmentSink] IO run strictly outside
+     * any Room loan or native watchdog.
      */
     internal suspend fun executeBackupGatedCompaction(
         now: com.ukkera.pos.types.UtcInstant,
@@ -166,30 +207,32 @@ internal class RoomRuntimeHistoryOwner private constructor(
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionOutcomeV1 {
         currentCoroutineContext().ensureActive()
-        if (!loans.tryLock()) return LocalMasterCompactionOutcomeV1.Busy
-        return try {
-            if (active != null || serialLoan != null || mode != Mode.OPERATIONAL || retailCashierPreview) {
-                LocalMasterCompactionOutcomeV1.Unavailable
-            } else {
-                val hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null
-                val installationId = original.record.allocation.coordinates.installationId
-                LocalMasterCompactionSupportV1.executeBackupGated(
-                    database = database,
-                    scope = originalScope,
-                    authority = originalAuthority,
-                    installationId = installationId,
-                    now = now,
-                    hasActiveHolds = hasActiveHolds,
-                    backupCoverage = backupCoverage,
-                    verifier = verifier,
-                    archiveSegmentSink = archiveSegmentSink,
-                    alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
-                    policy = policy,
-                )
-            }
-        } finally {
-            loans.unlock()
+        if (mode != Mode.OPERATIONAL || retailCashierPreview) {
+            return LocalMasterCompactionOutcomeV1.Unavailable
         }
+        if (checkpointAdmissionHeld || original.record.pending != null) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE.name,
+                status = null,
+            )
+        }
+        val installationId = original.record.allocation.coordinates.installationId
+        return LocalMasterCompactionSupportV1.executeBackupGatedWithReader(
+            scope = originalScope,
+            authority = originalAuthority,
+            installationId = installationId,
+            now = now,
+            hasActiveHolds = false,
+            backupCoverage = backupCoverage,
+            verifier = verifier,
+            archiveSegmentSink = archiveSegmentSink,
+            alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
+            policy = policy,
+            readLoan = object : CompactionReadLoanProvider {
+                override suspend fun <T> read(block: suspend (Transactor) -> T): CompactionReadLoanResult<T> =
+                    readOnlyCompactionLoan(block)
+            },
+        )
     }
     /** Read-only eligibility cut, never a replacement for the actual native writer authority. */
     internal fun permitsFirstClientEnrollment(receipt: LocalBranchInstallationReceiptV2): Boolean {
@@ -734,6 +777,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
         creationCancellationReceipt: (T) -> LocalEmployeeCreationReceiptV1? = { null },
         onSettled: (RoomRuntimeHistoryFrame, SelfOwnedNativeRoomSettlement, T) -> Unit = { _, _, _ -> },
         readOnly: Boolean = false,
+        maxBusyAttempts: Int = 200,
         onActualSettlement: (SelfOwnedNativeRoomSettlement) -> Unit = {}): T {
         var attempt = 0
         while (true) {
@@ -847,7 +891,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
             when (value) { is LocalAuthenticationResult.Authenticated -> value.tokens.destroy(); else -> Unit }
         })
             } catch (busy: NativeRoomWorkBusyBeforeSubmission) {
-                if (entered || ++attempt >= 200) throw busy
+                if (entered || ++attempt >= maxBusyAttempts) throw busy
                 delay(25L)
             }
         }

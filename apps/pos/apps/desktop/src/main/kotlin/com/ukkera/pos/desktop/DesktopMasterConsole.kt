@@ -111,8 +111,13 @@ internal fun DesktopMasterConsole(composition: DesktopClientComposition, languag
                     })
             } else {
                 Column {
-                    if (current.employeeConsoleSupported) Button(onClick = { employee = true }, modifier = Modifier.padding(16.dp)) {
-                        Text(if (language == AppLanguage.ARABIC) "إدارة الخادم الرئيسي بحساب الموظف" else "Master employee administration")
+                    if (current.employeeConsoleSupported) {
+                        Button(
+                            onClick = { employee = true },
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                        ) {
+                            Text(if (language == AppLanguage.ARABIC) "إدارة الخادم الرئيسي بحساب الموظف" else "Master employee administration")
+                        }
                     } else {
                         Text(if (language == AppLanguage.ARABIC)
                             "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
