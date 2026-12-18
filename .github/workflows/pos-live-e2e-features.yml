@@ -153,17 +153,9 @@ jobs:
           ditto "$APP" "$work/installed/UkkeraPOS.app"
           hdiutil detach "$work/mount" >/dev/null || true
           codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
-          # Ensure an unlocked default user Keychain exists on the headless macOS runner
-          # (matches a real user's GUI login session where macOS automatically unlocks login.keychain-db)
-          KC="$RUNNER_TEMP/pos-e2e-login.keychain-db"
-          KC_PASS="$(openssl rand -hex 24)"
-          echo "::add-mask::$KC_PASS"
-          security delete-keychain "$KC" 2>/dev/null || true
-          security create-keychain -p "$KC_PASS" "$KC"
-          security set-keychain-settings -lut 21600 "$KC"
-          security unlock-keychain -p "$KC_PASS" "$KC"
-          security default-keychain -d user -s "$KC"
-          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          # Log macOS keychain state for diagnostics (never fail on runner keychain quirks)
+          security default-keychain -d user || true
+          security list-keychains -d user || true
           echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
           echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
 

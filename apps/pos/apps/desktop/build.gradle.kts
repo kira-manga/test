@@ -48,9 +48,10 @@ compose.desktop {
         }
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            // Required by DesktopSetupUnixIpc (jdk.net.ExtendedSocketOptions.SO_PEERCRED) on macOS/Linux
-            // and Windows Java Access Bridge (jdk.accessibility) for Compose Desktop screen-reader/UI accessibility.
-            modules("jdk.net", "jdk.crypto.ec", "java.logging", "jdk.accessibility")
+            // Required by DesktopSetupUnixIpc (jdk.net.ExtendedSocketOptions.SO_PEERCRED) on macOS/Linux,
+            // Windows Java Access Bridge (jdk.accessibility), and Linux GNOME java-atk-wrapper
+            // (org.GNOME.Accessibility.AtkWrapper -> java.lang.management.ManagementFactory).
+            modules("jdk.net", "jdk.crypto.ec", "java.logging", "jdk.accessibility", "java.management")
             packageName = "UkkeraPOS"
             packageVersion = "0.1.0"
             description = "Ukkera POS local qualification shell — not a live checkout"
