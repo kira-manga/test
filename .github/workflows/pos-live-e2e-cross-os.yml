@@ -199,17 +199,36 @@ jobs:
                 \$dll = (Get-ChildItem -Path \$wdDir -Recurse -Filter 'WinDivert.dll' | Where-Object { \$_.FullName -match 'x64' } | Select-Object -First 1).FullName
                 if (-not \$dll) { throw 'WinDivert x64 DLL not found' }
 
-                # Identify primary default-route adapter; disable only virtual competing adapters (vEthernet/WSL/Hyper-V) so P2pKit competing==0 without touching Azure uplink.
+                # Identify primary default-route adapter; disable only competing UP virtual adapters (vEthernet/WSL/Hyper-V) so P2pKit competing==0 without touching Azure uplink.
                 \$defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
                 \$ifIdx = \$defRoute.InterfaceIndex
-                Write-Host ('Primary default-route IfIdx=' + \$ifIdx)
+                \$ifName = (Get-NetAdapter -InterfaceIndex \$ifIdx).Name
+                \$curIpObj = Get-NetIPAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+                \$curIp = \$curIpObj.IPAddress
+                \$curPrefix = [int]\$curIpObj.PrefixLength
+                \$maskInt = ([uint32]::MaxValue -shl (32 - \$curPrefix)) -band [uint32]::MaxValue
+                \$curMask = '{0}.{1}.{2}.{3}' -f ((\$maskInt -shr 24) -band 255), ((\$maskInt -shr 16) -band 255), ((\$maskInt -shr 8) -band 255), (\$maskInt -band 255)
+                \$curGw = \$defRoute.NextHop
+                \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
+                Write-Host \"Primary default-route IfIdx=\$ifIdx Name='\$ifName' IP=\$curIp/\$curPrefix Mask=\$curMask GW=\$curGw DNS=(\$curDns -join ',')\"
                 Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
                 Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.Name -match '^(vEthernet|WSL|Hyper-V)' } | ForEach-Object {
                   Write-Host ('Disabling competing virtual adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex)
                   Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
                 }
+                # Atomically pin Azure DHCP IP + gateway + DNS as static BEFORE adding secondary private LAN IP, otherwise New-NetIPAddress drops DHCP and severs Azure uplink!
+                & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
+                if (\$curDns.Count -gt 0) {
+                  \$dns0 = \$curDns[0]
+                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$dns0 register=primary validate=no | Out-Host
+                  for (\$i = 1; \$i -lt \$curDns.Count; \$i++) {
+                    \$dnsI = \$curDns[\$i]
+                    \$idxI = \$i + 1
+                    & netsh interface ipv4 add dnsservers name=\"\$ifName\" address=\$dnsI index=\$idxI validate=no | Out-Host
+                  }
+                }
                 if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -PrefixLength 24 -SkipAsSource \$true | Out-Null
+                  & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
                 }
                 \$octets = '$POS_PEER_IP'.Split('.')
                 \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
@@ -307,6 +326,9 @@ jobs:
                 echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
               fi
               echo "Android wlan0=192.168.137.10/24 mac=${GUEST_MAC:-auto} (bridge=uilan0)"
+              # Route all 192.168.137.0/24 app traffic via wlan0 (bypassing Android netd's eth0 default-network fwmark so outbound app sockets reach bridged peers!).
+              adb -s emulator-5554 shell "ip route replace 192.168.137.0/24 dev wlan0 src 192.168.137.10 table 137 && (ip rule del to 192.168.137.0/24 lookup 137 2>/dev/null || true) && ip rule add to 192.168.137.0/24 lookup 137 pref 100 && ip route get $POS_PEER_IP" || \
+                (adb -s emulator-5554 root && sleep 2 && adb -s emulator-5554 shell "ip route replace 192.168.137.0/24 dev wlan0 src 192.168.137.10 table 137 && (ip rule del to 192.168.137.0/24 lookup 137 2>/dev/null || true) && ip rule add to 192.168.137.0/24 lookup 137 pref 100 && ip route get $POS_PEER_IP")
               adb -s emulator-5554 shell wm size 1080x1920
               adb -s emulator-5554 shell wm density 180
               adb -s emulator-5554 shell svc power stayon true
@@ -442,7 +464,7 @@ jobs:
                 if sudo ip netns exec posapp ping -c 1 -W 2 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
                 ;;
               android)
-                if adb -s emulator-5554 shell ping -I wlan0 -c 1 -W 2 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
+                if adb -s emulator-5554 shell ping -c 1 -W 2 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
                 ;;
               macos|ios)
                 if ping -c 1 -W 2000 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
