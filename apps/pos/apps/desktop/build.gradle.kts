@@ -1,3 +1,4 @@
+import java.io.File
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -39,6 +40,28 @@ tasks.withType<Test>().configureEach {
 compose.desktop {
     application {
         mainClass = "com.ukkera.pos.desktop.MainKt"
+        // Optional explicit JDK home for the bundled jpackage runtime (e.g. JDK 17 on Windows so
+        // NetworkInterface does not report unbound NDIS L2 LightWeight Filter pseudo-interfaces as
+        // up under JDK 21's GetIfTable2, which P2pKit's strict OrganizationLan policy rejects as
+        // CompetingActiveInterfaces). All POS modules and P2pKit 0.8.0-rc13 target JVM 17 bytecode.
+        val runtimeProp = providers.gradleProperty("ukkera.desktop.runtimeJavaHome").orNull
+        val runtimeJavaHome = (runtimeProp ?: providers.environmentVariable("UKKERA_DESKTOP_RUNTIME_JAVA_HOME").orNull)
+            ?.trim()?.takeIf { it.isNotEmpty() }
+        if (runtimeJavaHome != null) {
+            val runtimeDir = File(runtimeJavaHome)
+            val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+            val jpackageRelPath = if (isWindows) "bin/jpackage.exe" else "bin/jpackage"
+            require(
+                runtimeDir.isAbsolute &&
+                    runtimeDir.isDirectory &&
+                    runtimeDir.resolve("release").isFile &&
+                    runtimeDir.resolve(jpackageRelPath).isFile
+            ) {
+                "Configured desktop runtime JDK home must be an absolute JDK directory containing release and " +
+                    "$jpackageRelPath: ${runtimeDir.path}"
+            }
+            javaHome = runtimeDir.absolutePath
+        }
         // Expected macOS Master service identity from the owner's signing certificate
         // (DesktopMacServiceIdentity). Supplied only by the signing build; never defaulted.
         listOf("teamIdentifier", "designatedRequirementSha256").forEach { name ->

@@ -61,4 +61,24 @@ class DesktopServicePackagingTest {
         val identity = DesktopMacServiceIdentity.configured("ABCDE12345", "e".repeat(64)).getOrThrow()
         assertEquals("com.ukkera.pos.local.desktop", identity.signingIdentifier)
     }
+
+    @Test
+    fun desktopBuildSupportsExplicitBundledRuntimeJdkForWindowsLanCompatibility() {
+        val activeCode = File(packaging.parentFile, "build.gradle.kts").readLines()
+            .filterNot { it.trimStart().startsWith("//") }
+            .joinToString("\n")
+        assertTrue("JvmTarget.JVM_17" in activeCode)
+        assertTrue("options.release.set(17)" in activeCode)
+        assertTrue("providers.gradleProperty(\"ukkera.desktop.runtimeJavaHome\")" in activeCode)
+        assertTrue("providers.environmentVariable(\"UKKERA_DESKTOP_RUNTIME_JAVA_HOME\")" in activeCode)
+        assertTrue("runtimeDir.isAbsolute" in activeCode)
+        assertTrue("runtimeDir.resolve(\"release\").isFile" in activeCode)
+        assertTrue("\"bin/jpackage.exe\"" in activeCode)
+        assertTrue("\"bin/jpackage\"" in activeCode)
+        assertTrue("javaHome =" in activeCode)
+
+        val currentJdk = File(System.getProperty("java.home"))
+        assertTrue(currentJdk.isAbsolute && currentJdk.isDirectory)
+        assertTrue(currentJdk.resolve("release").isFile)
+    }
 }
