@@ -83,21 +83,29 @@ def extract_assigned_lan_port(ui: PosLiveUiSession, lan_ip: str) -> int | None:
 
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
-    safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=8)
-    time.sleep(1.0)
+    # LocalSetupLanSection sits at the TOP (Item 0) of LocalSetupFreshDevicePairingScreen;
+    # scroll up first so "Find local networks" and observed "{iface} · {ip} · {cidr}" buttons are in view.
+    for _ in range(10):
+        if ui.find_node("Find local networks", timeout_ms=1200, scroll_attempts=0):
+            break
+        ui.scroll_up(multiplier=5)
+        time.sleep(0.25)
+    if not safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="up"):
+        safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="down")
+    time.sleep(1.2)
     # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}"
-    if ui.find_node(target_ip, timeout_ms=4000, scroll_attempts=6):
+    if ui.find_node(f"· {target_ip} ·", timeout_ms=4000, scroll_attempts=8, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=6, direction="up"):
         try:
-            ui.click_text(f"· {target_ip} ·", timeout_ms=4000, scroll_attempts=4)
+            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=6, direction="down")
             time.sleep(0.5)
             return
         except Exception:
             pass
     # Fallback: fill manual private LAN fields verbatim
-    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=6)
-    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=6)
-    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=6)
-    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=6)
+    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=8, direction="down")
+    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=6, direction="down")
+    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=6, direction="down")
+    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=6, direction="down")
 
 
 def _phase(name: str, client_count: int, slot: int) -> str:
@@ -144,18 +152,19 @@ def run_master(
             if s > 1 and ui.find_node("Stop QR / LAN pairing session", timeout_ms=2500, scroll_attempts=4, direction="up"):
                 ui.click_text("Stop QR / LAN pairing session", timeout_ms=8000, scroll_attempts=6)
                 time.sleep(1.0)
-            # FastMasterLanPairingCard sits at the TOP of the pairing screen; scroll up first so
-            # both the detected "{iface} · {lan_ip}" chips and "Master private LAN IPv4 address" are visible.
-            for _ in range(8):
-                ui.scroll_up(multiplier=2)
-            time.sleep(0.4)
-            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=6, direction="up") or ui.find_node(f"· {lan_ip}", timeout_ms=2000, scroll_attempts=4, direction="down"):
-                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=6, direction="up")
+            # FastMasterLanPairingCard sits BELOW Explicit branch LAN attachment (Item 1 in LazyColumn);
+            # search DOWN first so observed "{iface} · {lan_ip}" chips (e.g. wlan0 · 192.168.137.10 on Android) are tapped cleanly.
+            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=12, direction="down"):
+                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=8, direction="down")
+                time.sleep(0.5)
+            elif ui.find_node(f"· {lan_ip}", timeout_ms=2500, scroll_attempts=10, direction="up"):
+                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=8, direction="up")
                 time.sleep(0.5)
             else:
-                for _ in range(6):
-                    ui.scroll_up(multiplier=2)
-                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=12, direction="up")
+                if ui.find_node("Master private LAN IPv4 address", timeout_ms=3000, scroll_attempts=10, direction="up"):
+                    ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="up")
+                else:
+                    ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="down")
                 time.sleep(0.4)
             ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
             time.sleep(2.0)
