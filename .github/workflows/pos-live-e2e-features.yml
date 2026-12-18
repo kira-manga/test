@@ -100,6 +100,7 @@ jobs:
           test -f "$DEB"
           sudo mkdir -p /usr/share/desktop-directories
           sudo apt-get install -y -qq "$DEB"
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/jni/libatk-wrapper.so* /opt/ukkerapos/lib/runtime/lib/ || true
           ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
           test -x "$ELF"
           echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
@@ -169,6 +170,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pos-ui"
           printf '%s' "$APK" > "$RUNNER_TEMP/pos-ui/package-path"
           bash scripts/pos/ui/android-emulator.sh
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb -s emulator-5554 shell wm size 1080x1920
           adb -s emulator-5554 shell wm density 180
           adb -s emulator-5554 shell svc power stayon true

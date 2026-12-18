@@ -164,6 +164,7 @@ jobs:
               DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
               sudo mkdir -p /usr/share/desktop-directories
               sudo apt-get install -y -qq "$DEB"
+              sudo ln -sf /usr/lib/x86_64-linux-gnu/jni/libatk-wrapper.so* /opt/ukkerapos/lib/runtime/lib/ || true
               ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
               echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
               ;;
