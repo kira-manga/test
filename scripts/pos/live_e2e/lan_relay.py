@@ -16,6 +16,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+from ipaddress import IPv4Address
 import json
 from pathlib import Path
 import ssl
@@ -28,6 +29,8 @@ from aiohttp import web
 import websockets
 from websockets.asyncio.client import connect as ws_connect
 from websockets.asyncio.server import serve as ws_serve
+
+from l3_nic import BaseL3Nic, FramePortL3Nic, MDNS_IP, WinDivertL3Nic
 
 
 def cert_fingerprint_sha256(cert_path: Path) -> str:
@@ -106,6 +109,8 @@ class RelayBridge:
         origin: str | None,
         ready_file: Path,
         stats_file: Path,
+        l3_nic: BaseL3Nic | None = None,
+        control_unix_socket: Path | None = None,
     ):
         self.role = role
         self.cert_path = cert_path
@@ -118,6 +123,8 @@ class RelayBridge:
         self.origin = origin
         self.ready_file = ready_file
         self.stats_file = stats_file
+        self.l3_nic = l3_nic
+        self.control_unix_socket = control_unix_socket
 
         self.ws = None
         self.ws_send_lock = asyncio.Lock()
@@ -137,6 +144,9 @@ class RelayBridge:
         self.stats = {
             "role": role,
             "connected": False,
+            "l3_mode": l3_nic is not None,
+            "l3_packets_sent": 0,
+            "l3_packets_received": 0,
             "bytes_sent": 0,
             "bytes_received": 0,
             "streams_opened": 0,
@@ -155,6 +165,33 @@ class RelayBridge:
         raw = json.dumps(msg)
         async with self.ws_send_lock:
             await self.ws.send(raw)
+
+    async def _send_l3_frame(self, pkt: bytes) -> None:
+        if self.offline or not self.connected_event.is_set() or self.ws is None:
+            if self.offline:
+                self.stats["fault_drops"] += 1
+            return
+        if self.delay_ms > 0:
+            await asyncio.sleep(self.delay_ms / 1000.0)
+        if self.offline or not self.connected_event.is_set() or self.ws is None:
+            return
+        try:
+            async with self.ws_send_lock:
+                await self.ws.send(b"\x04" + pkt)
+            self.stats["l3_packets_sent"] += 1
+            self.stats["bytes_sent"] += len(pkt)
+            if self.stats["l3_packets_sent"] % 25 == 1:
+                self._flush_stats()
+        except Exception:
+            pass
+
+    def _on_l3_outbound(self, pkt: bytes) -> None:
+        if self.offline:
+            self.stats["fault_drops"] += 1
+            return
+        if not self.connected_event.is_set() or self.ws is None:
+            return
+        asyncio.create_task(self._send_l3_frame(pkt))
 
     async def _close_all_streams(self) -> None:
         for sid, (_, writer) in list(self.streams.items()):
@@ -253,6 +290,8 @@ class RelayBridge:
             ev.set()
             self._flush_stats()
         elif kind == "expose_port":
+            if self.l3_nic is not None:
+                return
             port = int(msg["port"])
             await self._open_local_forward_listener(port)
         elif kind == "fault":
@@ -319,6 +358,17 @@ class RelayBridge:
         }))
         try:
             async for raw in ws:
+                if isinstance(raw, bytes) and raw.startswith(b"\x04"):
+                    if self.connected_event.is_set() and not self.offline and self.l3_nic is not None:
+                        pkt = raw[1:]
+                        self.stats["l3_packets_received"] += 1
+                        self.stats["bytes_received"] += len(pkt)
+                        self.l3_nic.inject_ipv4(pkt)
+                        if self.stats["l3_packets_received"] % 25 == 1:
+                            self._flush_stats()
+                    elif self.offline:
+                        self.stats["fault_drops"] += 1
+                    continue
                 if isinstance(raw, bytes):
                     raw = raw.decode("utf-8")
                 await self._handle_ws_message(raw)
@@ -364,6 +414,8 @@ class RelayBridge:
             local_host = str(body.get("local_host", self.bind_ip))
             local_port = int(body.get("local_port", port))
             self.target_ports[port] = (local_host, local_port)
+            if self.l3_nic is not None:
+                return web.json_response({"ok": True, "port": port, "target": f"{local_host}:{local_port}", "l3_native": True})
             await self.send_msg({"type": "expose_port", "port": port})
             return web.json_response({"ok": True, "port": port, "target": f"{local_host}:{local_port}"})
 
@@ -387,11 +439,20 @@ class RelayBridge:
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", self.control_port)
         await site.start()
+        if self.control_unix_socket is not None:
+            self.control_unix_socket.parent.mkdir(parents=True, exist_ok=True)
+            self.control_unix_socket.unlink(missing_ok=True)
+            unix_site = web.UnixSite(runner, str(self.control_unix_socket))
+            await unix_site.start()
+            self.control_unix_socket.chmod(0o666)
+            print(f"[{self.role}] Relay control API also listening on unix:{self.control_unix_socket}", flush=True)
         print(f"[{self.role}] Relay control API listening on 127.0.0.1:{self.control_port}", flush=True)
         return runner
 
     async def run(self) -> None:
         runner = await self.start_control_api()
+        if self.l3_nic is not None:
+            self.l3_nic.start(asyncio.get_running_loop(), self._on_l3_outbound)
         try:
             if self.role == "server":
                 async with ws_serve(self._run_ws_session, "127.0.0.1", self.ws_port, max_size=4 * 1024 * 1024):
@@ -420,6 +481,9 @@ class RelayBridge:
                         await asyncio.sleep(3)
                 raise RuntimeError("Relay client failed to connect after 120 consecutive attempts")
         finally:
+            if self.l3_nic is not None:
+                self.l3_nic.close()
+            self._flush_stats()
             await runner.cleanup()
 
 
@@ -436,6 +500,10 @@ class MultiClientHub:
         ws_port: int,
         ready_file: Path,
         stats_file: Path,
+        l3_nic: BaseL3Nic | None = None,
+        l3_local_ip: str | None = None,
+        peer_ips: dict[str, str] | None = None,
+        control_unix_socket: Path | None = None,
     ):
         self.cert_path = cert_path
         self.key_path = key_path
@@ -446,6 +514,10 @@ class MultiClientHub:
         self.ws_port = ws_port
         self.ready_file = ready_file
         self.stats_file = stats_file
+        self.l3_nic = l3_nic
+        self.control_unix_socket = control_unix_socket
+        self.local_ip_bytes = IPv4Address(l3_local_ip).packed if l3_local_ip else None
+        self.ip_to_peer = {IPv4Address(ip).packed: pid for pid, ip in (peer_ips or {}).items()}
 
         self.clients: dict[str, object] = {}
         self.client_locks: dict[str, asyncio.Lock] = {}
@@ -460,6 +532,9 @@ class MultiClientHub:
             "role": "hub",
             "expected_peers": sorted(peer_certs.keys()),
             "connected_peers": [],
+            "l3_mode": l3_nic is not None,
+            "l3_packets_sent": 0,
+            "l3_packets_received": 0,
             "bytes_sent": 0,
             "bytes_received": 0,
             "streams_opened": 0,
@@ -489,6 +564,42 @@ class MultiClientHub:
         for pid in list(self.clients.keys()):
             if pid != exclude:
                 await self.send_to(pid, msg)
+
+    async def send_l3_to(self, peer_id: str, frame: bytes) -> None:
+        ws = self.clients.get(peer_id)
+        if ws is None or self.offline:
+            return
+        lock = self.client_locks.setdefault(peer_id, asyncio.Lock())
+        try:
+            async with lock:
+                await ws.send(frame)
+            self.stats["l3_packets_sent"] += 1
+            self.stats["bytes_sent"] += len(frame) - 1
+            if self.stats["l3_packets_sent"] % 25 == 1:
+                self._flush_stats()
+        except Exception:
+            pass
+
+    async def _route_l3_from_hub(self, pkt: bytes) -> None:
+        if self.offline or len(pkt) < 20:
+            if self.offline:
+                self.stats["fault_drops"] += 1
+            return
+        if self.delay_ms > 0:
+            await asyncio.sleep(self.delay_ms / 1000.0)
+        frame = b"\x04" + pkt
+        dst = pkt[16:20]
+        if dst == MDNS_IP:
+            for pid in list(self.clients.keys()):
+                await self.send_l3_to(pid, frame)
+        elif dst in self.ip_to_peer:
+            await self.send_l3_to(self.ip_to_peer[dst], frame)
+
+    def _on_l3_outbound(self, pkt: bytes) -> None:
+        if self.offline:
+            self.stats["fault_drops"] += 1
+            return
+        asyncio.create_task(self._route_l3_from_hub(pkt))
 
     async def _close_peer_streams(self, peer_id: str | None = None) -> None:
         for key, (_, writer) in list(self.streams.items()):
@@ -545,6 +656,28 @@ class MultiClientHub:
         authed = False
         try:
             async for raw in ws:
+                if isinstance(raw, bytes) and raw.startswith(b"\x04"):
+                    if authed and peer_id and not self.offline:
+                        pkt = raw[1:]
+                        if len(pkt) >= 20:
+                            self.stats["l3_packets_received"] += 1
+                            self.stats["bytes_received"] += len(pkt)
+                            dst = pkt[16:20]
+                            if dst == self.local_ip_bytes and self.l3_nic is not None:
+                                self.l3_nic.inject_ipv4(pkt)
+                            elif dst == MDNS_IP:
+                                if self.l3_nic is not None:
+                                    self.l3_nic.inject_ipv4(pkt)
+                                for pid in list(self.clients.keys()):
+                                    if pid != peer_id:
+                                        await self.send_l3_to(pid, raw)
+                            elif dst in self.ip_to_peer and self.ip_to_peer[dst] != peer_id:
+                                await self.send_l3_to(self.ip_to_peer[dst], raw)
+                            if self.stats["l3_packets_received"] % 25 == 1:
+                                self._flush_stats()
+                    elif self.offline:
+                        self.stats["fault_drops"] += 1
+                    continue
                 if isinstance(raw, bytes):
                     raw = raw.decode("utf-8")
                 msg = json.loads(raw)
@@ -674,6 +807,8 @@ class MultiClientHub:
             local_host = str(body.get("local_host", self.bind_ip))
             local_port = int(body.get("local_port", port))
             self.target_ports[port] = (local_host, local_port)
+            if self.l3_nic is not None:
+                return web.json_response({"ok": True, "port": port, "target": f"{local_host}:{local_port}", "l3_native": True})
             await self.broadcast({"type": "expose_port", "port": port})
             return web.json_response({"ok": True, "port": port, "target": f"{local_host}:{local_port}"})
 
@@ -697,17 +832,83 @@ class MultiClientHub:
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", self.control_port)
         await site.start()
+        if self.control_unix_socket is not None:
+            self.control_unix_socket.parent.mkdir(parents=True, exist_ok=True)
+            self.control_unix_socket.unlink(missing_ok=True)
+            unix_site = web.UnixSite(runner, str(self.control_unix_socket))
+            await unix_site.start()
+            self.control_unix_socket.chmod(0o666)
+            print(f"[hub] Relay control API also listening on unix:{self.control_unix_socket}", flush=True)
         print(f"[hub] Relay control API listening on 127.0.0.1:{self.control_port}", flush=True)
         return runner
 
     async def run(self) -> None:
         runner = await self.start_control_api()
+        if self.l3_nic is not None:
+            self.l3_nic.start(asyncio.get_running_loop(), self._on_l3_outbound)
         try:
             async with ws_serve(self._run_client_ws, "127.0.0.1", self.ws_port, max_size=4 * 1024 * 1024):
                 print(f"[hub] Multi-client relay WebSocket listening on 127.0.0.1:{self.ws_port}", flush=True)
                 await asyncio.Future()
         finally:
+            if self.l3_nic is not None:
+                self.l3_nic.close()
+            self._flush_stats()
             await runner.cleanup()
+
+
+def _add_l3_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--control-unix-socket", default=None)
+    p.add_argument("--l3-nic-mode", choices=["none", "frame-port", "windivert"], default="none")
+    p.add_argument("--l3-frame-port-bin", default=None)
+    p.add_argument("--l3-windivert-dll", default=None)
+    p.add_argument("--l3-ifname", default=None)
+    p.add_argument("--l3-ifindex", type=int, default=0)
+    p.add_argument("--l3-local-ip", default=None)
+    p.add_argument("--l3-peer-ip", action="append", default=[])
+    p.add_argument("--l3-guest-mac", default=None)
+
+
+def _build_l3_nic(args: argparse.Namespace) -> tuple[BaseL3Nic | None, dict[str, str]]:
+    peer_ip_map: dict[str, str] = {}
+    peer_ip_list: list[str] = []
+    for item in args.l3_peer_ip:
+        if "=" in item:
+            pid, ip = item.split("=", 1)
+            peer_ip_map[pid.strip()] = ip.strip()
+            peer_ip_list.append(ip.strip())
+        else:
+            peer_ip_list.append(item.strip())
+    if args.l3_nic_mode == "none":
+        return None, peer_ip_map
+    if not args.l3_local_ip or not peer_ip_list:
+        raise SystemExit("--l3-local-ip and at least one --l3-peer-ip are required when --l3-nic-mode != none")
+    if args.l3_nic_mode == "frame-port":
+        if not args.l3_frame_port_bin or not args.l3_ifname:
+            raise SystemExit("--l3-frame-port-bin and --l3-ifname are required for frame-port mode")
+        return (
+            FramePortL3Nic(
+                frame_port_bin=args.l3_frame_port_bin,
+                ifname=args.l3_ifname,
+                local_ip=args.l3_local_ip,
+                peer_ips=peer_ip_list,
+                guest_mac=args.l3_guest_mac,
+            ),
+            peer_ip_map,
+        )
+    if args.l3_nic_mode == "windivert":
+        if not args.l3_windivert_dll or not args.l3_ifindex:
+            raise SystemExit("--l3-windivert-dll and --l3-ifindex are required for windivert mode")
+        return (
+            WinDivertL3Nic(
+                dll_path=args.l3_windivert_dll,
+                if_index=args.l3_ifindex,
+                local_ip=args.l3_local_ip,
+                peer_ips=peer_ip_list,
+            ),
+            peer_ip_map,
+        )
+    raise SystemExit(f"Unsupported --l3-nic-mode={args.l3_nic_mode}")
 
 
 def main() -> int:
@@ -728,6 +929,7 @@ def main() -> int:
         p.add_argument("--origin", default=None)
         p.add_argument("--ready", required=True)
         p.add_argument("--stats", required=True)
+        _add_l3_args(p)
 
     p_hub = sub.add_parser("hub")
     p_hub.add_argument("--cert", required=True)
@@ -738,11 +940,14 @@ def main() -> int:
     p_hub.add_argument("--ws-port", type=int, default=19441)
     p_hub.add_argument("--ready", required=True)
     p_hub.add_argument("--stats", required=True)
+    _add_l3_args(p_hub)
 
     args = parser.parse_args()
     if args.cmd == "identity":
         generate_identity(Path(args.work_dir))
         return 0
+
+    l3_nic, peer_ip_map = _build_l3_nic(args)
 
     if args.cmd == "hub":
         peers: dict[str, Path] = {}
@@ -758,6 +963,10 @@ def main() -> int:
             ws_port=args.ws_port,
             ready_file=Path(args.ready),
             stats_file=Path(args.stats),
+            l3_nic=l3_nic,
+            l3_local_ip=args.l3_local_ip,
+            peer_ips=peer_ip_map,
+            control_unix_socket=Path(args.control_unix_socket) if args.control_unix_socket else None,
         )
         asyncio.run(hub.run())
         return 0
@@ -773,6 +982,8 @@ def main() -> int:
         origin=args.origin,
         ready_file=Path(args.ready),
         stats_file=Path(args.stats),
+        l3_nic=l3_nic,
+        control_unix_socket=Path(args.control_unix_socket) if args.control_unix_socket else None,
     )
     asyncio.run(bridge.run())
     return 0

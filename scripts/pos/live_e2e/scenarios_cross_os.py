@@ -348,7 +348,7 @@ def run_master(
                     break
                 time.sleep(1.0)
 
-        iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else "Ethernet")
+        iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
         ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=18, direction="down")
         time.sleep(0.8)
@@ -507,7 +507,7 @@ def run_client(
         rpc_port = str(host_info["rpc_port"])
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
-        iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("eth0" if ui.platform == "android" else "Ethernet"))
+        iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
         for _ in range(10):
             if ui.find_node("Explicit branch LAN attachment", timeout_ms=1500, scroll_attempts=0):
                 break

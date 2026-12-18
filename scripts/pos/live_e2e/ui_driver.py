@@ -42,6 +42,38 @@ def _import_uita(library_dir: Path):
 def http_json(url: str, method: str = "GET", payload: dict | None = None, timeout: float = 30.0) -> dict:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
+    if url.startswith("unix://"):
+        import http.client
+        import socket as _socket
+
+        rest = url[len("unix://"):]
+        # Format: unix:///path/to/sock|/endpoint?query (or unix:///path/to/sock/endpoint)
+        if "|" in rest:
+            sock_path, req_path = rest.split("|", 1)
+        else:
+            idx = rest.find(".sock/")
+            if idx == -1:
+                raise ValueError(f"Invalid unix:// URL (expected .sock/ or |): {url}")
+            sock_path = rest[: idx + len(".sock")]
+            req_path = rest[idx + len(".sock") :]
+
+        class _UnixHTTPConnection(http.client.HTTPConnection):
+            def connect(self):
+                s = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+                s.settimeout(self.timeout)
+                s.connect(sock_path)
+                self.sock = s
+
+        conn = _UnixHTTPConnection("localhost", timeout=timeout)
+        try:
+            conn.request(method, req_path, body=data, headers=headers)
+            resp = conn.getresponse()
+            body = resp.read().decode("utf-8")
+            if resp.status >= 400:
+                raise urllib.error.HTTPError(url, resp.status, resp.reason, resp.headers, io.BytesIO(body.encode("utf-8")))
+            return json.loads(body)
+        finally:
+            conn.close()
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
