@@ -110,6 +110,7 @@ jobs:
               sleep 1
             done
             test -s "$relay/public/origin"
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 60
             echo "Relay tunnel origin published."
           fi
 
@@ -395,7 +396,7 @@ jobs:
           if [[ "$POS_ROLE" == "client" ]]; then
             RELAY_ROLE="client"
             test -s "$relay/peer/origin"
-            ORIGIN_ARGS=(--origin "$(cat "$relay/peer/origin")")
+            ORIGIN_ARGS=(--origin "$(tr -d '\r\n' < "$relay/peer/origin")")
           fi
 
           L3_ARGS=(

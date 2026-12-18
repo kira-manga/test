@@ -117,6 +117,7 @@ jobs:
               sleep 1
             done
             test -s "$relay/public/origin"
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 60
             echo "3-way relay tunnel origin published."
           fi
 
@@ -441,7 +442,7 @@ jobs:
               --bind-ip "127.0.0.1" \
               --control-port 19440 \
               --ws-port 8788 \
-              --origin "$(cat "$relay/peers/master/origin")" \
+              --origin "$(tr -d '\r\n' < "$relay/peers/master/origin")" \
               --ready "$relay/ready" \
               --stats "$report/relay-stats-${POS_NODE_ID}.json" \
               ${UNIX_CTRL_ARGS[@]+"${UNIX_CTRL_ARGS[@]}"} \

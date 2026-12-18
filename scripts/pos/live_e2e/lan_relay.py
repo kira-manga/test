@@ -19,11 +19,13 @@ import hashlib
 from ipaddress import IPv4Address
 import json
 from pathlib import Path
+import socket
 import ssl
 import subprocess
 import sys
 import time
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
+import urllib.request
 
 from aiohttp import web
 import websockets
@@ -76,6 +78,45 @@ def verify_nonce_ed25519(cert_path: Path, nonce_bytes: bytes, sig_b64: str) -> b
         in_p.unlink(missing_ok=True)
         sig_p.unlink(missing_ok=True)
         pub_p.unlink(missing_ok=True)
+
+
+def resolve_via_doh(hostname: str) -> str | None:
+    """Resolve an IPv4 A record via Cloudflare/Google DNS-over-HTTPS, bypassing stale OS NXDOMAIN caches."""
+    q = quote(hostname.strip(), safe="")
+    for url in (
+        f"https://1.1.1.1/dns-query?name={q}&type=A",
+        f"https://8.8.8.8/resolve?name={q}&type=A",
+    ):
+        try:
+            req = urllib.request.Request(url, headers={"Accept": "application/dns-json"})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if data.get("Status") != 0:
+                continue
+            for ans in data.get("Answer") or ():
+                if ans.get("type") == 1 and ans.get("data"):
+                    candidate = str(ans["data"]).strip()
+                    IPv4Address(candidate)
+                    return candidate
+        except Exception:
+            continue
+    return None
+
+
+def wait_for_origin_dns(origin_file: Path, timeout_sec: int = 60) -> None:
+    raw = origin_file.read_text(encoding="utf-8").strip()
+    origin_file.write_text(raw + "\n", encoding="utf-8")
+    host = urlsplit(raw).hostname
+    if not host:
+        return
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        ip = resolve_via_doh(host)
+        if ip:
+            print(f"[wait-dns] {host} resolved via DoH -> {ip}", flush=True)
+            return
+        time.sleep(2)
+    print(f"[wait-dns] WARNING: {host} did not resolve via DoH within {timeout_sec}s; continuing anyway", flush=True)
 
 
 def generate_identity(work_dir: Path) -> None:
@@ -460,22 +501,43 @@ class RelayBridge:
                     await asyncio.Future()
             else:
                 assert self.origin
-                parsed = urlsplit(self.origin)
+                clean_origin = self.origin.strip()
+                parsed = urlsplit(clean_origin)
                 scheme = "wss" if parsed.scheme == "https" else "ws"
+                hostname = parsed.hostname or ""
+                port = parsed.port or (443 if scheme == "wss" else 80)
                 ws_url = f"{scheme}://{parsed.netloc}/"
+                print(f"[client] Target relay WebSocket URL: {ws_url!r}", flush=True)
                 consecutive_failures = 0
                 while consecutive_failures < 120:
+                    raw_sock = None
                     try:
-                        async with ws_connect(
-                            ws_url,
-                            max_size=4 * 1024 * 1024,
-                            ping_interval=20,
-                            ping_timeout=20,
-                        ) as ws:
+                        connect_kwargs: dict = {
+                            "max_size": 4 * 1024 * 1024,
+                            "ping_interval": 20,
+                            "ping_timeout": 20,
+                        }
+                        try:
+                            socket.getaddrinfo(hostname, port)
+                        except OSError:
+                            doh_ip = await asyncio.to_thread(resolve_via_doh, hostname)
+                            if doh_ip:
+                                print(f"[client] OS DNS failed for {hostname}; resolved via DoH -> {doh_ip}", flush=True)
+                                raw_sock = await asyncio.to_thread(socket.create_connection, (doh_ip, port), 15)
+                                connect_kwargs["sock"] = raw_sock
+                                if scheme == "wss":
+                                    connect_kwargs["server_hostname"] = hostname
+                        async with ws_connect(ws_url, **connect_kwargs) as ws:
+                            raw_sock = None
                             consecutive_failures = 0
                             await self._run_ws_session(ws)
                             print("[client] Relay session closed; reconnecting...", flush=True)
                     except Exception as exc:
+                        if raw_sock is not None:
+                            try:
+                                raw_sock.close()
+                            except Exception:
+                                pass
                         consecutive_failures += 1
                         print(f"[client] Connect attempt {consecutive_failures} failed: {exc}", flush=True)
                         await asyncio.sleep(3)
@@ -918,6 +980,10 @@ def main() -> int:
     p_id = sub.add_parser("identity")
     p_id.add_argument("--work-dir", required=True)
 
+    p_dns = sub.add_parser("wait-dns")
+    p_dns.add_argument("--origin-file", required=True)
+    p_dns.add_argument("--timeout", type=int, default=60)
+
     for role in ("server", "client"):
         p = sub.add_parser(role)
         p.add_argument("--cert", required=True)
@@ -945,6 +1011,9 @@ def main() -> int:
     args = parser.parse_args()
     if args.cmd == "identity":
         generate_identity(Path(args.work_dir))
+        return 0
+    if args.cmd == "wait-dns":
+        wait_for_origin_dns(Path(args.origin_file), timeout_sec=args.timeout)
         return 0
 
     l3_nic, peer_ip_map = _build_l3_nic(args)
