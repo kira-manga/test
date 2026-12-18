@@ -563,8 +563,9 @@ class PosLiveUiSession:
                 self._enter_focused_text(value, replace=replace)
                 return
             if attempt < scroll_attempts:
-                self.scroll_down()
-                time.sleep(0.35)
+                mult = 2 if self.platform == "windows" else (3 if self.platform == "macos" else 1)
+                self.scroll_down(multiplier=mult)
+                time.sleep(0.32)
 
         slug = label_contains[:24].replace(" ", "_").replace("/", "_")
         self.screenshot("diagnostics", f"missing_pw_{slug}", f"Missing password control: {label_contains}")
