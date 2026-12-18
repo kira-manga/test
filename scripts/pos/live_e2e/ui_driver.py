@@ -354,16 +354,26 @@ class PosLiveUiSession:
             self._dump_diagnostic_tree(f"missing_{slug}")
             raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
 
+        last_cy: float | None = None
         for attempt in range(scroll_attempts + 4):
             node = found["node"]
             b = node.get("bounds") or {}
+            if b and b.get("height", 0) > 0:
+                last_cy = b["y"] + b.get("height", 0) / 2.0
             # Pre-scroll on macOS and Windows (where top header/menu or bottom Dock/Taskbar can intercept clicks)
             # when clearly outside the safe viewport. On Linux AT-SPI2 / mobile, try semantic element.click first
             # because AT-SPI2 can report stale unscrolled bounds on non-focusable rows even when visually onscreen.
-            if self.platform in ("macos", "windows") and b and not self._is_onscreen(node):
-                cy = b["y"] + b.get("height", 0) / 2.0
-                if cy < 95:
+            if self.platform in ("macos", "windows") and not self._is_onscreen(node):
+                if b and b.get("height", 0) > 0:
+                    cy = b["y"] + b.get("height", 0) / 2.0
+                    if cy < 95:
+                        self.scroll_up()
+                    else:
+                        self.scroll_down()
+                elif last_cy is not None and last_cy > self.height / 2.0:
+                    # We previously saw it below the fold, scrolled down, and overshot it past the top.
                     self.scroll_up()
+                    last_cy = 0.0
                 else:
                     self.scroll_down()
                 time.sleep(0.35)
@@ -498,7 +508,9 @@ class PosLiveUiSession:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
             # In ui-test-actions desktop_driver.py, positive dy scrolls DOWN across Linux, Windows, and macOS.
-            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": 10}, check=False)
+            # Windows wheel notches scroll ~3 lines each; dy=3 (~180px) avoids overshooting controls off a 768px viewport.
+            dy = 3 if self.platform == "windows" else 8
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def scroll_up(self) -> None:
         if self.platform in ("android", "ios"):
@@ -513,7 +525,8 @@ class PosLiveUiSession:
         else:
             cx = max(200, self.width // 2)
             cy = max(200, self.height // 2)
-            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -10}, check=False)
+            dy = -3 if self.platform == "windows" else -8
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def record_step(self, feature: str, name: str, fn):
         t0 = time.monotonic()
