@@ -346,6 +346,10 @@ class PosLiveUiSession:
             node = found["node"]
             b = node.get("bounds") or {}
             if b and not self._is_onscreen(node):
+                print(
+                    f"[{self.platform}] node '{text_contains}' offscreen attempt={attempt} bounds={b} viewport={self.width}x{self.height}",
+                    flush=True,
+                )
                 cy = b["y"] + b.get("height", 0) / 2.0
                 if cy < 60:
                     self.scroll_up()
@@ -362,9 +366,13 @@ class PosLiveUiSession:
                 return node
             except ClientError as exc:
                 msg = str(exc).lower()
-                if "not_actionable" in msg and "offscreen" not in msg and b and self._is_onscreen(node):
-                    # On Linux AT-SPI2 / Windows JAB, Compose Text inside a selectable Row/Radio/Checkbox
-                    # is exposed as a non-actionable label while the enclosing Row handles pointer clicks.
+                print(
+                    f"[{self.platform}] element.click failed attempt={attempt} label={text_contains!r} role={node.get('role')} bounds={b} exc={exc}",
+                    flush=True,
+                )
+                if b and b.get("width", 0) > 0 and b.get("height", 0) > 0 and self._is_onscreen(node) and (
+                    "not_actionable" in msg or "unclickable" in msg
+                ):
                     cx = int(b["x"] + b["width"] / 2.0)
                     cy = int(b["y"] + b["height"] / 2.0)
                     self.cmd("pointer.click", {"x": cx, "y": cy})
