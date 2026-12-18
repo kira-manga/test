@@ -3817,7 +3817,12 @@ public class LocalSetupCoordinator(
                     }
                 }
                 if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
-                withSetupLock(gate) { stopLanPairingCourierLocked() }
+                val preservePairingCourier = target.freshPairingOriginal?.action?.originalActionId?.let { pairingActionId ->
+                    pairingActionId == target.deviceAdmissionOriginal?.actionId
+                } == true
+                if (!preservePairingCourier) {
+                    withSetupLock(gate) { stopLanPairingCourierLocked() }
+                }
                 target.deviceAdmissionOriginal = null
                 change { it.copy(phase = LocalSetupPhase.INSTALLATION_RETAINED,
                     deviceAdmissions = null, deviceAdmission = null, problem = null) }
