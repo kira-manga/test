@@ -263,16 +263,19 @@ def run_master(
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
-            # 4. Return to setup -> re-open pairing (check both directions on mobile!) -> send Master approval over LAN
+            # 4. Return to setup -> re-open pairing -> send Master approval over LAN
             # "Retain original history and return to setup" sits BELOW "Admit this approved original device" on DeviceAdmissionScreen.
-            ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=20, direction="down")
-            time.sleep(1.5)
+            for _ret_attempt in range(3):
+                ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=24, direction="down")
+                time.sleep(2.0)
+                if not ui.find_node("Retained original device admission", timeout_ms=1500, scroll_attempts=0):
+                    break
             if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
                 ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
                 time.sleep(1.2)
             if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=2000, scroll_attempts=0):
-                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=18, direction="down"):
-                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=18, direction="down")
+                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=20, direction="down"):
+                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=20, direction="down")
                 else:
                     ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=24, direction="up")
                 time.sleep(2.0)
@@ -289,22 +292,37 @@ def run_master(
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})
             relay.wait_phase(_phase("client_approval_fetched", client_count, s), timeout=240.0)
-            if s < client_count:
-                safe_click_any(ui, ["Retain original history and return"], timeout_ms=5000, scroll_attempts=10, direction="up")
-                time.sleep(1.0)
+            # Always exit FRESH_DEVICE_PAIRING back to LocalSetupScreen (view.phase = INSTALLATION_RETAINED)
+            # so both Client 2 pairing (3-way) AND "Verify & activate Master for LAN hosting" are rendered!
+            # "Retain original history and return" sits BELOW FastMasterLanPairingCard (scroll DOWN).
+            for _exit_attempt in range(3):
+                if safe_click_any(ui, ["Retain original history and return"], timeout_ms=8000, scroll_attempts=28, direction="down"):
+                    time.sleep(2.0)
+                    if not ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
+                        break
+                elif safe_click_any(ui, ["Retain original history and return"], timeout_ms=5000, scroll_attempts=16, direction="up"):
+                    time.sleep(2.0)
+                    if not ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
+                        break
 
         ui.record_step("cross_os_master", f"lan_pairing_handshake{suffix}", complete_pairing_handshake)
 
     def start_lan_host_and_coordinate_live_work():
-        # Return to LocalSetupScreen if we are on the tall pairing screen (optional, cleaner scroll),
-        # then scroll cleanly UP to Explicit branch LAN attachment and activate Master for LAN hosting if needed.
+        # Ensure we are on LocalSetupScreen (INSTALLATION_RETAINED), where LocalSetupLanSection shows
+        # "Verify & activate Master for LAN hosting" -> "Find local networks" -> "Start LAN Host on this existing Master".
+        if ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
+            safe_click_any(ui, ["Retain original history and return"], timeout_ms=8000, scroll_attempts=28, direction="down")
+            time.sleep(2.0)
+        if ui.find_node("Review setup again", timeout_ms=1500, scroll_attempts=0):
+            ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
+            time.sleep(1.2)
         _scroll_to_lan_section_top(ui)
-        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=3000, scroll_attempts=5, direction="down"):
-            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=5, direction="down")
+        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=8, direction="down"):
+            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=8, direction="down")
             # Wait for operational Master reopen to complete and reveal "Find local networks"
-            wait_deadline = time.monotonic() + 20.0
+            wait_deadline = time.monotonic() + 25.0
             while time.monotonic() < wait_deadline:
-                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=2, direction="down"):
+                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=3, direction="down"):
                     break
                 time.sleep(1.0)
 
