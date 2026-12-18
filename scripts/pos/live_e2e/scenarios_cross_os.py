@@ -87,14 +87,12 @@ def extract_assigned_lan_port(ui: PosLiveUiSession, lan_ip: str) -> int | None:
 
 
 def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
-    """Scroll UP cleanly to the 'Explicit branch LAN attachment' heading (Item 0) so we never overshoot to the bottom."""
-    for _ in range(20):
-        if ui.find_node("Explicit branch LAN attachment", timeout_ms=900, scroll_attempts=0):
-            return
-        ui.scroll_up(multiplier=5)
-        time.sleep(0.22)
-    # Fallback in case we are already above it (e.g. on LocalSetupScreen)
-    ui.find_node("Explicit branch LAN attachment", timeout_ms=3000, scroll_attempts=10, direction="down")
+    """Scroll unconditionally back to the very top of LocalSetupScreen before scanning down into LocalSetupLanSection.
+    On Windows (Java Access Bridge), find_node(..., scroll_attempts=0) matches offscreen Column children,
+    so stopping on an offscreen match would leave the viewport at the bottom of the screen."""
+    for _ in range(12):
+        ui.scroll_up(multiplier=6)
+        time.sleep(0.15)
 
 
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
@@ -278,10 +276,14 @@ def run_master(
 
             # 4. Return to setup -> re-open pairing -> send Master approval over LAN
             # "Retain original history and return to setup" sits BELOW "Admit this approved original device" on DeviceAdmissionScreen.
-            # NOTE: Verify navigation by checking the button itself disappeared (not the offscreen header at the top of DeviceAdmissionScreen!).
+            # NOTE: Verify navigation by checking the button itself disappeared (and tolerate stale-snapshot if the tap already navigated!).
             for _ret_attempt in range(4):
-                if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=24, direction="down"):
-                    time.sleep(2.2)
+                try:
+                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=24, direction="down"):
+                        time.sleep(2.2)
+                except Exception as exc:
+                    print(f"[master:{ui.platform}] return-to-setup tap caught {exc!r} (checking if already navigated)", flush=True)
+                    time.sleep(1.5)
                 if not ui.find_node("Retain original history and return to setup", timeout_ms=1500, scroll_attempts=0) and not ui.find_node("Original admission recorded", timeout_ms=1500, scroll_attempts=0):
                     break
             # Fallback if Android stayed on DeviceAdmissionScreen: route cleanly via Device choices -> LIVE setup

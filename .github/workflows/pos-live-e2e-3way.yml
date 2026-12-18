@@ -277,7 +277,6 @@ jobs:
               print(next(d["udid"] for k in reversed(sorted(data)) if ".iOS-" in k for d in data[k] if d["name"].startswith("iPhone") and d["isAvailable"]))
               ')"
               xcrun simctl bootstatus "$SIM_UDID" -b
-              codesign --force --sign - --generate-entitlement-der --entitlements apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements "$APP_BUNDLE"
               xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
               SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
               echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"

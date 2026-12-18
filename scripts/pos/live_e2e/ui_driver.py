@@ -577,7 +577,18 @@ class PosLiveUiSession:
         return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
 
     def _enter_focused_text(self, value: str, *, replace: bool = True) -> None:
-        time.sleep(0.2)
+        time.sleep(0.45 if self.platform == "ios" else 0.2)
+        if self.platform == "ios":
+            # On iOS Simulator (Compose Multiplatform UITextInput + AXe), text.replace can drop
+            # text on freshly-focused empty fields; prefer direct text.insert when empty or retry.
+            if replace:
+                r = self.cmd("text.replace", {"text": value}, check=False)
+                if isinstance(r, dict) and r.get("ok") is False:
+                    self.cmd("text.insert", {"text": value}, check=False)
+            else:
+                self.cmd("text.insert", {"text": value}, check=False)
+            time.sleep(0.4)
+            return
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
             # Note: cmd() returns reply.get("result", {}) on ok=True (which may be {}),
@@ -604,7 +615,7 @@ class PosLiveUiSession:
         direction: str = "down",
         exact_only: bool = False,
     ) -> None:
-        self._bring_onscreen_and_click(
+        node = self._bring_onscreen_and_click(
             label_contains,
             timeout_ms=8000,
             scroll_attempts=scroll_attempts,
@@ -612,6 +623,34 @@ class PosLiveUiSession:
             exact_only=exact_only,
             prefer_editable=True,
         )
+        if self.platform == "ios":
+            # On iOS Simulator, verify the typed text actually landed in the field; if not, tap
+            # its center directly and use text.insert (handles Compose UITextInput focus latency).
+            self._enter_focused_text(value, replace=replace)
+            probe = value.strip()
+            if probe and not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
+                b = node.get("bounds") or {}
+                if b and b.get("width", 0) > 0 and b.get("height", 0) > 0:
+                    cx = int(b["x"] + b["width"] / 2.0)
+                    cy = int(b["y"] + b["height"] / 2.0)
+                    self.cmd("pointer.click", {"x": cx, "y": cy}, check=False)
+                    time.sleep(0.5)
+                self.cmd("text.insert", {"text": value}, check=False)
+                time.sleep(0.4)
+                if not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
+                    # Second fallback: re-click via element.click + direct text.insert
+                    self._bring_onscreen_and_click(
+                        label_contains,
+                        timeout_ms=5000,
+                        scroll_attempts=2,
+                        direction=direction,
+                        exact_only=exact_only,
+                        prefer_editable=True,
+                    )
+                    time.sleep(0.5)
+                    self.cmd("text.insert", {"text": value}, check=False)
+                    time.sleep(0.4)
+            return
         self._enter_focused_text(value, replace=replace)
 
     def fill_password(

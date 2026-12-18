@@ -266,32 +266,9 @@ jobs:
           ))
           ')"
           xcrun simctl bootstatus "$SIM_UDID" -b
-          # Sign Simulator .app with keychain-access-groups ONLY (matching UkkeraPos.entitlements; omitting fake application-identifier which iOS 26.2 SpringBoard/SBMainWorkspace denies)
-          cat > "$work/sim-keychain.entitlements" <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>keychain-access-groups</key>
-            <array>
-              <string>TEAM123456.com.ukkera.pos.local</string>
-            </array>
-          </dict>
-          </plist>
-          EOF
-          cp -R "$APP_BUNDLE" "$work/app/UkkeraPos-orig.app"
-          codesign --force --sign - --identifier "$BUNDLE_ID" --generate-entitlement-der --entitlements "$work/sim-keychain.entitlements" "$APP_BUNDLE"
-          codesign --verify --strict --verbose=2 "$APP_BUNDLE"
+          # Install & launch the original xcodebuild-signed Simulator .app directly (re-signing with custom entitlements causes iOS 26.2 SBMainWorkspace denial)
           xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          if ! SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"; then
-            echo "Keychain-entitlement signed launch failed; stdout/stderr/crash:"
-            cat "$work/report/ios-stdout.log" "$work/report/ios-stderr.log" 2>/dev/null || true
-            ls -la "$HOME/Library/Logs/DiagnosticReports/" 2>/dev/null | tail -n 20 || true
-            echo "Retrying with original xcodebuild-signed .app (no re-sign)..."
-            xcrun simctl uninstall "$SIM_UDID" "$BUNDLE_ID" || true
-            xcrun simctl install "$SIM_UDID" "$work/app/UkkeraPos-orig.app"
-            SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"
-          fi
+          SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"
           echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
           echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
