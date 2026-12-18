@@ -230,7 +230,7 @@ jobs:
                   }
                 }
                 if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 | Out-Host
+                  & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
                 }
                 \$octets = '$POS_PEER_IP'.Split('.')
                 \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
@@ -472,7 +472,7 @@ jobs:
                 if ping -c 1 -W 2000 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
                 ;;
               windows)
-                if ping -n 1 -w 2000 "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
+                if ping -n 1 -w 2000 -S "$POS_LOCAL_IP" "$POS_PEER_IP" >/dev/null 2>&1; then PING_OK=1; break; fi
                 ;;
             esac
             sleep 2

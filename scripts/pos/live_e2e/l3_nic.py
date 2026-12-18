@@ -327,6 +327,10 @@ class WinDivertL3Nic(BaseL3Nic):
         self._dll = None
         self._handle = None
         self._send_lock = threading.Lock()
+        self._snat_lock = threading.Lock()
+        # Maps (ip_proto, local_port) -> original Azure host IPv4 bytes for unbound Windows sockets
+        # when the private 192.168.137.x alias has skipassource=true.
+        self._snat_flows: dict[tuple[int, int], bytes] = {}
         self._reader_thread: threading.Thread | None = None
         self._closed = False
 
@@ -365,8 +369,9 @@ class WinDivertL3Nic(BaseL3Nic):
 
         peer_expr = " or ".join(f"ip.DstAddr == {ip}" for ip in self.peer_ip_strs)
         flt = (
-            f"outbound and ip and ip.SrcAddr == {self.local_ip_str} and "
-            f"(({peer_expr}) or (ip.DstAddr == 224.0.0.251 and udp.DstPort == 5353))"
+            f"outbound and ip and ("
+            f"({peer_expr}) or "
+            f"(ip.SrcAddr == {self.local_ip_str} and ip.DstAddr == 224.0.0.251 and udp.DstPort == 5353))"
         )
         handle = dll.WinDivertOpen(flt.encode("ascii"), self.WINDIVERT_LAYER_NETWORK, 0, 0)
         if not handle or handle == self.INVALID_HANDLE_VALUE:
@@ -394,6 +399,18 @@ class WinDivertL3Nic(BaseL3Nic):
                 # Ensure valid checksums before sending across bridge
                 dll.WinDivertHelperCalcChecksums(buf, n, ctypes.byref(addr), 0)
                 pkt = bytes(buf[:n])
+                if pkt[12:16] != self.local_ip and pkt[16:20] in self.peer_ips:
+                    # Unbound Windows socket sourced from Azure host IP (due to skipassource=true):
+                    # rewrite SrcAddr -> self.local_ip and remember (proto, sport) for reply reverse-NAT.
+                    ihl = (pkt[0] & 0x0F) * 4
+                    proto = pkt[9]
+                    if ihl >= 20 and len(pkt) >= ihl + 4 and proto in (6, 17):
+                        sport, = struct.unpack("!H", pkt[ihl:ihl + 2])
+                        with self._snat_lock:
+                            self._snat_flows[(proto, sport)] = pkt[12:16]
+                        ba = bytearray(pkt)
+                        ba[12:16] = self.local_ip
+                        pkt = fix_ipv4_checksums(bytes(ba))
                 if not is_permitted_ipv4(pkt, {self.local_ip}, self.peer_ips):
                     continue
                 loop.call_soon_threadsafe(on_outbound_ipv4, pkt)
@@ -411,7 +428,19 @@ class WinDivertL3Nic(BaseL3Nic):
             return
         if not is_permitted_ipv4(ipv4_bytes, self.peer_ips, {self.local_ip}):
             return
-        fixed = fix_ipv4_checksums(ipv4_bytes)
+        pkt = ipv4_bytes
+        if pkt[16:20] == self.local_ip:
+            ihl = (pkt[0] & 0x0F) * 4
+            proto = pkt[9]
+            if ihl >= 20 and len(pkt) >= ihl + 4 and proto in (6, 17):
+                dport, = struct.unpack("!H", pkt[ihl + 2:ihl + 4])
+                with self._snat_lock:
+                    orig_src = self._snat_flows.get((proto, dport))
+                if orig_src is not None:
+                    ba = bytearray(pkt)
+                    ba[16:20] = orig_src
+                    pkt = bytes(ba)
+        fixed = fix_ipv4_checksums(pkt)
         n = len(fixed)
         buf = (ctypes.c_ubyte * n).from_buffer_copy(fixed)
         addr = _WinDivertAddress()
