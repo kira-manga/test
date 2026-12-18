@@ -377,9 +377,9 @@ class PosLiveUiSession:
             params["hold_ms"] = 50
         return params
 
-    def _bring_onscreen_and_click(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
+    def _bring_onscreen_and_click(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10, direction: str = "down") -> dict:
         _, ClientError, _ = _import_uita(self.library_dir)
-        found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+        found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
         if not found:
             slug = text_contains[:24].replace(" ", "_").replace("/", "_")
             self.screenshot("diagnostics", f"missing_{slug}", f"Missing control: {text_contains}")
@@ -387,7 +387,7 @@ class PosLiveUiSession:
             raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
 
         last_cy: float | None = None
-        for attempt in range(scroll_attempts + 4):
+        for attempt in range(scroll_attempts + 6):
             node = found["node"]
             b = node.get("bounds") or {}
             if b and b.get("height", 0) > 0:
@@ -405,6 +405,8 @@ class PosLiveUiSession:
                         self.scroll_up(multiplier=boost)
                     else:
                         self.scroll_down(multiplier=boost)
+                elif direction == "up":
+                    self.scroll_up(multiplier=4)
                 elif last_cy is not None and last_cy > self.height / 2.0:
                     # We previously saw it below the fold, scrolled down, and overshot it past the top.
                     self.scroll_up()
@@ -449,8 +451,8 @@ class PosLiveUiSession:
                     return node
                 if "offscreen" in msg or "not_actionable" in msg or "not_visible" in msg or "hidden" in msg:
                     self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
-                    if b and (b["y"] + b.get("height", 0) / 2.0) < 95:
-                        self.scroll_up()
+                    if (b and (b["y"] + b.get("height", 0) / 2.0) < 95) or direction == "up":
+                        self.scroll_up(multiplier=2 if direction == "up" else 1)
                     else:
                         self.scroll_down()
                     time.sleep(0.4)
@@ -461,8 +463,8 @@ class PosLiveUiSession:
                 raise
         raise AssertionError(f"[{self.platform}] Control '{text_contains}' remained offscreen/unclickable after {scroll_attempts} scrolls")
 
-    def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10) -> dict:
-        return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+    def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10, direction: str = "down") -> dict:
+        return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
 
     def _enter_focused_text(self, value: str, *, replace: bool = True) -> None:
         time.sleep(0.2)
