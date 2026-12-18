@@ -441,6 +441,9 @@ public object IosSelfOwnedEnrollmentSource {
         containerBase: String,
         originalOnly: Boolean,
     ): LocalProvisionerOpenResult {
+        check(!iosInstalledIdentityPhysicalDeviceTarget) {
+            "iOS simulator fixture enrollment source is refused on physical iOS targets"
+        }
         val targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget)
         return openInternal(
             composition = composition,
@@ -1616,27 +1619,37 @@ public object IosSelfOwnedInstallationOwner {
         composition: SelfOwnedIosCompositionNamespaceV1,
         expectedTarget: SelfOwnedIosActiveAppIdentityV2,
         containerBase: String,
-    ): SelfOwnedNativeOpenResult = openInternal(
-        composition = composition,
-        targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
-        containerBase = containerBase,
-        appIdGroup = null,
-        preparation = true,
-        isSimulatorFixture = true,
-    )
+    ): SelfOwnedNativeOpenResult {
+        check(!iosInstalledIdentityPhysicalDeviceTarget) {
+            "iOS simulator fixture installation owner is refused on physical iOS targets"
+        }
+        return openInternal(
+            composition = composition,
+            targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+            containerBase = containerBase,
+            appIdGroup = null,
+            preparation = true,
+            isSimulatorFixture = true,
+        )
+    }
 
     public fun openForSimulatorFixture(
         composition: SelfOwnedIosCompositionNamespaceV1,
         expectedTarget: SelfOwnedIosActiveAppIdentityV2,
         containerBase: String,
-    ): SelfOwnedNativeOpenResult = openInternal(
-        composition = composition,
-        targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
-        containerBase = containerBase,
-        appIdGroup = null,
-        preparation = false,
-        isSimulatorFixture = true,
-    )
+    ): SelfOwnedNativeOpenResult {
+        check(!iosInstalledIdentityPhysicalDeviceTarget) {
+            "iOS simulator fixture installation owner is refused on physical iOS targets"
+        }
+        return openInternal(
+            composition = composition,
+            targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+            containerBase = containerBase,
+            appIdGroup = null,
+            preparation = false,
+            isSimulatorFixture = true,
+        )
+    }
 
     /** Transfers owned iOS native custody from [context] to the Master service or receipt owner. */
     public fun claimIosTargetCustody(context: SelfOwnedLocalSecurityContext): IosOriginalTargetCustody? {
@@ -2432,35 +2445,45 @@ public class IosClientPairingTarget private constructor(
             deviceName: String,
             deviceId: DomainId = DomainId.random(),
             appId: AppId = iosCompositionProfile(composition).appId(scope),
-        ): IosClientPairingTarget = requireNotNull(
-            openInternal(
-                composition = composition,
-                targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
-                containerBase = containerBase,
-                appIdGroup = null,
-                scope = scope,
-                deviceName = deviceName,
-                originalOnly = false,
-                isSimulatorFixture = true,
-                explicitDeviceId = deviceId,
-                explicitAppId = appId,
-            ),
-        )
+        ): IosClientPairingTarget {
+            check(!iosInstalledIdentityPhysicalDeviceTarget) {
+                "iOS simulator fixture client pairing target is refused on physical iOS targets"
+            }
+            return requireNotNull(
+                openInternal(
+                    composition = composition,
+                    targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+                    containerBase = containerBase,
+                    appIdGroup = null,
+                    scope = scope,
+                    deviceName = deviceName,
+                    originalOnly = false,
+                    isSimulatorFixture = true,
+                    explicitDeviceId = deviceId,
+                    explicitAppId = appId,
+                ),
+            )
+        }
 
         public fun openExistingForSimulatorFixture(
             composition: SelfOwnedIosCompositionNamespaceV1,
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
             containerBase: String,
-        ): IosClientPairingTarget? = openInternal(
-            composition = composition,
-            targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
-            containerBase = containerBase,
-            appIdGroup = null,
-            scope = null,
-            deviceName = null,
-            originalOnly = true,
-            isSimulatorFixture = true,
-        )
+        ): IosClientPairingTarget? {
+            check(!iosInstalledIdentityPhysicalDeviceTarget) {
+                "iOS simulator fixture client pairing target is refused on physical iOS targets"
+            }
+            return openInternal(
+                composition = composition,
+                targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+                containerBase = containerBase,
+                appIdGroup = null,
+                scope = null,
+                deviceName = null,
+                originalOnly = true,
+                isSimulatorFixture = true,
+            )
+        }
 
         private fun openInternal(
             composition: SelfOwnedIosCompositionNamespaceV1,

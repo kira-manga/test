@@ -41,6 +41,14 @@ class IosAppHost private constructor(
         }
     }
 
+    /** Attach an existing scene [UIViewController] for presentation-bound file adapters without creating a second Compose host. */
+    fun bindViewController(viewController: UIViewController) {
+        check(NSThread.isMainThread && !closed)
+        if (controller != null && controller !== viewController) lockForBackground()
+        controller = viewController
+        resumeForForeground()
+    }
+
     /** Rebind presentation after scene activation; the shared runtime remains locked. */
     fun resumeForForeground() {
         check(NSThread.isMainThread)

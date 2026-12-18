@@ -1,4 +1,5 @@
 import Combine
+import Foundation
 import SwiftUI
 import UIKit
 import UkkeraPos
@@ -6,14 +7,29 @@ import UkkeraPos
 // Each scene retains its own IosPosSceneHost wired to the real local setup/Master and paired
 // Client publication (E3-032 / E3-033, #436). UIKit/SwiftUI contribute no navigation history.
 final class AppBridge: ObservableObject {
-    let host = IosPosSceneHost()
+    let host: IosPosSceneHost
     @Published var isHostingForeground: Bool = false
     @Published var hostingStateName: String = "INACTIVE"
 
+    private static func makeSceneHost() -> IosPosSceneHost {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E"] == "1",
+           let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            let dir = appSupport.appendingPathComponent("ukkera-simulator-qualification", isDirectory: true)
+            if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil {
+                return IosPosSceneHost.companion.forSimulatorQualification(containerBase: dir.path)
+            }
+        }
+        #endif
+        return IosPosSceneHost()
+    }
+
     init() {
-        self.isHostingForeground = host.isHostingForeground
-        self.hostingStateName = host.hostingStateName
-        host.onHostingStateChanged = { [weak self] stateName in
+        let sceneHost = Self.makeSceneHost()
+        self.host = sceneHost
+        self.isHostingForeground = sceneHost.isHostingForeground
+        self.hostingStateName = sceneHost.hostingStateName
+        sceneHost.onHostingStateChanged = { [weak self] stateName in
             let hosting = (stateName == "HOSTING_FOREGROUND")
             DispatchQueue.main.async {
                 guard let self else { return }

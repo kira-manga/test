@@ -6,6 +6,7 @@ import com.ukkera.pos.app.gateway.LocalClientRole
 import com.ukkera.pos.app.gateway.setup.IosForegroundHostingState
 import com.ukkera.pos.app.gateway.setup.IosPairedClientInstallation
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
+import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
@@ -26,6 +27,7 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTokenPolicy
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionVerb
@@ -44,13 +46,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -417,6 +426,76 @@ class IosShippedSceneMasterAndClientNativeSupportingTest {
         } finally {
             removeTempRoot(clientBase)
             removeTempRoot(masterBase)
+        }
+    }
+
+    @Test
+    fun simulatorQualificationHostProvidesIsolatedTrainingCompositionAndPreservesFailClosedProductionDefault(): Unit = runBlocking {
+        // Unsigned production constructor remains fail-closed even inside the simulator.
+        val unsignedProd = IosPosSceneHost()
+        try {
+            assertNull(unsignedProd.setupCoordinator)
+            assertNull(unsignedProd.setupServices)
+        } finally {
+            unsignedProd.closeConfirmed()
+        }
+
+        // Blank simulator qualification container path must be rejected fail-closed.
+        assertFailsWith<IllegalArgumentException> {
+            IosPosSceneHost.forSimulatorQualification("   ")
+        }
+
+        val simBase = createTempRoot("sim-qual")
+        try {
+            val host = IosPosSceneHost.forSimulatorQualification(simBase)
+            try {
+                assertNotNull(host.setupCoordinator)
+                assertNotNull(host.setupServices)
+                assertTrue(host.trainingLocalClient !== host.localClient)
+                assertTrue(host.trainingRuntime !== host.runtime)
+                assertEquals(LocalSetupCompositionMode.LIVE, host.runtime.dependencies.compositionMode)
+                assertEquals(LocalSetupCompositionMode.TRAINING, host.trainingRuntime.dependencies.compositionMode)
+                assertTrue(host.trainingRuntime.dependencies.peripherals === UnavailableLocalPeripheralHardware)
+
+                // Selecting TRAINING_1 creates a coordinator; self-retirement evicts it so reopening allocates a fresh one.
+                val firstTraining1 = withContext(Dispatchers.Main.immediate) {
+                    host.selectTrainingSlotForTest(LocalTrainingCompositionSlot.TRAINING_1)
+                    assertNotNull(host.activeTrainingCoordinatorForTest())
+                }
+                firstTraining1.requestRetirement().await()
+                val evicted = withTimeoutOrNull(5_000L) {
+                    while (host.activeTrainingCoordinatorForTest() != null) {
+                        NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.02))
+                        delay(20L)
+                    }
+                    true
+                }
+                assertEquals(true, evicted, "Self-retired training coordinator must be evicted")
+
+                val secondTraining1 = withContext(Dispatchers.Main.immediate) {
+                    host.selectTrainingSlotForTest(LocalTrainingCompositionSlot.TRAINING_1)
+                    assertNotNull(host.activeTrainingCoordinatorForTest())
+                }
+                assertTrue(secondTraining1 !== firstTraining1, "Re-selecting retired training slot must create a fresh coordinator")
+
+                // Switching TRAINING_1 -> TRAINING_2 retires TRAINING_1 and activates a fresh TRAINING_2 coordinator.
+                withContext(Dispatchers.Main.immediate) {
+                    host.selectTrainingSlotForTest(LocalTrainingCompositionSlot.TRAINING_2)
+                }
+                val training2 = withTimeoutOrNull(5_000L) {
+                    while (true) {
+                        NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.02))
+                        val current = host.activeTrainingCoordinatorForTest()
+                        if (current != null && current !== secondTraining1) return@withTimeoutOrNull current
+                        delay(20L)
+                    }
+                }
+                assertNotNull(training2, "Switching from TRAINING_1 to TRAINING_2 must retire slot 1 and activate slot 2")
+            } finally {
+                host.closeConfirmed()
+            }
+        } finally {
+            removeTempRoot(simBase)
         }
     }
 }
