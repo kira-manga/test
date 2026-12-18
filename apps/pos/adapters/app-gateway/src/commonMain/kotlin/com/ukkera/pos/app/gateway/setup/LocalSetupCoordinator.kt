@@ -396,6 +396,10 @@ public class LocalSetupCoordinator(
                     operation(clear = { head.fill('\u0000'); password.fill('\u0000') }) {
                         // Detach the secret form immediately; the actual admitted job owns its
                         // private buffers through native approval, SQL settlement and ACK.
+                        // Mark this Target lifetime as having invoked fresh installation so LAN Host
+                        // start requires an explicit existing-original reopen through the full
+                        // closed-scan operational startup path before serving remote LAN clients.
+                        withSetupLock(gate) { target.installedInThisLifetime = true }
                         change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null) }
                         presentInstallationResult(master.installOriginal(review.snapshot.definition, review.headLogin, head, password))
                     }
@@ -1281,15 +1285,38 @@ public class LocalSetupCoordinator(
     override fun reopenOperationalMasterForLanHost() {
         start(LocalSetupWork.OPENING_ORIGINAL_INSTALLATION, setOf(LocalSetupPhase.INSTALLATION_RETAINED)) {
             val target = requireTarget()
-            requireOriginal(lanAttachment == null && target.master?.mode?.value != LocalMasterLifecycleMode.OPERATIONAL)
-            operation { openOriginalInstallation(keepPendingOwner = false) }
+            requireOriginal(
+                lanAttachment == null &&
+                    (target.master?.mode?.value != LocalMasterLifecycleMode.OPERATIONAL || target.installedInThisLifetime),
+            )
+            val hadLocalClient = target.localClient != null
+            operation {
+                openOriginalInstallation(keepPendingOwner = false)
+                if (!continueWork() || !hadLocalClient) return@operation
+                val reopened = withSetupLock(gate) {
+                    (native as? Target)?.takeIf {
+                        !retiring &&
+                            view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                            it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                            it.localClient == null
+                    }
+                } ?: return@operation
+                val master = reopened.master ?: return@operation
+                beforeClientHosting()
+                attachOriginalClient(
+                    reopened,
+                    master,
+                    LocalOriginalClientJournalAction.REOPEN_EXISTING,
+                    automatic = false,
+                )
+            }
         }
     }
 
     private fun prepareLanHost(settings: LocalSetupLanSettings, automatic: Boolean): Operation {
         val target = requireTarget()
         val master = target.master ?: throw OriginalRequired()
-        requireOriginal(master.mode.value == LocalMasterLifecycleMode.OPERATIONAL)
+        requireOriginal(master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && !target.installedInThisLifetime)
         val startupProblem = launchProblem(launchRecord.read(), target.context.materialAtOpen.coordinates,
             allowAbsent = !automatic)
         if (startupProblem != null) return operation { refuseLaunch(startupProblem) }
@@ -5758,7 +5785,8 @@ public class LocalSetupCoordinator(
             status = attachment?.status ?: LocalSetupLanStatus.NOT_ATTACHED,
             endpoint = if (retiring || view.locked) null else attachment?.endpoint,
             hostAvailable = available && view.phase in LAN_HOST_PHASES &&
-                target?.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL,
+                target?.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                !target.installedInThisLifetime,
             clientAvailable = available && view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING &&
                 fresh != null && !fresh.lanTransferEntered && original != null && freshTargetOriginal === original &&
                 original.responseActionId != null && original.verifiedMaster?.originalPairingActionId == original.responseActionId &&
@@ -5993,6 +6021,7 @@ public class LocalSetupCoordinator(
         val confirmedFreshPairingRequests = mutableSetOf<DomainId>()
         val confirmedDeviceAdmissionTerminals = mutableSetOf<DomainId>()
         var definition: LocalBranchInstallationSnapshotV2? = null
+        @Volatile var installedInThisLifetime: Boolean = false
         fun beginAttachment() {
             check(!attachmentPending && master == null && receiptOwner == null)
             attachmentPending = true

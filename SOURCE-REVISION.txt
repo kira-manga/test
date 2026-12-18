@@ -1,4 +1,1 @@
-source_repo=ukkera/kmp-apps
-source_branch=development
-source_commit=e38cebb19d1782e41e8c1a49dea814ed23914112
-apps_pos_tree=cbe4d58b7581c1f2c809a350ba487eada6ce1903
+commit=01ea64cc5248a0fd0f02f6369e981d65bc453f49
