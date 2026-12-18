@@ -323,8 +323,8 @@ class PosLiveUiSession:
         if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
             return True
         cy = b["y"] + b["height"] / 2.0
-        top_margin = 55 if self.platform == "macos" else 30
-        bottom_margin = 95 if self.platform == "macos" else 40
+        top_margin = 90 if self.platform in ("macos", "windows") else 30
+        bottom_margin = 95 if self.platform in ("macos", "windows") else 40
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:
@@ -354,12 +354,12 @@ class PosLiveUiSession:
         for attempt in range(scroll_attempts + 4):
             node = found["node"]
             b = node.get("bounds") or {}
-            # Only pre-scroll on macOS (where top menu/bottom Dock can intercept clicks) when clearly offscreen.
-            # On Linux AT-SPI2 / Windows JAB / mobile, try semantic element.click first because AT-SPI2 can report
-            # stale unscrolled bounds on non-focusable rows even when visually onscreen and semantically actionable.
-            if self.platform == "macos" and b and not self._is_onscreen(node):
+            # Pre-scroll on macOS and Windows (where top header/menu or bottom Dock/Taskbar can intercept clicks)
+            # when clearly outside the safe viewport. On Linux AT-SPI2 / mobile, try semantic element.click first
+            # because AT-SPI2 can report stale unscrolled bounds on non-focusable rows even when visually onscreen.
+            if self.platform in ("macos", "windows") and b and not self._is_onscreen(node):
                 cy = b["y"] + b.get("height", 0) / 2.0
-                if cy < 60:
+                if cy < 95:
                     self.scroll_up()
                 else:
                     self.scroll_down()
@@ -431,7 +431,7 @@ class PosLiveUiSession:
         # Fast path: unredacted label match (desktop & v4.x)
         found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0)
         if found:
-            self._bring_onscreen_and_click(label_contains, timeout_ms=5000, scroll_attempts=4)
+            self._bring_onscreen_and_click(label_contains, timeout_ms=5000, scroll_attempts=max(scroll_attempts, 8))
             self._enter_focused_text(value, replace=replace)
             return
 

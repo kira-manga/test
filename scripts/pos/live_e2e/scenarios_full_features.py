@@ -206,21 +206,23 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     # Look for Backup / Maintenance / Compaction / Prune client archive controls on Master Setup screen
     ui.screenshot("11_backup_maintenance", "setup_maintenance_scroll", "Master setup maintenance & backup section")
 
-    if safe_click_any(ui, ["Create encrypted backup", "Create backup now", "Create backup"], timeout_ms=5000, scroll_attempts=12):
-        time.sleep(2.0)
+    if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
+        time.sleep(2.5)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
-        if safe_click_any(ui, ["Verify backup", "Verify"], timeout_ms=4000, scroll_attempts=4):
-            time.sleep(1.5)
+        if safe_click_any(ui, ["Verify"], timeout_ms=5000, scroll_attempts=6):
+            time.sleep(2.0)
             ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
         if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=4000, scroll_attempts=4):
             time.sleep(2.0)
             ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate")
 
-    if safe_click_any(ui, ["Run compaction now", "Run storage compaction", "Compact"], timeout_ms=4000, scroll_attempts=6):
+    if safe_click_any(ui, ["Check storage status"], timeout_ms=4000, scroll_attempts=8):
+        time.sleep(1.5)
+    if safe_click_any(ui, ["Run safe compaction", "Run compaction now"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(1.5)
         ui.screenshot("11_backup_maintenance", "storage_compaction", "90-day storage compaction status")
 
-    prune_node = ui.find_node("Prune client archive", timeout_ms=5000, scroll_attempts=8)
+    prune_node = ui.find_node("Prune >90d client archive", timeout_ms=5000, scroll_attempts=8) or ui.find_node("Prune client archive", timeout_ms=2000, scroll_attempts=2)
     if prune_node:
         enabled = prune_node["node"].get("enabled", True)
         if not enabled:
@@ -278,11 +280,11 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 
     tcp9100.reset()
     # Hardware test print & drawer kick
-    if safe_click_any(ui, ["Test print", "Hardware test", "Print test receipt"], timeout_ms=4000, scroll_attempts=6):
-        time.sleep(1.5)
+    if safe_click_any(ui, ["Print bilingual test receipt", "Test print", "Hardware test"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(1.8)
         ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
-    if safe_click_any(ui, ["Test drawer", "Kick drawer", "Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
-        time.sleep(1.5)
+    if safe_click_any(ui, ["Test cash drawer kick", "Test drawer", "Open cash drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(1.8)
         ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
 
     cap = tcp9100.status()
@@ -291,7 +293,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     # Test unreachable port fail-closed timeout UX (port 19999)
     safe_enter_any(ui, ["Port"], "19999", scroll_attempts=4)
     safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
-    if safe_click_any(ui, ["Test print", "Hardware test", "Print test receipt"], timeout_ms=4000, scroll_attempts=6):
+    if safe_click_any(ui, ["Print bilingual test receipt", "Test print"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(4.0)
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
 
@@ -339,9 +341,11 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                         ui.screenshot(sub_feat, sub_slug, f"{sub_label} live workspace (EN)")
             # Inside Reports, click UTC period presets & CSV Export
             if "Reports" in nav_labels:
-                for preset in ("Today", "Last 7 days", "Last 30 days", "All time"):
+                for preset in ("Today (UTC)", "Last 7 days", "Last 30 days", "All time"):
                     if safe_click_any(ui, [preset], timeout_ms=2000, scroll_attempts=2):
                         time.sleep(0.5)
+                safe_click_any(ui, ["Read whole-period summary"], timeout_ms=3000, scroll_attempts=4)
+                time.sleep(0.8)
                 ui.screenshot("10_reports_csv", "reports_all_presets_checked_en", "Reports after UTC period presets")
                 if safe_click_any(ui, ["Export CSV", "CSV"], timeout_ms=3000, scroll_attempts=5):
                     time.sleep(1.0)
