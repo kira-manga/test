@@ -517,8 +517,9 @@ class PosLiveUiSession:
                     # Blind-scan step MUST stay smaller than the usable viewport (~600px on 1024x768)
                     # so we never vault completely over a 48px button between snapshots!
                     blind_mult = 2 if self.platform == "windows" else 5
-                    if direction == "up" and zero_bounds_count == 10:
-                        scan_dir = "down"
+                    flip_at = 10 if direction == "up" else (max(8, scroll_attempts // 2) if scroll_attempts <= 24 else 999)
+                    if zero_bounds_count == flip_at:
+                        scan_dir = "down" if scan_dir == "up" else "up"
                     if scan_dir == "up":
                         self.scroll_up(multiplier=blind_mult)
                     else:
