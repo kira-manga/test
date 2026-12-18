@@ -239,6 +239,11 @@ class RelayBridge:
             self.ready_file.write_text("ready\n", encoding="utf-8")
             self.connected_event.set()
             print(f"[{self.role}] Ed25519 mutual-authenticated relay handshake verified", flush=True)
+            # Replay cached phases & exposed ports after any reconnect
+            for pname, ppayload in list(self.phases.items()):
+                await self.send_msg({"type": "phase", "name": pname, "payload": ppayload})
+            for exposed_port in list(self.target_ports.keys()):
+                await self.send_msg({"type": "expose_port", "port": exposed_port})
         elif not self.connected_event.is_set():
             raise RuntimeError(f"Refused unauthenticated relay frame type={kind}")
         elif kind == "phase":
@@ -318,6 +323,7 @@ class RelayBridge:
                     raw = raw.decode("utf-8")
                 await self._handle_ws_message(raw)
         finally:
+            self.connected_event.clear()
             await self._close_all_streams()
 
     async def start_control_api(self) -> web.AppRunner:
@@ -396,15 +402,23 @@ class RelayBridge:
                 parsed = urlsplit(self.origin)
                 scheme = "wss" if parsed.scheme == "https" else "ws"
                 ws_url = f"{scheme}://{parsed.netloc}/"
-                for attempt in range(1, 61):
+                consecutive_failures = 0
+                while consecutive_failures < 120:
                     try:
-                        async with ws_connect(ws_url, max_size=4 * 1024 * 1024) as ws:
+                        async with ws_connect(
+                            ws_url,
+                            max_size=4 * 1024 * 1024,
+                            ping_interval=20,
+                            ping_timeout=20,
+                        ) as ws:
+                            consecutive_failures = 0
                             await self._run_ws_session(ws)
-                            return
+                            print("[client] Relay session closed; reconnecting...", flush=True)
                     except Exception as exc:
-                        print(f"[client] Connect attempt {attempt} failed: {exc}", flush=True)
+                        consecutive_failures += 1
+                        print(f"[client] Connect attempt {consecutive_failures} failed: {exc}", flush=True)
                         await asyncio.sleep(3)
-                raise RuntimeError("Relay client failed to connect after 60 attempts")
+                raise RuntimeError("Relay client failed to connect after 120 consecutive attempts")
         finally:
             await runner.cleanup()
 

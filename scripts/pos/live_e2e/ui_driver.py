@@ -323,21 +323,54 @@ class PosLiveUiSession:
             0 if enabled else 1,
         )
 
-    def _pick_best_node(self, res: dict, text_contains: str) -> dict | None:
+    @staticmethod
+    def _is_editable_node(node: dict) -> bool:
+        role = str(node.get("role") or "").lower()
+        props = node.get("properties") or {}
+        if props.get("editable") is True:
+            return True
+        if role in (
+            "text", "textbox", "edit", "text_field", "edit_text", "edittext",
+            "password", "password text", "password_field", "secure_text_field",
+            "search_field", "searchbox", "entry",
+        ):
+            # On Android/Compose, static Text nodes can have role="text" with editable=False/absent;
+            # exclude non-editable static labels when properties explicitly say editable=False or
+            # focusable=False & clickable=False.
+            if props.get("editable") is False:
+                return False
+            if role == "text" and props.get("editable") is None and not props.get("focusable"):
+                return False
+            return True
+        return False
+
+    def _pick_best_node(self, res: dict, text_contains: str, *, editable_only: bool = False) -> dict | None:
         nodes = res.get("nodes") or []
+        if editable_only:
+            nodes = [n for n in nodes if self._is_editable_node(n)]
         if not nodes:
             return None
         best = min(nodes, key=lambda n: self._node_rank(n, text_contains))
-        return {"snapshot_id": res["snapshot_id"], "node": best, "matched": res.get("matched", len(nodes))}
+        return {"snapshot_id": res["snapshot_id"], "node": best, "matched": len(nodes)}
 
-    def find_node(self, text_contains: str, *, timeout_ms: int = 8000, scroll_attempts: int = 0, direction: str = "down") -> dict | None:
+    def find_node(
+        self,
+        text_contains: str,
+        *,
+        timeout_ms: int = 8000,
+        scroll_attempts: int = 0,
+        direction: str = "down",
+        editable_only: bool = False,
+    ) -> dict | None:
         res = self.cmd(
             "element.wait",
             {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": timeout_ms},
             check=False,
         )
         if res.get("matched", 0) >= 1 and res.get("nodes"):
-            return self._pick_best_node(res, text_contains)
+            picked = self._pick_best_node(res, text_contains, editable_only=editable_only)
+            if picked is not None:
+                return picked
         for _ in range(scroll_attempts):
             if direction == "up":
                 self.scroll_up()
@@ -350,7 +383,9 @@ class PosLiveUiSession:
                 check=False,
             )
             if res.get("matched", 0) >= 1 and res.get("nodes"):
-                return self._pick_best_node(res, text_contains)
+                picked = self._pick_best_node(res, text_contains, editable_only=editable_only)
+                if picked is not None:
+                    return picked
         return None
 
     def _is_onscreen(self, node: dict) -> bool:
@@ -377,9 +412,23 @@ class PosLiveUiSession:
             params["hold_ms"] = 50
         return params
 
-    def _bring_onscreen_and_click(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10, direction: str = "down") -> dict:
+    def _bring_onscreen_and_click(
+        self,
+        text_contains: str,
+        *,
+        timeout_ms: int = 10000,
+        scroll_attempts: int = 10,
+        direction: str = "down",
+        editable_only: bool = False,
+    ) -> dict:
         _, ClientError, _ = _import_uita(self.library_dir)
-        found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
+        found = self.find_node(
+            text_contains,
+            timeout_ms=timeout_ms,
+            scroll_attempts=scroll_attempts,
+            direction=direction,
+            editable_only=editable_only,
+        )
         if not found:
             slug = text_contains[:24].replace(" ", "_").replace("/", "_")
             self.screenshot("diagnostics", f"missing_{slug}", f"Missing control: {text_contains}")
@@ -442,7 +491,7 @@ class PosLiveUiSession:
                     else:
                         self.scroll_down(multiplier=blind_mult)
                 time.sleep(0.32)
-                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0)
+                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, editable_only=editable_only)
                 if refound:
                     found = refound
                 continue
@@ -458,13 +507,13 @@ class PosLiveUiSession:
                 )
                 if "disabled" in msg:
                     time.sleep(1.0)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, editable_only=editable_only)
                     if refound:
                         found = refound
                     continue
                 if "stale" in msg:
                     time.sleep(0.3)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, editable_only=editable_only)
                     if refound:
                         found = refound
                         continue
@@ -484,7 +533,7 @@ class PosLiveUiSession:
                     else:
                         self.scroll_down()
                     time.sleep(0.4)
-                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0)
+                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, editable_only=editable_only)
                     if refound:
                         found = refound
                     continue
@@ -501,13 +550,33 @@ class PosLiveUiSession:
             # Note: cmd() returns reply.get("result", {}) on ok=True (which may be {}),
             # and {"ok": False, ...} on failure. Never treat {} as failure or text gets doubled!
             if isinstance(r, dict) and r.get("ok") is False:
+                if self.platform in ("linux", "windows", "macos"):
+                    mod = "Meta" if self.platform == "macos" else "Control"
+                    self.cmd("key.combo", {"keys": [mod, "a"]}, check=False)
+                    time.sleep(0.1)
+                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                    time.sleep(0.1)
                 self.cmd("text.insert", {"text": value})
         else:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
-    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 10, replace: bool = True) -> None:
-        self._bring_onscreen_and_click(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
+    def fill_field(
+        self,
+        label_contains: str,
+        value: str,
+        *,
+        scroll_attempts: int = 10,
+        replace: bool = True,
+        direction: str = "down",
+    ) -> None:
+        self._bring_onscreen_and_click(
+            label_contains,
+            timeout_ms=8000,
+            scroll_attempts=scroll_attempts,
+            direction=direction,
+            editable_only=True,
+        )
         self._enter_focused_text(value, replace=replace)
 
     def fill_password(

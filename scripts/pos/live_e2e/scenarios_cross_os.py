@@ -126,25 +126,24 @@ def run_master(
     def start_courier_and_publish():
         ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
         time.sleep(1.0)
-        # Prefer clicking the observed LAN interface chip containing lan_ip (avoiding emulator 10.0.2.15),
-        # else explicitly fill Master private LAN IPv4 address with lan_ip.
+        # Prefer clicking the observed LAN interface chip containing lan_ip (avoiding runner eth0 10.1.0.x
+        # or emulator 10.0.2.15), AND ALWAYS ensure the Master private LAN IPv4 address field holds lan_ip!
         if ui.find_node(f"· {lan_ip}", timeout_ms=3000, scroll_attempts=6):
             ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=4)
             time.sleep(0.5)
-        elif ui.find_node(lan_ip, timeout_ms=2000, scroll_attempts=4):
-            try:
-                ui.click_text(lan_ip, timeout_ms=5000, scroll_attempts=4)
-                time.sleep(0.5)
-            except Exception:
-                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10)
         else:
             ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10)
+            time.sleep(0.4)
         ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
         time.sleep(2.0)
         ui.scroll_down(multiplier=2)
         time.sleep(0.4)
         ui.screenshot("cross_os_master", "qr_and_ukk1_active", f"Master QR & UKK1-... courier active on {lan_ip}")
         code, host, port = extract_ukk1_from_ui(ui)
+        print(f"[master:{ui.platform}] Published UKK1 courier on {host}:{port} (expected lan_ip={lan_ip})", flush=True)
+        assert host == lan_ip, (
+            f"[master:{ui.platform}] UKK1 courier bound wrong host {host!r}; expected private LAN IP {lan_ip!r}"
+        )
         relay.expose_port(port, local_host=host, local_port=port)
         relay.publish_phase("master_courier_ready", {
             "ukk1_code": code,
@@ -152,7 +151,6 @@ def run_master(
             "courier_port": port,
             "master_platform": ui.platform,
         })
-        print(f"[master:{ui.platform}] Published UKK1 courier on {host}:{port}", flush=True)
         return code
 
     ui.record_step("cross_os_master", "start_ukk1_courier", start_courier_and_publish)
@@ -160,7 +158,11 @@ def run_master(
     def complete_pairing_handshake():
         # 1. Receive client identity over LAN -> review -> prepare challenge -> publish over LAN
         relay.wait_phase("client_identity_sent", timeout=300.0)
-        time.sleep(1.0)
+        deadline = time.monotonic() + 45.0
+        while time.monotonic() < deadline:
+            if ui.find_node("Receive device identity from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
+                break
+            time.sleep(1.5)
         ui.click_text("Receive device identity from LAN", timeout_ms=15000, scroll_attempts=12, direction="up")
         time.sleep(1.5)
         ui.screenshot("cross_os_master", "identity_received_from_lan", "Master received client identity over LAN")
@@ -175,7 +177,11 @@ def run_master(
 
         # 2. Receive client signed proof over LAN -> verify -> handoff to Company Head approval & admission
         relay.wait_phase("client_proof_sent", timeout=300.0)
-        time.sleep(1.0)
+        deadline = time.monotonic() + 45.0
+        while time.monotonic() < deadline:
+            if ui.find_node("Receive signed proof from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
+                break
+            time.sleep(1.5)
         ui.click_text("Receive signed proof from LAN", timeout_ms=15000, scroll_attempts=12, direction="up")
         time.sleep(1.5)
         ui.screenshot("cross_os_master", "proof_received_from_lan", "Master received client signed proof over LAN")

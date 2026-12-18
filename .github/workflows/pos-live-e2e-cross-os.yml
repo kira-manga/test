@@ -306,11 +306,16 @@ jobs:
           TCP_PID=$!
           trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
 
-          for _ in $(seq 1 120); do
+          for _ in $(seq 1 240); do
             if [[ -f "$relay/ready" ]]; then break; fi
             sleep 1
           done
-          test -f "$relay/ready"
+          if [[ ! -f "$relay/ready" ]]; then
+            echo "Relay did not become ready within 240s; log:"
+            cat "$report/relay-${POS_ROLE}.log" || true
+            cat "$relay/tunnel.log" 2>/dev/null || true
+            exit 1
+          fi
           echo "Cross-job Ed25519 mutual-auth relay READY!"
 
           LAUNCH_CMD=""

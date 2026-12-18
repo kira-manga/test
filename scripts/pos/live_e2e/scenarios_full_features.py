@@ -34,16 +34,16 @@ def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: i
     for label in candidates:
         found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
         if found:
-            ui._bring_onscreen_and_click(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+            ui._bring_onscreen_and_click(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
             return label
     return None
 
 
-def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 8) -> str | None:
+def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 8, direction: str = "down") -> str | None:
     for label in candidates:
-        found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts)
+        found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts, direction=direction, editable_only=True)
         if found:
-            ui.fill_field(label, value, scroll_attempts=scroll_attempts)
+            ui.fill_field(label, value, scroll_attempts=scroll_attempts, direction=direction)
             return label
     return None
 
@@ -311,48 +311,59 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
 
 
 def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
-    """Feature 4: Configure TCP-9100 loopback printer/drawer, verify ESC p kick + unreachable-port fail-closed UX."""
-    # Navigate to Devices / Setup / Peripherals
-    safe_click_any(ui, ["Devices", "Setup", "Settings"], timeout_ms=6000, scroll_attempts=4)
+    """Feature 4: Configure TCP-9100 loopback printer/drawer, verify ESC p kick + unreachable-port fail-closed UX + EAN-13 scale label decode."""
+    # Navigate to Devices / Peripherals
+    clicked_nav = safe_click_any(ui, ["Devices", "Setup", "Settings"], timeout_ms=6000, scroll_attempts=4)
+    print(f"[{ui.platform}] peripherals: opened nav={clicked_nav!r}", flush=True)
     time.sleep(0.8)
+    assert ui.find_node("Station peripherals & hardware tests", timeout_ms=8000, scroll_attempts=6), \
+        f"[{ui.platform}] Peripherals settings section did not appear after clicking {clicked_nav!r}"
     ui.screenshot("04_peripherals_drawer", "peripherals_settings_initial", "Peripherals settings initial view")
 
-    # Enable thermal printer TCP/IP 9100 -> 10.0.2.2:9100 on Android emulator (host loopback) or 127.0.0.1:9100 elsewhere
-    printer_host = "10.0.2.2" if ui.platform == "android" else "127.0.0.1"
-    safe_click_any(ui, ["Enable thermal printer on this station"], timeout_ms=4000, scroll_attempts=8)
+    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100 on all platforms (Android uses adb reverse tcp:9100 tcp:9100)
+    printer_host = "127.0.0.1"
+    ui.click_text("Enable thermal printer on this station", timeout_ms=6000, scroll_attempts=8)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
-    safe_enter_any(ui, ["Printer IP / Hostname"], printer_host, scroll_attempts=8)
-    safe_enter_any(ui, ["Port"], "9100", scroll_attempts=6)
-    safe_click_any(ui, ["Enable RJ-11 cash drawer kick"], timeout_ms=4000, scroll_attempts=8)
-    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=5000, scroll_attempts=8)
+    ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
+    ui.fill_field("Port", "9100", scroll_attempts=6)
+    ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
+    ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
     ui.screenshot("04_peripherals_drawer", "peripherals_tcp9100_saved", f"Peripherals configured to {printer_host}:9100")
 
     tcp9100.reset()
     # Hardware test print & drawer kick
-    if safe_click_any(ui, ["Print bilingual test receipt", "Test print", "Hardware test"], timeout_ms=4000, scroll_attempts=6):
-        time.sleep(1.8)
-        ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
-    if safe_click_any(ui, ["Test cash drawer kick", "Test drawer", "Open cash drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
-        time.sleep(1.8)
-        ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
+    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+    time.sleep(2.0)
+    ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
+    ui.click_text("Test cash drawer kick", timeout_ms=6000, scroll_attempts=8)
+    time.sleep(2.0)
+    ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
 
     cap = tcp9100.status()
     print(f"[{ui.platform}] TCP-9100 after hardware test: events={cap['event_count']} kicks={cap['total_drawer_kicks']} bytes={cap['total_bytes']}", flush=True)
+    assert cap["total_bytes"] > 0, f"[{ui.platform}] Expected >0 TCP-9100 bytes from bilingual test receipt, got {cap}"
+    assert cap["total_drawer_kicks"] >= 1, f"[{ui.platform}] Expected >=1 ESC p cash drawer kick, got {cap}"
 
-    # Test unreachable port fail-closed timeout UX (port 19999)
-    safe_enter_any(ui, ["Port"], "19999", scroll_attempts=4)
-    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
-    if safe_click_any(ui, ["Print bilingual test receipt", "Test print"], timeout_ms=4000, scroll_attempts=6):
-        time.sleep(4.0)
-        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
+    # Live EAN-13 weighted scale barcode decode (prefix 20, PLU 00101, 1.250 kg, valid check digit 4)
+    if safe_enter_any(ui, ["Scan barcode or EAN-13 scale label"], "2000101012504", scroll_attempts=8):
+        if safe_click_any(ui, ["Decode scan input"], timeout_ms=4000, scroll_attempts=4):
+            time.sleep(0.8)
+            ui.screenshot("03_catalog", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
+
+    # Test unreachable port fail-closed timeout UX (port 19999) — scroll UP back to Port field!
+    ui.fill_field("Port", "19999", scroll_attempts=12, direction="up")
+    ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+    time.sleep(4.0)
+    ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
 
     # Restore valid 127.0.0.1:9100 for checkout receipts
-    safe_enter_any(ui, ["Port"], "9100", scroll_attempts=4)
-    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
+    ui.fill_field("Port", "9100", scroll_attempts=12, direction="up")
+    ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
 
     # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
-    if safe_click_any(ui, ["Cash drawer", "Drawer"], timeout_ms=5000, scroll_attempts=4):
+    if safe_click_any(ui, ["Cash drawer", "Drawer"], timeout_ms=5000, scroll_attempts=4, direction="up"):
         time.sleep(0.8)
         ui.screenshot("04_peripherals_drawer", "cash_drawer_workspace", "Cash Drawer workspace")
         if safe_click_any(ui, ["Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
