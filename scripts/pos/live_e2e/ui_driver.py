@@ -217,7 +217,13 @@ class PosLiveUiSession:
 
     def cmd(self, name: str, params: dict | None = None, *, check: bool = True) -> dict:
         assert self.session is not None
-        reply = self.session.command(name, params or {})
+        _, ClientError, _ = _import_uita(self.library_dir)
+        try:
+            reply = self.session.command(name, params or {})
+        except ClientError as exc:
+            if not check:
+                return {"ok": False, "error": str(exc)}
+            raise
         if check and not reply.get("ok"):
             raise AssertionError(f"[{self.platform}] {name}({params}) failed: {reply}")
         return reply.get("result", {}) if reply.get("ok") else reply
@@ -341,7 +347,7 @@ class PosLiveUiSession:
                 msg = str(exc).lower()
                 if "offscreen" in msg or "not_actionable" in msg or "stale" in msg:
                     # Try built-in scroll_into_view first, then directional scroll
-                    self.cmd("element.scroll_into_view", {"snapshot_id": found["snapshot_id"], "id": node["id"]}, check=False)
+                    self.cmd("element.scroll_into_view", {"selector": {"text_contains": text_contains}}, check=False)
                     if b and (b["y"] + b.get("height", 0) / 2.0) < 60:
                         self.scroll_up()
                     else:
