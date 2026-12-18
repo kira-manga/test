@@ -27,7 +27,7 @@ on:
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
-        default: '50168733369'
+        default: '50229195037'
       ios_run_id:
         description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
         type: string
