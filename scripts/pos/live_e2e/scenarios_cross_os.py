@@ -214,14 +214,14 @@ def run_master(
                 if ui.find_node("Receive device identity from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
                     break
                 time.sleep(1.5)
-            ui.click_text("Receive device identity from LAN", timeout_ms=15000, scroll_attempts=12, direction="up")
+            ui.click_text("Receive device identity from LAN", timeout_ms=15000, scroll_attempts=20, direction="up")
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"identity_received_from_lan{sfx}", f"Master received client {s} identity over LAN")
 
-            ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=14)
-            ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=8)
+            ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=36)
+            ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=16)
             time.sleep(2.0)
-            ui.click_text("Send challenge to new device over LAN", timeout_ms=12000, scroll_attempts=12, direction="up")
+            ui.click_text("Send challenge to new device over LAN", timeout_ms=12000, scroll_attempts=36, direction="up")
             time.sleep(1.0)
             ui.screenshot("cross_os_master", f"challenge_sent_over_lan{sfx}", f"Master sent challenge to client {s} over LAN")
             relay.publish_phase(_phase("master_challenge_sent", client_count, s), {"sent": True})
@@ -233,43 +233,50 @@ def run_master(
                 if ui.find_node("Receive signed proof from LAN", timeout_ms=2500, scroll_attempts=2, direction="up"):
                     break
                 time.sleep(1.5)
-            ui.click_text("Receive signed proof from LAN", timeout_ms=15000, scroll_attempts=12, direction="up")
+            ui.click_text("Receive signed proof from LAN", timeout_ms=15000, scroll_attempts=24, direction="up")
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"proof_received_from_lan{sfx}", f"Master received client {s} signed proof over LAN")
 
-            ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=16)
-            ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=8)
+            ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=42)
+            ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=16)
             time.sleep(2.0)
-            ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=12)
+            ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=24)
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master separate head / admission review screen (client {s})")
 
             # 3. Company Head approves exact original -> separate explicit Admit confirmation
-            ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=20)
-            ui.click_text("I reviewed this exact original action/request", timeout_ms=10000, scroll_attempts=10)
-            ui.click_text("Approve this exact original only", timeout_ms=10000, scroll_attempts=8)
+            ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=32)
+            ui.click_text("I reviewed this exact original action/request", timeout_ms=10000, scroll_attempts=18)
+            ui.click_text("Approve this exact original only", timeout_ms=10000, scroll_attempts=14)
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"head_approved_original{sfx}", f"Company Head approved original device (client {s})")
 
-            ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=14)
-            ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=8)
+            ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=24)
+            ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=14)
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
-            # 4. Return to setup -> re-open pairing -> send Master approval over LAN
-            ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=12)
+            # 4. Return to setup -> re-open pairing (check both directions on mobile!) -> send Master approval over LAN
+            ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=24, direction="up")
             time.sleep(1.5)
-            ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
-            time.sleep(2.0)
+            if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
+                ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
+                time.sleep(1.2)
+            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=2000, scroll_attempts=0):
+                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=18, direction="down"):
+                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=18, direction="down")
+                else:
+                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=24, direction="up")
+                time.sleep(2.0)
             # FastMasterLanPairingCard sits BELOW Explicit branch LAN attachment (Item 1 in LazyColumn);
             # search DOWN first so we land directly on Send Master approval to new device over LAN.
-            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=4000, scroll_attempts=12, direction="down"):
-                if safe_click_any(ui, ["Read / recover only this original", "Review this exact saved request"], timeout_ms=6000, scroll_attempts=12, direction="down"):
+            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=4000, scroll_attempts=16, direction="down"):
+                if safe_click_any(ui, ["Read / recover only this original", "Review this exact saved request"], timeout_ms=6000, scroll_attempts=20, direction="down"):
                     time.sleep(2.0)
-            if ui.find_node("Send Master approval to new device over LAN", timeout_ms=3000, scroll_attempts=12, direction="up"):
-                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=12, direction="up")
+            if ui.find_node("Send Master approval to new device over LAN", timeout_ms=3000, scroll_attempts=20, direction="up"):
+                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=20, direction="up")
             else:
-                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=14, direction="down")
+                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=24, direction="down")
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})
