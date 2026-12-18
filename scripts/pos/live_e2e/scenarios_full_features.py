@@ -188,19 +188,25 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=12)
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
-    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=45)
+    if ui.platform == "ios":
+        # Fast-scroll past the ~34 verbose Grant cards on iPhone (402x874) without 20s/scroll AXe tree dumps
+        for _ in range(80):
+            ui.scroll_down(multiplier=1)
+            time.sleep(0.05)
+    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25):
+        ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=8, direction="up")
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
-    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=85)
+    ui.click_text("Review exactly these selections", timeout_ms=4000, scroll_attempts=20)
     ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
     ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
     if ui.platform == "ios":
         # Pre-scroll past the ~34 verbose Grant cards without slow per-scroll accessibility snapshots
-        for _ in range(60):
+        for _ in range(85):
             ui.scroll_down(multiplier=1)
-            time.sleep(0.06)
+            time.sleep(0.05)
 
     ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=60)
     ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
