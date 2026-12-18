@@ -155,24 +155,6 @@ class FramePortL3Nic(BaseL3Nic):
         self._write_lock = threading.Lock()
         self._reader_thread: threading.Thread | None = None
         self._closed = False
-        self._tcp_trace_count = 0
-
-    def _trace_tcp_ctrl(self, direction: str, pkt: bytes) -> None:
-        if self._tcp_trace_count >= 120 or len(pkt) < 20 or pkt[9] != 6:
-            return
-        ihl = (pkt[0] & 0x0F) * 4
-        if len(pkt) < ihl + 14:
-            return
-        sport, dport = struct.unpack("!HH", pkt[ihl:ihl + 4])
-        flags = pkt[ihl + 13]
-        if flags & 0x07:  # SYN (0x02), RST (0x04), FIN (0x01)
-            self._tcp_trace_count += 1
-            fl = "".join(c for bit, c in ((0x02, "S"), (0x10, "A"), (0x04, "R"), (0x01, "F")) if flags & bit)
-            print(
-                f"[l3_nic:windivert:{direction}] TCP {IPv4Address(pkt[12:16])}:{sport} -> "
-                f"{IPv4Address(pkt[16:20])}:{dport} flags={fl} len={len(pkt)}",
-                flush=True,
-            )
         self.arp_replies_sent = 0
 
     def _write_frame(self, frame: bytes) -> None:
