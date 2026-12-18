@@ -1,12 +1,5 @@
 package com.ukkera.pos.app.setup
 
-import com.ukkera.pos.security.SelfOwnedWindowsPackagedAppIdentityV2
-import com.ukkera.pos.security.SelfOwnedWindowsPackagedServiceIdentityV2
-import com.ukkera.pos.security.SelfOwnedWindowsServiceIdentityV2
-import com.ukkera.pos.security.SelfOwnedLinuxServiceIdentityV2
-import com.ukkera.pos.security.SelfOwnedLinuxUiIdentityV2
-import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
-import com.ukkera.pos.security.SelfOwnedMacServiceIdentityV2
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -726,11 +719,7 @@ private fun FreshIdentityDetails(identity: LocalDevicePairingSdkIdentityV2) {
     ReviewField(t("Native key ID", "معرّف المفتاح الأصلي"), identity.target.keyId.value)
     ReviewField(t("Native target descriptor digest", "بصمة وصف الهدف الأصلي"), identity.target.descriptorDigest.value)
     ReviewField(t("Native P-256 public point", "النقطة العامة P-256 الأصلية"), freshPublicHex(identity.target.copyPublicPoint()))
-    val installed = identity.nativeApplication
-    ReviewField(t("Installed application ID", "معرّف التطبيق المثبت"), installed.applicationId)
-    ReviewField(t("Installed application UID", "معرّف مستخدم التطبيق المثبت"), installed.applicationUid.toString())
-    ReviewField(t("Installed APK signer SHA-256", "بصمة SHA-256 لموقّع APK المثبت"), installed.apkSignerSha256)
-    ReviewField(t("Original Android ID commitment", "التزام معرّف Android الأصلي"), installed.androidIdCommitment)
+    InstalledIdentityFields(sdkIdentityInstalledApplicationFields(identity))
     ReviewField(t("SDK AppId", "معرّف التطبيق في SDK"), identity.appId.value)
     ReviewField(t("SDK PeerId", "معرّف النظير في SDK"), identity.peerId.value)
     ReviewField(t("SDK X25519 fingerprint", "بصمة X25519 في SDK"), identity.fingerprint.value)
@@ -784,32 +773,8 @@ private fun FreshChallengeDetails(challenge: LocalDevicePairingChallenge) {
             ReviewField(t("Master APK signer SHA-256", "بصمة SHA-256 لموقّع APK للجهاز الرئيسي"), installed.apkSignerSha256)
             ReviewField(t("Master Android ID commitment", "التزام معرّف Android للجهاز الرئيسي"), installed.androidIdCommitment)
         }
-        when (val native = master.installedTarget.nativeTarget) {
-            is SelfOwnedWindowsPackagedAppIdentityV2 ->
-                ReviewField(t("Master Windows package family", "عائلة حزمة Windows للجهاز الرئيسي"), native.packageFamilyName)
-            is SelfOwnedWindowsPackagedServiceIdentityV2 -> {
-                ReviewField(t("Master Windows package family", "عائلة حزمة Windows للجهاز الرئيسي"), native.packageFamilyName)
-                ReviewField(t("Master Windows service SID", "معرّف أمان خدمة Windows للجهاز الرئيسي"), native.serviceSid)
-            }
-            is SelfOwnedWindowsServiceIdentityV2 ->
-                ReviewField(t("Master Windows service SID", "معرّف أمان خدمة Windows للجهاز الرئيسي"), native.serviceSid)
-            is SelfOwnedMacUiIdentityV2 -> {
-                ReviewField(t("Master macOS signing identifier", "معرّف توقيع macOS للجهاز الرئيسي"), native.signingIdentifier)
-                ReviewField(t("Master macOS designated requirement SHA-256", "بصمة المتطلب المعيّن لـ macOS للجهاز الرئيسي"), native.designatedRequirementSha256)
-            }
-            is SelfOwnedMacServiceIdentityV2 -> {
-                ReviewField(t("Master macOS signing identifier", "معرّف توقيع macOS للجهاز الرئيسي"), native.signingIdentifier)
-                ReviewField(t("Master macOS designated requirement SHA-256", "بصمة المتطلب المعيّن لـ macOS للجهاز الرئيسي"), native.designatedRequirementSha256)
-            }
-            is SelfOwnedLinuxUiIdentityV2 -> {
-                ReviewField(t("Master Linux application identifier", "معرّف تطبيق Linux للجهاز الرئيسي"), native.signingIdentifier)
-                ReviewField(t("Master Linux user UID", "معرّف مستخدم Linux للجهاز الرئيسي"), native.uid.toString())
-            }
-            is SelfOwnedLinuxServiceIdentityV2 -> {
-                ReviewField(t("Master Linux service identifier", "معرّف خدمة Linux للجهاز الرئيسي"), native.signingIdentifier)
-                ReviewField(t("Master Linux service UID", "معرّف مستخدم خدمة Linux للجهاز الرئيسي"), native.uid.toString())
-            }
-            else -> Unit
+        master.installedTarget.nativeTarget?.let { native ->
+            InstalledIdentityFields(installedIdentityTargetFields(native, masterPrefix = true))
         }
         ReviewField(t("Master original P1 delegation digest", "بصمة تفويض P1 الأصلي للجهاز الرئيسي"), master.allocation.p1DelegationDigest.value)
         ReviewField(t("Master original P1 preparation digest", "بصمة تحضير P1 الأصلي للجهاز الرئيسي"), master.allocation.p1PreparationDigest.value)

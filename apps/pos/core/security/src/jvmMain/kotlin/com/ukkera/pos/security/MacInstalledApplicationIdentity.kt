@@ -1,6 +1,7 @@
 package com.ukkera.pos.security
 
 import com.sun.jna.Library
+import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.NativeLong
 import com.sun.jna.Platform
@@ -29,7 +30,25 @@ public object MacInstalledApplicationIdentity {
      */
     public fun captureService(expected: SelfOwnedMacServiceIdentityV2):
         SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> =
-        when (val actual = capture(expected.signingIdentifier, expected.teamIdentifier, null)) {
+        captureServiceWithResourcePolicy(expected, validateResources = true)
+
+    /**
+     * Fast continuity recheck for an already full-bundle-verified Master service process. Verifies
+     * live kernel dynamic code-signing validity (`csops(CS_OPS_STATUS)` -> `CS_VALID`), packaged
+     * launcher path, signing identifier, Team ID, compiled Apple-anchor requirement over the
+     * Mach-O executable (`SecStaticCodeCheckValidity` with `kSecCSDoNotValidateResources`), and
+     * designated-requirement SHA-256 without re-hashing the ~200 MB JRE/JAR bundle resources on
+     * every `requireCurrent()` call inside a 30-second watched native operation.
+     */
+    internal fun captureServiceContinuity(expected: SelfOwnedMacServiceIdentityV2):
+        SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> =
+        captureServiceWithResourcePolicy(expected, validateResources = false)
+
+    private fun captureServiceWithResourcePolicy(
+        expected: SelfOwnedMacServiceIdentityV2,
+        validateResources: Boolean,
+    ): SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> =
+        when (val actual = capture(expected.signingIdentifier, expected.teamIdentifier, null, validateResources)) {
             is SelfOwnedInstalledIdentityResultV2.Refused -> SelfOwnedInstalledIdentityResultV2.Refused(actual.code)
             is SelfOwnedInstalledIdentityResultV2.Data -> {
                 val service = SelfOwnedMacServiceIdentityV2(actual.value.signingIdentifier, actual.value.teamIdentifier,
@@ -66,7 +85,22 @@ public object MacInstalledApplicationIdentity {
         } catch (_: Exception) { null }
     }
 
-    private fun capture(expectedSigningIdentifier: String, expectedTeam: String, expected: SelfOwnedMacUiIdentityV2?):
+    internal const val K_SEC_CS_DO_NOT_VALIDATE_RESOURCES: Int = 1 shl 2
+    internal const val CS_OPS_STATUS: Int = 0
+    internal const val CS_VALID: Int = 0x00000001
+
+    internal fun isDynamicCodeSigningValid(csopsReturn: Int, statusFlags: Int): Boolean =
+        csopsReturn == 0 && (statusFlags and CS_VALID) != 0
+
+    private val proc: MacProcessPath by lazy { Native.load("proc", MacProcessPath::class.java) }
+    private val csopsLib: MacCsopsNative by lazy { Native.load("System", MacCsopsNative::class.java) }
+
+    private fun capture(
+        expectedSigningIdentifier: String,
+        expectedTeam: String,
+        expected: SelfOwnedMacUiIdentityV2?,
+        validateResources: Boolean = true,
+    ):
         SelfOwnedInstalledIdentityResultV2<SelfOwnedMacUiIdentityV2> {
         if (!Platform.isMac() || Native.POINTER_SIZE != 8) return refused(
             SelfOwnedInstalledIdentityRefusalV2.REFUSE_PLATFORM_MISMATCH)
@@ -101,8 +135,16 @@ public object MacInstalledApplicationIdentity {
                 check(tokens(string(compiled)) == tokens(requirementText)) {
                     "Compiled signing requirement differs"
                 }
-                if (MacSecurityNative.security.SecCodeCheckValidity(code, 0, requirement) != 0) return refused(
-                    SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                if (validateResources) {
+                    if (MacSecurityNative.security.SecCodeCheckValidity(code, 0, requirement) != 0) return refused(
+                        SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                } else {
+                    if (!checkDynamicCsValid()) return refused(
+                        SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                    if (MacSecurityNative.security.SecStaticCodeCheckValidity(
+                            static, K_SEC_CS_DO_NOT_VALIDATE_RESOURCES, requirement) != 0) return refused(
+                        SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                }
                 val designated = refs.copy {
                     MacSecurityNative.security.SecCodeCopyDesignatedRequirement(static, 0, it)
                 }
@@ -130,6 +172,13 @@ public object MacInstalledApplicationIdentity {
         }
     }
 
+    private fun checkDynamicCsValid(): Boolean = Memory(4L).use { status ->
+        status.clear()
+        val pid = ProcessHandle.current().pid().toInt()
+        val rc = csopsLib.csops(pid, CS_OPS_STATUS, status, NativeLong(4L))
+        isDynamicCodeSigningValid(rc, status.getInt(0))
+    }
+
     private fun requirePackagedLauncher(refs: References) {
         val bundle = MacSecurityNative.cf.CFBundleGetMainBundle() ?: throw UnsupportedLauncher()
         val executable = MacSecurityNative.cf.CFBundleCopyExecutableURL(bundle) ?: throw UnsupportedLauncher()
@@ -138,7 +187,6 @@ public object MacInstalledApplicationIdentity {
         if (MacSecurityNative.cf.CFURLGetFileSystemRepresentation(executable, 1, bundlePath,
                 NativeLong(bundlePath.size.toLong())) == 0.toByte()) throw UnsupportedLauncher()
         val processPath = ByteArray(4096)
-        val proc = Native.load("proc", MacProcessPath::class.java)
         val count = proc.proc_pidpath(ProcessHandle.current().pid().toInt(), processPath, processPath.size)
         if (count <= 0 || count >= processPath.size) throw UnsupportedLauncher()
         val actual = Path.of(nulString(processPath)).toRealPath()
@@ -210,4 +258,8 @@ public object MacInstalledApplicationIdentity {
 
 internal interface MacProcessPath : Library {
     fun proc_pidpath(pid: Int, buffer: ByteArray, size: Int): Int
+}
+
+internal interface MacCsopsNative : Library {
+    fun csops(pid: Int, ops: Int, useraddr: Pointer, usersize: NativeLong): Int
 }

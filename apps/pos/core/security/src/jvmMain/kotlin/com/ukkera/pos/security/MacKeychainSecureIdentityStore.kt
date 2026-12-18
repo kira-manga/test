@@ -161,6 +161,7 @@ internal interface KeychainSecurity : Library {
     fun SecCodeCopyStaticCode(code: Pointer, flags: Int, result: PointerByReference): Int
     fun SecCodeCopySigningInformation(code: Pointer, flags: Int, result: PointerByReference): Int
     fun SecCodeCheckValidity(code: Pointer, flags: Int, requirement: Pointer): Int
+    fun SecStaticCodeCheckValidity(staticCode: Pointer, flags: Int, requirement: Pointer): Int
     fun SecRequirementCreateWithString(text: Pointer, flags: Int, result: PointerByReference): Int
     fun SecRequirementCopyString(requirement: Pointer, flags: Int, result: PointerByReference): Int
     fun SecCodeCopyDesignatedRequirement(code: Pointer, flags: Int, result: PointerByReference): Int

@@ -116,6 +116,7 @@ internal class DesktopOriginalNamespaceV2(
             requireDatabaseIdentity(files.observe(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN), binding)
             ensureRoomCoordinationLock()
             ensureRoomRollbackJournal()
+            ensureRoomWalSidecars()
             return path
         }
         desktopKnown(original.attempt?.phase == NativeHistoryAttemptPhaseV2.SQL_SUBMISSION_ARMED &&
@@ -126,6 +127,7 @@ internal class DesktopOriginalNamespaceV2(
         desktopKnown(observed.sameIdentity(files.observe(path) ?: observed.copy(fileId = "")))
         ensureRoomCoordinationLock()
         ensureRoomRollbackJournal()
+        ensureRoomWalSidecars()
         handle.sync(); requireNotNull(databaseHandle).sync()
         // The create handle is retained until native close; restart never adopts a missing bind.
         return path
@@ -142,18 +144,18 @@ internal class DesktopOriginalNamespaceV2(
         files.createFile(lock).use { it.sync() }
     }
 
-    /** SQLite on Windows creates a missing `master.db-journal` with a NULL security descriptor
-     * (inherited ACE flags and the token's default owner rather than an explicit protected service
-     * ACL), while the owner-only namespace requires explicit owner-only custody on every file in
-     * `database/`. Pre-creating an absent 0-byte journal preserves explicit custody under Room's
-     * TRUNCATE journal mode without altering any existing (possibly hot) rollback journal. */
+    /** SQLite on Windows creates missing journal/WAL sidecars (`master.db-journal`, `master.db-wal`,
+     * `master.db-shm`) with a NULL security descriptor (inherited ACE flags and the token's default
+     * owner rather than an explicit protected service ACL), while the owner-only namespace requires
+     * explicit owner-only custody on every file in `database/`. Pre-creating absent 0-byte sidecars
+     * preserves explicit custody under Room's WAL durability profile without altering any existing
+     * (possibly hot) journal, WAL, or SHM file. */
     private fun ensureRoomRollbackJournal() {
-        val journal = files.child(databasePath, ROOM_ROLLBACK_JOURNAL)
-        val existing = files.observe(journal)
-        if (existing != null) {
-            requireNotNull(directory).requireOwnedFile(existing, Long.MAX_VALUE, allowEmpty = true); return
-        }
-        files.createFile(journal).use { it.sync() }
+        ensureOwnedRoomSidecarFile(files, requireNotNull(directory), databasePath, ROOM_ROLLBACK_JOURNAL)
+    }
+
+    private fun ensureRoomWalSidecars() {
+        ensureWindowsRoomWalSidecars(files, requireNotNull(directory), databasePath)
     }
 
     override fun observeRoomDatabaseIdentity(path: String, roomIdentity: String): NativeHistoryDatabaseIdentity {
@@ -202,6 +204,10 @@ internal class DesktopOriginalNamespaceV2(
         val before = files.observe(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         requireDatabaseIdentity(before, binding)
         if (use == OriginalDatabaseUse.STABLE_READ) requireStableFootprint(before)
+        if (use == OriginalDatabaseUse.ROLLBACK_PAGER) {
+            ensureRoomRollbackJournal()
+            ensureRoomWalSidecars()
+        }
         val handle = files.openFile(path, write = use == OriginalDatabaseUse.ROLLBACK_PAGER)
         val pin = OriginalDatabasePin(path, binding, use)
         pins[pin] = handle to before
@@ -237,7 +243,7 @@ internal class DesktopOriginalNamespaceV2(
     override fun hasInactiveRollbackJournalAfterRead(pin: OriginalDatabasePin): Boolean {
         desktopKnown(pin.use == OriginalDatabaseUse.ROLLBACK_PAGER)
         assertOriginalDatabasePin(pin)
-        val path = files.child(databasePath, "master.db-journal")
+        val path = files.child(databasePath, ROOM_ROLLBACK_JOURNAL)
         val observed = files.observe(path) ?: return false
         requireNotNull(directory).requireOwnedFile(observed, Long.MAX_VALUE, allowEmpty = true)
         if (observed.size == 0L) return false
@@ -330,11 +336,7 @@ internal class DesktopOriginalNamespaceV2(
     }
 
     private fun requireStableFootprint(database: DesktopStamp) {
-        desktopKnown(database.size >= 100)
-        desktopKnown(files.observe(files.child(databasePath, "master.db-wal")) == null &&
-            files.observe(files.child(databasePath, "master.db-shm")) == null)
-        val rollback = files.observe(files.child(databasePath, "master.db-journal"))
-        desktopKnown(rollback == null || rollback.size == 0L)
+        requireStableRoomDatabaseFootprint(files, databasePath, database)
     }
 
     private fun requireApproval(value: SelfOwnedOriginalApproval) {
@@ -352,7 +354,7 @@ internal class DesktopOriginalNamespaceV2(
 
     override fun toString(): String = "DesktopOriginalNamespaceV2([REDACTED])"
 
-    private companion object {
+    internal companion object {
         const val DATABASE_DIRECTORY = "database"
         const val INTENT = "native-intent.v2"
         const val STATE = "native-state.v2"
@@ -360,6 +362,46 @@ internal class DesktopOriginalNamespaceV2(
         const val HISTORY_ORIGIN = "native-history-origin.v2"
         const val ROOM_COORDINATION_LOCK = "master.db.lck"
         const val ROOM_ROLLBACK_JOURNAL = "master.db-journal"
-        val DATABASE_NAMES = setOf("master.db", "master.db-wal", "master.db-shm", ROOM_ROLLBACK_JOURNAL, ROOM_COORDINATION_LOCK)
+        const val ROOM_WAL_FILE = "master.db-wal"
+        const val ROOM_SHM_FILE = "master.db-shm"
+        val DATABASE_NAMES = setOf("master.db", ROOM_WAL_FILE, ROOM_SHM_FILE, ROOM_ROLLBACK_JOURNAL, ROOM_COORDINATION_LOCK)
     }
+}
+
+internal fun requireStableRoomDatabaseFootprint(
+    files: DesktopFiles,
+    databasePath: String,
+    database: DesktopStamp,
+) {
+    desktopKnown(database.size >= 100)
+    val wal = files.observe(files.child(databasePath, DesktopOriginalNamespaceV2.ROOM_WAL_FILE))
+    val shm = files.observe(files.child(databasePath, DesktopOriginalNamespaceV2.ROOM_SHM_FILE))
+    desktopKnown((wal == null || wal.size == 0L) && (shm == null || shm.size == 0L))
+    val rollback = files.observe(files.child(databasePath, DesktopOriginalNamespaceV2.ROOM_ROLLBACK_JOURNAL))
+    desktopKnown(rollback == null || rollback.size == 0L)
+}
+
+internal fun ensureOwnedRoomSidecarFile(
+    files: DesktopFiles,
+    directory: DesktopLockedDirectory,
+    databasePath: String,
+    name: String,
+) {
+    val sidecar = files.child(databasePath, name)
+    val existing = files.observe(sidecar)
+    if (existing != null) {
+        directory.requireOwnedFile(existing, Long.MAX_VALUE, allowEmpty = true)
+        return
+    }
+    files.createFile(sidecar).use { it.sync() }
+}
+
+internal fun ensureWindowsRoomWalSidecars(
+    files: DesktopFiles,
+    directory: DesktopLockedDirectory,
+    databasePath: String,
+) {
+    if (files.platform != SelfOwnedNativePlatformV2.WINDOWS) return
+    ensureOwnedRoomSidecarFile(files, directory, databasePath, DesktopOriginalNamespaceV2.ROOM_WAL_FILE)
+    ensureOwnedRoomSidecarFile(files, directory, databasePath, DesktopOriginalNamespaceV2.ROOM_SHM_FILE)
 }
