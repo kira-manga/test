@@ -19,7 +19,7 @@ on:
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string
-        default: '50305737668'
+        default: '50390969556'
       macos_run_id:
         description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
