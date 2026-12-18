@@ -142,12 +142,13 @@ jobs:
               ;;
             windows)
               powershell.exe -NoProfile -Command "
-                \$nic = Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Select-Object -First 1;
+                \$nic = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1;
+                if (-not \$nic) { throw 'No active IPv4 adapter found on Windows runner' }
                 if (-not (Get-NetIPAddress -IPAddress '$POS_LAN_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$nic.ifIndex -IPAddress '$POS_LAN_IP' -PrefixLength 24 | Out-Null
+                  New-NetIPAddress -InterfaceIndex \$nic.InterfaceIndex -IPAddress '$POS_LAN_IP' -PrefixLength 24 | Out-Null
                 }
                 if ('$POS_ROLE' -eq 'client' -and '$POS_CLIENT_LOCAL_IP' -ne '$POS_LAN_IP' -and -not (Get-NetIPAddress -IPAddress '$POS_CLIENT_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  New-NetIPAddress -InterfaceIndex \$nic.ifIndex -IPAddress '$POS_CLIENT_LOCAL_IP' -PrefixLength 24 | Out-Null
+                  New-NetIPAddress -InterfaceIndex \$nic.InterfaceIndex -IPAddress '$POS_CLIENT_LOCAL_IP' -PrefixLength 24 | Out-Null
                 }
               "
               ;;

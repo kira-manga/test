@@ -408,7 +408,14 @@ class PosLiveUiSession:
         if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
             return bool(node.get("visible", True))
         cy = b["y"] + b["height"] / 2.0
-        top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
+        role = str(node.get("role") or "").lower()
+        is_header_clipped = self.platform in ("windows", "macos") and (
+            role in ("textbox", "text", "edittext", "password") or b.get("height", 0) < 32
+        )
+        if is_header_clipped:
+            top_margin = 125
+        else:
+            top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
         bottom_margin = 95 if self.platform in ("macos", "windows") else (100 if self.platform == "android" else 40)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
@@ -481,7 +488,7 @@ class PosLiveUiSession:
                     dist = abs(cy - (self.height / 2.0))
                     # Proportional scroll distance so deep Grant lists scroll quickly on macOS/Windows.
                     boost = max(1, min(14, int(dist / 140.0)))
-                    want_up = cy < 95
+                    want_up = cy < 130
                     if stuck_count >= 2:
                         # Either we hit the viewport boundary or accessibility reports clamped sentinel bounds
                         # for offscreen nodes (e.g., Windows JAB y<=0). Flip direction to sweep the other way.
