@@ -15,19 +15,19 @@ on:
         required: true
       linux_run_id:
         type: string
-        default: '50235933338'
+        default: '50246333504'
       windows_desktop_run_id:
         type: string
-        default: '50236483212'
+        default: '50246339369'
       windows_service_msi_run_id:
         type: string
-        default: '50239128477'
+        default: '50250036737'
       macos_run_id:
         type: string
-        default: '50236489275'
+        default: '50246345259'
       android_run_id:
         type: string
-        default: '50229195037'
+        default: '50247128834'
       ios_run_id:
         type: string
         default: '50179436852'
