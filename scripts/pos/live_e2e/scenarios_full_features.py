@@ -48,7 +48,18 @@ def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, s
     return None
 
 
+def dismiss_macos_system_prompts(ui: PosLiveUiSession) -> None:
+    """Dismiss macOS/iOS Simulator host TCC local-network permission prompt if blocking the window."""
+    if ui.platform not in ("macos", "ios"):
+        return
+    if ui.find_node("find devices on local networks", timeout_ms=2500):
+        print(f"[{ui.platform}] Dismissing macOS local-network prompt", flush=True)
+        safe_click_any(ui, ["Allow", "Don’t Allow", "Don't Allow"], timeout_ms=3000, scroll_attempts=0)
+        time.sleep(0.8)
+
+
 def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
+    dismiss_macos_system_prompts(ui)
     ui.screenshot("01_onboarding", f"entry_screen_{mode.lower()}", f"Entry screen ({ui.platform})")
     if ui.platform in ("windows", "macos", "linux"):
         ui.click_text("Administer this computer's Master service", timeout_ms=15000, scroll_attempts=3)
