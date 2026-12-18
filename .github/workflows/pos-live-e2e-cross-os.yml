@@ -302,9 +302,11 @@ jobs:
               (cd ui-client && LAN_KEEP=1 bash verification/mobile-lan/preflight-android.sh)
               export PATH="$ANDROID_HOME/platform-tools:$PATH"
               echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-              GUEST_MAC="$(adb -s emulator-5554 shell cat /sys/class/net/wlan0/address | tr -d '\r\n')"
-              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              echo "Android wlan0=192.168.137.10/24 mac=$GUEST_MAC (bridge=uilan0)"
+              GUEST_MAC="$(ip neigh show 192.168.137.10 dev uilan0 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="lladdr"){print $(i+1); exit}}' || true)"
+              if [[ -n "$GUEST_MAC" ]]; then
+                echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              fi
+              echo "Android wlan0=192.168.137.10/24 mac=${GUEST_MAC:-auto} (bridge=uilan0)"
               adb -s emulator-5554 shell wm size 1080x1920
               adb -s emulator-5554 shell wm density 180
               adb -s emulator-5554 shell svc power stayon true

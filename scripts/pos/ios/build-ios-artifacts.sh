@@ -794,7 +794,10 @@ if [[ "${SIMULATOR_QUALIFICATION_ENTITLEMENTS:-0}" == "1" ]]; then
   SIM_ENT_PLIST="$POS_ROOT/core/security/src/iosTest/resources/simulator-test.entitlements"
   [[ -f "$SIM_ENT_PLIST" ]] || fail "simulator-test.entitlements not found at $SIM_ENT_PLIST"
   echo "Embedding simulator qualification entitlements into __TEXT,__entitlements from $SIM_ENT_PLIST"
-  SIM_EXTRA_BUILD_ARGS+=("OTHER_LDFLAGS=\$(inherited) -framework UkkeraPos -Wl,-sectcreate,__TEXT,__entitlements,$SIM_ENT_PLIST")
+  SIM_EXTRA_BUILD_ARGS+=(
+    "ENABLE_DEBUG_DYLIB=NO"
+    "OTHER_LDFLAGS=\$(inherited) -framework UkkeraPos -Wl,-sectcreate,__TEXT,__entitlements,$SIM_ENT_PLIST"
+  )
 fi
 echo "Building simulator app (Debug)..."
 (
