@@ -298,7 +298,14 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
     safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", "WrongPassword!999", secret_index=0, secret_count=1, scroll_attempts=4)
     if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
-        time.sleep(1.5)
+        # Wait for PBKDF2 / IPC check ("Checking your account...") to finish so inputs re-enable
+        check_deadline = time.monotonic() + 25.0
+        time.sleep(1.2)
+        while time.monotonic() < check_deadline:
+            if not ui.find_node("Checking your account", timeout_ms=1000):
+                break
+            time.sleep(0.8)
+        time.sleep(0.6)
         ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
     # Sign in with valid credentials (Account field already holds login on mobile)
@@ -306,7 +313,19 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
-    time.sleep(2.5)
+    # Wait for PBKDF2 / IPC sign-in completion until workspace navigation appears
+    signin_deadline = time.monotonic() + 30.0
+    time.sleep(1.5)
+    while time.monotonic() < signin_deadline:
+        if (
+            ui.find_node("Devices", timeout_ms=1000)
+            or ui.find_node("Catalog & prices", timeout_ms=800)
+            or ui.find_node("Sell", timeout_ms=800)
+            or ui.find_node("People & access", timeout_ms=800)
+        ):
+            break
+        time.sleep(1.0)
+    time.sleep(0.8)
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
 
 
@@ -326,7 +345,10 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     ui.click_text("Enable thermal printer on this station", timeout_ms=6000, scroll_attempts=8)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
     ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
-    ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
+    # Port already defaults to "9100" in LocalPeripheralStationConfig; on Android Compose,
+    # tapping the static "Port" label leaves focus on the adjacent Printer IP EditText.
+    if ui.platform != "android":
+        ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
@@ -356,14 +378,21 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
             ui.screenshot("03_catalog", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
 
     # Test unreachable port fail-closed timeout UX (port 19999) — scroll UP back to Port field!
-    ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
+    if ui.platform == "android":
+        # On Android Compose, target the actual EditText holding "9100" / "19999" so we never overwrite Printer IP
+        ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
+    else:
+        ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
     time.sleep(4.0)
     ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
 
-    # Restore valid 127.0.0.1:9100 for checkout receipts
-    ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
+    # Restore valid 127.0.0.1:9100 (or 10.0.2.2:9100) for checkout receipts
+    if ui.platform == "android":
+        ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
+    else:
+        ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
 
     # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
