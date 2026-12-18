@@ -173,13 +173,20 @@ jobs:
                 \$curGw = \$defRoute.NextHop
                 \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
                 Write-Host \"Primary default-route IfIdx=\$ifIdx Name='\$ifName' IP=\$curIp/\$curPrefix Mask=\$curMask GW=\$curGw DNS=(\$curDns -join ',')\"
-                Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and (\$_.Name -match '^(vEthernet|WSL|Hyper-V)' -or \$_.InterfaceDescription -match 'Mellanox|Virtual|Hyper-V') } | ForEach-Object {
-                  Write-Host ('Disabling competing adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex + ' desc=' + \$_.InterfaceDescription)
-                  Disable-NetAdapter -Name \$_.Name -Confirm:\$false -ErrorAction SilentlyContinue
+                Get-NetAdapter -IncludeHidden | Where-Object { \$_.Status -eq 'Up' } | Format-Table Name, InterfaceIndex, InterfaceDescription, Status, Hidden | Out-String | Write-Host
+                & netsh interface teredo set state disabled 2>\$null | Out-Null
+                & netsh interface 6to4 set state disabled 2>\$null | Out-Null
+                & netsh interface isatap set state disabled 2>\$null | Out-Null
+                Get-NetAdapter -IncludeHidden | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.InterfaceDescription -notmatch 'Loopback' -and \$_.Name -notmatch 'Loopback' } | ForEach-Object {
+                  Write-Host ('Disabling competing adapter: ' + \$_.Name + ' idx=' + \$_.InterfaceIndex + ' hidden=' + \$_.Hidden + ' desc=' + \$_.InterfaceDescription)
+                  Disable-NetAdapter -Name \$_.Name -IncludeHidden -Confirm:\$false -ErrorAction SilentlyContinue
                 }
-                Write-Host 'Remaining UP adapters after cleanup:'
-                Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Format-Table Name, InterfaceIndex, InterfaceDescription, Status | Out-String | Write-Host
+                Write-Host 'Remaining UP adapters (including hidden) after cleanup:'
+                Get-NetAdapter -IncludeHidden | Where-Object { \$_.Status -eq 'Up' } | Format-Table Name, InterfaceIndex, InterfaceDescription, Status, Hidden | Out-String | Write-Host
+                # Verify exact java.net.NetworkInterface view seen by P2pKit JvmOrganizationLan.kt
+                \$javaBin = if (\$env:JAVA_HOME -and (Test-Path (Join-Path \$env:JAVA_HOME 'bin\java.exe'))) { Join-Path \$env:JAVA_HOME 'bin\java.exe' } else { 'java' }
+                \$probeFile = Join-Path \$env:GITHUB_WORKSPACE 'scripts\pos\live_e2e\ProbeNics.java'
+                & \$javaBin \$probeFile | Out-Host
                 # Atomically pin Azure DHCP IP + gateway + DNS as static BEFORE adding secondary private LAN IP, otherwise New-NetIPAddress drops DHCP and severs Azure uplink!
                 & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
                 if (\$curDns.Count -gt 0) {
