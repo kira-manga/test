@@ -524,7 +524,7 @@ jobs:
                 --client-slot "$POS_CLIENT_SLOT" \
                 --lan-ip "$POS_LAN_IP" \
                 --client-local-ip "$POS_CLIENT_LOCAL_IP" \
-                --relay-control-url "$RELAY_CTRL_URL" \
+                --relay-control "$RELAY_CTRL_URL" \
                 --uita-dir "$GITHUB_WORKSPACE/ui-client" \
                 --work-dir "$work/uita" \
                 --report-dir "$report" \
@@ -540,7 +540,7 @@ jobs:
               --client-slot "$POS_CLIENT_SLOT" \
               --lan-ip "$POS_LAN_IP" \
               --client-local-ip "$POS_CLIENT_LOCAL_IP" \
-              --relay-control-url "$RELAY_CTRL_URL" \
+              --relay-control "$RELAY_CTRL_URL" \
               --uita-dir "$GITHUB_WORKSPACE/ui-client" \
               --work-dir "$work/uita" \
               --report-dir "$report" \
