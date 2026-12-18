@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -95,8 +96,42 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
         time.sleep(0.15)
 
 
+def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str) -> None:
+    """On Windows, log exact P2pKit JvmOrganizationLanKt.organizationJvmSelection + disable any re-enabled competing NIC."""
+    try:
+        import subprocess
+        if_idx = os.environ.get("L3_IFINDEX", "").strip()
+        if if_idx:
+            ps = (
+                f"$up = Get-NetAdapter -IncludeHidden | Where-Object {{ $_.Status -eq 'Up' }}; "
+                f"$up | Format-Table Name, InterfaceIndex, InterfaceDescription, Status, Hidden | Out-String | Write-Host; "
+                f"$up | Where-Object {{ $_.InterfaceIndex -ne {if_idx} -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' }} | ForEach-Object {{ "
+                f"  Write-Host ('[re-disable] ' + $_.Name + ' idx=' + $_.InterfaceIndex + ' desc=' + $_.InterfaceDescription); "
+                f"  Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue "
+                f"}}"
+            )
+            r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20)
+            print(f"[win-nic-probe:{stage}] adapters:\n{r.stdout.strip()}", flush=True)
+        java_home = os.environ.get("JAVA_HOME", "")
+        java_bin = str(Path(java_home) / "bin" / "java.exe") if java_home and (Path(java_home) / "bin" / "java.exe").exists() else "java"
+        probe_file = str(Path(__file__).resolve().parent / "ProbeNics.java")
+        pos_bin = os.environ.get("POS_BIN", "").strip()
+        app_cp = ""
+        if pos_bin:
+            cand = Path(pos_bin).resolve().parent / "app"
+            if cand.is_dir():
+                app_cp = str(cand / "*")
+        cmd = [java_bin] + (["-cp", app_cp] if app_cp else []) + [probe_file, target_ip]
+        r2 = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+        print(f"[win-nic-probe:{stage}] ProbeNics rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
+    except Exception as exc:
+        print(f"[win-nic-probe:{stage}] failed: {exc}", flush=True)
+
+
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
+    if ui.platform == "windows":
+        _windows_probe_and_ensure_single_nic(target_ip, "before_select")
     _scroll_to_lan_section_top(ui)
     if ui.platform in ("macos", "ios"):
         if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
@@ -376,6 +411,8 @@ def run_master(
             if rpc_port:
                 break
             time.sleep(1.2)
+        if rpc_port is None and ui.platform == "windows":
+            _windows_probe_and_ensure_single_nic(lan_ip, "after_host_fail")
         assert rpc_port is not None, f"[master:{ui.platform}] Could not observe assigned LAN Host listener port"
         ui.screenshot("cross_os_master", "lan_host_listening", f"Master LAN Host listening on {lan_ip}:{rpc_port}")
 
@@ -554,7 +591,10 @@ def run_client(
         time.sleep(0.8)
         ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
 
-        assert ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up"), \
+        connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
+        if not connected and ui.platform == "windows":
+            _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail")
+        assert connected, \
             f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
         ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
 
