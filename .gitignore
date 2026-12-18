@@ -3,3 +3,6 @@
 **/build/
 **/.workspace/
 **/local.properties
+
+__pycache__/
+*.pyc
