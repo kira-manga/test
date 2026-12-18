@@ -609,17 +609,25 @@ class PosLiveUiSession:
     def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10, direction: str = "down") -> dict:
         return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
 
-    def _enter_focused_text(self, value: str, *, replace: bool = True) -> None:
+    def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
         time.sleep(0.45 if self.platform == "ios" else 0.2)
         if self.platform == "ios":
             # On iOS Simulator (Compose Multiplatform UITextInput + AXe v2.1.1), text.replace
             # silently no-ops on freshly focused fields, whereas direct text.insert works reliably.
+            # Password fields expose masked bullets in UIAccessibility, causing text.insert's
+            # read-back check to return HTTP 409 (text_mismatch: different) even when all chars land.
             if replace:
                 self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
                 time.sleep(0.1)
                 self.cmd("key.press", {"key": "BackSpace"}, check=False)
                 time.sleep(0.1)
-            self.cmd("text.insert", {"text": value})
+            r = self.cmd("text.insert", {"text": value}, check=False)
+            if isinstance(r, dict) and r.get("ok") is False:
+                err_str = str(r.get("error") or r)
+                if "text_mismatch" not in err_str:
+                    raise RuntimeError(f"[ios] text.insert failed: {r}")
+                if not is_password:
+                    print(f"[ios] text.insert reported text_mismatch (will verify via snapshot): {err_str}", flush=True)
             time.sleep(0.35)
             return
         if replace:
@@ -691,7 +699,7 @@ class PosLiveUiSession:
         found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0)
         if found:
             self._bring_onscreen_and_click(label_contains, timeout_ms=5000, scroll_attempts=max(scroll_attempts, 8))
-            self._enter_focused_text(value, replace=replace)
+            self._enter_focused_text(value, replace=replace, is_password=True)
             return
 
         # Redacted password path: find visible editable password controls by top-to-bottom bounds order
@@ -721,13 +729,13 @@ class PosLiveUiSession:
                 (labeled[0].get("properties") or {}).get(p) for p in ("editable", "password")
             ):
                 self.cmd("element.click", self._click_params(snap_id, labeled[0]["id"]))
-                self._enter_focused_text(value, replace=replace)
+                self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
                 pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]
                 self.cmd("element.click", self._click_params(snap_id, target["id"]))
-                self._enter_focused_text(value, replace=replace)
+                self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if attempt < scroll_attempts:
                 mult = 2 if self.platform == "windows" else (5 if self.platform == "macos" else 1)
