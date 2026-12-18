@@ -195,8 +195,9 @@ jobs:
               APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
               ditto "$APP" "$work/installed/UkkeraPOS.app"
               hdiutil detach "$work/mount" >/dev/null || true
-              KC="$HOME/Library/Keychains/pos-e2e-login.keychain-db"
-              KC_PASS="$(openssl rand -hex 16)"
+              KC="$RUNNER_TEMP/pos-e2e-login.keychain-db"
+              KC_PASS="$(openssl rand -hex 24)"
+              echo "::add-mask::$KC_PASS"
               security delete-keychain "$KC" 2>/dev/null || true
               security create-keychain -p "$KC_PASS" "$KC"
               security set-keychain-settings -lut 21600 "$KC"

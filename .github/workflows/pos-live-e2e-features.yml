@@ -155,8 +155,9 @@ jobs:
           codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
           # Ensure an unlocked default user Keychain exists on the headless macOS runner
           # (matches a real user's GUI login session where macOS automatically unlocks login.keychain-db)
-          KC="$HOME/Library/Keychains/pos-e2e-login.keychain-db"
-          KC_PASS="$(openssl rand -hex 16)"
+          KC="$RUNNER_TEMP/pos-e2e-login.keychain-db"
+          KC_PASS="$(openssl rand -hex 24)"
+          echo "::add-mask::$KC_PASS"
           security delete-keychain "$KC" 2>/dev/null || true
           security create-keychain -p "$KC_PASS" "$KC"
           security set-keychain-settings -lut 21600 "$KC"
