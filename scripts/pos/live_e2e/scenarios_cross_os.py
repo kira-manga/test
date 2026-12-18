@@ -133,13 +133,18 @@ def run_master(
         suffix = "" if client_count == 1 else f"_c{slot}"
 
         def start_courier_and_publish(s: int = slot, sfx: str = suffix):
+            # Populate view.lan.networks on Master before opening pairing so FastMasterLanPairingCard
+            # displays exact "{iface} · {lan_ip}" chips (works across Linux/macOS/Windows/Android!).
+            if s == 1 and ui.find_node("Find local networks", timeout_ms=2500, scroll_attempts=8, direction="up"):
+                ui.click_text("Find local networks", timeout_ms=6000, scroll_attempts=4, direction="up")
+                time.sleep(1.5)
             ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
             time.sleep(1.0)
             # If a previous pairing session is still active on Master (3-way slot 2), stop and start fresh for slot 2.
             if s > 1 and ui.find_node("Stop QR / LAN pairing session", timeout_ms=2500, scroll_attempts=4, direction="up"):
                 ui.click_text("Stop QR / LAN pairing session", timeout_ms=8000, scroll_attempts=6)
                 time.sleep(1.0)
-            if ui.find_node(f"· {lan_ip}", timeout_ms=3000, scroll_attempts=6):
+            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=6):
                 ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=4)
                 time.sleep(0.5)
             else:
@@ -241,7 +246,7 @@ def run_master(
             ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=8, direction="up")
             time.sleep(2.5)
 
-        iface_fallback = "poslan0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else "Ethernet")
+        iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else "Ethernet")
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
         ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=10)
         time.sleep(0.8)
@@ -386,7 +391,7 @@ def run_client(
         rpc_port = str(host_info["rpc_port"])
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
-        iface_fallback = "poslan0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("eth0" if ui.platform == "android" else "Ethernet"))
+        iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("eth0" if ui.platform == "android" else "Ethernet"))
         for _ in range(10):
             if ui.find_node("Explicit branch LAN attachment", timeout_ms=1500, scroll_attempts=0):
                 break

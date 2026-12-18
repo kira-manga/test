@@ -134,12 +134,12 @@ jobs:
           set -euo pipefail
           case "$POS_PLATFORM" in
             linux)
-              sudo ip link add poslan0 type dummy 2>/dev/null || true
-              sudo ip addr replace "$POS_LAN_IP/24" dev poslan0
+              sudo ip link add a0poslan type dummy 2>/dev/null || true
+              sudo ip addr replace "$POS_LAN_IP/24" dev a0poslan
               if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
-                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" dev poslan0 2>/dev/null || true
+                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" dev a0poslan 2>/dev/null || true
               fi
-              sudo ip link set poslan0 up
+              sudo ip link set a0poslan up
               ;;
             macos|ios)
               IFACE="$(route -n get default 2>/dev/null | awk '/interface:/{print $2}' | head -n1)"

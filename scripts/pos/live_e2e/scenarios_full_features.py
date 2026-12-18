@@ -320,8 +320,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         f"[{ui.platform}] Peripherals settings section did not appear after clicking {clicked_nav!r}"
     ui.screenshot("04_peripherals_drawer", "peripherals_settings_initial", "Peripherals settings initial view")
 
-    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100 on all platforms (Android uses adb reverse tcp:9100 tcp:9100)
-    printer_host = "127.0.0.1"
+    # Enable thermal printer TCP/IP 9100 -> 10.0.2.2:9100 on Android emulator (built-in host loopback gateway to 0.0.0.0:9100)
+    # or 127.0.0.1:9100 on desktop / iOS Simulator
+    printer_host = "10.0.2.2" if ui.platform == "android" else "127.0.0.1"
     ui.click_text("Enable thermal printer on this station", timeout_ms=6000, scroll_attempts=8)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
     ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
@@ -342,6 +343,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 
     cap = tcp9100.status()
     print(f"[{ui.platform}] TCP-9100 after hardware test: events={cap['event_count']} kicks={cap['total_drawer_kicks']} bytes={cap['total_bytes']}", flush=True)
+    if cap["total_bytes"] == 0:
+        diag_lines = [ln for ln in ui.dump_tree_text(max_nodes=800) if any(k in ln.lower() for k in ("acknowledged", "failed", "uncertain", "saved", "invalid", "port", "printer", "10.0.2.2", "127.0.0.1"))]
+        print(f"[{ui.platform}] Peripherals UI feedback lines: {diag_lines[:20]}", flush=True)
     assert cap["total_bytes"] > 0, f"[{ui.platform}] Expected >0 TCP-9100 bytes from bilingual test receipt, got {cap}"
     assert cap["total_drawer_kicks"] >= 1, f"[{ui.platform}] Expected >=1 ESC p cash drawer kick, got {cap}"
 
