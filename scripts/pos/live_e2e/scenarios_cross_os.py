@@ -144,11 +144,18 @@ def run_master(
             if s > 1 and ui.find_node("Stop QR / LAN pairing session", timeout_ms=2500, scroll_attempts=4, direction="up"):
                 ui.click_text("Stop QR / LAN pairing session", timeout_ms=8000, scroll_attempts=6)
                 time.sleep(1.0)
-            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=6):
-                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=4)
+            # FastMasterLanPairingCard sits at the TOP of the pairing screen; scroll up first so
+            # both the detected "{iface} · {lan_ip}" chips and "Master private LAN IPv4 address" are visible.
+            for _ in range(8):
+                ui.scroll_up(multiplier=2)
+            time.sleep(0.4)
+            if ui.find_node(f"· {lan_ip}", timeout_ms=4000, scroll_attempts=6, direction="up") or ui.find_node(f"· {lan_ip}", timeout_ms=2000, scroll_attempts=4, direction="down"):
+                ui.click_text(f"· {lan_ip}", timeout_ms=6000, scroll_attempts=6, direction="up")
                 time.sleep(0.5)
             else:
-                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10)
+                for _ in range(6):
+                    ui.scroll_up(multiplier=2)
+                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=12, direction="up")
                 time.sleep(0.4)
             ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
             time.sleep(2.0)

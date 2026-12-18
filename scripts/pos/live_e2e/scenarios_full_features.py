@@ -308,8 +308,8 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         time.sleep(0.6)
         ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
-    # Sign in with valid credentials (Account field already holds login on mobile)
-    if ui.platform not in ("android", "ios"):
+    # Sign in with valid credentials (Account field already holds login after wrong-password rejection)
+    if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
@@ -353,8 +353,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
     ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
     # Port already defaults to "9100" in LocalPeripheralStationConfig; on Android Compose,
-    # tapping the static "Port" label leaves focus on the adjacent Printer IP EditText.
-    if ui.platform != "android":
+    # tapping the static "Port" label leaves focus on the adjacent Printer IP EditText,
+    # and on Windows Compose re-entering a pre-filled field via text.replace can duplicate digits.
+    if ui.platform not in ("android", "windows"):
         ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -388,6 +389,13 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     if ui.platform == "android":
         # On Android Compose, target the actual EditText holding "9100" / "19999" so we never overwrite Printer IP
         ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
+    elif ui.platform == "windows":
+        ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
+        ui.cmd("key.press", {"key": "End"}, check=False)
+        for _ in range(8):
+            ui.cmd("key.press", {"key": "BackSpace"}, check=False)
+        ui.cmd("text.insert", {"text": "19999"})
+        time.sleep(0.25)
     else:
         ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -398,6 +406,13 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     # Restore valid 127.0.0.1:9100 (or 10.0.2.2:9100) for checkout receipts
     if ui.platform == "android":
         ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
+    elif ui.platform == "windows":
+        ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
+        ui.cmd("key.press", {"key": "End"}, check=False)
+        for _ in range(8):
+            ui.cmd("key.press", {"key": "BackSpace"}, check=False)
+        ui.cmd("text.insert", {"text": "9100"})
+        time.sleep(0.25)
     else:
         ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
