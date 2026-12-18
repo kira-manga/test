@@ -264,7 +264,8 @@ def run_master(
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
             # 4. Return to setup -> re-open pairing (check both directions on mobile!) -> send Master approval over LAN
-            ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=24, direction="up")
+            # "Retain original history and return to setup" sits BELOW "Admit this approved original device" on DeviceAdmissionScreen.
+            ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=20, direction="down")
             time.sleep(1.5)
             if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
                 ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
@@ -398,7 +399,7 @@ def run_client(
         ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client Fast QR / UKK1 pairing screen")
 
         # 1. Wait for Master's UKK1-... code over relay and paste verbatim into Client UI
-        info = relay.wait_phase(ph("master_courier_ready"), timeout=540.0)
+        info = relay.wait_phase(ph("master_courier_ready"), timeout=900.0)
         ukk1_code = info["ukk1_code"]
         print(f"[client:{ui.platform}:slot{client_slot}] Received UKK1 code for {info['host']}:{info['courier_port']}", flush=True)
 
