@@ -30,9 +30,9 @@ import time
 from ui_driver import PosLiveUiSession, Tcp9100Client
 
 
-def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 8) -> str | None:
+def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 8, direction: str = "down") -> str | None:
     for label in candidates:
-        found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+        found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
         if found:
             ui._bring_onscreen_and_click(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
             return label
@@ -240,10 +240,11 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
 def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, password: str, *, feature: str = "02_auth") -> None:
     """Switch from Master setup to Master employee workspace and sign in."""
-    if not safe_click_any(ui, ["Master employee administration", "Employee sign-in / existing branch"], timeout_ms=6000, scroll_attempts=4):
-        # Back to Device choices then Employee sign-in
-        safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=4)
-        ui.click_text("Employee sign-in / existing branch", timeout_ms=8000, scroll_attempts=3)
+    if not safe_click_any(ui, ["Master employee administration", "Employee sign-in / existing branch"], timeout_ms=4000, scroll_attempts=2):
+        # Scroll UP to the top of LocalSetupScreen to click "Device choices", then open Employee sign-in
+        safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=3000, scroll_attempts=18, direction="up")
+        time.sleep(0.8)
+        ui.click_text("Employee sign-in / existing branch", timeout_ms=10000, scroll_attempts=4)
     time.sleep(1.0)
     ui.screenshot(feature, "workspace_welcome_screen", "Choose your workspace welcome screen")
 
@@ -382,7 +383,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
 def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
     """Feature 12: Enter Synthetic Training slot and assert ZERO TCP-9100 bytes are ever emitted."""
     tcp9100.reset()
-    safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=3)
+    safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=12, direction="up")
     time.sleep(0.6)
     if ui.platform in ("windows", "macos", "linux"):
         if safe_click_any(ui, ["Administer this computer's Master service"], timeout_ms=5000, scroll_attempts=3):

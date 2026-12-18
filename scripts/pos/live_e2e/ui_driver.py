@@ -298,7 +298,7 @@ class PosLiveUiSession:
                 out.append(text)
         return out
 
-    def find_node(self, text_contains: str, *, timeout_ms: int = 8000, scroll_attempts: int = 0) -> dict | None:
+    def find_node(self, text_contains: str, *, timeout_ms: int = 8000, scroll_attempts: int = 0, direction: str = "down") -> dict | None:
         res = self.cmd(
             "element.wait",
             {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": timeout_ms},
@@ -307,7 +307,10 @@ class PosLiveUiSession:
         if res.get("matched", 0) >= 1 and res.get("nodes"):
             return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
         for _ in range(scroll_attempts):
-            self.scroll_down()
+            if direction == "up":
+                self.scroll_up()
+            else:
+                self.scroll_down()
             time.sleep(0.4)
             res = self.cmd(
                 "element.wait",
