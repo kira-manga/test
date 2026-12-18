@@ -98,6 +98,7 @@ jobs:
             --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
           DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
           test -f "$DEB"
+          sudo mkdir -p /usr/share/desktop-directories
           sudo apt-get install -y -qq "$DEB"
           ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
           test -x "$ELF"
@@ -165,6 +166,8 @@ jobs:
             --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
           APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
           test -f "$APK"
+          mkdir -p "$RUNNER_TEMP/pos-ui"
+          printf '%s' "$APK" > "$RUNNER_TEMP/pos-ui/package-path"
           bash scripts/pos/ui/android-emulator.sh
           adb -s emulator-5554 shell wm size 1080x1920
           adb -s emulator-5554 shell wm density 180
