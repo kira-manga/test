@@ -1,6 +1,9 @@
 package com.ukkera.pos.app.gateway.setup.ipc
 
 import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalLanPairingCourierView
+import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyView
@@ -431,6 +434,45 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
         IpcReadmissionSelection(s.retiredDeviceId.value, s.mode.name) }
 }
 
+@Serializable internal data class IpcLanPairingCourier(
+    val active: Boolean = false,
+    val inviteCode: String? = null,
+    val identityReceivedOnLan: Boolean = false,
+    val challengePublishedOnLan: Boolean = false,
+    val possessionReceivedOnLan: Boolean = false,
+    val approvedMasterPublishedOnLan: Boolean = false,
+    val statusEnglish: String? = null,
+    val statusArabic: String? = null,
+    val statusCaution: Boolean = false,
+) {
+    fun value(): LocalLanPairingCourierView {
+        val status = if (statusEnglish != null && statusArabic != null) LocalText(statusEnglish, statusArabic) else null
+        return LocalLanPairingCourierView(
+            active = active,
+            invite = inviteCode?.let { requireNotNull(LocalLanPairingInviteV1.parse(it)) { "Invalid IPC LAN pairing invite" } },
+            identityReceivedOnLan = identityReceivedOnLan,
+            challengePublishedOnLan = challengePublishedOnLan,
+            possessionReceivedOnLan = possessionReceivedOnLan,
+            approvedMasterPublishedOnLan = approvedMasterPublishedOnLan,
+            statusMessage = status,
+            statusCaution = statusCaution,
+        )
+    }
+    companion object {
+        fun of(c: LocalLanPairingCourierView): IpcLanPairingCourier = IpcLanPairingCourier(
+            active = c.active,
+            inviteCode = c.invite?.toCopyableCode(),
+            identityReceivedOnLan = c.identityReceivedOnLan,
+            challengePublishedOnLan = c.challengePublishedOnLan,
+            possessionReceivedOnLan = c.possessionReceivedOnLan,
+            approvedMasterPublishedOnLan = c.approvedMasterPublishedOnLan,
+            statusEnglish = c.statusMessage?.english,
+            statusArabic = c.statusMessage?.arabic,
+            statusCaution = c.statusCaution,
+        )
+    }
+}
+
 @Serializable internal data class IpcPairing(val reviewId: String, val role: String, val stage: String,
     val targetInput: IpcFreshTargetInput? = null, val originalIntentId: String? = null, val originalRequestId: String? = null,
     val targetReference: IpcTargetReference? = null, val identity: String? = null, val challenge: String? = null,
@@ -439,7 +481,8 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
     val masterOriginals: List<IpcMasterOriginal> = emptyList(), val blockedRequestId: String? = null,
     val document: IpcDocument? = null, val retirement: String? = null, val retirementAttempted: Boolean = false,
     val continuationAttempted: Boolean = false, val responseCycle: Int = 0, val masterTransfer: String? = null,
-    val verifiedMaster: String? = null, val readmission: IpcReadmissionSelection? = null) {
+    val verifiedMaster: String? = null, val readmission: IpcReadmissionSelection? = null,
+    val lanCourier: IpcLanPairingCourier? = null) {
     private fun b(value: String?) = value?.let { requireNotNull(DesktopSetupIpcWire.bytes(it)) }
     fun value() = LocalSetupFreshDevicePairingView(id(reviewId), LocalSetupFreshDevicePairingRole.valueOf(role),
         LocalSetupFreshDevicePairingStage.valueOf(stage), targetInput?.value(), originalIntentId?.let(::id),
@@ -449,7 +492,7 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
         proofAttempted, masterOriginals.map { it.value() }, blockedRequestId?.let(::id), document?.value(),
         b(retirement)?.let(LocalDevicePairingUnsignedRetirement::decode), retirementAttempted, continuationAttempted,
         responseCycle, b(masterTransfer)?.let(LocalDevicePairingMasterTransfer::decode), b(verifiedMaster)?.let(LocalMasterSdkOriginal::decode),
-        readmission?.value())
+        readmission?.value(), lanCourier?.value() ?: LocalLanPairingCourierView())
     companion object {
         private fun t(value: ByteArray?) = DesktopSetupIpcWire.text(value)
         fun of(p: LocalSetupFreshDevicePairingView) = IpcPairing(p.reviewId.value, p.role.name, p.stage.name,
@@ -458,7 +501,8 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
             t(p.possession?.copyWireBytes()), p.nativePhase?.name, p.preparationAttempted, p.sdkAttempted, p.responseAttempted,
             p.proofAttempted, p.masterOriginals.map(IpcMasterOriginal::of), p.blockedRequestId?.value, p.document?.let(IpcDocument::of),
             t(p.retirement?.copyWireBytes()), p.retirementAttempted, p.continuationAttempted, p.responseCycle,
-            t(p.masterTransfer?.copyWireBytes()), t(p.verifiedMaster?.copyWireBytes()), p.readmission?.let(IpcReadmissionSelection::of))
+            t(p.masterTransfer?.copyWireBytes()), t(p.verifiedMaster?.copyWireBytes()), p.readmission?.let(IpcReadmissionSelection::of),
+            p.lanCourier.takeUnless { it == LocalLanPairingCourierView() }?.let(IpcLanPairingCourier::of))
     }
 }
 

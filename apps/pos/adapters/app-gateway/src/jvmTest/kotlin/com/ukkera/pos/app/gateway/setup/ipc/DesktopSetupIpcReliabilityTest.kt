@@ -1,10 +1,17 @@
 package com.ukkera.pos.app.gateway.setup.ipc
 
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalLanPairingCourierView
+import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
+import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingRole
+import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage
+import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingView
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.types.DomainId
@@ -773,6 +780,133 @@ class DesktopSetupIpcReliabilityTest {
             failLatePeerClose.set(false)
             releaseAcceptOnListenerClose.countDown()
             server.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun lanPairingCourierCommandsAndViewRoundTripOverDesktopSetupIpc(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val recorded = CopyOnWriteArrayList<String>()
+        val commandsDone = CountDownLatch(7)
+        val reviewId = DomainId.random()
+        val invite = LocalLanPairingInviteV1(
+            scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random()),
+            hostAddress = "192.168.137.20",
+            hostPort = 41234,
+            pairingToken = "0123456789abcdef0123456789abcdef",
+        )
+        val expectedCourier = LocalLanPairingCourierView(
+            active = true,
+            invite = invite,
+            identityReceivedOnLan = true,
+            challengePublishedOnLan = true,
+            possessionReceivedOnLan = false,
+            approvedMasterPublishedOnLan = false,
+            statusMessage = LocalText("LAN pairing active", "الاقتران عبر الشبكة نشط"),
+            statusCaution = false,
+        )
+        val controller = object : StubController() {
+            override fun startLanPairingCourier(bindAddress: String) {
+                recorded += "startLanPairingCourier:$bindAddress"
+                mutableState.value = LocalSetupView(
+                    phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,
+                    locked = false,
+                    freshDevicePairing = LocalSetupFreshDevicePairingView(
+                        reviewId = reviewId,
+                        role = LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER,
+                        stage = LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT,
+                        lanCourier = expectedCourier,
+                    ),
+                )
+                commandsDone.countDown()
+            }
+            override fun receiveFreshDeviceIdentityFromLan(reviewId: DomainId) {
+                recorded += "receiveFreshDeviceIdentityFromLan:${reviewId.value}"; commandsDone.countDown()
+            }
+            override fun publishFreshDeviceChallengeToLan(reviewId: DomainId) {
+                recorded += "publishFreshDeviceChallengeToLan:${reviewId.value}"; commandsDone.countDown()
+            }
+            override fun receiveFreshDevicePossessionFromLan(reviewId: DomainId) {
+                recorded += "receiveFreshDevicePossessionFromLan:${reviewId.value}"; commandsDone.countDown()
+            }
+            override fun publishApprovedPairingMasterToLan(reviewId: DomainId) {
+                recorded += "publishApprovedPairingMasterToLan:${reviewId.value}"; commandsDone.countDown()
+            }
+            override fun stopLanPairingCourier() {
+                recorded += "stopLanPairingCourier"; commandsDone.countDown()
+            }
+            override fun reopenOperationalMasterForLanHost() {
+                recorded += "reopenOperationalMasterForLanHost"; commandsDone.countDown()
+            }
+        }
+
+        val c2sIn = PipedInputStream(65536)
+        val c2sOut = PipedOutputStream(c2sIn)
+        val s2cIn = PipedInputStream(65536)
+        val s2cOut = PipedOutputStream(s2cIn)
+        val serverPeer = object : DesktopSetupIpcConnection {
+            override val input: InputStream = c2sIn
+            override val output: OutputStream = s2cOut
+            override fun close() {
+                runCatching { c2sIn.close() }
+                runCatching { s2cOut.close() }
+            }
+        }
+        val clientPeer = object : DesktopSetupIpcConnection {
+            override val input: InputStream = s2cIn
+            override val output: OutputStream = c2sOut
+            override fun close() {
+                runCatching { s2cIn.close() }
+                runCatching { c2sOut.close() }
+            }
+        }
+        val served = AtomicBoolean(false)
+        val listenerClosed = CountDownLatch(1)
+        val endpoint = object : DesktopSetupIpcEndpoint {
+            override fun accept(): DesktopSetupIpcConnection {
+                if (served.compareAndSet(false, true)) return serverPeer
+                listenerClosed.await(5, TimeUnit.SECONDS)
+                throw IOException("closed")
+            }
+            override fun close() { listenerClosed.countDown() }
+        }
+        val server = DesktopSetupIpcServer(controller, DesktopSetupIpcDocuments(), scope)
+        var remote: DesktopRemoteSetupController? = null
+        try {
+            server.serve(endpoint)
+            val client = DesktopRemoteSetupController.connectForTesting(clientPeer, null, scope)
+            remote = client
+            client.startLanPairingCourier("192.168.137.20")
+            withTimeout(5_000L) {
+                while (client.state.value.freshDevicePairing?.lanCourier != expectedCourier) {
+                    kotlinx.coroutines.delay(20L)
+                }
+            }
+            assertEquals(expectedCourier, client.state.value.freshDevicePairing?.lanCourier)
+
+            client.receiveFreshDeviceIdentityFromLan(reviewId)
+            client.publishFreshDeviceChallengeToLan(reviewId)
+            client.receiveFreshDevicePossessionFromLan(reviewId)
+            client.publishApprovedPairingMasterToLan(reviewId)
+            client.stopLanPairingCourier()
+            client.reopenOperationalMasterForLanHost()
+            assertTrue(commandsDone.await(5, TimeUnit.SECONDS), "Not all LAN pairing IPC commands arrived: $recorded")
+            assertEquals(
+                listOf(
+                    "startLanPairingCourier:192.168.137.20",
+                    "receiveFreshDeviceIdentityFromLan:${reviewId.value}",
+                    "publishFreshDeviceChallengeToLan:${reviewId.value}",
+                    "receiveFreshDevicePossessionFromLan:${reviewId.value}",
+                    "publishApprovedPairingMasterToLan:${reviewId.value}",
+                    "stopLanPairingCourier",
+                    "reopenOperationalMasterForLanHost",
+                ),
+                recorded.toList(),
+            )
+        } finally {
+            runCatching { remote?.close() }
+            withTimeout(5_000L) { server.closeAndJoin() }
             scope.cancel()
         }
     }

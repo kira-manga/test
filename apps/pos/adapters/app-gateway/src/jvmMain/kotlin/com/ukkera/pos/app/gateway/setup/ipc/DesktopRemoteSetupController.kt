@@ -281,9 +281,21 @@ public class DesktopRemoteSetupController private constructor(
     override fun recoverFreshDevicePairing(reviewId: DomainId): Unit = call("recoverFreshDevicePairing", reviewId)
     override fun handoffFreshDeviceAdmission(reviewId: DomainId): Unit = call("handoffFreshDeviceAdmission", reviewId)
     override fun closeFreshDevicePairing(): Unit = call("closeFreshDevicePairing")
+    override fun startLanPairingCourier(bindAddress: String): Unit =
+        send(IpcMessage.Command("startLanPairingCourier", text = bindAddress))
+    override fun stopLanPairingCourier(): Unit = call("stopLanPairingCourier")
+    override fun receiveFreshDeviceIdentityFromLan(reviewId: DomainId): Unit =
+        call("receiveFreshDeviceIdentityFromLan", reviewId)
+    override fun publishFreshDeviceChallengeToLan(reviewId: DomainId): Unit =
+        call("publishFreshDeviceChallengeToLan", reviewId)
+    override fun receiveFreshDevicePossessionFromLan(reviewId: DomainId): Unit =
+        call("receiveFreshDevicePossessionFromLan", reviewId)
+    override fun publishApprovedPairingMasterToLan(reviewId: DomainId): Unit =
+        call("publishApprovedPairingMasterToLan", reviewId)
     override fun startLanHost(input: LocalSetupLanInput): Unit = send(IpcMessage.Command(
         if (input.advertiseHost) "startLanHostV2" else "startLanHost", lan = IpcLanInput.of(input),
         number = if (input.advertiseHost) 1L else null))
+    override fun reopenOperationalMasterForLanHost(): Unit = call("reopenOperationalMasterForLanHost")
     override fun refreshLanNetworks(): Unit = call("refreshLanNetworks")
     override fun refreshLanAttachment(): Unit = call("refreshLanAttachment")
     override fun closeLanAttachment(): Unit = call("closeLanAttachment")

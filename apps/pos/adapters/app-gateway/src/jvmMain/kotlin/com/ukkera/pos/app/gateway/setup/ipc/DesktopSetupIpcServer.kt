@@ -277,6 +277,7 @@ public class DesktopSetupIpcServer(
                 com.ukkera.pos.security.LocalDeviceReadmissionModeV1.valueOf(requireNotNull(c.kind)))
             "approveDeviceAdmission" -> s.approveDeviceAdmission(id(), secret(0))
             "exportFreshDeviceDocument" -> s.exportFreshDeviceDocument(id(), LocalSetupPairingDocumentKind.valueOf(requireNotNull(c.kind)))
+            "startLanPairingCourier" -> s.startLanPairingCourier(requireNotNull(c.text))
             "startLanHost" -> s.startLanHost(requireNotNull(c.lan).value())
             "startLanHostV2" -> {
                 require(c.number == 0L || c.number == 1L)
@@ -312,6 +313,8 @@ public class DesktopSetupIpcServer(
             "openFreshDevicePairing" -> s.openFreshDevicePairing()
             "beginFreshDevicePairing" -> s.beginFreshDevicePairing()
             "closeFreshDevicePairing" -> s.closeFreshDevicePairing()
+            "stopLanPairingCourier" -> s.stopLanPairingCourier()
+            "reopenOperationalMasterForLanHost" -> s.reopenOperationalMasterForLanHost()
             "refreshLanAttachment" -> s.refreshLanAttachment()
             "refreshLanNetworks" -> s.refreshLanNetworks()
             "closeLanAttachment" -> s.closeLanAttachment()
@@ -350,6 +353,10 @@ public class DesktopSetupIpcServer(
             "retireUnsignedDevicePairing" -> s.retireUnsignedDevicePairing(id)
             "recoverFreshDevicePairing" -> s.recoverFreshDevicePairing(id)
             "handoffFreshDeviceAdmission" -> s.handoffFreshDeviceAdmission(id)
+            "receiveFreshDeviceIdentityFromLan" -> s.receiveFreshDeviceIdentityFromLan(id)
+            "publishFreshDeviceChallengeToLan" -> s.publishFreshDeviceChallengeToLan(id)
+            "receiveFreshDevicePossessionFromLan" -> s.receiveFreshDevicePossessionFromLan(id)
+            "publishApprovedPairingMasterToLan" -> s.publishApprovedPairingMasterToLan(id)
             "verifyMasterBackup" -> s.verifyMasterBackup(id)
             "restoreMasterBackup" -> s.restoreMasterBackup(id)
         }
@@ -453,7 +460,8 @@ public class DesktopSetupIpcServer(
             "resumeOriginalInstallationAcknowledgement", "enrollOriginalLocalClient", "continueOriginalLocalClientEnrollment",
             "reconnectOriginalLocalClient", "recoverOriginalLocalClientWrites", "openEmployeeEnrollment", "beginEmployeeEnrollment",
             "openEmployeePolicies", "closeEmployeePolicies", "beginEmployeePolicy", "openDeviceAdmissions", "closeDeviceAdmissions",
-            "openFreshDevicePairing", "beginFreshDevicePairing", "closeFreshDevicePairing", "refreshLanAttachment",
+            "openFreshDevicePairing", "beginFreshDevicePairing", "closeFreshDevicePairing", "stopLanPairingCourier",
+            "reopenOperationalMasterForLanHost", "refreshLanAttachment",
             "closeLanAttachment", "refreshLanNetworks", "refreshOriginalStatus", "lockPresentation", "resumePresentation",
             "refreshMasterBackups", "createMasterBackup", "refreshStorageMaintenance", "runStorageCompactionNow",
             "pruneClientArchiveNow")
@@ -462,7 +470,9 @@ public class DesktopSetupIpcServer(
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",
             "inspectFreshDevicePairing", "importFreshDeviceIdentity", "prepareFreshDeviceChallenge", "importFreshDevicePossession",
             "proveFreshDeviceTarget", "reviewUnsignedDevicePairingRetirement", "retireUnsignedDevicePairing",
-            "recoverFreshDevicePairing", "handoffFreshDeviceAdmission", "verifyMasterBackup", "restoreMasterBackup")
+            "recoverFreshDevicePairing", "handoffFreshDeviceAdmission", "receiveFreshDeviceIdentityFromLan",
+            "publishFreshDeviceChallengeToLan", "receiveFreshDevicePossessionFromLan", "publishApprovedPairingMasterToLan",
+            "verifyMasterBackup", "restoreMasterBackup")
     }
 }
 
