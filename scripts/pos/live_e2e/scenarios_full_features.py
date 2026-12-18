@@ -156,11 +156,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ("Cashier: own sales and drawer", True),
     ]
     for gs_label, needs_ceiling in grant_sets:
-        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=10):
-            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=4)
+        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=14):
+            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=12)
             if needs_ceiling:
-                safe_click_any(ui, ["Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=10)
-            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8)
+                safe_click_any(ui, ["Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=12)
+            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
     ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=35)
