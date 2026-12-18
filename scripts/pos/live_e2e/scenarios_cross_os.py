@@ -103,34 +103,42 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
             time.sleep(0.15)
 
 
-def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str) -> None:
-    """On Windows, log exact P2pKit JvmOrganizationLanKt.organizationJvmSelection + disable any re-enabled competing NIC."""
+def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: str = "", remote_port: str = "") -> None:
+    """On Windows failure, log exact bundled JDK 17 P2pKit organizationJvmSelection + readJvmLanSocketSnapshot + allowsJvmSocket."""
     try:
         import subprocess
         if_idx = os.environ.get("L3_IFINDEX", "").strip()
         if if_idx:
             ps = (
                 f"$up = Get-NetAdapter -IncludeHidden | Where-Object {{ $_.Status -eq 'Up' }}; "
-                f"$up | Format-Table Name, InterfaceIndex, InterfaceDescription, Status, Hidden | Out-String | Write-Host; "
-                f"$up | Where-Object {{ $_.InterfaceIndex -ne {if_idx} -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' }} | ForEach-Object {{ "
-                f"  Write-Host ('[re-disable] ' + $_.Name + ' idx=' + $_.InterfaceIndex + ' desc=' + $_.InterfaceDescription); "
-                f"  Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue "
-                f"}}"
+                f"$up | Format-Table Name, InterfaceIndex, InterfaceDescription, Status, Hidden | Out-String | Write-Host"
             )
             r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20)
             print(f"[win-nic-probe:{stage}] adapters:\n{r.stdout.strip()}", flush=True)
-        java_home = os.environ.get("JAVA_HOME", "")
-        java_bin = str(Path(java_home) / "bin" / "java.exe") if java_home and (Path(java_home) / "bin" / "java.exe").exists() else "java"
-        probe_file = str(Path(__file__).resolve().parent / "ProbeNics.java")
+        # Prefer the installed bundled JDK 17 + app JARs from Program Files\Ukkera.POS.Test
+        install_roots = [
+            Path(r"C:\Program Files\Ukkera.POS.Test"),
+            Path(r"C:\Program Files\UkkeraPOS"),
+        ]
         pos_bin = os.environ.get("POS_BIN", "").strip()
-        app_cp = ""
         if pos_bin:
-            cand = Path(pos_bin).resolve().parent / "app"
-            if cand.is_dir():
-                app_cp = str(cand / "*")
-        cmd = [java_bin] + (["-cp", app_cp] if app_cp else []) + [probe_file, target_ip]
+            install_roots.append(Path(pos_bin).resolve().parent)
+        java_bin = ""
+        app_cp = ""
+        for root in install_roots:
+            cand_java = root / "runtime" / "bin" / "java.exe"
+            cand_app = root / "app"
+            if cand_java.is_file() and cand_app.is_dir():
+                java_bin = str(cand_java)
+                app_cp = str(cand_app / "*")
+                break
+        if not java_bin:
+            java_home = os.environ.get("JAVA_HOME", "")
+            java_bin = str(Path(java_home) / "bin" / "java.exe") if java_home and (Path(java_home) / "bin" / "java.exe").exists() else "java"
+        probe_file = str(Path(__file__).resolve().parent / "ProbeNics.java")
+        cmd = [java_bin] + (["-cp", app_cp] if app_cp else []) + [probe_file, target_ip, remote_ip, remote_port]
         r2 = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-        print(f"[win-nic-probe:{stage}] ProbeNics rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
+        print(f"[win-nic-probe:{stage}] java={java_bin} cp={app_cp} rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
     except Exception as exc:
         print(f"[win-nic-probe:{stage}] failed: {exc}", flush=True)
 
@@ -142,23 +150,39 @@ def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fall
         if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
             safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=4, direction="down")
             time.sleep(1.5)
-    if not safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=24, direction="down"):
-        safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=24, direction="up")
-    time.sleep(1.5)
-    # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}" directly below "Find local networks".
-    # Keep scan bounded (8 steps) so we NEVER scroll past LocalSetupLanSection into the bottom of the pairing screen!
-    if ui.find_node(f"· {target_ip} ·", timeout_ms=3000, scroll_attempts=8, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=8, direction="up"):
+    # Fast path: if the matching "{iface} · {target_ip} · {cidr}" button is ALREADY rendered near the top, click it immediately!
+    if ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=4, direction="down"):
         try:
-            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=6, direction="down")
+            ui.click_text(f"· {target_ip} ·", timeout_ms=6000, scroll_attempts=6, direction="down")
             time.sleep(0.5)
             return
         except Exception:
             pass
-    # Fallback: re-anchor at Explicit branch LAN attachment and fill manual private LAN fields verbatim
     _scroll_to_lan_section_top(ui)
-    print(f"[{ui.platform}] _select_lan_network_or_fill fallback top texts: {ui.dump_tree_text(max_nodes=800)[:35]}", flush=True)
+    if not safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=16, direction="down"):
+        safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=16, direction="up")
+    time.sleep(1.5)
+    # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}" directly below "Find local networks".
+    if ui.find_node(f"· {target_ip} ·", timeout_ms=3000, scroll_attempts=8, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=8, direction="up"):
+        try:
+            ui.click_text(f"· {target_ip} ·", timeout_ms=6000, scroll_attempts=6, direction="down")
+            time.sleep(0.5)
+            return
+        except Exception:
+            pass
+    # Fallback: re-anchor at Explicit branch LAN attachment and extract exact observed interface name if visible
+    _scroll_to_lan_section_top(ui)
+    top_texts = ui.dump_tree_text(max_nodes=800)
+    print(f"[{ui.platform}] _select_lan_network_or_fill fallback top texts: {top_texts[:35]}", flush=True)
+    resolved_iface = iface_fallback
+    for line in top_texts:
+        if f"· {target_ip} ·" in line:
+            m = re.search(r"([A-Za-z0-9_.:-]+)\s*·\s*" + re.escape(target_ip), line)
+            if m:
+                resolved_iface = m.group(1)
+                break
     ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=16, direction="down")
-    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=10, direction="down")
+    ui.fill_field("Exact physical interface name", resolved_iface, scroll_attempts=10, direction="down")
     ui.fill_field("Numeric private local address", target_ip, scroll_attempts=10, direction="down")
     ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=10, direction="down")
 
@@ -604,7 +628,7 @@ def run_client(
 
         connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
         if not connected and ui.platform == "windows":
-            _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail")
+            _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
         assert connected, \
             f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
         ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")

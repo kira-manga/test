@@ -79,6 +79,26 @@ public class ProbeNics {
                 readSock.setAccessible(true);
                 Object sockSnap = readSock.invoke(null);
                 System.out.println("P2PKIT_SOCK_SNAPSHOT_NULL=" + (sockSnap == null));
+                String remoteIp = args.length > 1 ? args[1] : "";
+                String remotePortStr = args.length > 2 ? args[2] : "";
+                if (!remoteIp.isEmpty() && !remotePortStr.isEmpty()) {
+                    int rport = Integer.parseInt(remotePortStr);
+                    try (java.nio.channels.SocketChannel ch = java.nio.channels.SocketChannel.open()) {
+                        java.net.Socket s = ch.socket();
+                        s.bind(new java.net.InetSocketAddress(java.net.InetAddress.getByName(targetIp), 0));
+                        s.connect(new java.net.InetSocketAddress(java.net.InetAddress.getByName(remoteIp), rport), 5000);
+                        s.setTcpNoDelay(true);
+                        Method allows = jvmOrgKt.getDeclaredMethod("allowsJvmSocket", orgLanCls, java.net.Socket.class);
+                        allows.setAccessible(true);
+                        Object allowed = allows.invoke(null, policy, s);
+                        System.out.println("P2PKIT_LIVE_CONNECT_OK local=" + s.getLocalSocketAddress()
+                            + " remote=" + s.getRemoteSocketAddress()
+                            + " allowsJvmSocket=" + allowed);
+                    } catch (Throwable ct) {
+                        System.out.println("P2PKIT_LIVE_CONNECT_ERR=" + ct);
+                        ct.printStackTrace(System.out);
+                    }
+                }
             } catch (ClassNotFoundException ignored) {
                 // Running without app classpath
             } catch (Throwable t) {

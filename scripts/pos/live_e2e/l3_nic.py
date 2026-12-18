@@ -343,9 +343,9 @@ class WinDivertL3Nic(BaseL3Nic):
             return
         sport, dport = struct.unpack("!HH", pkt[ihl:ihl + 4])
         flags = pkt[ihl + 13]
-        if flags & 0x07:  # SYN (0x02), RST (0x04), FIN (0x01)
+        if (flags & 0x07) or ((flags & 0x08) and len(pkt) > ihl + 20):  # SYN/RST/FIN or PSH with payload
             self._tcp_trace_count += 1
-            fl = "".join(c for bit, c in ((0x02, "S"), (0x10, "A"), (0x04, "R"), (0x01, "F")) if flags & bit)
+            fl = "".join(c for bit, c in ((0x02, "S"), (0x08, "P"), (0x10, "A"), (0x04, "R"), (0x01, "F")) if flags & bit)
             print(
                 f"[l3_nic:windivert:{direction}] TCP {IPv4Address(pkt[12:16])}:{sport} -> "
                 f"{IPv4Address(pkt[16:20])}:{dport} flags={fl} len={len(pkt)}",
