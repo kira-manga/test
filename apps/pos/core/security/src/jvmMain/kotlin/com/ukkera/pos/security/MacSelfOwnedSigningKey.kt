@@ -544,7 +544,16 @@ internal class MacSelfOwnedSigningKey private constructor(
                 } finally {
                     privateAttributes.close()
                 }
-                val generated = keyNative.security.SecKeyCreateRandomKey(parameters.dictionary, null)
+                val errorRef = PointerByReference()
+                val generated = try {
+                    keyNative.security.SecKeyCreateRandomKey(parameters.dictionary, errorRef)
+                } finally {
+                    errorRef.value?.let { err ->
+                        val status = keyNative.cf.CFErrorGetCode(err).toInt()
+                        MacSecurityNative.cf.CFRelease(err)
+                        System.err.println("MacSelfOwnedSigningKey SecKeyCreateRandomKey failed (status=$status)")
+                    }
+                }
                 if (generated == null) {
                     if (protection == SelfOwnedKeyProtectionV1.SECURE_HARDWARE) {
                         selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
@@ -958,6 +967,7 @@ internal interface MacSelfOwnedSigningKeyCoreFoundation : Library {
     fun CFNumberGetTypeID(): NativeLong
     fun CFBooleanGetValue(value: Pointer): Byte
     fun CFBooleanGetTypeID(): NativeLong
+    fun CFErrorGetCode(error: Pointer): NativeLong
 }
 
 internal interface MacSelfOwnedSigningKeySecurityNative : Library {

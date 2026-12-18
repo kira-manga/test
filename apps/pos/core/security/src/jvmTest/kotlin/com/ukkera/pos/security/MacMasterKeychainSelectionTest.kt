@@ -29,6 +29,52 @@ class MacMasterKeychainSelectionTest {
     }
 
     @Test
+    fun selectModeCombinedReadAndKeyCreateDetectsMacOsTahoeMissingEntitlementOnKeygen() {
+        assertEquals(
+            MacMasterKeychainMode.DATA_PROTECTION,
+            MacMasterKeychainSelection.selectMode(
+                readStatus = MacMasterKeychainSelection.ERR_SEC_ITEM_NOT_FOUND,
+                keyCreateStatus = MacMasterKeychainSelection.ERR_SEC_SUCCESS,
+            ),
+        )
+        assertEquals(
+            MacMasterKeychainMode.DATA_PROTECTION,
+            MacMasterKeychainSelection.selectMode(
+                readStatus = MacMasterKeychainSelection.ERR_SEC_SUCCESS,
+                keyCreateStatus = MacMasterKeychainSelection.ERR_SEC_SUCCESS,
+            ),
+        )
+        assertEquals(
+            MacMasterKeychainMode.LOGIN_KEYCHAIN,
+            MacMasterKeychainSelection.selectMode(
+                readStatus = MacMasterKeychainSelection.ERR_SEC_ITEM_NOT_FOUND,
+                keyCreateStatus = MacMasterKeychainSelection.ERR_SEC_MISSING_ENTITLEMENT,
+            ),
+        )
+        assertEquals(
+            MacMasterKeychainMode.LOGIN_KEYCHAIN,
+            MacMasterKeychainSelection.selectMode(
+                readStatus = MacMasterKeychainSelection.ERR_SEC_MISSING_ENTITLEMENT,
+                keyCreateStatus = MacMasterKeychainSelection.ERR_SEC_SUCCESS,
+            ),
+        )
+        for (status in listOf(-25308, -25293, -25291, -50, -1)) {
+            assertFailsWith<IllegalStateException>("Keygen status $status must fail closed") {
+                MacMasterKeychainSelection.selectMode(
+                    readStatus = MacMasterKeychainSelection.ERR_SEC_ITEM_NOT_FOUND,
+                    keyCreateStatus = status,
+                )
+            }
+            assertFailsWith<IllegalStateException>("Read status $status must fail closed") {
+                MacMasterKeychainSelection.selectMode(
+                    readStatus = status,
+                    keyCreateStatus = MacMasterKeychainSelection.ERR_SEC_SUCCESS,
+                )
+            }
+        }
+    }
+
+    @Test
     fun selectModeFailsClosedOnLockedOrDeniedKeychainErrors() {
         val failingStatuses = listOf(-25308, -25293, -25291, -50, -1)
         for (status in failingStatuses) {
