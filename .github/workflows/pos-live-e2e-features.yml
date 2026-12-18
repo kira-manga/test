@@ -1,0 +1,268 @@
+name: POS live interactive UI feature E2E (ui-test-actions v5.6.0, auxiliary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target OS to run live interactive UI feature E2E on
+        type: choice
+        options: [linux, windows, macos, android, ios]
+        required: true
+      linux_run_id:
+        description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
+        type: string
+        default: '50173716907'
+      windows_desktop_run_id:
+        description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
+        type: string
+        default: '50212624362'
+      windows_service_msi_run_id:
+        description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
+        type: string
+        default: '50173734617'
+      macos_run_id:
+        description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
+        type: string
+        default: '50168725565'
+      android_run_id:
+        description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
+        type: string
+        default: '50168733369'
+      ios_run_id:
+        description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
+        type: string
+        default: '50179436852'
+      ios_artifact_attempt:
+        description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
+        type: string
+        default: '2'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  live-ui-features:
+    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
+    name: Live UI 13-Feature E2E (${{ inputs.platform }})
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-26","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.platform] }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      POS_PLATFORM: ${{ inputs.platform }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/live_e2e
+            scripts/pos/ui
+            SOURCE-REVISION.txt
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: aade6360de4e7c91c26607ce370ec293f663fd6a # v5.6.0
+          persist-credentials: false
+          path: ui-client
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --quiet pillow
+
+      - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper dependencies
+        if: inputs.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            xvfb x11-utils xdotool xclip wmctrl dbus-x11 \
+            at-spi2-core python3-pyatspi \
+            libatk-wrapper-java libatk-wrapper-java-jni \
+            openbox
+
+      - name: Download & install packaged Linux .deb build
+        if: inputs.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/report"
+          gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
+            --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
+          DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
+          test -f "$DEB"
+          sudo apt-get install -y -qq "$DEB"
+          ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
+          test -x "$ELF"
+          echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
+          echo "Installed Linux binary: $ELF"
+
+      - name: Download & install Windows Service MSI + enable Java Access Bridge
+        if: inputs.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pos-e2e'
+          New-Item -ItemType Directory -Force -Path "$work\cert", "$work\msi", "$work\report" | Out-Null
+          gh run download "${{ inputs.windows_desktop_run_id }}" --repo kira-manga/test `
+            --name "pos-windows-msi-${{ inputs.windows_desktop_run_id }}-1" --dir "$work\cert"
+          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test `
+            --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
+          $cer = Get-ChildItem -Path "$work\cert" -Recurse -Filter '*.cer' | Select-Object -First 1
+          if ($cer) {
+            Import-Certificate -FilePath $cer.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            Write-Host "Imported test cert: $($cer.FullName)"
+          }
+          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*Service*.msi' | Select-Object -First 1
+          if (-not $msi) { $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*.msi' | Select-Object -First 1 }
+          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$work\msi-install.log`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "msiexec failed with $($proc.ExitCode)" }
+          $exe = Get-ChildItem -Path "$env:ProgramFiles\UkkeraPOS", "$env:LOCALAPPDATA\UkkeraPOS", "C:\Program Files" -Recurse -Filter 'UkkeraPOS.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "UkkeraPOS.exe not found after MSI install" }
+          # Enable Java Access Bridge for Windows semantic Compose Desktop accessibility
+          $jab = Get-ChildItem -Path $env:JAVA_HOME, "$($exe.Directory.Parent.FullName)" -Recurse -Filter 'jabswitch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($jab) {
+            & $jab.FullName -enable
+            Write-Host "Enabled Java Access Bridge via $($jab.FullName)"
+          }
+          "POS_BIN=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Installed Windows binary: $($exe.FullName)"
+
+      - name: Download & install macOS ARM64 DMG
+        if: inputs.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/mount" "$work/installed" "$work/report"
+          gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
+            --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
+          DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
+          test -f "$DMG"
+          hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
+          APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
+          ditto "$APP" "$work/installed/UkkeraPOS.app"
+          hdiutil detach "$work/mount" >/dev/null || true
+          codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
+          echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
+          echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
+
+      - name: Boot Android KVM emulator & install fresh APK
+        if: inputs.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/report"
+          gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
+            --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
+          APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
+          test -f "$APK"
+          bash scripts/pos/ui/android-emulator.sh
+          adb -s emulator-5554 shell wm size 1080x1920
+          adb -s emulator-5554 shell wm density 180
+          adb -s emulator-5554 shell svc power stayon true
+          adb -s emulator-5554 install -r "$APK"
+          adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
+          adb -s emulator-5554 reverse tcp:9100 tcp:9100 || true
+          adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
+          echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
+
+      - name: Boot iOS Simulator & install fresh Simulator .app
+        if: inputs.platform == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/app" "$work/report"
+          gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
+            --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
+          ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
+          test -f "$ZIP"
+          unzip -q "$ZIP" -d "$work/app"
+          APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
+          test -d "$APP_BUNDLE"
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
+          xcrun simctl list devices available -j > "$work/sims.json"
+          SIM_UDID="$(python3 -c '
+          import json
+          data = json.load(open("'"$work"'/sims.json"))["devices"]
+          print(next(
+              d["udid"]
+              for k in reversed(sorted(data)) if ".iOS-" in k
+              for d in data[k]
+              if d["name"].startswith("iPhone") and d["isAvailable"]
+          ))
+          ')"
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
+          echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+          echo "Booted iOS Simulator $SIM_UDID with $BUNDLE_ID"
+
+      - name: Run TCP-9100 loopback listener + exhaustive live UI 13-feature E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          mkdir -p "$report"
+
+          # Start TCP-9100 loopback ESC/POS & RJ-11 drawer kick listener
+          python scripts/pos/live_e2e/tcp9100_listener.py \
+            --host 127.0.0.1 --port 9100 --control-port 19100 \
+            --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
+          TCP_PID=$!
+          trap 'kill "$TCP_PID" 2>/dev/null || true' EXIT
+          sleep 1
+
+          LAUNCH_CMD=""
+          READY_CMD=""
+          EXTRA_ARGS=()
+
+          case "$POS_PLATFORM" in
+            linux)
+              # Enable Java ATK Wrapper for AT-SPI2 semantic accessibility on Linux Compose Desktop
+              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
+              READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
+              ;;
+            windows)
+              POS_BIN_POSIX="$(cygpath -u "$POS_BIN" 2>/dev/null || echo "$POS_BIN")"
+              LAUNCH_CMD="powershell.exe -NoProfile -Command \"Start-Process -FilePath '$POS_BIN'\""
+              READY_CMD="powershell.exe -NoProfile -Command \"for (\$i=0; \$i -lt 40; \$i++) { if (Get-Process -Name UkkeraPOS -ErrorAction SilentlyContinue | Where-Object { \$_.MainWindowHandle -ne 0 }) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1\""
+              ;;
+            macos)
+              LAUNCH_CMD="open '$POS_APP'"
+              READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
+              ;;
+            android)
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
+              ;;
+            ios)
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID")
+              ;;
+          esac
+
+          python scripts/pos/live_e2e/scenarios_full_features.py \
+            --platform "$POS_PLATFORM" \
+            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+            --work-dir "$work/uita" \
+            --report-dir "$report" \
+            --launch-cmd "$LAUNCH_CMD" \
+            --ready-cmd "$READY_CMD" \
+            "${EXTRA_ARGS[@]}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pos-live-e2e-features-${{ inputs.platform }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-e2e/report
+          retention-days: 14

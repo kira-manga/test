@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Unified ui-test-actions v5.6.0 live UI driver for Ukkera POS across all 5 OS platforms.
+
+Supports: windows (JAB+UIA), macos (AX), linux (AT-SPI2+X11), android (ADB+Daemon), ios (Sim+AXe).
+Runs ui-test-actions in transport=local (zero bearer token leakage, sub-50ms commands), captures
+screenshots organized by <platform>/<feature>/, records step latencies, and supports accessibility
+tree assertions + smart scroll-to-find + TCP-9100 & cross-job relay helpers.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import secrets
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+
+def _import_uita(library_dir: Path):
+    if str(library_dir) not in sys.path:
+        sys.path.insert(0, str(library_dir))
+    from agent import Client, ClientError
+    from lease import HoldLease
+    return Client, ClientError, HoldLease
+
+
+def http_json(url: str, method: str = "GET", payload: dict | None = None, timeout: float = 30.0) -> dict:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if data is not None else {}
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+class Tcp9100Client:
+    def __init__(self, control_url: str = "http://127.0.0.1:19100"):
+        self.control_url = control_url.rstrip("/")
+
+    def status(self) -> dict:
+        return http_json(f"{self.control_url}/status")
+
+    def reset(self) -> dict:
+        return http_json(f"{self.control_url}/reset", method="POST", payload={})
+
+    def wait_for(self, predicate, timeout: float = 10.0) -> dict:
+        deadline = time.monotonic() + timeout
+        last = {}
+        while time.monotonic() < deadline:
+            last = self.status()
+            if predicate(last):
+                return last
+            time.sleep(0.25)
+        raise AssertionError(f"TCP-9100 expectation not met within {timeout}s; last={json.dumps(last)[:400]}")
+
+
+class RelayClient:
+    def __init__(self, control_url: str = "http://127.0.0.1:19440"):
+        self.control_url = control_url.rstrip("/")
+
+    def health(self) -> dict:
+        return http_json(f"{self.control_url}/health")
+
+    def publish_phase(self, name: str, payload: dict) -> dict:
+        return http_json(f"{self.control_url}/phase/{name}", method="POST", payload=payload)
+
+    def wait_phase(self, name: str, timeout: float = 180.0) -> dict:
+        resp = http_json(f"{self.control_url}/phase/{name}?wait={int(timeout)}", timeout=timeout + 15.0)
+        if not resp.get("ok"):
+            raise AssertionError(f"Phase {name} wait failed: {resp}")
+        return resp["payload"]
+
+    def expose_port(self, port: int, local_host: str | None = None, local_port: int | None = None) -> dict:
+        body: dict = {"port": int(port)}
+        if local_host:
+            body["local_host"] = local_host
+        if local_port:
+            body["local_port"] = int(local_port)
+        return http_json(f"{self.control_url}/expose", method="POST", payload=body)
+
+    def set_fault(self, *, offline: bool = False, delay_ms: int = 0) -> dict:
+        return http_json(f"{self.control_url}/fault", method="POST", payload={"offline": offline, "delay_ms": delay_ms})
+
+
+class PosLiveUiSession:
+    def __init__(
+        self,
+        *,
+        platform_name: str,
+        library_dir: Path,
+        work_dir: Path,
+        report_dir: Path,
+        device: str = "",
+        launch_cmd: str = "",
+        ready_cmd: str = "",
+        duration_minutes: int = 35,
+        display_size: str = "1440x900",
+        app_ids: str = "",
+        ios_axe_path: str = "",
+    ):
+        self.platform = platform_name  # windows | macos | linux | android | ios
+        self.library_dir = library_dir
+        self.work_dir = work_dir
+        self.report_dir = report_dir
+        self.device = device
+        self.launch_cmd = launch_cmd
+        self.ready_cmd = ready_cmd
+        self.duration_minutes = duration_minutes
+        self.display_size = display_size
+        self.app_ids = app_ids
+        self.ios_axe_path = ios_axe_path
+
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        self.report_dir.mkdir(parents=True, exist_ok=True)
+        self.screenshots_dir = self.report_dir / "screenshots" / self.platform
+        self.screenshots_dir.mkdir(parents=True, exist_ok=True)
+
+        self.token_file = self.work_dir / "session.token"
+        self.stop_file: Path | None = None
+        self.heartbeat_stop: threading.Event | None = None
+        self.session = None
+        self.width = 0
+        self.height = 0
+        self.screenshot_seq = 0
+        self.screenshots: list[dict] = []
+        self.steps: list[dict] = []
+        self.findings: list[dict] = []
+
+    def start(self) -> None:
+        Client, _, HoldLease = _import_uita(self.library_dir)
+        token = secrets.token_hex(32)
+        self.token_file.write_text(token, encoding="utf-8")
+        try:
+            os.chmod(self.token_file, 0o600)
+        except OSError:
+            pass
+
+        env = {
+            **os.environ,
+            "RUNNER_TEMP": str(self.work_dir),
+            "GITHUB_OUTPUT": str(self.work_dir / "github_output.txt"),
+            "GITHUB_STEP_SUMMARY": str(self.work_dir / "step_summary.md"),
+            "UI_TEST_TARGET": self.platform,
+            "UI_TEST_TOKEN_SHA256": hashlib.sha256(token.encode()).hexdigest(),
+            "UI_TEST_DURATION": str(self.duration_minutes),
+            "UI_TEST_STARTUP_TIMEOUT": "180",
+            "UI_TEST_TRANSPORT": "local",
+            "UI_TEST_DISPLAY_SIZE": self.display_size,
+            "UI_TEST_LAUNCH": self.launch_cmd,
+            "UI_TEST_READY": self.ready_cmd,
+        }
+        if self.device:
+            env["UI_TEST_DEVICE"] = self.device
+        if self.app_ids:
+            env["UI_TEST_APP_IDS"] = self.app_ids
+        if self.platform == "android":
+            env["UI_TEST_ANDROID_IME"] = "1"
+            env["UI_TEST_ANDROID_A11Y_DAEMON"] = "1"
+        if self.platform == "ios" and self.ios_axe_path:
+            env["UI_TEST_IOS_AXE_PATH"] = self.ios_axe_path
+
+        startup_log = self.work_dir / "uita-startup.log"
+        with startup_log.open("wb") as log:
+            proc = subprocess.Popen(
+                [sys.executable, str(self.library_dir / "lifecycle.py"), "start"],
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            )
+            rc = proc.wait(timeout=300)
+        if rc != 0:
+            tail = startup_log.read_text(encoding="utf-8", errors="replace")[-3000:]
+            raise AssertionError(f"ui-test-actions lifecycle start failed (rc={rc}):\n{tail}")
+
+        out_lines = (self.work_dir / "github_output.txt").read_text(encoding="utf-8").splitlines()
+        files = [Path(ln.removeprefix("file=")) for ln in out_lines if ln.startswith("file=")]
+        if len(files) != 1:
+            raise AssertionError(f"Expected 1 connection file in output, got {files}")
+        conn_file = files[0]
+        self.stop_file = conn_file.parent / "stop"
+        marker = conn_file.parent / HoldLease.heartbeat
+        marker.touch()
+        self.heartbeat_stop = threading.Event()
+
+        def renew():
+            while not self.heartbeat_stop.wait(2.0):
+                try:
+                    marker.touch()
+                except OSError:
+                    break
+
+        threading.Thread(target=renew, daemon=True).start()
+        conn = json.loads(conn_file.read_bytes())
+        self.session = Client(conn, self.token_file)
+        self.session.identify()
+        png = self.session.fetch("/v1/screenshot")
+        if png.startswith(b"\x89PNG\r\n\x1a\n"):
+            self.width, self.height = struct.unpack_from(">II", png, 16)
+        print(f"[{self.platform}] ui-test-actions v5.6.0 session ready ({self.width}x{self.height})", flush=True)
+
+    def close(self) -> None:
+        if self.heartbeat_stop is not None:
+            self.heartbeat_stop.set()
+        if self.stop_file is not None:
+            try:
+                self.stop_file.touch()
+            except OSError:
+                pass
+        self.save_reports()
+
+    def cmd(self, name: str, params: dict | None = None, *, check: bool = True) -> dict:
+        assert self.session is not None
+        reply = self.session.command(name, params or {})
+        if check and not reply.get("ok"):
+            raise AssertionError(f"[{self.platform}] {name}({params}) failed: {reply}")
+        return reply.get("result", {}) if reply.get("ok") else reply
+
+    def screenshot(self, feature: str, slug: str, caption: str = "", *, crop_windows_app: bool = True) -> Path:
+        assert self.session is not None
+        t0 = time.monotonic()
+        raw = self.session.fetch("/v1/screenshot")
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise AssertionError(f"[{self.platform}] screenshot did not return PNG")
+        if self.platform == "windows" and crop_windows_app:
+            try:
+                from PIL import Image
+                wins = self.cmd("windows.list", check=False).get("windows", [])
+                pos_wins = [w for w in wins if "Ukkera" in (w.get("title") or "")]
+                if pos_wins:
+                    b = pos_wins[0]["bounds"]
+                    img = Image.open(io.BytesIO(raw)).convert("RGB")
+                    left, top = max(0, b["x"]), max(0, b["y"])
+                    right, bottom = min(img.width, b["x"] + b["width"]), min(img.height, b["y"] + b["height"])
+                    if left < right and top < bottom:
+                        buf = io.BytesIO()
+                        img.crop((left, top, right, bottom)).save(buf, format="PNG")
+                        raw = buf.getvalue()
+            except Exception:
+                pass
+        self.screenshot_seq += 1
+        feat_dir = self.screenshots_dir / feature
+        feat_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"{self.screenshot_seq:03d}_{slug}.png"
+        path = feat_dir / filename
+        path.write_bytes(raw)
+        w, h = struct.unpack_from(">II", raw, 16)
+        elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+        entry = {
+            "seq": self.screenshot_seq,
+            "platform": self.platform,
+            "feature": feature,
+            "slug": slug,
+            "caption": caption or slug.replace("_", " "),
+            "rel_path": f"screenshots/{self.platform}/{feature}/{filename}",
+            "width": w,
+            "height": h,
+            "bytes": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "capture_ms": elapsed_ms,
+            "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+        self.screenshots.append(entry)
+        return path
+
+    def tree_snapshot(self, max_nodes: int = 800) -> dict:
+        return self.cmd("tree.snapshot", {"max_nodes": max_nodes}, check=False)
+
+    def dump_tree_text(self, max_nodes: int = 800) -> list[str]:
+        snap = self.tree_snapshot(max_nodes=max_nodes)
+        nodes = snap.get("nodes", [])
+        out: list[str] = []
+        for n in nodes:
+            parts = [n.get("role", ""), n.get("label", ""), n.get("text", ""), n.get("name", ""), n.get("value", "")]
+            text = " | ".join(p for p in parts if p)
+            if text:
+                out.append(text)
+        return out
+
+    def find_node(self, text_contains: str, *, timeout_ms: int = 8000, scroll_attempts: int = 0) -> dict | None:
+        res = self.cmd(
+            "element.wait",
+            {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": timeout_ms},
+            check=False,
+        )
+        if res.get("matched", 0) >= 1 and res.get("nodes"):
+            return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
+        for _ in range(scroll_attempts):
+            self.scroll_down()
+            time.sleep(0.4)
+            res = self.cmd(
+                "element.wait",
+                {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": 2000},
+                check=False,
+            )
+            if res.get("matched", 0) >= 1 and res.get("nodes"):
+                return {"snapshot_id": res["snapshot_id"], "node": res["nodes"][0], "matched": res["matched"]}
+        return None
+
+    def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 6) -> dict:
+        found = self.find_node(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+        if not found:
+            self.screenshot("diagnostics", f"missing_{text_contains[:24].replace(' ', '_')}", f"Missing control: {text_contains}")
+            raise AssertionError(f"[{self.platform}] Could not find control containing '{text_contains}'")
+        self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
+        time.sleep(0.35)
+        return found["node"]
+
+    def fill_field(self, label_contains: str, value: str, *, scroll_attempts: int = 4, replace: bool = True) -> None:
+        found = self.find_node(label_contains, timeout_ms=8000, scroll_attempts=scroll_attempts)
+        if not found:
+            self.screenshot("diagnostics", f"missing_field_{label_contains[:20].replace(' ', '_')}", f"Missing field: {label_contains}")
+            raise AssertionError(f"[{self.platform}] Could not find field '{label_contains}'")
+        self.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
+        time.sleep(0.2)
+        if replace:
+            r = self.cmd("text.replace", {"text": value}, check=False)
+            if not r or r.get("ok") is False:
+                self.cmd("text.insert", {"text": value})
+        else:
+            self.cmd("text.insert", {"text": value})
+        time.sleep(0.25)
+
+    def scroll_down(self) -> None:
+        if self.platform in ("android", "ios"):
+            cx = max(100, self.width // 2)
+            y1 = int(self.height * 0.72)
+            y2 = int(self.height * 0.28)
+            self.cmd("pointer.drag", {"x1": cx, "y1": y1, "x2": cx, "y2": y2, "duration_ms": 280}, check=False)
+        else:
+            cx = max(200, self.width // 2)
+            cy = max(200, self.height // 2)
+            self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": -5}, check=False)
+
+    def record_step(self, feature: str, name: str, fn):
+        t0 = time.monotonic()
+        status = "passed"
+        detail = ""
+        try:
+            result = fn()
+            return result
+        except Exception as exc:
+            status = "failed"
+            detail = f"{type(exc).__name__}: {exc}"
+            try:
+                self.screenshot(feature, f"FAIL_{name[:28]}", f"FAILURE: {detail[:120]}")
+            except Exception:
+                pass
+            raise
+        finally:
+            elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+            self.steps.append({
+                "platform": self.platform,
+                "feature": feature,
+                "name": name,
+                "status": status,
+                "elapsed_ms": elapsed_ms,
+                "detail": detail,
+                "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            })
+            print(f"[{self.platform}] STEP {feature}/{name}: {status} ({elapsed_ms} ms)", flush=True)
+
+    def save_reports(self) -> None:
+        (self.report_dir / f"steps-{self.platform}.json").write_text(
+            json.dumps(self.steps, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        (self.report_dir / f"screenshots-{self.platform}.json").write_text(
+            json.dumps(self.screenshots, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        (self.report_dir / f"findings-{self.platform}.json").write_text(
+            json.dumps(self.findings, indent=2, ensure_ascii=False), encoding="utf-8"
+        )

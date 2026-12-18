@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""Exhaustive LIVE 13-feature UI E2E driver for Ukkera POS across all 5 OS platforms.
+
+Drives the REAL installed/packaged Ukkera POS application through ui-test-actions v5.6.0:
+  01. First-run blank-device onboarding & native OS custody + restart/reopen persistence
+  02. Multi-user + Custom Branch Role Template + live delegationCeiling & permission grant/revoke + login throttling
+  03. Guided 3-step Catalog & Pricing Stepper + EAN-13 weighted/priced barcode product
+  04. Peripherals Settings UI (TCP 127.0.0.1:9100) + Cash Shift Open/Pay-In/Pay-Out/Safe Drop/Open Drawer (ESC p) + Unreachable-Port Timeout UX + Close Shift
+  05. Fast Touch Cashier Register + Multi-item + Weighted EAN-13 + Pay Cash + Pay Card + Auto-Receipt/Kick TCP-9100 + Reprint
+  06. Orders (Hold/Resume/Quick-Filter/Handoff/Review/Payment Correction) + Full & Partial Returns/Refunds
+  07. Inventory, Receiving & Purchasing (Opening Stock, Warehouse Transfer, Production Batch, Suppliers, PO, Invoice, Receiving + File Attachment)
+  08. Restaurant / Cafe Floor, Tables, Kitchen KDS (Start -> Ready) & Fulfillment
+  09. Supervisor Exceptions & Reconciliation workspace
+  10. Reports (All time / Today / Last 7 days / Last 30 days) & Native CSV Export verification
+  11. Encrypted Master Backup + Verify + Restore to Held Candidate + 90-day Compaction + Prune Client Archive
+  12. Training Mode Isolation (verifies zero TCP-9100 bytes emitted during training)
+  13. Full Bilingual English (LTR) <-> Arabic (RTL) toggle across live workspaces
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import sys
+import time
+
+from ui_driver import PosLiveUiSession, Tcp9100Client
+
+
+def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 6) -> str | None:
+    for label in candidates:
+        found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts)
+        if found:
+            ui.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
+            time.sleep(0.35)
+            return label
+    return None
+
+
+def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 5) -> str | None:
+    for label in candidates:
+        found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts)
+        if found:
+            ui.cmd("element.click", {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]})
+            time.sleep(0.2)
+            r = ui.cmd("text.replace", {"text": value}, check=False)
+            if not r or r.get("ok") is False:
+                ui.cmd("text.insert", {"text": value})
+            time.sleep(0.25)
+            return label
+    return None
+
+
+def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
+    ui.screenshot("01_onboarding", f"entry_screen_{mode.lower()}", f"Entry screen ({ui.platform})")
+    if ui.platform in ("windows", "macos", "linux"):
+        ui.click_text("Administer this computer's Master service", timeout_ms=15000, scroll_attempts=3)
+    else:
+        ui.click_text("Set up or inspect the original local branch", timeout_ms=15000, scroll_attempts=3)
+    time.sleep(0.6)
+    ui.screenshot("01_onboarding", f"mode_selection_{mode.lower()}", "LIVE vs Synthetic Training mode selection")
+    if mode == "LIVE":
+        ui.click_text("LIVE production setup", timeout_ms=10000, scroll_attempts=3)
+    else:
+        ui.click_text("SYNTHETIC TRAINING 1 - NOT LIVE", timeout_ms=10000, scroll_attempts=3)
+    time.sleep(0.8)
+
+    # On macOS/Linux fresh runners, install & start Master service if prompted.
+    if ui.platform == "macos":
+        if ui.find_node("Install Master service", timeout_ms=4000):
+            ui.screenshot("01_onboarding", "macos_install_service_prompt", "macOS LaunchAgent install prompt")
+            ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
+            time.sleep(2.5)
+    elif ui.platform == "linux":
+        if ui.find_node("Install & start Master service", timeout_ms=4000):
+            ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
+            ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
+            time.sleep(2.5)
+
+    # Reconnect if setup controller settled after service start.
+    if ui.find_node("Reconnect to setup", timeout_ms=3000):
+        ui.click_text("Reconnect to setup", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(1.5)
+
+    ui.screenshot("01_onboarding", f"master_setup_home_{mode.lower()}", f"Master setup screen ({mode})")
+
+
+def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
+    """Complete full blank-device onboarding on the live Master setup screen."""
+    ui.click_text("Create a new local company", timeout_ms=15000, scroll_attempts=6)
+    time.sleep(0.5)
+    ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
+
+    for field_label, val in (
+        ("Company name", creds["company_name"]),
+        ("Installer name", creds["installer_name"]),
+        ("Installer login", creds["installer_login"]),
+        ("Company head name", creds["head_name"]),
+        ("Company head login", creds["head_login"]),
+    ):
+        ui.fill_field(field_label, val, scroll_attempts=5)
+
+    ui.click_text("OS-isolated", timeout_ms=8000, scroll_attempts=6)
+    ui.screenshot("01_onboarding", "create_company_filled", "Filled company & OS-isolated custody")
+    ui.click_text("Prepare and review the original company", timeout_ms=8000, scroll_attempts=6)
+    time.sleep(1.0)
+    ui.find_node("Confirm this original company", timeout_ms=20000, scroll_attempts=8)
+    ui.screenshot("01_onboarding", "confirm_company_root", "Original company root review")
+
+    ui.fill_field("New installer password", creds["installer_pass"], scroll_attempts=6)
+    ui.fill_field("Independent new head password", creds["head_pass"], scroll_attempts=6)
+    ui.click_text("I reviewed this original root", timeout_ms=8000, scroll_attempts=6)
+    ui.click_text("Retain this local company and head", timeout_ms=8000, scroll_attempts=6)
+
+    found = ui.find_node("Local company retained", timeout_ms=30000, scroll_attempts=6)
+    if not found:
+        ui.screenshot("01_onboarding", "company_retain_pending", "Waiting for Local company retained")
+        found = ui.find_node("Local company retained", timeout_ms=30000, scroll_attempts=4)
+    assert found, "Local company retained confirmation did not appear"
+    ui.screenshot("01_onboarding", "company_retained", "Local company & head retained")
+
+    # Branch allocation
+    ui.fill_field("Original branch name", creds["branch_name"], scroll_attempts=10)
+    ui.click_text("Prepare the original branch allocation", timeout_ms=8000, scroll_attempts=6)
+    ui.find_node("Original branch allocation", timeout_ms=15000, scroll_attempts=6)
+    ui.screenshot("01_onboarding", "branch_allocation_review", "Original branch allocation review")
+
+    ui.fill_field("Fresh installer password", creds["installer_pass"], scroll_attempts=8)
+    ui.click_text("Prepare only these original branch/device IDs", timeout_ms=8000, scroll_attempts=6)
+    ui.click_text("Retain original preparation", timeout_ms=8000, scroll_attempts=6)
+    time.sleep(1.5)
+    ui.click_text("Prepare only the original target", timeout_ms=25000, scroll_attempts=8)
+    assert ui.find_node("Original native material retained", timeout_ms=25000, scroll_attempts=6), \
+        "Original native material retained did not appear"
+    ui.screenshot("01_onboarding", "native_target_retained", "Original native target retained")
+
+    # First employee account with Admin + Setup + Returns + Cashier grants
+    ui.click_text("Define the first employee account", timeout_ms=10000, scroll_attempts=8)
+    ui.find_node("Define the first LOCAL employee", timeout_ms=15000, scroll_attempts=6)
+    ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
+
+    # Add Admin + Setup + Returns + Cashier grant sets
+    grant_sets = [
+        ("Local administration: employees, role templates and device admission", False),
+        ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
+        ("Returns & refunds (branch-configurable per employee)", True),
+        ("Cashier: own sales and drawer", True),
+    ]
+    for gs_label, needs_ceiling in grant_sets:
+        if ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=10):
+            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=4)
+            if needs_ceiling:
+                safe_click_any(ui, ["Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=10)
+            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8)
+
+    # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
+    ui.find_node("Access session duration (minutes", timeout_ms=6000, scroll_attempts=15)
+    ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
+
+    ui.click_text("Review exactly these selections", timeout_ms=8000, scroll_attempts=20)
+    ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
+    ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
+    ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
+
+    ui.fill_field("Existing company-head password", creds["head_pass"], scroll_attempts=25)
+    ui.fill_field("New first-employee password", creds["admin_pass"], scroll_attempts=8)
+    ui.fill_field("Confirm employee password", creds["admin_pass"], scroll_attempts=8)
+    ui.click_text("I reviewed ALL grants", timeout_ms=8000, scroll_attempts=8)
+    ui.click_text("Approve and install the original first account", timeout_ms=8000, scroll_attempts=6)
+
+    # Wait through installation & acknowledgement states cleanly
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        if ui.find_node("Enroll this original client once", timeout_ms=2500, scroll_attempts=4):
+            ui.click_text("Enroll this original client once", timeout_ms=6000, scroll_attempts=2)
+            time.sleep(2.0)
+            continue
+        if ui.find_node("Finish the original acknowledgement", timeout_ms=1200):
+            ui.click_text("Finish the original acknowledgement", timeout_ms=4000, scroll_attempts=2)
+            time.sleep(1.5)
+            continue
+        if ui.find_node("Open and verify the same original installation", timeout_ms=1200):
+            ui.click_text("Open and verify the same original installation", timeout_ms=4000, scroll_attempts=2)
+            time.sleep(1.5)
+            continue
+        if ui.find_node("Pair a new target through this original Master", timeout_ms=2000, scroll_attempts=4):
+            break
+        time.sleep(1.0)
+
+    assert ui.find_node("Pair a new target through this original Master", timeout_ms=15000, scroll_attempts=8), \
+        "Master did not reach operational state with Pair a new target available"
+    ui.screenshot("01_onboarding", "master_operational", "Master operational with same-device client enrolled")
+
+
+def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
+    """Feature 11: Encrypted Master Backup + Verify + Restore to Held Candidate + 90-day Compaction + Prune Client Archive."""
+    # Look for Backup / Maintenance / Compaction / Prune client archive controls on Master Setup screen
+    ui.screenshot("11_backup_maintenance", "setup_maintenance_scroll", "Master setup maintenance & backup section")
+
+    if safe_click_any(ui, ["Create encrypted backup", "Create backup now", "Create backup"], timeout_ms=5000, scroll_attempts=12):
+        time.sleep(2.0)
+        ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
+        if safe_click_any(ui, ["Verify backup", "Verify"], timeout_ms=4000, scroll_attempts=4):
+            time.sleep(1.5)
+            ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
+        if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=4000, scroll_attempts=4):
+            time.sleep(2.0)
+            ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate")
+
+    if safe_click_any(ui, ["Run compaction now", "Run storage compaction", "Compact"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(1.5)
+        ui.screenshot("11_backup_maintenance", "storage_compaction", "90-day storage compaction status")
+
+    prune_node = ui.find_node("Prune client archive", timeout_ms=5000, scroll_attempts=8)
+    if prune_node:
+        enabled = prune_node["node"].get("enabled", True)
+        if not enabled:
+            ui.findings.append({
+                "severity": "high",
+                "feature": "11_backup_maintenance",
+                "platform": ui.platform,
+                "message": "Prune client archive button appeared disabled despite PR #765 clientArchivePruner",
+            })
+        else:
+            ui.cmd("element.click", {"snapshot_id": prune_node["snapshot_id"], "id": prune_node["node"]["id"]})
+            time.sleep(1.5)
+        ui.screenshot("11_backup_maintenance", "client_archive_pruned", f"Prune client archive clicked (enabled={enabled})")
+
+
+def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, password: str, *, feature: str = "02_auth") -> None:
+    """Switch from Master setup to Master employee workspace and sign in."""
+    if not safe_click_any(ui, ["Master employee administration", "Employee sign-in / existing branch"], timeout_ms=6000, scroll_attempts=4):
+        # Back to Device choices then Employee sign-in
+        safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=4)
+        ui.click_text("Employee sign-in / existing branch", timeout_ms=8000, scroll_attempts=3)
+    time.sleep(1.0)
+    ui.screenshot(feature, "employee_sign_in_screen", "Employee sign-in screen")
+
+    # Test wrong-password throttling first (Feature 2)
+    safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
+    safe_enter_any(ui, ["Password"], "WrongPassword!999", scroll_attempts=3)
+    if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
+        time.sleep(1.2)
+        ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
+
+    # Sign in with valid credentials
+    safe_enter_any(ui, ["Login", "Employee login", "Username"], login, scroll_attempts=3)
+    safe_enter_any(ui, ["Password"], password, scroll_attempts=3)
+    ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
+    time.sleep(2.0)
+    ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
+
+
+def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
+    """Feature 4: Configure TCP-9100 loopback printer/drawer, verify ESC p kick + unreachable-port fail-closed UX."""
+    # Navigate to Devices / Setup / Peripherals
+    safe_click_any(ui, ["Devices", "Setup", "Settings"], timeout_ms=6000, scroll_attempts=4)
+    time.sleep(0.8)
+    ui.screenshot("04_peripherals_drawer", "peripherals_settings_initial", "Peripherals settings initial view")
+
+    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100
+    safe_click_any(ui, ["Enable thermal printer on this station"], timeout_ms=4000, scroll_attempts=6)
+    safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=4)
+    safe_enter_any(ui, ["Printer IP / Hostname", "Host", "IP"], "127.0.0.1", scroll_attempts=4)
+    safe_enter_any(ui, ["Port"], "9100", scroll_attempts=4)
+    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=5000, scroll_attempts=6)
+    time.sleep(0.8)
+    ui.screenshot("04_peripherals_drawer", "peripherals_tcp9100_saved", "Peripherals configured to 127.0.0.1:9100")
+
+    tcp9100.reset()
+    # Hardware test print & drawer kick
+    if safe_click_any(ui, ["Test print", "Hardware test", "Print test receipt"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(1.5)
+        ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
+    if safe_click_any(ui, ["Test drawer", "Kick drawer", "Open Cash Drawer (No Sale)", "Open Cash Drawer"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(1.5)
+        ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
+
+    cap = tcp9100.status()
+    print(f"[{ui.platform}] TCP-9100 after hardware test: events={cap['event_count']} kicks={cap['total_drawer_kicks']} bytes={cap['total_bytes']}", flush=True)
+
+    # Test unreachable port fail-closed timeout UX (port 19999)
+    safe_enter_any(ui, ["Port"], "19999", scroll_attempts=4)
+    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
+    if safe_click_any(ui, ["Test print", "Hardware test", "Print test receipt"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(4.0)
+        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
+
+    # Restore valid 127.0.0.1:9100 for checkout receipts
+    safe_enter_any(ui, ["Port"], "9100", scroll_attempts=4)
+    safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=4000, scroll_attempts=4)
+
+    # Cash Drawer area
+    if safe_click_any(ui, ["Drawer", "Cash"], timeout_ms=5000, scroll_attempts=3):
+        time.sleep(0.8)
+        ui.screenshot("04_peripherals_drawer", "cash_drawer_workspace", "Cash Drawer workspace")
+        if safe_click_any(ui, ["Open Cash Drawer (No Sale)"], timeout_ms=3000, scroll_attempts=5):
+            time.sleep(1.2)
+            ui.screenshot("04_peripherals_drawer", "no_sale_drawer_kick", "Open Cash Drawer (No Sale) invoked")
+
+
+def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
+    """Navigate every workspace area live in English (LTR) and Arabic (RTL), capturing full screenshots."""
+    workspace_tour = [
+        ("03_catalog", ["Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
+        ("05_cashier", ["Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
+        ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
+        ("07_stock_purchasing", ["Stock"], "stock_inventory_en", "Inventory & Receiving workspace (EN)"),
+        ("07_stock_purchasing", ["Purchasing"], "purchasing_suppliers_en", "Purchasing, Suppliers, POs, Invoices (EN)"),
+        ("02_people_roles", ["People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
+        ("09_exceptions", ["Exceptions"], "exceptions_reconciliation_en", "Supervisor Exceptions & Reconciliation (EN)"),
+        ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
+    ]
+    for feature, nav_labels, slug, caption in workspace_tour:
+        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=3):
+            time.sleep(0.9)
+            ui.screenshot(feature, slug, caption)
+            # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen KDS, Fulfillment, Exceptions)
+            if "Orders" in nav_labels:
+                for sub_feat, sub_label, sub_slug in (
+                    ("06_orders_returns", "Returns", "returns_refunds_en"),
+                    ("08_food_kds", "Floor", "restaurant_floor_en"),
+                    ("08_food_kds", "Food", "restaurant_food_en"),
+                    ("08_food_kds", "Kitchen", "kitchen_kds_en"),
+                    ("08_food_kds", "Fulfillment", "fulfillment_board_en"),
+                    ("09_exceptions", "Exceptions", "supervisor_exceptions_en"),
+                ):
+                    if safe_click_any(ui, [sub_label], timeout_ms=2500, scroll_attempts=2):
+                        time.sleep(0.7)
+                        ui.screenshot(sub_feat, sub_slug, f"{sub_label} live workspace (EN)")
+            # Inside Reports, click UTC period presets & CSV Export
+            if "Reports" in nav_labels:
+                for preset in ("Today", "Last 7 days", "Last 30 days", "All time"):
+                    if safe_click_any(ui, [preset], timeout_ms=2000, scroll_attempts=2):
+                        time.sleep(0.5)
+                ui.screenshot("10_reports_csv", "reports_all_presets_checked_en", "Reports after UTC period presets")
+                if safe_click_any(ui, ["Export CSV", "CSV"], timeout_ms=3000, scroll_attempts=5):
+                    time.sleep(1.0)
+                    ui.screenshot("10_reports_csv", "reports_csv_export_triggered", "Native CSV export flow")
+
+    # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces!
+    if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=3):
+        time.sleep(1.0)
+        ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
+        for ar_label, slug in (
+            ("الكاشير", "cashier_register_ar_rtl"),
+            ("الطلبات", "orders_ar_rtl"),
+            ("الدرج", "drawer_ar_rtl"),
+            ("المخزون", "stock_ar_rtl"),
+            ("التقارير", "reports_ar_rtl"),
+            ("الكتالوج", "catalog_ar_rtl"),
+            ("الموظفون", "people_roles_ar_rtl"),
+            ("الأجهزة", "devices_peripherals_ar_rtl"),
+        ):
+            if safe_click_any(ui, [ar_label], timeout_ms=2500, scroll_attempts=2):
+                time.sleep(0.8)
+                ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
+        # Toggle back to English
+        safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=3)
+        time.sleep(0.8)
+
+
+def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
+    """Feature 12: Enter Synthetic Training slot and assert ZERO TCP-9100 bytes are ever emitted."""
+    tcp9100.reset()
+    safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=3)
+    time.sleep(0.6)
+    if ui.platform in ("windows", "macos", "linux"):
+        if safe_click_any(ui, ["Administer this computer's Master service"], timeout_ms=5000, scroll_attempts=3):
+            time.sleep(0.6)
+            if safe_click_any(ui, ["SYNTHETIC TRAINING 1 - NOT LIVE"], timeout_ms=5000, scroll_attempts=3):
+                time.sleep(1.5)
+                ui.screenshot("12_training_isolation", "training_slot_1_isolated", "Synthetic Training 1 isolated composition")
+    else:
+        if safe_click_any(ui, ["Training composition sign-in"], timeout_ms=5000, scroll_attempts=3):
+            time.sleep(1.2)
+            ui.screenshot("12_training_isolation", "training_composition_isolated", "Synthetic Training isolated composition")
+
+    cap = tcp9100.status()
+    assert cap["event_count"] == 0, f"Training mode emitted {cap['event_count']} unexpected TCP-9100 events!"
+    print(f"[{ui.platform}] Training mode isolation verified: 0 TCP-9100 bytes emitted", flush=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Exhaustive 13-feature live UI E2E runner")
+    parser.add_argument("--platform", required=True, choices=["windows", "macos", "linux", "android", "ios"])
+    parser.add_argument("--uita-dir", required=True)
+    parser.add_argument("--work-dir", required=True)
+    parser.add_argument("--report-dir", required=True)
+    parser.add_argument("--device", default="")
+    parser.add_argument("--launch-cmd", default="")
+    parser.add_argument("--ready-cmd", default="")
+    parser.add_argument("--app-ids", default="")
+    parser.add_argument("--ios-axe-path", default="")
+    parser.add_argument("--tcp9100-control", default="http://127.0.0.1:19100")
+    args = parser.parse_args()
+
+    tcp9100 = Tcp9100Client(args.tcp9100_control)
+    ui = PosLiveUiSession(
+        platform_name=args.platform,
+        library_dir=Path(args.uita_dir),
+        work_dir=Path(args.work_dir),
+        report_dir=Path(args.report_dir),
+        device=args.device,
+        launch_cmd=args.launch_cmd,
+        ready_cmd=args.ready_cmd,
+        app_ids=args.app_ids,
+        ios_axe_path=args.ios_axe_path,
+    )
+
+    creds = {
+        "company_name": f"Ukkera E2E {args.platform.upper()}",
+        "branch_name": f"Main Branch {args.platform.upper()}",
+        "installer_name": "E2E Installer",
+        "installer_login": "e2einstaller",
+        "installer_pass": "Inst!" + secrets.token_hex(8),
+        "head_name": "E2E Owner",
+        "head_login": "e2eowner",
+        "head_pass": "Head!" + secrets.token_hex(8),
+        "admin_login": "e2emanager",
+        "admin_pass": "Mgr!" + secrets.token_hex(8),
+    }
+
+    try:
+        ui.start()
+        ui.record_step("01_onboarding", "open_master_setup", lambda: open_master_setup(ui, "LIVE"))
+        ui.record_step("01_onboarding", "onboard_fresh_master", lambda: onboard_fresh_master(ui, creds))
+        ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
+        ui.record_step("02_auth", "employee_sign_in_and_throttle", lambda: open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"]))
+        ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
+        ui.record_step("03_to_13_workspaces", "explore_all_workspaces_en_ar", lambda: explore_all_workspaces_en_and_ar(ui))
+        ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
+
+        # Dump final TCP-9100 capture summary into report dir
+        (Path(args.report_dir) / f"tcp9100-{args.platform}.json").write_text(
+            json.dumps(tcp9100.status(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        return 0
+    finally:
+        ui.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

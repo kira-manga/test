@@ -1,0 +1,331 @@
+name: POS live cross-OS multi-device E2E (ui-test-actions v5.6.0, auxiliary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      master_os:
+        description: OS runner hosting the live Master POS application
+        type: choice
+        options: [linux, windows, macos, android, ios]
+        required: true
+      client_os:
+        description: OS runner hosting the live Client POS application (separate job)
+        type: choice
+        options: [linux, windows, macos, android, ios]
+        required: true
+      linux_run_id:
+        type: string
+        default: '50173716907'
+      windows_desktop_run_id:
+        type: string
+        default: '50212624362'
+      windows_service_msi_run_id:
+        type: string
+        default: '50173734617'
+      macos_run_id:
+        type: string
+        default: '50168725565'
+      android_run_id:
+        type: string
+        default: '50168733369'
+      ios_run_id:
+        type: string
+        default: '50179436852'
+      ios_artifact_attempt:
+        type: string
+        default: '2'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  cross-os-pair:
+    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
+    name: Cross-OS Live (${{ matrix.role }} = ${{ matrix.os }})
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: master
+            peer_role: client
+            os: ${{ inputs.master_os }}
+          - role: client
+            peer_role: master
+            os: ${{ inputs.client_os }}
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-26","android":"ubuntu-24.04","ios":"macos-15"}')[matrix.os] }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      POS_ROLE: ${{ matrix.role }}
+      POS_PEER_ROLE: ${{ matrix.peer_role }}
+      POS_PLATFORM: ${{ matrix.os }}
+      POS_PAIR_LABEL: ${{ inputs.master_os }}-master-to-${{ inputs.client_os }}-client
+      POS_LAN_IP: ${{ inputs.master_os == 'android' && '192.168.137.10' || '192.168.137.20' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/live_e2e
+            scripts/pos/ui
+            SOURCE-REVISION.txt
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: aade6360de4e7c91c26607ce370ec293f663fd6a # v5.6.0
+          persist-credentials: false
+          path: ui-client
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install Python relay & UI dependencies
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --quiet pillow websockets==15.0.1 aiohttp
+
+      - name: Generate ephemeral Ed25519 relay certificate & Cloudflare Quick Tunnel (master)
+        shell: bash
+        run: |
+          set -euo pipefail
+          relay="$RUNNER_TEMP/pos-relay"
+          mkdir -p "$relay/public"
+          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
+          if [[ "$POS_ROLE" == "master" ]]; then
+            # Start Cloudflare Quick Tunnel pointing to localhost:19441 for mutual-auth WebSocket relay
+            python ui-client/verification/mobile-lan/open-tunnel.py "$relay/tunnel" "$relay/public/origin" \
+              > "$relay/tunnel.log" 2>&1 &
+            echo "$!" > "$relay/tunnel.pid"
+            # Wait for origin URL (open-tunnel.py targets 127.0.0.1:8765 by default; verify port!)
+            for _ in $(seq 1 90); do
+              if [[ -s "$relay/public/origin" ]]; then break; fi
+              sleep 1
+            done
+            test -s "$relay/public/origin"
+            echo "Relay tunnel origin published."
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-relay-${{ matrix.role }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pos-relay/public
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Configure private LAN IPv4 alias for cross-job relay
+        if: matrix.os != 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$POS_PLATFORM" in
+            linux)
+              sudo ip link add poslan0 type dummy 2>/dev/null || true
+              sudo ip addr replace "$POS_LAN_IP/24" dev poslan0
+              sudo ip link set poslan0 up
+              ;;
+            macos|ios)
+              sudo ifconfig lo0 alias "$POS_LAN_IP" 255.255.255.0 up
+              ;;
+            windows)
+              powershell.exe -NoProfile -Command "
+                \$nic = Get-NetAdapter | Where-Object { \$_.Status -eq 'Up' } | Select-Object -First 1;
+                if (-not (Get-NetIPAddress -IPAddress '$POS_LAN_IP' -ErrorAction SilentlyContinue)) {
+                  New-NetIPAddress -InterfaceIndex \$nic.ifIndex -IPAddress '$POS_LAN_IP' -PrefixLength 24 | Out-Null
+                }
+              "
+              ;;
+          esac
+
+      - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
+        if: matrix.os == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            xvfb x11-utils xdotool xclip wmctrl dbus-x11 \
+            at-spi2-core python3-pyatspi \
+            libatk-wrapper-java libatk-wrapper-java-jni \
+            openbox
+
+      - name: Download & install OS app package
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/report"
+          case "$POS_PLATFORM" in
+            linux)
+              gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
+                --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
+              DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
+              sudo apt-get install -y -qq "$DEB"
+              ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
+              echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
+              ;;
+            windows)
+              powershell.exe -NoProfile -Command '
+                $ErrorActionPreference = "Stop"
+                $work = Join-Path $env:RUNNER_TEMP "pos-e2e"
+                New-Item -ItemType Directory -Force -Path "$work\cert", "$work\msi" | Out-Null
+                gh run download "${{ inputs.windows_desktop_run_id }}" --repo kira-manga/test --name "pos-windows-msi-${{ inputs.windows_desktop_run_id }}-1" --dir "$work\cert"
+                gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
+                $cer = Get-ChildItem -Path "$work\cert" -Recurse -Filter "*.cer" | Select-Object -First 1
+                if ($cer) { Import-Certificate -FilePath $cer.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null }
+                $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
+                $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+                if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
+                $exe = Get-ChildItem -Path "$env:ProgramFiles\UkkeraPOS", "$env:LOCALAPPDATA\UkkeraPOS", "C:\Program Files" -Recurse -Filter "UkkeraPOS.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+                $jab = Get-ChildItem -Path $env:JAVA_HOME, "$($exe.Directory.Parent.FullName)" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($jab) { & $jab.FullName -enable }
+                "POS_BIN=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+              '
+              ;;
+            macos)
+              mkdir -p "$work/mount" "$work/installed"
+              gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
+                --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
+              DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
+              hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
+              APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
+              ditto "$APP" "$work/installed/UkkeraPOS.app"
+              hdiutil detach "$work/mount" >/dev/null || true
+              echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
+              echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
+              ;;
+            android)
+              gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
+                --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
+              APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
+              (cd ui-client && LAN_KEEP=1 bash verification/mobile-lan/preflight-android.sh)
+              if [[ "$POS_ROLE" == "client" ]]; then
+                sudo ip addr replace "$POS_LAN_IP/24" dev uilan0
+              fi
+              adb -s emulator-5554 shell wm size 1080x1920
+              adb -s emulator-5554 shell wm density 180
+              adb -s emulator-5554 shell svc power stayon true
+              adb -s emulator-5554 install -r "$APK"
+              adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
+              adb -s emulator-5554 reverse tcp:9100 tcp:9100 || true
+              adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
+              echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
+              ;;
+            ios)
+              mkdir -p "$work/app"
+              gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
+                --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
+              ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
+              unzip -q "$ZIP" -d "$work/app"
+              APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
+              BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
+              xcrun simctl list devices available -j > "$work/sims.json"
+              SIM_UDID="$(python3 -c '
+              import json
+              data = json.load(open("'"$work"'/sims.json"))["devices"]
+              print(next(d["udid"] for k in reversed(sorted(data)) if ".iOS-" in k for d in data[k] if d["name"].startswith("iPhone") and d["isAvailable"]))
+              ')"
+              xcrun simctl bootstatus "$SIM_UDID" -b
+              xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+              echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
+              echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+              ;;
+          esac
+
+      - name: Attach mutual-TLS cross-job relay & run live Cross-OS E2E scenario
+        shell: bash
+        run: |
+          set -euo pipefail
+          relay="$RUNNER_TEMP/pos-relay"
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          mkdir -p "$relay/peer" "$report"
+
+          # Wait for peer relay identity artifact
+          for _ in $(seq 1 90); do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --name "pos-relay-${POS_PEER_ROLE}-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
+            if [[ -s "$relay/peer/cert.pem" ]]; then break; fi
+            sleep 3
+          done
+          test -s "$relay/peer/cert.pem"
+
+          # open-tunnel.py forwards to 127.0.0.1:8788 — bind relay ws-port=8788
+          RELAY_ROLE="server"
+          ORIGIN_ARGS=()
+          if [[ "$POS_ROLE" == "client" ]]; then
+            RELAY_ROLE="client"
+            test -s "$relay/peer/origin"
+            ORIGIN_ARGS=(--origin "$(cat "$relay/peer/origin")")
+          fi
+
+          python scripts/pos/live_e2e/lan_relay.py "$RELAY_ROLE" \
+            --cert "$relay/public/cert.pem" \
+            --key "$relay/key.pem" \
+            --peer-cert "$relay/peer/cert.pem" \
+            --bind-ip "$POS_LAN_IP" \
+            --control-port 19440 \
+            --ws-port 8788 \
+            --ready "$relay/ready" \
+            --stats "$report/relay-stats-${POS_ROLE}.json" \
+            "${ORIGIN_ARGS[@]}" > "$report/relay-${POS_ROLE}.log" 2>&1 &
+          RELAY_PID=$!
+
+          python scripts/pos/live_e2e/tcp9100_listener.py \
+            --host 127.0.0.1 --port 9100 --control-port 19100 \
+            --output "$report/tcp9100-${POS_ROLE}.json" > "$report/tcp9100.log" 2>&1 &
+          TCP_PID=$!
+          trap 'kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true' EXIT
+
+          for _ in $(seq 1 120); do
+            if [[ -f "$relay/ready" ]]; then break; fi
+            sleep 1
+          done
+          test -f "$relay/ready"
+          echo "Cross-job Ed25519 mutual-auth relay READY!"
+
+          LAUNCH_CMD=""
+          READY_CMD=""
+          EXTRA_ARGS=()
+          case "$POS_PLATFORM" in
+            linux)
+              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
+              READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
+              ;;
+            windows)
+              LAUNCH_CMD="powershell.exe -NoProfile -Command \"Start-Process -FilePath '$POS_BIN'\""
+              READY_CMD="powershell.exe -NoProfile -Command \"for (\$i=0; \$i -lt 40; \$i++) { if (Get-Process -Name UkkeraPOS -ErrorAction SilentlyContinue | Where-Object { \$_.MainWindowHandle -ne 0 }) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1\""
+              ;;
+            macos)
+              LAUNCH_CMD="open '$POS_APP'"
+              READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
+              ;;
+            android)
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
+              ;;
+            ios)
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID")
+              ;;
+          esac
+
+          python scripts/pos/live_e2e/scenarios_cross_os.py \
+            --role "$POS_ROLE" \
+            --platform "$POS_PLATFORM" \
+            --pair-label "$POS_PAIR_LABEL" \
+            --lan-ip "$POS_LAN_IP" \
+            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+            --work-dir "$work/uita" \
+            --report-dir "$report" \
+            --launch-cmd "$LAUNCH_CMD" \
+            --ready-cmd "$READY_CMD" \
+            "${EXTRA_ARGS[@]}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pos-live-cross-os-${{ inputs.master_os }}-to-${{ inputs.client_os }}-${{ matrix.role }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-e2e/report
+          retention-days: 14

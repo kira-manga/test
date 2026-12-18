@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""Cross-job mutual-TLS LAN TCP & Phase-Sync Bridge for Ukkera POS multi-OS live E2E tests.
+
+Connects two GitHub Actions jobs running on different operating systems (Windows, macOS, Linux,
+Android, iOS) using:
+- Ephemeral per-run Ed25519 X.509 certificates exchanged via run-scoped artifacts.
+- Mutual-TLS WebSocket over Cloudflare Quick Tunnel (same transport model as ui-test-actions).
+- Multiplexed bidirectional TCP port forwarding (Master UKK1-... pairing courier port & P2pKit LAN
+  RPC port forwarded seamlessly to Client's private LAN IP) + JSON phase synchronization +
+  on-demand network outage fault injection (for live drop/recovery testing).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import base64
+import hashlib
+import json
+from pathlib import Path
+import ssl
+import subprocess
+import sys
+import time
+from urllib.parse import urlsplit
+
+from aiohttp import web
+import websockets
+from websockets.asyncio.client import connect as ws_connect
+from websockets.asyncio.server import serve as ws_serve
+
+
+def cert_fingerprint_sha256(cert_path: Path) -> str:
+    raw = cert_path.read_text(encoding="utf-8")
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip() and not ln.startswith("-----")]
+    der = base64.b64decode("".join(lines))
+    return hashlib.sha256(der).hexdigest()
+
+
+def sign_nonce_ed25519(key_path: Path, nonce_bytes: bytes) -> str:
+    import tempfile
+    with tempfile.NamedTemporaryFile(delete=False) as tf_in, tempfile.NamedTemporaryFile(delete=False) as tf_sig:
+        in_p, sig_p = Path(tf_in.name), Path(tf_sig.name)
+    try:
+        in_p.write_bytes(nonce_bytes)
+        subprocess.run(
+            ["openssl", "pkeyutl", "-sign", "-inkey", str(key_path), "-rawin", "-in", str(in_p), "-out", str(sig_p)],
+            check=True,
+        )
+        return base64.b64encode(sig_p.read_bytes()).decode("ascii")
+    finally:
+        in_p.unlink(missing_ok=True)
+        sig_p.unlink(missing_ok=True)
+
+
+def verify_nonce_ed25519(cert_path: Path, nonce_bytes: bytes, sig_b64: str) -> bool:
+    import tempfile
+    with tempfile.NamedTemporaryFile(delete=False) as tf_in, \
+         tempfile.NamedTemporaryFile(delete=False) as tf_sig, \
+         tempfile.NamedTemporaryFile(delete=False) as tf_pub:
+        in_p, sig_p, pub_p = Path(tf_in.name), Path(tf_sig.name), Path(tf_pub.name)
+    try:
+        in_p.write_bytes(nonce_bytes)
+        sig_p.write_bytes(base64.b64decode(sig_b64))
+        pub = subprocess.check_output(["openssl", "x509", "-in", str(cert_path), "-pubkey", "-noout"])
+        pub_p.write_bytes(pub)
+        res = subprocess.run(
+            ["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub_p), "-rawin", "-in", str(in_p), "-sigfile", str(sig_p)],
+            capture_output=True,
+        )
+        return res.returncode == 0
+    finally:
+        in_p.unlink(missing_ok=True)
+        sig_p.unlink(missing_ok=True)
+        pub_p.unlink(missing_ok=True)
+
+
+def generate_identity(work_dir: Path) -> None:
+    public_dir = work_dir / "public"
+    public_dir.mkdir(parents=True, exist_ok=True)
+    key_path = work_dir / "key.pem"
+    cert_path = public_dir / "cert.pem"
+    subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "ed25519", "-nodes", "-days", "1",
+            "-subj", "/CN=ukkera-pos-e2e-relay",
+            "-addext", "subjectAltName=DNS:ukkera-pos-e2e-relay",
+            "-keyout", str(key_path),
+            "-out", str(cert_path),
+        ],
+        check=True,
+    )
+    print(f"Generated relay identity fingerprint={cert_fingerprint_sha256(cert_path)[:16]}", flush=True)
+
+
+class RelayBridge:
+    def __init__(
+        self,
+        role: str,
+        cert_path: Path,
+        key_path: Path,
+        peer_cert_path: Path,
+        bind_ip: str,
+        control_port: int,
+        ws_port: int,
+        origin: str | None,
+        ready_file: Path,
+        stats_file: Path,
+    ):
+        self.role = role
+        self.cert_path = cert_path
+        self.key_path = key_path
+        self.peer_cert_path = peer_cert_path
+        self.expected_peer_fp = cert_fingerprint_sha256(peer_cert_path)
+        self.bind_ip = bind_ip
+        self.control_port = control_port
+        self.ws_port = ws_port
+        self.origin = origin
+        self.ready_file = ready_file
+        self.stats_file = stats_file
+
+        self.ws = None
+        self.ws_send_lock = asyncio.Lock()
+        self.connected_event = asyncio.Event()
+        self.phases: dict[str, dict] = {}
+        self.phase_waiters: dict[str, asyncio.Event] = {}
+
+        # Fault injection
+        self.offline = False
+        self.delay_ms = 0
+
+        # TCP multiplexing
+        self.next_stream_id = 1 if role == "client" else 2
+        self.streams: dict[int, tuple[asyncio.StreamReader, asyncio.StreamWriter]] = {}
+        self.listeners: dict[int, asyncio.AbstractServer] = {}
+        self.target_ports: dict[int, tuple[str, int]] = {}  # exposed_port -> (local_host, local_port)
+        self.stats = {
+            "role": role,
+            "connected": False,
+            "bytes_sent": 0,
+            "bytes_received": 0,
+            "streams_opened": 0,
+            "fault_drops": 0,
+            "phases": [],
+        }
+
+    def _flush_stats(self) -> None:
+        self.stats["phases"] = sorted(self.phases.keys())
+        self.stats_file.parent.mkdir(parents=True, exist_ok=True)
+        self.stats_file.write_text(json.dumps(self.stats, indent=2), encoding="utf-8")
+
+    async def send_msg(self, msg: dict) -> None:
+        await self.connected_event.wait()
+        assert self.ws is not None
+        raw = json.dumps(msg)
+        async with self.ws_send_lock:
+            await self.ws.send(raw)
+
+    async def _close_all_streams(self) -> None:
+        for sid, (_, writer) in list(self.streams.items()):
+            self.streams.pop(sid, None)
+            try:
+                writer.close()
+            except Exception:
+                pass
+            self.stats["fault_drops"] += 1
+        self._flush_stats()
+
+    async def _pump_tcp_to_ws(self, sid: int, reader: asyncio.StreamReader) -> None:
+        try:
+            while True:
+                data = await reader.read(32768)
+                if not data:
+                    break
+                if self.offline:
+                    self.stats["fault_drops"] += 1
+                    break
+                if self.delay_ms > 0:
+                    await asyncio.sleep(self.delay_ms / 1000.0)
+                self.stats["bytes_sent"] += len(data)
+                await self.send_msg({
+                    "type": "tcp_data",
+                    "sid": sid,
+                    "b64": base64.b64encode(data).decode("ascii"),
+                })
+        except Exception:
+            pass
+        finally:
+            pair = self.streams.pop(sid, None)
+            if pair is not None:
+                try:
+                    pair[1].close()
+                except Exception:
+                    pass
+            try:
+                await self.send_msg({"type": "tcp_close", "sid": sid})
+            except Exception:
+                pass
+            self._flush_stats()
+
+    async def _open_local_forward_listener(self, listen_port: int) -> None:
+        if listen_port in self.listeners:
+            return
+
+        async def on_client_conn(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+            if self.offline:
+                self.stats["fault_drops"] += 1
+                writer.close()
+                return
+            sid = self.next_stream_id
+            self.next_stream_id += 2
+            self.streams[sid] = (reader, writer)
+            self.stats["streams_opened"] += 1
+            self._flush_stats()
+            await self.send_msg({"type": "tcp_open", "sid": sid, "port": listen_port})
+            asyncio.create_task(self._pump_tcp_to_ws(sid, reader))
+
+        server = await asyncio.start_server(on_client_conn, host=self.bind_ip, port=listen_port)
+        self.listeners[listen_port] = server
+        print(f"[{self.role}] Forward listener bound on {self.bind_ip}:{listen_port}", flush=True)
+
+    async def _handle_ws_message(self, raw: str) -> None:
+        msg = json.loads(raw)
+        kind = msg.get("type")
+        if kind == "hello":
+            peer_fp = msg.get("cert_fp")
+            if peer_fp != self.expected_peer_fp:
+                raise RuntimeError(f"Peer cert fingerprint mismatch: {peer_fp} != {self.expected_peer_fp}")
+            peer_nonce = base64.b64decode(msg["nonce"])
+            sig = sign_nonce_ed25519(self.key_path, peer_nonce)
+            assert self.ws is not None
+            await self.ws.send(json.dumps({"type": "auth_proof", "sig": sig}))
+        elif kind == "auth_proof":
+            if not verify_nonce_ed25519(self.peer_cert_path, self._my_nonce, msg["sig"]):
+                raise RuntimeError("Peer Ed25519 challenge-response verification failed")
+            self.stats["connected"] = True
+            self._flush_stats()
+            self.ready_file.parent.mkdir(parents=True, exist_ok=True)
+            self.ready_file.write_text("ready\n", encoding="utf-8")
+            self.connected_event.set()
+            print(f"[{self.role}] Ed25519 mutual-authenticated relay handshake verified", flush=True)
+        elif not self.connected_event.is_set():
+            raise RuntimeError(f"Refused unauthenticated relay frame type={kind}")
+        elif kind == "phase":
+            name = msg["name"]
+            self.phases[name] = msg["payload"]
+            ev = self.phase_waiters.setdefault(name, asyncio.Event())
+            ev.set()
+            self._flush_stats()
+        elif kind == "expose_port":
+            port = int(msg["port"])
+            await self._open_local_forward_listener(port)
+        elif kind == "fault":
+            self.offline = bool(msg.get("offline", False))
+            self.delay_ms = int(msg.get("delay_ms", 0))
+            if self.offline:
+                await self._close_all_streams()
+        elif kind == "tcp_open":
+            sid = int(msg["sid"])
+            port = int(msg["port"])
+            if self.offline:
+                self.stats["fault_drops"] += 1
+                await self.send_msg({"type": "tcp_close", "sid": sid})
+                return
+            target = self.target_ports.get(port, (self.bind_ip, port))
+            try:
+                reader, writer = await asyncio.wait_for(
+                    asyncio.open_connection(target[0], target[1]),
+                    timeout=10.0,
+                )
+            except Exception:
+                await self.send_msg({"type": "tcp_close", "sid": sid})
+                return
+            self.streams[sid] = (reader, writer)
+            self.stats["streams_opened"] += 1
+            self._flush_stats()
+            asyncio.create_task(self._pump_tcp_to_ws(sid, reader))
+        elif kind == "tcp_data":
+            sid = int(msg["sid"])
+            pair = self.streams.get(sid)
+            if pair is None or self.offline:
+                return
+            data = base64.b64decode(msg["b64"])
+            self.stats["bytes_received"] += len(data)
+            try:
+                pair[1].write(data)
+                await pair[1].drain()
+            except Exception:
+                self.streams.pop(sid, None)
+                try:
+                    pair[1].close()
+                except Exception:
+                    pass
+                await self.send_msg({"type": "tcp_close", "sid": sid})
+        elif kind == "tcp_close":
+            sid = int(msg["sid"])
+            pair = self.streams.pop(sid, None)
+            if pair is not None:
+                try:
+                    pair[1].close()
+                except Exception:
+                    pass
+
+    async def _run_ws_session(self, ws) -> None:
+        import secrets
+        self.ws = ws
+        self._my_nonce = secrets.token_bytes(32)
+        my_fp = cert_fingerprint_sha256(self.cert_path)
+        await ws.send(json.dumps({
+            "type": "hello",
+            "role": self.role,
+            "cert_fp": my_fp,
+            "nonce": base64.b64encode(self._my_nonce).decode("ascii"),
+        }))
+        try:
+            async for raw in ws:
+                if isinstance(raw, bytes):
+                    raw = raw.decode("utf-8")
+                await self._handle_ws_message(raw)
+        finally:
+            await self._close_all_streams()
+
+    async def start_control_api(self) -> web.AppRunner:
+        app = web.Application()
+
+        async def health(_req):
+            return web.json_response({"ok": True, "connected": self.connected_event.is_set(), "role": self.role})
+
+        async def get_stats(_req):
+            return web.json_response(self.stats)
+
+        async def post_phase(req: web.Request):
+            name = req.match_info["name"]
+            payload = await req.json()
+            self.phases[name] = payload
+            ev = self.phase_waiters.setdefault(name, asyncio.Event())
+            ev.set()
+            await self.send_msg({"type": "phase", "name": name, "payload": payload})
+            self._flush_stats()
+            return web.json_response({"ok": True, "name": name})
+
+        async def get_phase(req: web.Request):
+            name = req.match_info["name"]
+            wait_sec = float(req.query.get("wait", "0"))
+            if name not in self.phases and wait_sec > 0:
+                ev = self.phase_waiters.setdefault(name, asyncio.Event())
+                try:
+                    await asyncio.wait_for(ev.wait(), timeout=wait_sec)
+                except asyncio.TimeoutError:
+                    return web.json_response({"ok": False, "error": "timeout"}, status=408)
+            if name not in self.phases:
+                return web.json_response({"ok": False, "error": "not_found"}, status=404)
+            return web.json_response({"ok": True, "name": name, "payload": self.phases[name]})
+
+        async def post_expose(req: web.Request):
+            body = await req.json()
+            port = int(body["port"])
+            local_host = str(body.get("local_host", self.bind_ip))
+            local_port = int(body.get("local_port", port))
+            self.target_ports[port] = (local_host, local_port)
+            await self.send_msg({"type": "expose_port", "port": port})
+            return web.json_response({"ok": True, "port": port, "target": f"{local_host}:{local_port}"})
+
+        async def post_fault(req: web.Request):
+            body = await req.json()
+            self.offline = bool(body.get("offline", False))
+            self.delay_ms = int(body.get("delay_ms", 0))
+            if self.offline:
+                await self._close_all_streams()
+            await self.send_msg({"type": "fault", "offline": self.offline, "delay_ms": self.delay_ms})
+            return web.json_response({"ok": True, "offline": self.offline, "delay_ms": self.delay_ms})
+
+        app.router.add_get("/health", health)
+        app.router.add_get("/stats", get_stats)
+        app.router.add_post("/phase/{name}", post_phase)
+        app.router.add_get("/phase/{name}", get_phase)
+        app.router.add_post("/expose", post_expose)
+        app.router.add_post("/fault", post_fault)
+
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", self.control_port)
+        await site.start()
+        print(f"[{self.role}] Relay control API listening on 127.0.0.1:{self.control_port}", flush=True)
+        return runner
+
+    async def run(self) -> None:
+        runner = await self.start_control_api()
+        try:
+            if self.role == "server":
+                async with ws_serve(self._run_ws_session, "127.0.0.1", self.ws_port, max_size=4 * 1024 * 1024):
+                    print(f"[server] Relay WebSocket listening on 127.0.0.1:{self.ws_port}", flush=True)
+                    await asyncio.Future()
+            else:
+                assert self.origin
+                parsed = urlsplit(self.origin)
+                scheme = "wss" if parsed.scheme == "https" else "ws"
+                ws_url = f"{scheme}://{parsed.netloc}/"
+                for attempt in range(1, 61):
+                    try:
+                        async with ws_connect(ws_url, max_size=4 * 1024 * 1024) as ws:
+                            await self._run_ws_session(ws)
+                            return
+                    except Exception as exc:
+                        print(f"[client] Connect attempt {attempt} failed: {exc}", flush=True)
+                        await asyncio.sleep(3)
+                raise RuntimeError("Relay client failed to connect after 60 attempts")
+        finally:
+            await runner.cleanup()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Ukkera POS cross-job LAN & phase-sync relay")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_id = sub.add_parser("identity")
+    p_id.add_argument("--work-dir", required=True)
+
+    for role in ("server", "client"):
+        p = sub.add_parser(role)
+        p.add_argument("--cert", required=True)
+        p.add_argument("--key", required=True)
+        p.add_argument("--peer-cert", required=True)
+        p.add_argument("--bind-ip", required=True)
+        p.add_argument("--control-port", type=int, default=19440)
+        p.add_argument("--ws-port", type=int, default=19441)
+        p.add_argument("--origin", default=None)
+        p.add_argument("--ready", required=True)
+        p.add_argument("--stats", required=True)
+
+    args = parser.parse_args()
+    if args.cmd == "identity":
+        generate_identity(Path(args.work_dir))
+        return 0
+
+    bridge = RelayBridge(
+        role=args.cmd,
+        cert_path=Path(args.cert),
+        key_path=Path(args.key),
+        peer_cert_path=Path(args.peer_cert),
+        bind_ip=args.bind_ip,
+        control_port=args.control_port,
+        ws_port=args.ws_port,
+        origin=args.origin,
+        ready_file=Path(args.ready),
+        stats_file=Path(args.stats),
+    )
+    asyncio.run(bridge.run())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
