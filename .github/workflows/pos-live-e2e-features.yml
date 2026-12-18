@@ -31,11 +31,11 @@ on:
       ios_run_id:
         description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
         type: string
-        default: '50179436852'
+        default: '50330807683'
       ios_artifact_attempt:
         description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
         type: string
-        default: '2'
+        default: '1'
 
 permissions:
   contents: read

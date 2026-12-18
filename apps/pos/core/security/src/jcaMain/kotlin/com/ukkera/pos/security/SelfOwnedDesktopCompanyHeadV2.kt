@@ -2,6 +2,7 @@ package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.SecretKey
 import javax.crypto.spec.PBEKeySpec
 import javax.security.auth.Destroyable
@@ -50,10 +51,11 @@ internal class SelfOwnedDesktopCompanyHeadV2(
     private val keys: SelfOwnedProvisionerNativeKeysV2 = SelfOwnedProvisionerRegistryV2.requireDesktopKeys(keys)
     private val companyKeys: SelfOwnedCompanyNativeKeysV2 = SelfOwnedCompanyAuthorityV2.requireCompanyKeys(keys)
     private val closed = AtomicBoolean(false)
+    private val headCredentialPreparation = AtomicReference<HeadCredentialPreparation?>(null)
 
     init { requireDesktopEnvironment() }
 
-    fun close() { issuance.deny(null); closed.set(true) }
+    fun close() { issuance.deny(null); headCredentialPreparation.set(null); closed.set(true) }
 
     internal class Approval internal constructor(
         internal val owner: SelfOwnedDesktopCompanyHeadV2,
@@ -69,6 +71,7 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         internal val keyRevision: Long?,
         internal val boot: SelfOwnedBootOrdinalLedgerV2,
         internal val expires: Long,
+        internal val actionDeadline: Long,
         internal val retainedRevision: Long,
     ) {
         override fun toString(): String = "SelfOwnedDesktopHeadApprovalV2([REDACTED])"
@@ -90,7 +93,150 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         return Approval(this, ceremony, originalActionId, actionDigest, company.original.rootId, company.headAuthorityId,
             company.headEnrollmentId, account.accountRevision, account.credentialRevision,
             purpose?.let { account.purposeRevision(it) }, purpose?.let { company.key(headKeyRole(it)).keyRevision },
-            verified.boot, expires, verified.retained.original.revision)
+            verified.boot, expires, actionDeadline, verified.retained.original.revision)
+    }
+
+    /**
+     * Split stage 1 of named-head authentication: durably reserves the throttle penalty before
+     * PBKDF2 runs in its own watchdog-bounded operation. The reservation counts as a failure
+     * until [completeHeadCredential] consumes the exact matching attempt.
+     */
+    fun reserveHeadCredential(ceremony: SelfOwnedDesktopHeadCeremonyV2, originalActionId: DomainId,
+        actionDigest: PayloadDigest, login: String, actionDeadline: Long): ReservedHeadCredential {
+        if (headCredentialPreparation.get() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+        val purpose = ceremony.purpose
+        issuance.requireIssuance(purpose)
+        try { selfOwnedLogin(login) } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT) }
+        requireOwned()
+        if (work.clock() >= actionDeadline) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val company = registry.companyBootstrapRecordV2() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+        val boot = currentBoot()
+        var state = readCompany(company) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+        var account = state.head
+        requireCeremony(account, ceremony)
+        val now = work.clock()
+        if (account.throttleBoot > boot.ordinal) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        if (account.throttleBoot < boot.ordinal) {
+            state = retainCompany(company, state, state.next(head = account.copy(throttleBoot = boot.ordinal, reservationId = null,
+                nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(now, account.cooldownMillis))))
+            account = state.head
+            requireCeremony(account, ceremony)
+            if (account.cooldownMillis > 0L) selfOwnedFail(SelfOwnedInstallationFailureV1.THROTTLED)
+        }
+        if (work.clock() < account.nextAllowedElapsedMillis) selfOwnedFail(SelfOwnedInstallationFailureV1.THROTTLED)
+        val failures = localNativeCredentialNextFailureCount(account.failedAttempts)
+        val delay = localNativeCredentialFailureDelayMillis(failures)
+        val reservation = JvmP256Primitives.newId()
+        state = retainCompany(company, state, state.next(head = account.copy(failedAttempts = failures, reservationId = reservation,
+            throttleBoot = boot.ordinal, cooldownMillis = delay,
+            nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), delay))))
+        account = state.head
+        requireCeremony(account, ceremony)
+        if (account.reservationId != reservation) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val prepared = ReservedHeadCredential(this, company, ceremony, originalActionId, actionDigest, login,
+            actionDeadline, account, boot, state.original.revision)
+        if (!headCredentialPreparation.compareAndSet(null, prepared)) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+        return prepared
+    }
+
+    /** Split stage 2 (read-only PBKDF2 + head-pepper verification); grants no signing authority. */
+    fun deriveHeadCredential(reserved: ReservedHeadCredential, secret: CharArray): DerivedHeadCredential {
+        if (!selfOwnedPasswordInput(secret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        if (headCredentialPreparation.get() !== reserved) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        requireOwned()
+        val current = readCompany(reserved.company) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val account = requireReservedHeadCredential(reserved, current)
+        val salt = account.salt.copyBytes()
+        val expected = try { account.verifier.copyBytes() } catch (failure: Throwable) { salt.fill(0); throw failure }
+        val actual = try { deriveHead(secret, reserved.company, account.credentialRevision, salt) }
+        catch (failure: Throwable) { salt.fill(0); expected.fill(0); throw failure }
+        val matched = try { JvmP256Primitives.same(expected, actual) && reserved.login == account.login }
+        finally { salt.fill(0); expected.fill(0); actual.fill(0) }
+        requireOwned(); issuance.requireIssuance(reserved.ceremony.purpose)
+        if (currentBoot() != reserved.boot) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        if (work.clock() >= reserved.actionDeadline) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val derived = DerivedHeadCredential(reserved, matched)
+        if (!headCredentialPreparation.compareAndSet(reserved, derived)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        return derived
+    }
+
+    /** Split stage 3: consumes [derived] once, settles the durable throttle, and mints [Approval]. */
+    fun completeHeadCredential(derived: DerivedHeadCredential): Approval {
+        if (!headCredentialPreparation.compareAndSet(derived, null)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        val reserved = derived.reservation
+        val purpose = reserved.ceremony.purpose
+        requireOwned()
+        val current = readCompany(reserved.company) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val checked = requireReservedHeadCredential(reserved, current)
+        val completed = if (derived.matched) checked.copy(failedAttempts = 0, reservationId = null, cooldownMillis = 0L,
+            nextAllowedElapsedMillis = work.clock()) else checked.copy(reservationId = null,
+            nextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(work.clock(), checked.cooldownMillis))
+        val retained = retainCompany(reserved.company, current, current.next(head = completed))
+        if (!derived.matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        work.requireActive(); issuance.requireIssuance(purpose)
+        val expires = minOf(reserved.actionDeadline, work.currentDeadlineMillis())
+        if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        val company = reserved.company; val account = retained.head
+        return Approval(this, reserved.ceremony, reserved.originalActionId, reserved.actionDigest, company.original.rootId,
+            company.headAuthorityId, company.headEnrollmentId, account.accountRevision, account.credentialRevision,
+            purpose?.let { account.purposeRevision(it) }, purpose?.let { company.key(headKeyRole(it)).keyRevision },
+            reserved.boot, expires, reserved.actionDeadline, retained.original.revision)
+    }
+
+    private fun requireReservedHeadCredential(reserved: ReservedHeadCredential,
+        state: LocalCompanyAuthorityStateV2): LocalCompanyHeadAccountV1 {
+        requireOwned(); issuance.requireIssuance(reserved.ceremony.purpose)
+        if (!sameCompanyBootstrap(registry.companyBootstrapRecordV2(), reserved.company) ||
+            work.clock() >= reserved.actionDeadline || state.original.revision < reserved.retainedRevision) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        if (currentBoot() != reserved.boot) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        val checked = state.head
+        requireCeremony(checked, reserved.ceremony)
+        if (checked != reserved.account || checked.reservationId == null || checked.throttleBoot != reserved.boot.ordinal) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        }
+        return checked
+    }
+
+    private fun sameCompanyBootstrap(left: LocalCompanyAuthorityBootstrapV2?, right: LocalCompanyAuthorityBootstrapV2): Boolean {
+        if (left == null) return false
+        val a = SelfOwnedNativeProvisionerWireV2.encodeCompanyBootstrap(left)
+        val b = SelfOwnedNativeProvisionerWireV2.encodeCompanyBootstrap(right)
+        return try { a.contentEquals(b) } finally { a.fill(0); b.fill(0) }
+    }
+
+    internal sealed interface HeadCredentialPreparation {
+        fun discard()
+    }
+
+    internal class ReservedHeadCredential(
+        private val owner: SelfOwnedDesktopCompanyHeadV2,
+        val company: LocalCompanyAuthorityBootstrapV2,
+        val ceremony: SelfOwnedDesktopHeadCeremonyV2,
+        val originalActionId: DomainId,
+        val actionDigest: PayloadDigest,
+        val login: String,
+        val actionDeadline: Long,
+        val account: LocalCompanyHeadAccountV1,
+        val boot: SelfOwnedBootOrdinalLedgerV2,
+        val retainedRevision: Long,
+    ) : HeadCredentialPreparation {
+        override fun discard() { owner.headCredentialPreparation.compareAndSet(this, null) }
+        override fun toString(): String = "ReservedDesktopHeadCredentialV2([REDACTED])"
+
+        fun discardDerived(derived: DerivedHeadCredential) {
+            owner.headCredentialPreparation.compareAndSet(derived, null)
+        }
+    }
+
+    internal class DerivedHeadCredential(val reservation: ReservedHeadCredential, val matched: Boolean) : HeadCredentialPreparation {
+        override fun discard() = reservation.discardDerived(this)
+        override fun toString(): String = "DerivedDesktopHeadCredentialV2([REDACTED])"
     }
 
     /**
@@ -156,6 +302,7 @@ internal class SelfOwnedDesktopCompanyHeadV2(
      */
     private fun verifyCredential(purpose: LocalCompanyHeadPurposeV1?, login: String, secret: CharArray,
         first: (LocalCompanyAuthorityStateV2) -> Unit, checkCurrent: (LocalCompanyAuthorityStateV2) -> Unit): VerifiedCredential {
+        if (headCredentialPreparation.get() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
         val company = registry.companyBootstrapRecordV2() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val boot = currentBoot()
         var state = readCompany(company) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
@@ -337,7 +484,7 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         return try {
             val previous = if (allowVerifiedReuse) verifiedCompany else null
             if (previous != null && previous.bootOrdinal == bootOrdinal &&
-                previous.bootstrap == company && previous.envelope.same(bytes)) {
+                sameCompanyBootstrap(previous.bootstrap, company) && previous.envelope.same(bytes)) {
                 companyKeys.assertAllCompanyKeys()
                 previous.state
             } else {

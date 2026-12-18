@@ -32,10 +32,10 @@ on:
         default: '50302038473'
       ios_run_id:
         type: string
-        default: '50179436852'
+        default: '50330807683'
       ios_artifact_attempt:
         type: string
-        default: '2'
+        default: '1'
 
 permissions:
   contents: read

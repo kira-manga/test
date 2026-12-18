@@ -83,7 +83,45 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
     }
 
     override fun approveOriginalInstallationDefinition(action: LocalCompanyInstallationAction, login: String,
-        secret: CharArray): LocalCompanyInstallationApproval {
+        secret: CharArray): LocalCompanyInstallationApproval =
+        approveOriginalInstallationDefinition(action) {
+            head.authenticate(CEREMONY, action.definition.originalRequestId, action.definitionDigest, login, secret, action.expiresElapsedMillis)
+        }
+
+    fun reserveOriginalInstallationHead(action: LocalCompanyInstallationAction, login: String):
+        SelfOwnedDesktopCompanyHeadV2.ReservedHeadCredential? {
+        val owner = requireInstallationOwner()
+        val state = requireState()
+        requireInstallationAction(action, state, current = false)
+        // An existing issuer claim takes the same recovery branch as the final operation.
+        if (state.installationClaims.any { it.attemptSequence == action.nextAttemptSequence }) return null
+        requireNewIssuance()
+        requireInstallationAction(action, state, current = true)
+        requireInstallationAdmission(state, action.snapshot, action.nextAttemptSequence)
+        requireSameInstallationSnapshot(action.snapshot, owner.requireOriginalProposal(action.originalProposal))
+        return head.reserveHeadCredential(CEREMONY, action.definition.originalRequestId, action.definitionDigest,
+            login, action.expiresElapsedMillis)
+    }
+
+    fun deriveOriginalInstallationHead(reserved: SelfOwnedDesktopCompanyHeadV2.ReservedHeadCredential,
+        secret: CharArray): SelfOwnedDesktopCompanyHeadV2.DerivedHeadCredential =
+        head.deriveHeadCredential(reserved, secret)
+
+    fun retainPreparedOriginalInstallationIssuer(action: LocalCompanyInstallationAction,
+        prepared: SelfOwnedDesktopCompanyHeadV2.DerivedHeadCredential?): OriginalInstallationAttempt =
+        approveOriginalInstallationDefinition(action, joinTargetHistory = false) {
+            val verified = prepared ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            val reserved = verified.reservation
+            if (reserved.ceremony != CEREMONY || reserved.originalActionId != action.definition.originalRequestId ||
+                reserved.actionDigest != action.definitionDigest || reserved.actionDeadline != action.expiresElapsedMillis) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+            }
+            head.completeHeadCredential(verified)
+        }.originalAttempt
+
+    private fun approveOriginalInstallationDefinition(action: LocalCompanyInstallationAction,
+        joinTargetHistory: Boolean = true,
+        authenticate: () -> SelfOwnedDesktopCompanyHeadV2.Approval): LocalCompanyInstallationApproval {
         val owner = requireInstallationOwner()
         var state = requireState()
         requireInstallationAction(action, state, current = false)
@@ -97,14 +135,17 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
             }
             val original = owner.readOriginalInstallationAttempt()
             if (original.facts.issuedAttemptId != prior.issuedAttemptId) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-            return readOriginalInstallationAttempt(original)
+            if (joinTargetHistory) return readOriginalInstallationAttempt(original)
+            val snapshot = requireOriginalInstallationSnapshot(original.snapshot, state)
+            val claim = requireInstallationClaim(state, snapshot, original.facts)
+            return LocalCompanyInstallationApproval(original, originalHumanApproval(claim, snapshot, original.facts))
         }
         requireNewIssuance()
         requireInstallationAction(action, state, current = true)
         requireInstallationAdmission(state, action.snapshot, action.nextAttemptSequence)
         requireSameInstallationSnapshot(action.snapshot, owner.requireOriginalProposal(action.originalProposal))
         val requestId = action.definition.originalRequestId; val digest = action.definitionDigest
-        val approval = head.authenticate(CEREMONY, requestId, digest, login, secret, action.expiresElapsedMillis)
+        val approval = authenticate()
         state = requireState()
         head.requireStillCurrent(approval, state, CEREMONY, requestId, digest)
         requireInstallationAction(action, state, current = true)
@@ -113,7 +154,7 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
         val headCommitment = protectedHeadDigest(state)
         val admission = AndroidLocalCompanyInstallationAdmission(this, owner, action.originalProposal, action.snapshot,
             action.nextAttemptSequence, approval, approval.accountRevision, approval.credentialRevision,
-            approval.purposeRevision ?: uncertain(), approval.keyRevision ?: uncertain(), approval.expires, headCommitment)
+            approval.purposeRevision ?: uncertain(), approval.keyRevision ?: uncertain(), approval.actionDeadline, headCommitment)
         if (activeInstallationAdmission != null) uncertain()
         activeInstallationAdmission = admission
         val original = try {
@@ -129,7 +170,8 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
         if (facts.attemptSequence != action.nextAttemptSequence || facts.headAccountRevision != approval.accountRevision ||
             facts.headCredentialRevision != approval.credentialRevision || facts.installationPurposeRevision != approval.purposeRevision ||
             facts.installationKeyRevision != approval.keyRevision || facts.protectedHeadStateDigest != headCommitment ||
-            facts.osBootCount != environment.bootCount || facts.deadlineElapsedMillis > approval.expires) uncertain()
+            facts.osBootCount != environment.bootCount || facts.deadlineElapsedMillis != action.expiresElapsedMillis ||
+            facts.deadlineElapsedMillis != approval.actionDeadline) uncertain()
         bindApproval(approval, facts.issuedAttemptId)
         owner.requireOriginalAttemptForIssuance(original)
         state = requireState()
@@ -150,11 +192,45 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
         val retained = try { head.retainState(state, state.next(claims = state.installationClaims.map {
             if (it.issuedAttemptId == claim.issuedAttemptId) claim.copy(signedHumanApproval = SelfOwnedOctetsV1(encoded)) else it
         })) } finally { encoded.fill(0) }
-        val result = readOriginalInstallationAttempt(original)
+        if (joinTargetHistory) {
+            val result = readOriginalInstallationAttempt(original)
+            head.requireStillCurrent(approval, retained, CEREMONY, requestId, snapshot.definitionDigest)
+            owner.requireOriginalAttemptForIssuance(original)
+            requireNewIssuance()
+            return result
+        }
         head.requireStillCurrent(approval, retained, CEREMONY, requestId, snapshot.definitionDigest)
         owner.requireOriginalAttemptForIssuance(original)
         requireNewIssuance()
-        return result
+        return LocalCompanyInstallationApproval(original, proof)
+    }
+
+    fun joinCurrentRetainedInstallationApproval(attempt: OriginalInstallationAttempt) {
+        val proof = currentRetainedInstallationProof(attempt)
+        requireInstallationOwner().retainOriginalIssuerApproval(attempt, proof)
+        requireNewIssuance()
+    }
+
+    /** Revalidate the signed attempt's issuer before a later native SQLite operation. */
+    fun requireCurrentRetainedInstallationApproval(attempt: OriginalInstallationAttempt) {
+        currentRetainedInstallationProof(attempt)
+    }
+
+    private fun currentRetainedInstallationProof(attempt: OriginalInstallationAttempt): LocalInstallationSignedApprovalV2 {
+        requireNewIssuance()
+        val state = requireState()
+        val facts = attempt.facts
+        val snapshot = requireOriginalInstallationSnapshot(attempt.snapshot, state)
+        val claim = requireInstallationClaim(state, snapshot, facts)
+        requirePurpose(state)
+        if (claim.retirementEvidence != null || claim.acknowledgementFrame != null ||
+            protectedHeadDigest(state) != facts.protectedHeadStateDigest ||
+            facts.osBootCount != environment.bootCount || work.clock() >= facts.deadlineElapsedMillis) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+        }
+        val proof = originalHumanApproval(claim, snapshot, facts)
+        requireNewIssuance()
+        return proof
     }
 
     override fun readOriginalInstallationAttempt(): LocalCompanyInstallationApproval =
@@ -306,7 +382,8 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
             head.requireStillCurrent(approval, state, CEREMONY, snapshot.definition.originalRequestId, snapshot.definitionDigest)
             if (attempt.headAccountRevision != approval.accountRevision || attempt.headCredentialRevision != approval.credentialRevision ||
                 attempt.installationPurposeRevision != approval.purposeRevision || attempt.installationKeyRevision != approval.keyRevision ||
-                attempt.osBootCount != environment.bootCount || work.clock() >= attempt.deadlineElapsedMillis) uncertain()
+                attempt.osBootCount != environment.bootCount || attempt.deadlineElapsedMillis != approval.actionDeadline ||
+                work.clock() >= attempt.deadlineElapsedMillis) uncertain()
             val bound = boundApproval
             if (bound == null || bound.first !== approval || bound.second != attempt.issuedAttemptId) uncertain()
             if (frame.signerKeyId != requireBootstrap().key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId) uncertain()

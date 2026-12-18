@@ -595,12 +595,10 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val clock = owner.historyClockSampleNative()
         known(candidateId != clock.issuerContextId && candidateId != clock.moment.bootId)
         val now = clock.moment.elapsedMillis
-        // Android binds the signed attempt to the original ceremony's expiry.
-        // Its separate SQLite operations have their own native watchdog deadlines.
-        val deadline = when (environment.originalFormat()) {
-            SelfOwnedOriginalFormat.V1 -> admission.deadlineElapsedMillis
-            SelfOwnedOriginalFormat.V2 -> minOf(admission.deadlineElapsedMillis, work.currentDeadlineMillis())
-        }
+        // Both V1 (Android) and V2 (Desktop) bind the signed attempt to the original ceremony's
+        // expiry; each subsequent native stage runs under its own watchdog deadline and revalidates
+        // issuer authority before SQLite arm/commit.
+        val deadline = admission.deadlineElapsedMillis
         work.requireActive()
         known(now >= 0 && deadline > now)
         // OS wall time is original audit information only. Cross-attempt UTC ordering is not

@@ -1828,6 +1828,9 @@ internal class AndroidSelfOwnedInstallationLifetime(
         }
         return issuer.also { desktopCompanyPolicies = it }
     }
+    private fun sameDesktopCompanyInstallationNative(): SelfOwnedDesktopCompanyInstallationV2 =
+        sameOriginalInstallationIssuerNative() as? SelfOwnedDesktopCompanyInstallationV2
+            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
     private fun sameCompanyInstallationNative(): AndroidLocalCompanyAuthority {
         companyInstallation?.let { return it }
         val keys = sameCompanyKeysNative()
@@ -2534,15 +2537,44 @@ internal class AndroidSelfOwnedInstallationLifetime(
     override suspend fun approveOriginalInstallation(action: LocalCompanyInstallationAction, headLogin: String,
         headSecret: CharArray): OriginalInstallationAttempt {
         try {
-            if (requireNotNull(environment).originalFormat() == SelfOwnedOriginalFormat.V1) {
-                return approveAndroidOriginalInstallation(action, headLogin, headSecret)
-            }
-            return historyOperation {
-                val approval = sameOriginalInstallationIssuerNative().approveOriginalInstallationDefinition(action, headLogin, headSecret)
-                requireNotNull(historyAnchor).signAndRetainOriginalTarget(approval.originalAttempt)
-                approval.originalAttempt
+            return when (requireNotNull(environment).originalFormat()) {
+                SelfOwnedOriginalFormat.V1 -> approveAndroidOriginalInstallation(action, headLogin, headSecret)
+                SelfOwnedOriginalFormat.V2 -> approveDesktopOriginalInstallation(action, headLogin, headSecret)
             }
         } finally { headSecret.fill('\u0000') }
+    }
+
+    private suspend fun approveDesktopOriginalInstallation(action: LocalCompanyInstallationAction,
+        headLogin: String, headSecret: CharArray): OriginalInstallationAttempt {
+        if (!selfOwnedPasswordInput(headSecret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        val reserved = historyOperation(dispose = { it?.discard() }) {
+            sameDesktopCompanyInstallationNative().reserveOriginalInstallationHead(action, headLogin)
+        }
+        try {
+            val prepared = reserved?.let {
+                historyOperation(dispose = { proof -> proof.discard() }) {
+                    val owned = headSecret.copyOf()
+                    headSecret.fill('\u0000')
+                    try { sameDesktopCompanyInstallationNative().deriveOriginalInstallationHead(it, owned) }
+                    finally { owned.fill('\u0000') }
+                }
+            }
+            val attempt = try {
+                historyOperation {
+                    sameDesktopCompanyInstallationNative().retainPreparedOriginalInstallationIssuer(action, prepared)
+                }
+            } finally { prepared?.discard() }
+            // The issuer proof is already durable in the V2 company container. Resume the same
+            // exact attempt by authenticating and joining it to target history under its own
+            // watchdog, then sign through the live native anchor before delivering the result.
+            return historyOperation {
+                sameDesktopCompanyInstallationNative().joinCurrentRetainedInstallationApproval(attempt)
+                requireNotNull(historyAnchor).signAndRetainOriginalTarget(attempt)
+                try { work.platform.info("Original installation approval phase: target-retained") }
+                catch (_: Throwable) { /* Preserve the actual result if diagnostics fail. */ }
+                attempt
+            }
+        } finally { reserved?.discard() }
     }
 
     private suspend fun approveAndroidOriginalInstallation(action: LocalCompanyInstallationAction,
@@ -2580,14 +2612,14 @@ internal class AndroidSelfOwnedInstallationLifetime(
 
     override suspend fun armOriginalInstallation(attempt: OriginalInstallationAttempt): Unit = historyOperation {
         check(roomDriver == null && roomFrame == null)
-        requireCurrentAndroidInstallationIssuer(attempt)
+        requireCurrentOriginalInstallationIssuer(attempt)
         requireNotNull(historyAnchor).armOriginalSql(attempt)
     }
     override suspend fun observeOriginalInstallationCommit(attempt: OriginalInstallationAttempt): LocalInstallationCommitFactsV2 = historyOperation {
         val frame=checkNotNull(roomFrame)
         check(frame.nativeBegan && frame.nativeDisposition==SelfOwnedNativeSqlDisposition.UNKNOWN && !frame.finalized)
         val anchor=requireNotNull(historyAnchor)
-        requireCurrentAndroidInstallationIssuer(attempt)
+        requireCurrentOriginalInstallationIssuer(attempt)
         check(anchor.readOriginalInstallationAttempt(attempt)===attempt)
         val cut=anchor.snapshotOriginal(); val facts=attempt.facts; val sample=historyClockSampleNative()
         // Keep distinct static failure locations for native diagnostics. No observed identity,
@@ -2603,9 +2635,14 @@ internal class AndroidSelfOwnedInstallationLifetime(
         LocalInstallationCommitFactsV2(sample.issuerContextId,facts.nativeCustodyLifetimeId,sample.moment.bootId,
             sample.moment.elapsedMillis,wall,cut.recordDigest)
     }
-    private fun requireCurrentAndroidInstallationIssuer(attempt: OriginalInstallationAttempt) {
-        if (requireNotNull(environment).originalFormat() == SelfOwnedOriginalFormat.V1) {
-            sameCompanyInstallationNative().requireCurrentRetainedInstallationApproval(attempt)
+    private fun requireCurrentOriginalInstallationIssuer(attempt: OriginalInstallationAttempt) {
+        when (requireNotNull(environment).originalFormat()) {
+            SelfOwnedOriginalFormat.V1 -> sameCompanyInstallationNative().requireCurrentRetainedInstallationApproval(attempt)
+            SelfOwnedOriginalFormat.V2 -> if (isAdditionalBranchInstallation()) {
+                requireAdditionalBranchOriginVerified()
+            } else {
+                sameDesktopCompanyInstallationNative().requireCurrentRetainedInstallationApproval(attempt)
+            }
         }
     }
 
