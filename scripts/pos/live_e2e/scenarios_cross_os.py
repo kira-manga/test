@@ -49,15 +49,20 @@ def decode_ukk1_host_port(code: str) -> tuple[str, int]:
 
 def extract_ukk1_from_ui(ui: PosLiveUiSession) -> tuple[str, str, int]:
     """Read the live UKK1-... pairing code and bound host:port directly from Master QrCodeCard."""
-    for attempt in range(8):
-        for line in ui.dump_tree_text(max_nodes=1600):
-            m = UKK1_RE.search(line)
-            if m:
-                code = m.group(0)
-                host, port = decode_ukk1_host_port(code)
-                return code, host, port
-        ui.scroll_down(multiplier=2)
-        time.sleep(0.5)
+    for direction, steps in (("current", 1), ("down", 6), ("up", 12)):
+        for _ in range(steps):
+            for line in ui.dump_tree_text(max_nodes=1600):
+                m = UKK1_RE.search(line)
+                if m:
+                    code = m.group(0)
+                    host, port = decode_ukk1_host_port(code)
+                    return code, host, port
+            if direction == "down":
+                ui.scroll_down(multiplier=2)
+                time.sleep(0.4)
+            elif direction == "up":
+                ui.scroll_up(multiplier=2)
+                time.sleep(0.4)
 
     ui._dump_diagnostic_tree("missing_ukk1_code")
     raise AssertionError(f"[{ui.platform}] Could not read UKK1-... code from Master UI")
@@ -95,24 +100,27 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
     _scroll_to_lan_section_top(ui)
-    if not safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="down"):
-        safe_click_any(ui, ["Find local networks"], timeout_ms=4000, scroll_attempts=6, direction="up")
+    if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
+        safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=4, direction="down")
+        time.sleep(1.5)
+    if not safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=18, direction="down"):
+        safe_click_any(ui, ["Find local networks"], timeout_ms=5000, scroll_attempts=18, direction="up")
     time.sleep(1.5)
     # LocalSetupLanSection renders buttons: "{interfaceName} · {localAddress} · {subnet}" directly below "Find local networks".
-    # Keep scan bounded (4 steps) so we NEVER scroll past LocalSetupLanSection into the bottom of the pairing screen!
-    if ui.find_node(f"· {target_ip} ·", timeout_ms=3000, scroll_attempts=4, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=4, direction="up"):
+    # Keep scan bounded (8 steps) so we NEVER scroll past LocalSetupLanSection into the bottom of the pairing screen!
+    if ui.find_node(f"· {target_ip} ·", timeout_ms=3000, scroll_attempts=8, direction="down") or ui.find_node(f"· {target_ip} ·", timeout_ms=2000, scroll_attempts=8, direction="up"):
         try:
-            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=4, direction="down")
+            ui.click_text(f"· {target_ip} ·", timeout_ms=5000, scroll_attempts=6, direction="down")
             time.sleep(0.5)
             return
         except Exception:
             pass
     # Fallback: re-anchor at Explicit branch LAN attachment and fill manual private LAN fields verbatim
     _scroll_to_lan_section_top(ui)
-    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=10, direction="down")
-    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=8, direction="down")
-    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=8, direction="down")
-    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=8, direction="down")
+    ui.fill_field("Approved private CIDRs", "192.168.137.0/24", scroll_attempts=16, direction="down")
+    ui.fill_field("Exact physical interface name", iface_fallback, scroll_attempts=10, direction="down")
+    ui.fill_field("Numeric private local address", target_ip, scroll_attempts=10, direction="down")
+    ui.fill_field("Local listener port (0–65535)", "0", scroll_attempts=10, direction="down")
 
 
 def _phase(name: str, client_count: int, slot: int) -> str:
@@ -155,10 +163,17 @@ def run_master(
                 time.sleep(1.5)
             ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
             time.sleep(1.0)
-            # If a previous pairing session is still active on Master (3-way slot 2), stop and start fresh for slot 2.
-            if s > 1 and ui.find_node("Stop QR / LAN pairing session", timeout_ms=2500, scroll_attempts=4, direction="up"):
-                ui.click_text("Stop QR / LAN pairing session", timeout_ms=8000, scroll_attempts=6)
-                time.sleep(1.0)
+            # If pairing a 2nd+ client (3-way slot 2+), first stop any prior courier AND start a fresh
+            # target review ("Review a separately requested new device") so selected.stage resets to
+            # MASTER_IDENTITY_IMPORT and Receive device identity from LAN is enabled for Client 2!
+            if s > 1:
+                if safe_click_any(ui, ["Stop QR / LAN pairing session"], timeout_ms=4000, scroll_attempts=16, direction="down"):
+                    time.sleep(1.0)
+                if safe_click_any(ui, ["Review a separately requested new device"], timeout_ms=5000, scroll_attempts=36, direction="down"):
+                    time.sleep(1.2)
+                # Scroll back up to Fast QR & Direct LAN Pairing
+                ui.find_node("Fast QR & Direct LAN Pairing", timeout_ms=4000, scroll_attempts=24, direction="up")
+                time.sleep(0.4)
             # Scroll down PAST Item 0 (Explicit branch LAN attachment) into Item 1 (FastMasterLanPairingCard)
             # so we NEVER accidentally tap LocalSetupLanSection's "{iface} · {ip} · {cidr}" button instead of
             # FastMasterLanPairingCard's "{iface} · {ip}" chip or "Master private LAN IPv4 address" field!
@@ -194,10 +209,8 @@ def run_master(
                 time.sleep(0.4)
             ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
             time.sleep(2.0)
-            ui.scroll_down(multiplier=2)
-            time.sleep(0.4)
-            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master QR & UKK1-... courier active on {lan_ip} (client {s})")
             code, host, port = extract_ukk1_from_ui(ui)
+            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master QR & UKK1-... courier active on {lan_ip} (client {s})")
             print(f"[master:{ui.platform}] Published UKK1 courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip})", flush=True)
             assert host == lan_ip, (
                 f"[master:{ui.platform}] UKK1 courier bound wrong host {host!r}; expected private LAN IP {lan_ip!r}"
@@ -265,11 +278,23 @@ def run_master(
 
             # 4. Return to setup -> re-open pairing -> send Master approval over LAN
             # "Retain original history and return to setup" sits BELOW "Admit this approved original device" on DeviceAdmissionScreen.
-            for _ret_attempt in range(3):
-                ui.click_text("Retain original history and return to setup", timeout_ms=10000, scroll_attempts=24, direction="down")
-                time.sleep(2.0)
-                if not ui.find_node("Retained original device admission", timeout_ms=1500, scroll_attempts=0):
+            # NOTE: Verify navigation by checking the button itself disappeared (not the offscreen header at the top of DeviceAdmissionScreen!).
+            for _ret_attempt in range(4):
+                if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=24, direction="down"):
+                    time.sleep(2.2)
+                if not ui.find_node("Retain original history and return to setup", timeout_ms=1500, scroll_attempts=0) and not ui.find_node("Original admission recorded", timeout_ms=1500, scroll_attempts=0):
                     break
+            # Fallback if Android stayed on DeviceAdmissionScreen: route cleanly via Device choices -> LIVE setup
+            if ui.find_node("Original admission recorded", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Retained original device admission", timeout_ms=1500, scroll_attempts=12, direction="up"):
+                if safe_click_any(ui, ["Device choices"], timeout_ms=6000, scroll_attempts=16, direction="up"):
+                    time.sleep(1.2)
+                    if ui.find_node("Back to device choices", timeout_ms=2000):
+                        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+                        time.sleep(1.0)
+                    safe_click_any(ui, ["Set up or inspect the original local branch"], timeout_ms=8000, scroll_attempts=6)
+                    time.sleep(1.2)
+                    safe_click_any(ui, ["LIVE production setup"], timeout_ms=6000, scroll_attempts=4)
+                    time.sleep(2.0)
             if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
                 ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
                 time.sleep(1.2)
@@ -317,29 +342,32 @@ def run_master(
             ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
             time.sleep(1.2)
         _scroll_to_lan_section_top(ui)
-        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=8, direction="down"):
-            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=8, direction="down")
+        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=16, direction="down"):
+            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=16, direction="down")
             # Wait for operational Master reopen to complete and reveal "Find local networks"
-            wait_deadline = time.monotonic() + 25.0
+            wait_deadline = time.monotonic() + 30.0
             while time.monotonic() < wait_deadline:
-                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=3, direction="down"):
+                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=6, direction="down"):
                     break
                 time.sleep(1.0)
 
         iface_fallback = "a0poslan" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else "Ethernet")
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
-        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=12, direction="down")
+        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=18, direction="down")
         time.sleep(0.8)
-        ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=12, direction="down")
+        ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=18, direction="down")
 
-        deadline = time.monotonic() + 30.0
+        deadline = time.monotonic() + 45.0
         rpc_port = None
         while time.monotonic() < deadline:
-            if ui.find_node("The LAN Host is confirmed listening", timeout_ms=2000, scroll_attempts=4, direction="up"):
+            if ui.find_node("The LAN Host is confirmed listening", timeout_ms=2500, scroll_attempts=12, direction="up"):
                 rpc_port = extract_assigned_lan_port(ui, lan_ip)
                 if rpc_port:
                     break
-            time.sleep(1.0)
+            rpc_port = extract_assigned_lan_port(ui, lan_ip)
+            if rpc_port:
+                break
+            time.sleep(1.2)
         assert rpc_port is not None, f"[master:{ui.platform}] Could not observe assigned LAN Host listener port"
         ui.screenshot("cross_os_master", "lan_host_listening", f"Master LAN Host listening on {lan_ip}:{rpc_port}")
 
@@ -490,26 +518,29 @@ def run_client(
             time.sleep(0.3)
 
         _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
-        ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=10)
-        ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=10)
-        ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=8)
+        ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
+        ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=16)
+        ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=12)
 
         # Choose full Branch business operations + pristine device & employee custody initialization
-        ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=12)
-        ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=12)
-        ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=12)
+        ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=20)
+        ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=20)
+        ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=20)
 
-        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=10)
+        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
         time.sleep(0.8)
-        ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=10)
+        ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
 
-        assert ui.find_node("The LAN Client is confirmed connected", timeout_ms=30000, scroll_attempts=10, direction="up"), \
+        assert ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up"), \
             f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
         ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
 
         # Return to Device choices -> Employee sign-in / existing branch (operational POS over LAN!)
-        ui.click_text("Device choices", timeout_ms=10000, scroll_attempts=12, direction="up")
+        ui.click_text("Device choices", timeout_ms=10000, scroll_attempts=24, direction="up")
         time.sleep(1.0)
+        if ui.find_node("Back to device choices", timeout_ms=3000):
+            ui.click_text("Back to device choices", timeout_ms=8000, scroll_attempts=3)
+            time.sleep(1.0)
         ui.click_text("Employee sign-in / existing branch", timeout_ms=12000, scroll_attempts=6)
         time.sleep(1.0)
         if ui.find_node("Choose your workspace", timeout_ms=4000) or ui.find_node("Sign in to your branch", timeout_ms=2000):

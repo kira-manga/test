@@ -20,16 +20,16 @@ on:
         default: android
       linux_run_id:
         type: string
-        default: '50246333504'
+        default: '50263683800'
       windows_service_msi_run_id:
         type: string
-        default: '50250036737'
+        default: '50266629416'
       macos_run_id:
         type: string
-        default: '50246345259'
+        default: '50279349010'
       android_run_id:
         type: string
-        default: '50247128834'
+        default: '50264420890'
       ios_run_id:
         type: string
         default: '50179436852'
@@ -134,11 +134,14 @@ jobs:
           set -euo pipefail
           case "$POS_PLATFORM" in
             linux)
-              sudo ip link add a0poslan type dummy 2>/dev/null || true
-              sudo ip addr replace "$POS_LAN_IP/24" dev a0poslan
+              # Use a veth pair (BROADCAST,MULTICAST,UP,LOWER_UP) — dummy interfaces lack multicast/broadcast and fail P2pKit mDNS LAN Host start.
+              sudo ip link del a0poslan 2>/dev/null || true
+              sudo ip link add a0poslan type veth peer name a0poslanp
+              sudo ip addr replace "$POS_LAN_IP/24" broadcast 192.168.137.255 dev a0poslan
               if [[ "$POS_ROLE" == "client" && "$POS_CLIENT_LOCAL_IP" != "$POS_LAN_IP" ]]; then
-                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" dev a0poslan 2>/dev/null || true
+                sudo ip addr add "$POS_CLIENT_LOCAL_IP/24" broadcast 192.168.137.255 dev a0poslan 2>/dev/null || true
               fi
+              sudo ip link set a0poslanp up
               sudo ip link set a0poslan up
               ;;
             macos|ios)
@@ -243,6 +246,7 @@ jobs:
               adb -s emulator-5554 shell svc power stayon true
               adb -s emulator-5554 install -r "$APK"
               adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
+              adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.NEARBY_WIFI_DEVICES || true
               adb -s emulator-5554 reverse tcp:9100 tcp:9100 || true
               adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
               echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
