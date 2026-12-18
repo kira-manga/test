@@ -325,6 +325,13 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         ):
             break
         time.sleep(1.0)
+    # Let initial Catalog & prices IPC reads ("Checking the local service...") finish
+    # before navigating to Devices so pre-PR#781 builds do not cancel an in-flight call.
+    settle_deadline = time.monotonic() + 18.0
+    while time.monotonic() < settle_deadline:
+        if not ui.find_node("Checking the local service", timeout_ms=800):
+            break
+        time.sleep(0.8)
     time.sleep(0.8)
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
 
