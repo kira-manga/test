@@ -30,12 +30,30 @@ import time
 from ui_driver import PosLiveUiSession, Tcp9100Client
 
 
-def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: int = 8000, scroll_attempts: int = 8, direction: str = "down") -> str | None:
+def safe_click_any(
+    ui: PosLiveUiSession,
+    candidates: list[str],
+    *,
+    timeout_ms: int = 8000,
+    scroll_attempts: int = 8,
+    direction: str = "down",
+    exact_only: bool = False,
+) -> str | None:
     for label in candidates:
-        found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
+        found = ui.find_node(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction, exact_only=exact_only)
         if found:
-            ui._bring_onscreen_and_click(label, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
-            return label
+            try:
+                ui._bring_onscreen_and_click(
+                    label,
+                    timeout_ms=timeout_ms,
+                    scroll_attempts=scroll_attempts,
+                    direction=direction,
+                    exact_only=exact_only,
+                )
+                return label
+            except Exception as exc:
+                print(f"[{ui.platform}] safe_click_any skipped '{label}': {exc}", flush=True)
+                continue
     return None
 
 
@@ -453,7 +471,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
     ]
     for feature, nav_labels, slug, caption in workspace_tour:
-        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=4):
+        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=4, exact_only=True):
             time.sleep(0.9)
             ui.screenshot(feature, slug, caption)
             # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen workflow, Fulfillment & delivery, Exceptions & reconciliation)
