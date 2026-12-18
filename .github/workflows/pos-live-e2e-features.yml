@@ -57,6 +57,7 @@ jobs:
           sparse-checkout: |
             scripts/pos/live_e2e
             scripts/pos/ui
+            apps/pos/apps/desktop/packaging/windows
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
