@@ -330,27 +330,41 @@ class PosLiveUiSession:
         if props.get("editable") is True:
             return True
         if role in (
-            "text", "textbox", "edit", "text_field", "edit_text", "edittext",
+            "textbox", "edit", "text_field", "edit_text", "edittext",
             "password", "password text", "password_field", "secure_text_field",
             "search_field", "searchbox", "entry",
         ):
-            # On Android/Compose, static Text nodes can have role="text" with editable=False/absent;
-            # exclude non-editable static labels when properties explicitly say editable=False or
-            # focusable=False & clickable=False.
-            if props.get("editable") is False:
-                return False
-            if role == "text" and props.get("editable") is None and not props.get("focusable"):
-                return False
+            return props.get("editable") is not False
+        if role == "text" and props.get("editable") is not False and (
+            props.get("focusable") is True or props.get("focused") is True
+        ):
             return True
         return False
 
-    def _pick_best_node(self, res: dict, text_contains: str, *, editable_only: bool = False) -> dict | None:
+    def _pick_best_node(
+        self,
+        res: dict,
+        text_contains: str,
+        *,
+        exact_only: bool = False,
+        prefer_editable: bool = False,
+    ) -> dict | None:
         nodes = res.get("nodes") or []
-        if editable_only:
-            nodes = [n for n in nodes if self._is_editable_node(n)]
+        if exact_only:
+            q = text_contains.strip().lower()
+            nodes = [
+                n for n in nodes
+                if any(str(n.get(k) or "").strip().lower() == q for k in ("text", "name", "label"))
+            ]
         if not nodes:
             return None
-        best = min(nodes, key=lambda n: self._node_rank(n, text_contains))
+        if prefer_editable:
+            best = min(
+                nodes,
+                key=lambda n: (0 if self._is_editable_node(n) else 1, *self._node_rank(n, text_contains)),
+            )
+        else:
+            best = min(nodes, key=lambda n: self._node_rank(n, text_contains))
         return {"snapshot_id": res["snapshot_id"], "node": best, "matched": len(nodes)}
 
     def find_node(
@@ -360,7 +374,8 @@ class PosLiveUiSession:
         timeout_ms: int = 8000,
         scroll_attempts: int = 0,
         direction: str = "down",
-        editable_only: bool = False,
+        exact_only: bool = False,
+        prefer_editable: bool = False,
     ) -> dict | None:
         res = self.cmd(
             "element.wait",
@@ -368,7 +383,7 @@ class PosLiveUiSession:
             check=False,
         )
         if res.get("matched", 0) >= 1 and res.get("nodes"):
-            picked = self._pick_best_node(res, text_contains, editable_only=editable_only)
+            picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
             if picked is not None:
                 return picked
         for _ in range(scroll_attempts):
@@ -383,7 +398,7 @@ class PosLiveUiSession:
                 check=False,
             )
             if res.get("matched", 0) >= 1 and res.get("nodes"):
-                picked = self._pick_best_node(res, text_contains, editable_only=editable_only)
+                picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
                 if picked is not None:
                     return picked
         return None
@@ -419,7 +434,8 @@ class PosLiveUiSession:
         timeout_ms: int = 10000,
         scroll_attempts: int = 10,
         direction: str = "down",
-        editable_only: bool = False,
+        exact_only: bool = False,
+        prefer_editable: bool = False,
     ) -> dict:
         _, ClientError, _ = _import_uita(self.library_dir)
         found = self.find_node(
@@ -427,7 +443,8 @@ class PosLiveUiSession:
             timeout_ms=timeout_ms,
             scroll_attempts=scroll_attempts,
             direction=direction,
-            editable_only=editable_only,
+            exact_only=exact_only,
+            prefer_editable=prefer_editable,
         )
         if not found:
             slug = text_contains[:24].replace(" ", "_").replace("/", "_")
@@ -491,7 +508,7 @@ class PosLiveUiSession:
                     else:
                         self.scroll_down(multiplier=blind_mult)
                 time.sleep(0.32)
-                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, editable_only=editable_only)
+                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                 if refound:
                     found = refound
                 continue
@@ -507,13 +524,13 @@ class PosLiveUiSession:
                 )
                 if "disabled" in msg:
                     time.sleep(1.0)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, editable_only=editable_only)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                     if refound:
                         found = refound
                     continue
                 if "stale" in msg:
                     time.sleep(0.3)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, editable_only=editable_only)
+                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                     if refound:
                         found = refound
                         continue
@@ -533,7 +550,7 @@ class PosLiveUiSession:
                     else:
                         self.scroll_down()
                     time.sleep(0.4)
-                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, editable_only=editable_only)
+                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                     if refound:
                         found = refound
                     continue
@@ -569,13 +586,15 @@ class PosLiveUiSession:
         scroll_attempts: int = 10,
         replace: bool = True,
         direction: str = "down",
+        exact_only: bool = False,
     ) -> None:
         self._bring_onscreen_and_click(
             label_contains,
             timeout_ms=8000,
             scroll_attempts=scroll_attempts,
             direction=direction,
-            editable_only=True,
+            exact_only=exact_only,
+            prefer_editable=True,
         )
         self._enter_focused_text(value, replace=replace)
 

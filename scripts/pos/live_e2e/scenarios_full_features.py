@@ -39,11 +39,11 @@ def safe_click_any(ui: PosLiveUiSession, candidates: list[str], *, timeout_ms: i
     return None
 
 
-def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 8, direction: str = "down") -> str | None:
+def safe_enter_any(ui: PosLiveUiSession, candidates: list[str], value: str, *, scroll_attempts: int = 8, direction: str = "down", exact_only: bool = False) -> str | None:
     for label in candidates:
-        found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts, direction=direction, editable_only=True)
+        found = ui.find_node(label, timeout_ms=4000, scroll_attempts=scroll_attempts, direction=direction, exact_only=exact_only, prefer_editable=True)
         if found:
-            ui.fill_field(label, value, scroll_attempts=scroll_attempts, direction=direction)
+            ui.fill_field(label, value, scroll_attempts=scroll_attempts, direction=direction, exact_only=exact_only)
             return label
     return None
 
@@ -325,7 +325,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     ui.click_text("Enable thermal printer on this station", timeout_ms=6000, scroll_attempts=8)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
     ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
-    ui.fill_field("Port", "9100", scroll_attempts=6)
+    ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
@@ -352,14 +352,14 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
             ui.screenshot("03_catalog", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
 
     # Test unreachable port fail-closed timeout UX (port 19999) — scroll UP back to Port field!
-    ui.fill_field("Port", "19999", scroll_attempts=12, direction="up")
+    ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
     time.sleep(4.0)
     ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
 
     # Restore valid 127.0.0.1:9100 for checkout receipts
-    ui.fill_field("Port", "9100", scroll_attempts=12, direction="up")
+    ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
 
     # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
