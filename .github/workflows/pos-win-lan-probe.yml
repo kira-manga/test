@@ -28,9 +28,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      - name: Configure single-NIC 192.168.137.31 + install MSIX + run ProbeWinLan
+      - name: Verify JDK 17 P2pKit ORG_LAN_SELECTION + check max bytecode version of all app JARs
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,6 @@ jobs:
           $curDns = @(Get-DnsClientServerAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Select-Object -ExpandProperty ServerAddresses)
 
           Get-NetAdapter -IncludeHidden | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceIndex -ne $ifIdx -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' } | ForEach-Object {
-            Write-Host "Disabling: $($_.Name) idx=$($_.InterfaceIndex) desc=$($_.InterfaceDescription)"
             Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
           }
           & netsh interface ipv4 set address name="$ifName" source=static address=$curIp mask=$curMask gateway=$curGw gwmetric=1 | Out-Host
@@ -70,52 +69,31 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
 
           $pkg = Get-AppxPackage -Name "Ukkera.POS.Test"
-          Write-Host "APPX InstallLocation=$($pkg.InstallLocation)"
-          Get-ChildItem -Path $pkg.InstallLocation -Depth 2 | Select-Object FullName | Out-Host
           $appDir = Join-Path $pkg.InstallLocation "app"
-          Write-Host "P2PKIT_JARS:"
-          Get-ChildItem -Path $appDir -Filter "*p2p*" | Select-Object Name, Length | Out-Host
 
-          & java -cp "$appDir\*" scripts\pos\live_e2e\ProbeWinLan.java 192.168.137.31 | Out-Host
-
-          # Also test actually starting P2pKit via JvmLanDataTransport with Kotlin reflection
-          Write-Host "=== Testing JvmLanDataTransport.start(Host) and start(DialOnly) directly ==="
-          $probeKt = @"
-          import dev.p2pkit.transport.lan.*;
-          import dev.p2pkit.core.transport.*;
-          import dev.p2pkit.core.*;
-          import java.lang.reflect.*;
-          import java.util.*;
-          import kotlin.coroutines.*;
-          public class ProbeStart {
-              public static void main(String[] args) throws Exception {
-                  String ifName = args[0];
-                  String ip = args[1];
-                  OrganizationLan lan = new OrganizationLan(List.of("192.168.137.0/24"), ifName, ip, 0);
-                  System.out.println("CREATED OrganizationLan=" + lan);
-                  // Also check JvmOrganizationLanKt.readWindowsIpSocketSnapshot
-                  Class<?> winCls = Class.forName("dev.p2pkit.transport.lan.JvmWindowsIpInterfacesKt");
-                  Method m = winCls.getDeclaredMethod("readWindowsIpSocketSnapshot");
-                  m.setAccessible(true);
-                  System.out.println("readWindowsIpSocketSnapshot=" + m.invoke(null));
-                  // Check JvmLanBindingKt.readJvmLanInterfaceSnapshots
-                  Class<?> bindCls = Class.forName("dev.p2pkit.transport.lan.JvmLanBindingKt");
-                  Method m2 = bindCls.getDeclaredMethod("readJvmLanInterfaceSnapshots");
-                  m2.setAccessible(true);
-                  System.out.println("readJvmLanInterfaceSnapshots=" + m2.invoke(null));
-                  // Check OrganizationLanKt.isForbiddenLanInterface
-                  Class<?> orgKt = Class.forName("dev.p2pkit.transport.lan.OrganizationLanKt");
-                  Method m3 = orgKt.getDeclaredMethod("isForbiddenLanInterface", String.class);
-                  m3.setAccessible(true);
-                  System.out.println("isForbidden(" + ifName + ")=" + m3.invoke(null, ifName));
-                  // Check OrganizationLan.allows("192.168.137.20") and isLocal(ip)
-                  System.out.println("allows(192.168.137.20)=" + lan.allows("192.168.137.20"));
-                  Method isLoc = OrganizationLan.class.getDeclaredMethod("isLocal\$p2p_transport_lan", String.class);
-                  isLoc.setAccessible(true);
-                  System.out.println("isLocal(" + ip + ")=" + isLoc.invoke(lan, ip));
-              }
-          }
+          Write-Host "=== 1. Check max classfile major version (>61 = requires >JDK 17) across all JARs ==="
+          python -c @"
+          import glob, os, struct, zipfile
+          app_dir = r'$appDir'
+          above17 = []
+          max_all = 0
+          for jar in sorted(glob.glob(os.path.join(app_dir, '*.jar'))):
+              jmax = 0
+              with zipfile.ZipFile(jar) as z:
+                  for name in z.namelist():
+                      if name.endswith('.class') and not name.startswith('META-INF/versions/'):
+                          data = z.read(name)[:8]
+                          if len(data) == 8 and data[:4] == b'\xca\xfe\xba\xbe':
+                              major = struct.unpack('>H', data[6:8])[0]
+                              if major > jmax: jmax = major
+              if jmax > max_all: max_all = jmax
+              if jmax > 61:
+                  above17.append((os.path.basename(jar), jmax))
+          print(f'MAX_CLASS_MAJOR_ALL={max_all} (61=JDK17, 65=JDK21)')
+          print(f'JARS_ABOVE_JDK17_COUNT={len(above17)}')
+          for j, m in above17:
+              print(f'  ABOVE_17: {j} -> major={m}')
           "@
-          Set-Content -Path "$work\ProbeStart.java" -Value $probeKt
-          $ethName = (& java -cp "$appDir\*" scripts\pos\live_e2e\ProbeWinLan.java 192.168.137.31 | Select-String "^TARGET_NAME=" | ForEach-Object { $_.Line.Split('=')[1] })
-          & java -cp "$appDir\*" "$work\ProbeStart.java" "$ethName" "192.168.137.31" | Out-Host
+
+          Write-Host "=== 2. Run ProbeWinLan under Temurin JDK 17 ==="
+          & java -cp "$appDir\*" scripts\pos\live_e2e\ProbeWinLan.java 192.168.137.31 | Out-Host
