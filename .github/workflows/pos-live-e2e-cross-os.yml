@@ -15,19 +15,19 @@ on:
         required: true
       linux_run_id:
         type: string
-        default: '50263683800'
+        default: '50302005787'
       windows_desktop_run_id:
         type: string
-        default: '50263690722'
+        default: '50302022242'
       windows_service_msi_run_id:
         type: string
-        default: '50266629416'
+        default: '50305737668'
       macos_run_id:
         type: string
         default: '50279349010'
       android_run_id:
         type: string
-        default: '50264420890'
+        default: '50302038473'
       ios_run_id:
         type: string
         default: '50179436852'
@@ -110,6 +110,16 @@ jobs:
             test -s "$relay/public/origin"
             echo "Relay tunnel origin published."
           fi
+
+      - name: Collect Linux Master service logs on failure/completion
+        if: always() && matrix.os == 'linux'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/pos-e2e/report"
+          mkdir -p "$report/linux-service-logs"
+          cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true
+          journalctl --user -u ukkera-pos-master.service --no-pager -n 300 > "$report/linux-service-logs/journalctl-master.log" 2>&1 || true
+          ip -4 addr show > "$report/linux-service-logs/ip-addr.txt" 2>&1 || true
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -381,6 +391,16 @@ jobs:
             --launch-cmd "$LAUNCH_CMD" \
             --ready-cmd "$READY_CMD" \
             ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+
+      - name: Collect Linux Master service logs on failure/completion
+        if: always() && matrix.os == 'linux'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/pos-e2e/report"
+          mkdir -p "$report/linux-service-logs"
+          cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true
+          journalctl --user -u ukkera-pos-master.service --no-pager -n 300 > "$report/linux-service-logs/journalctl-master.log" 2>&1 || true
+          ip -4 addr show > "$report/linux-service-logs/ip-addr.txt" 2>&1 || true
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

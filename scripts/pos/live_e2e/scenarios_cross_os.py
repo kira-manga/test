@@ -275,36 +275,31 @@ def run_master(
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
             # 4. Return to setup -> re-open pairing -> send Master approval over LAN
-            # "Retain original history and return to setup" sits BELOW "Admit this approved original device" on DeviceAdmissionScreen.
-            # NOTE: Verify navigation by checking the button itself disappeared (and tolerate stale-snapshot if the tap already navigated!).
+            # "Retain original history and return to setup" sits at the VERY BOTTOM of DeviceAdmissionScreen
+            # (below 25+ lines of company root fingerprint & challenge digest on tall Android screens).
+            # Always verify we actually left DeviceAdmissionScreen by checking for LocalSetupScreen controls!
             for _ret_attempt in range(4):
                 try:
-                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=24, direction="down"):
-                        time.sleep(2.2)
+                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=45, direction="down"):
+                        time.sleep(2.5)
                 except Exception as exc:
                     print(f"[master:{ui.platform}] return-to-setup tap caught {exc!r} (checking if already navigated)", flush=True)
                     time.sleep(1.5)
-                if not ui.find_node("Retain original history and return to setup", timeout_ms=1500, scroll_attempts=0) and not ui.find_node("Original admission recorded", timeout_ms=1500, scroll_attempts=0):
+                if ui.find_node("Pair a new target through this original Master", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Set up local Ukkera POS", timeout_ms=1500, scroll_attempts=0):
                     break
-            # Fallback if Android stayed on DeviceAdmissionScreen: route cleanly via Device choices -> LIVE setup
-            if ui.find_node("Original admission recorded", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Retained original device admission", timeout_ms=1500, scroll_attempts=12, direction="up"):
-                if safe_click_any(ui, ["Device choices"], timeout_ms=6000, scroll_attempts=16, direction="up"):
-                    time.sleep(1.2)
-                    if ui.find_node("Back to device choices", timeout_ms=2000):
-                        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
-                        time.sleep(1.0)
-                    safe_click_any(ui, ["Set up or inspect the original local branch"], timeout_ms=8000, scroll_attempts=6)
-                    time.sleep(1.2)
-                    safe_click_any(ui, ["LIVE production setup"], timeout_ms=6000, scroll_attempts=4)
-                    time.sleep(2.0)
+                # Scroll up slightly to check if we are still on DeviceAdmissionScreen or already back on LocalSetupScreen
+                if ui.find_node("Set up local Ukkera POS", timeout_ms=2000, scroll_attempts=16, direction="up"):
+                    break
+                if ui.find_node("Retain original history and return to setup", timeout_ms=1500, scroll_attempts=0):
+                    continue
             if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
                 ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
                 time.sleep(1.2)
             if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=2000, scroll_attempts=0):
-                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=20, direction="down"):
-                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=20, direction="down")
+                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=28, direction="down"):
+                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=28, direction="down")
                 else:
-                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=24, direction="up")
+                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=28, direction="up")
                 time.sleep(2.0)
             # FastMasterLanPairingCard sits BELOW Explicit branch LAN attachment (Item 1 in LazyColumn);
             # search DOWN first so we land directly on Send Master approval to new device over LAN.
