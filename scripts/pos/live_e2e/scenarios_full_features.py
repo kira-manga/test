@@ -292,11 +292,12 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     time.sleep(0.8)
     ui.screenshot("04_peripherals_drawer", "peripherals_settings_initial", "Peripherals settings initial view")
 
-    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100
+    # Enable thermal printer TCP/IP 9100 -> 127.0.0.1:9100 + RJ-11 cash drawer kick
     safe_click_any(ui, ["Enable thermal printer on this station"], timeout_ms=4000, scroll_attempts=6)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=4)
     safe_enter_any(ui, ["Printer IP / Hostname", "Host", "IP"], "127.0.0.1", scroll_attempts=4)
     safe_enter_any(ui, ["Port"], "9100", scroll_attempts=4)
+    safe_click_any(ui, ["Enable RJ-11 cash drawer kick"], timeout_ms=4000, scroll_attempts=6)
     safe_click_any(ui, ["Save peripheral settings", "Save"], timeout_ms=5000, scroll_attempts=6)
     time.sleep(0.8)
     ui.screenshot("04_peripherals_drawer", "peripherals_tcp9100_saved", "Peripherals configured to 127.0.0.1:9100")
