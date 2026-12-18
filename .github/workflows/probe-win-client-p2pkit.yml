@@ -1,0 +1,122 @@
+name: Diagnostic Windows Client P2pKit allowsJvmSocket Probe (temp)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: |
+            apps/pos/apps/desktop/packaging/windows
+      - name: Install Wave 6 Service MSI & inspect P2pKit Windows connect path
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'win-probe'
+          New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
+          $cer = Join-Path $env:GITHUB_WORKSPACE 'apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer'
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          gh run download 50390969556 --repo kira-manga/test --name 'pos-windows-fresh-service-test-msi-50390969556' --dir "$work\msi"
+          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*.msi' | Select-Object -First 1
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
+
+          $pkg = Get-AppxPackage -Name 'Ukkera.POS.Test'
+          Write-Host "INSTALL_LOCATION=$($pkg.InstallLocation)"
+          $javaExe = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter 'java.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host "BUNDLED_JAVA=$($javaExe.FullName)"
+          $rel = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter 'release' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($rel) { Write-Host "=== runtime/release ==="; Get-Content $rel.FullName }
+          $jars = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter '*p2p*.jar' -ErrorAction SilentlyContinue
+          Write-Host "=== p2p jars ==="
+          $jars | ForEach-Object { Write-Host $_.FullName }
+
+          $jdk17Bin = (Get-ChildItem 'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17*\x64\bin' -Directory | Select-Object -First 1).FullName
+          $javap = Join-Path $jdk17Bin 'javap.exe'
+          $jarExe = Join-Path $jdk17Bin 'jar.exe'
+          $allJars = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter '*.jar'
+          $cp = ($allJars | ForEach-Object { $_.FullName }) -join ';'
+
+          Write-Host "=== Find class containing P2PKIT_RPC_WINDOWS_CONNECT_FAILURE ==="
+          foreach ($j in $jars) {
+            $entries = & $jarExe tf $j.FullName | Where-Object { $_ -like '*.class' }
+            foreach ($e in $entries) {
+              $cls = ($e -replace '\.class$','') -replace '/','.'
+              if ($cls -like '*JvmOrganizationLan*' -or $cls -like '*JvmLanDataTransport*' -or $cls -like '*Windows*' -or $cls -like '*RpcClient*') {
+                $out = & $javap -cp $cp -p -c $cls 2>&1 | Out-String
+                if ($out -match 'P2PKIT_RPC_WINDOWS_CONNECT_FAILURE|allowsJvmSocket|connect\(') {
+                  Write-Host ">>> CLASS: $cls (from $($j.Name)) <<<"
+                  if ($out.Length -gt 12000) {
+                    $lines = $out -split "`n"
+                    $lines | Select-String -Pattern 'P2PKIT_RPC_WINDOWS|allowsJvmSocket|allowsSocket|ConnectionFailed|OTHER|UNCLASSIFIED|connect\(|bind\(|localAddress|inetAddress|NetworkInterface|getByInetAddress|Socket' -Context 3,6 | ForEach-Object { Write-Host $_ }
+                  } else {
+                    Write-Host $out
+                  }
+                }
+              }
+            }
+          }
+
+          Write-Host "=== Configure 192.168.137.31/24 on primary NIC (exact Cross-OS setup) ==="
+          $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
+          $ifIdx = $defRoute.InterfaceIndex
+          netsh interface ipv4 add address name=$ifIdx address=192.168.137.31 mask=255.255.255.0 skipassource=true | Out-Null
+          Start-Sleep -Seconds 2
+
+          $probeSrc = @'
+          import java.lang.reflect.*;
+          import java.net.*;
+          import java.nio.channels.*;
+          import java.util.*;
+          public class ProbeWinClientConnect {
+            public static void main(String[] args) throws Exception {
+              System.out.println("JAVA_VERSION=" + System.getProperty("java.version"));
+              List<NetworkInterface> nics = Collections.list(NetworkInterface.getNetworkInterfaces());
+              String ethName = null;
+              for (NetworkInterface ni : nics) {
+                if (ni.isUp() && !ni.isLoopback()) {
+                  System.out.println("UP_NIC=" + ni.getName() + " idx=" + ni.getIndex() + " addrs=" + ni.getInterfaceAddresses());
+                  for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    if ("192.168.137.31".equals(ia.getAddress().getHostAddress())) ethName = ni.getName();
+                  }
+                }
+              }
+              Class<?> orgLanCls = Class.forName("dev.p2pkit.transport.lan.OrganizationLan");
+              Object policy = orgLanCls.getConstructor(List.class, String.class, String.class, int.class)
+                .newInstance(List.of("192.168.137.0/24"), ethName, "192.168.137.31", 0);
+              Class<?> jvmOrgKt = Class.forName("dev.p2pkit.transport.lan.JvmOrganizationLanKt");
+              Method readStrict = jvmOrgKt.getDeclaredMethod("readStrictJvmLanInterfaces");
+              readStrict.setAccessible(true);
+              Object snaps = readStrict.invoke(null);
+              Method selMethod = jvmOrgKt.getDeclaredMethod("organizationJvmSelection", orgLanCls, List.class);
+              selMethod.setAccessible(true);
+              System.out.println("ORG_SEL=" + selMethod.invoke(null, policy, snaps));
+              Method readSock = jvmOrgKt.getDeclaredMethod("readJvmLanSocketSnapshot");
+              readSock.setAccessible(true);
+              System.out.println("SOCK_SNAP=" + readSock.invoke(null));
+
+              try (ServerSocket ss = new ServerSocket(39741, 16, InetAddress.getByName("192.168.137.31"))) {
+                try (SocketChannel ch = SocketChannel.open()) {
+                  Socket s = ch.socket();
+                  s.bind(new InetSocketAddress(InetAddress.getByName("192.168.137.31"), 0));
+                  s.connect(new InetSocketAddress(InetAddress.getByName("192.168.137.31"), 39741), 3000);
+                  s.setTcpNoDelay(true);
+                  Method allows = jvmOrgKt.getDeclaredMethod("allowsJvmSocket", orgLanCls, Socket.class);
+                  allows.setAccessible(true);
+                  System.out.println("SAME_IP_CONNECT allowsJvmSocket=" + allows.invoke(null, policy, s)
+                    + " local=" + s.getLocalSocketAddress() + " remote=" + s.getRemoteSocketAddress());
+                }
+              }
+            }
+          }
+          '@
+          Set-Content -Path "$work\ProbeWinClientConnect.java" -Value $probeSrc -Encoding utf8
+          & (Join-Path $jdk17Bin 'javac.exe') -cp $cp "$work\ProbeWinClientConnect.java"
+          & $javaExe.FullName -cp "$work;$cp" ProbeWinClientConnect
