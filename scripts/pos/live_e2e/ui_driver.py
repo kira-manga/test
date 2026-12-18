@@ -170,8 +170,11 @@ class PosLiveUiSession:
         if self.platform == "android":
             env["UI_TEST_ANDROID_IME"] = "1"
             env["UI_TEST_ANDROID_A11Y_DAEMON"] = "1"
+        if self.platform in ("macos", "ios"):
+            env["UI_TEST_DISMISS_HOST_NETWORK_PROMPT"] = "1"
         if self.platform == "ios" and self.ios_axe_path:
-            env["UI_TEST_IOS_AXE_PATH"] = self.ios_axe_path
+            env["UI_TEST_IOS_AXE"] = self.ios_axe_path
+            env["UI_TEST_IOS_SIM_BRIDGE"] = "1"
         if self.platform == "windows" or os.name == "nt":
             if not env.get("UI_TEST_BASH"):
                 for candidate in (

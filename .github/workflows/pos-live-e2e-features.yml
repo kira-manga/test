@@ -194,7 +194,14 @@ jobs:
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/app" "$work/report"
+          mkdir -p "$work/pkg" "$work/app" "$work/report" "$work/axe"
+          asset=AXe-macOS-v2.1.1-universal.tar.gz
+          curl -fsSL --retry 3 "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset" -o "$work/$asset"
+          printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$work/$asset" | shasum -a 256 -c -
+          tar -xzf "$work/$asset" -C "$work/axe"
+          AXE_BIN="$(find "$work/axe" -name axe -type f -print -quit)"
+          test -x "$AXE_BIN"
+          echo "POS_IOS_AXE=$AXE_BIN" >> "$GITHUB_ENV"
           gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
             --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
           ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
@@ -267,7 +274,7 @@ jobs:
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
               ;;
             ios)
-              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID")
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID" --ios-axe-path "$POS_IOS_AXE")
               ;;
           esac
 
