@@ -23,6 +23,13 @@ import time
 import urllib.error
 import urllib.request
 
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 def _import_uita(library_dir: Path):
     if str(library_dir) not in sys.path:
