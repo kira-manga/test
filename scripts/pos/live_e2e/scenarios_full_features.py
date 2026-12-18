@@ -85,16 +85,22 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
             ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
 
-    # Reconnect if setup controller settled after service start.
+    # Reconnect if setup controller settled after service start, or unlock if Android locked setup on pause.
     if ui.find_node("Reconnect to setup", timeout_ms=3000):
         ui.click_text("Reconnect to setup", timeout_ms=6000, scroll_attempts=2)
         time.sleep(1.5)
+    if ui.find_node("Review setup again", timeout_ms=1500):
+        ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(1.2)
 
     ui.screenshot("01_onboarding", f"master_setup_home_{mode.lower()}", f"Master setup screen ({mode})")
 
 
 def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     """Complete full blank-device onboarding on the live Master setup screen."""
+    if ui.find_node("Review setup again", timeout_ms=1200):
+        ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(1.2)
     ui.click_text("Create a new local company", timeout_ms=15000, scroll_attempts=6)
     time.sleep(0.5)
     ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
