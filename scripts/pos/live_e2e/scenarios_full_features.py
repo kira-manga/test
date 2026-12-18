@@ -197,7 +197,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                 ui.click_text("Reconnect to setup", timeout_ms=5000, scroll_attempts=2)
                 time.sleep(3.0)
                 ui.screenshot("01_onboarding", "post_install_after_reconnect", "State after clicking Reconnect to setup")
-                texts = [n.get("text") or n.get("name") or "" for n in ui.dump_tree(max_depth=12) if (n.get("text") or n.get("name"))]
+                texts = ui.dump_tree_text(max_nodes=800)
                 print(f"[{ui.platform}] after reconnect visible texts (top 25): {texts[:25]}", flush=True)
             except Exception as exc:
                 print(f"[{ui.platform}] reconnect click failed: {exc}", flush=True)
@@ -216,7 +216,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                 time.sleep(2.0)
                 break
         if poll_idx % 10 == 0:
-            texts = [n.get("text") or n.get("name") or "" for n in ui.dump_tree(max_depth=10) if (n.get("text") or n.get("name"))]
+            texts = ui.dump_tree_text(max_nodes=800)
             print(f"[{ui.platform}] post-install poll={poll_idx} visible texts (top 15): {texts[:15]}", flush=True)
         time.sleep(1.0)
 

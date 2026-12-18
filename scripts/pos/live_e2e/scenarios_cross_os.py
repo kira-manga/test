@@ -226,10 +226,10 @@ def run_master(
             time.sleep(1.5)
             ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
             time.sleep(1.5)
-            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=4000, scroll_attempts=6):
-                safe_click_any(ui, ["Review this exact saved request"], timeout_ms=6000, scroll_attempts=12)
+            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=3000, scroll_attempts=10, direction="down"):
+                safe_click_any(ui, ["Review this exact saved request", "Read / recover only this original"], timeout_ms=6000, scroll_attempts=12, direction="down")
                 time.sleep(1.5)
-            ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=12, direction="up")
+            ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=12, direction="down")
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})

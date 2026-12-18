@@ -408,8 +408,8 @@ class PosLiveUiSession:
         if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
             return bool(node.get("visible", True))
         cy = b["y"] + b["height"] / 2.0
-        top_margin = 90 if self.platform in ("macos", "windows") else 30
-        bottom_margin = 95 if self.platform in ("macos", "windows") else 40
+        top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
+        bottom_margin = 95 if self.platform in ("macos", "windows") else (100 if self.platform == "android" else 40)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:
@@ -463,10 +463,9 @@ class PosLiveUiSession:
             has_box = bool(b and b.get("height", 0) > 0 and b.get("width", 0) > 0)
             if has_box:
                 last_cy = b["y"] + b["height"] / 2.0
-            # Pre-scroll on macOS and Windows (where top header/menu or bottom Dock/Taskbar can intercept clicks)
-            # when clearly outside the safe viewport. On Linux AT-SPI2 / mobile, try semantic element.click first
-            # because AT-SPI2 can report stale unscrolled bounds on non-focusable rows even when visually onscreen.
-            if self.platform in ("macos", "windows") and not self._is_onscreen(node):
+            # Pre-scroll on macOS, Windows, and Android when clearly outside the safe viewport
+            # (e.g. behind macOS Dock, Windows Taskbar, or Android bottom navigation bar).
+            if self.platform in ("macos", "windows", "android") and not self._is_onscreen(node):
                 if attempt == 0 or attempt % 6 == 0:
                     print(
                         f"[{self.platform}] pre-scroll attempt={attempt} label={text_contains!r} bounds={b} visible={node.get('visible')} scan_dir={scan_dir} stuck={stuck_count}",
