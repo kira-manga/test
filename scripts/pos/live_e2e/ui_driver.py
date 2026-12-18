@@ -165,6 +165,15 @@ class PosLiveUiSession:
             env["UI_TEST_ANDROID_A11Y_DAEMON"] = "1"
         if self.platform == "ios" and self.ios_axe_path:
             env["UI_TEST_IOS_AXE_PATH"] = self.ios_axe_path
+        if self.platform == "windows" or os.name == "nt":
+            if not env.get("UI_TEST_BASH"):
+                for candidate in (
+                    r"C:\Program Files\Git\bin\bash.exe",
+                    r"C:\Program Files\Git\usr\bin\bash.exe",
+                ):
+                    if Path(candidate).is_file():
+                        env["UI_TEST_BASH"] = candidate
+                        break
 
         startup_log = self.work_dir / "uita-startup.log"
         with startup_log.open("wb") as log:

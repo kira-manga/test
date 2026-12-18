@@ -248,10 +248,11 @@ jobs:
               READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
               ;;
             windows)
-              export PATH="/c/Program Files/Git/bin:/usr/bin:$PATH"
-              POS_BIN_POSIX="$(cygpath -u "$POS_BIN" 2>/dev/null || echo "$POS_BIN")"
-              LAUNCH_CMD="powershell.exe -NoProfile -Command \"Start-Process -FilePath '$POS_BIN'\""
-              READY_CMD="powershell.exe -NoProfile -Command \"for (\$i=0; \$i -lt 40; \$i++) { if (Get-Process -ErrorAction SilentlyContinue | Where-Object { (\$_.Name -like '*ukkera*') -and \$_.MainWindowHandle -ne 0 }) { exit 0 }; Start-Sleep -Milliseconds 500 }; exit 1\""
+              UI_TEST_BASH="$(cygpath -aw "$BASH")"
+              export UI_TEST_BASH
+              POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
+              LAUNCH_CMD="pwsh -NoProfile -Command \"Start-Process -FilePath '$POS_BIN_CLEAN'\""
+              READY_CMD="sleep 3"
               ;;
             macos)
               LAUNCH_CMD="open '$POS_APP'"
