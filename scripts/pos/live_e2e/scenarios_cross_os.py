@@ -343,10 +343,16 @@ def run_client(
             ui.click_text("LIVE production setup", timeout_ms=10000, scroll_attempts=4)
             time.sleep(2.5)
         if not ui.find_node("Prepare this new device as a pairing target", timeout_ms=6000, scroll_attempts=6):
-            # Retry entry if mobile emulator was still rendering the mode selection screen
-            if ui.find_node("LIVE production setup", timeout_ms=3000):
+            # Retry entry if mobile emulator was still rendering the mode selection screen or locked setup
+            if ui.find_node("Review setup again", timeout_ms=2500):
+                ui.click_text("Review setup again", timeout_ms=8000, scroll_attempts=4)
+                time.sleep(1.5)
+            elif ui.find_node("LIVE production setup", timeout_ms=3000):
                 ui.click_text("LIVE production setup", timeout_ms=8000, scroll_attempts=4)
                 time.sleep(2.5)
+        if ui.find_node("Review setup again", timeout_ms=2000):
+            ui.click_text("Review setup again", timeout_ms=8000, scroll_attempts=4)
+            time.sleep(1.5)
         ui.click_text("Prepare this new device as a pairing target", timeout_ms=25000, scroll_attempts=14)
         time.sleep(0.8)
         ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client Fast QR / UKK1 pairing screen")
