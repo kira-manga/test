@@ -32,7 +32,7 @@ on:
         default: '50302038473'
       ios_run_id:
         type: string
-        default: '50330807683'
+        default: '50432674268'
       ios_artifact_attempt:
         type: string
         default: '1'
@@ -99,7 +99,7 @@ jobs:
       - name: Install Python relay & UI dependencies
         shell: bash
         run: |
-          python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp
+          python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp cryptography
 
       - name: Configure isolated L3 private LAN & packet bridge driver
         shell: bash

@@ -331,8 +331,8 @@ jobs:
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
         run: |
           set -euo pipefail
-          echo "### Desktop Compile" >> "$GITHUB_STEP_SUMMARY"
-          bash scripts/pos/ci/gradle_ci.sh :apps:desktop:compileKotlin
+          echo "### Desktop Compile & Unit Tests" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/pos/ci/gradle_ci.sh :apps:desktop:compileKotlin :apps:desktop:test
 
   android-compile:
     name: Platform lane (Android localTesting compile)
