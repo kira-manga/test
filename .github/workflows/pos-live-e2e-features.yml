@@ -23,7 +23,7 @@ on:
       macos_run_id:
         description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
-        default: '50513114766'
+        default: '50530333776'
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
