@@ -151,10 +151,30 @@ def _dismiss_macos_local_network_prompt(ui: PosLiveUiSession) -> bool:
 def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
     """Scroll unconditionally back to the very top of LocalSetupScreen / FreshDevicePairingScreen
     before scanning down into LocalSetupLanSection.
-    Compose LazyColumn only exposes items near the viewport in accessibility trees, so stopping
-    once 'Explicit branch LAN attachment', 'Pair a new physical device', or 'Set up local Ukkera POS'
-    appears in the visible tree guarantees we reached the top even from scrollbar > 1800px."""
+    Compose LazyColumn only exposes items near the viewport in accessibility trees, while iOS
+    Column(verticalScroll) exposes off-screen nodes with negative y bounds; check actual on-screen
+    bounds on iOS so we scroll all the way back to the top instead of returning at the bottom."""
     top_markers = ("Explicit branch LAN attachment", "Pair a new physical device", "Set up local Ukkera POS")
+    if ui.platform == "ios":
+        for _ in range(45):
+            snap = ui.tree_snapshot(max_nodes=500)
+            onscreen_top = False
+            for n in snap.get("nodes", []):
+                txt = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
+                if any(m in txt for m in top_markers):
+                    b = n.get("bounds") or {}
+                    y = b.get("y", -9999)
+                    h = b.get("height", 0)
+                    if h > 0 and 0 <= y < ui.height:
+                        onscreen_top = True
+                        break
+            if onscreen_top:
+                ui.scroll_up(multiplier=1)
+                time.sleep(0.2)
+                return
+            ui.scroll_up(multiplier=1)
+            time.sleep(0.15)
+        return
     mult = 10 if ui.platform in ("windows", "macos", "linux") else 6
     for i in range(42):
         texts = ui.dump_tree_text(max_nodes=400)
