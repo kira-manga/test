@@ -354,8 +354,11 @@ def run_master(
 
             ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=90)
             ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=20)
-            time.sleep(2.0)
-            ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=36)
+            time.sleep(2.5)
+            if ui.find_node("Open separate head / admission review", timeout_ms=3000, scroll_attempts=10, direction="down"):
+                ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=10, direction="down")
+            else:
+                ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=48, direction="up")
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master separate head / admission review screen (client {s})")
 
@@ -366,7 +369,10 @@ def run_master(
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"head_approved_original{sfx}", f"Company Head approved original device (client {s})")
 
-            ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=36)
+            if ui.find_node("Ask the same original native Master to admit", timeout_ms=3000, scroll_attempts=16, direction="down"):
+                ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=16, direction="down")
+            else:
+                ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=36, direction="up")
             ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=18)
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
