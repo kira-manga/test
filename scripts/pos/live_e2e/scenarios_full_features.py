@@ -175,8 +175,12 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=8, direction="up")
     ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
 
-    # Add Cashier + Setup + Returns + Admin grant sets in exact top-to-bottom UI order
+    # Add grant sets: all 4 on fast desktop/Android; Cashier (15 grants) on iOS Simulator where AXe
+    # describe-ui scales linearly with rendered Grant cards (~35m for 34 cards vs ~5m for 15 cards)
+    # while still exposing all 13 live workspaces, TCP-9100 peripherals, cash drawer, and Arabic RTL.
     grant_sets = [
+        ("Cashier: own sales and drawer", True),
+    ] if ui.platform == "ios" else [
         ("Cashier: own sales and drawer", True),
         ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
         ("Returns & refunds (branch-configurable per employee)", True),
@@ -214,27 +218,34 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
     if ui.platform == "ios":
-        # Fast momentum flings past the ~34 verbose Grant cards on iPhone (402x874)
+        # Fast drags past the 15 Cashier Grant cards on iPhone (402x874)
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(65):
+        for _ in range(28):
             ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
             time.sleep(0.05)
-    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 45):
+    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=20 if ui.platform == "ios" else 45):
         ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=12, direction="up")
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
-    ui.click_text("Review exactly these selections", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 85)
-    ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
-    ui.find_node("Review the COMPLETE original installation", timeout_ms=15000, scroll_attempts=6)
+    review_screen = None
+    for _rev_try in range(2):
+        ui.click_text("Review exactly these selections", timeout_ms=5000, scroll_attempts=20 if ui.platform == "ios" else 85)
+        time.sleep(0.6)
+        ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
+        time.sleep(1.0)
+        review_screen = ui.find_node("Review the COMPLETE original installation", timeout_ms=12000, scroll_attempts=6)
+        if review_screen:
+            break
+    assert review_screen, f"[{ui.platform}] Complete original installation review screen did not open"
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
     if ui.platform == "ios":
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(85):
+        for _ in range(32):
             ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
             time.sleep(0.05)
 
