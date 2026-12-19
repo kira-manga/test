@@ -87,6 +87,55 @@ def extract_assigned_lan_port(ui: PosLiveUiSession, lan_ip: str) -> int | None:
     return None
 
 
+def _dismiss_macos_local_network_prompt(ui: PosLiveUiSession) -> bool:
+    """macOS 15 Sequoia shows a system 'Allow UkkeraPOS to find devices on local networks?' alert on first LAN socket."""
+    if ui.platform != "macos":
+        return False
+    import subprocess
+    script = '''
+    tell application "System Events"
+        repeat with pname in {"UserNotificationCenter", "CoreServicesUIAgent", "NotificationCenter"}
+            if exists process pname then
+                tell process pname
+                    repeat with w in windows
+                        try
+                            if exists button "Allow" of w then
+                                click button "Allow" of w
+                                return "CLICKED:" & pname
+                            end if
+                        end try
+                    end repeat
+                end tell
+            end if
+        end repeat
+        if exists process "UserNotificationCenter" then
+            if (count of windows of process "UserNotificationCenter") > 0 then
+                return "WINDOW_PRESENT"
+            end if
+        end if
+    end tell
+    return "NONE"
+    '''
+    try:
+        res = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=10)
+        out = (res.stdout or "").strip()
+        if out.startswith("CLICKED:"):
+            print(f"[macos] Dismissed Local Network privacy prompt via System Events ({out})", flush=True)
+            time.sleep(1.2)
+            return True
+        if out == "WINDOW_PRESENT":
+            # Fallback click on the right-hand "Allow" button of macOS 15 Sequoia's centered privacy alert
+            ax = int(ui.width * 0.56)
+            ay = int(ui.height * 0.548)
+            print(f"[macos] Clicking Local Network privacy prompt Allow button at ({ax}, {ay})", flush=True)
+            ui.cmd("pointer.click", {"x": ax, "y": ay}, check=False)
+            time.sleep(1.2)
+            return True
+    except Exception as exc:
+        print(f"[macos] Local Network privacy prompt check failed: {exc}", flush=True)
+    return False
+
+
 def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
     """Scroll unconditionally back to the very top of LocalSetupScreen / FreshDevicePairingScreen
     before scanning down into LocalSetupLanSection.
@@ -665,7 +714,15 @@ def run_client(
 
         # 3. Send device identity to Master over LAN
         ui.click_text("1. Send device identity to Master over LAN", timeout_ms=12000, scroll_attempts=14)
-        time.sleep(2.0)
+        time.sleep(2.5)
+        if _dismiss_macos_local_network_prompt(ui):
+            # First TCP connect attempt was blocked while macOS Sequoia's Local Network prompt was visible; retry now!
+            time.sleep(1.0)
+            if ui.find_node("1. Send device identity to Master over LAN", timeout_ms=3000, scroll_attempts=4, direction="up") or \
+               ui.find_node("1. Send device identity to Master over LAN", timeout_ms=3000, scroll_attempts=4, direction="down"):
+                ui.click_text("1. Send device identity to Master over LAN", timeout_ms=10000, scroll_attempts=6)
+                time.sleep(2.5)
+                _dismiss_macos_local_network_prompt(ui)
         ui.screenshot("cross_os_client", "client_identity_sent", "Client sent device identity over LAN")
         relay.publish_phase(ph("client_identity_sent"), {"sent": True, "client_platform": ui.platform})
 
