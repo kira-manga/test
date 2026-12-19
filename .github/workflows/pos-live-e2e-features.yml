@@ -15,7 +15,7 @@ on:
       windows_desktop_run_id:
         description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
         type: string
-        default: '50388227602'
+        default: '50439190000'
       windows_service_msi_run_id:
         description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
         type: string
@@ -31,7 +31,7 @@ on:
       ios_run_id:
         description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
         type: string
-        default: '50432674268'
+        default: '50437855029'
       ios_artifact_attempt:
         description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
         type: string
