@@ -251,6 +251,59 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
         print(f"[win-nic-probe:{stage}] failed: {exc}", flush=True)
 
 
+def _macos_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: str = "", remote_port: str = "") -> None:
+    """On macOS, strip any respawned utun*/awdl*/llw* IPv6 addresses so P2pKit competingInterfaces==0,
+    and log exact Java ProbeNics + Application Support + Keychain metadata on failure."""
+    try:
+        import subprocess
+        import tempfile
+        # Re-strip any respawned competing utun/awdl/llw interfaces and zero-IP bridge/feth inet6
+        strip_sh = (
+            "for u in $(ifconfig -l | tr ' ' '\\n' | grep -E '^utun|^awdl|^llw'); do "
+            "  addrs=$(ifconfig \"$u\" 2>/dev/null | awk '/inet6 /{print $2}'); "
+            "  if [ -n \"$addrs\" ]; then echo \"RE-STRIP $u: $addrs\"; fi; "
+            "  sudo -n ifconfig \"$u\" down 2>/dev/null || true; "
+            "  for a6 in $addrs; do sudo -n ifconfig \"$u\" inet6 \"$a6\" delete 2>/dev/null || true; done; "
+            "done; "
+            "for f in bridge0 feth80 feth81; do "
+            "  for a6 in $(ifconfig \"$f\" 2>/dev/null | awk '/inet6 /{print $2}'); do "
+            "    sudo -n ifconfig \"$f\" inet6 \"$a6\" delete 2>/dev/null || true; "
+            "  done; "
+            "done"
+        )
+        r_strip = subprocess.run(["bash", "-c", strip_sh], capture_output=True, text=True, timeout=15)
+        if r_strip.stdout.strip():
+            print(f"[mac-nic-probe:{stage}] {r_strip.stdout.strip()}", flush=True)
+
+        pos_app = os.environ.get("POS_APP", "").strip()
+        app_cp = str(Path(pos_app) / "Contents" / "app" / "*") if pos_app else ""
+        probe_file = Path(__file__).resolve().parent / "ProbeNics.java"
+        if probe_file.exists():
+            with tempfile.TemporaryDirectory() as td:
+                c_cmd = ["javac", "--release", "17", "-d", td] + (["-cp", app_cp] if app_cp else []) + [str(probe_file)]
+                rc_c = subprocess.run(c_cmd, capture_output=True, text=True, timeout=25)
+                if rc_c.returncode == 0:
+                    run_cp = f"{td}:{app_cp}" if app_cp else td
+                    r2 = subprocess.run(["java", "-cp", run_cp, "ProbeNics", target_ip, remote_ip, remote_port],
+                                        capture_output=True, text=True, timeout=25)
+                    print(f"[mac-nic-probe:{stage}] ProbeNics rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
+                else:
+                    print(f"[mac-nic-probe:{stage}] javac failed rc={rc_c.returncode}: {rc_c.stderr.strip()}", flush=True)
+
+        if "fail" in stage:
+            diag_sh = (
+                "echo '--- ifconfig -u ---'; ifconfig -u | grep -E '^[a-z]|inet'; "
+                "echo '--- Application Support ---'; ls -laR \"$HOME/Library/Application Support/com.ukkera.pos.local.desktop\" 2>&1 || true; "
+                "echo '--- Keychain metadata (names only, no secrets) ---'; "
+                "security dump-keychain \"$HOME/Library/Keychains/ukkera-e2e.keychain-db\" 2>&1 | grep -E 'class:|\"svce\"|\"acct\"|\"labl\"' | head -n 80 || true; "
+                "echo '--- arp -an ---'; arp -an | head -n 30 || true"
+            )
+            r_diag = subprocess.run(["bash", "-c", diag_sh], capture_output=True, text=True, timeout=20)
+            print(f"[mac-nic-probe:{stage}] diag:\n{r_diag.stdout.strip()}", flush=True)
+    except Exception as exc:
+        print(f"[mac-nic-probe:{stage}] failed: {exc}", flush=True)
+
+
 def _unlock_setup_if_locked(ui: PosLiveUiSession) -> bool:
     """If the 5-minute setup idle lock triggered while waiting on a remote peer, wait for any
     in-flight native close and tap 'Review setup again' so LocalSetupLanSection is visible."""
@@ -593,6 +646,8 @@ def run_master(
                     break
                 time.sleep(1.0)
 
+        if ui.platform == "macos":
+            _macos_probe_and_ensure_single_nic(lan_ip, "before_host_start")
         iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
         ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=18, direction="down")
@@ -613,6 +668,8 @@ def run_master(
             time.sleep(1.2)
         if rpc_port is None and ui.platform == "windows":
             _windows_probe_and_ensure_single_nic(lan_ip, "after_host_fail")
+        elif rpc_port is None and ui.platform == "macos":
+            _macos_probe_and_ensure_single_nic(lan_ip, "after_host_fail")
         assert rpc_port is not None, f"[master:{ui.platform}] Could not observe assigned LAN Host listener port"
         ui.screenshot("cross_os_master", "lan_host_listening", f"Master LAN Host listening on {lan_ip}:{rpc_port}")
 
@@ -811,6 +868,8 @@ def run_client(
 
         if ui.platform == "windows":
             _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
+        elif ui.platform == "macos":
+            _macos_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
         iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
@@ -834,6 +893,8 @@ def run_client(
         connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
         if not connected and ui.platform == "windows":
             _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
+        elif not connected and ui.platform == "macos":
+            _macos_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
         assert connected, \
             f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
         ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")

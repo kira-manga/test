@@ -532,9 +532,24 @@ jobs:
               trap 'echo "=== windows-app-stderr.log ==="; cat "$report/windows-app-stderr.log" 2>/dev/null || true; echo "=== windows-app-stdout.log (last 120) ==="; tail -n 120 "$report/windows-app-stdout.log" 2>/dev/null || true' EXIT
               ;;
             macos)
-              LAUNCH_CMD="open '$POS_APP'"
+              LAUNCH_CMD="open --stdout '$report/macos-app-stdout.log' --stderr '$report/macos-app-stderr.log' '$POS_APP'"
               READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
-              trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; echo "=== macos LaunchAgent logs ==="; for f in "$HOME"/Library/Logs/*ukkera*/* "$HOME"/Library/Logs/com.ukkera.*/*; do if [[ -f "$f" ]]; then echo "--- $f ---"; tail -n 120 "$f"; cp "$f" "$report/$(basename "$f")" 2>/dev/null || true; fi; done; exit "$rc"' EXIT
+              # Keep utun*/awdl*/llw* down if macOS daemons respawn them during the live run
+              (
+                while true; do
+                  for u in $(ifconfig -l | tr ' ' '\n' | grep -E '^utun|^awdl|^llw'); do
+                    addrs="$(ifconfig "$u" 2>/dev/null | awk '/inet6 /{print $2}')"
+                    if [[ -n "$addrs" ]]; then
+                      echo "[macos-utun-guard] stripping respawned $u ($addrs)" >> "$report/macos-utun-guard.log"
+                      sudo -n ifconfig "$u" down 2>/dev/null || true
+                      for a6 in $addrs; do sudo -n ifconfig "$u" inet6 "$a6" delete 2>/dev/null || true; done
+                    fi
+                  done
+                  sleep 2
+                done
+              ) &
+              GUARD_PID=$!
+              trap 'rc=$?; kill "$GUARD_PID" "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; echo "=== macos-utun-guard.log ==="; cat "$report/macos-utun-guard.log" 2>/dev/null || true; echo "=== macos-app-stderr.log ==="; tail -n 120 "$report/macos-app-stderr.log" 2>/dev/null || true; echo "=== macos-app-stdout.log ==="; tail -n 80 "$report/macos-app-stdout.log" 2>/dev/null || true; echo "=== macos LaunchAgent logs ==="; for f in "$HOME"/Library/Logs/*ukkera*/* "$HOME"/Library/Logs/com.ukkera.*/*; do if [[ -f "$f" ]]; then echo "--- $f ---"; tail -n 120 "$f"; cp "$f" "$report/$(basename "$f")" 2>/dev/null || true; fi; done; exit "$rc"' EXIT
               ;;
             android)
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
