@@ -730,22 +730,35 @@ def run_client(
         relay.wait_phase(ph("master_challenge_sent"), timeout=300.0)
         time.sleep(1.0)
         for fetch_try in range(6):
+            if ui.find_node("Complete original challenge", timeout_ms=1500, scroll_attempts=0):
+                break
             if not ui.find_node("2. Fetch challenge from Master over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
                 # Challenge review screen already opened on previous click
                 break
             ui.click_text("2. Fetch challenge from Master over LAN", timeout_ms=12000, scroll_attempts=12)
             time.sleep(3.0)
-            if ui.find_node("I reviewed the complete original Master context", timeout_ms=6000, scroll_attempts=14, direction="down") or \
-               ui.find_node("I reviewed the complete original Master context", timeout_ms=4000, scroll_attempts=14, direction="up"):
+            if ui.find_node("Complete original challenge", timeout_ms=3000, scroll_attempts=0) or \
+               ui.find_node("I reviewed the complete original Master context", timeout_ms=4000, scroll_attempts=10, direction="down") or \
+               ui.find_node("I reviewed the complete original Master context", timeout_ms=3000, scroll_attempts=10, direction="up"):
                 break
             print(f"[client:{ui.platform}] Fetch challenge attempt {fetch_try + 1} waiting for review...", flush=True)
         ui.screenshot("cross_os_client", "client_challenge_fetched", "Client fetched Master challenge over LAN")
 
-        ui.click_text("I reviewed the complete original Master context", timeout_ms=12000, scroll_attempts=20)
-        ui.click_text("Retain exact signing intent and respond once", timeout_ms=10000, scroll_attempts=8)
+        if ui.platform == "macos":
+            for _ in range(10):
+                ui.scroll_down(multiplier=8)
+                time.sleep(0.05)
+        elif ui.platform == "ios":
+            for _ in range(10):
+                ui.scroll_down(multiplier=1)
+                time.sleep(0.05)
+        ui.click_text("I reviewed the complete original Master context", timeout_ms=12000, scroll_attempts=35)
+        ui.click_text("Retain exact signing intent and respond once", timeout_ms=10000, scroll_attempts=10)
         time.sleep(2.5)
 
-        ui.click_text("3. Send signed proof to Master over LAN", timeout_ms=12000, scroll_attempts=14)
+        if not ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=14, direction="down"):
+            ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=20, direction="up")
+        ui.click_text("3. Send signed proof to Master over LAN", timeout_ms=12000, scroll_attempts=16)
         time.sleep(2.0)
         ui.screenshot("cross_os_client", "client_proof_sent", "Client sent signed possession proof over LAN")
         relay.publish_phase(ph("client_proof_sent"), {"sent": True})
@@ -754,17 +767,31 @@ def run_client(
         relay.wait_phase(ph("master_approval_sent"), timeout=300.0)
         time.sleep(1.0)
         for app_try in range(8):
-            if not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
+            if ui.find_node("Verify and retain this original Master", timeout_ms=1500, scroll_attempts=0) or \
+               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=1500, scroll_attempts=0):
+                break
+            if not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=4000, scroll_attempts=6, direction="down") and \
+               not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=2500, scroll_attempts=14, direction="up"):
                 break
             ui.click_text("4. Fetch Master approval over LAN", timeout_ms=12000, scroll_attempts=14)
             time.sleep(3.0)
-            if ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=6000, scroll_attempts=14, direction="down") or \
-               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=4000, scroll_attempts=14, direction="up"):
+            if ui.find_node("Complete original approval", timeout_ms=2500, scroll_attempts=0) or \
+               ui.find_node("Original approval", timeout_ms=2000, scroll_attempts=0) or \
+               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=4000, scroll_attempts=12, direction="down") or \
+               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=3000, scroll_attempts=12, direction="up"):
                 break
             print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} waiting for review...", flush=True)
 
+        if ui.platform == "macos":
+            for _ in range(12):
+                ui.scroll_down(multiplier=8)
+                time.sleep(0.05)
+        elif ui.platform == "ios":
+            for _ in range(12):
+                ui.scroll_down(multiplier=1)
+                time.sleep(0.05)
         for verify_try in range(4):
-            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=28)
+            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=40)
             time.sleep(0.5)
             ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
             time.sleep(3.5)
