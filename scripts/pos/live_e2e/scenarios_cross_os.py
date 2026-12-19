@@ -763,13 +763,18 @@ def run_client(
         if ui.find_node("Choose your workspace", timeout_ms=4000) or ui.find_node("Sign in to your branch", timeout_ms=2000):
             ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
             time.sleep(1.0)
+        # In 3-way+ multi-client runs, both clients attach over LAN simultaneously, then serialize
+        # Argon2id employee authentication by slot so they do not contend on Master's auth slot.
+        if client_count > 1 and client_slot > 1:
+            relay.wait_phase(_phase("client_signed_in", client_count, client_slot - 1), timeout=240.0)
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], host_info["employee_login"], scroll_attempts=4)
         ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
         ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-        # Wait up to 35s for either live POS workspace OR explicit active-session replacement prompt
+        # Wait up to 45s for either live POS workspace OR explicit active-session replacement prompt
         signed_in = False
         replaced = False
-        sign_in_deadline = time.monotonic() + 35.0
+        unavail_retries = 0
+        sign_in_deadline = time.monotonic() + 45.0
         while time.monotonic() < sign_in_deadline:
             if (
                 ui.find_node("Sell", timeout_ms=1500, scroll_attempts=0)
@@ -788,6 +793,14 @@ def run_client(
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(0.8)
+                ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
+                time.sleep(3.0)
+                continue
+            if unavail_retries < 2 and ui.find_node("The account service is unavailable", timeout_ms=500, scroll_attempts=0):
+                unavail_retries += 1
+                print(f"[client:{ui.platform}] Transient auth busy/unavailable; retrying sign-in ({unavail_retries}/2)...", flush=True)
+                time.sleep(3.0)
+                ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(3.0)
                 continue
