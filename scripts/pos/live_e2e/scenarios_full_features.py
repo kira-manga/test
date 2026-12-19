@@ -418,35 +418,59 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
     """Click a top workspace navigation tab, dragging the compact iOS horizontal tab strip when needed."""
     if ui.platform != "ios":
         return safe_click_any(ui, candidates, timeout_ms=5000, scroll_attempts=4, exact_only=True)
-    hit = safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0, exact_only=True)
+
+    def _try_click_visible_tab() -> str | None:
+        for label in candidates:
+            found = ui.find_node(label, timeout_ms=1200, scroll_attempts=0, exact_only=True)
+            if not found:
+                continue
+            node = found.get("node") or {}
+            b = node.get("bounds") or {}
+            cx = int(b["x"] + b["width"] / 2.0) if b.get("width", 0) > 0 else -1
+            cy = int(b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else -1
+            if 10 <= cx <= ui.width - 10 and 80 <= cy <= 260:
+                ui.cmd("pointer.click", {"x": cx, "y": cy})
+                time.sleep(0.5)
+                return label
+            try:
+                ui._bring_onscreen_and_click(label, timeout_ms=2000, scroll_attempts=0, exact_only=True)
+                return label
+            except Exception as exc:
+                print(f"[{ui.platform}] _click_workspace_tab click '{label}' retry needed: {exc}", flush=True)
+        return None
+
+    hit = _try_click_visible_tab()
     if hit:
         return hit
-    tab_y = max(120, min(int(ui.height * 0.175), 185))
-    for anchor in ("Sell", "Orders", "Cash drawer", "Stock", "Devices", "Catalog & prices", "بيع", "الطلبات", "درج النقدية"):
-        node = ui.find_node(anchor, timeout_ms=600, scroll_attempts=0, exact_only=True)
-        if node and isinstance(node.get("bounds"), dict):
-            b = node["bounds"]
-            if b.get("height", 0) > 0:
-                cy = int(b["y"] + b["height"] / 2.0)
-                if 80 <= cy <= 260:
-                    tab_y = cy
-                    break
-    x_right = max(int(ui.width * 0.85), 260)
-    x_left = min(int(ui.width * 0.15), 60)
-    # Forward sweep across the horizontal tab bar via ui-test-actions `pointer.drag`, then reverse sweep if needed
+    tab_y = max(130, min(int(ui.height * 0.176), 175))
+    for anchor in ("Sell", "Orders", "Cash drawer", "Stock", "Devices", "Catalog & prices", "Reports", "بيع", "الطلبات", "درج النقدية"):
+        found = ui.find_node(anchor, timeout_ms=600, scroll_attempts=0, exact_only=True)
+        b = ((found or {}).get("node") or {}).get("bounds") or {}
+        if b.get("height", 0) > 0:
+            cy = int(b["y"] + b["height"] / 2.0)
+            if 80 <= cy <= 260:
+                tab_y = cy
+                break
+    x_right = max(int(ui.width * 0.88), 280)
+    x_left = min(int(ui.width * 0.12), 50)
+    # Forward sweep across the horizontal LazyRow tab strip (10 tabs ~1200pt wide), then reverse sweep
     sweeps = ((x_left, x_right), (x_right, x_left)) if rtl else ((x_right, x_left), (x_left, x_right))
-    for x1, x2 in sweeps:
-        for _ in range(5):
+    for s_idx, (x1, x2) in enumerate(sweeps):
+        for step in range(9):
             ui.cmd(
                 "pointer.drag",
-                {"x": x1, "y": tab_y, "end_x": x2, "end_y": tab_y, "duration_ms": 220, "steps": 12, "end_hold_ms": 80},
+                {"x": x1, "y": tab_y, "end_x": x2, "end_y": tab_y, "duration_ms": 180, "steps": 10, "end_hold_ms": 0},
                 check=False,
             )
-            time.sleep(0.35)
-            hit = safe_click_any(ui, candidates, timeout_ms=2000, scroll_attempts=0, exact_only=True)
+            time.sleep(0.45)
+            hit = _try_click_visible_tab()
             if hit:
+                print(f"[{ui.platform}] _click_workspace_tab matched {hit!r} at tab_y={tab_y} sweep={s_idx} step={step}", flush=True)
                 return hit
-    return safe_click_any(ui, candidates, timeout_ms=3000, scroll_attempts=2)
+        if s_idx == 0:
+            top_nodes = [ln for ln in ui.dump_tree_text(max_nodes=80) if any(k in ln for k in ("Sell", "Orders", "Stock", "Catalog", "Purchasing", "Reports", "People", "Devices", "Setup", "بيع", "الطلبات", "الأجهزة"))]
+            print(f"[{ui.platform}] _click_workspace_tab after forward sweep tab_y={tab_y} visible={top_nodes[:12]}", flush=True)
+    return safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0)
 
 
 def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
