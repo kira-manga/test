@@ -1,0 +1,148 @@
+name: Probe macOS Client Connect & Keychain (temporary diagnostic)
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos_run_id:
+        type: string
+        default: '50365899345'
+
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - name: Configure feth80 192.168.137.32/24
+        run: |
+          sudo ifconfig feth80 destroy 2>/dev/null || true
+          sudo ifconfig feth81 destroy 2>/dev/null || true
+          sudo ifconfig feth80 create
+          sudo ifconfig feth81 create
+          sudo ifconfig feth80 peer feth81
+          sudo ifconfig feth80 inet 192.168.137.32 netmask 255.255.255.0 up
+          sudo ifconfig feth81 up
+          ifconfig feth80
+
+      - name: Download Wave 5 macOS DMG & run JVM probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/probe-mac"
+          mkdir -p "$work/pkg" "$work/app" "$work/src"
+          gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
+            --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
+          DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
+          MNT="$work/mnt"
+          mkdir -p "$MNT"
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT"
+          APP="$(find "$MNT" -maxdepth 2 -name '*.app' -print -quit)"
+          ditto "$APP" "$work/app/UkkeraPOS.app"
+          hdiutil detach "$MNT" || true
+
+          JAVA_BIN="$work/app/UkkeraPOS.app/Contents/runtime/Contents/Home/bin/java"
+          JAVAC_BIN="$(which javac)"
+          APP_JARS="$work/app/UkkeraPOS.app/Contents/app/*"
+          echo "=== Bundled Java ==="
+          "$JAVA_BIN" -version
+          echo "=== Jar list (p2pkit + ukkera) ==="
+          ls -1 "$work/app/UkkeraPOS.app/Contents/app" | grep -iE "p2p|ukkera|app-gateway|security|local-rpc" || true
+
+          cat > "$work/src/ProbeMacClient.java" <<'EOF'
+          import java.io.*;
+          import java.net.*;
+          import java.nio.channels.*;
+          import java.nio.file.*;
+          import java.util.*;
+
+          public class ProbeMacClient {
+              public static void main(String[] args) throws Exception {
+                  System.out.println("=== 1. NetworkInterface feth80 check ===");
+                  NetworkInterface feth = NetworkInterface.getByName("feth80");
+                  System.out.println("feth80=" + feth + " isUp=" + (feth != null && feth.isUp())
+                      + " isLoopback=" + (feth != null && feth.isLoopback())
+                      + " isVirtual=" + (feth != null && feth.isVirtual())
+                      + " supportsMulticast=" + (feth != null && feth.supportsMulticast())
+                      + " isPointToPoint=" + (feth != null && feth.isPointToPoint()));
+                  if (feth != null) {
+                      for (InterfaceAddress ia : feth.getInterfaceAddresses()) {
+                          System.out.println("  addr=" + ia.getAddress() + "/" + ia.getNetworkPrefixLength() + " bcast=" + ia.getBroadcast());
+                      }
+                  }
+
+                  System.out.println("=== 2. Directory FileChannel.open(READ).force(true) ===");
+                  Path tmpDir = Files.createTempDirectory("mac-dir-sync-test");
+                  try (FileChannel ch = FileChannel.open(tmpDir, StandardOpenOption.READ)) {
+                      ch.force(true);
+                      System.out.println("  dir force(true): OK");
+                  } catch (Throwable t) {
+                      System.out.println("  dir force(true) FAILED:");
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("=== 3. MacClientJournalKeyStore test ===");
+                  try {
+                      Class<?> ksCls = Class.forName("com.ukkera.pos.security.MacClientJournalKeyStore");
+                      Object comp = ksCls.getField("Companion").get(null);
+                      Object ks = comp.getClass().getMethod("open").invoke(comp);
+                      String keyName = "probe.test.key." + System.currentTimeMillis();
+                      ksCls.getMethod("createKey", String.class).invoke(ks, keyName);
+                      Object names = ksCls.getMethod("keyNames", String.class).invoke(ks, "probe.test.key.");
+                      System.out.println("  keyNames=" + names);
+                      Object policy = ksCls.getMethod("inspectKey", String.class).invoke(ks, keyName);
+                      System.out.println("  inspectKey=" + policy);
+                      ksCls.getMethod("deleteKey", String.class).invoke(ks, keyName);
+                      System.out.println("  MacClientJournalKeyStore: OK");
+                  } catch (Throwable t) {
+                      System.out.println("  MacClientJournalKeyStore FAILED:");
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("=== 4. OrganizationLan + P2pKit RpcPlatform.jvm + connect probe ===");
+                  try {
+                      Class<?> lanCls = Class.forName("dev.p2pkit.transport.lan.OrganizationLan");
+                      Object lan = lanCls.getConstructor(List.class, String.class, String.class, int.class)
+                          .newInstance(List.of("192.168.137.0/24"), "feth80", "192.168.137.32", 0);
+                      System.out.println("  OrganizationLan OK: " + lan);
+
+                      // Check if P2pKit JVM transport has any bind/interface validation on feth80
+                      Class<?> ksCls = Class.forName("com.ukkera.pos.security.MacLoginKeychainSecureIdentityStore");
+                      Object comp = ksCls.getField("Companion").get(null);
+                      Object idStore = comp.getClass().getMethod("open").invoke(comp);
+                      System.out.println("  MacLoginKeychainSecureIdentityStore OK: " + idStore);
+
+                      // Call RpcPlatformKt.jvm(RpcPlatform.Companion, idStore)
+                      Class<?> rpcPlatCls = Class.forName("dev.p2pkit.rpc.RpcPlatform");
+                      Object rpcComp = rpcPlatCls.getField("Companion").get(null);
+                      Class<?> jvmKt = Class.forName("dev.p2pkit.rpc.JvmRpcPlatformKt");
+                      Object platform = null;
+                      for (var m : jvmKt.getDeclaredMethods()) {
+                          if (m.getName().equals("jvm") && m.getParameterCount() == 2) {
+                              m.setAccessible(true);
+                              platform = m.invoke(null, rpcComp, idStore);
+                              break;
+                          }
+                      }
+                      System.out.println("  RpcPlatform.jvm OK: " + platform);
+                  } catch (Throwable t) {
+                      System.out.println("  P2pKit probe FAILED:");
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("=== 5. Inspect P2pKit classes handling LAN / interface / connect ===");
+                  System.out.println("Done Java probe.");
+              }
+          }
+          EOF
+          "$JAVAC_BIN" -cp "$APP_JARS" -d "$work/src" "$work/src/ProbeMacClient.java"
+          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacClient
+
+          echo "=== 6. Check codesign & entitlements of UkkeraPOS.app ==="
+          codesign -dv --verbose=4 "$work/app/UkkeraPOS.app" 2>&1 || true
+          echo "=== 7. Check javap on P2pKit OrganizationLan & JvmLanTransport ==="
+          P2P_JAR="$(find "$work/app/UkkeraPOS.app/Contents/app" -name '*p2pkit*' | head -n 5)"
+          echo "P2P jars: $P2P_JAR"
+          for j in $P2P_JAR; do
+            echo "--- $j ---"
+            jar tf "$j" | grep -iE "Lan|Socket|Interface|Transport|Platform|Client" | head -n 40
+          done
