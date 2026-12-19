@@ -999,11 +999,11 @@ def run_client(
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], host_info["employee_login"], scroll_attempts=4)
         ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
         ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-        # Wait up to 45s for either live POS workspace OR explicit active-session replacement prompt
+        # Wait up to 120s for either live POS workspace OR explicit active-session / unresolved replacement prompt
         signed_in = False
         replaced = False
         unavail_retries = 0
-        sign_in_deadline = time.monotonic() + 60.0
+        sign_in_deadline = time.monotonic() + 120.0
         while time.monotonic() < sign_in_deadline:
             if (
                 ui.find_node("Sell", timeout_ms=1500, scroll_attempts=0)
@@ -1016,8 +1016,12 @@ def run_client(
                 # Argon2id sign-in still in flight (fields disabled); wait for server response!
                 time.sleep(1.2)
                 continue
-            if not replaced and ui.find_node("Another session exists", timeout_ms=1200, scroll_attempts=0):
-                print(f"[client:{ui.platform}] Detected active-session replacement prompt; confirming...", flush=True)
+            if not replaced and (
+                ui.find_node("Another session exists", timeout_ms=800, scroll_attempts=0)
+                or ui.find_node("is unresolved", timeout_ms=500, scroll_attempts=0)
+                or ui.find_node("session limit was reached", timeout_ms=500, scroll_attempts=0)
+            ):
+                print(f"[client:{ui.platform}] Detected active-session/unresolved replacement prompt; confirming...", flush=True)
                 replaced = True
                 # Scroll back to top of SignInScreen so Password sits above the Replace checkbox before fill_password
                 for _ in range(4):
@@ -1038,6 +1042,10 @@ def run_client(
                     ui.scroll_up(multiplier=2)
                     time.sleep(0.15)
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+                if not replaced:
+                    replaced = True
+                    ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
+                    time.sleep(0.6)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(3.0)
                 continue
