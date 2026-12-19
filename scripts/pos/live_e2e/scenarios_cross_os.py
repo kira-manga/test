@@ -1003,7 +1003,7 @@ def run_client(
         signed_in = False
         replaced = False
         unavail_retries = 0
-        sign_in_deadline = time.monotonic() + 45.0
+        sign_in_deadline = time.monotonic() + 60.0
         while time.monotonic() < sign_in_deadline:
             if (
                 ui.find_node("Sell", timeout_ms=1500, scroll_attempts=0)
@@ -1012,10 +1012,11 @@ def run_client(
             ):
                 signed_in = True
                 break
-            if not replaced and (
-                ui.find_node("Replace this account", timeout_ms=1500, scroll_attempts=4, direction="down")
-                or ui.find_node("Another session exists", timeout_ms=800, scroll_attempts=0)
-            ):
+            if ui.find_node("Checking your account", timeout_ms=500, scroll_attempts=0):
+                # Argon2id sign-in still in flight (fields disabled); wait for server response!
+                time.sleep(1.2)
+                continue
+            if not replaced and ui.find_node("Another session exists", timeout_ms=1200, scroll_attempts=0):
                 print(f"[client:{ui.platform}] Detected active-session replacement prompt; confirming...", flush=True)
                 replaced = True
                 # Scroll back to top of SignInScreen so Password sits above the Replace checkbox before fill_password
