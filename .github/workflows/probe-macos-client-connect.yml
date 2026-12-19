@@ -12,17 +12,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 8
     steps:
-      - name: Configure feth80 192.168.137.32/24
-        run: |
-          sudo ifconfig feth80 destroy 2>/dev/null || true
-          sudo ifconfig feth81 destroy 2>/dev/null || true
-          sudo ifconfig feth80 create
-          sudo ifconfig feth81 create
-          sudo ifconfig feth80 peer feth81
-          sudo ifconfig feth80 inet 192.168.137.32 netmask 255.255.255.0 up
-          sudo ifconfig feth81 up
-
-      - name: Probe P2pKit MacLanBinding & JvmOrganizationLanFactory on feth80
+      - name: Probe stock macos-15 interfaces + en0 alias + zero-IP utun L3 loopback
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,38 +31,155 @@ jobs:
 
           JAVA_BIN="$(which java)"
           JAVAC_BIN="$(which javac)"
-          APP_DIR="$work/app/UkkeraPOS.app/Contents/app"
-          APP_JARS="$APP_DIR/*"
+          APP_JARS="$work/app/UkkeraPOS.app/Contents/app/*"
 
-          echo "=== 1. javap -c MacLanNativeLoader & MacLanInstalledBundle constants ==="
-          javap -p -c -constants -cp "$APP_JARS" dev.p2pkit.transport.lan.MacLanNativeLoader || true
-          echo "--- MacLanInstalledBundle constants & methods ---"
-          javap -p -constants -cp "$APP_JARS" dev.p2pkit.transport.lan.MacLanInstalledBundle || true
-          javap -p -c -cp "$APP_JARS" dev.p2pkit.transport.lan.MacLanInstalledBundle | head -n 260 || true
+          echo "=== 0. Stock ifconfig -u ==="
+          ifconfig -u
 
-          echo "=== 2. Invoke MacLanNativeLoader.INSTANCE.configuredBinding(lan) ==="
-          cat > "$work/src/ProbeMacLan.java" <<'EOF'
+          cat > "$work/src/ProbeMacEn0.java" <<'EOF'
           import dev.p2pkit.transport.lan.*;
+          import java.lang.reflect.*;
+          import java.net.*;
           import java.util.*;
 
-          public class ProbeMacLan {
+          public class ProbeMacEn0 {
               public static void main(String[] args) throws Exception {
-                  System.out.println("DIRECTORY_PROPERTY = " + MacLanNativeLoader.DIRECTORY_PROPERTY);
-                  System.out.println("RESOURCE           = " + MacLanNativeLoader.RESOURCE);
-                  System.out.println("POLICY_PROPERTY    = " + MacLanInstalledBundle.POLICY_PROPERTY);
-                  System.out.println("DEVELOPMENT_POLICY = " + MacLanInstalledBundle.DEVELOPMENT_POLICY);
-                  System.out.println("NATIVE_RELATIVE    = " + MacLanInstalledBundle.NATIVE_RELATIVE);
-                  OrganizationLan lan = new OrganizationLan(List.of("192.168.137.0/24"), "feth80", "192.168.137.32", 0);
-                  System.out.println("-- Calling MacLanNativeLoader.INSTANCE.configuredBinding(lan) --");
-                  try {
-                      Object binding = MacLanNativeLoader.INSTANCE.configuredBinding(lan);
-                      System.out.println("  RESULT = " + binding);
-                  } catch (Throwable t) {
-                      System.out.println("  THREW = " + t);
-                      t.printStackTrace(System.out);
+                  String label = args.length > 0 ? args[0] : "check";
+                  System.out.println("=== Java NetworkInterfaces [" + label + "] ===");
+                  for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                      StringBuilder sb = new StringBuilder();
+                      for (InterfaceAddress ia : nic.getInterfaceAddresses()) {
+                          sb.append(ia.getAddress().getHostAddress()).append("/").append(ia.getNetworkPrefixLength()).append(" ");
+                      }
+                      System.out.println("  " + nic.getName() + " up=" + nic.isUp() + " lo=" + nic.isLoopback()
+                          + " p2p=" + nic.isPointToPoint() + " virt=" + nic.isVirtual()
+                          + " mcast=" + nic.supportsMulticast() + " addrs=[" + sb.toString().trim() + "]");
+                  }
+                  JvmLanSocketSnapshot snap = JvmOrganizationLanKt.readJvmLanSocketSnapshot();
+                  System.out.println("  readJvmLanSocketSnapshot interfaces count=" + (snap == null ? "null" : snap.getInterfaces().size()));
+                  if (snap != null) {
+                      for (JvmLanInterfaceSnapshot iface : snap.getInterfaces()) {
+                          if (iface.isUp() && !iface.isLoopback()) {
+                              System.out.println("    COMPETING-CANDIDATE: " + iface.getName()
+                                  + " up=" + iface.isUp() + " lo=" + iface.isLoopback()
+                                  + " p2p=" + iface.isPointToPoint() + " virt=" + iface.isVirtual()
+                                  + " addrs=" + iface.getAddresses());
+                          }
+                      }
+                  }
+                  if (args.length > 1 && "test-select".equals(args[1])) {
+                      OrganizationLan lan = new OrganizationLan(List.of("192.168.137.0/24"), "en0", "192.168.137.32", 0);
+                      JvmOrganizationLanSelection sel = JvmOrganizationLanKt.organizationJvmSelection(lan, snap.getInterfaces());
+                      System.out.println("  organizationJvmSelection(en0, 192.168.137.32) = " + sel);
+                      if (sel.getTarget() != null) {
+                          System.out.println("  SUCCESS! target=" + sel.getTarget());
+                      }
                   }
               }
           }
           EOF
-          "$JAVAC_BIN" -cp "$APP_JARS" -d "$work/src" "$work/src/ProbeMacLan.java"
-          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacLan
+          "$JAVAC_BIN" -cp "$APP_JARS" -d "$work/src" "$work/src/ProbeMacEn0.java"
+          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacEn0 stock
+
+          echo "=== 1. Add en0 alias 192.168.137.32/24 + test organizationJvmSelection ==="
+          sudo ifconfig en0 alias 192.168.137.32 255.255.255.0
+          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacEn0 with-en0-alias test-select
+
+          echo "=== 2. Open zero-IP utun + route host 192.168.137.10 -> utun + test TCP SYN/SYN-ACK + recheck organizationJvmSelection ==="
+          sudo python3 - "$JAVA_BIN" "$work/src:$APP_JARS" <<'PYEOF'
+          import fcntl, os, select, socket, struct, subprocess, sys, threading, time
+          from ipaddress import IPv4Address
+
+          java_bin, cp = sys.argv[1], sys.argv[2]
+
+          # macOS PF_SYSTEM / SYSPROTO_CONTROL utun
+          PF_SYSTEM = 32
+          AF_SYSTEM = 32
+          SYSPROTO_CONTROL = 2
+          CTLIOCGINFO = 0xC0644E03
+          UTUN_OPT_IFNAME = 2
+
+          s = socket.socket(PF_SYSTEM, socket.SOCK_DGRAM, SYSPROTO_CONTROL)
+          ctl_info = struct.pack("I96s", 0, b"com.apple.net.utun_control")
+          res = fcntl.ioctl(s.fileno(), CTLIOCGINFO, ctl_info)
+          ctl_id = struct.unpack("I96s", res)[0]
+          # unit=0 lets kernel pick next free utunN
+          # sockaddr_ctl: len(1), family(1), ss_sysaddr(2)=2 (AF_SYS_CONTROL), sc_id(4), sc_unit(4), sc_reserved(20)
+          s.connect((ctl_id, 0))
+          ifname = s.getsockopt(SYSPROTO_CONTROL, UTUN_OPT_IFNAME, 32).rstrip(b"\x00").decode()
+          print(f"[py] Created {ifname}", flush=True)
+
+          # Bring utun UP with NO IPv4 or IPv6 addresses!
+          subprocess.run(["ifconfig", ifname, "up"], check=True)
+          # Strip any auto link-local IPv6 address if macOS assigned one
+          out = subprocess.check_output(["ifconfig", ifname], text=True)
+          print(f"[py] ifconfig {ifname} initial:\n{out}", flush=True)
+          for line in out.splitlines():
+              line = line.strip()
+              if line.startswith("inet6 "):
+                  addr6 = line.split()[1]
+                  subprocess.run(["ifconfig", ifname, "inet6", addr6, "delete"], check=False)
+          print(f"[py] ifconfig {ifname} after -inet6:\n{subprocess.check_output(['ifconfig', ifname], text=True)}", flush=True)
+
+          # Route peer IP 192.168.137.10 -> utun
+          subprocess.run(["route", "-n", "add", "-host", "192.168.137.10", "-interface", ifname], check=True)
+          print("[py] Added host route 192.168.137.10 -> " + ifname, flush=True)
+
+          # Re-run Java ProbeMacEn0 while utun is UP!
+          subprocess.run([java_bin, "-cp", cp, "ProbeMacEn0", "with-zero-ip-utun", "test-select"], check=True)
+
+          # Now test actual TCP SYN outbound -> utun, inject SYN-ACK -> utun, verify socket connects!
+          def csum(data: bytes) -> int:
+              if len(data) % 2: data += b"\x00"
+              tot = sum((data[i] << 8) | data[i+1] for i in range(0, len(data), 2))
+              while tot >> 16: tot = (tot & 0xffff) + (tot >> 16)
+              return (~tot) & 0xffff
+
+          got_syn = threading.Event()
+          def responder():
+              fd = s.fileno()
+              end = time.time() + 5.0
+              while time.time() < end:
+                  r, _, _ = select.select([fd], [], [], 0.5)
+                  if not r: continue
+                  raw = os.read(fd, 4096)
+                  if len(raw) < 24: continue
+                  fam = struct.unpack("!I", raw[:4])[0]
+                  pkt = raw[4:]
+                  if fam != socket.AF_INET or (pkt[0] >> 4) != 4: continue
+                  ihl = (pkt[0] & 0x0F) * 4
+                  proto = pkt[9]
+                  src = IPv4Address(pkt[12:16])
+                  dst = IPv4Address(pkt[16:20])
+                  if proto == 6 and len(pkt) >= ihl + 20:
+                      sport, dport, seq, ack, off_fl = struct.unpack("!HHIIH", pkt[ihl:ihl+14])
+                      flags = off_fl & 0x3F
+                      print(f"[py] utun RX TCP {src}:{sport} -> {dst}:{dport} flags=0x{flags:02x} seq={seq}", flush=True)
+                      if (flags & 0x02) and str(dst) == "192.168.137.10" and dport == 46459:
+                          got_syn.set()
+                          # Build SYN-ACK from 192.168.137.10:46459 -> src:sport
+                          tcp_hdr = struct.pack("!HHIIBBHHH", dport, sport, 1000, seq + 1, 0x50, 0x12, 65535, 0, 0)
+                          pseudo = pkt[16:20] + pkt[12:16] + struct.pack("!BBH", 0, 6, len(tcp_hdr))
+                          tcs = csum(pseudo + tcp_hdr)
+                          tcp_hdr = struct.pack("!HHIIBBHHH", dport, sport, 1000, seq + 1, 0x50, 0x12, 65535, tcs, 0)
+                          ip_hdr = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(tcp_hdr), 1, 0, 64, 6, 0, pkt[16:20], pkt[12:16])
+                          ics = csum(ip_hdr)
+                          ip_hdr = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(tcp_hdr), 1, 0, 64, 6, ics, pkt[16:20], pkt[12:16])
+                          os.write(fd, struct.pack("!I", socket.AF_INET) + ip_hdr + tcp_hdr)
+                          print(f"[py] utun TX SYN-ACK {dst}:{dport} -> {src}:{sport}", flush=True)
+
+          t = threading.Thread(target=responder, daemon=True)
+          t.start()
+          cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          cli.settimeout(3.0)
+          cli.bind(("192.168.137.32", 0))
+          try:
+              cli.connect(("192.168.137.10", 46459))
+              print(f"[py] TCP CONNECT SUCCEEDED! local={cli.getsockname()} remote={cli.getpeername()}", flush=True)
+          except Exception as e:
+              print(f"[py] TCP CONNECT FAILED: {e} (got_syn={got_syn.is_set()})", flush=True)
+          finally:
+              cli.close()
+          t.join(timeout=2)
+          s.close()
+          PYEOF
