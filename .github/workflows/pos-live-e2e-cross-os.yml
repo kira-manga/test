@@ -267,6 +267,11 @@ jobs:
                 $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
                 if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
                 $app = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\ukkera-pos-test.exe"
+                $pkg = Get-AppxPackage -Name "Ukkera.POS.Test" -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($pkg -and $pkg.InstallLocation) {
+                  "POS_WIN_INSTALL_DIR=$($pkg.InstallLocation)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+                  Write-Host "Installed Ukkera.POS.Test at $($pkg.InstallLocation)"
+                }
                 $jab = Get-ChildItem -Path $env:JAVA_HOME, "$env:ProgramFiles\UkkeraPOS", "C:\Program Files\Java" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
                 if ($jab) { & $jab.FullName -enable }
                 "POS_BIN=$app" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
