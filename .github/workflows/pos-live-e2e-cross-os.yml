@@ -15,7 +15,7 @@ on:
         required: true
       linux_run_id:
         type: string
-        default: '50302005787'
+        default: '50518990969'
       windows_desktop_run_id:
         type: string
         default: '50302022242'
@@ -30,7 +30,7 @@ on:
         default: '50302038473'
       ios_run_id:
         type: string
-        default: '50437855029'
+        default: '50518994865'
       ios_artifact_attempt:
         type: string
         default: '1'
