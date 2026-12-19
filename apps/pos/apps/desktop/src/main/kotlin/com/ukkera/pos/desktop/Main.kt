@@ -55,12 +55,18 @@ fun main(args: Array<String>) {
     // Started by the OS service supervisor (Windows SCM / macOS LaunchAgent / Linux systemd --user); never opens a window.
     if (args.firstOrNull() == DesktopWindowsService.ARGUMENT) {
         val code = when {
-            com.sun.jna.Platform.isMac() -> DesktopMasterServiceHost.runMac()
+            com.sun.jna.Platform.isMac() -> {
+                DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
+                DesktopMasterServiceHost.runMac()
+            }
             com.sun.jna.Platform.isLinux() -> DesktopMasterServiceHost.runLinux()
             else -> DesktopWindowsService.run()
         }
         kotlin.system.exitProcess(code)
     }
+    // Raise macOS soft RLIMIT_NOFILE above the 256-FD LaunchServices default before interactive
+    // composition opens physical journal directory handles; no-op outside macOS.
+    DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
     // Configure short owner-only AF_UNIX tmpdir before interactive composition opens any
     // Selector/UnixDomainSockets (read-only probes and --service mode remain untouched above).
     DesktopWindowsUnixSocketTmpDir.configure()

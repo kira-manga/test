@@ -32,6 +32,8 @@ class DesktopServicePackagingTest {
         assertTrue("<string>/Users/a&amp;b/Library/Logs/com.ukkera.pos.master/master.err.log</string>" in plist)
         assertTrue("<key>RunAtLoad</key>\n  <true/>" in plist)
         assertTrue("<key>Umask</key>\n  <integer>63</integer>" in plist)
+        assertTrue("<key>SoftResourceLimits</key>\n  <dict>\n    <key>NumberOfFiles</key>\n    <integer>4096</integer>\n  </dict>" in plist)
+        assertTrue("<key>HardResourceLimits</key>\n  <dict>\n    <key>NumberOfFiles</key>\n    <integer>8192</integer>\n  </dict>" in plist)
         assertTrue('@' !in plist.substringAfter("<plist"))
     }
 
