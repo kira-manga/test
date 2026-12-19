@@ -40,11 +40,12 @@ jobs:
           ditto "$APP" "$work/app/UkkeraPOS.app"
           hdiutil detach "$MNT" || true
 
-          JAVA_BIN="$work/app/UkkeraPOS.app/Contents/runtime/Contents/Home/bin/java"
+          JAVA_BIN="$(find "$work/app/UkkeraPOS.app/Contents/runtime" -name java -type f 2>/dev/null | head -n 1 || true)"
+          if [[ -z "$JAVA_BIN" ]]; then JAVA_BIN="$(which java)"; fi
           JAVAC_BIN="$(which javac)"
           APP_JARS="$work/app/UkkeraPOS.app/Contents/app/*"
-          echo "=== Bundled Java ==="
-          "$JAVA_BIN" -version
+          echo "=== Java ($JAVA_BIN) ==="
+          "$JAVA_BIN" -version 2>&1 || true
           echo "=== Jar list (p2pkit + ukkera) ==="
           ls -1 "$work/app/UkkeraPOS.app/Contents/app" | grep -iE "p2p|ukkera|app-gateway|security|local-rpc" || true
 
