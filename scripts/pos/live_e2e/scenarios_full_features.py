@@ -453,22 +453,36 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
                 break
     x_right = max(int(ui.width * 0.88), 280)
     x_left = min(int(ui.width * 0.12), 50)
-    # Forward sweep across the horizontal LazyRow tab strip (10 tabs ~1200pt wide), then reverse sweep
+    # Forward sweep across the horizontal LazyRow tab strip (10 tabs ~1200pt wide), then reverse sweep.
+    # Use duration_ms=320, steps=18, end_hold_ms=120 (same reliable Compose gesture parameters as scroll_down)
+    # so each drag moves ~260pt instead of ~50pt, and stop early if the tab strip hits its scroll bound.
     sweeps = ((x_left, x_right), (x_right, x_left)) if rtl else ((x_right, x_left), (x_left, x_right))
+    tab_keywords = ("Sell", "Orders", "Cash drawer", "Stock", "Catalog", "Purchasing", "Reports", "People", "Devices", "Setup", "Renew", "بيع", "الطلبات", "درج", "المخزون", "الأصناف", "المشتريات", "التقارير", "الأفراد", "الأجهزة", "الإعداد")
     for s_idx, (x1, x2) in enumerate(sweeps):
-        for step in range(9):
+        prev_sig = None
+        stuck = 0
+        for step in range(16):
             ui.cmd(
                 "pointer.drag",
-                {"x": x1, "y": tab_y, "end_x": x2, "end_y": tab_y, "duration_ms": 180, "steps": 10, "end_hold_ms": 0},
+                {"x": x1, "y": tab_y, "end_x": x2, "end_y": tab_y, "duration_ms": 320, "steps": 18, "end_hold_ms": 120},
                 check=False,
             )
-            time.sleep(0.45)
+            time.sleep(0.35)
             hit = _try_click_visible_tab()
             if hit:
                 print(f"[{ui.platform}] _click_workspace_tab matched {hit!r} at tab_y={tab_y} sweep={s_idx} step={step}", flush=True)
                 return hit
+            if step >= 2 and step % 2 == 1:
+                sig = tuple(ln for ln in ui.dump_tree_text(max_nodes=80) if any(k in ln for k in tab_keywords))[:6]
+                if sig and sig == prev_sig:
+                    stuck += 1
+                    if stuck >= 2:
+                        break
+                else:
+                    stuck = 0
+                    prev_sig = sig
         if s_idx == 0:
-            top_nodes = [ln for ln in ui.dump_tree_text(max_nodes=80) if any(k in ln for k in ("Sell", "Orders", "Stock", "Catalog", "Purchasing", "Reports", "People", "Devices", "Setup", "بيع", "الطلبات", "الأجهزة"))]
+            top_nodes = [ln for ln in ui.dump_tree_text(max_nodes=80) if any(k in ln for k in tab_keywords)]
             print(f"[{ui.platform}] _click_workspace_tab after forward sweep tab_y={tab_y} visible={top_nodes[:12]}", flush=True)
     return safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0)
 
