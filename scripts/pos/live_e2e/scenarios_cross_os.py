@@ -593,11 +593,12 @@ def run_master(
                     break
                 time.sleep(1.0)
 
-        iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
+        iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
         _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
         ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=18, direction="down")
         time.sleep(0.8)
         ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=18, direction="down")
+        _dismiss_macos_local_network_prompt(ui)
 
         deadline = time.monotonic() + 45.0
         rpc_port = None
@@ -812,7 +813,7 @@ def run_client(
             _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
-        iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
+        iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
         _scroll_to_lan_section_top(ui)
 
         _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
@@ -828,6 +829,7 @@ def run_client(
         ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
         time.sleep(0.8)
         ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
+        _dismiss_macos_local_network_prompt(ui)
 
         connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
         if not connected and ui.platform == "windows":

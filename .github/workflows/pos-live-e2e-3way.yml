@@ -151,19 +151,34 @@ jobs:
               ;;
             macos|ios)
               cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
+              for u in $(ifconfig -l | tr ' ' '\n' | grep -E '^utun|^awdl|^llw|^bridge'); do
+                sudo ifconfig "$u" down 2>/dev/null || true
+                for a6 in $(ifconfig "$u" 2>/dev/null | awk '/inet6 /{print $2}'); do
+                  sudo ifconfig "$u" inet6 "$a6" delete 2>/dev/null || true
+                done
+              done
+              sudo ifconfig en0 alias "$POS_LOCAL_IP" 255.255.255.0
+              sudo ifconfig bridge0 destroy 2>/dev/null || true
               sudo ifconfig feth80 destroy 2>/dev/null || true
               sudo ifconfig feth81 destroy 2>/dev/null || true
               sudo ifconfig feth80 create
               sudo ifconfig feth81 create
               sudo ifconfig feth80 peer feth81
-              sudo ifconfig feth80 inet "$POS_LOCAL_IP" netmask 255.255.255.0 up
+              sudo ifconfig feth80 up
               sudo ifconfig feth81 up
-              GUEST_MAC="$(ifconfig feth80 | awk '/ether/{print $2}')"
+              sudo ifconfig bridge0 create
+              sudo ifconfig bridge0 addm en0 addm feth80 up
+              for f in bridge0 feth80 feth81; do
+                for a6 in $(ifconfig "$f" 2>/dev/null | awk '/inet6 /{print $2}'); do
+                  sudo ifconfig "$f" inet6 "$a6" delete 2>/dev/null || true
+                done
+              done
+              GUEST_MAC="$(ifconfig en0 | awk '/ether/{print $2}')"
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
               echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
               echo "L3_IFNAME=feth81" >> "$GITHUB_ENV"
               echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              echo "Darwin feth80=$POS_LOCAL_IP/24 mac=$GUEST_MAC (bridge=feth81) peers=${POS_PEER_IPS[*]}"
+              echo "Darwin single-NIC en0=$POS_LOCAL_IP/24 mac=$GUEST_MAC (zero-IP bridge0+feth80 <-> feth81) peers=${POS_PEER_IPS[*]}"
               ;;
             windows)
               PEER_CSV="$(IFS=,; echo "${POS_PEER_IPS[*]}")"
