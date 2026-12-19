@@ -139,8 +139,8 @@ jobs:
           echo "=== 2. Verify runner internet uplink still works ==="
           curl -sI --max-time 5 https://api.github.com | head -n 1
 
-          echo "=== 3. Test Method A: en0 static ARP + en0 BPF capture (frame-port) + zero-IP utun/feth81 INBOUND inject ==="
-          # Create zero-IP feth80/feth81 (no IPv4, no IPv6)
+          echo "=== 3. Test zero-IP bridge0 (en0 + feth80) + frame-port(feth81) FULL ARP + TCP handshake ==="
+          sudo ifconfig bridge0 destroy 2>/dev/null || true
           sudo ifconfig feth80 destroy 2>/dev/null || true
           sudo ifconfig feth81 destroy 2>/dev/null || true
           sudo ifconfig feth80 create
@@ -148,27 +148,32 @@ jobs:
           sudo ifconfig feth80 peer feth81
           sudo ifconfig feth80 up
           sudo ifconfig feth81 up
-          for f in feth80 feth81; do
+          sudo ifconfig bridge0 create
+          sudo ifconfig bridge0 addm en0 addm feth80 up
+          for f in bridge0 feth80 feth81; do
             for a6 in $(ifconfig "$f" 2>/dev/null | awk '/inet6 /{print $2}'); do
               sudo ifconfig "$f" inet6 "$a6" delete 2>/dev/null || true
             done
           done
-          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacEn0 with-zero-ip-feth
+          trap 'sudo ifconfig bridge0 destroy 2>/dev/null || true' EXIT
 
-          # Static ARP on en0 for remote peer 192.168.137.10
-          sudo arp -d 192.168.137.10 2>/dev/null || true
-          sudo arp -s 192.168.137.10 02:55:c0:a8:89:0a
+          echo "--- Verify runner internet uplink with bridge0 active ---"
+          curl -sI --max-time 5 https://api.github.com | head -n 1
 
-          FETH80_MAC="$(ifconfig feth80 | awk '/ether/{print $2}')"
+          echo "--- Verify Java JvmLanSocketSnapshot & organizationJvmSelection ---"
+          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacEn0 with-zero-ip-bridge0
+
           EN0_MAC="$(ifconfig en0 | awk '/ether/{print $2}')"
-          echo "EN0_MAC=$EN0_MAC FETH80_MAC=$FETH80_MAC"
+          echo "EN0_MAC=$EN0_MAC"
 
-          sudo python3 - "$work/frame-port" "$EN0_MAC" "$FETH80_MAC" <<'PYEOF'
-          import fcntl, os, select, socket, struct, subprocess, sys, threading, time
+          sudo python3 - "$work/frame-port" "$EN0_MAC" <<'PYEOF'
+          import os, select, socket, struct, subprocess, sys, threading, time
           from ipaddress import IPv4Address
 
-          fp_bin, en0_mac_s, feth80_mac_s = sys.argv[1], sys.argv[2], sys.argv[3]
-          feth80_mac = bytes(int(x, 16) for x in feth80_mac_s.split(":"))
+          fp_bin, en0_mac_s = sys.argv[1], sys.argv[2]
+          en0_mac = bytes(int(x, 16) for x in en0_mac_s.split(":"))
+          local_ip = IPv4Address("192.168.137.32").packed
+          peer_ip = IPv4Address("192.168.137.10").packed
           peer_mac = bytes([0x02, 0x55, 192, 168, 137, 10])
 
           def csum(data: bytes) -> int:
@@ -197,68 +202,56 @@ jobs:
                   buf.extend(p)
               return bytes(buf)
 
-          # Open frame-port on en0 (to capture outbound 192.168.137.32 -> 192.168.137.10)
-          p_en0 = subprocess.Popen([fp_bin, "en0"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
-          assert read_exact(p_en0.stdout, 2) == b"\x00\x00", "en0 frame-port failed"
-          # Open frame-port on feth81 (to inject inbound into feth80)
           p_feth = subprocess.Popen([fp_bin, "feth81"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
           assert read_exact(p_feth.stdout, 2) == b"\x00\x00", "feth81 frame-port failed"
+          print("[py] Opened frame-port(feth81) behind zero-IP bridge0(en0 + feth80)", flush=True)
 
-          # Also open zero-IP utun for comparison
-          PF_SYSTEM, SYSPROTO_CONTROL, CTLIOCGINFO, UTUN_OPT_IFNAME = 32, 2, 0xC0644E03, 2
-          utun_s = socket.socket(PF_SYSTEM, socket.SOCK_DGRAM, SYSPROTO_CONTROL)
-          ctl_id = struct.unpack("I96s", fcntl.ioctl(utun_s.fileno(), CTLIOCGINFO, struct.pack("I96s", 0, b"com.apple.net.utun_control")))[0]
-          utun_s.connect((ctl_id, 0))
-          utun_if = utun_s.getsockopt(SYSPROTO_CONTROL, UTUN_OPT_IFNAME, 32).rstrip(b"\x00").decode()
-          subprocess.run(["ifconfig", utun_if, "up"], check=True)
-          print(f"[py] Opened frame-port(en0), frame-port(feth81), and zero-IP {utun_if}", flush=True)
-
-          for mode in ("feth81-inject", "utun-inject"):
-              print(f"--- Testing TCP handshake with mode={mode} ---", flush=True)
-              stop = threading.Event()
-              def rx_en0():
-                  while not stop.is_set():
-                      r, _, _ = select.select([p_en0.stdout], [], [], 0.2)
-                      if not r: continue
-                      hdr = read_exact(p_en0.stdout, 2)
-                      if not hdr: break
-                      ln, = struct.unpack("!H", hdr)
-                      frame = read_exact(p_en0.stdout, ln)
-                      if not frame or len(frame) < 34: continue
-                      if frame[12:14] != b"\x08\x00": continue
+          stop = threading.Event()
+          def rx_feth():
+              while not stop.is_set():
+                  r, _, _ = select.select([p_feth.stdout], [], [], 0.2)
+                  if not r: continue
+                  hdr = read_exact(p_feth.stdout, 2)
+                  if not hdr: break
+                  ln, = struct.unpack("!H", hdr)
+                  frame = read_exact(p_feth.stdout, ln)
+                  if not frame or len(frame) < 14: continue
+                  et = (frame[12] << 8) | frame[13]
+                  if et == 0x0806 and len(frame) >= 42:
+                      if frame[14:22] == b"\x00\x01\x08\x00\x06\x04\x00\x01" and frame[28:32] == local_ip and frame[38:42] == peer_ip:
+                          sha = frame[22:28]
+                          reply = sha + peer_mac + b"\x08\x06\x00\x01\x08\x00\x06\x04\x00\x02" + peer_mac + peer_ip + sha + local_ip
+                          p_feth.stdin.write(struct.pack("!H", len(reply)) + reply)
+                          p_feth.stdin.flush()
+                          print(f"  [feth81] Replied ARP who-has 192.168.137.10 -> {sha.hex(':')}", flush=True)
+                  elif et == 0x0800 and len(frame) >= 34:
                       pkt = frame[14:]
-                      if pkt[9] == 6 and pkt[12:16] == IPv4Address("192.168.137.32").packed and pkt[16:20] == IPv4Address("192.168.137.10").packed:
+                      if pkt[9] == 6 and pkt[12:16] == local_ip and pkt[16:20] == peer_ip:
                           ihl = (pkt[0] & 0x0F) * 4
                           sport, dport, seq, ack, off_fl = struct.unpack("!HHIIH", pkt[ihl:ihl+14])
                           flags = off_fl & 0x3F
-                          print(f"  [en0-BPF] Captured OUT TCP 192.168.137.32:{sport} -> 192.168.137.10:{dport} flags=0x{flags:02x}", flush=True)
+                          print(f"  [feth81] Captured OUT TCP 192.168.137.32:{sport} -> 192.168.137.10:{dport} flags=0x{flags:02x}", flush=True)
                           if flags == 0x02:
                               synack = make_synack(pkt)
-                              if mode == "feth81-inject":
-                                  eth = feth80_mac + peer_mac + b"\x08\x00" + synack
-                                  p_feth.stdin.write(struct.pack("!H", len(eth)) + eth)
-                                  p_feth.stdin.flush()
-                                  print(f"  [feth81] Injected SYN-ACK ({len(eth)} bytes)", flush=True)
-                              else:
-                                  os.write(utun_s.fileno(), struct.pack("!I", socket.AF_INET) + synack)
-                                  print(f"  [utun] Injected SYN-ACK ({len(synack)} bytes)", flush=True)
+                              eth = en0_mac + peer_mac + b"\x08\x00" + synack
+                              p_feth.stdin.write(struct.pack("!H", len(eth)) + eth)
+                              p_feth.stdin.flush()
+                              print(f"  [feth81] Injected SYN-ACK ({len(eth)} bytes) -> en0_mac", flush=True)
 
-              t = threading.Thread(target=rx_en0, daemon=True)
-              t.start()
-              cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-              cli.settimeout(3.0)
-              cli.bind(("192.168.137.32", 0))
-              try:
-                  cli.connect(("192.168.137.10", 46459))
-                  print(f"  [{mode}] TCP CONNECT SUCCEEDED!! local={cli.getsockname()} remote={cli.getpeername()}", flush=True)
-              except Exception as e:
-                  print(f"  [{mode}] TCP CONNECT FAILED: {e}", flush=True)
-              finally:
-                  cli.close()
-              stop.set()
-              t.join(timeout=2)
-
-          p_en0.terminate()
+          t = threading.Thread(target=rx_feth, daemon=True)
+          t.start()
+          cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          cli.settimeout(4.0)
+          cli.bind(("192.168.137.32", 0))
+          try:
+              cli.connect(("192.168.137.10", 46459))
+              print(f"  [bridge0+feth81] TCP CONNECT SUCCEEDED!! local={cli.getsockname()} remote={cli.getpeername()}", flush=True)
+          except Exception as e:
+              print(f"  [bridge0+feth81] TCP CONNECT FAILED: {e}", flush=True)
+          finally:
+              cli.close()
+          stop.set()
+          t.join(timeout=2)
           p_feth.terminate()
-          utun_s.close()
           PYEOF
+
