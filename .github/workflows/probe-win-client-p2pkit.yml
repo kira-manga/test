@@ -12,7 +12,7 @@ jobs:
         with:
           sparse-checkout: |
             apps/pos/apps/desktop/packaging/windows
-      - name: Install Wave 6 Service MSI & inspect P2pKit Windows connect path
+      - name: Install Wave 6 Service MSI & dump P2pKit Windows connect bytecode
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,7 +43,6 @@ jobs:
           Write-Host "=== p2p/rpc jars ==="
           $p2pJars | ForEach-Object { Write-Host $_.Name }
 
-          Write-Host "=== Locate P2PKIT_RPC_WINDOWS_CONNECT_FAILURE and JvmOrganizationLanKt classes ==="
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $targets = New-Object System.Collections.Generic.List[string]
           foreach ($j in $p2pJars) {
@@ -80,11 +79,36 @@ jobs:
             }
           }
 
-          Write-Host "=== Configure 192.168.137.31/24 via New-NetIPAddress (keeps DHCP alive!) ==="
+      - name: Configure Azure-safe single-NIC 192.168.137.31 + run ProbeWinClientConnect
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'win-probe'
+          $pkg = Get-AppxPackage -Name 'Ukkera.POS.Test'
+          $javaExe = (Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter 'java.exe' | Select-Object -First 1).FullName
+          $jdk17Bin = (Get-ChildItem 'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17*\x64\bin' -Directory | Select-Object -First 1).FullName
+          $allJars = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter '*.jar'
+          $cp = ($allJars | ForEach-Object { $_.FullName }) -join ';'
+
           $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
           $ifIdx = $defRoute.InterfaceIndex
-          New-NetIPAddress -InterfaceIndex $ifIdx -IPAddress 192.168.137.31 -PrefixLength 24 -SkipAsSource $true -ErrorAction Stop | Out-Null
-          New-NetIPAddress -InterfaceIndex $ifIdx -IPAddress 192.168.137.20 -PrefixLength 24 -SkipAsSource $true -ErrorAction Stop | Out-Null
+          $ifName = (Get-NetAdapter -InterfaceIndex $ifIdx).Name
+          $curIpObj = Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+          $curIp = $curIpObj.IPAddress
+          $curPrefix = [int]$curIpObj.PrefixLength
+          $maskInt = ([uint32]::MaxValue -shl (32 - $curPrefix)) -band [uint32]::MaxValue
+          $curMask = '{0}.{1}.{2}.{3}' -f (($maskInt -shr 24) -band 255), (($maskInt -shr 16) -band 255), (($maskInt -shr 8) -band 255), ($maskInt -band 255)
+          $curGw = $defRoute.NextHop
+          $curDns = @((Get-DnsClientServerAddress -InterfaceIndex $ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { $_ })
+          Get-NetAdapter -IncludeHidden | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceIndex -ne $ifIdx -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' } | ForEach-Object {
+            Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
+          }
+          & netsh interface ipv4 set address name="$ifName" source=static address=$curIp mask=$curMask gateway=$curGw gwmetric=1 | Out-Host
+          if ($curDns.Count -gt 0) {
+            & netsh interface ipv4 set dnsservers name="$ifName" source=static address=$curDns[0] register=primary validate=no | Out-Host
+          }
+          & netsh interface ipv4 add address name="$ifName" address=192.168.137.31 mask=255.255.255.0 skipassource=true | Out-Host
+          & netsh interface ipv4 add address name="$ifName" address=192.168.137.20 mask=255.255.255.0 skipassource=true | Out-Host
           Start-Sleep -Seconds 2
 
           $probeSrc = @'
@@ -136,4 +160,4 @@ jobs:
           '@
           Set-Content -Path "$work\ProbeWinClientConnect.java" -Value $probeSrc -Encoding utf8
           & (Join-Path $jdk17Bin 'javac.exe') -cp $cp "$work\ProbeWinClientConnect.java"
-          & $javaExe.FullName -cp "$work;$cp" ProbeWinClientConnect
+          & $javaExe -cp "$work;$cp" ProbeWinClientConnect
