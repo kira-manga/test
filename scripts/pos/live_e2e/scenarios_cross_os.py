@@ -613,11 +613,11 @@ def run_client(
                 break
             print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} waiting for review...", flush=True)
 
-        for verify_try in range(3):
-            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
+        for verify_try in range(4):
+            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=28)
             time.sleep(0.5)
-            ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=8)
-            time.sleep(3.0)
+            ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
+            time.sleep(3.5)
             if not ui.find_node("Verify and retain this original Master", timeout_ms=2000, scroll_attempts=0):
                 break
             print(f"[client:{ui.platform}] Verify and retain still visible after attempt {verify_try + 1}; retrying...", flush=True)
@@ -633,11 +633,11 @@ def run_client(
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
         iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
-        for _ in range(10):
+        for _ in range(18):
             if ui.find_node("Explicit branch LAN attachment", timeout_ms=1500, scroll_attempts=0):
                 break
             ui.scroll_up(multiplier=6)
-            time.sleep(0.3)
+            time.sleep(0.25)
 
         _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
         ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
