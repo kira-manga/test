@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.security.MacPhysicalDirectoryHandle
+import com.ukkera.pos.security.MacPhysicalFileHandle
+import com.ukkera.pos.security.MacPosixEntryStamp
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 import java.nio.ByteBuffer
@@ -168,11 +171,16 @@ public object JvmPreallocatedPhysicalJournal {
 
 private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSpecV1,
     keyId: DomainId, cipherFactory: () -> PhysicalSpoolCipher, expected: LocalPhysicalSpoolNativeIdentity?,
-    create: Boolean, requireFullCensus: () -> Boolean = { true }): PhysicalNativeOpenV1 {
-    var stream: DirectoryStream<Path>? = null
-    var directoryChannel: FileChannel? = null
-    var rawChannel: SeekableByteChannel? = null
-    var fileLock: FileLock? = null
+    create: Boolean, requireFullCensus: () -> Boolean = { true },
+    macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null): PhysicalNativeOpenV1 =
+    jvmAcquirePhysicalNativeInternal(directory, spec, keyId, cipherFactory, expected, create, requireFullCensus, macAnchorFactory)
+
+internal fun jvmAcquirePhysicalNativeInternal(directory: Path, spec: PhysicalNativeFileSpecV1,
+    keyId: DomainId, cipherFactory: () -> PhysicalSpoolCipher, expected: LocalPhysicalSpoolNativeIdentity?,
+    create: Boolean, requireFullCensus: () -> Boolean = { true },
+    macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null): PhysicalNativeOpenV1 {
+    var directoryHandle: JvmSpoolDirectoryHandle? = null
+    var fileIo: JvmSpoolFileIo? = null
     var processOwner: JvmPhysicalSpoolProcessOwner? = null
     var nativeFile: JvmPhysicalSpoolFile? = null
     var transferred = false
@@ -183,42 +191,43 @@ private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSp
         val cipher = cipherFactory()
         check(directory.isAbsolute && directory.normalize() == directory && directory.fileSystem === FileSystems.getDefault())
         val beforeDirectory = jvmSpoolDirectory(directory)
-        val directoryUid = jvmSpoolUnixNumber(directory, "uid")
+        val beforeDirectoryStat = jvmSpoolStat(directory)
+        jvmSpoolRequirePrivateDirectory(beforeDirectoryStat)
+        val directoryUid = beforeDirectoryStat.uid
         jvmSpoolAncestors(directory, directoryUid)
         val namespace = if (spec.layout == PhysicalNativeLayoutV1.LEGACY) null else JvmPhysicalJournalNamespace.capture(directory)
-        val openedStream = Files.newDirectoryStream(directory)
-        stream = openedStream
-        val secure = openedStream as? SecureDirectoryStream<Path> ?: error("physical.spool.secure_directory")
-        val capturedDirectory = jvmSpoolDirectoryAttributes(secure)
-        check(jvmSpoolFileIdentity(beforeDirectory) == jvmSpoolFileIdentity(capturedDirectory))
+        val openedHandle = openJvmSpoolDirectory(directory, macAnchorFactory)
+        directoryHandle = openedHandle
+        val beforeDirectoryIdentity = jvmSpoolFileIdentity(beforeDirectory)
+        openedHandle.requireOpenDirectory(directory, beforeDirectoryIdentity, beforeDirectoryStat)
         // POSIX may release this process's locks when ANY descriptor for that inode closes.
         // Refuse a second local owner BEFORE it can open/close the already locked file. Generation
         // files intentionally share one installed leaf, so include the canonical filename.
-        val owner = JvmPhysicalSpoolProcessOwner.acquire(jvmSpoolFileIdentity(capturedDirectory) + ":" + spec.filename)
+        val owner = JvmPhysicalSpoolProcessOwner.acquire(beforeDirectoryIdentity + ":" + spec.filename)
         processOwner = owner
-        if (requireFullCensus()) jvmSpoolEntries(secure, spec, create)
-        val openedDirectoryChannel = FileChannel.open(directory,
-            setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))
-        directoryChannel = openedDirectoryChannel
+        if (requireFullCensus()) openedHandle.verifyEntries(directory, spec.layout, spec.filename, create, spec.maxGenerations)
         val relative = directory.fileSystem.getPath(spec.filename)
-        val beforeFile = if (create) null else jvmSpoolNamedFile(secure, relative)
-        val options = mutableSetOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
-        if (create) options += StandardOpenOption.CREATE_NEW
-        val opened = secure.newByteChannel(relative, options,
-            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
-        rawChannel = opened
-        val channel = opened as? FileChannel ?: error("physical.spool.file_channel")
-        val lock = try { channel.tryLock(0L, Long.MAX_VALUE, false) }
-        catch (_: OverlappingFileLockException) { throw JvmPhysicalSpoolBusy() }
-            ?: throw JvmPhysicalSpoolBusy()
-        fileLock = lock
-        val capturedFile = jvmSpoolNamedFile(secure, relative)
-        if (beforeFile != null) check(jvmSpoolFileIdentity(beforeFile) == jvmSpoolFileIdentity(capturedFile))
-        check(capturedFile.owner() == capturedDirectory.owner())
+        val beforeFile = if (create) null else openedHandle.requireNamedChildFile(directory, relative, directoryUid)
+        val openedIo = openedHandle.openLockedIo(directory, relative, create) { io ->
+            fileIo = io
+        }
+        fileIo = openedIo
+        val afterOpenDir = jvmSpoolStat(directory)
+        jvmSpoolRequirePrivateDirectory(afterOpenDir)
+        check(afterOpenDir.identity == beforeDirectoryIdentity)
+        openedHandle.requireOpenDirectory(directory, beforeDirectoryIdentity, afterOpenDir)
+        val capturedFile = openedHandle.requireNamedChildFile(directory, relative, directoryUid)
+        val capturedPathStat = jvmSpoolStat(directory.resolve(relative))
+        check(capturedPathStat.identity == capturedFile.identity && capturedPathStat.owner == beforeDirectoryStat.owner &&
+            capturedPathStat.regularFile && !capturedPathStat.symbolicLink &&
+            (capturedPathStat.mode and 0xfffL) == 0x180L && capturedPathStat.nlink == 1L)
+        openedIo.requireOpenFileMatches(capturedPathStat)
+        if (beforeFile != null) check(beforeFile.identity == capturedFile.identity)
+        check(capturedFile.owner == beforeDirectoryStat.owner)
         val native = LocalPhysicalSpoolNativeIdentity(LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1,
-            namespace?.identity ?: jvmSpoolFileIdentity(capturedDirectory), jvmSpoolFileIdentity(capturedFile),
-            jvmSpoolOwnerIdentity(directory), cipher.identity)
-        val owned = JvmPhysicalSpoolFile(directory, secure, openedDirectoryChannel, channel, lock,
+            namespace?.identity ?: beforeDirectoryIdentity, capturedFile.identity,
+            beforeDirectoryStat.owner, cipher.identity)
+        val owned = JvmPhysicalSpoolFile(directory, openedHandle, openedIo,
             owner, native, initializing = create, layout = spec.layout, namespace = namespace,
             filename = spec.filename, maxGenerations = spec.maxGenerations, requireFullCensus = requireFullCensus)
         nativeFile = owned
@@ -237,10 +246,8 @@ private fun jvmAcquirePhysicalNative(directory: Path, spec: PhysicalNativeFileSp
             val owned = nativeFile
             val complete = if (owned != null) owned.close() == LocalPhysicalSpoolClose.CLOSED
             else {
-                var cleaned = jvmSpoolCleanup { fileLock?.let { if (it.isValid) it.release() } }
-                cleaned = jvmSpoolCleanup { rawChannel?.close() } && cleaned
-                cleaned = jvmSpoolCleanup { directoryChannel?.close() } && cleaned
-                cleaned = jvmSpoolCleanup { stream?.close() } && cleaned
+                var cleaned = fileIo?.closeIo() ?: true
+                cleaned = jvmSpoolCleanup { directoryHandle?.close() } && cleaned
                 if (cleaned) cleaned = processOwner?.release() ?: true
                 cleaned
             }
@@ -271,10 +278,8 @@ internal class JvmPhysicalSpoolProcessOwner private constructor(private val dire
 
 private class JvmPhysicalSpoolFile(
     private val directory: Path,
-    private val directoryStream: SecureDirectoryStream<Path>,
-    private val directoryChannel: FileChannel,
-    private val channel: FileChannel,
-    private val fileLock: FileLock,
+    private val directoryHandle: JvmSpoolDirectoryHandle,
+    private val fileIo: JvmSpoolFileIo,
     private val processOwner: JvmPhysicalSpoolProcessOwner,
     private val native: LocalPhysicalSpoolNativeIdentity,
     private var initializing: Boolean,
@@ -315,21 +320,15 @@ private class JvmPhysicalSpoolFile(
 
     override fun initialize(bytes: ByteArray) {
         current()
-        check(initializing && channel.size() == 0L && bytes.size == layout.bytes)
+        check(initializing && fileIo.size() == 0L && bytes.size == layout.bytes)
         // Write EVERY byte (including randomized encrypted vacancy/padding), never seek-to-end,
         // sparse sizing, truncate, free-space estimation or a native-allocation assertion.
-        val buffer = ByteBuffer.wrap(bytes)
-        var offset = 0L
-        while (buffer.hasRemaining()) {
-            if (offset > 0L) current()
-            val count = channel.write(buffer, offset)
-            check(count > 0)
-            offset += count
+        fileIo.writeAll(bytes, 0L) { pos ->
+            if (pos > 0L) current()
         }
-        check(offset == layout.bytes.toLong())
         initializing = false
         force()
-        directoryChannel.force(true)
+        fileIo.forceDirectory()
     }
 
     override fun read(offset: Int, size: Int): ByteArray {
@@ -353,14 +352,7 @@ private class JvmPhysicalSpoolFile(
         val bytes = ByteArray(size)
         var transferred = false
         try {
-            val buffer = ByteBuffer.wrap(bytes)
-            var position = offset.toLong()
-            while (buffer.hasRemaining()) {
-                held()
-                val count = channel.read(buffer, position)
-                check(count > 0)
-                position += count
-            }
+            fileIo.readAll(bytes, offset.toLong()) { held() }
             io()
             transferred = true
             return bytes
@@ -371,24 +363,17 @@ private class JvmPhysicalSpoolFile(
         layout.range(offset, bytes.size, writable = true)
         io()
         check(!initializing)
-        val buffer = ByteBuffer.wrap(bytes)
-        var position = offset.toLong()
-        while (buffer.hasRemaining()) {
-            held()
-            val count = channel.write(buffer, position)
-            check(count > 0)
-            position += count
-        }
+        fileIo.writeAll(bytes, offset.toLong()) { held() }
         io()
     }
 
     override fun force() {
         current()
         check(!initializing)
-        // File creation already synced directoryChannel in initialize(); fixed-size in-place
-        // cell overwrites never alter size/extents or directory entries, so channel.force(false)
-        // (fdatasync) provides the complete crash-durability barrier without redundant mtime journaling.
-        channel.force(false)
+        // File creation already synced directory in initialize(); fixed-size in-place cell
+        // overwrites never alter size/extents or directory entries, so fdatasync/fsync on the
+        // file descriptor provides the complete crash-durability barrier.
+        fileIo.forceFile()
         current()
     }
 
@@ -399,8 +384,7 @@ private class JvmPhysicalSpoolFile(
     private fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted && ProcessHandle.current().pid() == processId)
-        check(channel.isOpen && directoryChannel.isOpen && fileLock.isValid && !fileLock.isShared &&
-            fileLock.position() == 0L && fileLock.size() == Long.MAX_VALUE)
+        fileIo.requireHeld()
     }
 
     /**
@@ -415,22 +399,23 @@ private class JvmPhysicalSpoolFile(
         val namedDirectory = chain.first()
         jvmSpoolRequirePrivateDirectory(namedDirectory)
         namespace?.requireCurrent(chain)
-        val heldDirectory = jvmSpoolDirectoryAttributes(directoryStream)
         val expectedDirectory = namespace?.directoryIdentity ?: native.directoryIdentity
-        check(namedDirectory.identity == expectedDirectory && jvmSpoolFileIdentity(heldDirectory) == expectedDirectory)
+        check(namedDirectory.identity == expectedDirectory)
+        directoryHandle.requireOpenDirectory(directory, expectedDirectory, namedDirectory)
         check(namedDirectory.owner == native.ownerIdentity)
         jvmSpoolRequireAncestors(chain, namedDirectory.uid)
-        val namedFile = jvmSpoolNamedFile(directoryStream, relative)
+        val namedFile = directoryHandle.requireNamedChildFile(directory, relative, namedDirectory.uid)
         val absoluteFile = jvmSpoolStat(directory.resolve(relative))
-        check(jvmSpoolFileIdentity(namedFile) == native.fileIdentity && absoluteFile.identity == native.fileIdentity &&
+        check(namedFile.identity == native.fileIdentity && absoluteFile.identity == native.fileIdentity &&
             absoluteFile.regularFile && !absoluteFile.symbolicLink)
         check(absoluteFile.owner == native.ownerIdentity && absoluteFile.nlink == 1L && (absoluteFile.mode and 0xfffL) == 0x180L)
-        val size = channel.size()
-        check(namedFile.size() == size && absoluteFile.size == size)
+        fileIo.requireOpenFileMatches(absoluteFile)
+        val size = fileIo.size()
+        check(namedFile.size == size && absoluteFile.size == size)
         if (initializing) check(size in 0L..layout.bytes.toLong())
         else check(size == layout.bytes.toLong())
         if (requireFullCensus())
-            jvmSpoolEntries(directoryStream, layout, filename, create = false, maxGenerations = maxGenerations)
+            directoryHandle.verifyEntries(directory, layout, filename, create = false, maxGenerations = maxGenerations)
     }
 
     override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
@@ -478,10 +463,8 @@ private class JvmPhysicalSpoolFile(
         try {
             cleanupResult?.let { return it }
             if (leaseDenials.isNotEmpty()) return LocalPhysicalSpoolClose.HELD
-            var complete = jvmSpoolCleanup { if (fileLock.isValid) fileLock.release() }
-            complete = jvmSpoolCleanup { channel.close() } && complete
-            complete = jvmSpoolCleanup { directoryChannel.close() } && complete
-            complete = jvmSpoolCleanup { directoryStream.close() } && complete
+            var complete = fileIo.closeIo()
+            complete = jvmSpoolCleanup { directoryHandle.close() } && complete
             // Uncertain close retains the process claim permanently; no eviction/automatic repair.
             if (complete) complete = processOwner.release()
             return (if (complete) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also {
@@ -558,20 +541,339 @@ private class JvmPhysicalSpoolCipher(private val material: JvmPhysicalSpoolKey) 
     }
 }
 
-/** One no-follow stat: identity, numeric owner, mode, links and size (no passwd/NSS lookup). */
-private class JvmSpoolStat(val identity: String, val uid: Long, val gid: Long, val mode: Long, val nlink: Long,
+/**
+ * True only on macOS hosts whose default file system supports POSIX attributes (`unix:` view)
+ * while OpenJDK's `Files.newDirectoryStream` does not implement `SecureDirectoryStream`.
+ */
+internal fun macPosixPhysicalProfile(root: Path): Boolean =
+    root.fileSystem === FileSystems.getDefault() &&
+        System.getProperty("os.name").orEmpty().let { os ->
+            os.startsWith("Mac") || os.startsWith("Darwin")
+        } && "unix" in root.fileSystem.supportedFileAttributeViews()
+
+/** Kernel-anchored POSIX file handle opened strictly via `openat(dirfd, ...)` on macOS. */
+internal interface JvmPosixFileHandle : AutoCloseable {
+    fun fstatFile(): MacPosixEntryStamp
+    fun tryLockExclusive(): Boolean
+    fun preadAt(buffer: ByteArray, offset: Int, length: Int, position: Long): Int
+    fun pwriteAt(bytes: ByteArray, offset: Int, length: Int, position: Long): Int
+    fun fsyncFile()
+}
+
+/** Kernel-anchored POSIX directory operations for macOS (and unit-testable anchor verification). */
+internal interface JvmPosixDirectoryAnchor : AutoCloseable {
+    fun fstatDirectory(): MacPosixEntryStamp
+    fun fstatChild(filename: String): MacPosixEntryStamp?
+    fun openChildFile(filename: String, read: Boolean, write: Boolean, createExclusive: Boolean): JvmPosixFileHandle
+    fun listEntries(maxEntries: Int): List<String>
+    fun unlinkChildFile(filename: String): Boolean
+    fun fsyncDirectory()
+}
+
+private class MacNativePosixFileHandle(
+    private val handle: MacPhysicalFileHandle,
+) : JvmPosixFileHandle {
+    override fun fstatFile(): MacPosixEntryStamp = handle.fstatFile()
+    override fun tryLockExclusive(): Boolean = handle.tryLockExclusive()
+    override fun preadAt(buffer: ByteArray, offset: Int, length: Int, position: Long): Int =
+        handle.preadAt(buffer, offset, length, position)
+    override fun pwriteAt(bytes: ByteArray, offset: Int, length: Int, position: Long): Int =
+        handle.pwriteAt(bytes, offset, length, position)
+    override fun fsyncFile() = handle.fsyncFile()
+    override fun close() = handle.close()
+}
+
+private class MacNativePosixDirectoryAnchor(
+    private val handle: MacPhysicalDirectoryHandle,
+) : JvmPosixDirectoryAnchor {
+    override fun fstatDirectory(): MacPosixEntryStamp = handle.fstatDirectory()
+    override fun fstatChild(filename: String): MacPosixEntryStamp? = handle.fstatChild(filename)
+    override fun openChildFile(filename: String, read: Boolean, write: Boolean, createExclusive: Boolean): JvmPosixFileHandle =
+        MacNativePosixFileHandle(handle.openChildFile(filename, read, write, createExclusive))
+    override fun listEntries(maxEntries: Int): List<String> = handle.listEntries(maxEntries)
+    override fun unlinkChildFile(filename: String): Boolean = handle.unlinkChildFile(filename)
+    override fun fsyncDirectory() = handle.fsyncDirectory()
+    override fun close() = handle.close()
+}
+
+internal fun openMacPosixDirectoryAnchor(directory: Path): JvmPosixDirectoryAnchor? {
+    if (!macPosixPhysicalProfile(directory)) return null
+    return MacNativePosixDirectoryAnchor(MacPhysicalDirectoryHandle.open(directory))
+}
+
+internal fun jvmSpoolSingleFilename(relative: Path): String {
+    check(!relative.isAbsolute && relative.nameCount == 1)
+    val name = relative.toString()
+    check(name.isNotEmpty() && name != "." && name != ".." && '/' !in name && '\u0000' !in name)
+    return name
+}
+
+internal fun requireAnchoredDirectoryMatches(anchor: JvmPosixDirectoryAnchor, pathStat: JvmSpoolStat): MacPosixEntryStamp {
+    val dirStamp = anchor.fstatDirectory()
+    check(dirStamp.isDirectory && !dirStamp.isSymbolicLink && dirStamp.permissionBits == 0x1c0)
+    check(dirStamp.device == pathStat.dev && dirStamp.inode == pathStat.ino &&
+        dirStamp.uid == pathStat.uid && dirStamp.gid == pathStat.gid)
+    return dirStamp
+}
+
+internal fun requireAnchoredFileMatches(stamp: MacPosixEntryStamp, expectedStat: JvmSpoolStat) {
+    check(stamp.isRegularFile && !stamp.isSymbolicLink && stamp.permissionBits == 0x180 && stamp.links == 1)
+    check(stamp.device == expectedStat.dev && stamp.inode == expectedStat.ino &&
+        stamp.uid == expectedStat.uid && stamp.gid == expectedStat.gid && stamp.size == expectedStat.size)
+}
+
+private class JvmSpoolChildObservation(
+    val identity: String,
+    val size: Long,
+    val owner: String,
+)
+
+private sealed interface JvmSpoolFileIo {
+    fun requireHeld()
+    fun size(): Long
+    fun requireOpenFileMatches(expectedStat: JvmSpoolStat)
+    fun readAll(bytes: ByteArray, position: Long, onChunk: () -> Unit)
+    fun writeAll(bytes: ByteArray, position: Long, onChunk: (Long) -> Unit)
+    fun forceFile()
+    fun forceDirectory()
+    fun closeIo(): Boolean
+
+    class Channel(
+        private val directoryChannel: FileChannel?,
+        private val channel: FileChannel?,
+        private val fileLock: FileLock?,
+    ) : JvmSpoolFileIo {
+        override fun requireHeld() {
+            val ch = checkNotNull(channel)
+            val dirCh = checkNotNull(directoryChannel)
+            val lock = checkNotNull(fileLock)
+            check(ch.isOpen && dirCh.isOpen && lock.isValid && !lock.isShared &&
+                lock.position() == 0L && lock.size() == Long.MAX_VALUE)
+        }
+
+        override fun size(): Long = checkNotNull(channel).size()
+
+        override fun requireOpenFileMatches(expectedStat: JvmSpoolStat) = Unit
+
+        override fun readAll(bytes: ByteArray, position: Long, onChunk: () -> Unit) {
+            val ch = checkNotNull(channel)
+            val buffer = ByteBuffer.wrap(bytes)
+            var offset = position
+            while (buffer.hasRemaining()) {
+                onChunk()
+                val count = ch.read(buffer, offset)
+                check(count > 0)
+                offset += count
+            }
+        }
+
+        override fun writeAll(bytes: ByteArray, position: Long, onChunk: (Long) -> Unit) {
+            val ch = checkNotNull(channel)
+            val buffer = ByteBuffer.wrap(bytes)
+            var offset = position
+            while (buffer.hasRemaining()) {
+                onChunk(offset)
+                val count = ch.write(buffer, offset)
+                check(count > 0)
+                offset += count
+            }
+            check(offset - position == bytes.size.toLong())
+        }
+
+        override fun forceFile() { checkNotNull(channel).force(false) }
+        override fun forceDirectory() { checkNotNull(directoryChannel).force(true) }
+
+        override fun closeIo(): Boolean {
+            var cleaned = jvmSpoolCleanup { fileLock?.let { if (it.isValid) it.release() } }
+            cleaned = jvmSpoolCleanup { channel?.close() } && cleaned
+            cleaned = jvmSpoolCleanup { directoryChannel?.close() } && cleaned
+            return cleaned
+        }
+    }
+
+    class MacFd(
+        private val fileHandle: JvmPosixFileHandle,
+        private val anchor: JvmPosixDirectoryAnchor,
+        private val locked: Boolean,
+    ) : JvmSpoolFileIo {
+        private val closed = AtomicBoolean(false)
+
+        override fun requireHeld() {
+            check(!closed.get() && locked)
+        }
+
+        override fun size(): Long = fileHandle.fstatFile().size
+
+        override fun requireOpenFileMatches(expectedStat: JvmSpoolStat) {
+            requireAnchoredFileMatches(fileHandle.fstatFile(), expectedStat)
+        }
+
+        override fun readAll(bytes: ByteArray, position: Long, onChunk: () -> Unit) {
+            var offset = 0
+            while (offset < bytes.size) {
+                onChunk()
+                val count = fileHandle.preadAt(bytes, offset, bytes.size - offset, position + offset)
+                check(count > 0)
+                offset += count
+            }
+        }
+
+        override fun writeAll(bytes: ByteArray, position: Long, onChunk: (Long) -> Unit) {
+            var offset = 0
+            while (offset < bytes.size) {
+                onChunk(position + offset)
+                val count = fileHandle.pwriteAt(bytes, offset, bytes.size - offset, position + offset)
+                check(count > 0)
+                offset += count
+            }
+            check(offset == bytes.size)
+        }
+
+        override fun forceFile() { fileHandle.fsyncFile() }
+        override fun forceDirectory() { anchor.fsyncDirectory() }
+
+        override fun closeIo(): Boolean {
+            closed.set(true)
+            return jvmSpoolCleanup { fileHandle.close() }
+        }
+    }
+}
+
+private sealed interface JvmSpoolDirectoryHandle : AutoCloseable {
+    fun requireOpenDirectory(directory: Path, expectedIdentity: String, expectedStat: JvmSpoolStat)
+    fun openLockedIo(directory: Path, relative: Path, create: Boolean, registerPartial: (JvmSpoolFileIo) -> Unit): JvmSpoolFileIo
+    fun requireNamedChildFile(directory: Path, relative: Path, expectedOwnerUid: Long): JvmSpoolChildObservation
+    fun verifyEntries(directory: Path, layout: PhysicalNativeLayoutV1, filename: String, create: Boolean, maxGenerations: Int)
+
+    class Secure(private val stream: SecureDirectoryStream<Path>) : JvmSpoolDirectoryHandle {
+        override fun requireOpenDirectory(directory: Path, expectedIdentity: String, expectedStat: JvmSpoolStat) {
+            val heldDirectory = jvmSpoolDirectoryAttributes(stream)
+            check(jvmSpoolFileIdentity(heldDirectory) == expectedIdentity)
+        }
+
+        override fun openLockedIo(directory: Path, relative: Path, create: Boolean, registerPartial: (JvmSpoolFileIo) -> Unit): JvmSpoolFileIo {
+            val openedDirectoryChannel = FileChannel.open(directory,
+                setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))
+            registerPartial(JvmSpoolFileIo.Channel(openedDirectoryChannel, null, null))
+            val options = mutableSetOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
+            if (create) options += StandardOpenOption.CREATE_NEW
+            val opened = stream.newByteChannel(relative, options,
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+            val channel = opened as? FileChannel ?: run {
+                // Ensure a non-FileChannel SeekableByteChannel is still closed via closeIo/finally if needed.
+                opened.close()
+                error("physical.spool.file_channel")
+            }
+            registerPartial(JvmSpoolFileIo.Channel(openedDirectoryChannel, channel, null))
+            val lock = try { channel.tryLock(0L, Long.MAX_VALUE, false) }
+            catch (_: OverlappingFileLockException) { throw JvmPhysicalSpoolBusy() }
+                ?: throw JvmPhysicalSpoolBusy()
+            return JvmSpoolFileIo.Channel(openedDirectoryChannel, channel, lock).also(registerPartial)
+        }
+
+        override fun requireNamedChildFile(directory: Path, relative: Path, expectedOwnerUid: Long): JvmSpoolChildObservation {
+            val attrs = jvmSpoolNamedFile(stream, relative)
+            val stat = jvmSpoolStat(directory.resolve(relative))
+            check(stat.identity == jvmSpoolFileIdentity(attrs) && stat.uid == expectedOwnerUid)
+            return JvmSpoolChildObservation(stat.identity, attrs.size(), stat.owner)
+        }
+
+        override fun verifyEntries(directory: Path, layout: PhysicalNativeLayoutV1, filename: String, create: Boolean, maxGenerations: Int) {
+            jvmSpoolEntries(stream, layout, filename, create, maxGenerations)
+        }
+
+        override fun close() { stream.close() }
+    }
+
+    class MacAnchored(private val anchor: JvmPosixDirectoryAnchor) : JvmSpoolDirectoryHandle {
+        override fun requireOpenDirectory(directory: Path, expectedIdentity: String, expectedStat: JvmSpoolStat) {
+            check(expectedStat.identity == expectedIdentity)
+            requireAnchoredDirectoryMatches(anchor, expectedStat)
+        }
+
+        override fun openLockedIo(directory: Path, relative: Path, create: Boolean, registerPartial: (JvmSpoolFileIo) -> Unit): JvmSpoolFileIo {
+            val filename = jvmSpoolSingleFilename(relative)
+            check(directory.toRealPath() == directory)
+            val beforeDir = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(beforeDir)
+            requireAnchoredDirectoryMatches(anchor, beforeDir)
+            val fileHandle = anchor.openChildFile(filename, read = true, write = true, createExclusive = create)
+            registerPartial(JvmSpoolFileIo.MacFd(fileHandle, anchor, locked = false))
+            if (!fileHandle.tryLockExclusive()) throw JvmPhysicalSpoolBusy()
+            return JvmSpoolFileIo.MacFd(fileHandle, anchor, locked = true).also(registerPartial)
+        }
+
+        override fun requireNamedChildFile(directory: Path, relative: Path, expectedOwnerUid: Long): JvmSpoolChildObservation {
+            val filename = jvmSpoolSingleFilename(relative)
+            val dirStamp = anchor.fstatDirectory()
+            check(dirStamp.isDirectory && !dirStamp.isSymbolicLink && dirStamp.permissionBits == 0x1c0 &&
+                dirStamp.uid == expectedOwnerUid)
+            val child = anchor.fstatChild(filename) ?: error("physical.spool.file_identity")
+            val target = directory.resolve(filename)
+            val pathChild = jvmSpoolStat(target)
+            check(pathChild.regularFile && !pathChild.symbolicLink && (pathChild.mode and 0xfffL) == 0x180L &&
+                pathChild.nlink == 1L)
+            requireAnchoredFileMatches(child, pathChild)
+            return JvmSpoolChildObservation(pathChild.identity, child.size, pathChild.owner)
+        }
+
+        override fun verifyEntries(directory: Path, layout: PhysicalNativeLayoutV1, filename: String, create: Boolean, maxGenerations: Int) {
+            val target = layout.generationOf(filename, maxGenerations) ?: error("physical.spool.filename")
+            check(directory.toRealPath() == directory)
+            val before = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(before)
+            requireAnchoredDirectoryMatches(anchor, before)
+            val names = anchor.listEntries(maxGenerations)
+            jvmSpoolVerifyEntryNames(names, layout, filename, target, create, maxGenerations)
+            check(directory.toRealPath() == directory)
+            val after = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(after)
+            requireAnchoredDirectoryMatches(anchor, after)
+            check(after.identity == before.identity)
+        }
+
+        override fun close() { anchor.close() }
+    }
+}
+
+private fun openJvmSpoolDirectory(
+    directory: Path,
+    macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+): JvmSpoolDirectoryHandle {
+    if (macAnchorFactory != null) {
+        return JvmSpoolDirectoryHandle.MacAnchored(macAnchorFactory(directory))
+    }
+    if (macPosixPhysicalProfile(directory)) {
+        val anchor = openMacPosixDirectoryAnchor(directory) ?: error("physical.spool.secure_directory")
+        return JvmSpoolDirectoryHandle.MacAnchored(anchor)
+    }
+    val openedStream = Files.newDirectoryStream(directory)
+    if (openedStream is SecureDirectoryStream<Path>) {
+        return JvmSpoolDirectoryHandle.Secure(openedStream)
+    }
+    try {
+        openedStream.close()
+    } catch (_: Exception) {
+        error("physical.spool.secure_directory")
+    }
+    error("physical.spool.secure_directory")
+}
+
+/** One no-follow stat: identity, device/inode, numeric owner, mode, links and size (no passwd/NSS lookup). */
+internal class JvmSpoolStat(val identity: String, val dev: Long, val ino: Long, val uid: Long, val gid: Long, val mode: Long, val nlink: Long,
     val size: Long, val directory: Boolean, val regularFile: Boolean, val symbolicLink: Boolean) {
     /** Byte-identical to [jvmSpoolOwnerIdentity]. */
     val owner: String get() = "uid=$uid;gid=$gid"
 }
 
-private fun jvmSpoolStat(path: Path): JvmSpoolStat {
-    val values = Files.readAttributes(path, "unix:fileKey,isDirectory,isRegularFile,isSymbolicLink,size,uid,gid,mode,nlink",
+internal fun jvmSpoolStat(path: Path): JvmSpoolStat {
+    val values = Files.readAttributes(path, "unix:fileKey,dev,ino,isDirectory,isRegularFile,isSymbolicLink,size,uid,gid,mode,nlink",
         LinkOption.NOFOLLOW_LINKS)
     fun number(name: String): Long = (values[name] as? Number)?.toLong()?.also { check(it >= 0L) }
         ?: error("physical.spool.posix_identity")
+    val dev = (values["dev"] as? Number)?.toLong() ?: error("physical.spool.posix_identity")
     val key = values["fileKey"] ?: error("physical.spool.file_identity")
-    return JvmSpoolStat("${key.javaClass.name}:$key", number("uid"), number("gid"), number("mode"), number("nlink"),
+    return JvmSpoolStat("${key.javaClass.name}:$key", dev, number("ino"), number("uid"), number("gid"), number("mode"), number("nlink"),
         number("size"), values["isDirectory"] == true, values["isRegularFile"] == true, values["isSymbolicLink"] == true)
 }
 
@@ -588,7 +890,7 @@ private fun jvmSpoolChain(directory: Path): List<JvmSpoolStat> {
 }
 
 /** Same predicate as [jvmSpoolDirectory]: a real private rwx------ directory. */
-private fun jvmSpoolRequirePrivateDirectory(stat: JvmSpoolStat) {
+internal fun jvmSpoolRequirePrivateDirectory(stat: JvmSpoolStat) {
     check(stat.directory && !stat.symbolicLink && (stat.mode and 0xfffL) == 0x1c0L)
 }
 
@@ -669,42 +971,71 @@ private fun jvmSpoolEntries(
     val target = layout.generationOf(filename, maxGenerations) ?: error("physical.spool.filename")
     // A DirectoryStream has only one iterator; open a new anchored stream for each bounded scan.
     directory.newDirectoryStream(Path.of("."), LinkOption.NOFOLLOW_LINKS).use { entries ->
-        var count = 0
-        var targetSeen = false
-        for (entry in entries) {
-            val name = entry.fileName.toString()
-            check(++count <= maxGenerations)
-            val generation = layout.generationOf(name, maxGenerations) ?: error("physical.spool.entry")
-            if (name == filename) targetSeen = true
-            if (create) check(generation < target)
-        }
-        check(if (create) !targetSeen else targetSeen)
+        jvmSpoolVerifyEntryNames(entries.asSequence().map { it.fileName.toString() }.asIterable(), layout, filename, target, create, maxGenerations)
     }
 }
 
+private fun jvmSpoolVerifyEntryNames(
+    entries: Iterable<String>,
+    layout: PhysicalNativeLayoutV1,
+    filename: String,
+    target: Int,
+    create: Boolean,
+    maxGenerations: Int,
+) {
+    var count = 0
+    var targetSeen = false
+    for (name in entries) {
+        check(++count <= maxGenerations)
+        val generation = layout.generationOf(name, maxGenerations) ?: error("physical.spool.entry")
+        if (name == filename) targetSeen = true
+        if (create) check(generation < target)
+    }
+    check(if (create) !targetSeen else targetSeen)
+}
+
 /** Bounded no-follow listing of the already installed leaf; every selected file is reauthenticated. */
-private fun jvmListPhysicalNative(
+internal fun jvmListPhysicalNative(
     directory: Path,
     expectedDirectoryIdentity: String,
     maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
 ): List<String>? = try {
     check(!Thread.currentThread().isInterrupted && directory.isAbsolute && directory.normalize() == directory &&
         directory.fileSystem === FileSystems.getDefault())
     val before = jvmSpoolDirectory(directory)
-    jvmSpoolAncestors(directory, jvmSpoolUnixNumber(directory, "uid"))
+    val beforeStat = jvmSpoolStat(directory)
+    jvmSpoolRequirePrivateDirectory(beforeStat)
+    jvmSpoolAncestors(directory, beforeStat.uid)
     val namespace = JvmPhysicalJournalNamespace.capture(directory)
     check(namespace.identity == expectedDirectoryIdentity)
-    val names = mutableListOf<String>()
-    Files.newDirectoryStream(directory).use { opened ->
-        val entries = opened as? SecureDirectoryStream<Path> ?: error("physical.spool.secure_directory")
-        check(jvmSpoolFileIdentity(jvmSpoolDirectoryAttributes(entries)) == jvmSpoolFileIdentity(before))
-        for (entry in entries) {
-            check(names.size < maxGenerations)
-            names += entry.fileName.toString()
+    val names: List<String> = if (macAnchorFactory != null || macPosixPhysicalProfile(directory)) {
+        val anchor = macAnchorFactory?.invoke(directory)
+            ?: openMacPosixDirectoryAnchor(directory)
+            ?: error("physical.spool.secure_directory")
+        anchor.use { held ->
+            requireAnchoredDirectoryMatches(held, beforeStat)
+            val listed = held.listEntries(maxGenerations)
+            val afterStat = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(afterStat)
+            requireAnchoredDirectoryMatches(held, afterStat)
+            check(afterStat.identity == beforeStat.identity)
+            listed
         }
-        namespace.requireCurrent()
-        check(jvmSpoolFileIdentity(jvmSpoolDirectory(directory)) == jvmSpoolFileIdentity(before))
+    } else {
+        val collected = mutableListOf<String>()
+        Files.newDirectoryStream(directory).use { opened ->
+            val entries = opened as? SecureDirectoryStream<Path> ?: error("physical.spool.secure_directory")
+            check(jvmSpoolFileIdentity(jvmSpoolDirectoryAttributes(entries)) == jvmSpoolFileIdentity(before))
+            for (entry in entries) {
+                check(collected.size < maxGenerations)
+                collected += entry.fileName.toString()
+            }
+        }
+        collected
     }
+    namespace.requireCurrent()
+    check(jvmSpoolFileIdentity(jvmSpoolDirectory(directory)) == jvmSpoolFileIdentity(before))
     names
 } catch (_: Exception) { null }
 

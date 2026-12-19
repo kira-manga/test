@@ -472,7 +472,7 @@ class PosLiveUiSession:
             top_margin = 55 if is_ios_sticky_header else 200
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
-        bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)
+        bottom_margin = 110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55))
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:

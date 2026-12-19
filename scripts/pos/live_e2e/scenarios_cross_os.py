@@ -818,10 +818,24 @@ def run_client(
         ui.click_text("Retain exact signing intent and respond once", timeout_ms=10000, scroll_attempts=10)
         time.sleep(2.5)
 
-        if not ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=14, direction="down"):
-            ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=20, direction="up")
-        ui.click_text("3. Send signed proof to Master over LAN", timeout_ms=12000, scroll_attempts=16)
-        time.sleep(2.0)
+        for proof_try in range(4):
+            if not ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=14, direction="down"):
+                ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=20, direction="up")
+            if ui.platform == "ios":
+                # Ensure button 3 sits comfortably above the iOS home indicator before tapping.
+                ui.scroll_down(multiplier=1)
+                time.sleep(0.3)
+            ui.click_text("3. Send signed proof to Master over LAN", timeout_ms=12000, scroll_attempts=16)
+            time.sleep(2.5)
+            if ui.platform == "ios":
+                if ui.find_node("Signed proof sent", timeout_ms=2500, scroll_attempts=14, direction="up"):
+                    break
+            else:
+                if ui.find_node("Signed proof sent", timeout_ms=3000, scroll_attempts=0) or \
+                   ui.find_node("Signed proof uploaded", timeout_ms=1500, scroll_attempts=0) or \
+                   ui.find_node("4. Fetch Master approval over LAN", timeout_ms=1500, scroll_attempts=4, direction="down"):
+                    break
+            print(f"[client:{ui.platform}] Send signed proof attempt {proof_try + 1} retrying...", flush=True)
         ui.screenshot("cross_os_client", "client_proof_sent", "Client sent signed possession proof over LAN")
         relay.publish_phase(ph("client_proof_sent"), {"sent": True})
 

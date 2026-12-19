@@ -112,13 +112,128 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
     internal val leafDirectory: Path,
     internal val leafDirIdentity: String,
     internal val ownerIdentity: String,
-    private val directoryChannel: FileChannel,
+    private val directoryOwner: DiscoveryDirectoryOwner,
     private val evenSlot: OwnedSlot,
     private val oddSlot: OwnedSlot,
 ) : LocalPhysicalDiscoverySlotFiles {
+    internal sealed interface DiscoveryDirectoryOwner {
+        fun syncDirectory()
+        fun close(): Boolean
+
+        class Channel(private val channel: FileChannel) : DiscoveryDirectoryOwner {
+            override fun syncDirectory() { channel.force(true) }
+            override fun close(): Boolean = runCleanup { channel.close() }
+        }
+
+        class Anchored(private val anchor: JvmPosixDirectoryAnchor) : DiscoveryDirectoryOwner {
+            override fun syncDirectory() { anchor.fsyncDirectory() }
+            override fun close(): Boolean = runCleanup { anchor.close() }
+        }
+    }
+
+    internal sealed interface DiscoverySlotIo {
+        fun readExact(expectedBytes: Int): ByteArray?
+        fun writeAndForce(bytes: ByteArray): Boolean
+        fun close(): Boolean
+
+        class Channel(
+            private val channel: FileChannel,
+            private val lock: FileLock,
+        ) : DiscoverySlotIo {
+            override fun readExact(expectedBytes: Int): ByteArray? {
+                val size = channel.size()
+                if (size != expectedBytes.toLong()) return null
+                val bytes = ByteArray(expectedBytes)
+                var transferred = false
+                try {
+                    val buffer = ByteBuffer.wrap(bytes)
+                    var offset = 0L
+                    while (buffer.hasRemaining()) {
+                        val read = channel.read(buffer, offset)
+                        if (read <= 0) return null
+                        offset += read
+                    }
+                    transferred = true
+                    return bytes
+                } finally {
+                    if (!transferred) bytes.fill(0)
+                }
+            }
+
+            override fun writeAndForce(bytes: ByteArray): Boolean {
+                val buffer = ByteBuffer.wrap(bytes)
+                var offset = 0L
+                while (buffer.hasRemaining()) {
+                    val written = channel.write(buffer, offset)
+                    if (written <= 0) return false
+                    offset += written
+                }
+                // Preallocated fixed-size slot files already synced directory on creation;
+                // in-place overwrites never change file size/extents, so channel.force(false)
+                // (fdatasync) provides full crash durability without redundant mtime journaling.
+                channel.force(false)
+                return true
+            }
+
+            override fun close(): Boolean {
+                var ok = runCleanup { if (lock.isValid) lock.release() }
+                ok = runCleanup { channel.close() } && ok
+                return ok
+            }
+        }
+
+        class Anchored(
+            private val file: JvmPosixFileHandle,
+            private val expectedDev: Long,
+            private val expectedIno: Long,
+            private val expectedUid: Long,
+            private val expectedGid: Long,
+        ) : DiscoverySlotIo {
+            private fun requireCurrentFile(expectedSize: Long) {
+                val stamp = file.fstatFile()
+                check(stamp.isRegularFile && !stamp.isSymbolicLink && stamp.permissionBits == 0x180 &&
+                    stamp.links == 1 && stamp.device == expectedDev && stamp.inode == expectedIno &&
+                    stamp.uid == expectedUid && stamp.gid == expectedGid && stamp.size == expectedSize)
+            }
+
+            override fun readExact(expectedBytes: Int): ByteArray? {
+                requireCurrentFile(expectedBytes.toLong())
+                val bytes = ByteArray(expectedBytes)
+                var transferred = false
+                try {
+                    var offset = 0
+                    while (offset < expectedBytes) {
+                        val read = file.preadAt(bytes, offset, expectedBytes - offset, offset.toLong())
+                        if (read <= 0) return null
+                        offset += read
+                    }
+                    requireCurrentFile(expectedBytes.toLong())
+                    transferred = true
+                    return bytes
+                } finally {
+                    if (!transferred) bytes.fill(0)
+                }
+            }
+
+            override fun writeAndForce(bytes: ByteArray): Boolean {
+                requireCurrentFile(bytes.size.toLong())
+                var offset = 0
+                while (offset < bytes.size) {
+                    val written = file.pwriteAt(bytes, offset, bytes.size - offset, offset.toLong())
+                    if (written <= 0) return false
+                    offset += written
+                }
+                file.fsyncFile()
+                requireCurrentFile(bytes.size.toLong())
+                return true
+            }
+
+            override fun close(): Boolean = runCleanup { file.close() }
+        }
+    }
+
     private class OwnedSlot(
-        val channel: FileChannel,
-        val lock: FileLock,
+        val io: DiscoverySlotIo,
         val processOwner: JvmPhysicalSpoolProcessOwner,
         val identity: LocalPhysicalSpoolNativeIdentity,
     )
@@ -131,19 +246,9 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
 
     override fun readSlot(slot: LocalPhysicalDiscoverySlot): ByteArray? = try {
         check(!closed)
-        val channel = owned(slot).channel
-        owned(slot).processOwner.requireCurrent()
-        val size = channel.size()
-        if (size != LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES.toLong()) return null
-        val bytes = ByteArray(LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES)
-        val buffer = ByteBuffer.wrap(bytes)
-        var offset = 0L
-        while (buffer.hasRemaining()) {
-            val read = channel.read(buffer, offset)
-            if (read <= 0) { bytes.fill(0); return null }
-            offset += read
-        }
-        bytes
+        val target = owned(slot)
+        target.processOwner.requireCurrent()
+        target.io.readExact(LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES)
     } catch (_: Exception) {
         null
     }
@@ -152,18 +257,7 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
         check(!closed && bytes.size == LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES)
         val target = owned(slot)
         target.processOwner.requireCurrent()
-        val buffer = ByteBuffer.wrap(bytes)
-        var offset = 0L
-        while (buffer.hasRemaining()) {
-            val written = target.channel.write(buffer, offset)
-            if (written <= 0) return false
-            offset += written
-        }
-        // Preallocated fixed-size slot files already synced directoryChannel on creation;
-        // in-place overwrites never change file size/extents, so channel.force(false) (fdatasync)
-        // provides full crash durability without redundant mtime journaling.
-        target.channel.force(false)
-        true
+        target.io.writeAndForce(bytes)
     } catch (_: Exception) {
         false
     }
@@ -173,13 +267,11 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
         closed = true
         var ok = true
         for (slot in listOf(evenSlot, oddSlot)) {
-            var slotOk = true
-            slotOk = runCleanup { if (slot.lock.isValid) slot.lock.release() } && slotOk
-            slotOk = runCleanup { slot.channel.close() } && slotOk
+            var slotOk = slot.io.close()
             if (slotOk) slotOk = slot.processOwner.release()
             ok = slotOk && ok
         }
-        ok = runCleanup { directoryChannel.close() } && ok
+        ok = directoryOwner.close() && ok
         return (if (ok) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also {
             closeResult = it
         }
@@ -218,17 +310,39 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
             client: LocalPhysicalCatalogueBinding,
             cipher: PhysicalSpoolCipher,
             create: Boolean,
+            macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
         ): SlotFilesOpenOutcome {
             if (windowsPhysicalProfile(custody.parentDirectory)) return SlotFilesOpenOutcome(null, false)
-            var dirChannel: FileChannel? = null
+            return openOrCreateInParentWithOutcome(
+                parent = custody.parentDirectory,
+                requireCurrentCustody = { custody.requireCurrent() },
+                containerName = containerName,
+                master = master,
+                client = client,
+                cipher = cipher,
+                create = create,
+                macAnchorFactory = macAnchorFactory,
+            )
+        }
+
+        internal fun openOrCreateInParentWithOutcome(
+            parent: Path,
+            requireCurrentCustody: () -> Unit,
+            containerName: String,
+            master: LocalPhysicalCatalogueBinding,
+            client: LocalPhysicalCatalogueBinding,
+            cipher: PhysicalSpoolCipher,
+            create: Boolean,
+            macAnchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+        ): SlotFilesOpenOutcome {
+            var dirOwner: DiscoveryDirectoryOwner? = null
             var even: OwnedSlot? = null
             var odd: OwnedSlot? = null
             var transferred = false
             var cleanupUncertain = false
             var outcome = SlotFilesOpenOutcome(null, false)
             try {
-                custody.requireCurrent()
-                val parent = custody.parentDirectory
+                requireCurrentCustody()
                 check(parent.isAbsolute && parent.normalize() == parent && parent.fileSystem === FileSystems.getDefault())
                 val container = parent.resolve(containerName)
                 val installation = container.resolve(master.installationId.value)
@@ -245,17 +359,31 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
                 val dirAttrs = Files.readAttributes(leaf, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
                 val dirIdentity = dirAttrs.fileKey().toString()
                 val ownerIdentity = dirAttrs.owner().name
-                val openedDir = FileChannel.open(leaf, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))
-                dirChannel = openedDir
-                even = openSlot(leaf, EVEN_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
-                odd = openSlot(leaf, ODD_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
-                if (create) openedDir.force(true)
+                val useAnchor = macAnchorFactory != null || macPosixPhysicalProfile(leaf)
+                if (useAnchor) {
+                    val leafStat = jvmSpoolStat(leaf)
+                    jvmSpoolRequirePrivateDirectory(leafStat)
+                    val anchor = macAnchorFactory?.invoke(leaf)
+                        ?: openMacPosixDirectoryAnchor(leaf)
+                        ?: error("physical.discovery.secure_dir")
+                    dirOwner = DiscoveryDirectoryOwner.Anchored(anchor)
+                    requireAnchoredDirectoryMatches(anchor, leafStat)
+                    even = openAnchoredSlot(leaf, anchor, leafStat, EVEN_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
+                    odd = openAnchoredSlot(leaf, anchor, leafStat, ODD_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
+                    if (create) anchor.fsyncDirectory()
+                } else {
+                    val openedDir = FileChannel.open(leaf, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))
+                    dirOwner = DiscoveryDirectoryOwner.Channel(openedDir)
+                    even = openSecureSlot(leaf, EVEN_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
+                    odd = openSecureSlot(leaf, ODD_FILENAME, dirIdentity, ownerIdentity, cipher.identity, create)
+                    if (create) openedDir.force(true)
+                }
                 val created = DesktopPhysicalDiscoverySlotFiles(
                     cipher = cipher,
                     leafDirectory = leaf,
                     leafDirIdentity = dirIdentity,
                     ownerIdentity = ownerIdentity,
-                    directoryChannel = openedDir,
+                    directoryOwner = checkNotNull(dirOwner),
                     evenSlot = checkNotNull(even),
                     oddSlot = checkNotNull(odd),
                 )
@@ -269,13 +397,11 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
             } finally {
                 if (!transferred) {
                     for (slot in listOfNotNull(even, odd)) {
-                        var slotOk = true
-                        slotOk = runCleanup { if (slot.lock.isValid) slot.lock.release() } && slotOk
-                        slotOk = runCleanup { slot.channel.close() } && slotOk
+                        var slotOk = slot.io.close()
                         if (slotOk) slotOk = slot.processOwner.release()
                         if (!slotOk) cleanupUncertain = true
                     }
-                    if (!runCleanup { dirChannel?.close() }) cleanupUncertain = true
+                    if (dirOwner != null && !dirOwner.close()) cleanupUncertain = true
                 }
             }
             return if (!transferred && cleanupUncertain) SlotFilesOpenOutcome(null, true) else outcome
@@ -283,7 +409,74 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
 
         private class SlotOpenCleanupUncertainException : Exception()
 
-        private fun openSlot(
+        private fun openAnchoredSlot(
+            directory: Path,
+            anchor: JvmPosixDirectoryAnchor,
+            dirStat: JvmSpoolStat,
+            filename: String,
+            dirIdentity: String,
+            ownerIdentity: String,
+            cipherIdentity: String,
+            create: Boolean,
+        ): OwnedSlot {
+            val processOwner = JvmPhysicalSpoolProcessOwner.acquire("$dirIdentity:$filename")
+            var fileHandle: JvmPosixFileHandle? = null
+            var transferred = false
+            try {
+                requireAnchoredDirectoryMatches(anchor, dirStat)
+                val opened = anchor.openChildFile(filename, read = true, write = true, createExclusive = create)
+                fileHandle = opened
+                if (!opened.tryLockExclusive()) error("physical.discovery.locked")
+                if (create) {
+                    val zeros = ByteArray(LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES)
+                    var offset = 0
+                    while (offset < zeros.size) {
+                        val written = opened.pwriteAt(zeros, offset, zeros.size - offset, offset.toLong())
+                        check(written > 0)
+                        offset += written
+                    }
+                    opened.fsyncFile()
+                }
+                val target = directory.resolve(filename)
+                val pathChild = jvmSpoolStat(target)
+                check(pathChild.regularFile && !pathChild.symbolicLink &&
+                    (pathChild.mode and 0xfffL) == 0x180L && pathChild.nlink == 1L &&
+                    pathChild.uid == dirStat.uid && pathChild.size == LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES.toLong())
+                val childStamp = anchor.fstatChild(filename) ?: error("physical.discovery.file_identity")
+                requireAnchoredFileMatches(childStamp, pathChild)
+                val openStamp = opened.fstatFile()
+                requireAnchoredFileMatches(openStamp, pathChild)
+                val attrs = Files.readAttributes(target, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                check(attrs.isRegularFile && !attrs.isSymbolicLink && attrs.permissions() == FILE_PERMS &&
+                    attrs.owner().name == ownerIdentity && "${attrs.fileKey().javaClass.name}:${attrs.fileKey()}" == pathChild.identity)
+                val identity = LocalPhysicalSpoolNativeIdentity(
+                    LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1,
+                    dirIdentity,
+                    attrs.fileKey().toString(),
+                    ownerIdentity,
+                    cipherIdentity,
+                )
+                val io = DiscoverySlotIo.Anchored(
+                    file = opened,
+                    expectedDev = openStamp.device,
+                    expectedIno = openStamp.inode,
+                    expectedUid = openStamp.uid,
+                    expectedGid = openStamp.gid,
+                )
+                val result = OwnedSlot(io, processOwner, identity)
+                transferred = true
+                return result
+            } finally {
+                if (!transferred) {
+                    var ok = true
+                    ok = runCleanup { fileHandle?.close() } && ok
+                    if (ok) ok = processOwner.release()
+                    if (!ok) throw SlotOpenCleanupUncertainException()
+                }
+            }
+        }
+
+        private fun openSecureSlot(
             directory: Path,
             filename: String,
             dirIdentity: String,
@@ -294,47 +487,56 @@ internal class DesktopPhysicalDiscoverySlotFiles private constructor(
             val processOwner = JvmPhysicalSpoolProcessOwner.acquire("$dirIdentity:$filename")
             var channel: FileChannel? = null
             var lock: FileLock? = null
+            var streamCloseUncertain = false
             var transferred = false
             try {
                 val stream = Files.newDirectoryStream(directory)
-                val opened = stream.use { s ->
-                    val secure = s as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
+                var openedKey: String
+                try {
+                    val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
                     val relative = directory.fileSystem.getPath(filename)
                     val options = mutableSetOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
                     if (create) options += StandardOpenOption.CREATE_NEW
-                    val ch = secure.newByteChannel(relative, options, PosixFilePermissions.asFileAttribute(FILE_PERMS))
-                        as? FileChannel ?: error("physical.discovery.file_channel")
+                    val raw = secure.newByteChannel(relative, options, PosixFilePermissions.asFileAttribute(FILE_PERMS))
+                    val ch = raw as? FileChannel ?: run {
+                        if (!runCleanup { raw.close() }) streamCloseUncertain = true
+                        error("physical.discovery.file_channel")
+                    }
+                    channel = ch
                     val attrs = Files.readAttributes(directory.resolve(filename), PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
                     check(attrs.isRegularFile && !attrs.isSymbolicLink && attrs.permissions() == FILE_PERMS && attrs.owner().name == ownerIdentity)
-                    ch to attrs.fileKey().toString()
+                    openedKey = attrs.fileKey().toString()
+                } finally {
+                    if (!runCleanup { stream.close() }) streamCloseUncertain = true
                 }
-                channel = opened.first
-                lock = try { channel.tryLock(0L, Long.MAX_VALUE, false) }
+                if (streamCloseUncertain) throw SlotOpenCleanupUncertainException()
+                val ownedChannel = checkNotNull(channel)
+                lock = try { ownedChannel.tryLock(0L, Long.MAX_VALUE, false) }
                 catch (_: OverlappingFileLockException) { error("physical.discovery.locked") }
                     ?: error("physical.discovery.locked")
                 if (create) {
                     val zeros = ByteBuffer.allocate(LocalPhysicalDiscoveryIndexFormatV1.INDEX_SLOT_BYTES)
                     var offset = 0L
                     while (zeros.hasRemaining()) {
-                        val written = channel.write(zeros, offset)
+                        val written = ownedChannel.write(zeros, offset)
                         check(written > 0)
                         offset += written
                     }
-                    channel.force(true)
+                    ownedChannel.force(true)
                 }
                 val identity = LocalPhysicalSpoolNativeIdentity(
                     LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1,
                     dirIdentity,
-                    opened.second,
+                    openedKey,
                     ownerIdentity,
                     cipherIdentity,
                 )
-                val result = OwnedSlot(channel, lock, processOwner, identity)
+                val result = OwnedSlot(DiscoverySlotIo.Channel(ownedChannel, checkNotNull(lock)), processOwner, identity)
                 transferred = true
                 return result
             } finally {
                 if (!transferred) {
-                    var ok = true
+                    var ok = !streamCloseUncertain
                     ok = runCleanup { if (lock?.isValid == true) lock.release() } && ok
                     ok = runCleanup { channel?.close() } && ok
                     if (ok) ok = processOwner.release()
@@ -405,17 +607,15 @@ internal class DesktopPhysicalDiscoveryArchiveFiles private constructor(
 
     override fun forceAllocationNode(digest: PayloadDigest): Boolean = try {
         val directory = checkNotNull(allocationNodeDirectory(digest, create = false))
-        val name = directory.fileSystem.getPath(digest.value)
-        requirePrivateArchiveFile(directory.resolve(name))
-        Files.newDirectoryStream(directory).use { stream ->
-            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
-            val owned = secure.newByteChannel(name, setOf<OpenOption>(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))
-            owned.use { channel ->
-                check(channel is FileChannel && channel.size() in ALLOCATION_NODE_ENVELOPE_BYTES.first.toLong()..ALLOCATION_NODE_ENVELOPE_BYTES.last.toLong())
-                channel.force(false)
-            }
-        }
-        FileChannel.open(directory, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+        val name = digest.value
+        val expectedIdentity = requirePrivateArchiveFile(directory.resolve(name))
+        DesktopPosixDiscoveryDirOps.forcePrivateFile(
+            directory = directory,
+            filename = name,
+            ownerIdentity = ownerIdentity,
+            expectedFileIdentity = expectedIdentity,
+            expectedBytes = ALLOCATION_NODE_ENVELOPE_BYTES,
+        )
         requireCurrentCustody()
         requireArchiveRootCurrent()
         true
@@ -528,11 +728,7 @@ internal class DesktopPhysicalDiscoveryArchiveFiles private constructor(
         check(attrs.isRegularFile && !attrs.isSymbolicLink &&
             attrs.permissions() == DesktopPhysicalDiscoverySlotFiles.FILE_PERMS &&
             attrs.owner().name == ownerIdentity)
-        Files.newDirectoryStream(bucketDir).use { stream ->
-            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
-            secure.deleteFile(bucketDir.fileSystem.getPath(filename))
-        }
-        FileChannel.open(bucketDir, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+        DesktopPosixDiscoveryDirOps.deletePrivateFile(bucketDir, filename, ownerIdentity)
         true
     } catch (_: NoSuchFileException) {
         true
@@ -553,30 +749,13 @@ internal class DesktopPhysicalDiscoveryArchiveFiles private constructor(
         val target = bucketDir.resolve(filename)
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return null
         val expectedIdentity = requirePrivateArchiveFile(target)
-        return Files.newDirectoryStream(bucketDir).use { stream ->
-            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
-            val ch = secure.newByteChannel(
-                bucketDir.fileSystem.getPath(filename),
-                setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS),
-            ) as? FileChannel ?: error("physical.discovery.file_channel")
-            ch.use { channel ->
-                val size = channel.size()
-                if (size !in expectedBytes.first.toLong()..expectedBytes.last.toLong()) return@use null
-                val out = ByteArray(size.toInt())
-                val buf = ByteBuffer.wrap(out)
-                var offset = 0L
-                while (buf.hasRemaining()) {
-                    val read = channel.read(buf, offset)
-                    if (read <= 0) { out.fill(0); return@use null }
-                    offset += read
-                }
-                if (channel.size() != size || requirePrivateArchiveFile(target) != expectedIdentity) {
-                    out.fill(0)
-                    return@use null
-                }
-                out
-            }
-        }
+        return DesktopPosixDiscoveryDirOps.readPrivateFile(
+            directory = bucketDir,
+            filename = filename,
+            ownerIdentity = ownerIdentity,
+            expectedFileIdentity = expectedIdentity,
+            expectedBytes = expectedBytes,
+        )
     }
 
     private fun createPrivateFile(
@@ -594,35 +773,12 @@ internal class DesktopPhysicalDiscoveryArchiveFiles private constructor(
     private fun createPrivateFile(bucketDir: Path, filename: String, bytes: ByteArray): LocalPhysicalDiscoveryArchiveCreateOutcome {
         requireBucketDir(bucketDir)
         return try {
-            Files.newDirectoryStream(bucketDir).use { stream ->
-                val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
-                val options = setOf<OpenOption>(
-                    StandardOpenOption.READ,
-                    StandardOpenOption.WRITE,
-                    StandardOpenOption.CREATE_NEW,
-                    LinkOption.NOFOLLOW_LINKS,
-                )
-                val ch = secure.newByteChannel(
-                    bucketDir.fileSystem.getPath(filename),
-                    options,
-                    PosixFilePermissions.asFileAttribute(DesktopPhysicalDiscoverySlotFiles.FILE_PERMS),
-                ) as? FileChannel ?: error("physical.discovery.file_channel")
-                ch.use { channel ->
-                    val buf = ByteBuffer.wrap(bytes)
-                    var offset = 0L
-                    while (buf.hasRemaining()) {
-                        val written = channel.write(buf, offset)
-                        check(written > 0)
-                        offset += written
-                    }
-                    channel.force(false)
-                }
-            }
-            val attrs = Files.readAttributes(bucketDir.resolve(filename), PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
-            check(attrs.isRegularFile && !attrs.isSymbolicLink &&
-                attrs.permissions() == DesktopPhysicalDiscoverySlotFiles.FILE_PERMS &&
-                attrs.owner().name == ownerIdentity)
-            FileChannel.open(bucketDir, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+            DesktopPosixDiscoveryDirOps.createPrivateFile(
+                directory = bucketDir,
+                filename = filename,
+                ownerIdentity = ownerIdentity,
+                bytes = bytes,
+            )
             LocalPhysicalDiscoveryArchiveCreateOutcome.CREATED
         } catch (_: FileAlreadyExistsException) {
             LocalPhysicalDiscoveryArchiveCreateOutcome.ALREADY_EXISTS
@@ -863,5 +1019,261 @@ internal object DesktopPhysicalDiscoveryIndex {
         return if (closed == LocalPhysicalSpoolClose.CLOSED) null to ordinary
         else null to LocalPhysicalDiscoveryIndexLoad.Unmatched.uncertainClose(
             LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE)
+    }
+}
+
+/**
+ * Directory-anchored POSIX file operations for discovery archive files. Uses
+ * [SecureDirectoryStream] when supplied by the JVM (Linux) and uses a kernel-anchored
+ * `O_DIRECTORY | O_NOFOLLOW` descriptor via [JvmPosixDirectoryAnchor] (`openat`, `fstat`,
+ * `fstatat(AT_SYMLINK_NOFOLLOW)`, `unlinkat`, `fsync`) on macOS (`macPosixPhysicalProfile`).
+ */
+internal object DesktopPosixDiscoveryDirOps {
+    fun forcePrivateFile(
+        directory: Path,
+        filename: String,
+        ownerIdentity: String,
+        expectedFileIdentity: String,
+        expectedBytes: IntRange,
+        anchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+    ) {
+        val relative = directory.fileSystem.getPath(filename)
+        val safeName = jvmSpoolSingleFilename(relative)
+        if (anchorFactory != null || macPosixPhysicalProfile(directory)) {
+            val dirStat = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(dirStat)
+            val anchor = anchorFactory?.invoke(directory)
+                ?: openMacPosixDirectoryAnchor(directory)
+                ?: error("physical.discovery.secure_dir")
+            anchor.use { held ->
+                requireAnchoredDirectoryMatches(held, dirStat)
+                held.openChildFile(safeName, read = false, write = true, createExclusive = false).use { file ->
+                    val openStamp = file.fstatFile()
+                    check(openStamp.size in expectedBytes.first.toLong()..expectedBytes.last.toLong())
+                    val target = directory.resolve(safeName)
+                    val pathStat = requireMatchingPrivatePath(target, ownerIdentity, expectedFileIdentity)
+                    requireAnchoredFileMatches(openStamp, pathStat)
+                    val childStamp = held.fstatChild(safeName) ?: error("physical.discovery.file_identity")
+                    requireAnchoredFileMatches(childStamp, pathStat)
+                    file.fsyncFile()
+                    val afterOpen = file.fstatFile()
+                    requireAnchoredFileMatches(afterOpen, requireMatchingPrivatePath(target, ownerIdentity, expectedFileIdentity))
+                }
+                held.fsyncDirectory()
+                requireAnchoredDirectoryMatches(held, dirStat)
+            }
+            return
+        }
+        Files.newDirectoryStream(directory).use { stream ->
+            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
+            val owned = secure.newByteChannel(relative, setOf<OpenOption>(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))
+            owned.use { channel ->
+                check(channel is FileChannel && channel.size() in expectedBytes.first.toLong()..expectedBytes.last.toLong())
+                channel.force(false)
+            }
+        }
+        requireMatchingPrivatePath(directory.resolve(safeName), ownerIdentity, expectedFileIdentity)
+        FileChannel.open(directory, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+    }
+
+    fun readPrivateFile(
+        directory: Path,
+        filename: String,
+        ownerIdentity: String,
+        expectedFileIdentity: String,
+        expectedBytes: IntRange,
+        anchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+    ): ByteArray? {
+        val relative = directory.fileSystem.getPath(filename)
+        val safeName = jvmSpoolSingleFilename(relative)
+        val target = directory.resolve(safeName)
+        if (anchorFactory != null || macPosixPhysicalProfile(directory)) {
+            val dirStat = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(dirStat)
+            val anchor = anchorFactory?.invoke(directory)
+                ?: openMacPosixDirectoryAnchor(directory)
+                ?: error("physical.discovery.secure_dir")
+            return anchor.use { held ->
+                requireAnchoredDirectoryMatches(held, dirStat)
+                held.openChildFile(safeName, read = true, write = false, createExclusive = false).use { file ->
+                    val openStamp = file.fstatFile()
+                    if (openStamp.size !in expectedBytes.first.toLong()..expectedBytes.last.toLong()) return@use null
+                    val beforePath = requireMatchingPrivatePath(target, ownerIdentity, expectedFileIdentity)
+                    requireAnchoredFileMatches(openStamp, beforePath)
+                    val out = ByteArray(openStamp.size.toInt())
+                    var transferred = false
+                    try {
+                        var offset = 0
+                        while (offset < out.size) {
+                            val read = file.preadAt(out, offset, out.size - offset, offset.toLong())
+                            if (read <= 0) return@use null
+                            offset += read
+                        }
+                        val afterPath = requireMatchingPrivatePath(target, ownerIdentity, expectedFileIdentity)
+                        val afterOpen = file.fstatFile()
+                        if (afterOpen.size != openStamp.size) return@use null
+                        requireAnchoredFileMatches(afterOpen, afterPath)
+                        val afterChild = held.fstatChild(safeName) ?: return@use null
+                        requireAnchoredFileMatches(afterChild, afterPath)
+                        requireAnchoredDirectoryMatches(held, dirStat)
+                        transferred = true
+                        out
+                    } finally {
+                        if (!transferred) out.fill(0)
+                    }
+                }
+            }
+        }
+        return Files.newDirectoryStream(directory).use { stream ->
+            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
+            val ch = secure.newByteChannel(
+                relative,
+                setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS),
+            ) as? FileChannel ?: error("physical.discovery.file_channel")
+            ch.use { channel ->
+                val size = channel.size()
+                if (size !in expectedBytes.first.toLong()..expectedBytes.last.toLong()) return@use null
+                val out = ByteArray(size.toInt())
+                var transferred = false
+                try {
+                    val buf = ByteBuffer.wrap(out)
+                    var offset = 0L
+                    while (buf.hasRemaining()) {
+                        val read = channel.read(buf, offset)
+                        if (read <= 0) return@use null
+                        offset += read
+                    }
+                    if (channel.size() != size) return@use null
+                    requireMatchingPrivatePath(target, ownerIdentity, expectedFileIdentity)
+                    transferred = true
+                    out
+                } finally {
+                    if (!transferred) out.fill(0)
+                }
+            }
+        }
+    }
+
+    fun createPrivateFile(
+        directory: Path,
+        filename: String,
+        ownerIdentity: String,
+        bytes: ByteArray,
+        anchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+    ) {
+        val relative = directory.fileSystem.getPath(filename)
+        val safeName = jvmSpoolSingleFilename(relative)
+        val target = directory.resolve(safeName)
+        if (anchorFactory != null || macPosixPhysicalProfile(directory)) {
+            val dirStat = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(dirStat)
+            val anchor = anchorFactory?.invoke(directory)
+                ?: openMacPosixDirectoryAnchor(directory)
+                ?: error("physical.discovery.secure_dir")
+            anchor.use { held ->
+                requireAnchoredDirectoryMatches(held, dirStat)
+                held.openChildFile(safeName, read = true, write = true, createExclusive = true).use { file ->
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val written = file.pwriteAt(bytes, offset, bytes.size - offset, offset.toLong())
+                        check(written > 0)
+                        offset += written
+                    }
+                    file.fsyncFile()
+                    val openStamp = file.fstatFile()
+                    val pathStat = requirePrivatePath(target, ownerIdentity)
+                    check(openStamp.size == bytes.size.toLong())
+                    requireAnchoredFileMatches(openStamp, pathStat)
+                    val childStamp = held.fstatChild(safeName) ?: error("physical.discovery.file_identity")
+                    requireAnchoredFileMatches(childStamp, pathStat)
+                }
+                held.fsyncDirectory()
+                requireAnchoredDirectoryMatches(held, dirStat)
+            }
+            return
+        }
+        Files.newDirectoryStream(directory).use { stream ->
+            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
+            val options = setOf<OpenOption>(
+                StandardOpenOption.READ,
+                StandardOpenOption.WRITE,
+                StandardOpenOption.CREATE_NEW,
+                LinkOption.NOFOLLOW_LINKS,
+            )
+            val ch = secure.newByteChannel(
+                relative,
+                options,
+                PosixFilePermissions.asFileAttribute(DesktopPhysicalDiscoverySlotFiles.FILE_PERMS),
+            ) as? FileChannel ?: error("physical.discovery.file_channel")
+            ch.use { channel ->
+                val buf = ByteBuffer.wrap(bytes)
+                var offset = 0L
+                while (buf.hasRemaining()) {
+                    val written = channel.write(buf, offset)
+                    check(written > 0)
+                    offset += written
+                }
+                channel.force(false)
+            }
+        }
+        requirePrivatePath(target, ownerIdentity)
+        FileChannel.open(directory, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+    }
+
+    fun deletePrivateFile(
+        directory: Path,
+        filename: String,
+        ownerIdentity: String,
+        anchorFactory: ((Path) -> JvmPosixDirectoryAnchor)? = null,
+    ) {
+        val relative = directory.fileSystem.getPath(filename)
+        val safeName = jvmSpoolSingleFilename(relative)
+        if (anchorFactory != null || macPosixPhysicalProfile(directory)) {
+            val dirStat = jvmSpoolStat(directory)
+            jvmSpoolRequirePrivateDirectory(dirStat)
+            val anchor = anchorFactory?.invoke(directory)
+                ?: openMacPosixDirectoryAnchor(directory)
+                ?: error("physical.discovery.secure_dir")
+            anchor.use { held ->
+                val dirStamp = requireAnchoredDirectoryMatches(held, dirStat)
+                val child = held.fstatChild(safeName) ?: throw NoSuchFileException(safeName)
+                check(child.isRegularFile && !child.isSymbolicLink && child.permissionBits == 0x180 &&
+                    child.uid == dirStamp.uid && child.links == 1)
+                val attrs = Files.readAttributes(directory.resolve(safeName), PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                check(attrs.owner().name == ownerIdentity)
+                if (!held.unlinkChildFile(safeName)) throw NoSuchFileException(safeName)
+                held.fsyncDirectory()
+                requireAnchoredDirectoryMatches(held, dirStat)
+            }
+            return
+        }
+        Files.newDirectoryStream(directory).use { stream ->
+            val secure = stream as? SecureDirectoryStream<Path> ?: error("physical.discovery.secure_dir")
+            secure.deleteFile(relative)
+        }
+        FileChannel.open(directory, setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
+    }
+
+    private fun requirePrivatePath(target: Path, ownerIdentity: String): JvmSpoolStat {
+        val attrs = Files.readAttributes(target, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        check(attrs.isRegularFile && !attrs.isSymbolicLink &&
+            attrs.permissions() == DesktopPhysicalDiscoverySlotFiles.FILE_PERMS &&
+            attrs.owner().name == ownerIdentity)
+        val stat = jvmSpoolStat(target)
+        check(stat.regularFile && !stat.symbolicLink && (stat.mode and 0xfffL) == 0x180L &&
+            stat.nlink == 1L && "${attrs.fileKey().javaClass.name}:${attrs.fileKey()}" == stat.identity)
+        return stat
+    }
+
+    private fun requireMatchingPrivatePath(target: Path, ownerIdentity: String, expectedFileIdentity: String): JvmSpoolStat {
+        val attrs = Files.readAttributes(target, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        check(attrs.isRegularFile && !attrs.isSymbolicLink &&
+            attrs.permissions() == DesktopPhysicalDiscoverySlotFiles.FILE_PERMS &&
+            attrs.owner().name == ownerIdentity &&
+            attrs.fileKey().toString() == expectedFileIdentity)
+        val stat = jvmSpoolStat(target)
+        check(stat.regularFile && !stat.symbolicLink && (stat.mode and 0xfffL) == 0x180L &&
+            stat.nlink == 1L && "${attrs.fileKey().javaClass.name}:${attrs.fileKey()}" == stat.identity)
+        return stat
     }
 }

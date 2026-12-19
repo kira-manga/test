@@ -28,6 +28,7 @@ internal object MacOriginalNative {
     private const val ACL_TYPE_EXTENDED = 0x00000100
     private const val ACL_FIRST_ENTRY = 0
     private const val O_RDONLY = 0x00000000
+    private const val O_WRONLY = 0x00000001
     private const val O_RDWR = 0x00000002
     private const val O_NONBLOCK = 0x00000004
     private const val O_NOFOLLOW = 0x00000100
@@ -35,6 +36,7 @@ internal object MacOriginalNative {
     private const val O_EXCL = 0x00000800
     private const val O_DIRECTORY = 0x00100000
     private const val O_CLOEXEC = 0x01000000
+    private const val AT_SYMLINK_NOFOLLOW = 0x0020
     private const val LOCK_EX = 2
     private const val LOCK_NB = 4
     private const val SEEKSET = 0
@@ -46,12 +48,13 @@ internal object MacOriginalNative {
     private const val MNT_LOCAL = 0x00001000
 
     /**
-     * x86_64 libSystem still exports the legacy 32-bit-inode `lstat`/`fstat`/`statfs` under the
-     * plain names; the structures below are the 64-bit-inode layouts, so Intel binds the
-     * `$INODE64` variants. arm64 only has the 64-bit-inode layout under the plain names.
+     * x86_64 libSystem still exports the legacy 32-bit-inode `lstat`/`fstat`/`fstatat`/`statfs`/
+     * `fdopendir`/`readdir` under the plain names; the structures below are the 64-bit-inode
+     * layouts, so Intel binds the `$INODE64` variants. arm64 only has the 64-bit-inode layout
+     * under the plain names.
      */
     private val library: MacOriginalLibC by lazy {
-        val inode64 = setOf("lstat", "fstat", "statfs")
+        val inode64 = setOf("lstat", "fstat", "fstatat", "statfs", "fdopendir", "readdir")
         val options = if (Platform.isIntel()) {
             mapOf(Library.OPTION_FUNCTION_MAPPER to com.sun.jna.FunctionMapper { _, method ->
                 if (method.name in inode64) method.name + "\$INODE64" else method.name
@@ -91,6 +94,109 @@ internal object MacOriginalNative {
         }
         stat.read()
         return stat.stamp()
+    }
+
+    /** Single-component relative no-follow stat anchored to an open directory descriptor. */
+    fun fstatat(dirfd: Int, name: String): MacOriginalStamp? {
+        requireSupported()
+        requireSingleEntryName(name)
+        val stat = MacStat()
+        if (library.fstatat(dirfd, name, stat.pointer, AT_SYMLINK_NOFOLLOW) != 0) {
+            val error = Native.getLastError()
+            if (error == ENOENT) return null
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        stat.read()
+        return stat.stamp()
+    }
+
+    /** Single-component relative no-follow file open anchored to an open directory descriptor. */
+    fun openatFile(dirfd: Int, name: String, read: Boolean, write: Boolean, createExclusive: Boolean): MacOriginalFd {
+        requireSupported()
+        requireSingleEntryName(name)
+        desktopKnown(read || write)
+        val access = when {
+            read && write -> O_RDWR
+            write -> O_WRONLY
+            else -> O_RDONLY
+        }
+        val flags = access or O_NOFOLLOW or O_CLOEXEC or
+            (if (createExclusive) O_CREAT or O_EXCL else O_NONBLOCK)
+        val fd = if (createExclusive) library.openat(dirfd, name, flags, FILE_MODE)
+        else library.openat(dirfd, name, flags)
+        if (fd >= 0) return MacOriginalFd(fd)
+        val error = Native.getLastError()
+        if (createExclusive && error == EEXIST) throw java.nio.file.FileAlreadyExistsException(name)
+        if (!createExclusive && error == ENOENT) throw java.nio.file.NoSuchFileException(name)
+        selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+
+    /** Bounded enumeration directly from an open directory descriptor via openat(".") + fdopendir + readdir. */
+    fun listDirectoryEntries(dirfd: Int, maxEntries: Int): List<String> {
+        requireSupported()
+        desktopKnown(maxEntries >= 0)
+        val subFd = library.openat(dirfd, ".", O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_CLOEXEC)
+        if (subFd < 0) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val dirPtr = library.fdopendir(subFd)
+        if (dirPtr == null) {
+            if (library.close(subFd) != 0) {
+                MacOriginalCloseState.markUncertain()
+                selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+            }
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        var bodyFailure: Throwable? = null
+        try {
+            val names = mutableListOf<String>()
+            while (true) {
+                Native.setLastError(0)
+                val entry = library.readdir(dirPtr)
+                if (entry == null) {
+                    val err = Native.getLastError()
+                    if (err != 0) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+                    break
+                }
+                // Darwin 64-bit-inode struct dirent: d_ino(0..7), d_seekoff(8..15), d_reclen(16..17),
+                // d_namlen(18..19), d_type(20), d_name(21..).
+                val namlen = entry.getShort(18L).toInt() and 0xffff
+                desktopKnown(namlen in 1..1023)
+                val name = entry.getByteArray(21L, namlen).decodeToString(throwOnInvalidSequence = true)
+                if (name == "." || name == "..") continue
+                desktopKnown(names.size < maxEntries)
+                names += name
+            }
+            return names
+        } catch (caught: Throwable) {
+            bodyFailure = caught
+            throw caught
+        } finally {
+            if (library.closedir(dirPtr) != 0) {
+                MacOriginalCloseState.markUncertain()
+                val closeFailure = try {
+                    selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                } catch (retired: Throwable) {
+                    retired
+                }
+                if (bodyFailure != null) closeFailure.addSuppressed(bodyFailure)
+                throw closeFailure
+            }
+        }
+    }
+
+    /** Single-component relative unlink of a non-directory entry anchored to an open directory descriptor. */
+    fun unlinkatFile(dirfd: Int, name: String): Boolean {
+        requireSupported()
+        requireSingleEntryName(name)
+        if (library.unlinkat(dirfd, name, 0) == 0) return true
+        val error = Native.getLastError()
+        if (error == ENOENT) return false
+        selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+
+    private fun requireSingleEntryName(name: String) {
+        if (name.isEmpty() || name == "." || name == ".." || '/' in name || '\u0000' in name) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
     }
 
     fun openDirectory(path: Path): MacOriginalFd {
@@ -535,8 +641,13 @@ internal class MacAttrList : Structure() {
 internal interface MacOriginalLibC : Library {
     fun lstat(path: String, buffer: Pointer): Int
     fun fstat(fd: Int, buffer: Pointer): Int
+    fun fstatat(dirfd: Int, path: String, buffer: Pointer, flag: Int): Int
     fun open(path: String, flags: Int, mode: Int): Int
+    fun openat(dirfd: Int, path: String, flags: Int, vararg args: Any): Int
     fun close(fd: Int): Int
+    fun fdopendir(fd: Int): Pointer?
+    fun readdir(dir: Pointer): Pointer?
+    fun closedir(dir: Pointer): Int
     fun mkdir(path: String, mode: Int): Int
     fun fchmod(fd: Int, mode: Int): Int
     fun fsync(fd: Int): Int
@@ -548,6 +659,7 @@ internal interface MacOriginalLibC : Library {
     fun pread(fd: Int, buffer: Pointer, count: NativeLong, offset: NativeLong): Long
     fun pwrite(fd: Int, buffer: Pointer, count: NativeLong, offset: NativeLong): Long
     fun unlink(path: String): Int
+    fun unlinkat(dirfd: Int, path: String, flag: Int): Int
     fun rmdir(path: String): Int
     fun getattrlist(path: String, attributes: Pointer, buffer: Pointer, size: NativeLong,
         options: NativeLong): Int
@@ -557,3 +669,136 @@ internal interface MacOriginalLibC : Library {
     fun acl_get_entry(acl: Pointer, entryId: Int, entry: PointerByReference): Int
     fun acl_free(pointer: Pointer): Int
 }
+
+/** Public POSIX metadata snapshot observed on an open macOS directory or anchored child entry. */
+public data class MacPosixEntryStamp(
+    public val device: Long,
+    public val inode: Long,
+    public val uid: Long,
+    public val gid: Long,
+    public val mode: Int,
+    public val links: Int,
+    public val size: Long,
+) {
+    public val isDirectory: Boolean get() = (mode and 0xf000) == 0x4000
+    public val isRegularFile: Boolean get() = (mode and 0xf000) == 0x8000
+    public val isSymbolicLink: Boolean get() = (mode and 0xf000) == 0xa000
+    public val permissionBits: Int get() = mode and 0xfff
+}
+
+/**
+ * Narrow kernel-anchored macOS regular-file handle opened strictly via `openat(dirfd, ...)` with
+ * `O_NOFOLLOW | O_CLOEXEC`. Every operation checks [MacOriginalCloseState] and [fstatFile] proves
+ * the open descriptor's own identity and absence of extended ACLs.
+ */
+public class MacPhysicalFileHandle internal constructor(
+    private val descriptor: MacOriginalFd,
+) : AutoCloseable {
+    public fun fstatFile(): MacPosixEntryStamp {
+        MacOriginalCloseState.requireConfirmed()
+        val fd = descriptor.fd
+        MacOriginalNative.requireNoExtendedAcl(fd)
+        return MacOriginalNative.fstat(fd).toPublicStamp()
+    }
+
+    public fun tryLockExclusive(): Boolean {
+        MacOriginalCloseState.requireConfirmed()
+        return MacOriginalNative.flockExclusive(descriptor.fd)
+    }
+
+    public fun preadAt(buffer: ByteArray, offset: Int, length: Int, position: Long): Int {
+        MacOriginalCloseState.requireConfirmed()
+        desktopKnown(position >= 0L)
+        return MacOriginalNative.transfer(descriptor.fd, buffer, offset, length, position, write = false)
+    }
+
+    public fun pwriteAt(bytes: ByteArray, offset: Int, length: Int, position: Long): Int {
+        MacOriginalCloseState.requireConfirmed()
+        desktopKnown(position >= 0L)
+        return MacOriginalNative.transfer(descriptor.fd, bytes, offset, length, position, write = true)
+    }
+
+    public fun fsyncFile() {
+        MacOriginalCloseState.requireConfirmed()
+        MacOriginalNative.fsync(descriptor.fd)
+    }
+
+    /** Closes the kernel fd first (never leaking it if another handle poisoned close state), then enforces close-state certainty. */
+    override fun close() {
+        descriptor.closeConfirmed()
+        MacOriginalCloseState.requireConfirmed()
+    }
+
+    override fun toString(): String = "MacPhysicalFileHandle([REDACTED])"
+}
+
+/**
+ * Narrow kernel-anchored macOS directory handle (`O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC`)
+ * for physical spool and discovery-index custody on macOS, where OpenJDK's `Files.newDirectoryStream`
+ * does not implement `SecureDirectoryStream`.
+ */
+public class MacPhysicalDirectoryHandle private constructor(
+    private val descriptor: MacOriginalFd,
+) : AutoCloseable {
+    public fun fstatDirectory(): MacPosixEntryStamp {
+        MacOriginalCloseState.requireConfirmed()
+        val fd = descriptor.fd
+        MacOriginalNative.requireNoExtendedAcl(fd)
+        return MacOriginalNative.fstat(fd).toPublicStamp()
+    }
+
+    public fun fstatChild(filename: String): MacPosixEntryStamp? {
+        MacOriginalCloseState.requireConfirmed()
+        return MacOriginalNative.fstatat(descriptor.fd, filename)?.toPublicStamp()
+    }
+
+    public fun openChildFile(filename: String, read: Boolean, write: Boolean, createExclusive: Boolean): MacPhysicalFileHandle {
+        MacOriginalCloseState.requireConfirmed()
+        return MacPhysicalFileHandle(
+            MacOriginalNative.openatFile(descriptor.fd, filename, read, write, createExclusive),
+        )
+    }
+
+    public fun listEntries(maxEntries: Int): List<String> {
+        MacOriginalCloseState.requireConfirmed()
+        return MacOriginalNative.listDirectoryEntries(descriptor.fd, maxEntries)
+    }
+
+    public fun unlinkChildFile(filename: String): Boolean {
+        MacOriginalCloseState.requireConfirmed()
+        return MacOriginalNative.unlinkatFile(descriptor.fd, filename)
+    }
+
+    public fun fsyncDirectory() {
+        MacOriginalCloseState.requireConfirmed()
+        MacOriginalNative.fsync(descriptor.fd)
+    }
+
+    /** Closes the kernel dirfd first (never leaking it if another handle poisoned close state), then enforces close-state certainty. */
+    override fun close() {
+        descriptor.closeConfirmed()
+        MacOriginalCloseState.requireConfirmed()
+    }
+
+    override fun toString(): String = "MacPhysicalDirectoryHandle([REDACTED])"
+
+    public companion object {
+        public fun open(directory: Path): MacPhysicalDirectoryHandle {
+            MacOriginalNative.requireSupported()
+            MacOriginalCloseState.requireConfirmed()
+            desktopKnown(directory.isAbsolute && directory.normalize() == directory &&
+                directory.fileSystem === java.nio.file.FileSystems.getDefault())
+            return MacPhysicalDirectoryHandle(MacOriginalNative.openDirectory(directory))
+        }
+    }
+}
+
+private fun MacOriginalStamp.toPublicStamp(): MacPosixEntryStamp = MacPosixEntryStamp(
+    device = device.toLong(),
+    inode = inode,
+    uid = uid.toLong() and 0xffffffffL,
+    gid = gid.toLong() and 0xffffffffL,
+    mode = mode,
+    links = links,
+    size = size,
+)
