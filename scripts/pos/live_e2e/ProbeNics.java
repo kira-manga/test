@@ -102,12 +102,17 @@ public class ProbeNics {
                         allows.setAccessible(true);
                         Object allowed = allows.invoke(null, policy, s);
                         Method allowsAddr = orgLanCls.getMethod("allows", String.class);
+                        Class<?> outKt = Class.forName("dev.p2pkit.transport.lan.JvmOutboundRouteKt");
+                        Method connEp = outKt.getDeclaredMethod("connectedLanEndpoint", java.net.Socket.class);
+                        connEp.setAccessible(true);
+                        Object ep = connEp.invoke(null, s);
                         System.out.println("P2PKIT_LIVE_CONNECT_OK local=" + s.getLocalSocketAddress()
                             + " localHost=" + s.getLocalAddress().getHostAddress()
                             + " remote=" + s.getRemoteSocketAddress()
                             + " remoteHost=" + s.getInetAddress().getHostAddress()
                             + " policyAllowsRemote=" + allowsAddr.invoke(policy, s.getInetAddress().getHostAddress())
-                            + " allowsJvmSocket=" + allowed);
+                            + " allowsJvmSocket=" + allowed
+                            + " connectedLanEndpoint=" + ep);
                     } catch (Throwable ct) {
                         System.out.println("P2PKIT_LIVE_CONNECT_ERR=" + ct);
                         ct.printStackTrace(System.out);

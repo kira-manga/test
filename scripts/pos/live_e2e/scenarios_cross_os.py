@@ -152,11 +152,13 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
             for sub in (Path("."), Path("UkkeraPOS")):
                 cand_java = root / sub / "runtime" / "bin" / "java.exe"
                 cand_app = root / sub / "app"
-                if cand_java.exists() and cand_app.exists():
+                if cand_java.exists() and not java_bin:
                     java_bin = str(cand_java)
+                if cand_app.exists() and not app_cp:
                     app_cp = str(cand_app / "*")
+                if java_bin and app_cp:
                     break
-            if java_bin:
+            if java_bin and app_cp:
                 break
         java_home = os.environ.get("JAVA_HOME", "")
         javac_bin = str(Path(java_home) / "bin" / "javac.exe") if java_home and (Path(java_home) / "bin" / "javac.exe").exists() else "javac"
@@ -164,7 +166,29 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
             java_bin = str(Path(java_home) / "bin" / "java.exe") if java_home and (Path(java_home) / "bin" / "java.exe").exists() else "java"
         probe_file = Path(__file__).resolve().parent / "ProbeNics.java"
         import tempfile
+        import zipfile
         with tempfile.TemporaryDirectory() as td:
+            if not app_cp:
+                # Extract P2pKit & Kotlin JARs directly from the installed MSIX package if WindowsApps ACL blocked direct read
+                msix_candidates = [
+                    Path(r"C:\Program Files\Ukkera POS Test Service Installer\UkkeraPOS-Test.msix"),
+                ]
+                for msix in msix_candidates:
+                    if msix.exists():
+                        jar_dir = Path(td) / "msix-jars"
+                        jar_dir.mkdir(exist_ok=True)
+                        extracted = 0
+                        with zipfile.ZipFile(msix, "r") as zf:
+                            for member in zf.namelist():
+                                low = member.lower()
+                                if low.endswith(".jar") and any(k in low for k in ("p2p-", "kotlin", "kotlinx")):
+                                    out_p = jar_dir / Path(member).name
+                                    out_p.write_bytes(zf.read(member))
+                                    extracted += 1
+                        if extracted > 0:
+                            app_cp = str(jar_dir / "*")
+                            print(f"[win-nic-probe:{stage}] extracted {extracted} jars from {msix}", flush=True)
+                        break
             c_cmd = [javac_bin, "--release", "17", "-d", td] + (["-cp", app_cp] if app_cp else []) + [str(probe_file)]
             rc_c = subprocess.run(c_cmd, capture_output=True, text=True, timeout=25)
             if rc_c.returncode != 0:
