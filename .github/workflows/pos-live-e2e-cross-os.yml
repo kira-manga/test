@@ -507,7 +507,9 @@ jobs:
             windows)
               UI_TEST_BASH="$(cygpath -aw "$BASH")"
               export UI_TEST_BASH
-              export JAVA_TOOL_OPTIONS="-Ddev.p2pkit.lan.trace=true -Ddev.p2pkit.lan.traceFrames=true"
+              WIN_SOCK_TMP="$(cygpath -aw "$HOME/.ukkera-pos-ipc")"
+              mkdir -p "$HOME/.ukkera-pos-ipc"
+              export JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$WIN_SOCK_TMP -Ddev.p2pkit.lan.trace=true"
               POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
               WIN_OUT_LOG="$(cygpath -aw "$report/windows-app-stdout.log")"
               WIN_ERR_LOG="$(cygpath -aw "$report/windows-app-stderr.log")"
@@ -518,6 +520,7 @@ jobs:
             macos)
               LAUNCH_CMD="open '$POS_APP'"
               READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
+              trap 'echo "=== macos LaunchAgent logs ==="; for f in "$HOME"/Library/Logs/*ukkera*/* "$HOME"/Library/Logs/com.ukkera.*/*; do if [[ -f "$f" ]]; then echo "--- $f ---"; tail -n 120 "$f"; cp "$f" "$report/$(basename "$f")" 2>/dev/null || true; fi; done' EXIT
               ;;
             android)
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
