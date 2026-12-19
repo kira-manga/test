@@ -284,7 +284,9 @@ def _macos_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: st
                 rc_c = subprocess.run(c_cmd, capture_output=True, text=True, timeout=25)
                 if rc_c.returncode == 0:
                     run_cp = f"{td}:{app_cp}" if app_cp else td
-                    r2 = subprocess.run(["java", "-cp", run_cp, "ProbeNics", target_ip, remote_ip, remote_port],
+                    # NEVER pass remote_ip/remote_port on macOS: opening a TCP socket from `java`
+                    # triggers a macOS Sequoia Local Network privacy alert for `hosted-compute-`!
+                    r2 = subprocess.run(["java", "-cp", run_cp, "ProbeNics", target_ip],
                                         capture_output=True, text=True, timeout=25)
                     print(f"[mac-nic-probe:{stage}] ProbeNics rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
                 else:
@@ -324,6 +326,8 @@ def _unlock_setup_if_locked(ui: PosLiveUiSession) -> bool:
 
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
+    if ui.platform == "macos":
+        _dismiss_macos_local_network_prompt(ui)
     _scroll_to_lan_section_top(ui)
     if _unlock_setup_if_locked(ui):
         _scroll_to_lan_section_top(ui)
