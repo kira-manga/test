@@ -79,15 +79,21 @@ def collect_screenshots(raw_dir: Path, out_dir: Path) -> tuple[list[dict], dict[
 
         for png in sorted(run_folder.rglob("*.png")):
             parts = png.parts
-            plat_bucket = "cross-os" if is_cross else "linux"
+            path_lower = "/".join(parts).lower()
+            is_cross_png = is_cross or any(tok in path_lower for tok in ("cross-os", "cross_os", "3way", "3-way"))
+            plat_bucket = "cross-os" if is_cross_png else "linux"
             feature_bucket = png.parent.name
-            if not is_cross:
+            if not is_cross_png:
                 for cand in ("windows", "macos", "linux", "android", "ios"):
-                    if cand in parts or cand in run_key.lower():
+                    if cand in parts or cand in path_lower:
                         plat_bucket = cand
                         break
             else:
-                feature_bucket = f"{run_key}_{png.parent.name}"
+                artifact_hint = next(
+                    (p for p in parts if any(t in p.lower() for t in ("cross-os", "3way", "master", "client"))),
+                    run_key,
+                )
+                feature_bucket = f"{artifact_hint}_{png.parent.name}" if png.parent.name != artifact_hint else artifact_hint
 
             dest_dir = screenshots_root / plat_bucket / feature_bucket
             dest_dir.mkdir(parents=True, exist_ok=True)
