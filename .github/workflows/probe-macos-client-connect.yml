@@ -12,11 +12,6 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            ui-client/verification/mobile-lan/frame-port.c
-
       - name: Probe en0 single-NIC (competing==0) + zero-IP utun/feth TCP L3 handshake
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,7 +29,77 @@ jobs:
           ditto "$APP" "$work/app/UkkeraPOS.app"
           hdiutil detach "$MNT" || true
 
-          cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$work/frame-port"
+          cat > "$work/frame-port.c" <<'CEOF'
+          #include <arpa/inet.h>
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <net/bpf.h>
+          #include <net/if.h>
+          #include <poll.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/ioctl.h>
+          #include <unistd.h>
+          int main(int argc, char **argv) {
+              if (argc < 2) return 2;
+              int fd = -1;
+              char path[32];
+              for (int i = 0; i < 64; i++) {
+                  snprintf(path, sizeof(path), "/dev/bpf%d", i);
+                  fd = open(path, O_RDWR);
+                  if (fd >= 0) break;
+              }
+              if (fd < 0) { perror("open bpf"); return 1; }
+              unsigned int blen = 65536;
+              ioctl(fd, BIOCSBLEN, &blen);
+              struct ifreq ifr;
+              memset(&ifr, 0, sizeof(ifr));
+              strncpy(ifr.ifr_name, argv[1], sizeof(ifr.ifr_name) - 1);
+              if (ioctl(fd, BIOCSETIF, &ifr) < 0) { perror("BIOCSETIF"); return 1; }
+              unsigned int one = 1;
+              ioctl(fd, BIOCIMMEDIATE, &one);
+              ioctl(fd, BIOCSHDRCMPLT, &one);
+              ioctl(fd, BIOCSSEESENT, &one);
+              ioctl(fd, BIOCPROMISC, &one);
+              ioctl(fd, BIOCGBLEN, &blen);
+              unsigned char zero[2] = {0, 0};
+              if (write(1, zero, 2) != 2) return 1;
+              unsigned char *buf = malloc(blen);
+              struct pollfd pfds[2] = {{fd, POLLIN, 0}, {0, POLLIN, 0}};
+              while (poll(pfds, 2, -1) > 0) {
+                  if (pfds[0].revents & POLLIN) {
+                      ssize_t n = read(fd, buf, blen);
+                      ssize_t off = 0;
+                      while (off + (ssize_t)sizeof(struct bpf_hdr) <= n) {
+                          struct bpf_hdr *bh = (struct bpf_hdr *)(buf + off);
+                          if (bh->bh_caplen <= 1514) {
+                              uint16_t be = htons((uint16_t)bh->bh_caplen);
+                              write(1, &be, 2);
+                              write(1, buf + off + bh->bh_hdrlen, bh->bh_caplen);
+                          }
+                          off += BPF_WORDALIGN(bh->bh_hdrlen + bh->bh_caplen);
+                      }
+                  }
+                  if (pfds[1].revents & POLLIN) {
+                      uint16_t be;
+                      if (read(0, &be, 2) != 2) break;
+                      uint16_t ln = ntohs(be);
+                      unsigned char fbuf[2048];
+                      size_t got = 0;
+                      while (got < ln) {
+                          ssize_t r = read(0, fbuf + got, ln - got);
+                          if (r <= 0) return 0;
+                          got += r;
+                      }
+                      write(fd, fbuf, ln);
+                  }
+                  if (pfds[1].revents & (POLLHUP | POLLERR)) break;
+              }
+              return 0;
+          }
+          CEOF
+          cc -O2 "$work/frame-port.c" -o "$work/frame-port"
 
           JAVA_BIN="$(which java)"
           JAVAC_BIN="$(which javac)"
