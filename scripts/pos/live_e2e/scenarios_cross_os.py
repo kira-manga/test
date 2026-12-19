@@ -1015,6 +1015,10 @@ def run_client(
             ):
                 print(f"[client:{ui.platform}] Detected active-session replacement prompt; confirming...", flush=True)
                 replaced = True
+                # Scroll back to top of SignInScreen so Password sits above the Replace checkbox before fill_password
+                for _ in range(4):
+                    ui.scroll_up(multiplier=2)
+                    time.sleep(0.15)
                 # Unconditionally call fill_password (do NOT gate on find_node("Password") because Android redacts password labels!)
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
@@ -1026,6 +1030,9 @@ def run_client(
                 unavail_retries += 1
                 print(f"[client:{ui.platform}] Transient auth busy/unavailable; retrying sign-in ({unavail_retries}/2)...", flush=True)
                 time.sleep(3.0)
+                for _ in range(4):
+                    ui.scroll_up(multiplier=2)
+                    time.sleep(0.15)
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(3.0)
