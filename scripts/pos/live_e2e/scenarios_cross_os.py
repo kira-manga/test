@@ -862,12 +862,11 @@ def run_client(
             for _ in range(12):
                 ui.scroll_down(multiplier=8)
                 time.sleep(0.05)
-        elif ui.platform == "ios":
-            for _ in range(12):
-                ui.scroll_down(multiplier=1)
-                time.sleep(0.05)
         for verify_try in range(4):
-            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=40)
+            if ui.platform == "ios":
+                if not ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=2500, scroll_attempts=16, direction="up"):
+                    ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=2500, scroll_attempts=16, direction="down")
+            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
             time.sleep(0.5)
             ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
             time.sleep(3.5)
@@ -886,11 +885,15 @@ def run_client(
 
         if ui.platform == "windows":
             _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
-        elif ui.platform == "macos":
+        elif ui.platform in ("macos", "ios"):
             _macos_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
 
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
-        iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
+        iface_fallback = (
+            "eth0" if ui.platform == "linux"
+            else (os.environ.get("L3_IFNAME") or "en0") if ui.platform == "ios"
+            else ("en0" if ui.platform == "macos" else ("wlan0" if ui.platform == "android" else "Ethernet"))
+        )
         _scroll_to_lan_section_top(ui)
 
         _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
@@ -909,9 +912,11 @@ def run_client(
         _dismiss_macos_local_network_prompt(ui)
 
         connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
+        if not connected and ui.platform == "ios":
+            connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=10000, scroll_attempts=16, direction="down")
         if not connected and ui.platform == "windows":
             _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
-        elif not connected and ui.platform == "macos":
+        elif not connected and ui.platform in ("macos", "ios"):
             _macos_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
         assert connected, \
             f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
