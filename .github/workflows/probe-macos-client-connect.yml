@@ -27,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          set -eu
           work="$RUNNER_TEMP/probe-mac"
           mkdir -p "$work/pkg" "$work/app" "$work/src"
           gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
@@ -46,9 +46,9 @@ jobs:
           APP_JARS="$APP_DIR/*"
 
           echo "=== 1. Inspect p2p-transport-lan & p2p-rpc classes ==="
-          for j in "$APP_DIR"/p2p-*.jar; do
+          for j in "$APP_DIR"/p2p-transport-lan-*.jar "$APP_DIR"/p2p-rpc-*.jar; do
             echo "--- $(basename "$j") ---"
-            jar tf "$j" | grep '\.class$' | head -n 50
+            jar tf "$j" | grep '\.class$' | grep -v '\$' | head -n 60 || true
           done
 
           echo "=== 2. Check javap on RpcPlatform & JvmLanTransport ==="
