@@ -175,12 +175,15 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=8, direction="up")
     ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
 
-    # Add grant sets: all 4 on fast desktop/Android; Cashier (15 grants) on iOS Simulator where AXe
-    # describe-ui scales linearly with rendered Grant cards (~35m for 34 cards vs ~5m for 15 cards)
-    # while still exposing all 13 live workspaces, TCP-9100 peripherals, cash drawer, and Arabic RTL.
+    # Add grant sets: all 4 on fast desktop/Android; Local administration (3 grants) + Cashier (15 grants)
+    # on iOS Simulator where AXe describe-ui scales linearly with rendered Grant cards (~22m for 18 cards
+    # vs ~40m for 34 cards) while exposing Sell, Orders (+Returns/Floor/Food/Kitchen/Fulfillment/Exceptions),
+    # Cash drawer, Catalog & prices, People & access, Devices (TCP-9100 peripherals + drawer kick), and Arabic RTL.
+    # Order Local administration FIRST on iOS (3 grants, no ceiling) then Cashier (15 grants, No ceiling)
+    # and assert both grant sets were actually clicked and added!
     grant_sets = [
-        ("Cashier: own sales and drawer", True),
         ("Local administration: employees, role templates and device admission", False),
+        ("Cashier: own sales and drawer", True),
     ] if ui.platform == "ios" else [
         ("Cashier: own sales and drawer", True),
         ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
@@ -190,27 +193,26 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     for idx, (gs_label, needs_ceiling) in enumerate(grant_sets):
         scroll_dir = "down" if idx == 0 else "up"
         if ui.platform == "ios":
-            if idx > 0:
-                for _ in range(3):
-                    ui.scroll_up(multiplier=1)
-                    time.sleep(0.05)
-            clicked_gs = None
-            for _gs_try in range(2):
-                clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=12, direction=scroll_dir)
-                if clicked_gs:
-                    break
-                time.sleep(1.0)
-            if clicked_gs:
-                if needs_ceiling:
-                    for _ in range(2):
-                        ui.scroll_down(multiplier=1)
-                        time.sleep(0.05)
-                    safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=8)
-                for _ in range(1):
+            alt_dir = "up" if scroll_dir == "down" else "down"
+            clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=12, direction=scroll_dir)
+            if not clicked_gs:
+                clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=16, direction=alt_dir)
+            assert clicked_gs, f"[ios] Failed to locate and click grant set: {gs_label!r}"
+            print(f"[ios] clicked grant set [{idx}]: {gs_label}", flush=True)
+            if needs_ceiling:
+                for _ in range(2):
                     ui.scroll_down(multiplier=1)
                     time.sleep(0.05)
-                if not safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8):
-                    safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=4)
+                clicked_ceil = safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=10)
+                assert clicked_ceil, f"[ios] Failed to click No ceiling for grant set: {gs_label!r}"
+            for _ in range(1):
+                ui.scroll_down(multiplier=1)
+                time.sleep(0.05)
+            added_gs = safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
+            if not added_gs:
+                added_gs = safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8, direction="up")
+            assert added_gs, f"[ios] Failed to add grants to review for grant set: {gs_label!r}"
+            print(f"[ios] added grant set [{idx}] to review: {gs_label}", flush=True)
         elif ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
             ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=28, direction=scroll_dir)
             if needs_ceiling:
@@ -586,6 +588,11 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         ("03_catalog", ["Catalog & prices", "Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
         ("05_cashier", ["Sell", "Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
         ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
+        ("02_people_roles", ["People & access", "People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
+    ] if ui.platform == "ios" else [
+        ("03_catalog", ["Catalog & prices", "Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
+        ("05_cashier", ["Sell", "Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
+        ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
         ("07_stock_purchasing", ["Stock"], "stock_inventory_en", "Inventory & Receiving workspace (EN)"),
         ("07_stock_purchasing", ["Purchasing"], "purchasing_suppliers_en", "Purchasing, Suppliers, POs, Invoices (EN)"),
         ("02_people_roles", ["People & access", "People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
@@ -640,7 +647,14 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
     if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=4):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
-        for ar_label, slug in (
+        ar_tour = (
+            ("بيع", "cashier_register_ar_rtl"),
+            ("الطلبات", "orders_ar_rtl"),
+            ("درج النقدية", "drawer_ar_rtl"),
+            ("الأصناف والأسعار", "catalog_ar_rtl"),
+            ("الأفراد والصلاحيات", "people_roles_ar_rtl"),
+            ("الأجهزة", "devices_peripherals_ar_rtl"),
+        ) if ui.platform == "ios" else (
             ("بيع", "cashier_register_ar_rtl"),
             ("الطلبات", "orders_ar_rtl"),
             ("درج النقدية", "drawer_ar_rtl"),
@@ -650,7 +664,8 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
             ("الأفراد والصلاحيات", "people_roles_ar_rtl"),
             ("المشتريات", "purchasing_ar_rtl"),
             ("الأجهزة", "devices_peripherals_ar_rtl"),
-        ):
+        )
+        for ar_label, slug in ar_tour:
             if _click_workspace_tab(ui, [ar_label], rtl=True):
                 time.sleep(0.8)
                 ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
@@ -662,6 +677,9 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
 def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
     """Feature 12: Enter Synthetic Training slot and assert ZERO TCP-9100 bytes are ever emitted."""
     tcp9100.reset()
+    if ui.platform == "ios":
+        if safe_click_any(ui, ["Sign out"], timeout_ms=3000, scroll_attempts=0):
+            time.sleep(0.8)
     safe_click_any(ui, ["Device choices", "Back to device choices"], timeout_ms=4000, scroll_attempts=12, direction="up")
     time.sleep(0.6)
     if ui.platform in ("windows", "macos", "linux"):
