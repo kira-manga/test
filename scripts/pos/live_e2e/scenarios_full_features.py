@@ -189,7 +189,13 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                 for _ in range(3):
                     ui.scroll_up(multiplier=1)
                     time.sleep(0.05)
-            if safe_click_any(ui, [gs_label], timeout_ms=4000, scroll_attempts=12, direction=scroll_dir):
+            clicked_gs = None
+            for _gs_try in range(2):
+                clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=12, direction=scroll_dir)
+                if clicked_gs:
+                    break
+                time.sleep(1.0)
+            if clicked_gs:
                 if needs_ceiling:
                     for _ in range(2):
                         ui.scroll_down(multiplier=1)
@@ -392,10 +398,32 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
 
 
+def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bool = False) -> str | None:
+    """Click a top workspace navigation tab, swiping the compact iOS horizontal tab strip when needed."""
+    if ui.platform != "ios":
+        return safe_click_any(ui, candidates, timeout_ms=5000, scroll_attempts=4, exact_only=True)
+    hit = safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0, exact_only=True)
+    if hit:
+        return hit
+    tab_y = max(120, min(int(ui.height * 0.175), 185))
+    x_right = max(int(ui.width * 0.85), 260)
+    x_left = min(int(ui.width * 0.15), 80)
+    # Forward sweep across the horizontal tab bar, then reverse sweep if needed
+    sweeps = ((x_left, x_right), (x_right, x_left)) if rtl else ((x_right, x_left), (x_left, x_right))
+    for x1, x2 in sweeps:
+        for _ in range(5):
+            ui.cmd("pointer.swipe", {"x1": x1, "y1": tab_y, "x2": x2, "y2": tab_y, "duration_ms": 250}, check=False)
+            time.sleep(0.35)
+            hit = safe_click_any(ui, candidates, timeout_ms=2000, scroll_attempts=0, exact_only=True)
+            if hit:
+                return hit
+    return safe_click_any(ui, candidates, timeout_ms=3000, scroll_attempts=2)
+
+
 def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
     """Feature 4: Configure TCP-9100 loopback printer/drawer, verify ESC p kick + unreachable-port fail-closed UX + EAN-13 scale label decode."""
     # Navigate to Devices / Peripherals
-    clicked_nav = safe_click_any(ui, ["Devices", "Setup", "Settings"], timeout_ms=6000, scroll_attempts=4)
+    clicked_nav = _click_workspace_tab(ui, ["Devices", "Setup", "Settings"])
     print(f"[{ui.platform}] peripherals: opened nav={clicked_nav!r}", flush=True)
     time.sleep(0.8)
     assert ui.find_node("Station peripherals & hardware tests", timeout_ms=8000, scroll_attempts=6), \
@@ -411,7 +439,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     # Port already defaults to "9100" in LocalPeripheralStationConfig; on Android Compose,
     # tapping the static "Port" label leaves focus on the adjacent Printer IP EditText,
     # and on Windows Compose re-entering a pre-filled field via text.replace can duplicate digits.
-    if ui.platform not in ("android", "windows"):
+    if ui.platform not in ("android", "windows", "ios"):
         ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -474,7 +502,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
 
     # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
-    if safe_click_any(ui, ["Cash drawer", "Drawer"], timeout_ms=5000, scroll_attempts=4, direction="up"):
+    if _click_workspace_tab(ui, ["Cash drawer", "Drawer"]):
         time.sleep(0.8)
         ui.screenshot("04_peripherals_drawer", "cash_drawer_workspace", "Cash Drawer workspace")
         if safe_click_any(ui, ["Open cash drawer (No Sale)", "Open Cash Drawer (No Sale)"], timeout_ms=4000, scroll_attempts=6):
@@ -497,7 +525,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
     ]
     for feature, nav_labels, slug, caption in workspace_tour:
-        if safe_click_any(ui, nav_labels, timeout_ms=4000, scroll_attempts=4, exact_only=True):
+        if _click_workspace_tab(ui, nav_labels):
             time.sleep(0.9)
             ui.screenshot(feature, slug, caption)
             # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen workflow, Fulfillment & delivery, Exceptions & reconciliation)
@@ -555,7 +583,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
             ("المشتريات", "purchasing_ar_rtl"),
             ("الأجهزة", "devices_peripherals_ar_rtl"),
         ):
-            if safe_click_any(ui, [ar_label], timeout_ms=2500, scroll_attempts=3):
+            if _click_workspace_tab(ui, [ar_label], rtl=True):
                 time.sleep(0.8)
                 ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
         # Toggle back to English

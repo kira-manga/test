@@ -42,14 +42,32 @@ def cert_fingerprint_sha256(cert_path: Path) -> str:
     return hashlib.sha256(der).hexdigest()
 
 
+def _find_openssl_bin() -> str:
+    """Prefer OpenSSL 3 (e.g. Homebrew on macOS) over macOS LibreSSL which lacks `pkeyutl -rawin`."""
+    for cand in (
+        "/opt/homebrew/opt/openssl@3/bin/openssl",
+        "/usr/local/opt/openssl@3/bin/openssl",
+        "/opt/homebrew/bin/openssl",
+    ):
+        if Path(cand).is_file():
+            return cand
+    return "openssl"
+
+
 def sign_nonce_ed25519(key_path: Path, nonce_bytes: bytes) -> str:
+    try:
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
+        key = load_pem_private_key(key_path.read_bytes(), password=None)
+        return base64.b64encode(key.sign(nonce_bytes)).decode("ascii")
+    except ImportError:
+        pass
     import tempfile
     with tempfile.NamedTemporaryFile(delete=False) as tf_in, tempfile.NamedTemporaryFile(delete=False) as tf_sig:
         in_p, sig_p = Path(tf_in.name), Path(tf_sig.name)
     try:
         in_p.write_bytes(nonce_bytes)
         subprocess.run(
-            ["openssl", "pkeyutl", "-sign", "-inkey", str(key_path), "-rawin", "-in", str(in_p), "-out", str(sig_p)],
+            [_find_openssl_bin(), "pkeyutl", "-sign", "-inkey", str(key_path), "-rawin", "-in", str(in_p), "-out", str(sig_p)],
             check=True,
         )
         return base64.b64encode(sig_p.read_bytes()).decode("ascii")
@@ -59,18 +77,28 @@ def sign_nonce_ed25519(key_path: Path, nonce_bytes: bytes) -> str:
 
 
 def verify_nonce_ed25519(cert_path: Path, nonce_bytes: bytes, sig_b64: str) -> bool:
+    try:
+        from cryptography import x509
+        cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
+        cert.public_key().verify(base64.b64decode(sig_b64), nonce_bytes)
+        return True
+    except ImportError:
+        pass
+    except Exception:
+        return False
     import tempfile
     with tempfile.NamedTemporaryFile(delete=False) as tf_in, \
          tempfile.NamedTemporaryFile(delete=False) as tf_sig, \
          tempfile.NamedTemporaryFile(delete=False) as tf_pub:
         in_p, sig_p, pub_p = Path(tf_in.name), Path(tf_sig.name), Path(tf_pub.name)
     try:
+        openssl = _find_openssl_bin()
         in_p.write_bytes(nonce_bytes)
         sig_p.write_bytes(base64.b64decode(sig_b64))
-        pub = subprocess.check_output(["openssl", "x509", "-in", str(cert_path), "-pubkey", "-noout"])
+        pub = subprocess.check_output([openssl, "x509", "-in", str(cert_path), "-pubkey", "-noout"])
         pub_p.write_bytes(pub)
         res = subprocess.run(
-            ["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub_p), "-rawin", "-in", str(in_p), "-sigfile", str(sig_p)],
+            [openssl, "pkeyutl", "-verify", "-pubin", "-inkey", str(pub_p), "-rawin", "-in", str(in_p), "-sigfile", str(sig_p)],
             capture_output=True,
         )
         return res.returncode == 0
