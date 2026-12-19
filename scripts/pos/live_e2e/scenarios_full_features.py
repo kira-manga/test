@@ -540,8 +540,8 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
             ui.screenshot("03_catalog", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
 
     # Test unreachable port fail-closed timeout UX (port 19999) — scroll UP back to Port field!
-    if ui.platform == "android":
-        # On Android Compose, target the actual EditText holding "9100" / "19999" so we never overwrite Printer IP
+    if ui.platform in ("android", "ios"):
+        # On Android/iOS Compose, target the actual EditText/textbox holding "9100" / "19999" so we never overwrite Printer IP
         ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
     elif ui.platform == "windows":
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
@@ -558,7 +558,7 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
 
     # Restore valid 127.0.0.1:9100 (or 10.0.2.2:9100) for checkout receipts
-    if ui.platform == "android":
+    if ui.platform in ("android", "ios"):
         ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
     elif ui.platform == "windows":
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)

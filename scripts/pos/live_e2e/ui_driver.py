@@ -456,9 +456,23 @@ class PosLiveUiSession:
         )
         if is_header_clipped:
             top_margin = 125
+        elif self.platform == "ios":
+            # On iPhone (402x874), TopAppBar (y=60..124, containing 'العربية'/Lock/Sign out)
+            # and the Workspace Tab LazyRow (y=124..186) are sticky overlays above scrollable content.
+            # Keep body controls below y=200 so taps never accidentally hit 'العربية' or tabs!
+            node_text = " ".join(str(node.get(k) or "") for k in ("name", "label", "text", "value"))
+            is_ios_sticky_header = any(
+                hdr in node_text
+                for hdr in (
+                    "العربية", "English", "Sign out", "تسجيل الخروج",
+                    "Lock now", "القفل الآن", "Device choices", "Back to device choices",
+                    "Lock setup", "Review setup again", "Switch language", "تغيير اللغة",
+                )
+            )
+            top_margin = 55 if is_ios_sticky_header else 200
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
-        bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 40)
+        bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:
@@ -530,7 +544,10 @@ class PosLiveUiSession:
                     dist = abs(cy - (self.height / 2.0))
                     # Proportional scroll distance so deep Grant lists scroll quickly on macOS/Windows.
                     boost = max(1, min(14, int(dist / 140.0)))
-                    want_up = cy < 130
+                    want_up = cy < (200 if self.platform == "ios" else 130)
+                    if self.platform == "ios" and want_up and cy >= 65 and stuck_count >= 1:
+                        # Already at top of scroll container on a non-tabbed screen (e.g. onboarding header); safe to click.
+                        break
                     if stuck_count >= 2:
                         # Either we hit the viewport boundary or accessibility reports clamped sentinel bounds
                         # for offscreen nodes (e.g., Windows JAB y<=0). Flip direction to sweep the other way.
