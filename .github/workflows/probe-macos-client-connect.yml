@@ -44,17 +44,21 @@ jobs:
           APP_DIR="$work/app/UkkeraPOS.app/Contents/app"
           APP_JARS="$APP_DIR/*"
 
-          echo "=== 1. Check all Mac* classes & native libs inside p2p-transport-lan ==="
+          echo "=== 1. Non-.class resources in p2p-transport-lan & dylibs in UkkeraPOS.app ==="
           LAN_JAR="$(ls "$APP_DIR"/p2p-transport-lan-*.jar | head -n 1)"
-          jar tf "$LAN_JAR" | grep -iE "mac|dylib|so|jni|OrganizationLan|JvmLan" | grep -v '\$' || true
+          jar tf "$LAN_JAR" | grep -v '\.class$' || true
+          echo "--- dylibs in UkkeraPOS.app ---"
+          find "$work/app/UkkeraPOS.app" -name "*.dylib" -o -name "*p2p*" | head -n 60 || true
 
-          echo "=== 2. javap JvmOrganizationLanFactory / JvmOrganizationLanKt / MacLanBinding ==="
-          for c in dev.p2pkit.transport.lan.JvmOrganizationLanFactory dev.p2pkit.transport.lan.JvmOrganizationLanKt dev.p2pkit.transport.lan.MacLanBinding dev.p2pkit.transport.lan.MacLanArtifact dev.p2pkit.transport.lan.JvmLanTransportFactory; do
+          echo "=== 2. javap -p -c JvmOrganizationLanFactory / MacLanNativeLoader / MacLanInstalledBundle ==="
+          for c in dev.p2pkit.transport.lan.JvmOrganizationLanFactory dev.p2pkit.transport.lan.MacLanNativeLoader dev.p2pkit.transport.lan.MacLanInstalledBundle dev.p2pkit.transport.lan.MacLanBinding; do
             echo "--- $c ---"
             javap -p -cp "$APP_JARS" "$c" || true
           done
+          echo "--- javap -c JvmOrganizationLanFactory.build ---"
+          javap -p -c -cp "$APP_JARS" dev.p2pkit.transport.lan.JvmOrganizationLanFactory || true
 
-          echo "=== 3. Invoke JvmOrganizationLanFactory / JvmLanTransportFactory on feth80 & en0 ==="
+          echo "=== 3. Invoke organizationJvmSelection, readJvmLanSocketSnapshot, MacLanNativeLoader, MacLanBinding ==="
           cat > "$work/src/ProbeMacLan.java" <<'EOF'
           import dev.p2pkit.transport.lan.*;
           import java.lang.reflect.*;
@@ -75,44 +79,83 @@ jobs:
                   }
 
                   OrganizationLan lan = new OrganizationLan(List.of("192.168.137.0/24"), "feth80", "192.168.137.32", 0);
-                  System.out.println("-- Testing JvmOrganizationLanKt / JvmLanBindingKt --");
-                  for (String cn : new String[]{
-                      "dev.p2pkit.transport.lan.JvmOrganizationLanKt",
-                      "dev.p2pkit.transport.lan.JvmLanBindingKt",
-                      "dev.p2pkit.transport.lan.MacLanBinding",
-                      "dev.p2pkit.transport.lan.JvmOrganizationLanFactory"
-                  }) {
-                      try {
-                          Class<?> c = Class.forName(cn);
-                          for (Method m : c.getDeclaredMethods()) {
-                              if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == OrganizationLan.class) {
-                                  m.setAccessible(true);
-                                  System.out.println("Calling " + cn + "." + m.getName() + "(lan)...");
-                                  try {
-                                      Object r = m.invoke(Modifier.isStatic(m.getModifiers()) ? null : c.getField("INSTANCE").get(null), lan);
-                                      System.out.println("  RESULT: " + r);
-                                  } catch (Throwable t) {
-                                      System.out.println("  THREW: " + (t instanceof InvocationTargetException ? t.getCause() : t));
-                                      (t instanceof InvocationTargetException ? t.getCause() : t).printStackTrace(System.out);
-                                  }
-                              }
-                          }
-                      } catch (Throwable t) {
-                          System.out.println("Err inspecting " + cn + ": " + t);
-                      }
+                  System.out.println("-- readJvmLanSocketSnapshot() --");
+                  try {
+                      Object snap = JvmOrganizationLanKt.readJvmLanSocketSnapshot();
+                      System.out.println("  snap = " + snap);
+                  } catch (Throwable t) {
+                      System.out.println("  snap THREW: " + t);
+                      t.printStackTrace(System.out);
                   }
 
-                  System.out.println("-- Testing actual P2pKit RpcClient connect over feth80 -> 192.168.137.32 --");
-                  try (ServerSocket ss = new ServerSocket(0, 10, InetAddress.getByName("192.168.137.32"))) {
-                      int port = ss.getLocalPort();
-                      System.out.println("Local ServerSocket listening on 192.168.137.32:" + port);
-                      // Invoke JvmLanDataTransport or JvmOrganizationLanFactory.createDataTransport
-                      var idStore = com.ukkera.pos.security.MacLoginKeychainSecureIdentityStore.Companion.open();
-                      var rpcPlat = dev.p2pkit.rpc.RpcPlatformJvmKt.jvm(dev.p2pkit.rpc.RpcPlatform.Companion, idStore);
-                      System.out.println("rpcPlat=" + rpcPlat);
-                      for (Method m : rpcPlat.getClass().getDeclaredMethods()) {
-                          System.out.println("  rpcPlat method: " + m);
+                  System.out.println("-- organizationJvmSelection(lan, null) --");
+                  try {
+                      Object sel = JvmOrganizationLanKt.organizationJvmSelection$default(lan, null, 2, null);
+                      System.out.println("  sel = " + sel);
+                  } catch (Throwable t) {
+                      System.out.println("  sel THREW: " + t);
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("-- organizationJvmTarget(lan, null) --");
+                  try {
+                      Object tgt = JvmOrganizationLanKt.organizationJvmTarget$default(lan, null, 2, null);
+                      System.out.println("  tgt = " + tgt);
+                  } catch (Throwable t) {
+                      System.out.println("  tgt THREW: " + t);
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("-- MacLanNativeLoader methods --");
+                  try {
+                      Class<?> loaderCls = Class.forName("dev.p2pkit.transport.lan.MacLanNativeLoader");
+                      Object inst = null;
+                      try { inst = loaderCls.getField("INSTANCE").get(null); } catch (Throwable ignored) {}
+                      for (Method m : loaderCls.getDeclaredMethods()) {
+                          if (m.getParameterCount() == 0 && !m.getName().contains("$")) {
+                              m.setAccessible(true);
+                              System.out.println("  Calling MacLanNativeLoader." + m.getName() + "()...");
+                              try {
+                                  System.out.println("    RESULT = " + m.invoke(Modifier.isStatic(m.getModifiers()) ? null : inst));
+                              } catch (Throwable t) {
+                                  Throwable c = (t instanceof InvocationTargetException) ? t.getCause() : t;
+                                  System.out.println("    THREW = " + c);
+                                  c.printStackTrace(System.out);
+                              }
+                          }
                       }
+                  } catch (Throwable t) {
+                      t.printStackTrace(System.out);
+                  }
+
+                  System.out.println("-- MacLanBinding(lan) + activate() + target() + socket() --");
+                  try {
+                      Constructor<?> ctor = null;
+                      for (Constructor<?> cc : MacLanBinding.class.getDeclaredConstructors()) {
+                          if (cc.getParameterCount() == 7) { ctor = cc; break; }
+                      }
+                      ctor.setAccessible(true);
+                      MacLanBinding binding = (MacLanBinding) ctor.newInstance(lan, null, null, null, null, 30, null);
+                      System.out.println("  binding created = " + binding);
+                      binding.activate();
+                      System.out.println("  binding.activate() OK");
+                      System.out.println("  binding.target() = " + binding.target());
+                      Socket s = binding.socket();
+                      System.out.println("  binding.socket() = " + s);
+                      try (ServerSocket ss = new ServerSocket(0, 10, InetAddress.getByName("192.168.137.32"))) {
+                          int port = ss.getLocalPort();
+                          System.out.println("  Connecting MacLanSocket to 192.168.137.32:" + port + "...");
+                          s.connect(new InetSocketAddress("192.168.137.32", port), 3000);
+                          System.out.println("  CONNECTED! local=" + s.getLocalSocketAddress() + " remote=" + s.getRemoteSocketAddress());
+                          System.out.println("  binding.allows(s) = " + binding.allows(s));
+                          s.close();
+                      }
+                      binding.retire();
+                      System.out.println("  binding.retire() OK");
+                  } catch (Throwable t) {
+                      Throwable c = (t instanceof InvocationTargetException) ? t.getCause() : t;
+                      System.out.println("  MacLanBinding THREW: " + c);
+                      c.printStackTrace(System.out);
                   }
               }
           }
