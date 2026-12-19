@@ -348,11 +348,7 @@ jobs:
               APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
               BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
               xcrun simctl list devices available -j > "$work/sims.json"
-              SIM_UDID="$(python3 -c '
-              import json
-              data = json.load(open("'"$work"'/sims.json"))["devices"]
-              print(next(d["udid"] for k in reversed(sorted(data)) if ".iOS-" in k for d in data[k] if d["name"].startswith("iPhone") and d["isAvailable"]))
-              ')"
+              SIM_UDID="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["devices"]; print(next(x["udid"] for k in reversed(sorted(d)) if ".iOS-" in k for x in d[k] if x["name"].startswith("iPhone") and x["isAvailable"]))' "$work/sims.json")"
               xcrun simctl bootstatus "$SIM_UDID" -b
               xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
               SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
