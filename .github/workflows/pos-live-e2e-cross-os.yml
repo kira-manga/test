@@ -21,7 +21,7 @@ on:
         default: '50302022242'
       windows_service_msi_run_id:
         type: string
-        default: '50390969556'
+        default: '50440243425'
       macos_run_id:
         type: string
         default: '50365899345'
