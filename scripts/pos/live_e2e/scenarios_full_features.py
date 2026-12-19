@@ -218,9 +218,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(18):
-            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 130, "steps": 8, "end_hold_ms": 0}, check=False)
-            time.sleep(0.08)
+        for _ in range(65):
+            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
+            time.sleep(0.05)
     if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 45):
         ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=12, direction="up")
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
@@ -234,9 +234,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(22):
-            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 130, "steps": 8, "end_hold_ms": 0}, check=False)
-            time.sleep(0.08)
+        for _ in range(85):
+            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
+            time.sleep(0.05)
 
     ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=60)
     ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
