@@ -61,6 +61,9 @@ fun main(args: Array<String>) {
         }
         kotlin.system.exitProcess(code)
     }
+    // Configure short owner-only AF_UNIX tmpdir before interactive composition opens any
+    // Selector/UnixDomainSockets (read-only probes and --service mode remain untouched above).
+    DesktopWindowsUnixSocketTmpDir.configure()
     val composition = DesktopClientComposition.observe()
     val dependencies = AppDependencies(
         platform = PlatformCapabilities(PlatformFamily.DESKTOP),

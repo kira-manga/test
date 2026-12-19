@@ -507,9 +507,6 @@ jobs:
             windows)
               UI_TEST_BASH="$(cygpath -aw "$BASH")"
               export UI_TEST_BASH
-              WIN_SOCK_TMP="$(cygpath -aw "$HOME/.ukkera-pos-ipc")"
-              mkdir -p "$HOME/.ukkera-pos-ipc"
-              export JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$WIN_SOCK_TMP -Ddev.p2pkit.lan.trace=true"
               POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
               WIN_OUT_LOG="$(cygpath -aw "$report/windows-app-stdout.log")"
               WIN_ERR_LOG="$(cygpath -aw "$report/windows-app-stderr.log")"
