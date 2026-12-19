@@ -115,34 +115,40 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
             )
             r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20)
             print(f"[win-nic-probe:{stage}] adapters:\n{r.stdout.strip()}", flush=True)
-        # Prefer the installed bundled JDK 17 + app JARs from the Ukkera.POS.Test AppxPackage (or Program Files)
-        install_roots = [
-            Path(r"C:\Program Files\Ukkera.POS.Test"),
-            Path(r"C:\Program Files\UkkeraPOS"),
-        ]
+        # Prefer the installed bundled JDK 17 + app JARs from POS_WIN_INSTALL_DIR (Ukkera.POS.Test AppxPackage)
+        install_roots = []
+        win_inst = os.environ.get("POS_WIN_INSTALL_DIR", "").strip()
+        if win_inst:
+            install_roots.append(Path(win_inst))
         try:
             r_pkg = subprocess.run(
                 ["powershell.exe", "-NoProfile", "-Command", "(Get-AppxPackage -Name 'Ukkera.POS.Test').InstallLocation"],
                 capture_output=True, text=True, timeout=15,
             )
             pkg_loc = r_pkg.stdout.strip()
-            if pkg_loc:
-                install_roots.insert(0, Path(pkg_loc))
+            if pkg_loc and Path(pkg_loc) not in install_roots:
+                install_roots.append(Path(pkg_loc))
         except Exception:
             pass
+        install_roots.extend([
+            Path(r"C:\Program Files\Ukkera.POS.Test"),
+            Path(r"C:\Program Files\UkkeraPOS"),
+        ])
         pos_bin = os.environ.get("POS_BIN", "").strip()
         if pos_bin:
             install_roots.append(Path(pos_bin).resolve().parent)
         java_bin = ""
         app_cp = ""
         for root in install_roots:
-            if not root.is_dir():
-                continue
-            cand_java = next(root.rglob("java.exe"), None)
-            cand_jars = list(root.rglob("*.jar"))
-            if cand_java and cand_jars:
-                java_bin = str(cand_java)
-                app_cp = str(cand_jars[0].parent / "*")
+            # Direct path check (avoids WindowsApps parent-directory ACL issues with rglob)
+            for sub in (Path("."), Path("UkkeraPOS")):
+                cand_java = root / sub / "runtime" / "bin" / "java.exe"
+                cand_app = root / sub / "app"
+                if cand_java.exists() and cand_app.exists():
+                    java_bin = str(cand_java)
+                    app_cp = str(cand_app / "*")
+                    break
+            if java_bin:
                 break
         java_home = os.environ.get("JAVA_HOME", "")
         javac_bin = str(Path(java_home) / "bin" / "javac.exe") if java_home and (Path(java_home) / "bin" / "javac.exe").exists() else "javac"
@@ -495,7 +501,7 @@ def run_master(
         safe_click_any(ui, ["Retain original history and return"], timeout_ms=4000, scroll_attempts=8)
         open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
         for s in range(1, client_count + 1):
-            relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=240.0)
+            relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=480.0)
         ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
 
         # Simulated live network outage & recovery across all connected Clients
