@@ -6,7 +6,7 @@ on:
 jobs:
   probe:
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -71,93 +71,10 @@ jobs:
           foreach ($cls in $uniqueTargets) {
             Write-Host ">>> JAVAP $cls <<<"
             $out = & $javap -cp $cp -p -c $cls 2>&1 | Out-String
-            if ($out.Length -gt 14000) {
-              Write-Host ($out.Substring(0, 14000))
+            if ($out.Length -gt 20000) {
+              Write-Host ($out.Substring(0, 20000))
               Write-Host "... [TRUNCATED len=$($out.Length)] ..."
             } else {
               Write-Host $out
             }
           }
-
-      - name: Configure Azure-safe single-NIC 192.168.137.31 + run ProbeWinClientConnect
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $work = Join-Path $env:RUNNER_TEMP 'win-probe'
-          $pkg = Get-AppxPackage -Name 'Ukkera.POS.Test'
-          $javaExe = (Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter 'java.exe' | Select-Object -First 1).FullName
-          $jdk17Bin = (Get-ChildItem 'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17*\x64\bin' -Directory | Select-Object -First 1).FullName
-          $allJars = Get-ChildItem -Path $pkg.InstallLocation -Recurse -Filter '*.jar'
-          $cp = ($allJars | ForEach-Object { $_.FullName }) -join ';'
-
-          $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
-          $ifIdx = $defRoute.InterfaceIndex
-          $ifName = (Get-NetAdapter -InterfaceIndex $ifIdx).Name
-          $curIpObj = Get-NetIPAddress -InterfaceIndex $ifIdx -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
-          $curIp = $curIpObj.IPAddress
-          $curPrefix = [int]$curIpObj.PrefixLength
-          $maskInt = ([uint32]::MaxValue -shl (32 - $curPrefix)) -band [uint32]::MaxValue
-          $curMask = '{0}.{1}.{2}.{3}' -f (($maskInt -shr 24) -band 255), (($maskInt -shr 16) -band 255), (($maskInt -shr 8) -band 255), ($maskInt -band 255)
-          $curGw = $defRoute.NextHop
-          $curDns = @((Get-DnsClientServerAddress -InterfaceIndex $ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { $_ })
-          Get-NetAdapter -IncludeHidden | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceIndex -ne $ifIdx -and $_.InterfaceDescription -notmatch 'Loopback' -and $_.Name -notmatch 'Loopback' } | ForEach-Object {
-            Disable-NetAdapter -Name $_.Name -IncludeHidden -Confirm:$false -ErrorAction SilentlyContinue
-          }
-          & netsh interface ipv4 set address name="$ifName" source=static address=$curIp mask=$curMask gateway=$curGw gwmetric=1 | Out-Host
-          if ($curDns.Count -gt 0) {
-            & netsh interface ipv4 set dnsservers name="$ifName" source=static address=$curDns[0] register=primary validate=no | Out-Host
-          }
-          & netsh interface ipv4 add address name="$ifName" address=192.168.137.31 mask=255.255.255.0 skipassource=true | Out-Host
-          & netsh interface ipv4 add address name="$ifName" address=192.168.137.20 mask=255.255.255.0 skipassource=true | Out-Host
-          Start-Sleep -Seconds 2
-
-          $probeSrc = @'
-          import java.lang.reflect.*;
-          import java.net.*;
-          import java.nio.channels.*;
-          import java.util.*;
-          public class ProbeWinClientConnect {
-            public static void main(String[] args) throws Exception {
-              System.out.println("JAVA_VERSION=" + System.getProperty("java.version"));
-              List<NetworkInterface> nics = Collections.list(NetworkInterface.getNetworkInterfaces());
-              String ethName = null;
-              for (NetworkInterface ni : nics) {
-                if (ni.isUp() && !ni.isLoopback()) {
-                  System.out.println("UP_NIC=" + ni.getName() + " idx=" + ni.getIndex() + " addrs=" + ni.getInterfaceAddresses());
-                  for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
-                    if ("192.168.137.31".equals(ia.getAddress().getHostAddress())) ethName = ni.getName();
-                  }
-                }
-              }
-              Class<?> orgLanCls = Class.forName("dev.p2pkit.transport.lan.OrganizationLan");
-              Object policy = orgLanCls.getConstructor(List.class, String.class, String.class, int.class)
-                .newInstance(List.of("192.168.137.0/24"), ethName, "192.168.137.31", 0);
-              Class<?> jvmOrgKt = Class.forName("dev.p2pkit.transport.lan.JvmOrganizationLanKt");
-              Method readStrict = jvmOrgKt.getDeclaredMethod("readStrictJvmLanInterfaces");
-              readStrict.setAccessible(true);
-              Object snaps = readStrict.invoke(null);
-              Method selMethod = jvmOrgKt.getDeclaredMethod("organizationJvmSelection", orgLanCls, List.class);
-              selMethod.setAccessible(true);
-              System.out.println("ORG_SEL=" + selMethod.invoke(null, policy, snaps));
-              Method readSock = jvmOrgKt.getDeclaredMethod("readJvmLanSocketSnapshot");
-              readSock.setAccessible(true);
-              System.out.println("SOCK_SNAP=" + readSock.invoke(null));
-
-              try (ServerSocket ss = new ServerSocket(39741, 16, InetAddress.getByName("192.168.137.20"))) {
-                try (SocketChannel ch = SocketChannel.open()) {
-                  Socket s = ch.socket();
-                  s.bind(new InetSocketAddress(InetAddress.getByName("192.168.137.31"), 0));
-                  s.connect(new InetSocketAddress(InetAddress.getByName("192.168.137.20"), 39741), 3000);
-                  s.setTcpNoDelay(true);
-                  Method allows = jvmOrgKt.getDeclaredMethod("allowsJvmSocket", orgLanCls, Socket.class);
-                  allows.setAccessible(true);
-                  System.out.println("DIFF_IP_CONNECT allowsJvmSocket=" + allows.invoke(null, policy, s)
-                    + " local=" + s.getLocalSocketAddress() + " remote=" + s.getRemoteSocketAddress());
-                }
-              }
-            }
-          }
-          '@
-          Set-Content -Path "$work\ProbeWinClientConnect.java" -Value $probeSrc -Encoding utf8
-          & (Join-Path $jdk17Bin 'javac.exe') -cp $cp "$work\ProbeWinClientConnect.java"
-          & $javaExe -cp "$work;$cp" ProbeWinClientConnect
