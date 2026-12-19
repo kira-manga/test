@@ -104,6 +104,16 @@ def _dismiss_macos_local_network_prompt(ui: PosLiveUiSession) -> bool:
                                 return "CLICKED:" & pname
                             end if
                         end try
+                        try
+                            repeat with el in (entire contents of w)
+                                try
+                                    if (role of el is "AXButton") and ((name of el is "Allow") or (title of el is "Allow")) then
+                                        click el
+                                        return "CLICKED_DEEP:" & pname
+                                    end if
+                                end try
+                            end repeat
+                        end try
                     end repeat
                 end tell
             end if
@@ -119,16 +129,18 @@ def _dismiss_macos_local_network_prompt(ui: PosLiveUiSession) -> bool:
     try:
         res = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=10)
         out = (res.stdout or "").strip()
-        if out.startswith("CLICKED:"):
+        if out.startswith("CLICKED"):
             print(f"[macos] Dismissed Local Network privacy prompt via System Events ({out})", flush=True)
+            subprocess.run(["osascript", "-e", 'tell application "UkkeraPOS" to activate'], capture_output=True, text=True, timeout=5)
             time.sleep(1.2)
             return True
         if out == "WINDOW_PRESENT":
             # Fallback click on the right-hand "Allow" button of macOS 15 Sequoia's centered privacy alert
-            ax = int(ui.width * 0.56)
-            ay = int(ui.height * 0.548)
+            ax = int(ui.width * 0.55)
+            ay = int(ui.height * 0.422)
             print(f"[macos] Clicking Local Network privacy prompt Allow button at ({ax}, {ay})", flush=True)
             ui.cmd("pointer.click", {"x": ax, "y": ay}, check=False)
+            subprocess.run(["osascript", "-e", 'tell application "UkkeraPOS" to activate'], capture_output=True, text=True, timeout=5)
             time.sleep(1.2)
             return True
     except Exception as exc:
@@ -686,30 +698,54 @@ def run_master(
         })
         print(f"[master:{ui.platform}] Published LAN Host on {lan_ip}:{rpc_port} for {client_count} client(s)", flush=True)
 
-        # Open Master employee workspace while all remote Clients connect & sign in
-        safe_click_any(ui, ["Retain original history and return"], timeout_ms=4000, scroll_attempts=8)
-        open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
-        for s in range(1, client_count + 1):
-            relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=480.0)
-        ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
+        # macOS 15 Sequoia pops 'Allow UkkeraPOS to find devices on local networks?' on the FIRST
+        # inbound LAN connection after the host starts listening, blocking inbound traffic AND focus.
+        import threading
+        tcc_stop = threading.Event()
+        def _tcc_watcher() -> None:
+            while not tcc_stop.is_set():
+                try:
+                    _dismiss_macos_local_network_prompt(ui)
+                except Exception:
+                    pass
+                tcc_stop.wait(2.0)
+        tcc_thread = None
+        if ui.platform == "macos":
+            tcc_thread = threading.Thread(target=_tcc_watcher, daemon=True)
+            tcc_thread.start()
+        try:
+            # Open Master employee workspace while all remote Clients connect & sign in
+            if ui.platform == "macos":
+                _dismiss_macos_local_network_prompt(ui)
+            safe_click_any(ui, ["Retain original history and return"], timeout_ms=4000, scroll_attempts=8)
+            if ui.platform == "macos":
+                _dismiss_macos_local_network_prompt(ui)
+            open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
+            for s in range(1, client_count + 1):
+                relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=480.0)
+            ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
 
-        # Simulated live network outage & recovery across all connected Clients
-        for s in range(1, client_count + 1):
-            relay.wait_phase(_phase("client_ready_for_fault_test", client_count, s), timeout=180.0)
-        relay.set_fault(offline=True)
-        relay.publish_phase("network_offline_active", {"offline": True})
-        time.sleep(5.0)
-        relay.set_fault(offline=False)
-        relay.publish_phase("network_restored", {"offline": False})
+            # Simulated live network outage & recovery across all connected Clients
+            for s in range(1, client_count + 1):
+                relay.wait_phase(_phase("client_ready_for_fault_test", client_count, s), timeout=180.0)
+            relay.set_fault(offline=True)
+            relay.publish_phase("network_offline_active", {"offline": True})
+            time.sleep(5.0)
+            relay.set_fault(offline=False)
+            relay.publish_phase("network_restored", {"offline": False})
 
-        # Bilingual Arabic RTL on Master
-        if safe_click_any(ui, ["العربية"], timeout_ms=4000, scroll_attempts=4):
-            time.sleep(0.9)
-            ui.screenshot("cross_os_master", "master_arabic_rtl", "Master live Arabic RTL")
-            safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=4)
+            # Bilingual Arabic RTL on Master
+            if safe_click_any(ui, ["العربية"], timeout_ms=4000, scroll_attempts=4):
+                time.sleep(0.9)
+                ui.screenshot("cross_os_master", "master_arabic_rtl", "Master live Arabic RTL")
+                safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=4)
 
-        for s in range(1, client_count + 1):
-            relay.wait_phase(_phase("client_done", client_count, s), timeout=180.0)
+            for s in range(1, client_count + 1):
+                relay.wait_phase(_phase("client_done", client_count, s), timeout=180.0)
+        finally:
+            tcc_stop.set()
+            if tcc_thread is not None:
+                tcc_thread.join(timeout=3.0)
         (ui.report_dir / f"tcp9100-master-{ui.platform}.json").write_text(
             json.dumps(tcp9100.status(), indent=2, ensure_ascii=False), encoding="utf-8"
         )
