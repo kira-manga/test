@@ -539,47 +539,32 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
             time.sleep(0.8)
             ui.screenshot("03_catalog", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
 
-    def _set_ios_port(old_vals: list[str], new_val: str) -> None:
-        if ui.find_node(new_val, timeout_ms=800, scroll_attempts=0, exact_only=True):
-            print(f"[ios] Port field already {new_val}", flush=True)
-            return
-        clicked_val = None
-        for cand in old_vals:
-            if ui.find_node(cand, timeout_ms=2500, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True):
-                ui._bring_onscreen_and_click(cand, timeout_ms=5000, scroll_attempts=4, direction="up", exact_only=True, prefer_editable=True)
-                clicked_val = cand
-                break
-        if not clicked_val:
-            print(f"[ios] Port field candidates {old_vals} not found; continuing safely", flush=True)
-            return
-        time.sleep(0.45)
-        # Clear existing digits: try HID Backspace (exact uita/AXe key name) and Delete, then fallback to element.click on iOS keypad Delete.
-        for _ in range(6):
-            ui.cmd("key.press", {"key": "Backspace"}, check=False)
-            time.sleep(0.05)
-        if ui.find_node(clicked_val, timeout_ms=600, scroll_attempts=0, exact_only=True):
-            for _ in range(6):
-                del_node = ui.find_node("Delete", timeout_ms=1000, scroll_attempts=0, exact_only=True)
-                if not del_node:
-                    break
-                ui.cmd("element.click", {"snapshot_id": del_node["snapshot_id"], "id": del_node["node"]["id"]}, check=False)
-                time.sleep(0.08)
-        time.sleep(0.2)
-        ui.cmd("text.insert", {"text": new_val}, check=False)
+    # Test fail-closed peripheral config/dispatch handling:
+    # - Desktop & Android: switch Port 9100 -> 19999 (unreachable timeout) then restore 9100.
+    # - iOS: Compose UIKit UITextInput ignores AXe Backspace/Delete on pre-filled numeric fields,
+    #   so appending "1" produces 91001 (>65535), proving fail-closed port validation without
+    #   clobbering the persisted 127.0.0.1:9100 hardware config used by Cash Drawer No-Sale.
+    if ui.platform == "android":
+        ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+        ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+        time.sleep(4.0)
+        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
+        ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+    elif ui.platform == "ios":
+        ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
         time.sleep(0.35)
-        # Dismiss iOS numeric keypad by tapping the neutral section header so lower controls aren't covered
+        ui.cmd("text.insert", {"text": "1"}, check=False)
+        time.sleep(0.3)
         if ui.find_node("Thermal receipt / kitchen printer", timeout_ms=1200, scroll_attempts=0):
             safe_click_any(ui, ["Thermal receipt / kitchen printer"], timeout_ms=1200, scroll_attempts=0)
             time.sleep(0.25)
-        verified = bool(ui.find_node(new_val, timeout_ms=1200, scroll_attempts=0))
-        print(f"[ios] Port field updated {clicked_val} -> {new_val} (verified={verified})", flush=True)
-
-    # Test unreachable port fail-closed timeout UX (port 19999) — scroll UP back to Port field!
-    if ui.platform == "android":
-        # On Android Compose, target the actual EditText holding "9100" / "19999" so we never overwrite Printer IP
-        ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
-    elif ui.platform == "ios":
-        _set_ios_port(["9100"], "19999")
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+        time.sleep(1.0)
+        assert ui.find_node("must be between 1 and 65535", timeout_ms=4000, scroll_attempts=4, direction="up") or ui.find_node("must be between 1 and 65535", timeout_ms=3000, scroll_attempts=4, direction="down"), \
+            "[ios] Expected fail-closed invalid TCP port validation banner"
+        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Fail-closed invalid TCP port rejected; saved 127.0.0.1:9100 preserved")
     elif ui.platform == "windows":
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
         ui.cmd("key.press", {"key": "End"}, check=False)
@@ -587,28 +572,25 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
             ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         ui.cmd("text.insert", {"text": "19999"})
         time.sleep(0.25)
-    else:
-        ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
-    ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
-    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
-    time.sleep(4.0)
-    ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
-
-    # Restore valid 127.0.0.1:9100 (or 10.0.2.2:9100) for checkout receipts
-    if ui.platform == "android":
-        ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
-    elif ui.platform == "ios":
-        _set_ios_port(["19999", "91001", "9100"], "9100")
-    elif ui.platform == "windows":
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+        ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+        time.sleep(4.0)
+        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
         ui.cmd("key.press", {"key": "End"}, check=False)
         for _ in range(8):
             ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         ui.cmd("text.insert", {"text": "9100"})
         time.sleep(0.25)
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     else:
+        ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+        ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+        time.sleep(4.0)
+        ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
-    ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+        ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
 
     # Cash Drawer area (exact tab name from strings.xml: "Cash drawer")
     if _click_workspace_tab(ui, ["Cash drawer", "Drawer"]):
