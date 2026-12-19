@@ -202,9 +202,29 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
         print(f"[win-nic-probe:{stage}] failed: {exc}", flush=True)
 
 
+def _unlock_setup_if_locked(ui: PosLiveUiSession) -> bool:
+    """If the 5-minute setup idle lock triggered while waiting on a remote peer, wait for any
+    in-flight native close and tap 'Review setup again' so LocalSetupLanSection is visible."""
+    deadline = time.monotonic() + 25.0
+    while time.monotonic() < deadline:
+        texts = ui.dump_tree_text(max_nodes=300)
+        if any("Waiting for actual native close" in line for line in texts):
+            time.sleep(1.5)
+            continue
+        if any("Review setup again" in line for line in texts):
+            print(f"[{ui.platform}] Setup auto-locked while waiting; clicking 'Review setup again'...", flush=True)
+            ui.click_text("Review setup again", timeout_ms=8000, scroll_attempts=4, direction="up")
+            time.sleep(2.0)
+            return True
+        return False
+    return False
+
+
 def _select_lan_network_or_fill(ui: PosLiveUiSession, target_ip: str, iface_fallback: str) -> None:
     """Click the matching observed network button in LocalSetupLanSection, or fill the fields manually."""
     _scroll_to_lan_section_top(ui)
+    if _unlock_setup_if_locked(ui):
+        _scroll_to_lan_section_top(ui)
     if ui.platform in ("macos", "ios"):
         if ui.find_node("Allow local network access", timeout_ms=1500, scroll_attempts=4, direction="down"):
             safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=4, direction="down")
@@ -485,6 +505,7 @@ def run_master(
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})
             relay.wait_phase(_phase("client_approval_fetched", client_count, s), timeout=240.0)
+            _unlock_setup_if_locked(ui)
             # Always exit FRESH_DEVICE_PAIRING back to LocalSetupScreen (view.phase = INSTALLATION_RETAINED)
             # so both Client 2 pairing (3-way) AND "Verify & activate Master for LAN hosting" are rendered!
             # "Retain original history and return" sits BELOW FastMasterLanPairingCard (scroll DOWN).
@@ -510,11 +531,15 @@ def run_master(
             ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
             time.sleep(1.2)
         _scroll_to_lan_section_top(ui)
+        _unlock_setup_if_locked(ui)
         if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=16, direction="down"):
             ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=16, direction="down")
             # Wait for operational Master reopen to complete and reveal "Find local networks"
-            wait_deadline = time.monotonic() + 30.0
+            wait_deadline = time.monotonic() + 35.0
             while time.monotonic() < wait_deadline:
+                if _unlock_setup_if_locked(ui):
+                    if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=2500, scroll_attempts=12, direction="down"):
+                        ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=12, direction="down")
                 if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=6, direction="down"):
                     break
                 time.sleep(1.0)
