@@ -1069,35 +1069,19 @@ internal fun LocalCashierRegisterScreen(
             },
     ) {
         val availableWidth = maxWidth
-        val split = availableWidth.value / LocalDensity.current.fontScale >= 740f
+        val fontScale = LocalDensity.current.fontScale
+        val effectiveWidthDp = availableWidth.value / fontScale.coerceAtLeast(1f)
+        val split = effectiveWidthDp >= 740f
+        val wideHeader = cashierRegisterUsesWideHeader(availableWidth.value, fontScale)
         val busy = state.working || phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing
 
         Column(Modifier.fillMaxSize().padding(if (split) 20.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Header row
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(t("Cashier register", "شاشة الكاشير"), style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        t("Tap items or scan barcodes · Master computes exact prices & tax", "اضغط على الأصناف أو امسح الباركود · يحسب الرئيسي الأسعار والضريبة بدقة"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                    )
-                }
-                OutlinedButton(
-                    onClick = { controller.refresh(token) },
-                    enabled = !busy,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(copy(Copy.REFRESH)) }
-                OutlinedButton(
-                    onClick = { openAdvancedWithRecovery(null) },
-                    enabled = !busy,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
-            }
+            CashierRegisterHeader(
+                wideHeader = wideHeader,
+                busy = busy,
+                onRefresh = { controller.refresh(token) },
+                onOpenAdvanced = { openAdvancedWithRecovery(null) },
+            )
 
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -1985,6 +1969,76 @@ internal fun SaleReprintActionRow(
         }
         status?.let { feedback ->
             Notice(language.text(feedback.message), caution = feedback.caution)
+        }
+    }
+}
+
+internal const val CASHIER_HEADER_WIDE_BREAKPOINT_DP: Float = 640f
+
+internal fun cashierRegisterUsesWideHeader(availableWidthDp: Float, fontScale: Float): Boolean =
+    availableWidthDp / fontScale.coerceAtLeast(1f) >= CASHIER_HEADER_WIDE_BREAKPOINT_DP
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CashierRegisterHeader(
+    wideHeader: Boolean,
+    busy: Boolean,
+    onRefresh: () -> Unit,
+    onOpenAdvanced: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
+    val title = t("Cashier register", "شاشة الكاشير")
+    val subtitle = t(
+        "Tap items or scan barcodes · Master computes exact prices & tax",
+        "اضغط على الأصناف أو امسح الباركود · يحسب الرئيسي الأسعار والضريبة بدقة",
+    )
+    if (wideHeader) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            OutlinedButton(
+                onClick = onRefresh,
+                enabled = !busy,
+                modifier = Modifier.touchTarget(),
+            ) { Text(copy(Copy.REFRESH)) }
+            OutlinedButton(
+                onClick = onOpenAdvanced,
+                enabled = !busy,
+                modifier = Modifier.touchTarget(),
+            ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
+        }
+    } else {
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onRefresh,
+                    enabled = !busy,
+                    modifier = Modifier.touchTarget(),
+                ) { Text(copy(Copy.REFRESH)) }
+                OutlinedButton(
+                    onClick = onOpenAdvanced,
+                    enabled = !busy,
+                    modifier = Modifier.touchTarget(),
+                ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
+            }
         }
     }
 }
