@@ -23,7 +23,7 @@ jobs:
           sudo ifconfig feth81 up
           ifconfig feth80
 
-      - name: Download Wave 5 macOS DMG & run JVM probe
+      - name: Download Wave 5 macOS DMG & run P2pKit feth80 connect probe
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,110 +40,110 @@ jobs:
           ditto "$APP" "$work/app/UkkeraPOS.app"
           hdiutil detach "$MNT" || true
 
-          JAVA_BIN="$(find "$work/app/UkkeraPOS.app/Contents/runtime" -name java -type f 2>/dev/null | head -n 1 || true)"
-          if [[ -z "$JAVA_BIN" ]]; then JAVA_BIN="$(which java)"; fi
+          JAVA_BIN="$(which java)"
           JAVAC_BIN="$(which javac)"
-          APP_JARS="$work/app/UkkeraPOS.app/Contents/app/*"
-          echo "=== Java ($JAVA_BIN) ==="
-          "$JAVA_BIN" -version 2>&1 || true
-          echo "=== Jar list (p2pkit + ukkera) ==="
-          ls -1 "$work/app/UkkeraPOS.app/Contents/app" | grep -iE "p2p|ukkera|app-gateway|security|local-rpc" || true
+          APP_DIR="$work/app/UkkeraPOS.app/Contents/app"
+          APP_JARS="$APP_DIR/*"
 
-          cat > "$work/src/ProbeMacClient.java" <<'EOF'
-          import java.io.*;
-          import java.net.*;
-          import java.nio.channels.*;
-          import java.nio.file.*;
+          echo "=== 1. Inspect p2p-transport-lan & p2p-rpc classes ==="
+          for j in "$APP_DIR"/p2p-*.jar; do
+            echo "--- $(basename "$j") ---"
+            jar tf "$j" | grep '\.class$' | head -n 50
+          done
+
+          echo "=== 2. Check javap on RpcPlatform & JvmLanTransport ==="
+          for cls in dev.p2pkit.rpc.RpcPlatformKt dev.p2pkit.rpc.RpcPlatformJvmKt dev.p2pkit.transport.lan.JvmLanTransport dev.p2pkit.transport.lan.LanTransportKt; do
+            javap -cp "$APP_JARS" "$cls" 2>/dev/null | head -n 40 || true
+          done
+
+          echo "=== 3. Check UkkeraPOS.cfg JVM options ==="
+          cat "$APP_DIR/UkkeraPOS.cfg"
+
+          echo "=== 4. Run actual P2pKit Host + Client connect over feth80 (192.168.137.32) ==="
+          cat > "$work/src/ProbeMacP2p.java" <<'EOF'
+          import java.lang.reflect.*;
           import java.util.*;
+          import kotlinx.coroutines.*;
 
-          public class ProbeMacClient {
+          public class ProbeMacP2p {
               public static void main(String[] args) throws Exception {
-                  System.out.println("=== 1. NetworkInterface feth80 check ===");
-                  NetworkInterface feth = NetworkInterface.getByName("feth80");
-                  System.out.println("feth80=" + feth + " isUp=" + (feth != null && feth.isUp())
-                      + " isLoopback=" + (feth != null && feth.isLoopback())
-                      + " isVirtual=" + (feth != null && feth.isVirtual())
-                      + " supportsMulticast=" + (feth != null && feth.supportsMulticast())
-                      + " isPointToPoint=" + (feth != null && feth.isPointToPoint()));
-                  if (feth != null) {
-                      for (InterfaceAddress ia : feth.getInterfaceAddresses()) {
-                          System.out.println("  addr=" + ia.getAddress() + "/" + ia.getNetworkPrefixLength() + " bcast=" + ia.getBroadcast());
-                      }
-                  }
+                  // Find RpcPlatform.jvm extension method across all p2p-rpc classes
+                  Class<?> idStoreCls = Class.forName("com.ukkera.pos.security.MacLoginKeychainSecureIdentityStore");
+                  Object idComp = idStoreCls.getField("Companion").get(null);
+                  Object idStore = idComp.getClass().getMethod("open").invoke(idComp);
 
-                  System.out.println("=== 2. Directory FileChannel.open(READ).force(true) ===");
-                  Path tmpDir = Files.createTempDirectory("mac-dir-sync-test");
-                  try (FileChannel ch = FileChannel.open(tmpDir, StandardOpenOption.READ)) {
-                      ch.force(true);
-                      System.out.println("  dir force(true): OK");
-                  } catch (Throwable t) {
-                      System.out.println("  dir force(true) FAILED:");
-                      t.printStackTrace(System.out);
-                  }
+                  Class<?> rpcPlatCls = Class.forName("dev.p2pkit.rpc.RpcPlatform");
+                  Object rpcComp = rpcPlatCls.getField("Companion").get(null);
 
-                  System.out.println("=== 3. MacClientJournalKeyStore test ===");
-                  try {
-                      Class<?> ksCls = Class.forName("com.ukkera.pos.security.MacClientJournalKeyStore");
-                      Object comp = ksCls.getField("Companion").get(null);
-                      Object ks = comp.getClass().getMethod("open").invoke(comp);
-                      String keyName = "probe.test.key." + System.currentTimeMillis();
-                      ksCls.getMethod("createKey", String.class).invoke(ks, keyName);
-                      Object names = ksCls.getMethod("keyNames", String.class).invoke(ks, "probe.test.key.");
-                      System.out.println("  keyNames=" + names);
-                      Object policy = ksCls.getMethod("inspectKey", String.class).invoke(ks, keyName);
-                      System.out.println("  inspectKey=" + policy);
-                      ksCls.getMethod("deleteKey", String.class).invoke(ks, keyName);
-                      System.out.println("  MacClientJournalKeyStore: OK");
-                  } catch (Throwable t) {
-                      System.out.println("  MacClientJournalKeyStore FAILED:");
-                      t.printStackTrace(System.out);
-                  }
-
-                  System.out.println("=== 4. OrganizationLan + P2pKit RpcPlatform.jvm + connect probe ===");
-                  try {
-                      Class<?> lanCls = Class.forName("dev.p2pkit.transport.lan.OrganizationLan");
-                      Object lan = lanCls.getConstructor(List.class, String.class, String.class, int.class)
-                          .newInstance(List.of("192.168.137.0/24"), "feth80", "192.168.137.32", 0);
-                      System.out.println("  OrganizationLan OK: " + lan);
-
-                      // Check if P2pKit JVM transport has any bind/interface validation on feth80
-                      Class<?> ksCls = Class.forName("com.ukkera.pos.security.MacLoginKeychainSecureIdentityStore");
-                      Object comp = ksCls.getField("Companion").get(null);
-                      Object idStore = comp.getClass().getMethod("open").invoke(comp);
-                      System.out.println("  MacLoginKeychainSecureIdentityStore OK: " + idStore);
-
-                      // Call RpcPlatformKt.jvm(RpcPlatform.Companion, idStore)
-                      Class<?> rpcPlatCls = Class.forName("dev.p2pkit.rpc.RpcPlatform");
-                      Object rpcComp = rpcPlatCls.getField("Companion").get(null);
-                      Class<?> jvmKt = Class.forName("dev.p2pkit.rpc.JvmRpcPlatformKt");
-                      Object platform = null;
-                      for (var m : jvmKt.getDeclaredMethods()) {
-                          if (m.getName().equals("jvm") && m.getParameterCount() == 2) {
-                              m.setAccessible(true);
-                              platform = m.invoke(null, rpcComp, idStore);
-                              break;
+                  Method jvmMethod = null;
+                  for (String cn : new String[]{
+                      "dev.p2pkit.rpc.RpcPlatformJvmKt",
+                      "dev.p2pkit.rpc.RpcPlatformKt",
+                      "dev.p2pkit.rpc.JvmRpcPlatformKt",
+                      "dev.p2pkit.rpc.RpcPlatform_jvmKt"
+                  }) {
+                      try {
+                          Class<?> c = Class.forName(cn);
+                          for (Method m : c.getDeclaredMethods()) {
+                              if (m.getName().equals("jvm")) {
+                                  System.out.println("Found jvm method: " + c.getName() + "." + m);
+                                  if (m.getParameterCount() == 2) { jvmMethod = m; }
+                              }
                           }
-                      }
-                      System.out.println("  RpcPlatform.jvm OK: " + platform);
-                  } catch (Throwable t) {
-                      System.out.println("  P2pKit probe FAILED:");
-                      t.printStackTrace(System.out);
+                      } catch (ClassNotFoundException ignored) {}
+                  }
+                  if (jvmMethod == null) {
+                      System.out.println("Could not find RpcPlatform.jvm method!");
+                      return;
+                  }
+                  Object platform = jvmMethod.invoke(null, rpcComp, idStore);
+                  System.out.println("RpcPlatform.jvm OK: " + platform);
+
+                  // Inspect DesktopOriginalRpcClientOwner bytecode / methods
+                  Class<?> lanCls = Class.forName("dev.p2pkit.transport.lan.OrganizationLan");
+                  Object lan = lanCls.getConstructor(List.class, String.class, String.class, int.class)
+                      .newInstance(List.of("192.168.137.0/24"), "feth80", "192.168.137.32", 0);
+                  System.out.println("OrganizationLan OK: " + lan);
+
+                  // Test P2pKit LanTransport bind/validate on feth80 directly
+                  Class<?> transportCls = null;
+                  for (String cn : new String[]{
+                      "dev.p2pkit.transport.lan.LanTransport",
+                      "dev.p2pkit.transport.lan.JvmLanTransport",
+                      "dev.p2pkit.transport.lan.TcpLanTransport",
+                      "dev.p2pkit.transport.lan.OrganizationLanTransport"
+                  }) {
+                      try {
+                          transportCls = Class.forName(cn);
+                          System.out.println("Found transport class: " + cn);
+                      } catch (ClassNotFoundException ignored) {}
                   }
 
-                  System.out.println("=== 5. Inspect P2pKit classes handling LAN / interface / connect ===");
-                  System.out.println("Done Java probe.");
+                  // Invoke DesktopSetupStorages & MacDesktopFiles & MacDesktopClientStorage.open
+                  Class<?> mdf = Class.forName("com.ukkera.pos.security.MacDesktopFiles");
+                  Object inst = mdf.getField("INSTANCE").get(null);
+                  try {
+                      Object appSup = mdf.getMethod("applicationSupport").invoke(inst);
+                      System.out.println("applicationSupport OK: " + appSup);
+                  } catch (Throwable t) {
+                      System.out.println("applicationSupport FAILED:");
+                      t.printStackTrace(System.out);
+                  }
+                  try {
+                      Object ownId = mdf.getMethod("observeOwnIdentity").invoke(inst);
+                      System.out.println("observeOwnIdentity OK: " + ownId);
+                  } catch (Throwable t) {
+                      System.out.println("observeOwnIdentity (expected fail outside signed bundle): " + t.getCause());
+                  }
               }
           }
           EOF
-          "$JAVAC_BIN" -cp "$APP_JARS" -d "$work/src" "$work/src/ProbeMacClient.java"
-          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacClient
+          "$JAVAC_BIN" -cp "$APP_JARS" -d "$work/src" "$work/src/ProbeMacP2p.java"
+          "$JAVA_BIN" -cp "$work/src:$APP_JARS" ProbeMacP2p
 
-          echo "=== 6. Check codesign & entitlements of UkkeraPOS.app ==="
-          codesign -dv --verbose=4 "$work/app/UkkeraPOS.app" 2>&1 || true
-          echo "=== 7. Check javap on P2pKit OrganizationLan & JvmLanTransport ==="
-          P2P_JAR="$(find "$work/app/UkkeraPOS.app/Contents/app" -name '*p2pkit*' | head -n 5)"
-          echo "P2P jars: $P2P_JAR"
-          for j in $P2P_JAR; do
-            echo "--- $j ---"
-            jar tf "$j" | grep -iE "Lan|Socket|Interface|Transport|Platform|Client" | head -n 40
+          echo "=== 5. Check javap -c on P2pKit interface/socket validation ==="
+          LAN_JAR="$(ls "$APP_DIR"/p2p-transport-lan-*.jar | head -n 1)"
+          for c in $(jar tf "$LAN_JAR" | grep '\.class$' | grep -iE 'Lan|Interface|Socket|Network|Host|Client' | sed 's/\.class$//;s/\//./g' | head -n 20); do
+            echo "--- class $c ---"
+            javap -cp "$APP_JARS" "$c" | head -n 30
           done
