@@ -88,19 +88,27 @@ def extract_assigned_lan_port(ui: PosLiveUiSession, lan_ip: str) -> int | None:
 
 
 def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
-    """Scroll unconditionally back to the very top of LocalSetupScreen before scanning down into LocalSetupLanSection.
-    On Windows (Java Access Bridge), find_node(..., scroll_attempts=0) matches offscreen Column children,
-    so stopping on an offscreen match would leave the viewport at the bottom of the screen."""
-    for _ in range(12):
-        ui.scroll_up(multiplier=6)
-        time.sleep(0.15)
-    if ui.platform == "windows" and not ui.find_node("Explicit branch LAN attachment", timeout_ms=1000, scroll_attempts=0):
-        # Ensure the Ukkera POS window has foreground focus by clicking its left margin (non-interactive padding)
-        ui.cmd("pointer.click", {"x": 10, "y": max(200, ui.height // 2)}, check=False)
-        time.sleep(0.2)
-        for _ in range(16):
-            ui.scroll_up(multiplier=6)
-            time.sleep(0.15)
+    """Scroll unconditionally back to the very top of LocalSetupScreen / FreshDevicePairingScreen
+    before scanning down into LocalSetupLanSection.
+    Compose LazyColumn only exposes items near the viewport in accessibility trees, so stopping
+    once 'Explicit branch LAN attachment', 'Pair a new physical device', or 'Set up local Ukkera POS'
+    appears in the visible tree guarantees we reached the top even from scrollbar > 1800px."""
+    top_markers = ("Explicit branch LAN attachment", "Pair a new physical device", "Set up local Ukkera POS")
+    mult = 10 if ui.platform in ("windows", "macos", "linux") else 6
+    for i in range(42):
+        texts = ui.dump_tree_text(max_nodes=400)
+        if any(any(m in line for m in top_markers) for line in texts):
+            # Do 2 extra gentle upward scrolls to ensure the section header itself is well inside the viewport
+            for _ in range(2):
+                ui.scroll_up(multiplier=4)
+                time.sleep(0.1)
+            return
+        if i == 12 and ui.platform == "windows":
+            # Ensure the Ukkera POS window has foreground focus by clicking its left margin (non-interactive padding)
+            ui.cmd("pointer.click", {"x": 10, "y": max(200, ui.height // 2)}, check=False)
+            time.sleep(0.2)
+        ui.scroll_up(multiplier=mult)
+        time.sleep(0.12)
 
 
 def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: str = "", remote_port: str = "") -> None:
@@ -348,7 +356,11 @@ def run_master(
             ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=20)
             time.sleep(2.0)
             _wait_and_click_lan_button(ui, "Send challenge to new device over LAN", timeout_s=30.0)
-            time.sleep(1.0)
+            chal_deadline = time.monotonic() + 25.0
+            while time.monotonic() < chal_deadline:
+                if any("Challenge published over LAN" in line for line in ui.dump_tree_text(max_nodes=600)):
+                    break
+                time.sleep(1.0)
             ui.screenshot("cross_os_master", f"challenge_sent_over_lan{sfx}", f"Master sent challenge to client {s} over LAN")
             relay.publish_phase(_phase("master_challenge_sent", client_count, s), {"sent": True})
 
@@ -389,7 +401,13 @@ def run_master(
             else:
                 ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=36, direction="up")
             ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=18)
-            time.sleep(2.5)
+            admit_deadline = time.monotonic() + 35.0
+            while time.monotonic() < admit_deadline:
+                texts = ui.dump_tree_text(max_nodes=400)
+                if not any("Awaiting this original device admission" in line for line in texts):
+                    break
+                time.sleep(1.0)
+            time.sleep(1.0)
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
             # 4. Return to setup -> re-open pairing -> send Master approval over LAN
@@ -428,7 +446,18 @@ def run_master(
                 ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=20, direction="up")
             else:
                 ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=24, direction="down")
-            time.sleep(1.5)
+            # Wait for async native approval publication to finish before notifying Client to fetch!
+            pub_deadline = time.monotonic() + 45.0
+            published = False
+            while time.monotonic() < pub_deadline:
+                if ui.find_node("Approved Master root published over LAN", timeout_ms=1500, scroll_attempts=0):
+                    published = True
+                    break
+                if ui.find_node("Approved Master root published over LAN", timeout_ms=1500, scroll_attempts=4, direction="up"):
+                    published = True
+                    break
+                time.sleep(1.2)
+            print(f"[master:{ui.platform}] Master approval published_banner_seen={published}", flush=True)
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})
             relay.wait_phase(_phase("client_approval_fetched", client_count, s), timeout=240.0)
@@ -594,7 +623,7 @@ def run_client(
         # 4. Fetch Master challenge over LAN -> sign possession response -> send proof over LAN
         relay.wait_phase(ph("master_challenge_sent"), timeout=300.0)
         time.sleep(1.0)
-        for fetch_try in range(3):
+        for fetch_try in range(6):
             if not ui.find_node("2. Fetch challenge from Master over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
                 # Challenge review screen already opened on previous click
                 break
@@ -618,7 +647,7 @@ def run_client(
         # 5. Fetch Master approval over LAN -> verify and retain original Master
         relay.wait_phase(ph("master_approval_sent"), timeout=300.0)
         time.sleep(1.0)
-        for app_try in range(3):
+        for app_try in range(8):
             if not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
                 break
             ui.click_text("4. Fetch Master approval over LAN", timeout_ms=12000, scroll_attempts=14)
@@ -646,13 +675,12 @@ def run_client(
         rpc_host = host_info["host"]
         rpc_port = str(host_info["rpc_port"])
 
+        if ui.platform == "windows":
+            _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
+
         # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
         iface_fallback = "eth0" if ui.platform == "linux" else ("feth80" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
-        for _ in range(18):
-            if ui.find_node("Explicit branch LAN attachment", timeout_ms=1500, scroll_attempts=0):
-                break
-            ui.scroll_up(multiplier=6)
-            time.sleep(0.25)
+        _scroll_to_lan_section_top(ui)
 
         _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
         ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
