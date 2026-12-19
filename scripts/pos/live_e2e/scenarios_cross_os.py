@@ -156,24 +156,27 @@ def _scroll_to_lan_section_top(ui: PosLiveUiSession) -> None:
     bounds on iOS so we scroll all the way back to the top instead of returning at the bottom."""
     top_markers = ("Explicit branch LAN attachment", "Pair a new physical device", "Set up local Ukkera POS")
     if ui.platform == "ios":
-        for _ in range(45):
-            snap = ui.tree_snapshot(max_nodes=500)
-            onscreen_top = False
-            for n in snap.get("nodes", []):
-                txt = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
-                if any(m in txt for m in top_markers):
-                    b = n.get("bounds") or {}
-                    y = b.get("y", -9999)
-                    h = b.get("height", 0)
-                    if h > 0 and 0 <= y < ui.height:
-                        onscreen_top = True
-                        break
-            if onscreen_top:
-                ui.scroll_up(multiplier=1)
-                time.sleep(0.2)
-                return
+        # Fast burst scroll to top before checking bounds (each iOS tree_snapshot takes ~3-4s;
+        # checking once per 4 swipes reaches the top of the 4000px page in ~15s instead of 3 min).
+        for i in range(45):
+            if i == 0 or i % 4 == 0:
+                snap = ui.tree_snapshot(max_nodes=500)
+                onscreen_top = False
+                for n in snap.get("nodes", []):
+                    txt = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
+                    if any(m in txt for m in top_markers):
+                        b = n.get("bounds") or {}
+                        y = b.get("y", -9999)
+                        h = b.get("height", 0)
+                        if h > 0 and 0 <= y < ui.height:
+                            onscreen_top = True
+                            break
+                if onscreen_top:
+                    ui.scroll_up(multiplier=1)
+                    time.sleep(0.2)
+                    return
             ui.scroll_up(multiplier=1)
-            time.sleep(0.15)
+            time.sleep(0.1)
         return
     mult = 10 if ui.platform in ("windows", "macos", "linux") else 6
     for i in range(42):
@@ -742,7 +745,7 @@ def run_master(
                 _dismiss_macos_local_network_prompt(ui)
             open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
             for s in range(1, client_count + 1):
-                relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=480.0)
+                relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=900.0)
             ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
 
             # Simulated live network outage & recovery across all connected Clients
