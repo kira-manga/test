@@ -136,19 +136,30 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
         java_bin = ""
         app_cp = ""
         for root in install_roots:
-            cand_java = root / "runtime" / "bin" / "java.exe"
-            cand_app = root / "app"
-            if cand_java.is_file() and cand_app.is_dir():
+            if not root.is_dir():
+                continue
+            cand_java = next(root.rglob("java.exe"), None)
+            cand_jars = list(root.rglob("*.jar"))
+            if cand_java and cand_jars:
                 java_bin = str(cand_java)
-                app_cp = str(cand_app / "*")
+                app_cp = str(cand_jars[0].parent / "*")
                 break
+        java_home = os.environ.get("JAVA_HOME", "")
+        javac_bin = str(Path(java_home) / "bin" / "javac.exe") if java_home and (Path(java_home) / "bin" / "javac.exe").exists() else "javac"
         if not java_bin:
-            java_home = os.environ.get("JAVA_HOME", "")
             java_bin = str(Path(java_home) / "bin" / "java.exe") if java_home and (Path(java_home) / "bin" / "java.exe").exists() else "java"
-        probe_file = str(Path(__file__).resolve().parent / "ProbeNics.java")
-        cmd = [java_bin] + (["-cp", app_cp] if app_cp else []) + [probe_file, target_ip, remote_ip, remote_port]
-        r2 = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-        print(f"[win-nic-probe:{stage}] java={java_bin} cp={app_cp} rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
+        probe_file = Path(__file__).resolve().parent / "ProbeNics.java"
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            c_cmd = [javac_bin, "--release", "17", "-d", td] + (["-cp", app_cp] if app_cp else []) + [str(probe_file)]
+            rc_c = subprocess.run(c_cmd, capture_output=True, text=True, timeout=25)
+            if rc_c.returncode != 0:
+                print(f"[win-nic-probe:{stage}] javac failed rc={rc_c.returncode}: {rc_c.stderr.strip()}", flush=True)
+                return
+            run_cp = f"{td};{app_cp}" if app_cp else td
+            cmd = [java_bin, "-cp", run_cp, "ProbeNics", target_ip, remote_ip, remote_port]
+            r2 = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+            print(f"[win-nic-probe:{stage}] java={java_bin} cp={app_cp} rc={r2.returncode}:\n{r2.stdout.strip()}\n{r2.stderr.strip()}", flush=True)
     except Exception as exc:
         print(f"[win-nic-probe:{stage}] failed: {exc}", flush=True)
 
