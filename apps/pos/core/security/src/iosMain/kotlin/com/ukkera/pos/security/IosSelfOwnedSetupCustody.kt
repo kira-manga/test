@@ -27,6 +27,22 @@ import kotlin.time.Clock
 internal object IosP256LowS {
     private val ORDER = hexToBytes("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")
     private val HALF_ORDER = hexToBytes("7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8")
+    private val ZERO_32 = ByteArray(32)
+
+    fun isCanonicalLowSP1363(sig: ByteArray): Boolean {
+        if (sig.size != 64) return false
+        val r = sig.copyOfRange(0, 32)
+        val s = sig.copyOfRange(32, 64)
+        return try {
+            compareUnsigned(r, ZERO_32) > 0 &&
+                compareUnsigned(r, ORDER) < 0 &&
+                compareUnsigned(s, ZERO_32) > 0 &&
+                compareUnsigned(s, HALF_ORDER) <= 0
+        } finally {
+            r.fill(0)
+            s.fill(0)
+        }
+    }
 
     fun derToLowSP1363(der: ByteArray): ByteArray {
         require(der.size >= 8 && der[0] == 0x30.toByte()) { "Invalid ECDSA DER sequence" }

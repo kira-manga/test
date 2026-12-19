@@ -42,7 +42,7 @@ public class LocalDevicePairingSdkIdentityV2 private constructor(canonical: Byte
     /** Android original application DATA; a desktop identity has none and refuses this read. */
     public val nativeApplication: SelfOwnedTargetDescriptorV1
         get() = value.nativeApplication ?: throw IllegalStateException("Desktop SDK identity has no Android application")
-    /** Desktop (Windows/macOS packaged UI) installed identity DATA; null for Android originals. */
+    /** Installed application identity DATA (Windows/macOS/Linux/iOS); null for Android originals. */
     public val installedApplication: SelfOwnedInstalledIdentityTargetV2? get() = value.installedApplication
     public val appId: AppId get() = value.appId
     public val peerId: PeerId get() = value.peerId
@@ -91,7 +91,7 @@ public class LocalDevicePairingSdkIdentityV2 private constructor(canonical: Byte
             return try { decode(canonical) } finally { canonical.fill(0) }
         }
 
-        /** Additive desktop Client variant; only a Windows packaged app or macOS UI identity. */
+        /** Additive desktop Client variant; Windows packaged app, macOS UI, Linux UI, or iOS active app identity. */
         internal fun captureDesktop(
             originalAcquisitionId: DomainId,
             originalPreparationId: DomainId,
@@ -107,6 +107,27 @@ public class LocalDevicePairingSdkIdentityV2 private constructor(canonical: Byte
             val canonical = encodeFields(fields)
             return try { decode(canonical) } finally { canonical.fill(0) }
         }
+
+        /** Additive iOS Client variant bound to a verified [SelfOwnedIosActiveAppIdentityV2]. */
+        internal fun captureIos(
+            originalAcquisitionId: DomainId,
+            originalPreparationId: DomainId,
+            target: LocalDevicePairingTargetDescriptor,
+            installedApplication: SelfOwnedIosActiveAppIdentityV2,
+            appId: AppId,
+            peerId: PeerId,
+            fingerprint: PeerFingerprint,
+            pairingQr: String,
+        ): LocalDevicePairingSdkIdentityV2 = captureDesktop(
+            originalAcquisitionId = originalAcquisitionId,
+            originalPreparationId = originalPreparationId,
+            target = target,
+            installedApplication = installedApplication,
+            appId = appId,
+            peerId = peerId,
+            fingerprint = fingerprint,
+            pairingQr = pairingQr,
+        )
     }
 }
 
@@ -131,7 +152,8 @@ private class SdkIdentityFieldsV2(
         require(ids.distinct().size == ids.size)
         require((nativeApplication == null) != (installedApplication == null))
         require(installedApplication == null || installedApplication is SelfOwnedWindowsPackagedAppIdentityV2 ||
-            installedApplication is SelfOwnedMacUiIdentityV2 || installedApplication is SelfOwnedLinuxUiIdentityV2)
+            installedApplication is SelfOwnedMacUiIdentityV2 || installedApplication is SelfOwnedLinuxUiIdentityV2 ||
+            installedApplication is SelfOwnedIosActiveAppIdentityV2)
         require(appId.value.length in 1..LocalDevicePairingProfileV2.MAXIMUM_SDK_APP_ID_BYTES)
         val encodedAppId = appId.value.encodeToByteArray()
         try { require(encodedAppId.size in 1..LocalDevicePairingProfileV2.MAXIMUM_SDK_APP_ID_BYTES) }

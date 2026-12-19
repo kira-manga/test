@@ -789,10 +789,15 @@ internal class IosPrivateNamespaceLease private constructor(
     override fun toString(): String = "IosPrivateNamespaceLease([REDACTED])"
 
     companion object {
-        private const val ROOT_FOLDER = "UkkeraPosCustodyV1"
+        internal const val ROOT_FOLDER = "UkkeraPosCustodyV1"
         private const val LOCK_FILE = ".namespace.lock"
         private const val DATABASE_DIR = "database"
         private const val JOURNALS_DIR = "journals"
+
+        internal fun slotDirectoryPath(
+            containerBase: String,
+            composition: SelfOwnedIosCompositionNamespaceV1,
+        ): String = "${containerBase.trimEnd('/')}/$ROOT_FOLDER/${composition.directoryLabel}"
 
         fun createNew(
             expectedTarget: SelfOwnedIosActiveAppIdentityV2,
@@ -1071,6 +1076,7 @@ internal class IosPrivateNamespaceLease private constructor(
             val prefix = when {
                 journalScope.startsWith("intent-") -> "intent-"
                 journalScope.startsWith("cred-") -> "cred-"
+                journalScope.startsWith("pairing-") -> "pairing-"
                 else -> throw IllegalArgumentException("Invalid iOS per-owner journal scope prefix")
             }
             val hex = journalScope.removePrefix(prefix)

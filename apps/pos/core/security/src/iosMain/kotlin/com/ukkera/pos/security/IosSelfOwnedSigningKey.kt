@@ -61,6 +61,7 @@ import platform.Security.SecKeyCopyExternalRepresentation
 import platform.Security.SecKeyCopyPublicKey
 import platform.Security.SecKeyCreateRandomKey
 import platform.Security.SecKeyCreateSignature
+import platform.Security.SecKeyCreateWithData
 import platform.Security.SecKeyGetTypeID
 import platform.Security.SecKeyIsAlgorithmSupported
 import platform.Security.SecKeyRef
@@ -279,6 +280,37 @@ public class IosSelfOwnedSigningKey private constructor(
     /** Signs a canonical iOS SDK target association body under its fixed domain separator. */
     public fun signSdkAssociation(canonicalAssociationBody: ByteArray): ByteArray =
         signDomainSeparated(SelfOwnedIosNativeProfileV1.SDK_ASSOCIATION_DOMAIN, canonicalAssociationBody)
+
+    /**
+     * Signs one canonical device-pairing possession message (`NativeDevicePairingWireV1.possessionMessage`)
+     * and returns a self-verified 64-byte canonical low-S IEEE P1363 P-256 signature.
+     */
+    public fun signDevicePairingPossession(challenge: LocalDevicePairingChallenge): ByteArray = withLock {
+        check(phase == Phase.OPEN) { "iOS signing key is closed" }
+        val priv = checkNotNull(privateKey) { "iOS private key unavailable" }
+        val pub = checkNotNull(publicKey) { "iOS public key unavailable" }
+        val message = NativeDevicePairingWireV1.possessionMessage(challenge)
+        try {
+            val der = signRaw(priv, message)
+            try {
+                check(verifyRaw(pub, message, der)) { "iOS signing key possession self-verification failed" }
+                val p1363 = IosP256LowS.derToLowSP1363(der)
+                val lowSDer = IosP256LowS.p1363ToDer(p1363)
+                try {
+                    check(verifyRaw(pub, message, lowSDer)) {
+                        "iOS signing key low-S possession self-verification failed"
+                    }
+                } finally {
+                    lowSDer.fill(0)
+                }
+                p1363
+            } finally {
+                der.fill(0)
+            }
+        } finally {
+            message.fill(0)
+        }
+    }
 
     /** Verifies a DER-encoded ECDSA-SHA256 signature for a fixed domain-separated payload. */
     public fun verifyDomainSeparated(domain: String, payload: ByteArray, signatureDer: ByteArray): Boolean = withLock {
@@ -1111,6 +1143,54 @@ public class IosSelfOwnedSigningKey private constructor(
                 }
             } finally {
                 CFRelease(cfMsg)
+            }
+        }
+
+        /**
+         * Verifies a 64-byte canonical low-S IEEE P1363 ECDSA-SHA256 P-256 signature against a
+         * 65-byte uncompressed X9.63 P-256 public key point (`0x04 || X || Y`) using Apple Security.
+         */
+        internal fun verifyP256LowSP1363(
+            publicPoint65: ByteArray,
+            message: ByteArray,
+            signatureP1363: ByteArray,
+        ): Boolean {
+            if (publicPoint65.size != 65 || publicPoint65[0] != 0x04.toByte() || message.isEmpty()) return false
+            if (!IosP256LowS.isCanonicalLowSP1363(signatureP1363)) return false
+            val der = try {
+                IosP256LowS.p1363ToDer(signatureP1363)
+            } catch (_: IllegalArgumentException) {
+                return false
+            }
+            return try {
+                memScoped {
+                    val cfPoint = publicPoint65.usePinned { pinned ->
+                        CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), publicPoint65.size.toLong())
+                    } ?: return@memScoped false
+                    try {
+                        CfDict().use { attrs ->
+                            attrs.set(kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom)
+                            attrs.set(kSecAttrKeyClass, kSecAttrKeyClassPublic)
+                            attrs.setInt32(kSecAttrKeySizeInBits, 256)
+                            val err = alloc<CFErrorRefVar>()
+                            err.value = null
+                            val pubKey = SecKeyCreateWithData(cfPoint, attrs.dict, err.ptr)
+                            if (pubKey == null) {
+                                err.value?.let { CFRelease(it) }
+                                return@memScoped false
+                            }
+                            try {
+                                verifyRaw(pubKey, message, der)
+                            } finally {
+                                CFRelease(pubKey)
+                            }
+                        }
+                    } finally {
+                        CFRelease(cfPoint)
+                    }
+                }
+            } finally {
+                der.fill(0)
             }
         }
 
