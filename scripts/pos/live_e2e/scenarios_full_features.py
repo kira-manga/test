@@ -214,12 +214,15 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
     if ui.platform == "ios":
-        # Fast-scroll past the ~34 verbose Grant cards on iPhone (402x874) without 20s/scroll AXe tree dumps
-        for _ in range(80):
-            ui.scroll_down(multiplier=1)
-            time.sleep(0.05)
+        # Fast momentum flings past the ~34 verbose Grant cards on iPhone (402x874)
+        cx = max(100, ui.width // 2)
+        y1 = int(ui.height * 0.82)
+        y2 = int(ui.height * 0.14)
+        for _ in range(18):
+            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 130, "steps": 8, "end_hold_ms": 0}, check=False)
+            time.sleep(0.08)
     if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 45):
-        ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=8, direction="up")
+        ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=12, direction="up")
     ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
 
     ui.click_text("Review exactly these selections", timeout_ms=4000, scroll_attempts=25 if ui.platform == "ios" else 85)
@@ -228,10 +231,12 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
 
     if ui.platform == "ios":
-        # Pre-scroll past the ~34 verbose Grant cards without slow per-scroll accessibility snapshots
-        for _ in range(105):
-            ui.scroll_down(multiplier=1)
-            time.sleep(0.05)
+        cx = max(100, ui.width // 2)
+        y1 = int(ui.height * 0.82)
+        y2 = int(ui.height * 0.14)
+        for _ in range(22):
+            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 130, "steps": 8, "end_hold_ms": 0}, check=False)
+            time.sleep(0.08)
 
     ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=60)
     ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
@@ -399,20 +404,33 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
 
 
 def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bool = False) -> str | None:
-    """Click a top workspace navigation tab, swiping the compact iOS horizontal tab strip when needed."""
+    """Click a top workspace navigation tab, dragging the compact iOS horizontal tab strip when needed."""
     if ui.platform != "ios":
         return safe_click_any(ui, candidates, timeout_ms=5000, scroll_attempts=4, exact_only=True)
     hit = safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0, exact_only=True)
     if hit:
         return hit
     tab_y = max(120, min(int(ui.height * 0.175), 185))
+    for anchor in ("Sell", "Orders", "Cash drawer", "Stock", "Devices", "Catalog & prices", "بيع", "الطلبات", "درج النقدية"):
+        node = ui.find_node(anchor, timeout_ms=600, scroll_attempts=0, exact_only=True)
+        if node and isinstance(node.get("bounds"), dict):
+            b = node["bounds"]
+            if b.get("height", 0) > 0:
+                cy = int(b["y"] + b["height"] / 2.0)
+                if 80 <= cy <= 260:
+                    tab_y = cy
+                    break
     x_right = max(int(ui.width * 0.85), 260)
-    x_left = min(int(ui.width * 0.15), 80)
-    # Forward sweep across the horizontal tab bar, then reverse sweep if needed
+    x_left = min(int(ui.width * 0.15), 60)
+    # Forward sweep across the horizontal tab bar via ui-test-actions `pointer.drag`, then reverse sweep if needed
     sweeps = ((x_left, x_right), (x_right, x_left)) if rtl else ((x_right, x_left), (x_left, x_right))
     for x1, x2 in sweeps:
         for _ in range(5):
-            ui.cmd("pointer.swipe", {"x1": x1, "y1": tab_y, "x2": x2, "y2": tab_y, "duration_ms": 250}, check=False)
+            ui.cmd(
+                "pointer.drag",
+                {"x": x1, "y": tab_y, "end_x": x2, "end_y": tab_y, "duration_ms": 220, "steps": 12, "end_hold_ms": 80},
+                check=False,
+            )
             time.sleep(0.35)
             hit = safe_click_any(ui, candidates, timeout_ms=2000, scroll_attempts=0, exact_only=True)
             if hit:
