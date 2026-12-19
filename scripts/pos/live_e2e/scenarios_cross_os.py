@@ -352,7 +352,16 @@ def run_master(
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"proof_received_from_lan{sfx}", f"Master received client {s} signed proof over LAN")
 
-            ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=90)
+            if ui.platform == "macos":
+                # Fast-scroll past the long Challenge + Admission Census card on 1024x768 macOS
+                # without slow per-scroll AX snapshots so proof verification completes well within the 5-min challenge TTL.
+                for _ in range(4):
+                    ui.scroll_down(multiplier=10)
+                    time.sleep(0.1)
+            if ui.find_node("I reviewed the exact response against this original challenge", timeout_ms=4000, scroll_attempts=40, direction="down"):
+                ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=12, direction="down")
+            else:
+                ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=30, direction="up")
             ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=20)
             time.sleep(2.5)
             if ui.find_node("Open separate head / admission review", timeout_ms=3000, scroll_attempts=10, direction="down"):
