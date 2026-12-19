@@ -180,6 +180,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     # while still exposing all 13 live workspaces, TCP-9100 peripherals, cash drawer, and Arabic RTL.
     grant_sets = [
         ("Cashier: own sales and drawer", True),
+        ("Local administration: employees, role templates and device admission", False),
     ] if ui.platform == "ios" else [
         ("Cashier: own sales and drawer", True),
         ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
@@ -218,11 +219,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
 
     # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
     if ui.platform == "ios":
-        # Fast drags past the 15 Cashier Grant cards on iPhone (402x874)
+        # Fast drags past the 18 Cashier+Admin Grant cards on iPhone (402x874)
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(28):
+        for _ in range(34):
             ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
             time.sleep(0.05)
     if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=20 if ui.platform == "ios" else 45):
@@ -245,7 +246,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         cx = max(100, ui.width // 2)
         y1 = int(ui.height * 0.82)
         y2 = int(ui.height * 0.14)
-        for _ in range(32):
+        for _ in range(38):
             ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
             time.sleep(0.05)
 
