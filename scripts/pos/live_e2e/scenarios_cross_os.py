@@ -115,11 +115,21 @@ def _windows_probe_and_ensure_single_nic(target_ip: str, stage: str, remote_ip: 
             )
             r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20)
             print(f"[win-nic-probe:{stage}] adapters:\n{r.stdout.strip()}", flush=True)
-        # Prefer the installed bundled JDK 17 + app JARs from Program Files\Ukkera.POS.Test
+        # Prefer the installed bundled JDK 17 + app JARs from the Ukkera.POS.Test AppxPackage (or Program Files)
         install_roots = [
             Path(r"C:\Program Files\Ukkera.POS.Test"),
             Path(r"C:\Program Files\UkkeraPOS"),
         ]
+        try:
+            r_pkg = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-Command", "(Get-AppxPackage -Name 'Ukkera.POS.Test').InstallLocation"],
+                capture_output=True, text=True, timeout=15,
+            )
+            pkg_loc = r_pkg.stdout.strip()
+            if pkg_loc:
+                install_roots.insert(0, Path(pkg_loc))
+        except Exception:
+            pass
         pos_bin = os.environ.get("POS_BIN", "").strip()
         if pos_bin:
             install_roots.append(Path(pos_bin).resolve().parent)
@@ -317,8 +327,8 @@ def run_master(
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"identity_received_from_lan{sfx}", f"Master received client {s} identity over LAN")
 
-            ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=36)
-            ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=16)
+            ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=60)
+            ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=20)
             time.sleep(2.0)
             _wait_and_click_lan_button(ui, "Send challenge to new device over LAN", timeout_s=30.0)
             time.sleep(1.0)
@@ -331,22 +341,22 @@ def run_master(
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"proof_received_from_lan{sfx}", f"Master received client {s} signed proof over LAN")
 
-            ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=42)
-            ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=16)
+            ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=90)
+            ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=20)
             time.sleep(2.0)
-            ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=24)
+            ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=36)
             time.sleep(1.5)
             ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master separate head / admission review screen (client {s})")
 
             # 3. Company Head approves exact original -> separate explicit Admit confirmation
-            ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=32)
-            ui.click_text("I reviewed this exact original action/request", timeout_ms=10000, scroll_attempts=18)
-            ui.click_text("Approve this exact original only", timeout_ms=10000, scroll_attempts=14)
+            ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=60)
+            ui.click_text("I reviewed this exact original action/request", timeout_ms=10000, scroll_attempts=24)
+            ui.click_text("Approve this exact original only", timeout_ms=10000, scroll_attempts=16)
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"head_approved_original{sfx}", f"Company Head approved original device (client {s})")
 
-            ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=24)
-            ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=14)
+            ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=36)
+            ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=18)
             time.sleep(2.5)
             ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
 
@@ -356,7 +366,7 @@ def run_master(
             # Always verify we actually left DeviceAdmissionScreen by checking for LocalSetupScreen controls!
             for _ret_attempt in range(4):
                 try:
-                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=45, direction="down"):
+                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=85, direction="down"):
                         time.sleep(2.5)
                 except Exception as exc:
                     print(f"[master:{ui.platform}] return-to-setup tap caught {exc!r} (checking if already navigated)", flush=True)
