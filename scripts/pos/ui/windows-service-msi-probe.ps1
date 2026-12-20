@@ -15,14 +15,23 @@ $report = [ordered]@{
     packaging_control = 'WiX MSI hosting a separately Windows-authenticated retained MSIX payload'
     phase = 'preflight'
     installed = $false
+    firewall_rule_registered = $false
+    desktop_shortcut_created = $false
     medium_integrity_console = $false
     removed = $false
+    firewall_rule_removed = $false
+    desktop_shortcut_removed = $false
 }
 $msi = Join-Path $work 'UkkeraPOS-Test-Service.msi'
 $pfx = Join-Path $work 'pos-test-signing.pfx'
 $name = 'Ukkera.POS.Test'
 $service = 'UkkeraPOSTestMaster'
 $family = 'Ukkera.POS.Test_n9kkbga0qmnm6'
+$firewallRuleName = 'Ukkera POS Master Service (Private LAN)'
+$shortcutPaths = @(
+    (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Ukkera POS.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Ukkera POS.lnk')
+) | Select-Object -Unique
 $nativeDir = Join-Path $env:ProgramData 'UkkeraPOSTestProbe'
 $trustAdded = $null
 
@@ -98,6 +107,10 @@ try {
     $actual = Get-AppxPackage -Name $name
     $report.installed = $actual.PackageFamilyName -eq $family
     if (!$report.installed) { throw 'MSI install returned without a registered application identity' }
+    $report.firewall_rule_registered = $null -ne (Get-NetFirewallRule -DisplayName $firewallRuleName -ErrorAction SilentlyContinue)
+    $report.desktop_shortcut_created = (@($shortcutPaths | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0)
+    if (!$report.firewall_rule_registered) { throw 'MSI install did not register Private-LAN Windows Firewall rule' }
+    if (!$report.desktop_shortcut_created) { throw 'MSI install did not create MSIX Desktop shortcut' }
 
     $report.phase = 'observe_console'
     $role = Get-CimInstance Win32_Service -Filter "Name='$service'"
@@ -116,7 +129,11 @@ try {
     Invoke-Msi '/x' 'remove'
     $report.removed = $null -eq (Get-AppxPackage -Name $name) -and
         $null -eq (Get-Service $service -ErrorAction SilentlyContinue)
+    $report.firewall_rule_removed = $null -eq (Get-NetFirewallRule -DisplayName $firewallRuleName -ErrorAction SilentlyContinue)
+    $report.desktop_shortcut_removed = (@($shortcutPaths | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0)
     if (!$report.removed) { throw 'The actual package or service remained after MSI uninstall' }
+    if (!$report.firewall_rule_removed) { throw 'Private-LAN Windows Firewall rule remained after MSI uninstall' }
+    if (!$report.desktop_shortcut_removed) { throw 'MSIX Desktop shortcut remained after MSI uninstall' }
     if ($RetainVerifiedInstaller) {
         $delivery = Join-Path $work 'verified-msi'
         New-Item -ItemType Directory -Path $delivery | Out-Null
@@ -125,6 +142,9 @@ try {
         if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash.ToLowerInvariant() -ne $report.msi_sha256) {
             throw 'The retained installer differs from the one exercised by Windows Installer'
         }
+        Copy-Item -LiteralPath $Certificate -Destination (Join-Path $delivery 'UkkeraPOS-Test-Signing.cer')
+        Copy-Item -LiteralPath (Join-Path $fixture 'Install-UkkeraPOS-Test.cmd') -Destination (Join-Path $delivery 'Install-UkkeraPOS-Test.cmd')
+        Copy-Item -LiteralPath (Join-Path $fixture 'README-WINDOWS-INSTALL.txt') -Destination (Join-Path $delivery 'README-WINDOWS-INSTALL.txt')
         $report.installer_retained = $true
     }
     $report.phase = 'concluded'

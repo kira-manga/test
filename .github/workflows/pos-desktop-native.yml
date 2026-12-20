@@ -296,6 +296,11 @@ jobs:
           } finally {
             Remove-Item -Force $pfx -ErrorAction SilentlyContinue
           }
+          # Option A: Retire the unpackaged standalone jpackage .msi from public distribution so
+          # users can never accidentally install an unpackaged build lacking MSIX/Service identity.
+          # Keep the signed .msix payload here as input for the unified Windows Service MSI job.
+          Get-ChildItem -LiteralPath "build/pos-artifacts/desktop-windows-x64" -Filter "*.msi" -ErrorAction SilentlyContinue |
+            Remove-Item -Force -ErrorAction SilentlyContinue
 
       - name: Validate public artifact staging
         id: public_safe
