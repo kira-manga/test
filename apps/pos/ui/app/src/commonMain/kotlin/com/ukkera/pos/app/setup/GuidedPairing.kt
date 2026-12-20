@@ -40,6 +40,9 @@ import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.delay
 
+internal const val MAX_BUSY_ADMISSION_LOOKUPS: Int = 6
+private const val BUSY_ADMISSION_LOOKUP_DELAY_MILLIS: Long = 450L
+
 /** Foreground intent only. Locking, disposal or choosing manual controls drops all automatic steps. */
 internal class PairingJourney {
     var manual by mutableStateOf(false)
@@ -52,6 +55,8 @@ internal class PairingJourney {
     var applied = false
     var observed by mutableStateOf(false)
     var stalled by mutableStateOf(false)
+    var busyAdmissionLookups by mutableStateOf(0)
+        private set
     private val dispatched = mutableSetOf<Pair<String, DomainId?>>()
 
     fun openMaster() {
@@ -70,13 +75,32 @@ internal class PairingJourney {
         applied = false
         observed = false
         stalled = false
+        busyAdmissionLookups = 0
+    }
+
+    internal fun canRetryBusyAdmissionLookup(view: LocalSetupView): Boolean {
+        val review = view.deviceAdmission ?: return false
+        return !manual &&
+            !view.locked &&
+            view.problem == null &&
+            view.phase == LocalSetupPhase.DEVICE_ADMISSION &&
+            approved &&
+            !applied &&
+            review.originalActionId == action &&
+            review.stage == LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED &&
+            review.outcome == LocalSetupDeviceAdmissionOutcome.BUSY &&
+            busyAdmissionLookups < MAX_BUSY_ADMISSION_LOOKUPS
     }
 
     private fun once(name: String, id: DomainId?, send: () -> Unit) {
         if (dispatched.add(name to id)) send()
     }
 
-    suspend fun advance(controller: LocalSetupController, view: LocalSetupView) {
+    suspend fun advance(
+        controller: LocalSetupController,
+        view: LocalSetupView,
+        busyLookupDelayMillis: Long = BUSY_ADMISSION_LOOKUP_DELAY_MILLIS,
+    ) {
         val lan = view.lan
         if (view.phase == LocalSetupPhase.DEVICE_ADMISSION) {
             val review = view.deviceAdmission ?: return
@@ -84,6 +108,16 @@ internal class PairingJourney {
             when (review.stage) {
                 LocalSetupDeviceAdmissionStage.APPROVED -> once("admit", action) {
                     controller.admitApprovedDevice(review.reviewId)
+                }
+                // Read-only original outcome lookup only (never redispatch admitApprovedDevice).
+                // When LAN Host is already listening, Room's admission invalidation triggers
+                // RpcHostTrustReadWork on the same service slot immediately after commit.
+                LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED -> if (canRetryBusyAdmissionLookup(view)) {
+                    if (busyLookupDelayMillis > 0L) delay(busyLookupDelayMillis)
+                    if (!manual && controller.state.value == view && canRetryBusyAdmissionLookup(view)) {
+                        busyAdmissionLookups += 1
+                        controller.lookupDeviceAdmission(review.reviewId)
+                    }
                 }
                 LocalSetupDeviceAdmissionStage.APPLIED -> once("close", action) {
                     applied = true
@@ -212,7 +246,15 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
     val connected = view.lan.status == LocalSetupLanStatus.CONNECTED && view.lan.authenticationAvailable
     val published = journey.applied && courier?.approvedMasterPublishedOnLan == true
     val expired = journey.master && journey.invite != null && courier != null && courier.invite != journey.invite
-    val admissionNeedsRecovery = view.deviceAdmission?.stage in setOf(
+    val admissionBusyRetry = journey.canRetryBusyAdmissionLookup(view)
+    val admissionInProgress = !idle && !view.locked && view.problem == null &&
+        view.phase == LocalSetupPhase.DEVICE_ADMISSION && journey.approved &&
+        view.deviceAdmission?.originalActionId == journey.action &&
+        view.deviceAdmission?.stage in setOf(
+            LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
+            LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
+        )
+    val admissionNeedsRecovery = !admissionBusyRetry && !admissionInProgress && view.deviceAdmission?.stage in setOf(
         LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
         LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
         LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE,

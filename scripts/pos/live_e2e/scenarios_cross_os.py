@@ -85,18 +85,31 @@ def _read_system_clipboard(platform: str) -> str:
     return ""
 
 
-def _detect_linux_posapp_rpc_port(lan_ip: str) -> int | None:
+def _detect_linux_posapp_rpc_port(lan_ip: str, exclude_ports: set[int] | None = None) -> int | None:
     import subprocess
-    for cmd in (["ss", "-H", "-tln"], ["sudo", "ip", "netns", "exec", "posapp", "ss", "-H", "-tln"]):
+    excluded = set(exclude_ports or ()) | {22, 80, 443, 5353, 8788, 9100, 19440}
+    escaped = re.escape(lan_ip)
+    pat_ip = re.compile(rf"(?:{escaped}(?:%[^\s:]+)?|\[::ffff:{escaped}\]):(\d+)\b")
+    for cmd in (["sudo", "ip", "netns", "exec", "posapp", "ss", "-H", "-tln"], ["ss", "-H", "-tln"]):
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
             if res.returncode != 0:
                 continue
+            wildcard_ports: list[int] = []
             for line in res.stdout.splitlines():
-                if lan_ip in line:
-                    m = HOST_PORT_RE.search(line)
-                    if m and m.group(1) == lan_ip:
-                        return int(m.group(2))
+                m = pat_ip.search(line)
+                if m:
+                    p = int(m.group(1))
+                    if p not in excluded and p > 1024:
+                        return p
+                if "posapp" in cmd:
+                    wm = re.search(r"(?:0\.0\.0\.0|\*|\[::\]):(\d+)\b", line)
+                    if wm:
+                        p = int(wm.group(1))
+                        if p not in excluded and p > 1024:
+                            wildcard_ports.append(p)
+            if wildcard_ports:
+                return wildcard_ports[0]
         except Exception as exc:
             print(f"[master:linux] {cmd[0]} check failed: {exc}", flush=True)
     return None
@@ -515,7 +528,7 @@ def run_master(
     ui.record_step("cross_os_master", "open_setup", lambda: open_master_setup(ui, "LIVE"))
     ui.record_step("cross_os_master", "onboard_master", lambda: onboard_fresh_master(ui, creds))
 
-    detected_rpc_port: dict[str, int | None] = {"port": None}
+    detected_rpc_port: dict[str, int | None] = {"port": None, "courier_port": None}
 
     for slot in range(1, client_count + 1):
         suffix = "" if client_count == 1 else f"_c{slot}"
@@ -535,6 +548,7 @@ def run_master(
             assert clicked_qr, f"[master:{ui.platform}] Could not find 'Add Device (QR)' on Store Ready"
             time.sleep(2.5)
             code, host, port = extract_ukk1_from_ui(ui)
+            detected_rpc_port["courier_port"] = port
             ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master zero-scroll QR & UKK1-... courier active on {lan_ip} (client {s})")
             print(f"[master:{ui.platform}] Published UKK1 courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip}, rpc_port={detected_rpc_port['port']})", flush=True)
             assert host == lan_ip, (
@@ -607,7 +621,10 @@ def run_master(
 
             # If rpc_port wasn't detected earlier (e.g. non-Linux), check posapp ss one more time
             if not detected_rpc_port["port"] and ui.platform == "linux":
-                detected_rpc_port["port"] = _detect_linux_posapp_rpc_port(lan_ip)
+                excl = {detected_rpc_port["courier_port"]} if detected_rpc_port["courier_port"] else None
+                detected_rpc_port["port"] = _detect_linux_posapp_rpc_port(lan_ip, exclude_ports=excl)
+                if detected_rpc_port["port"]:
+                    relay.expose_port(detected_rpc_port["port"], local_host=lan_ip, local_port=detected_rpc_port["port"])
 
             relay.publish_phase(_phase("master_approval_sent", client_count, s), {
                 "approved": True,
