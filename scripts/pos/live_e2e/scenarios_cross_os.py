@@ -50,10 +50,28 @@ def decode_ukk1_host_port(code: str) -> tuple[str, int]:
 
 def _read_system_clipboard(platform: str) -> str:
     import subprocess
+    if platform == "linux":
+        displays: list[str] = []
+        if os.environ.get("DISPLAY"):
+            displays.append(os.environ["DISPLAY"])
+        x11_dir = Path("/tmp/.X11-unix")
+        if x11_dir.exists():
+            for sock in sorted(x11_dir.glob("X*")):
+                d = f":{sock.name[1:]}"
+                if d not in displays:
+                    displays.append(d)
+        for disp in (displays or [":99", ":0"]):
+            env = {**os.environ, "DISPLAY": disp}
+            for cmd in (["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"]):
+                try:
+                    r = subprocess.run(cmd, capture_output=True, text=True, timeout=5, env=env)
+                    if r.returncode == 0 and r.stdout.strip():
+                        return r.stdout.strip()
+                except Exception:
+                    continue
+        return ""
     cmds = (
-        [["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"]]
-        if platform == "linux"
-        else [["pbpaste"]] if platform == "macos"
+        [["pbpaste"]] if platform == "macos"
         else [["powershell.exe", "-NoProfile", "-Command", "Get-Clipboard"]] if platform == "windows"
         else []
     )
@@ -69,18 +87,18 @@ def _read_system_clipboard(platform: str) -> str:
 
 def _detect_linux_posapp_rpc_port(lan_ip: str) -> int | None:
     import subprocess
-    try:
-        res = subprocess.run(
-            ["sudo", "ip", "netns", "exec", "posapp", "ss", "-H", "-tln"],
-            capture_output=True, text=True, timeout=10,
-        )
-        for line in res.stdout.splitlines():
-            if lan_ip in line:
-                m = HOST_PORT_RE.search(line)
-                if m and m.group(1) == lan_ip:
-                    return int(m.group(2))
-    except Exception as exc:
-        print(f"[master:linux] ss -H -tln check failed: {exc}", flush=True)
+    for cmd in (["ss", "-H", "-tln"], ["sudo", "ip", "netns", "exec", "posapp", "ss", "-H", "-tln"]):
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+            if res.returncode != 0:
+                continue
+            for line in res.stdout.splitlines():
+                if lan_ip in line:
+                    m = HOST_PORT_RE.search(line)
+                    if m and m.group(1) == lan_ip:
+                        return int(m.group(2))
+        except Exception as exc:
+            print(f"[master:linux] {cmd[0]} check failed: {exc}", flush=True)
     return None
 
 
