@@ -445,7 +445,7 @@ class PosLiveUiSession:
                     return picked
         return None
 
-    def _is_onscreen(self, node: dict) -> bool:
+    def _is_onscreen(self, node: dict, *, for_input: bool = False) -> bool:
         b = node.get("bounds") or {}
         if not b or b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
             return bool(node.get("visible", True))
@@ -472,7 +472,10 @@ class PosLiveUiSession:
             top_margin = 55 if is_ios_sticky_header else 200
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
-        bottom_margin = 110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55))
+        is_ios_input = self.platform == "ios" and (
+            for_input or role in ("textbox", "text", "edittext", "textfield", "securetextfield", "password")
+        )
+        bottom_margin = 370 if is_ios_input else (110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)))
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:
@@ -528,7 +531,7 @@ class PosLiveUiSession:
                 last_cy = b["y"] + b["height"] / 2.0
             # Pre-scroll on macOS, Windows, Android, and iOS when clearly outside the safe viewport
             # (e.g. behind macOS Dock, Windows Taskbar, Android nav bar, or iOS home indicator).
-            if self.platform in ("macos", "windows", "android", "ios") and not self._is_onscreen(node):
+            if self.platform in ("macos", "windows", "android", "ios") and not self._is_onscreen(node, for_input=prefer_editable):
                 if attempt == 0 or attempt % 6 == 0:
                     print(
                         f"[{self.platform}] pre-scroll attempt={attempt} label={text_contains!r} bounds={b} visible={node.get('visible')} scan_dir={scan_dir} stuck={stuck_count}",
@@ -687,17 +690,17 @@ class PosLiveUiSession:
             self._enter_focused_text(value, replace=replace)
             probe = value.strip()
             if probe and not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
+                self.scroll_down(multiplier=2)
+                time.sleep(0.35)
                 self._bring_onscreen_and_click(
                     label_contains,
                     timeout_ms=5000,
-                    scroll_attempts=2,
+                    scroll_attempts=4,
                     direction=direction,
                     exact_only=exact_only,
                     prefer_editable=True,
                 )
-                time.sleep(0.45)
-                self.cmd("text.insert", {"text": value}, check=False)
-                time.sleep(0.35)
+                self._enter_focused_text(value, replace=True)
             return
         self._enter_focused_text(value, replace=replace)
 
