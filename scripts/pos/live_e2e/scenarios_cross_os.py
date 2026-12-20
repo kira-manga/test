@@ -581,10 +581,26 @@ def run_master(
             # Wait for GuidedPairing to admit the device & publish the Master approval over LAN ("Device approved")
             approved_deadline = time.monotonic() + 90.0
             approved_seen = False
+            recovery_seen_since = None
+            diag_captured = False
             while time.monotonic() < approved_deadline:
                 if ui.find_node("Device approved", timeout_ms=1500, scroll_attempts=0):
                     approved_seen = True
                     break
+                if not diag_captured and ui.find_node("Continue an earlier pairing", timeout_ms=500, scroll_attempts=0):
+                    if recovery_seen_since is None:
+                        recovery_seen_since = time.monotonic()
+                    elif time.monotonic() - recovery_seen_since >= 15.0:
+                        diag_captured = True
+                        print(f"[master:{ui.platform}] Stuck on 'Continue an earlier pairing' for 15s; dumping tree & opening Advanced pairing for diagnosis...", flush=True)
+                        print(f"[master:{ui.platform}] Guided tree: {ui.dump_tree_text(max_nodes=400)}", flush=True)
+                        if safe_click_any(ui, ["Advanced / Offline (.bin) Pairing"], timeout_ms=5000, scroll_attempts=4):
+                            time.sleep(2.0)
+                            ui.screenshot("cross_os_master", f"diag_advanced_pairing{sfx}", f"Diagnostic advanced pairing view after Continue an earlier pairing (client {s})")
+                            print(f"[master:{ui.platform}] Advanced tree: {ui.dump_tree_text(max_nodes=800)}", flush=True)
+                        break
+                else:
+                    recovery_seen_since = None
                 time.sleep(1.5)
             assert approved_seen, f"[master:{ui.platform}] GuidedPairing did not reach 'Device approved' after Approve & Connect"
             ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approved device & published over LAN (client {s})")
