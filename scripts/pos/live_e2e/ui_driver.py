@@ -472,9 +472,7 @@ class PosLiveUiSession:
             top_margin = 55 if is_ios_sticky_header else 200
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
-        is_ios_input = self.platform == "ios" and (
-            for_input or role in ("textbox", "text", "edittext", "textfield", "securetextfield", "password")
-        )
+        is_ios_input = self.platform == "ios" and for_input
         bottom_margin = 370 if is_ios_input else (110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)))
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
