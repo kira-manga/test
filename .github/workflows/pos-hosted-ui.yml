@@ -428,7 +428,7 @@ jobs:
           compression-level: 0
 
   android-build-fresh:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && inputs.android_two_setup && inputs.android_build_fresh_apk
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/android-pixel-qa-temp') && inputs.android_two_setup && inputs.android_build_fresh_apk
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:

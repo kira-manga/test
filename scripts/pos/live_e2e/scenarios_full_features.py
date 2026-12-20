@@ -24,6 +24,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
 import time
 
@@ -254,7 +255,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     while time.monotonic() < deadline:
         poll_idx += 1
         if ui.find_node("Store Ready", timeout_ms=1500, scroll_attempts=0) or \
-           ui.find_node("Open POS Register", timeout_ms=1000, scroll_attempts=0):
+           ui.find_node("Open Counter Checkout", timeout_ms=800, scroll_attempts=0) or \
+           ui.find_node("Open Master Admin", timeout_ms=800, scroll_attempts=0) or \
+           ui.find_node("Open POS Register", timeout_ms=800, scroll_attempts=0):
             # Wait until both StoreSetupGuide AND auto-started LAN Host settle so buttons are enabled
             if not ui.find_node("Setting up your store", timeout_ms=600, scroll_attempts=0) and \
                not ui.find_node("Starting the retained Master", timeout_ms=600, scroll_attempts=0):
@@ -271,7 +274,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         time.sleep(1.5)
 
     assert ui.find_node("Store Ready", timeout_ms=15000, scroll_attempts=4) or \
-        ui.find_node("Open POS Register", timeout_ms=5000, scroll_attempts=4), \
+        ui.find_node("Open Counter Checkout", timeout_ms=4000, scroll_attempts=4) or \
+        ui.find_node("Open Master Admin", timeout_ms=4000, scroll_attempts=4) or \
+        ui.find_node("Open POS Register", timeout_ms=4000, scroll_attempts=4), \
         "Master did not reach Store Ready operational state"
     ui.screenshot("01_onboarding", "master_operational", "Master operational (Store Ready with LAN Host active)")
 
@@ -324,7 +329,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
 def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, password: str, *, feature: str = "02_auth") -> None:
     """Switch from Master setup (Store Ready) to Master employee workspace and sign in."""
-    if not safe_click_any(ui, ["Open POS Register", "Master employee administration"], timeout_ms=8000, scroll_attempts=6):
+    if not safe_click_any(ui, ["Open Master Admin", "Open Counter Checkout", "Open POS Register", "Master employee administration"], timeout_ms=8000, scroll_attempts=6):
         if not safe_click_any(ui, ["Employee Sign-In", "Employee sign-in / existing branch"], timeout_ms=3000, scroll_attempts=2):
             safe_click_any(ui, ["Device choices"], timeout_ms=3000, scroll_attempts=18, direction="up")
             time.sleep(0.8)
@@ -594,6 +599,18 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         if _click_workspace_tab(ui, nav_labels):
             time.sleep(0.9)
             ui.screenshot(feature, slug, caption)
+            # Inside Catalog, capture the simplified everyday "+ Add new product" form (Gap #3 closure)
+            if "Catalog & prices" in nav_labels:
+                if safe_click_any(ui, ["+ Add new product"], timeout_ms=3000, scroll_attempts=6):
+                    time.sleep(0.8)
+                    ui.screenshot("03_catalog", "catalog_add_product_simple_en", "Simplified 5-field Add Product form with Unit/Tax presets (EN)")
+                    safe_click_any(ui, ["Cancel"], timeout_ms=3000, scroll_attempts=6)
+                    time.sleep(0.5)
+            # Inside People, select an employee to capture the human-readable Role Preset Permissions Editor (Gap #2 closure)
+            if "People & access" in nav_labels:
+                if safe_click_any(ui, ["e2emanager", "E2E Owner", "E2E Installer"], timeout_ms=3000, scroll_attempts=6):
+                    time.sleep(0.8)
+                    ui.screenshot("02_people_roles", "people_edit_permissions_en", "Employee List & Human-Readable Role Preset Permissions Editor (EN)")
             # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen workflow, Fulfillment & delivery, Exceptions & reconciliation)
             if "Orders" in nav_labels:
                 for sub_feat, sub_candidates, sub_slug in (
@@ -660,9 +677,30 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
             if _click_workspace_tab(ui, [ar_label], rtl=True):
                 time.sleep(0.8)
                 ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
-        # Toggle back to English
-        safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=3)
-        time.sleep(0.8)
+        # On Android, also capture genuine compact phone viewport (411dp x 731dp @ 420dpi) in both AR RTL & EN LTR!
+        if ui.platform == "android" and ui.device:
+            adb = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
+            adb_bin = adb if os.path.isfile(adb) else "adb"
+            try:
+                subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "420"], check=False)
+                time.sleep(1.5)
+                ui.screenshot("13_bilingual_rtl", "android_phone_ar_rtl", "Android Phone Compact (411dp) Arabic RTL")
+                safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=3)
+                time.sleep(1.2)
+                ui.screenshot("05_cashier", "android_phone_en_ltr", "Android Phone Compact (411dp) English LTR")
+                if _click_workspace_tab(ui, ["Sell", "Cashier"]):
+                    time.sleep(0.9)
+                    ui.screenshot("05_cashier", "android_phone_cashier_en", "Android Phone Compact Cashier Register (EN)")
+                if _click_workspace_tab(ui, ["Orders"]):
+                    time.sleep(0.9)
+                    ui.screenshot("06_orders_returns", "android_phone_orders_en", "Android Phone Compact Orders (EN)")
+            finally:
+                subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "180"], check=False)
+                time.sleep(1.5)
+        else:
+            # Toggle back to English
+            safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=3)
+            time.sleep(0.8)
 
 
 def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
