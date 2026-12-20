@@ -255,8 +255,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         poll_idx += 1
         if ui.find_node("Store Ready", timeout_ms=1500, scroll_attempts=0) or \
            ui.find_node("Open POS Register", timeout_ms=1000, scroll_attempts=0):
-            # Give StoreSetupGuide 3s to finish auto-starting LAN Host if still progressing
-            if not ui.find_node("Setting up your store", timeout_ms=800, scroll_attempts=0):
+            # Wait until both StoreSetupGuide AND auto-started LAN Host settle so buttons are enabled
+            if not ui.find_node("Setting up your store", timeout_ms=600, scroll_attempts=0) and \
+               not ui.find_node("Starting the retained Master", timeout_ms=600, scroll_attempts=0):
                 break
         if ui.find_node("Allow local network access", timeout_ms=400, scroll_attempts=0):
             safe_click_any(ui, ["Allow local network access"], timeout_ms=4000, scroll_attempts=0)
