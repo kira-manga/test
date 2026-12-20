@@ -1,8 +1,19 @@
 package com.ukkera.pos.app.setup
 
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 
 internal actual fun localPlatformOsIsolatedCustodyLabel(): LocalText = LocalText(
     "OS-isolated AndroidKeyStore (software permitted)",
     "AndroidKeyStore معزول بالنظام (يسمح بالتنفيذ البرمجي)",
 )
+
+@androidx.compose.runtime.Composable
+internal actual fun supportedKeyProtection(): List<SelfOwnedKeyProtectionV1> {
+    val manager = androidx.compose.ui.platform.LocalContext.current.packageManager
+    return buildList {
+        add(SelfOwnedKeyProtectionV1.OS_ISOLATED)
+        if (manager.hasSystemFeature("android.hardware.hardware_keystore")) add(SelfOwnedKeyProtectionV1.SECURE_HARDWARE)
+        if (manager.hasSystemFeature("android.hardware.strongbox_keystore")) add(SelfOwnedKeyProtectionV1.STRONGBOX)
+    }
+}

@@ -283,9 +283,9 @@ private fun DeviceAdmissionHeadApproval(review: LocalSetupDeviceAdmissionView, e
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Existing named company-head password", "كلمة مرور رئيس الشركة المسمّى الحالية"), enabled)
-    Consent(t("I reviewed this exact original action/request, branch/root, target/native key, every retained admission and complete SDK association. Approve only this original; do not admit it yet.",
-        "راجعت إجراء هذا الأصل وطلبه بعينهما والفرع والأصل والهدف والمفتاح الأصلي وكل قبول محفوظ وارتباط SDK الكامل. اعتمد هذا الأصل فقط؛ ولا تقبله بعد."), consent, enabled) { consent = it }
+    SetupSecret(secret, { secret = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"), enabled, error = passwordError(secret))
+    Consent(t("Approve this device for the selected branch", "اعتماد هذا الجهاز للفرع المحدد"),
+        consent, enabled) { consent = it }
     Button(onClick = {
         val head = secret.toCharArray()
         try { secret = ""; consent = false; approve(review.reviewId, head) }

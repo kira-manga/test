@@ -82,7 +82,6 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
-import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +121,6 @@ import com.ukkera.pos.app.paymentCorrectionUiRoute
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkflow
-import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.retailWorkflows
 import com.ukkera.pos.app.customerReceiptUiRoute
 import com.ukkera.pos.app.foodCheckUiRoute
@@ -900,11 +898,11 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             true
         } else false
     }, contentAlignment = Alignment.TopCenter) {
-        val compact = maxWidth < 520.dp
+        val compact = maxWidth < 600.dp
         LazyColumn(
             state = listState,
             modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
+            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         ) {
             item {

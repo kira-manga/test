@@ -10,7 +10,6 @@ import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupScreen
-import com.ukkera.pos.app.setup.LocalSetupModeSelectionScreen
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +81,7 @@ fun main(args: Array<String>) {
     runUkkeraDesktop(composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies, args, composition)
 }
 
-private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER_MODE, MASTER, EMPLOYEE }
+private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
 
 /**
  * Typed launcher for the actual root-composed client. Never opens/stops a master or invents a
@@ -171,11 +170,12 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         when (route) {
             DesktopEntryRoute.CHOICE -> LocalEntryScreen(language, changeLanguage,
                 onSetup = { route = DesktopEntryRoute.SETUP }, onEmployee = { route = DesktopEntryRoute.EMPLOYEE },
-                onMasterService = composition?.let { { route = DesktopEntryRoute.MASTER_MODE } })
-            DesktopEntryRoute.MASTER_MODE -> LocalSetupModeSelectionScreen(language, changeLanguage,
-                onLive = { trainingSlot = null; route = DesktopEntryRoute.MASTER },
-                onTraining = { slot -> trainingSlot = slot; route = DesktopEntryRoute.MASTER },
-                onBack = { route = DesktopEntryRoute.CHOICE })
+                clientOnlyMode = true,
+                onMasterService = composition?.let { { trainingSlot = null; route = DesktopEntryRoute.MASTER } },
+                onDemo = composition?.let { {
+                    trainingSlot = LocalTrainingCompositionSlot.entries.first()
+                    route = DesktopEntryRoute.MASTER
+                } })
             DesktopEntryRoute.MASTER -> DesktopMasterConsole(
                 composition!!,
                 language,
@@ -184,7 +184,7 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                 trainingSlot,
                 livePeripherals = dependencies.peripherals,
                 onRuntime = { masterRuntime = it },
-                onBack = { route = DesktopEntryRoute.MASTER_MODE },
+                onBack = { route = DesktopEntryRoute.CHOICE },
             )
             DesktopEntryRoute.SETUP -> if (composition == null) {
                 // Unpackaged/unsigned process: no native custody exists, never a demonstration fallback.
@@ -192,6 +192,7 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                     onRetry = null, onBack = { route = DesktopEntryRoute.CHOICE })
             } else {
                 LocalSetupScreen(remember(composition) { composition.setup() }, language, changeLanguage,
+                    clientOnlyMode = true, onOpenRegister = { choose(DesktopEntryRoute.EMPLOYEE) },
                     onBack = { route = DesktopEntryRoute.CHOICE })
             }
             DesktopEntryRoute.EMPLOYEE -> UkkeraApp(runtime, onExitRequest = { choose(DesktopEntryRoute.CHOICE) },

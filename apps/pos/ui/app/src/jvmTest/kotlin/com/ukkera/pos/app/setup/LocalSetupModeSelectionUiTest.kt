@@ -13,11 +13,11 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 
-/** Rendered Compose verification for #434 (distinct Arabic and English synthetic training slot choices). */
+/** Rendered Compose verification for #434 (live setup and a single isolated demo). */
 class LocalSetupModeSelectionUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun syntheticTrainingSlotsIdentifyEachSlotAndNonLiveMeaningInBothLanguages() {
+    @Test fun demoUsesPrimarySlotAndNeverOpensLiveSetupInEitherLanguage() {
         var language by mutableStateOf(AppLanguage.ENGLISH)
         var liveClicks = 0
         var backClicks = 0
@@ -33,30 +33,21 @@ class LocalSetupModeSelectionUiTest {
             )
         }
 
-        // English preserves exact slot labels and identities.
-        val firstSlot = LocalTrainingCompositionSlot.entries[0]
-        val secondSlot = LocalTrainingCompositionSlot.entries[1]
-        compose.onNodeWithText("LIVE production setup").assertIsDisplayed()
-        compose.onNodeWithText("SYNTHETIC TRAINING 1 - NOT LIVE").assertIsDisplayed().performClick()
-        compose.onNodeWithText("SYNTHETIC TRAINING 2 - NOT LIVE").assertIsDisplayed().performClick()
-        assertEquals(listOf(firstSlot, secondSlot), selectedSlots)
+        val firstSlot = LocalTrainingCompositionSlot.entries.first()
+        compose.onNodeWithText("Branch Setup").assertIsDisplayed()
+        compose.onNodeWithText("Try Demo Mode").assertIsDisplayed().performClick()
+        assertEquals(listOf(firstSlot), selectedSlots)
         assertEquals(0, liveClicks)
 
-        // Switch to Arabic: each synthetic training slot displays distinct Arabic synthetic/non-live text.
         compose.onNodeWithText("العربية").assertIsDisplayed().performClick()
-        compose.onNodeWithText("إعداد الإنتاج المباشر").assertIsDisplayed()
-        compose.onNodeWithText("تدريب اصطناعي 1 — غير مباشر (SYNTHETIC TRAINING 1 - NOT LIVE)")
-            .assertIsDisplayed()
-            .performClick()
-        compose.onNodeWithText("تدريب اصطناعي 2 — غير مباشر (SYNTHETIC TRAINING 2 - NOT LIVE)")
-            .assertIsDisplayed()
-            .performClick()
-        assertEquals(listOf(firstSlot, secondSlot, firstSlot, secondSlot), selectedSlots)
+        compose.onNodeWithText("إعداد الفرع").assertIsDisplayed()
+        compose.onNodeWithText("تجربة الوضع التجريبي").assertIsDisplayed().performClick()
+        assertEquals(listOf(firstSlot, firstSlot), selectedSlots)
 
         // Back button invokes onBack without opening live or adding another training selection.
         compose.onNodeWithText("العودة إلى خيارات الجهاز").assertIsDisplayed().performClick()
         assertEquals(1, backClicks)
         assertEquals(0, liveClicks)
-        assertEquals(4, selectedSlots.size)
+        assertEquals(2, selectedSlots.size)
     }
 }

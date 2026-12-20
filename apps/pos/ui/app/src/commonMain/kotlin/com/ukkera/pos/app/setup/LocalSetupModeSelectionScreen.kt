@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -26,17 +27,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
-import com.ukkera.pos.app.ui.CardHeading
-import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
-import com.ukkera.pos.app.ui.Notice
-import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosTheme
-import com.ukkera.pos.app.ui.SectionHeading
-import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
@@ -93,98 +88,15 @@ public fun LocalSetupModeSelectionScreen(
                             }
                         }
 
-                        SectionHeading(
-                            text(language, "Choose environment", "اختر بيئة التشغيل"),
-                            text(
-                                language,
-                                "Open your live branch setup or launch an isolated synthetic training slot.",
-                                "افتح إعداد فرعك المباشر أو شغّل فتحة تدريب اصطناعي معزولة.",
-                            ),
+                        PosPrimaryButton(
+                            text = text(language, "Branch Setup", "إعداد الفرع"),
+                            onClick = onLive,
+                            modifier = Modifier.fillMaxWidth(),
                         )
-
-                        PosCard {
-                            StatusPill(text(language, "Live branch", "الفرع المباشر"))
-                            CardHeading(
-                                title = text(language, "Production setup", "إعداد الإنتاج"),
-                                subtitle = text(
-                                    language,
-                                    "Uses your real branch storage, protected keys, and setup service.",
-                                    "يستخدم تخزين الفرع الفعلي والمفاتيح المحمية وخدمة الإعداد.",
-                                ),
-                            )
-                            PosPrimaryButton(
-                                text = text(language, "LIVE production setup", "إعداد الإنتاج المباشر"),
-                                onClick = onLive,
-                                glyph = Glyph.SHIELD,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-
-                        PosCard {
-                            StatusPill(
-                                text(
-                                    language,
-                                    "Isolated training data — never syncs to live",
-                                    "بيانات تدريب معزولة — لا تتزامن مع المباشر أبدًا",
-                                ),
-                                caution = true,
-                            )
-                            CardHeading(
-                                title = text(language, "Synthetic training slots", "فتحات التدريب الاصطناعي"),
-                                subtitle = text(
-                                    language,
-                                    "Each slot runs with separate keys, journals, and practice records.",
-                                    "تعمل كل فتحة بمفاتيح ويوميات وسجلات تدريبية منفصلة تمامًا.",
-                                ),
-                            )
-                            LocalTrainingCompositionSlot.entries.forEachIndexed { index, slot ->
-                                val slotNumber = index + 1
-                                val label = text(
-                                    language,
-                                    "SYNTHETIC TRAINING $slotNumber - NOT LIVE",
-                                    "تدريب اصطناعي $slotNumber — غير مباشر (SYNTHETIC TRAINING $slotNumber - NOT LIVE)",
-                                )
-                                OutlinedButton(
-                                    onClick = { onTraining(slot) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth().touchTarget(),
-                                ) {
-                                    Text(label)
-                                }
-                            }
-                        }
-
-                        ExpandableDetailsSection(
-                            title = text(language, "Environment isolation details", "تفاصيل عزل البيئات"),
-                            subtitle = text(
-                                language,
-                                "How live and training compositions stay separated",
-                                "كيف تبقى بيئتا المباشر والتدريب معزولتين",
-                            ),
-                        ) {
-                            Notice(
-                                text(
-                                    language,
-                                    "LIVE uses the existing production root, keys, SDK identity and setup service without migration or replacement.",
-                                    "يستخدم المباشر الجذر والمفاتيح وهوية SDK وخدمة الإعداد الإنتاجية القائمة دون ترحيل أو استبدال.",
-                                ),
-                            )
-                            Notice(
-                                text(
-                                    language,
-                                    "Training uses separate native storage, protected OS keys, official SDK identity, setup receipts, Room history, journals, numbering and outbox routes. Synthetic data stays in the selected training slot.",
-                                    "يستخدم التدريب تخزينًا أصليًا ومفاتيح نظام محمية وهوية SDK رسمية وإيصالات إعداد وسجل Room ويوميات وترقيمًا ومسارات صادرة منفصلة. تبقى البيانات الاصطناعية في فتحة التدريب المختارة.",
-                                ),
-                                caution = true,
-                            )
-                            Notice(
-                                text(
-                                    language,
-                                    "Training compositions are not production evidence, fiscal records or a substitute for the genuine live fixture.",
-                                    "تكوينات التدريب ليست دليلًا إنتاجيًا أو سجلات ضريبية أو بديلًا عن تكوين مباشر حقيقي.",
-                                ),
-                            )
-                        }
+                        TextButton(
+                            onClick = { onTraining(LocalTrainingCompositionSlot.entries.first()) },
+                            modifier = Modifier.fillMaxWidth().touchTarget(),
+                        ) { Text(text(language, "Try Demo Mode", "تجربة الوضع التجريبي")) }
                     }
                 }
             }

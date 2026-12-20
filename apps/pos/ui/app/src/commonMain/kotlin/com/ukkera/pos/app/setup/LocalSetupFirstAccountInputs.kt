@@ -1,10 +1,8 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,20 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
-import com.ukkera.pos.app.ui.GrantDetails
-import com.ukkera.pos.app.ui.InputOutline
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Mint
-import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.OnMint
 import com.ukkera.pos.app.ui.Outline
@@ -59,9 +49,7 @@ import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
-import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.SurfaceSubtle
-import com.ukkera.pos.app.ui.SurfaceWhite
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.posFilterChipColors
 import com.ukkera.pos.app.ui.touchTarget
@@ -106,13 +94,7 @@ internal fun LocalSetupFirstAccountInputs(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionHeading(
-                t("Create the first branch employee", "إنشاء حساب أول موظف بالفرع"),
-                t(
-                    "Set up the first branch employee login and select its exact branch permissions.",
-                    "أنشئ معرّف دخول الموظف الأول لهذا الفرع وحدد صلاحياته بدقة.",
-                ),
-            )
+            SectionHeading(t("First employee", "الموظف الأول"))
             if (invalidEpoch) {
                 Notice(
                     t("Enter the original nonnegative authority epoch.", "أدخل حقبة السلطة الأصلية غير السالبة."),
@@ -127,7 +109,7 @@ internal fun LocalSetupFirstAccountInputs(
                 showStepHeader = true,
                 technicalDetails = {
                     ExpandableDetailsSection(
-                        title = if (arabic) "تفاصيل التثبيت التقنية" else "Technical installation details",
+                        title = if (arabic) "خيارات التثبيت" else "Installation options",
                         subtitle = if (arabic) "معرّف الفرع والشركة والجهاز وحقبة السلطة"
                         else "Branch ID, company ID, device ID, and authority epoch",
                         initiallyExpanded = false,
@@ -187,15 +169,7 @@ internal fun LocalSetupAccountDefinitionInputs(
 
     val cardPadding = PaddingValues(16.dp)
 
-    if (showStepHeader) {
-        Notice(
-            t(
-                "No administrator permissions are preselected. Grants apply only to this branch and require separate company-head approval.",
-                "لا توجد صلاحيات مدير محددة مسبقًا. تنطبق الصلاحيات على هذا الفرع فقط وتتطلب اعتماد رئيس الشركة.",
-            ),
-        )
-    }
-
+    val validLogin = remember(login) { runCatching { LocalLoginIdentifier(login.trim()) }.isSuccess }
     PosCard(padding = cardPadding) {
         NumberedCardHeading(
             stepNumber = if (showStepHeader) 1 else null,
@@ -206,7 +180,8 @@ internal fun LocalSetupAccountDefinitionInputs(
             ),
             completed = login.isNotBlank(),
         )
-        SetupInput(login, { login = it; consent = false }, t("Employee login", "اسم دخول الموظف"), enabled, 128)
+        SetupInput(login, { login = it; consent = false }, t("Employee login", "اسم دخول الموظف"), enabled, 128,
+            if (login.isNotEmpty() && !validLogin) t("Enter a valid login", "أدخل معرّف دخول صالحًا") else null)
     }
 
     PosCard(padding = cardPadding) {
@@ -232,22 +207,7 @@ internal fun LocalSetupAccountDefinitionInputs(
                 caution = true,
             )
         }
-        if (grants.isNotEmpty()) {
-            HorizontalDivider(color = Outline)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                grants.forEachIndexed { index, grant ->
-                    GrantDetails(index, grant)
-                    OutlinedButton(
-                        onClick = { grants = grants.filterIndexed { i, _ -> i != index }; consent = false },
-                        enabled = enabled,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(t("Remove grant", "إزالة الصلاحية") + " ${index + 1}")
-                    }
-                }
-            }
-        }
+        GrantSwitches(grants, enabled) { grants = it; consent = false }
         ExpandableDetailsSection(
             title = t("Add an individual custom grant", "إضافة صلاحية فردية مخصصة"),
             subtitle = t(
@@ -263,14 +223,7 @@ internal fun LocalSetupAccountDefinitionInputs(
         }
     }
 
-    PosCard(padding = cardPadding) {
-        CardHeading(
-            t("Local session and authentication policy", "سياسة الجلسة والتحقق المحلي"),
-            t(
-                "Defaults: 60 min access, 8 hr shift, 3 login attempts before lockout.",
-                "الافتراضي: 60 دقيقة للوصول، وردية 8 ساعات، و3 محاولات دخول قبل التأخير.",
-            ),
-        )
+    ExpandableDetailsSection(t("Sign-in settings", "إعدادات تسجيل الدخول")) {
         SetupInput(sessions, { sessions = it; consent = false }, t("Maximum concurrent sessions (1–16)", "أقصى جلسات متزامنة (1–16)"), enabled, 2)
         SetupInput(accessMinutes, { accessMinutes = it; consent = false }, t("Access session duration (minutes, e.g. 60)", "مدة جلسة الوصول (بالدقائق، مثل 60)"), enabled, 5)
         SetupInput(workHours, { workHours = it; consent = false }, t("Work shift duration (hours, e.g. 8; at least access duration)", "مدة وردية العمل (بالساعات، مثل 8؛ لا تقل عن مدة الوصول)"), enabled, 3)
@@ -326,14 +279,14 @@ internal fun LocalSetupAccountDefinitionInputs(
         }
         Consent(
             t(
-                "Review exactly these selections, with no hidden grants or additional admitted devices",
-                "مراجعة هذه الاختيارات بدقة دون صلاحيات خفية أو أجهزة إضافية مقبولة",
+                "I confirm the selected permissions",
+                "أؤكد الصلاحيات المختارة",
             ),
             consent,
             enabled,
         ) { consent = it }
         PosPrimaryButton(
-            text = t("Review the COMPLETE account definition", "مراجعة تعريف الحساب الكامل"),
+            text = t("Review account", "مراجعة الحساب"),
             onClick = {
                 val input = try {
                     val accessMs = positiveWhole(accessMinutes) * 60_000L
@@ -370,7 +323,7 @@ internal fun LocalSetupAccountDefinitionInputs(
                     prepare(input)
                 }
             },
-            enabled = enabled && consent,
+            enabled = enabled && consent && validLogin,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -381,8 +334,6 @@ private data class FirstAccountPreset(
     val titleAr: String,
     val summaryEn: String,
     val summaryAr: String,
-    val accessibleEn: String,
-    val accessibleAr: String,
     val permissions: List<Permission>,
 )
 
@@ -392,8 +343,6 @@ private val firstAccountPresets = listOf(
         titleAr = "الكاشير",
         summaryEn = "Own sales, payments, and cash drawer.",
         summaryAr = "المبيعات والمدفوعات وصندوق النقد.",
-        accessibleEn = "Cashier: own sales and drawer",
-        accessibleAr = "الكاشير: مبيعاته ودرجه فقط",
         permissions = listOf(
             SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.ORDER_READ, SecurityAction.ORDER_EDIT,
             SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_TRANSFER,
@@ -403,12 +352,10 @@ private val firstAccountPresets = listOf(
         ).map { Permission(it, PermissionVerb.PERFORM) },
     ),
     FirstAccountPreset(
-        titleEn = "Local setup",
-        titleAr = "الإعداد المحلي",
+        titleEn = "Inventory",
+        titleAr = "المخزون",
         summaryEn = "Catalog, opening stock, locations, drawers, tenders.",
         summaryAr = "الكتالوج والمخزون الافتتاحي والمواقع والأدراج والدفع.",
-        accessibleEn = "Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders",
-        accessibleAr = "الإعداد المحلي: تفعيل الكتالوج واعتماد المخزون الافتتاحي وقراءة التكلفة والمواقع والأدراج ووسائل الدفع",
         permissions = listOf(
             Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
             Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
@@ -427,8 +374,6 @@ private val firstAccountPresets = listOf(
         titleAr = "المرتجعات والاستردادات",
         summaryEn = "Return claims, receipt lookup, and refunds.",
         summaryAr = "المرتجعات والبحث عن الإيصالات والاستردادات.",
-        accessibleEn = "Returns & refunds (branch-configurable per employee)",
-        accessibleAr = "المرتجعات والاستردادات (قابلة للتخصيص لكل موظف حسب الفرع)",
         permissions = listOf(
             Permission(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
             Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
@@ -437,12 +382,10 @@ private val firstAccountPresets = listOf(
         ),
     ),
     FirstAccountPreset(
-        titleEn = "Local administration",
-        titleAr = "الإدارة المحلية",
+        titleEn = "Manager",
+        titleAr = "المدير",
         summaryEn = "Employees, role templates, and device admission.",
         summaryAr = "الموظفون وقوالب الصلاحيات وقبول الأجهزة.",
-        accessibleEn = "Local administration: employees, role templates and device admission",
-        accessibleAr = "الإدارة المحلية: الموظفون وقوالب الصلاحيات وقبول الأجهزة",
         permissions = listOf(
             Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
             Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
@@ -453,7 +396,7 @@ private val firstAccountPresets = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FirstAccountPermissionPresets(
+internal fun FirstAccountPermissionPresets(
     scope: BranchScope,
     actor: DomainId,
     grants: List<PermissionGrant>,
@@ -464,41 +407,17 @@ private fun FirstAccountPermissionPresets(
     var amount by remember(scope, actor) { mutableStateOf("") }
     var noCeiling by remember(scope, actor) { mutableStateOf(false) }
 
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val twoColumns = maxWidth >= 520.dp
-        if (twoColumns) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                firstAccountPresets.chunked(2).forEach { pair ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        pair.forEach { preset ->
-                            PresetChoiceCard(
-                                preset = preset,
-                                isSelected = selected === preset,
-                                alreadyAdded = preset.permissions.all { p -> grants.any { it.permission == p } },
-                                enabled = enabled,
-                                onSelect = { selected = preset; amount = ""; noCeiling = false },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                firstAccountPresets.forEach { preset ->
-                    PresetChoiceCard(
-                        preset = preset,
-                        isSelected = selected === preset,
-                        alreadyAdded = preset.permissions.all { p -> grants.any { it.permission == p } },
-                        enabled = enabled,
-                        onSelect = { selected = preset; amount = ""; noCeiling = false },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        firstAccountPresets.forEach { preset ->
+            val complete = preset.permissions.all { p -> grants.any { it.permission == p } }
+            FilterChip(
+                selected = selected === preset || complete,
+                onClick = { selected = preset; amount = ""; noCeiling = false },
+                enabled = enabled && !complete,
+                colors = posFilterChipColors(),
+                label = { Text(t(preset.titleEn, preset.titleAr)) },
+                modifier = Modifier.touchTarget(),
+            )
         }
     }
 
@@ -523,15 +442,11 @@ private fun FirstAccountPermissionPresets(
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
-            choice.permissions.forEach { permission ->
-                val existing = grants.any { it.permission == permission }
-                Text(
-                    "${permission.action.name} · ${permission.verb.name}" + if (existing) {
-                        t(" — already listed; unchanged", " — موجودة بالفعل؛ دون تغيير")
-                    } else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
+            Text(t(choice.summaryEn, choice.summaryAr))
+            ExpandableDetailsSection(t("Included permissions", "الصلاحيات المشمولة")) {
+                choice.permissions.forEach { permission ->
+                    Text(permissionLabel(permission.action))
+                }
             }
             if (monetary) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -675,78 +590,6 @@ private fun grantCountLabel(count: Int, language: AppLanguage): String =
     } else {
         if (count == 1) "1 grant" else "$count grants"
     }
-
-@Composable
-private fun PresetChoiceCard(
-    preset: FirstAccountPreset,
-    isSelected: Boolean,
-    alreadyAdded: Boolean,
-    enabled: Boolean,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val language = LocalAppLanguage.current
-    val accessible = t(preset.accessibleEn, preset.accessibleAr)
-    val checked = isSelected || alreadyAdded
-    val countLabel = if (alreadyAdded) {
-        t("Added", "مُضافة")
-    } else {
-        grantCountLabel(preset.permissions.size, language)
-    }
-    Surface(
-        modifier = modifier
-            .heightIn(min = 104.dp)
-            .touchTarget()
-            .semantics { contentDescription = accessible }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
-        color = if (checked) Color(0xFFECFDF5) else SurfaceWhite,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            width = if (checked) 1.5.dp else 1.dp,
-            color = if (checked) PrimaryEmerald else Outline,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    modifier = Modifier.size(20.dp),
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (checked) PrimaryEmerald else SurfaceWhite,
-                    border = if (checked) null else BorderStroke(1.5.dp, InputOutline),
-                ) {
-                    if (checked) {
-                        Box(contentAlignment = Alignment.Center) {
-                            PosIcon(Glyph.CHECK, tint = Color.White, modifier = Modifier.size(13.dp))
-                        }
-                    }
-                }
-                Text(
-                    t(preset.titleEn, preset.titleAr),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (checked) OnMint else TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                StatusPill(countLabel, info = !checked)
-            }
-            Text(
-                t(preset.summaryEn, preset.summaryAr),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 private fun positiveWhole(text: String): Long {
     val trimmed = text.trim()
@@ -925,14 +768,16 @@ internal fun FirstAccountSubmission(review: LocalSetupDefinitionReview, enabled:
     var confirmation by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { head = ""; password = ""; confirmation = ""; consent = false } }
-    SectionHeading(t("Approve and install this exact definition", "اعتماد هذا التعريف بعينه وتثبيته"))
-    Notice(t("Submission durably retains this original definition before approval/SQL. It cannot be edited into a different request after submission. Unknown results require inspection of the same original, not a new account or request ID.",
-        "يحفظ الإرسال هذا التعريف الأصلي دائمًا قبل الاعتماد وقاعدة البيانات. لا يمكن تغييره إلى طلب مختلف بعد الإرسال. تتطلب النتائج غير المحسومة فحص الأصل نفسه، لا حسابًا أو معرّف طلب جديدًا."), caution = true)
-    SetupSecret(head, { head = it; consent = false }, t("Existing company-head password", "كلمة مرور رئيس الشركة الحالية"), enabled)
-    SetupSecret(password, { password = it; consent = false }, t("New first-employee password", "كلمة مرور جديدة للموظف الأول"), enabled)
-    SetupSecret(confirmation, { confirmation = it; consent = false }, t("Confirm employee password", "تأكيد كلمة مرور الموظف"), enabled)
-    Consent(t("I reviewed ALL grants, limits, durations, identities and device admission above; install only this complete definition",
-        "راجعت جميع الصلاحيات والحدود والمدد والهويات وقبول الجهاز أعلاه؛ ثبّت هذا التعريف الكامل وحده"), consent, enabled) { consent = it }
+    SectionHeading(t("Confirm store setup", "تأكيد إعداد المتجر"))
+    SetupSecret(head, { head = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"),
+        enabled, error = passwordError(head))
+    SetupSecret(password, { password = it; consent = false }, t("Employee password", "كلمة مرور الموظف"),
+        enabled, error = passwordError(password, 4))
+    SetupSecret(confirmation, { confirmation = it; consent = false }, t("Confirm employee password", "تأكيد كلمة مرور الموظف"),
+        enabled, error = if (confirmation.isNotEmpty() && confirmation != password)
+            t("Passwords must match", "كلمتا المرور غير متطابقتين") else null)
+    Consent(t("Approve these permissions, set up the register and start the local network.",
+        "اعتماد الصلاحيات وإعداد نقطة البيع وتشغيل الشبكة المحلية."), consent, enabled) { consent = it }
     Button(onClick = {
         val ownedHead = head.toCharArray()
         var ownedPassword: CharArray? = null
@@ -943,10 +788,8 @@ internal fun FirstAccountSubmission(review: LocalSetupDefinitionReview, enabled:
         } finally { ownedHead.fill('\u0000'); ownedPassword?.fill('\u0000') }
     }, enabled = enabled && consent && head.length in 12..256 && password.length in 4..256 && password == confirmation,
         modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Approve and install the original first account", "اعتماد الحساب الأول الأصلي وتثبيته"))
+        Text(t("Set up store", "إعداد المتجر"))
     }
-    Notice(t("Successful installation is not POS readiness, device qualification, a login or permission to publish an incomplete runtime.",
-        "نجاح التثبيت ليس جاهزية نقطة البيع أو تأهيل الجهاز أو تسجيل الدخول أو تصريحًا بنشر بيئة تشغيل ناقصة."))
 }
 
 private val firstAccountUuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

@@ -1,12 +1,14 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -46,22 +48,12 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     val enabled = view.work == null && view.localClientConnected
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     LocalSetupCompositionNotice(controller)
-                    onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
-                        modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
-                    OutlinedButton(onClick = controller::lockPresentation, modifier = Modifier.touchTarget()) {
-                        Text(t("Lock setup", "قفل الإعداد"))
-                    }
-                    OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
-                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                    }
-                    SectionHeading(t("Complete local employee policy", "سياسة الموظف المحلي كاملةً"))
-                    Notice(t("Prepare one existing employee's complete replacement, review it with the named company head, then choose activation separately. Selecting or approving a policy does not activate it.",
-                        "حضّر سياسة بديلة كاملة لموظف موجود، وراجعها مع رئيس الشركة المسمّى، ثم اختر التفعيل بصورة منفصلة. لا يؤدي اختيار السياسة أو اعتمادها إلى تفعيلها."))
-                    Notice(t("The Master checks the current employee, session, device and policy state. This changes no employee password, token lifetime or device admission.",
-                        "يفحص الجهاز الرئيسي حالة الموظف والجلسة والجهاز والسياسة الحالية. لا يغيّر هذا كلمة مرور الموظف أو مدة رموز الدخول أو قبول الأجهزة."))
+                    SetupToolbar(controller, language, onLanguageChange, onBack)
+                    SectionHeading(t("Staff permissions", "صلاحيات الموظفين"))
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -73,22 +65,22 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     if (selected == null) {
                         if (view.employeePolicies?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeePolicy,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Define a complete replacement policy", "تعريف سياسة بديلة كاملة"))
+                            Text(t("Change permissions", "تغيير الصلاحيات"))
                         } else Notice(t("Inspect the retained unfinished original before preparing another policy.",
                             "افحص الأصل المحفوظ غير المكتمل قبل تحضير سياسة أخرى."), caution = true)
-                        SectionHeading(t("Retained original policy requests", "طلبات السياسة الأصلية المحفوظة"))
-                        Notice(t("These entries are original policy-change history, not a current employee directory. A new replacement requires an explicit existing employee ID and expected policy revision.",
-                            "هذه السجلات تاريخ تغييرات السياسة الأصلية، وليست دليل الموظفين الحالي. تتطلب السياسة البديلة الجديدة معرّف موظف موجود ومراجعة سياسة متوقعة صراحةً."))
+                        SectionHeading(t("Previous requests", "الطلبات السابقة"))
                         OutlinedButton(onClick = controller::openEmployeePolicies, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Refresh retained originals", "تحديث الأصول المحفوظة")) }
+                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Refresh", "تحديث")) }
                         OutlinedButton(onClick = controller::closeEmployeePolicies, enabled = view.work == null,
                             modifier = Modifier.touchTarget()) { Text(t("Return to local setup", "العودة إلى الإعداد المحلي")) }
                     } else {
-                        ScopeDetails(selected.scope)
+                        ExpandableDetailsSection(t("Request details", "بيانات الطلب")) {
+                            ScopeDetails(selected.scope)
                         ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
                         selected.originalActionId?.let { ReviewField(t("Original policy approval action", "إجراء اعتماد السياسة الأصلي"), it.value) }
                         selected.actorId?.let { ReviewField(t("Exact employee ID", "معرّف الموظف الدقيق"), it.value) }
                         selected.nativePhase?.let { ReviewField(t("Retained original phase", "مرحلة الأصل المحفوظ"), policyNativePhaseText(it), code = false) }
+                        }
                         Notice(policyStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupEmployeePolicyStage.PREPARATION_UNRESOLVED, LocalSetupEmployeePolicyStage.APPROVAL_UNRESOLVED,
                             LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED, LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED))
@@ -107,7 +99,8 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             selected.companyName?.let { ReviewField(t("Company", "الشركة"), it, code = false) }
                             selected.headName?.let { ReviewField(t("Named company head", "رئيس الشركة المسمّى"), it, code = false) }
                             selected.headLogin?.let { ReviewField(t("Exact company-head login", "معرّف دخول رئيس الشركة الدقيق"), it) }
-                            selected.rootFingerprint?.let { ReviewField(t("Company root fingerprint", "بصمة أصل الشركة"), it) }
+                            ExpandableDetailsSection(t("Approval details", "بيانات الاعتماد")) {
+                                selected.rootFingerprint?.let { ReviewField(t("Company root fingerprint", "بصمة أصل الشركة"), it) }
                             selected.headAuthorityId?.let { ReviewField(t("Approving head authority ID", "معرّف سلطة الرئيس المعتمد"), it.value) }
                             selected.headEnrollmentId?.let { ReviewField(t("Approving head enrollment ID", "معرّف تسجيل الرئيس المعتمد"), it.value) }
                             selected.authorityDigest?.let { ReviewField(t("Original approval digest", "بصمة الاعتماد الأصلي"), it) }
@@ -120,6 +113,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             ReviewField(t("Expected predecessor revision", "مراجعة السياسة السابقة المتوقعة"), (policy.revision.value - 1L).toString())
                             ReviewField(t("Requested replacement revision", "مراجعة السياسة البديلة المطلوبة"), policy.revision.value.toString())
                             ReviewField(t("Complete grant count", "عدد الصلاحيات الكامل"), policy.grants.size.toString())
+                            }
                             if (policy.grants.isEmpty()) Notice(t("No grants are included; no current grants or role are inherited.",
                                 "لا توجد صلاحيات مضمنة؛ لا تُورَّث صلاحيات حالية أو دور."), caution = true)
                         }
@@ -132,9 +126,11 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     OutlinedButton(onClick = { controller.inspectEmployeePolicy(original.originalRequestId) }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Inspect only this original", "فحص هذا الأصل فقط")) }
                 }
-                itemsIndexed(policy?.grants.orEmpty()) { index, grant -> GrantDetails(index, grant) }
                 item {
-                    if (policy != null) LocalSetupPolicyConfigurationReview(policy)
+                    if (policy != null) ExpandableDetailsSection(t("Review permissions", "مراجعة الصلاحيات")) {
+                        policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
+                        LocalSetupPolicyConfigurationReview(policy)
+                    }
                     if (selected != null) {
                         when (selected.stage) {
                             LocalSetupEmployeePolicyStage.REVIEW -> if (selected.requested != null && selected.headLogin != null)
@@ -164,15 +160,15 @@ private fun EmployeePolicyHeadApproval(review: LocalSetupEmployeePolicyView, ena
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Existing named company-head password", "كلمة مرور رئيس الشركة المسمّى الحالية"), enabled)
-    Consent(t("I reviewed the exact employee, both revisions, every grant, limit, session, throttle and approval field; approve only this complete original without activation",
-        "راجعت الموظف الدقيق والمراجعتين وجميع الصلاحيات والحدود وحقول الجلسة والتأخير والموافقة؛ اعتمد هذا الأصل الكامل فقط دون تفعيل"), consent, enabled) { consent = it }
+    SetupSecret(secret, { secret = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"),
+        enabled, error = passwordError(secret))
+    Consent(t("I reviewed the permissions and limits", "راجعت الصلاحيات والحدود"), consent, enabled) { consent = it }
     Button(onClick = {
         val head = secret.toCharArray()
         try { secret = ""; consent = false; approve(review.reviewId, head) }
         finally { head.fill('\u0000') }
     }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Approve this original policy only", "اعتماد هذه السياسة الأصلية فقط"))
+        Text(t("Approve changes", "اعتماد التغييرات"))
     }
 }
 
@@ -183,7 +179,7 @@ private fun EmployeePolicyActivation(review: LocalSetupEmployeePolicyView, enabl
     Consent(t("Activate the unchanged complete policy shown above for this exact employee and expected revision",
         "تفعيل السياسة الكاملة دون تغيير كما تظهر أعلاه لهذا الموظف الدقيق والمراجعة المتوقعة"), consent, enabled) { consent = it }
     Button(onClick = { consent = false; activate(review.reviewId) }, enabled = enabled && consent,
-        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Activate this approved original", "تفعيل هذا الأصل المعتمد")) }
+        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Activate permissions", "تفعيل الصلاحيات")) }
 }
 
 @Composable

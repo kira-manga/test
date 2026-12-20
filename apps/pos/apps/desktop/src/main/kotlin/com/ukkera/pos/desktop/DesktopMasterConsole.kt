@@ -164,11 +164,14 @@ internal fun DesktopMasterConsole(
                     },
                 )
             } else {
+                val view by current.state.collectAsState()
                 CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
                     PosTheme {
                         Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                             Column(Modifier.fillMaxSize()) {
-                                Surface(color = SurfaceWhite) {
+                                if (view.localClientConnected && !view.locked && view.work == null &&
+                                    view.phase == com.ukkera.pos.app.setup.LocalSetupPhase.INSTALLATION_RETAINED
+                                ) Surface(color = SurfaceWhite) {
                                     Column(Modifier.fillMaxWidth()) {
                                         if (current.employeeConsoleSupported) {
                                             Row(
@@ -220,6 +223,8 @@ internal fun DesktopMasterConsole(
                                         language,
                                         onLanguageChange,
                                         onBack = onBack,
+                                        masterOnlyMode = true,
+                                        onOpenRegister = if (current.employeeConsoleSupported) ({ employee = true }) else null,
                                         compositionMode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING,
                                     )
                                 }

@@ -108,9 +108,10 @@ internal fun LocalAdministrationScreen(
         state.operationProblem != null ||
         state.originalDetailsRestricted
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxWidth < 600.dp
         LazyColumn(
-            modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(20.dp),
+            modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -143,7 +144,7 @@ internal fun LocalAdministrationScreen(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(adminText("Refresh selection", "تحديث الاختيار"))
+                        Text(adminText("Refresh", "تحديث"))
                     }
                 }
             }

@@ -148,22 +148,6 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                         "تبادل هوية الجهاز والتحدي والإثبات عبر الشبكة المحلية للفرع أو ملفات غير متصلة.",
                                     ),
                                 )
-                                ExpandableDetailsSection(
-                                    title = t("Pairing protocol notes", "ملاحظات بروتوكول الاقتران"),
-                                ) {
-                                    Notice(
-                                        t(
-                                            "Prepare the new target, transfer its identity to the original branch Master, return the complete challenge to the target, then return its original possession response to that same Master.",
-                                            "حضّر الجهاز الهدف الجديد، وانقل هويته إلى الجهاز الرئيسي الأصلي للفرع، ثم أعد التحدي الكامل إلى الهدف، وأعد استجابة حيازة المفتاح الأصلية إلى الجهاز الرئيسي نفسه.",
-                                        ),
-                                    )
-                                    Notice(
-                                        t(
-                                            "Pairing proof, head approval and admission are separate. This transfer does not create an employee account or session, connect a remote peer, or start LAN/RPC.",
-                                            "إثبات الاقتران واعتماد الرئيس والقبول خطوات منفصلة. لا ينشئ النقل حساب موظف أو جلسة، ولا يصل نظيرًا بعيدًا، ولا يشغّل الشبكة المحلية أو RPC.",
-                                        ),
-                                    )
-                                }
                                 view.work?.let {
                                     PosCard(subtle = true) {
                                         Row(
@@ -192,7 +176,9 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                     )
                                 }
                                 view.nativeProblem?.let { Notice(problemText(it), caution = true) }
-                                LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)
+                                ExpandableDetailsSection(t("Advanced network settings", "إعدادات الشبكة المتقدمة")) {
+                                    LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)
+                                }
                                 if (lanClientOwnsTarget || selected?.verifiedMaster != null && selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET) {
                                     OutlinedButton(
                                         onClick = controller::openRetainedClientReadmission,
@@ -607,7 +593,7 @@ private fun FreshTargetInputs(
         runCatching {
             val codes = if (capabilities.isEmpty()) emptyList() else capabilities.split('\n')
             require(codes.none { it.isEmpty() } && codes.distinct().size == codes.size)
-            LocalSetupFreshDeviceTargetInput(requireNotNull(scope), codes.toSet(), requireNotNull(appId), name)
+            LocalSetupFreshDeviceTargetInput(requireNotNull(scope), codes.toSet(), requireNotNull(appId), name.trim())
         }.getOrNull()
     }
     CardHeading(t("Review a distinct new target", "مراجعة هدف جديد مستقل"))

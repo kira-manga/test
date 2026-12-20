@@ -27,7 +27,6 @@ import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
-import com.ukkera.pos.app.setup.LocalSetupModeSelectionScreen
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
@@ -86,7 +85,7 @@ public class IosPosSceneHost private constructor(
     private val trainingAppHost: IosAppHost,
     private val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
 ) {
-    private enum class SceneRoute { CHOICE, SETUP_MODE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
+    private enum class SceneRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
 
     private class TrainingOwner(
         val slot: LocalTrainingCompositionSlot,
@@ -190,16 +189,10 @@ public class IosPosSceneHost private constructor(
                 SceneRoute.CHOICE -> LocalEntryScreen(
                     language = language,
                     onLanguageChange = ::updateLanguage,
-                    onSetup = { choose(SceneRoute.SETUP_MODE) },
+                    onSetup = { choose(SceneRoute.SETUP) },
                     onEmployee = { choose(SceneRoute.EMPLOYEE) },
+                    onDemo = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
                     onTrainingEmployee = trainingRole?.let { { choose(SceneRoute.TRAINING_EMPLOYEE) } },
-                )
-                SceneRoute.SETUP_MODE -> LocalSetupModeSelectionScreen(
-                    language = language,
-                    onLanguageChange = ::updateLanguage,
-                    onLive = { choose(SceneRoute.SETUP) },
-                    onTraining = ::selectTraining,
-                    onBack = { choose(SceneRoute.CHOICE) },
                 )
                 SceneRoute.SETUP -> {
                     if (coordinator == null) {
@@ -216,6 +209,7 @@ public class IosPosSceneHost private constructor(
                             language = language,
                             onLanguageChange = ::updateLanguage,
                             onBack = { choose(SceneRoute.CHOICE) },
+                            onOpenRegister = { choose(SceneRoute.EMPLOYEE) },
                             employeePolicyTarget = employeePolicyTarget,
                             onEmployeePolicyTargetCleared = { employeePolicyTarget = null },
                             onScanPairingQr = { onScanned ->
@@ -254,6 +248,7 @@ public class IosPosSceneHost private constructor(
                                 choose(SceneRoute.CHOICE)
                             },
                             compositionMode = LocalSetupCompositionMode.TRAINING,
+                            onOpenRegister = { choose(SceneRoute.TRAINING_EMPLOYEE) },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
                             onScanPairingQr = { onScanned ->
@@ -274,7 +269,7 @@ public class IosPosSceneHost private constructor(
                     UkkeraApp(
                         runtime = activeRuntime,
                         onExitRequest = { choose(SceneRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(SceneRoute.SETUP_MODE) },
+                        onLocalSetupRequest = { choose(SceneRoute.SETUP) },
                         onEmployeePolicyRequest = if (localRole == LocalClientRole.MASTER && coordinator != null) ({ target ->
                             choose(SceneRoute.SETUP)
                             employeePolicyTarget = target
@@ -292,7 +287,7 @@ public class IosPosSceneHost private constructor(
                     UkkeraApp(
                         runtime = activeTrainingRuntime,
                         onExitRequest = { choose(SceneRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(SceneRoute.SETUP_MODE) },
+                        onLocalSetupRequest = { choose(SceneRoute.TRAINING_SETUP) },
                         onEmployeePolicyRequest = if (trainingRole == LocalClientRole.MASTER && activeTrainingOwner != null) ({ target ->
                             choose(SceneRoute.TRAINING_SETUP)
                             trainingEmployeePolicyTarget = target

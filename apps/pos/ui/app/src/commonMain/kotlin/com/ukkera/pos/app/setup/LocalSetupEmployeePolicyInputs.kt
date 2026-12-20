@@ -2,7 +2,6 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.ukkera.pos.app.ui.GrantDetails
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
@@ -35,21 +34,18 @@ internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView
     var predecessorText by remember(review.reviewId) {
         mutableStateOf(review.suggestedTarget?.expectedPolicyRevision?.value?.toString().orEmpty())
     }
-    if (review.suggestedTarget != null) Notice(t(
-        "Employee and predecessor were selected from a protected read. They may now be stale; review them explicitly. No current grants or approval were transferred.",
-        "اختير الموظف والمراجعة السابقة من قراءة محمية، وقد تكونان قديمتين الآن؛ راجعهما صراحةً. لم تُنقل صلاحيات حالية أو موافقة."))
-    SetupInput(actorText, { actorText = it }, t("Exact existing employee UUID", "معرّف UUID الدقيق للموظف الموجود"), enabled, 36)
-    SetupInput(predecessorText, { predecessorText = it }, t("Expected existing policy revision", "مراجعة السياسة الموجودة المتوقعة"), enabled, 19)
     val actor = actorText.takeIf { policyTargetUuid.matches(it) }?.let(::DomainId)
     val predecessor = predecessorText.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }
         ?.toLongOrNull()?.takeIf { it < Long.MAX_VALUE }
-    Notice(t("Enter the existing employee and expected revision explicitly. These inputs are checked against the retained policy before preparation and again at activation. Changing either input clears the replacement selections below.",
-        "أدخل الموظف الموجود والمراجعة المتوقعة صراحةً. تُفحص هذه القيم مقابل السياسة المحفوظة قبل التحضير وعند التفعيل مجددًا. يؤدي تغيير أي منهما إلى مسح اختيارات الاستبدال أدناه."))
-    if (actor == null || predecessor == null) {
-        Notice(t("Use a canonical lowercase employee UUID and a nonnegative, nonexhausted revision. A new policy cannot be inferred from this history list.",
-            "استخدم معرّف UUID معياريًا بأحرف صغيرة ومراجعة غير سالبة وغير مستنفدة. لا يمكن استنتاج سياسة جديدة من قائمة السجل هذه."), caution = true)
-        return
+    if (review.suggestedTarget == null) {
+        SetupInput(actorText, { actorText = it }, t("Employee ID", "معرّف الموظف"), enabled, 36,
+            if (actorText.isNotEmpty() && actor == null) t("Check the employee ID", "تحقق من معرّف الموظف") else null)
+        SetupInput(predecessorText, { predecessorText = it }, t("Current policy version", "إصدار الصلاحيات الحالي"), enabled, 19,
+            if (predecessorText.isNotEmpty() && predecessor == null) t("Enter a whole number", "أدخل عددًا صحيحًا") else null)
+    } else {
+        ReviewField(t("Employee ID", "معرّف الموظف"), actorText)
     }
+    if (actor == null || predecessor == null) return
     val successor = Revision(predecessor).next()
     ReviewField(t("Expected predecessor revision", "مراجعة السياسة السابقة المتوقعة"), predecessor.toString())
     ReviewField(t("Requested replacement revision", "مراجعة السياسة البديلة المطلوبة"), successor.value.toString())
@@ -74,17 +70,13 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
     var consent by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
 
-    SectionHeading(t("Every replacement grant", "جميع صلاحيات السياسة البديلة"))
-    Notice(t("This replaces the complete policy. Only the grants listed here are included; no existing grant or role is inherited. Every grant has its own scope, effect, ownership, targets and limits.",
-        "يستبدل هذا السياسة كاملةً. تُضمَّن الصلاحيات المدرجة هنا فقط؛ لا تُورَّث صلاحية موجودة أو دور. لكل صلاحية نطاقها وأثرها وملكيتها وأهدافها وحدودها."))
-    grants.forEachIndexed { index, grant ->
-        GrantDetails(index, grant)
-        OutlinedButton(onClick = { grants = grants.filterIndexed { i, _ -> i != index }; consent = false },
-            enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(t("Remove grant", "إزالة الصلاحية") + " ${index + 1}")
-        }
+    SectionHeading(t("Permissions", "الصلاحيات"),
+        t("This replaces all current permissions.", "تحل هذه الصلاحيات محل جميع الصلاحيات الحالية."))
+    LocalSetupPermissionSets(scope, actor, grants, enabled) { grants = grants + it; consent = false }
+    GrantSwitches(grants, enabled) { grants = it; consent = false }
+    ExpandableDetailsSection(t("Custom permission", "صلاحية مخصصة")) {
+        LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024) { grants = grants + it; consent = false }
     }
-    LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024) { grants = grants + it; consent = false }
     ReviewField(t("Complete grant count", "عدد الصلاحيات الكامل"), grants.size.toString())
     if (grants.isEmpty()) Notice(t("The replacement contains no grants. Approving and activating it removes business-area access under this policy.",
         "لا تحتوي السياسة البديلة على صلاحيات. يؤدي اعتمادها وتفعيلها إلى إزالة وصول أقسام الأعمال بموجب هذه السياسة."), caution = true)

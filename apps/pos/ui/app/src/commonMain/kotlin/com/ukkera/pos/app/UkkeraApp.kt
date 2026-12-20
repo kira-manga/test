@@ -109,6 +109,10 @@ fun UkkeraApp(
         runtime.attachHost()
         onDispose { runtime.detachHost() }
     }
+    // Native employee entry has already made the workspace choice. The runtime checks the root.
+    LaunchedEffect(runtime) {
+        if (onLocalSetupRequest != null) runtime.openSignIn(company = false, runtime.navigator.token())
+    }
     // Successful authentication removes its sign-in entry/coroutine scope. Authorization of
     // quarantined routes instead belongs to this new root, canceled on logout or host removal.
     LaunchedEffect(runtime, navigation.rootGeneration) { runtime.restoreAuthenticatedRoutes() }
@@ -149,6 +153,7 @@ fun UkkeraApp(
                     val expanded = usesSidebar(maxWidth.value, fontScale)
                     val rail = usesNavigationRail(maxWidth.value, fontScale)
                     val compactPhone = !expanded && !rail
+                    val narrowSidebar = maxWidth < 1040.dp
                     val stationHardwareAvailable = !trainingSurface &&
                         navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
                         AppArea.DEVICES in navigation.stacks.keys &&
@@ -162,7 +167,7 @@ fun UkkeraApp(
                     }
                     Row(Modifier.fillMaxSize()) {
                         if (expanded && navigation.isWorkspace) {
-                            Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface)
+                            Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
                         } else if (rail && navigation.isWorkspace) {
                             NavigationRailBar(runtime, navigation, token, onExitRequest, trainingSurface)
                         }
@@ -287,12 +292,12 @@ fun UkkeraApp(
 }
 
 /** Text-size-aware breakpoint, independent of platform and locale. */
-fun usesSidebar(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale.coerceAtLeast(1f) >= 920f
+fun usesSidebar(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale.coerceAtLeast(1f) >= 840f
 
 /** Tablet / medium breakpoint using an 84dp dark navigation rail. */
 fun usesNavigationRail(widthDp: Float, fontScale: Float): Boolean {
     val effective = widthDp / fontScale.coerceAtLeast(1f)
-    return effective >= 600f && effective < 920f
+    return effective >= 600f && effective < 840f
 }
 
 private enum class NavGroup(val en: String, val ar: String) {
@@ -445,6 +450,7 @@ private fun Sidebar(
     token: NavigationToken,
     exit: () -> Unit,
     trainingSurface: Boolean,
+    narrow: Boolean,
 ) {
     val language = LocalAppLanguage.current
     val grouped = remember(state.stacks.keys.toList()) {
@@ -473,7 +479,7 @@ private fun Sidebar(
     val initial = actorPrimary.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 
     Column(
-        Modifier.width(236.dp).fillMaxHeight().background(Forest).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.width(if (narrow) 184.dp else 236.dp).fillMaxHeight().background(Forest).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(

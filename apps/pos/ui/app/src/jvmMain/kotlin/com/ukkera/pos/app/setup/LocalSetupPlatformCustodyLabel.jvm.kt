@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.setup
 
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 
 internal actual fun localPlatformOsIsolatedCustodyLabel(): LocalText {
     val osName = System.getProperty("os.name").orEmpty().lowercase()
@@ -23,3 +24,7 @@ internal actual fun localPlatformOsIsolatedCustodyLabel(): LocalText {
         )
     }
 }
+
+@androidx.compose.runtime.Composable
+internal actual fun supportedKeyProtection(): List<SelfOwnedKeyProtectionV1> =
+    listOf(SelfOwnedKeyProtectionV1.OS_ISOLATED)
