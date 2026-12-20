@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukkera POS — Live Cross-Platform Screens & Verification Report</title>
+<style>
+  :root {
+    --bg: #0b1116;
+    --surface: #121a22;
+    --surface-2: #18232d;
+    --border: #253442;
+    --text: #e8eff5;
+    --muted: #8fa3b5;
+    --accent: #10b981;
+    --accent-dark: #0e6b47;
+    --warn: #f59e0b;
+    --info: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #0d211b 0%, #101923 65%, #121a22 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 24px 24px;
+  }
+  .wrap { max-width: 1460px; margin: 0 auto; }
+  .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.35);
+    color: #6ee7b7;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pill.neutral { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+  main { padding: 24px; }
+
+  /* Status comparison cards */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .panel.pass { border-top: 3px solid var(--accent); }
+  .panel.pending { border-top: 3px solid var(--warn); }
+  .panel h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .panel ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .panel li { margin: 6px 0; color: #d5e0ea; }
+  .panel li strong { color: #fff; }
+
+  /* Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(11,17,22,0.94);
+    backdrop-filter: blur(8px);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tab {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab:hover { border-color: var(--accent); }
+  .tab.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  input[type="search"], select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  input[type="search"] { min-width: 260px; flex: 1; max-width: 420px; }
+  select { max-width: 420px; }
+  .count-info { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  /* Android notice */
+  .notice {
+    display: none;
+    background: rgba(56,189,248,0.09);
+    border: 1px solid rgba(56,189,248,0.35);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  .notice.show { display: block; }
+
+  /* Gallery Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.14s;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .thumb-box {
+    background: #070b0f;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .thumb-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .card-body { padding: 11px 13px; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(16,185,129,0.16);
+    color: #6ee7b7;
+    text-transform: uppercase;
+  }
+  .badge.e2e { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+  .badge.cross { background: rgba(168,85,247,0.18); color: #d8b4fe; }
+  .run-link { font-size: 11px; color: var(--muted); text-decoration: none; }
+  .run-link:hover { color: var(--info); text-decoration: underline; }
+  .card-title { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+  .card-group { font-size: 11.5px; color: var(--muted); }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4,7,10,0.94);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lb-bar {
+    width: 100%;
+    max-width: 1320px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .lb-caption { font-size: 15px; font-weight: 600; }
+  .lb-sub { font-size: 12px; color: var(--muted); }
+  .lb-btns { display: flex; gap: 8px; }
+  .lb-btn {
+    background: var(--surface-2);
+    color: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 13px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lb-btn:hover { border-color: var(--accent); }
+  .lb-img-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 96vw;
+  }
+  .lb-img-wrap img {
+    max-width: 96vw;
+    max-height: 82vh;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #000;
+  }
+
+  /* Installers table */
+  .section-title { margin: 34px 0 12px; font-size: 19px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border-radius: 10px; overflow: hidden; }
+  th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; }
+  th { background: var(--surface-2); color: #cbd5e1; }
+  td a { color: var(--info); text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  .ok { color: var(--accent); font-weight: 700; }
+  code { background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hero-top">
+      <div>
+        <h1>Ukkera POS — Live Screens &amp; Verification Gallery</h1>
+        <p class="subtitle">Real live screenshots captured on Windows, macOS, Linux, and iOS from promoted <code>ukkera/kmp-apps@main</code> (<code>172d1cb99</code>)</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill">11 / 11 Cross-OS &amp; 3-Way E2E GREEN</span>
+      <span class="pill">5 / 5 Standalone 13-Feature E2E GREEN</span>
+      <span class="pill">All 5 Platform Installers Built from 172d1cb99</span>
+      <span class="pill neutral">5-Way apps/pos Tree: 099751c9</span>
+      <span class="pill neutral">486 Verified Screens (FLAG_SECURE black frames excluded)</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="split">
+    <div class="panel pass">
+      <h2>✅ Exactly What IS Tested &amp; Verified Live</h2>
+      <ul>
+        <li><strong>All 5 OS Builds &amp; Launch:</strong> Windows Unified Service MSI (with Firewall rule + Desktop shortcut), macOS ARM64 &amp; Intel x64 DMGs, Linux <code>.deb</code>/<code>.tar.gz</code>, Android APK (with ART Baseline Profile), iOS Release <code>.xcarchive</code> &amp; Simulator <code>.app</code>.</li>
+        <li><strong>Real-Device Crash Fixes Verified:</strong> Physical iPhone sandbox boot-session &amp; main-queue fix (PR #797), Android cold-start 1.76–2.25s with 0 watchdog crashes (PR #798), Windows <code>X</code> close button cleanly exits app in &lt;3.35s while background service stays running (PR #799).</li>
+        <li><strong>All 11/11 Cross-OS &amp; 3-Way LAN Pairs:</strong> <code>A→L</code>, <code>L→A</code>, <code>W→L</code>, <code>W→A</code>, <code>L→W</code>, <code>A→W</code>, <code>L→(W+A) 3-Way</code>, <code>A→M</code>, <code>W→M</code>, <code>M→A</code>, and <strong><code>L→iOS</code></strong> (zero-touch mDNS auto-connect PR #803 + iOS K/N LAN sign-in fix PR #805 + outage recovery + Arabic RTL).</li>
+        <li><strong>13-Feature Live POS Workflows (5/5 OSes):</strong> Onboarding, Staff Auth &amp; Role Grants, Catalog &amp; Pricing, Cart &amp; Checkout, Orders &amp; Returns, Cash Drawer (<code>ESC p</code>), TCP-9100 Thermal Receipt Printer (1,134 bytes verified), Barcode &amp; EAN-13 Scale Labels, Inventory &amp; Purchasing, Promotions, Reports, Training/Demo Isolation, Full Arabic RTL.</li>
+        <li><strong>Independent Security Audits:</strong> Every production PR (#797, #798, #799, #801, #803, #805) passed independent read-only Gemini 4 Neon security &amp; authority audit with 0 Critical/High/Medium findings.</li>
+      </ul>
+    </div>
+    <div class="panel pending">
+      <h2>⏳ What Is NOT Tested Yet (Honest Scope)</h2>
+      <ul>
+        <li><strong>Your Physical Devices (Owner Acceptance #61):</strong> Installing these new <code>172d1cb99</code> builds directly on your real iPhone (iOS 27), Huawei Android phone, Windows PC, and MacBook over your real home/store Wi-Fi router.</li>
+        <li><strong>Physical Peripherals:</strong> Real camera QR optical scanning (tested via live <code>UKK1-...</code> payload &amp; UI paste), real USB/Bluetooth/LAN thermal printer paper feed (tested via live TCP-9100 ESC/POS capture), physical RJ-11 cash drawer solenoid, and physical RS-232 weighing scale serial cable.</li>
+        <li><strong>Android Pixel Screenshots:</strong> Android's security <code>FLAG_SECURE</code> intentionally blacks out screen captures on live Android POS screens — Android flows were verified via UI accessibility tree + live network/RPC traffic, not pixel inspection.</li>
+        <li><strong>Desktop Master-Only Console UX Polish:</strong> On Desktop Master service mode, clicking <em>Open POS Register</em> opens the Master administration console (Catalog, People, Devices, Setup), while Counter Checkout runs on paired Client/Register stations. Adding a clearer label or direct counter route on Master-only Desktop + directory-based employee picker for policy edits remain UX polish items.</li>
+        <li><strong>Central Cloud Services (#11, #44–#47):</strong> Intentionally HELD per project rules until local owner acceptance is complete.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="latest">✨ Latest UI (64)</button>
+      <button class="tab" data-tab="windows">🪟 Windows (58)</button>
+      <button class="tab" data-tab="macos">🍎 macOS (47)</button>
+      <button class="tab" data-tab="ios">📱 iPhone / iOS (47)</button>
+      <button class="tab" data-tab="linux">🐧 Linux (53)</button>
+      <button class="tab" data-tab="android">🤖 Android (FLAG_SECURE)</button>
+      <button class="tab" data-tab="cross-os">🔗 Cross-OS &amp; 3-Way (281)</button>
+      <button class="tab" data-tab="all">All Screens (486)</button>
+    </div>
+    <div class="controls">
+      <input type="search" id="search" placeholder="Filter screens (e.g. Arabic, QR, Register, Close, Recovery)...">
+      <select id="groupFilter"><option value="">All groups / pairs</option></select>
+      <span class="count-info" id="countInfo"></span>
+    </div>
+  </div>
+
+  <div class="notice" id="androidNotice">
+    <strong>Why there are no Android UI pixels here:</strong> Ukkera POS intentionally sets Android <code>WindowManager.LayoutParams.FLAG_SECURE</code> to protect live store credentials, setup ceremonies, and financial screens from screen recording/capture.
+    <br><br>
+    <strong>What WAS live-tested on Android (and passed):</strong>
+    <ul style="margin:6px 0 0;padding-left:20px;">
+      <li>Cold-start stability with PR #798 ART Baseline Profile: <strong>1.76–2.25s launch, 0 watchdog crashes</strong> through full Company + Branch + First Account + Master activation (Run <a href="https://github.com/kira-manga/test/actions/runs/50602164877" target="_blank">50602164877</a>).</li>
+      <li>Standalone 13-feature E2E: <strong>13/13 PASS</strong> including TCP-9100 printer + drawer kick + RTL (Run <a href="https://github.com/kira-manga/test/actions/runs/50255845927" target="_blank">50255845927</a>).</li>
+      <li>Live Cross-OS &amp; 3-Way LAN Pairing &amp; Sign-In: <strong>6/6 Android pairs PASS</strong> (<code>A→L</code> 50327350504, <code>L→A</code> 50336507087, <code>W→A</code> 50406719290, <code>A→W</code> 50440475416, <code>L→(W+A) 3-Way</code> 50443054826, <code>A→M</code> 50501884720, <code>M→A</code> 50575475785).</li>
+    </ul>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <h2 class="section-title">📦 Final All-5-Platform Installers (Promoted <code>172d1cb99</code>)</h2>
+  <table>
+    <thead><tr><th>Platform</th><th>GitHub Actions Run</th><th>Artifact Name</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Windows — Unified Option A Service MSI (Service + Firewall + Desktop Shortcut)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50644213746" target="_blank">50644213746</a></td><td><code>pos-windows-fresh-service-test-msi-50644213746</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>macOS — Apple Silicon ARM64 &amp; Intel x64 DMGs</td><td><a href="https://github.com/kira-manga/test/actions/runs/50648585150" target="_blank">50648585150</a></td><td><code>pos-macos-dmg-arm64-50648585150-1</code> / <code>pos-macos-dmg-x64-50648585150-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Linux x64 — <code>.deb</code> + <code>.tar.gz</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50642015492" target="_blank">50642015492</a></td><td><code>pos-linux-deb-x64-50642015492-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Android — Fresh Signed APK (with ART Baseline Profile)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50642026980" target="_blank">50642026980</a></td><td><code>pos-android-fresh-apk-50642026980</code></td><td class="ok">APK SUCCESS</td></tr>
+      <tr><td>iOS — Physical iPhone/iPad Release <code>.xcarchive</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50650511680" target="_blank">50650511680</a></td><td><code>pos-ios-device-archive-50650511680-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>iOS — Entitled Simulator <code>.app</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50642011326" target="_blank">50642011326</a></td><td><code>pos-ios-simulator-app-50642011326-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>30-Day Full E2E Visual Report ZIP (all 16 green runs)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50650605887" target="_blank">50650605887</a></td><td><code>ukkera-pos-live-e2e-visual-report-50650605887</code></td><td class="ok">SUCCESS</td></tr>
+    </tbody>
+  </table>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <div class="lb-bar">
+    <div>
+      <div class="lb-caption" id="lbCaption"></div>
+      <div class="lb-sub" id="lbSub"></div>
+    </div>
+    <div class="lb-btns">
+      <button class="lb-btn" id="lbPrev">← Prev</button>
+      <button class="lb-btn" id="lbNext">Next →</button>
+      <a class="lb-btn" id="lbOpen" target="_blank" style="text-decoration:none">Open Full</a>
+      <button class="lb-btn" id="lbClose">✕ Close</button>
+    </div>
+  </div>
+  <div class="lb-img-wrap">
+    <img id="lbImg" src="" alt="">
+  </div>
+</div>
+
+<script>
+let ALL = [];
+let FILTERED = [];
+let activeTab = 'latest';
+let lbIdx = -1;
+
+async function init() {
+  const res = await fetch('gallery.json');
+  ALL = await res.json();
+  bindEvents();
+  populateGroups();
+  render();
+}
+
+function matchesTab(item) {
+  if (activeTab === 'all') return true;
+  if (activeTab === 'latest') return item.bucket.startsWith('latest-');
+  return item.platform === activeTab;
+}
+
+function populateGroups() {
+  const sel = document.getElementById('groupFilter');
+  const prev = sel.value;
+  const groups = [...new Set(ALL.filter(matchesTab).map(x => x.group))];
+  sel.innerHTML = '<option value="">All groups / pairs (' + groups.length + ')</option>' +
+    groups.map(g => '<option value="' + g.replace(/"/g, '&quot;') + '">' + g + '</option>').join('');
+  if (groups.includes(prev)) sel.value = prev;
+}
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const grp = document.getElementById('groupFilter').value;
+  const notice = document.getElementById('androidNotice');
+  notice.classList.toggle('show', activeTab === 'android');
+
+  FILTERED = ALL.filter(item => {
+    if (!matchesTab(item)) return false;
+    if (grp && item.group !== grp) return false;
+    if (q) {
+      const hay = (item.title + ' ' + item.group + ' ' + item.badge + ' ' + item.filename + ' ' + item.run_id).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('countInfo').textContent = 'Showing ' + FILTERED.length + ' screen' + (FILTERED.length === 1 ? '' : 's');
+  const grid = document.getElementById('grid');
+  grid.innerHTML = FILTERED.map((item, idx) => {
+    const cls = item.badge.startsWith('E2E') ? 'badge e2e' : (item.badge.startsWith('CROSS') ? 'badge cross' : 'badge');
+    const runUrl = item.run_id ? 'https://github.com/kira-manga/test/actions/runs/' + item.run_id : '';
+    return '<div class="card" data-idx="' + idx + '">' +
+      '<div class="thumb-box"><img loading="lazy" src="' + item.src + '" alt=""></div>' +
+      '<div class="card-body">' +
+        '<div class="card-top"><span class="' + cls + '">' + item.badge + '</span>' +
+        (runUrl ? '<a class="run-link" href="' + runUrl + '" target="_blank" onclick="event.stopPropagation()">Run #' + item.run_id + ' ↗</a>' : '') +
+        '</div>' +
+        '<div class="card-title">' + item.title + '</div>' +
+        '<div class="card-group">' + item.group + '</div>' +
+      '</div></div>';
+  }).join('');
+}
+
+function openLightbox(idx) {
+  if (idx < 0 || idx >= FILTERED.length) return;
+  lbIdx = idx;
+  const item = FILTERED[idx];
+  document.getElementById('lbImg').src = item.src;
+  document.getElementById('lbCaption').textContent = item.title;
+  document.getElementById('lbSub').textContent = item.group + ' · ' + item.filename + ' (' + (idx + 1) + ' / ' + FILTERED.length + ')';
+  document.getElementById('lbOpen').href = item.src;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  lbIdx = -1;
+}
+
+function bindEvents() {
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTab = btn.dataset.tab;
+      document.getElementById('groupFilter').value = '';
+      populateGroups();
+      render();
+    });
+  });
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('groupFilter').addEventListener('change', render);
+  document.getElementById('grid').addEventListener('click', e => {
+    const card = e.target.closest('.card');
+    if (card) openLightbox(Number(card.dataset.idx));
+  });
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbPrev').addEventListener('click', () => openLightbox((lbIdx - 1 + FILTERED.length) % FILTERED.length));
+  document.getElementById('lbNext').addEventListener('click', () => openLightbox((lbIdx + 1) % FILTERED.length));
+  document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') closeLightbox(); });
+  document.addEventListener('keydown', e => {
+    if (lbIdx < 0) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') openLightbox((lbIdx - 1 + FILTERED.length) % FILTERED.length);
+    if (e.key === 'ArrowRight') openLightbox((lbIdx + 1) % FILTERED.length);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
