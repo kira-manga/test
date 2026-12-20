@@ -12,6 +12,7 @@ import java.io.FileOutputStream
  * never enter Android Auto Backup/cloud sync or unencrypted Activity Bundles, and fail closed.
  */
 internal class AndroidPrivateRouteCheckpointStore(context: Context) : PrivateRouteCheckpointStore {
+    override val preferAsyncWrite: Boolean get() = true
     private val gate = Any()
     private val directory = File(context.applicationContext.noBackupFilesDir, PrivateRouteCheckpointCodec.DIR_NAME)
     private val file = File(directory, PrivateRouteCheckpointCodec.FILE_NAME)

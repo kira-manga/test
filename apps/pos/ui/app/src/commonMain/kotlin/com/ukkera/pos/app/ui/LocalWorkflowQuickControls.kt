@@ -1,17 +1,21 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,8 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalText
@@ -51,71 +60,150 @@ internal fun LocalCatalogQuickGuideCard(
     enabled: Boolean,
 ) {
     val language = LocalAppLanguage.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Outline),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeading(
-                language.text(LocalText("Add / Edit Product & Branch Pricing", "إضافة أو تعديل منتج وتسعير الفرع")),
-                language.text(LocalText(
-                    "Follow the 3 guided steps below to add a product, set its selling price, and activate it for this branch. Company Head approval and signed publications stay enforced at every step.",
-                    "اتبع الخطوات الإرشادية الثلاث أدناه لإضافة منتج وتحديد سعر بيعه وتفعيله لهذا الفرع. يظل اعتماد رئيس الشركة والمنشورات الموقّعة مفعّلة في كل خطوة.",
+    val extraSteps = setOf(
+        CatalogPublicationStep.FOOD_CONFIG,
+        CatalogPublicationStep.RETURN_RIGHTS,
+        CatalogPublicationStep.SERIAL_REGISTRATION,
+        CatalogPublicationStep.ALL,
+    )
+    var showMoreTools by remember(selectedStep) { mutableStateOf(selectedStep in extraSteps) }
+    val activeCoreIndex = when (selectedStep) {
+        CatalogPublicationStep.PRODUCT_SKU -> 0
+        CatalogPublicationStep.PRICE_POLICY -> 1
+        CatalogPublicationStep.CATALOG_RELEASE -> 2
+        else -> -1
+    }
+    PosCard(padding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CardHeading(
+                title = language.text(LocalText("Product & Branch Pricing", "المنتجات وتسعير الفرع")),
+                subtitle = language.text(LocalText(
+                    "Create a product, set its selling price, and publish it to this branch.",
+                    "أضف منتجًا وحدد سعر بيعه وانشره لهذا الفرع.",
                 )),
+                modifier = Modifier.weight(1f),
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.PRODUCT_SKU,
+            PosPrimaryButton(
+                text = language.text(LocalText("Add product", "إضافة منتج")),
+                onClick = { onSelectStep(CatalogPublicationStep.PRODUCT_SKU) },
+                enabled = enabled,
+                glyph = Glyph.PLUS,
+            )
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val coreSteps = listOf(
+                Triple(CatalogPublicationStep.PRODUCT_SKU, 0, LocalText("Product & Barcode", "المنتج والباركود")),
+                Triple(CatalogPublicationStep.PRICE_POLICY, 1, LocalText("Selling Price", "سعر البيع")),
+                Triple(CatalogPublicationStep.CATALOG_RELEASE, 2, LocalText("Publish to Branch", "النشر للفرع")),
+            )
+            coreSteps.forEach { (step, index, label) ->
+                val selected = selectedStep == step
+                val completed = activeCoreIndex > index
+                Surface(
+                    onClick = { onSelectStep(if (selected) CatalogPublicationStep.NONE else step) },
                     enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.PRODUCT_SKU) CatalogPublicationStep.NONE else CatalogPublicationStep.PRODUCT_SKU) },
-                    label = { Text(language.text(LocalText("1. Product & Barcode", "1. المنتج والباركود"))) },
+                    color = when {
+                        selected -> Color(0xFFECFDF5)
+                        completed -> SurfaceSubtle
+                        else -> SurfaceWhite
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = when {
+                            selected -> PrimaryEmerald
+                            completed -> Color(0xFFA7F3D0)
+                            else -> Outline
+                        },
+                    ),
                     modifier = Modifier.touchTarget(),
-                )
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.PRICE_POLICY,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.PRICE_POLICY) CatalogPublicationStep.NONE else CatalogPublicationStep.PRICE_POLICY) },
-                    label = { Text(language.text(LocalText("2. Selling Price", "2. سعر البيع"))) },
-                    modifier = Modifier.touchTarget(),
-                )
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.CATALOG_RELEASE,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.CATALOG_RELEASE) CatalogPublicationStep.NONE else CatalogPublicationStep.CATALOG_RELEASE) },
-                    label = { Text(language.text(LocalText("3. Publish to Branch", "3. النشر للفرع"))) },
-                    modifier = Modifier.touchTarget(),
-                )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(
+                                    color = when {
+                                        selected || completed -> PrimaryEmerald
+                                        else -> SurfaceSubtle
+                                    },
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (completed) {
+                                PosIcon(Glyph.CHECK, tint = Color.White, modifier = Modifier.size(14.dp))
+                            } else {
+                                Text(
+                                    language.digits((index + 1).toString()),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (selected) Color.White else Muted,
+                                )
+                            }
+                        }
+                        Text(
+                            language.text(label),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) OnMint else if (completed) TextPrimary else Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.FOOD_CONFIG,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.FOOD_CONFIG) CatalogPublicationStep.NONE else CatalogPublicationStep.FOOD_CONFIG) },
-                    label = { Text(language.text(LocalText("Food / Kitchen setup", "إعداد الطعام والمطبخ"))) },
-                    modifier = Modifier.touchTarget(),
-                )
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.RETURN_RIGHTS,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.RETURN_RIGHTS) CatalogPublicationStep.NONE else CatalogPublicationStep.RETURN_RIGHTS) },
-                    label = { Text(language.text(LocalText("Return rights policy", "سياسة حقوق المرتجعات"))) },
-                    modifier = Modifier.touchTarget(),
-                )
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION) CatalogPublicationStep.NONE else CatalogPublicationStep.SERIAL_REGISTRATION) },
-                    label = { Text(language.text(LocalText("Serial registration", "تسجيل الأرقام التسلسلية"))) },
-                    modifier = Modifier.touchTarget(),
-                )
-                FilterChip(
-                    selected = selectedStep == CatalogPublicationStep.ALL,
-                    enabled = enabled,
-                    onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.ALL) CatalogPublicationStep.NONE else CatalogPublicationStep.ALL) },
-                    label = { Text(language.text(LocalText("Show all 6 panels", "عرض كل اللوحات الست"))) },
-                    modifier = Modifier.touchTarget(),
-                )
+            PosChip(
+                selected = showMoreTools || selectedStep in extraSteps,
+                enabled = enabled,
+                onClick = { showMoreTools = !showMoreTools },
+                label = language.text(LocalText("More catalog tools", "أدوات كتالوج إضافية")),
+                leadingGlyph = if (showMoreTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+            )
+        }
+        AnimatedVisibility(visible = showMoreTools) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HorizontalDivider(color = Outline)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.FOOD_CONFIG,
+                        enabled = enabled,
+                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.FOOD_CONFIG) CatalogPublicationStep.NONE else CatalogPublicationStep.FOOD_CONFIG) },
+                        label = language.text(LocalText("Food / Kitchen setup", "إعداد الطعام والمطبخ")),
+                    )
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.RETURN_RIGHTS,
+                        enabled = enabled,
+                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.RETURN_RIGHTS) CatalogPublicationStep.NONE else CatalogPublicationStep.RETURN_RIGHTS) },
+                        label = language.text(LocalText("Return rights policy", "سياسة حقوق المرتجعات")),
+                    )
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION,
+                        enabled = enabled,
+                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION) CatalogPublicationStep.NONE else CatalogPublicationStep.SERIAL_REGISTRATION) },
+                        label = language.text(LocalText("Serial registration", "تسجيل الأرقام التسلسلية")),
+                    )
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.ALL,
+                        enabled = enabled,
+                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.ALL) CatalogPublicationStep.NONE else CatalogPublicationStep.ALL) },
+                        label = language.text(LocalText("Show all 6 panels", "عرض كل اللوحات الست")),
+                    )
+                }
             }
         }
     }
@@ -144,6 +232,7 @@ internal fun buildOrderModeSelector(mode: OrdersLookupMode, rawId: String): Stri
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalOrdersQuickControls(
     currentSearch: String,
@@ -169,18 +258,26 @@ internal fun LocalOrdersQuickControls(
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val tabs = listOf(
+    val secondaryModes = setOf(
+        OrdersLookupMode.REASSIGN_ORDER,
+        OrdersLookupMode.PAYMENT_CORRECTION,
+        OrdersLookupMode.GOODS_RECEIPT,
+    )
+    var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode in secondaryModes) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val primaryTabs = listOf(
                 OrdersLookupMode.MY_OPEN_ORDERS to LocalText("My open orders", "طلباتي المفتوحة"),
                 OrdersLookupMode.INCOMING_HANDOFF to LocalText("Incoming handoff", "تسليم وارد"),
                 OrdersLookupMode.MANAGER_REVIEW to LocalText("Manager review", "مراجعة المدير"),
-                OrdersLookupMode.REASSIGN_ORDER to LocalText("Reassign order", "إعادة إسناد طلب"),
-                OrdersLookupMode.PAYMENT_CORRECTION to LocalText("Payment correction", "تصحيح الدفع"),
-                OrdersLookupMode.GOODS_RECEIPT to LocalText("Goods receipt", "استلام البضاعة"),
             )
-            items(tabs, key = { it.first.name }) { (tab, label) ->
-                FilterChip(
+            primaryTabs.forEach { (tab, label) ->
+                PosChip(
                     selected = mode == tab,
                     enabled = enabled,
                     onClick = {
@@ -190,42 +287,65 @@ internal fun LocalOrdersQuickControls(
                             onApplySelector("")
                         }
                     },
-                    label = { Text(language.text(label)) },
-                    modifier = Modifier.touchTarget(),
+                    label = language.text(label),
                 )
+            }
+            PosChip(
+                selected = showMoreOrderTools || mode in secondaryModes,
+                enabled = enabled,
+                onClick = { showMoreOrderTools = !showMoreOrderTools },
+                label = language.text(LocalText("More order tools", "أدوات طلبات أخرى")),
+                leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+            )
+        }
+        if (showMoreOrderTools) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val secondaryTabs = listOf(
+                    OrdersLookupMode.REASSIGN_ORDER to LocalText("Reassign order", "إعادة إسناد طلب"),
+                    OrdersLookupMode.PAYMENT_CORRECTION to LocalText("Payment correction", "تصحيح الدفع"),
+                    OrdersLookupMode.GOODS_RECEIPT to LocalText("Goods receipt", "استلام البضاعة"),
+                )
+                secondaryTabs.forEach { (tab, label) ->
+                    PosChip(
+                        selected = mode == tab,
+                        enabled = enabled,
+                        onClick = { mode = tab },
+                        label = language.text(label),
+                    )
+                }
             }
         }
         if (mode != OrdersLookupMode.MY_OPEN_ORDERS) {
             val selector = buildOrderModeSelector(mode, targetId)
             val isSaleMode = mode == OrdersLookupMode.PAYMENT_CORRECTION || mode == OrdersLookupMode.GOODS_RECEIPT
-            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = targetId,
-                        onValueChange = { targetId = it.take(64) },
-                        enabled = enabled,
-                        singleLine = true,
-                        isError = targetId.isNotBlank() && selector == null,
-                        label = {
-                            Text(language.text(if (isSaleMode) LocalText("Paid sale ID", "معرف البيع المدفوع")
-                                else LocalText("Order ID", "معرف الطلب")))
-                        },
-                        supportingText = {
-                            Text(language.text(LocalText(
-                                "Paste or tap an order/sale ID below — no command prefix needed.",
-                                "الصق أو اختر معرف الطلب أو البيع أدناه — دون الحاجة لكتابة أوامر خاصة.",
-                            )))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = { selector?.let(onApplySelector) },
-                        enabled = enabled && selector != null,
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(language.text(LocalText("Open selected view", "فتح العرض المحدد")))
-                    }
-                }
+            PosCard(padding = PaddingValues(14.dp)) {
+                OutlinedTextField(
+                    value = targetId,
+                    onValueChange = { targetId = it.take(64) },
+                    enabled = enabled,
+                    singleLine = true,
+                    isError = targetId.isNotBlank() && selector == null,
+                    label = {
+                        Text(language.text(if (isSaleMode) LocalText("Paid sale ID", "معرف البيع المدفوع")
+                            else LocalText("Order ID", "معرف الطلب")))
+                    },
+                    supportingText = {
+                        Text(language.text(LocalText(
+                            "Paste or tap an order/sale ID below — no command prefix needed.",
+                            "الصق أو اختر معرف الطلب أو البيع أدناه — دون الحاجة لكتابة أوامر خاصة.",
+                        )))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosPrimaryButton(
+                    text = language.text(LocalText("Open selected view", "فتح العرض المحدد")),
+                    onClick = { selector?.let(onApplySelector) },
+                    enabled = enabled && selector != null,
+                )
             }
         }
     }
@@ -237,43 +357,47 @@ internal fun LocalOrdersRecordQuickActions(
     record: LocalRecord,
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
+    saleTrailingAction: (@Composable () -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
     when (record.reference.kind) {
         LocalRecordKind.ORDER -> {
             FlowRow(
-                modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedButton(
                     onClick = { onApplySelector("manager:${record.reference.id.value}") },
                     enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(language.text(LocalText("Manager review", "مراجعة المدير"))) }
                 OutlinedButton(
                     onClick = { onApplySelector("reassign:${record.reference.id.value}") },
                     enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(language.text(LocalText("Reassign", "إعادة إسناد"))) }
             }
         }
         LocalRecordKind.SALE -> {
             FlowRow(
-                modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedButton(
                     onClick = { onApplySelector("payment-correction:${record.reference.id.value}") },
                     enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(language.text(LocalText("Payment correction", "تصحيح الدفع"))) }
                 OutlinedButton(
                     onClick = { onApplySelector("customer-receipt:${record.reference.id.value}") },
                     enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(language.text(LocalText("Goods receipt", "استلام البضاعة"))) }
+                saleTrailingAction?.invoke()
             }
         }
         else -> Unit
@@ -321,6 +445,7 @@ internal fun buildReceivingLookupSelector(mode: ReceivingLookupMode, rawId: Stri
     ReceivingLookupMode.NEW_ARRIVAL -> null
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalReceivingQuickControls(
     currentSearch: String,
@@ -353,17 +478,29 @@ internal fun LocalReceivingQuickControls(
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PosPrimaryButton(
+                text = language.text(LocalText("Receive delivery", "استلام شحنة")),
+                onClick = {
+                    mode = if (mode == ReceivingLookupMode.NEW_ARRIVAL) ReceivingLookupMode.ALL_DELIVERIES
+                        else ReceivingLookupMode.NEW_ARRIVAL
+                },
+                enabled = enabled,
+                glyph = Glyph.PLUS,
+            )
             val tabs = listOf(
                 ReceivingLookupMode.ALL_DELIVERIES to LocalText("All deliveries", "كل الاستلامات"),
                 ReceivingLookupMode.UNPRICED_ARRIVALS to LocalText("Unpriced arrivals", "وصول غير مسعّر"),
-                ReceivingLookupMode.NEW_ARRIVAL to LocalText("New arrival", "تسجيل وصول جديد"),
                 ReceivingLookupMode.FIND_ARRIVAL to LocalText("Find arrival", "بحث عن وصول"),
                 ReceivingLookupMode.FIND_SERIAL to LocalText("Find serial", "بحث عن رقم تسلسلي"),
             )
-            items(tabs, key = { it.first.name }) { (tab, label) ->
-                FilterChip(
+            tabs.forEach { (tab, label) ->
+                PosChip(
                     selected = mode == tab,
                     enabled = enabled,
                     onClick = {
@@ -371,8 +508,7 @@ internal fun LocalReceivingQuickControls(
                         if (tab == ReceivingLookupMode.ALL_DELIVERIES) onApplySelector("")
                         else if (tab == ReceivingLookupMode.UNPRICED_ARRIVALS) onApplySelector("arrivals2")
                     },
-                    label = { Text(language.text(label)) },
-                    modifier = Modifier.touchTarget(),
+                    label = language.text(label),
                 )
             }
         }
@@ -385,46 +521,43 @@ internal fun LocalReceivingQuickControls(
             val docsInvalid = rawDocs.size > 2 ||
                 rawDocs.any { runCatching { DomainId(it) }.isFailure } ||
                 rawDocs.map { runCatching { DomainId(it).value }.getOrNull() }.distinct().size != rawDocs.size
-            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(language.text(LocalText("Prepare unpriced supplier arrival", "تجهيز وصول مورد غير مسعّر")), style = MaterialTheme.typography.titleSmall)
-                    OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true, isError = supplierInvalid,
-                        label = { Text(language.text(LocalText("Supplier ID (required)", "معرف المورد (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true, isError = warehouseInvalid,
-                        label = { Text(language.text(LocalText("Warehouse ID (required)", "معرف المخزن (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true, isError = skuInvalid,
-                        label = { Text(language.text(LocalText("Item / SKU ID (optional)", "معرف الصنف (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(docsCsv, { docsCsv = it.take(128) }, enabled = enabled, singleLine = true, isError = docsInvalid,
-                        label = { Text(language.text(LocalText("Up to 2 unique supplier document IDs, comma-separated (optional)", "حتى معرفَين فريدين لمستندات المورد مفصولين بفواصل (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
-                    Button(
-                        onClick = { built?.let(onApplySelector) },
-                        enabled = enabled && built != null,
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(language.text(LocalText("Open arrival form", "فتح نموذج الوصول"))) }
-                }
+            PosCard(padding = PaddingValues(14.dp)) {
+                Text(language.text(LocalText("Prepare unpriced supplier arrival", "تجهيز وصول مورد غير مسعّر")), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true, isError = supplierInvalid,
+                    label = { Text(language.text(LocalText("Supplier ID (required)", "معرف المورد (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true, isError = warehouseInvalid,
+                    label = { Text(language.text(LocalText("Warehouse ID (required)", "معرف المخزن (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true, isError = skuInvalid,
+                    label = { Text(language.text(LocalText("Item / SKU ID (optional)", "معرف الصنف (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(docsCsv, { docsCsv = it.take(128) }, enabled = enabled, singleLine = true, isError = docsInvalid,
+                    label = { Text(language.text(LocalText("Up to 2 unique supplier document IDs, comma-separated (optional)", "حتى معرفَين فريدين لمستندات المورد مفصولين بفواصل (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
+                PosPrimaryButton(
+                    text = language.text(LocalText("Open arrival form", "فتح نموذج الوصول")),
+                    onClick = { built?.let(onApplySelector) },
+                    enabled = enabled && built != null,
+                )
             }
         } else if (mode == ReceivingLookupMode.FIND_ARRIVAL || mode == ReceivingLookupMode.FIND_SERIAL) {
             val built = buildReceivingLookupSelector(mode, lookupId)
-            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = lookupId,
-                        onValueChange = { lookupId = it.take(64) },
-                        enabled = enabled,
-                        singleLine = true,
-                        isError = lookupId.isNotBlank() && built == null,
-                        label = {
-                            Text(language.text(if (mode == ReceivingLookupMode.FIND_ARRIVAL) LocalText("Arrival ID", "معرف الوصول")
-                                else LocalText("Serial registration ID", "معرف الرقم التسلسلي")))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = { built?.let(onApplySelector) },
-                        enabled = enabled && built != null,
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(language.text(LocalText("Find", "بحث"))) }
-                }
+            PosCard(padding = PaddingValues(14.dp)) {
+                OutlinedTextField(
+                    value = lookupId,
+                    onValueChange = { lookupId = it.take(64) },
+                    enabled = enabled,
+                    singleLine = true,
+                    isError = lookupId.isNotBlank() && built == null,
+                    label = {
+                        Text(language.text(if (mode == ReceivingLookupMode.FIND_ARRIVAL) LocalText("Arrival ID", "معرف الوصول")
+                            else LocalText("Serial registration ID", "معرف الرقم التسلسلي")))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosPrimaryButton(
+                    text = language.text(LocalText("Find", "بحث")),
+                    onClick = { built?.let(onApplySelector) },
+                    enabled = enabled && built != null,
+                    glyph = Glyph.SEARCH,
+                )
             }
         }
     }
@@ -438,10 +571,14 @@ internal fun buildInventoryLookupSelector(mode: InventoryLookupMode, rawId: Stri
     InventoryLookupMode.FIND_TRANSFER -> runCatching { DomainId(rawId.trim()) }.getOrNull()?.let { "transfer:${it.value}" }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalInventoryQuickControls(
+    section: LocalInventorySection,
+    stockTransfersOnly: Boolean,
     currentSearch: String,
     enabled: Boolean,
+    onSelectSection: (LocalInventorySection) -> Unit,
     onApplySelector: (String) -> Unit,
 ) {
     val language = LocalAppLanguage.current
@@ -457,52 +594,94 @@ internal fun LocalInventoryQuickControls(
     var lookupId by remember(currentSearch) {
         mutableStateOf(if (currentSearch.contains(':')) currentSearch.substringAfter(':') else "")
     }
+    val sections = if (stockTransfersOnly) {
+        listOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
+    } else {
+        LocalInventorySection.entries
+    }
+    val supportsLookup = section in setOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val tabs = listOf(
-                InventoryLookupMode.BROWSE to LocalText("Browse stock", "تصفح المخزون"),
-                InventoryLookupMode.FIND_SKU to LocalText("Find item by ID", "بحث عن صنف"),
-                InventoryLookupMode.FIND_TRANSFER to LocalText("Find stock transfer", "بحث عن نقل مخزون"),
-            )
-            items(tabs, key = { it.first.name }) { (tab, label) ->
-                FilterChip(
-                    selected = mode == tab,
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            sections.forEach { target ->
+                val isSelected = section == target && (!supportsLookup || mode == InventoryLookupMode.BROWSE)
+                PosChip(
+                    selected = isSelected,
                     enabled = enabled,
                     onClick = {
-                        mode = tab
-                        if (tab == InventoryLookupMode.BROWSE) {
-                            lookupId = ""
+                        mode = InventoryLookupMode.BROWSE
+                        lookupId = ""
+                        onSelectSection(target)
+                        if (currentSearch.startsWith("sku:") || currentSearch.startsWith("transfer:")) {
                             onApplySelector("")
                         }
                     },
-                    label = { Text(language.text(label)) },
-                    modifier = Modifier.touchTarget(),
+                    label = language.text(when (target) {
+                        LocalInventorySection.QUANTITIES -> LocalText("Quantities", "الكميات")
+                        LocalInventorySection.COSTS -> LocalText("Costs", "التكاليف")
+                        LocalInventorySection.SETUP -> LocalText("Setup", "الإعداد")
+                        LocalInventorySection.OPENING -> LocalText("Opening count", "الجرد الافتتاحي")
+                    }),
                 )
             }
-        }
-        if (mode != InventoryLookupMode.BROWSE) {
-            val built = buildInventoryLookupSelector(mode, lookupId)
-            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = lookupId,
-                        onValueChange = { lookupId = it.take(64) },
+            if (supportsLookup) {
+                listOf(
+                    InventoryLookupMode.FIND_SKU to LocalText("Find item by ID", "بحث عن صنف"),
+                    InventoryLookupMode.FIND_TRANSFER to LocalText("Find transfer", "بحث عن نقل"),
+                ).forEach { (tab, label) ->
+                    PosChip(
+                        selected = mode == tab,
                         enabled = enabled,
-                        singleLine = true,
-                        isError = lookupId.isNotBlank() && built == null,
-                        label = {
-                            Text(language.text(if (mode == InventoryLookupMode.FIND_SKU) LocalText("SKU ID", "معرف الصنف")
-                                else LocalText("Transfer ID", "معرف النقل")))
+                        onClick = {
+                            if (mode == tab) {
+                                mode = InventoryLookupMode.BROWSE
+                                lookupId = ""
+                                onApplySelector("")
+                            } else {
+                                mode = tab
+                            }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        label = language.text(label),
+                        leadingGlyph = Glyph.SEARCH,
                     )
-                    Button(
-                        onClick = { built?.let(onApplySelector) },
-                        enabled = enabled && built != null,
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(language.text(LocalText("Look up", "بحث"))) }
                 }
+            }
+        }
+        if (section == LocalInventorySection.COSTS) {
+            Text(
+                language.text(LocalText(
+                    "Viewing inventory costs requires active cost permission.",
+                    "يتطلب عرض تكاليف المخزون صلاحية تكلفة سارية.",
+                )),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+        }
+        if (supportsLookup && mode != InventoryLookupMode.BROWSE) {
+            val built = buildInventoryLookupSelector(mode, lookupId)
+            PosCard(padding = PaddingValues(14.dp)) {
+                OutlinedTextField(
+                    value = lookupId,
+                    onValueChange = { lookupId = it.take(64) },
+                    enabled = enabled,
+                    singleLine = true,
+                    isError = lookupId.isNotBlank() && built == null,
+                    label = {
+                        Text(language.text(if (mode == InventoryLookupMode.FIND_SKU) LocalText("SKU ID", "معرف الصنف")
+                            else LocalText("Transfer ID", "معرف النقل")))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosPrimaryButton(
+                    text = language.text(LocalText("Look up", "بحث")),
+                    onClick = { built?.let(onApplySelector) },
+                    enabled = enabled && built != null,
+                    glyph = Glyph.SEARCH,
+                )
             }
         }
     }

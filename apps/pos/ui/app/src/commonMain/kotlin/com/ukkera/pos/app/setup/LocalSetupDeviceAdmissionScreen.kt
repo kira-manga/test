@@ -2,14 +2,19 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -23,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,19 +36,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.CanvasBg
+import com.ukkera.pos.app.ui.CardHeading
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
+import com.ukkera.pos.app.ui.SurfaceWhite
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
 import com.ukkera.pos.types.DomainId
 
 /** Original DATA review and separate explicit decisions. The actual native Master owns effects. */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier, onBack: (() -> Unit)?) {
@@ -67,12 +78,14 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().padding(24.dp), state = listState,
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (showStatus) {
                     stickyHeader(key = "admission-status") {
-                        Surface(Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(Modifier.fillMaxWidth(), color = SurfaceWhite, shape = RoundedCornerShape(14.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 view.work?.let {
                                     CircularProgressIndicator()
                                     Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -84,37 +97,45 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     }
                 }
                 item(key = "admission-header") {
-                    LocalSetupCompositionNotice(controller)
-                    onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
-                        modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
-                    OutlinedButton(onClick = controller::lockPresentation, modifier = Modifier.touchTarget()) {
-                        Text(t("Lock setup", "قفل الإعداد"))
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LocalSetupCompositionNotice(controller)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
+                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
+                            OutlinedButton(onClick = controller::lockPresentation, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                                Text(t("Lock setup", "قفل الإعداد"))
+                            }
+                            OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                                Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
+                            }
+                        }
+                        SectionHeading(
+                            t("Approve & admit device", "اعتماد وقبول الجهاز"),
+                            t("Review the pairing request, approve as company head, then admit the device.", "راجع طلب الاقتران واعتمده بصفتك رئيس الشركة ثم اقبل الجهاز."),
+                        )
+                        ExpandableDetailsSection(
+                            title = t("Technical admission details", "التفاصيل التقنية لقبول الجهاز"),
+                            initiallyExpanded = false,
+                        ) {
+                            Notice(t("Select an actual retained native original, review its complete target and SDK definition with the named company head, then confirm admission separately. A displayed approval is DATA, not permission to dispatch.",
+                                "اختر أصلًا فعليًا محفوظًا، وراجع تعريف هدفه وهويته في SDK كاملًا مع رئيس الشركة المسمّى، ثم أكّد القبول بصورة منفصلة. الاعتماد المعروض بيانات وليس تصريح إرسال."))
+                            view.native?.let { native ->
+                                ReviewField(t("Original branch installation", "تثبيت الفرع الأصلي"), native.installationId.value)
+                                ReviewField(t("Original cohost device", "الجهاز المضيف الأصلي"), native.deviceId.value)
+                                ReviewField(t("Branch", "الفرع"), native.branchId.value)
+                            }
+                        }
+                        if (originals.isEmpty()) Notice(t("No pending device pairing requests found.", "لا توجد طلبات اقتران أجهزة معلّقة."), caution = true)
+                        blockedId?.let { id ->
+                            PosCard {
+                                ReviewField(t("Original requiring read-only recovery", "الأصل الذي يتطلب استعادة للقراءة فقط"), id.value)
+                                Notice(t("Resolve only this original. Another selection cannot replace uncertain work or missing history.",
+                                    "احسم هذا الأصل فقط. لا يستبدل اختيار آخر عملًا غير محسوم أو سجلًا مفقودًا."), caution = true)
+                            }
+                        }
+                        OutlinedButton(onClick = controller::openDeviceAdmissions, enabled = enabled,
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read retained originals again", "قراءة الأصول المحفوظة مجددًا")) }
                     }
-                    OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
-                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                    }
-                    SectionHeading(t("Retained original device admission", "قبول الجهاز الأصلي المحفوظ"))
-                    Notice(t("Select an actual retained native original, review its complete target and SDK definition with the named company head, then confirm admission separately. A displayed approval is DATA, not permission to dispatch.",
-                        "اختر أصلًا فعليًا محفوظًا، وراجع تعريف هدفه وهويته في SDK كاملًا مع رئيس الشركة المسمّى، ثم أكّد القبول بصورة منفصلة. الاعتماد المعروض بيانات وليس تصريح إرسال."))
-                    Notice(t("This uses the same original branch Master. Admission does not create an employee account or session, attach a remote peer, start LAN/RPC or establish full device readiness. Original native authority and expiry are never renewed by this screen.",
-                        "يستخدم هذا الجهاز الرئيسي الأصلي نفسه للفرع. لا ينشئ القبول حساب موظف أو جلسة، ولا يصل نظيرًا بعيدًا، ولا يشغّل الشبكة المحلية أو RPC، ولا يثبت جاهزية الجهاز الكاملة. لا تجدّد هذه الشاشة السلطة الأصلية أو مدة صلاحيتها."))
-                    view.native?.let { native ->
-                        ReviewField(t("Original branch installation", "تثبيت الفرع الأصلي"), native.installationId.value)
-                        ReviewField(t("Original cohost device", "الجهاز المضيف الأصلي"), native.deviceId.value)
-                        ReviewField(t("Branch", "الفرع"), native.branchId.value)
-                    }
-                    SectionHeading(t("Actual retained native originals", "الأصول الفعلية المحفوظة"))
-                    Notice(t("These are original pairing actions, not a current admitted-device directory or a transport grant. Application attempt markers preserve uncertainty; they do not prove a native outcome.",
-                        "هذه إجراءات اقتران أصلية، وليست دليل الأجهزة المقبولة حاليًا أو تصريح نقل. تحفظ علامات محاولة التطبيق عدم اليقين؛ ولا تثبت نتيجة أصلية."))
-                    if (originals.isEmpty()) Notice(t("No retained native original is available here. Fresh target review and full identity/challenge/response document transfer use the separate new-device pairing route. Known-unsigned continuation, remote authentication and LAN/RPC integration remain unfinished. No demo target, replacement original or imported approval will be created.",
-                        "لا يتوفر هنا أصل فعلي محفوظ. تستخدم مراجعة الهدف الجديد ونقل مستندات الهوية والتحدي والاستجابة كاملةً مسار اقتران الجهاز الجديد المنفصل. ما زالت متابعة الأصل المعلوم عدم توقيعه والمصادقة عن بُعد وتكامل الشبكة المحلية وRPC غير مكتملة. لن يُنشأ هدف تجريبي أو أصل بديل أو اعتماد مستورد."), caution = true)
-                    blockedId?.let { id ->
-                        ReviewField(t("Original requiring read-only recovery", "الأصل الذي يتطلب استعادة للقراءة فقط"), id.value)
-                        Notice(t("Resolve only this original. Another selection cannot replace uncertain work or missing history.",
-                            "احسم هذا الأصل فقط. لا يستبدل اختيار آخر عملًا غير محسوم أو سجلًا مفقودًا."), caution = true)
-                    }
-                    OutlinedButton(onClick = controller::openDeviceAdmissions, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read retained originals again", "قراءة الأصول المحفوظة مجددًا")) }
                 }
                 items(originals, key = { "original-${it.originalActionId.value}" }) { original ->
                     ReviewField(t("Original action", "الإجراء الأصلي"), original.originalActionId.value)
@@ -227,9 +248,11 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                 }
                 item {
                     OutlinedButton(onClick = controller::closeDeviceAdmissions, enabled = enabled && canReturn,
-                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Retain original history and return to setup", "حفظ التاريخ الأصلي والعودة إلى الإعداد")) }
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Retain original history and return to setup", "حفظ التاريخ الأصلي والعودة إلى الإعداد")) }
                     if (!canReturn) Notice(t("Uncertain work stays on its original read-only recovery path. Locking or leaving this view does not cancel native work or discard its intent.",
                         "يبقى العمل غير المحسوم في مسار استعادة الأصل للقراءة فقط. لا يلغي قفل العرض أو مغادرته العمل الأصلي ولا يحذف نيته."), caution = true)
+                }
+            }
                 }
             }
         }
@@ -238,16 +261,20 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
 
 @Composable
 private fun DeviceAdmissionData(admission: LocalDeviceAdmission, title: String) {
-    SectionHeading(title)
-    ScopeDetails(admission.scope)
-    ReviewField(t("Device ID", "معرّف الجهاز"), admission.deviceId.value)
-    ReviewField(t("Admission revision", "مراجعة القبول"), admission.revision.value.toString())
-    ReviewField(t("Admission value in the original definition", "قيمة القبول في التعريف الأصلي"),
-        if (admission.admitted) t("Admitted", "مقبول") else t("Not admitted", "غير مقبول"), code = false)
-    ReviewField(t("Native public-key identifier", "معرّف المفتاح العام الأصلي"), admission.publicKeyIdentifier ?: t("Absent", "غير موجود"))
-    ReviewField(t("Native public fingerprint", "البصمة العامة الأصلية"), admission.publicFingerprint ?: t("Absent", "غير موجود"))
-    ReviewField(t("Complete capability descriptions (not permissions)", "أوصاف الإمكانات كاملةً (ليست صلاحيات)"),
-        admission.capabilities.sorted().joinToString("\n").ifEmpty { t("None", "لا شيء") })
+    PosCard {
+        CardHeading(title)
+        ReviewField(t("Device ID", "معرّف الجهاز"), admission.deviceId.value)
+        ReviewField(t("Admission value in the original definition", "قيمة القبول في التعريف الأصلي"),
+            if (admission.admitted) t("Admitted", "مقبول") else t("Not admitted", "غير مقبول"), code = false)
+        ExpandableDetailsSection(title = t("Scope, key & capabilities", "النطاق والمفتاح والقدرات"), initiallyExpanded = false) {
+            ScopeDetails(admission.scope)
+            ReviewField(t("Admission revision", "مراجعة القبول"), admission.revision.value.toString())
+            ReviewField(t("Native public-key identifier", "معرّف المفتاح العام الأصلي"), admission.publicKeyIdentifier ?: t("Absent", "غير موجود"))
+            ReviewField(t("Native public fingerprint", "البصمة العامة الأصلية"), admission.publicFingerprint ?: t("Absent", "غير موجود"))
+            ReviewField(t("Complete capability descriptions (not permissions)", "أوصاف الإمكانات كاملةً (ليست صلاحيات)"),
+                admission.capabilities.sorted().joinToString("\n").ifEmpty { t("None", "لا شيء") })
+        }
+    }
 }
 
 @Composable

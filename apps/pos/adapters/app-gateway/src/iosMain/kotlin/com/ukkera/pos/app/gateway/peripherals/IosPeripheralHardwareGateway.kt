@@ -8,6 +8,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import com.ukkera.pos.app.ui.BilingualRtlFormatting
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
@@ -23,6 +24,21 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSData
+import platform.Foundation.NSDataWritingAtomic
+import platform.Foundation.NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
+import platform.Foundation.NSRecursiveLock
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.NSUserDomainMask
+import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.writeToFile
+import platform.posix.memcpy
 import platform.posix.AF_UNSPEC
 import platform.posix.EINPROGRESS
 import platform.posix.EINTR
@@ -85,9 +101,90 @@ public interface IosExternalPeripheralTransportHook {
  * - Optional [IosExternalPeripheralTransportHook] for MFi ExternalAccessory / CoreBluetooth printers & scales
  *   (fails closed when not attached).
  */
+/**
+ * App-private iOS persistence for station [LocalPeripheralStationConfig] under Application Support
+ * with `NSDataWritingAtomic`, `NSFileProtectionCompleteUntilFirstUserAuthentication`, and backup exclusion.
+ */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+public class IosPeripheralStationConfigStore : LocalPeripheralStationConfigStore {
+    private val lock = NSRecursiveLock()
+
+    private fun directoryPath(): String? {
+        val base = NSSearchPathForDirectoriesInDomains(
+            NSApplicationSupportDirectory,
+            NSUserDomainMask,
+            true,
+        ).firstOrNull() as? String ?: return null
+        return "$base/ukkera-pos/${LocalPeripheralStationConfigCodecV1.DIR_NAME}"
+    }
+
+    private fun filePath(): String? = directoryPath()?.let { "$it/${LocalPeripheralStationConfigCodecV1.FILE_NAME}" }
+
+    override fun load(): LocalPeripheralStationConfig? {
+        lock.lock()
+        try {
+            val path = filePath() ?: return null
+            val fm = NSFileManager.defaultManager
+            if (!fm.fileExistsAtPath(path)) return null
+            val data = NSData.dataWithContentsOfFile(path) ?: return null
+            if (data.length == 0UL || data.length > LocalPeripheralStationConfigCodecV1.MAX_BYTES.toULong()) return null
+            val size = data.length.toInt()
+            val bytes = ByteArray(size)
+            bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), data.bytes, data.length) }
+            return LocalPeripheralStationConfigCodecV1.decodeBytes(bytes)
+        } catch (_: Exception) {
+            return null
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    override fun save(config: LocalPeripheralStationConfig): Result<Unit> {
+        lock.lock()
+        try {
+            val bytes = try {
+                LocalPeripheralStationConfigCodecV1.encodeBytes(config)
+            } catch (e: Exception) {
+                return Result.failure(e)
+            }
+            val dir = directoryPath() ?: return Result.failure(IllegalStateException("iOS Application Support unavailable."))
+            val path = "$dir/${LocalPeripheralStationConfigCodecV1.FILE_NAME}"
+            val fm = NSFileManager.defaultManager
+            if (!fm.fileExistsAtPath(dir)) {
+                if (!fm.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)) {
+                    return Result.failure(IllegalStateException("Could not create iOS station peripheral config directory."))
+                }
+                NSURL.fileURLWithPath(dir).setResourceValue(
+                    NSNumber(bool = true),
+                    forKey = NSURLIsExcludedFromBackupKey,
+                    error = null,
+                )
+            }
+            val data = bytes.usePinned { pinned ->
+                NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
+            }
+            val options = NSDataWritingAtomic or NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication
+            if (!data.writeToFile(path, options = options, error = null)) {
+                return Result.failure(IllegalStateException("Failed to write iOS station peripheral config."))
+            }
+            NSURL.fileURLWithPath(path).setResourceValue(
+                NSNumber(bool = true),
+                forKey = NSURLIsExcludedFromBackupKey,
+                error = null,
+            )
+            return Result.success(Unit)
+        } catch (e: Exception) {
+            return Result.failure(e)
+        } finally {
+            lock.unlock()
+        }
+    }
+}
+
 public fun createIosPeripheralHardwareGateway(
     externalHook: IosExternalPeripheralTransportHook? = null,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+    configStore: LocalPeripheralStationConfigStore? = null,
 ): LocalPeripheralHardwareGateway {
     val ios = BilingualRtlFormatting.isolateCode("iOS")
     val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
@@ -119,6 +216,7 @@ public fun createIosPeripheralHardwareGateway(
         ),
         transport = IosPeripheralByteTransport(externalHook),
         initialConfig = initialConfig,
+        configStore = configStore,
     )
 }
 

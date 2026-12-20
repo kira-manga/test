@@ -179,7 +179,7 @@ def verify_macos_service(client, observed):
     configuration = plistlib.loads(agent.read_bytes())
     assert configuration["Label"] == label and configuration["ProgramArguments"] == [expected, "--service"]
     observed["master_service_user_launch_agent_running"] = True
-    socket = Path.home() / "Library/Application Support/com.ukkera.pos.local.desktop/master-console/setup.sock"
+    socket = Path.home() / "Library/Caches/ukkera-pos-ipc/m/setup.sock"
     for _ in range(16):
         try:
             state = socket.lstat()

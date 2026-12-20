@@ -242,6 +242,17 @@ jobs:
           journalctl --user -u ukkera-pos-master.service --no-pager -n 300 > "$report/linux-service-logs/journalctl-master.log" 2>&1 || true
           ip -4 addr show > "$report/linux-service-logs/ip-addr.txt" 2>&1 || true
 
+      - name: Collect iOS Simulator unified app logs on failure/completion
+        if: always() && matrix.os == 'ios'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/pos-e2e/report"
+          mkdir -p "$report/ios-sim-logs"
+          if [[ -n "${POS_DEVICE:-}" ]]; then
+            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
+          fi
+          ifconfig -u > "$report/ios-sim-logs/ifconfig.txt" 2>&1 || true
+
       - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
         if: matrix.os == 'linux'
         shell: bash
@@ -616,6 +627,17 @@ jobs:
           cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true
           journalctl --user -u ukkera-pos-master.service --no-pager -n 300 > "$report/linux-service-logs/journalctl-master.log" 2>&1 || true
           ip -4 addr show > "$report/linux-service-logs/ip-addr.txt" 2>&1 || true
+
+      - name: Collect iOS Simulator unified app logs on failure/completion
+        if: always() && matrix.os == 'ios'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/pos-e2e/report"
+          mkdir -p "$report/ios-sim-logs"
+          if [[ -n "${POS_DEVICE:-}" ]]; then
+            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
+          fi
+          ifconfig -u > "$report/ios-sim-logs/ifconfig.txt" 2>&1 || true
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

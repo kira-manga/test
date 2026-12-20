@@ -1636,7 +1636,7 @@ public class MasterHistoryCompactionExecutorV1(
             "local.stock.v2.allocation",
         )
 
-        private fun extractFramedEnvelopeTag(envelope: ByteArray): String? {
+        internal fun extractFramedEnvelopeTag(envelope: ByteArray): String? {
             // Canonical frame() layout: [4-byte big-endian field count][4-byte big-endian len][field0 bytes]...
             if (envelope.size < 8) return null
             val fieldCount = ((envelope[0].toInt() and 0xFF) shl 24) or

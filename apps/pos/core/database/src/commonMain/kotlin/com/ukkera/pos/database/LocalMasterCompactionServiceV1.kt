@@ -24,6 +24,11 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Read-only Master storage compaction status snapshot (#730 / Decision #6).
@@ -111,6 +116,16 @@ internal data class CompactionInspectionSnapshotV1(
     val journalBounds: Pair<Long, Long>?,
 )
 
+private data class CompactionOperationalGuardsV1(
+    val openReservationCount: Int,
+    val openOrderOrCollectionCount: Int,
+    val hasOpenCustodyOrShift: Boolean,
+    val hasActiveRemedyOrClaim: Boolean,
+) {
+    val hasOpenOperationalRecords: Boolean
+        get() = openReservationCount > 0 || openOrderOrCollectionCount > 0
+}
+
 internal sealed interface CompactionReadLoanResult<out T> {
     data class Value<T>(val value: T) : CompactionReadLoanResult<T>
     data object Busy : CompactionReadLoanResult<Nothing>
@@ -169,7 +184,6 @@ internal object LocalMasterCompactionSupportV1 {
             authority = authority,
             now = now,
         )
-        val (openReservations, openOrdersOrCollections) = countOpenOperationalRecordsOnConnection(connection, scope)
         val eligibleRange = window.eligibleRange
         val alreadyCovered = alreadyArchivedThroughSequence != null &&
             eligibleRange != null &&
@@ -178,6 +192,13 @@ internal object LocalMasterCompactionSupportV1 {
         val effectiveLast = if (alreadyCovered) null else eligibleRange?.last?.value
         val effectiveOps = if (alreadyCovered) 0L else window.eligibleOperationCount
         val effectiveBytes = if (alreadyCovered) 0L else window.eligibleRawBytes
+        // Short-circuit historical aggregate_state scans when no 90-day prefix is eligible to
+        // compact, avoiding periodic full-table JSON decompression on the single Room connection.
+        val (openReservations, openOrdersOrCollections) = if (effectiveFirst != null && effectiveLast != null) {
+            countOpenOperationalRecordsOnConnection(connection, scope, authority, effectiveLast)
+        } else {
+            countOpenReservationsOnConnection(connection, scope) to 0
+        }
         val newestEligibleCommittedAt = if (effectiveFirst != null && effectiveLast != null) {
             readMaxCommittedAtMillisOnConnection(connection, scope, authority, effectiveFirst, effectiveLast)
         } else {
@@ -398,15 +419,23 @@ internal object LocalMasterCompactionSupportV1 {
         }
 
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = combinedVerifier)
-        val bundle = when (
+        val (bundle, guards) = when (
             val loan = readLoan.read { connection ->
-                val (openRes, openOrders) = countOpenOperationalRecordsOnConnection(connection, scope)
-                if (openRes > 0 || openOrders > 0) {
+                val operationalGuards = inspectOperationalGuardsOnConnection(
+                    connection = connection,
+                    scope = scope,
+                    authority = authority,
+                    eligibleLastSequence = eligibleRange.last.value,
+                )
+                val readBundle = if (operationalGuards.hasOpenOperationalRecords ||
+                    operationalGuards.hasOpenCustodyOrShift ||
+                    operationalGuards.hasActiveRemedyOrClaim
+                ) {
                     CompactionArchiveReadBundleV1(
                         archivedRecords = emptyList(),
                         settledAggregateKeys = emptyList(),
-                        openReservationCount = openRes,
-                        openOrderOrCollectionCount = openOrders,
+                        openReservationCount = operationalGuards.openReservationCount,
+                        openOrderOrCollectionCount = operationalGuards.openOrderOrCollectionCount,
                     )
                 } else {
                     executor.readArchiveRecordsOnConnection(
@@ -416,13 +445,14 @@ internal object LocalMasterCompactionSupportV1 {
                         range = eligibleRange,
                     )
                 }
+                readBundle to operationalGuards
             }
         ) {
             CompactionReadLoanResult.Busy -> return LocalMasterCompactionOutcomeV1.Busy
             CompactionReadLoanResult.Unavailable -> return LocalMasterCompactionOutcomeV1.Unavailable
             is CompactionReadLoanResult.Value -> loan.value
         }
-        if (bundle.hasOpenOperationalRecords) {
+        if (bundle.hasOpenOperationalRecords || guards.hasOpenCustodyOrShift || guards.hasActiveRemedyOrClaim) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE.name,
                 status = status.copy(
@@ -443,8 +473,8 @@ internal object LocalMasterCompactionSupportV1 {
             admission = admission,
             observation = observation,
             now = now,
-            coversOpenCustodyOrShift = false,
-            referencedByActiveRemedyOrClaim = false,
+            coversOpenCustodyOrShift = guards.hasOpenCustodyOrShift,
+            referencedByActiveRemedyOrClaim = guards.hasActiveRemedyOrClaim,
             backupEvidenceFactory = { verifiedBackupProof },
         )
 
@@ -476,44 +506,384 @@ internal object LocalMasterCompactionSupportV1 {
         }
     }
 
-    private suspend fun countOpenOperationalRecordsOnConnection(
+    private suspend fun countOpenReservationsOnConnection(
         connection: Transactor,
         scope: BranchScope,
-    ): Pair<Int, Int> {
-        val scopeKey = scope.storageKey()
+    ): Int {
         var openReservations = 0
         connection.usePrepared(
             "SELECT COUNT(*) FROM stock_reservation_index_v2 WHERE scope = ? AND (status NOT IN (3, 4) OR exposure = 4)",
         ) { stmt ->
-            stmt.bindText(1, scopeKey)
+            stmt.bindText(1, scope.storageKey())
             if (stmt.step()) openReservations = stmt.getLong(0).toInt()
         }
+        return openReservations
+    }
+
+    private suspend fun countOpenOperationalRecordsOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity? = null,
+        eligibleLastSequence: Long? = null,
+    ): Pair<Int, Int> {
+        val scopeKey = scope.storageKey()
+        val openReservations = countOpenReservationsOnConnection(connection, scope)
         var openOrdersOrCollections = 0
+        val unlockedOpenOrderIds = mutableSetOf<String>()
         connection.usePrepared(
-            "SELECT kind, payload FROM aggregate_state WHERE scope = ? AND kind IN ('sales.order', 'sales.collection')",
+            "SELECT kind, id, payload FROM aggregate_state WHERE scope = ? AND kind IN ('sales.order', 'sales.collection')",
         ) { stmt ->
             stmt.bindText(1, scopeKey)
             while (stmt.step()) {
                 val kind = stmt.getText(0)
-                val stored = stmt.getBlob(1)
-                val jsonText = try {
-                    val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
-                    if (plain !== stored) stored.fill(0)
-                    try {
-                        plain.decodeToString(throwOnInvalidSequence = true)
-                    } finally {
-                        plain.fill(0)
-                    }
-                } catch (_: Exception) {
-                    stored.fill(0)
-                    null
-                }
+                val id = stmt.getText(1)
+                val stored = stmt.getBlob(2)
+                val jsonText = decodeAggregateJson(stored)
                 if (jsonText == null || !MasterHistoryCompactionExecutorV1.isSettledOrderOrCollectionJson(kind, jsonText)) {
-                    openOrdersOrCollections++
+                    if (kind == "sales.order" && jsonText != null && isUnlockedUnpaidDraftOrderJson(jsonText)) {
+                        unlockedOpenOrderIds += id
+                    } else {
+                        openOrdersOrCollections++
+                    }
                 }
             }
         }
+        if (unlockedOpenOrderIds.isNotEmpty()) {
+            openOrdersOrCollections += if (authority == null || eligibleLastSequence == null) {
+                unlockedOpenOrderIds.size
+            } else {
+                countUnlockedOrdersNotStrictlyAfter(
+                    connection = connection,
+                    scope = scope,
+                    authority = authority,
+                    eligibleLastSequence = eligibleLastSequence,
+                    unlockedOpenOrderIds = unlockedOpenOrderIds,
+                )
+            }
+        }
         return openReservations to openOrdersOrCollections
+    }
+
+    private fun isUnlockedUnpaidDraftOrderJson(jsonText: String): Boolean {
+        val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+        val state = root["state"] as? JsonObject ?: return false
+        val paidSaleId = (state["paidSaleId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val collectionId = (state["collectionId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val handoff = state["handoff"]
+        val hasHandoff = handoff != null && handoff !is kotlinx.serialization.json.JsonNull
+        return paidSaleId.isNullOrBlank() && collectionId.isNullOrBlank() && !hasHandoff
+    }
+
+    /**
+     * Returns how many [unlockedOpenOrderIds] cannot be proven to exist strictly after
+     * [eligibleLastSequence] in [authority]'s hot journal window. Fail-closed: any order with
+     * a write in `<= eligibleLastSequence` (or another epoch), any decode failure, or any order
+     * with no retained journal write at all counts as blocking compaction.
+     */
+    private suspend fun countUnlockedOrdersNotStrictlyAfter(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        eligibleLastSequence: Long,
+        unlockedOpenOrderIds: Set<String>,
+    ): Int {
+        val scopeKey = scope.storageKey()
+        val epoch = authority.epoch.value
+        val coldTouched = mutableSetOf<String>()
+        val hotTouched = mutableSetOf<String>()
+        val streamedOps = mutableListOf<Pair<String, Boolean>>() // (operationId, isStrictlyHot)
+        var decodeFailed = false
+
+        connection.usePrepared(
+            """
+            SELECT j.sequence, j.operationId, j.previousHash, j.hash, j.envelope,
+                   o.actorId, o.command, o.commandVersion, o.digest, o.outcome,
+                   o.resultHash, o.committedAt, o.result, o.authenticationId, o.policyRevision,
+                   j.assignmentId, j.epoch
+            FROM journal_envelope j
+            JOIN operation_result o
+              ON o.scope = j.scope AND o.operationId = j.operationId
+            WHERE j.scope = ?
+            """.trimIndent(),
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val seq = stmt.getLong(0)
+                val opIdStr = stmt.getText(1)
+                val rowEpoch = stmt.getLong(16)
+                val isStrictlyHot = rowEpoch == epoch && seq > eligibleLastSequence
+                val envelopeBytes = stmt.getBlob(4)
+                val rootTag = MasterHistoryCompactionExecutorV1.extractFramedEnvelopeTag(envelopeBytes)
+                when (rootTag) {
+                    "ukkera.journal/root/v2" -> streamedOps += opIdStr to isStrictlyHot
+                    "ukkera.journal/v1",
+                    StorageBlobCompressionV1.JOURNAL_ENVELOPE_LZ4_TAG,
+                    NativeOriginalRetainedCodecV1.JOURNAL_TAG -> {
+                        val opRow = OperationRow(
+                            scope = scopeKey, operationId = opIdStr, actorId = stmt.getText(5),
+                            command = stmt.getText(6), commandVersion = stmt.getLong(7).toInt(),
+                            digest = stmt.getText(8), outcome = stmt.getText(9),
+                            result = stmt.getBlob(12), resultHash = stmt.getText(10),
+                            sequence = seq, epoch = rowEpoch,
+                            committedAt = stmt.getText(11), authenticationId = stmt.getText(13),
+                            policyRevision = stmt.getLong(14),
+                        )
+                        val jRow = JournalRow(
+                            scope = scopeKey, sequence = seq, operationId = opIdStr,
+                            assignmentId = stmt.getText(15), epoch = rowEpoch,
+                            previousHash = stmt.getText(2), hash = stmt.getText(3),
+                            envelope = envelopeBytes,
+                        )
+                        val decoded = runCatching {
+                            decodeRetainedCommand(scope, OperationId(opIdStr), opRow, jRow)
+                        }.getOrNull()
+                        if (decoded == null) {
+                            decodeFailed = true
+                            break
+                        }
+                        for (write in decoded.aggregateWrites) {
+                            if (write.key.kind == "sales.order" && write.key.id.value in unlockedOpenOrderIds) {
+                                if (isStrictlyHot) hotTouched += write.key.id.value else coldTouched += write.key.id.value
+                            }
+                        }
+                    }
+                    else -> {
+                        decodeFailed = true
+                        break
+                    }
+                }
+            }
+        }
+        if (decodeFailed) return unlockedOpenOrderIds.size
+        for ((opIdStr, isStrictlyHot) in streamedOps) {
+            val parser = StockFrameStreamDecoderV2 { rawFrame ->
+                val decoded = RetainedCommandFramesV2.decode(rawFrame)
+                if (decoded is RetainedCommandFrameV2.Write &&
+                    decoded.value.key.kind == "sales.order" &&
+                    decoded.value.key.id.value in unlockedOpenOrderIds
+                ) {
+                    if (isStrictlyHot) hotTouched += decoded.value.key.id.value else coldTouched += decoded.value.key.id.value
+                }
+            }
+            var parsedOk = false
+            try {
+                parsedOk = connection.usePrepared(
+                    "SELECT byteCount, payload, payloadHash FROM journal_fragment_v2 WHERE scope = ? AND operationId = ? ORDER BY ordinal ASC",
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindText(2, opIdStr)
+                    while (stmt.step()) {
+                        val byteCount = stmt.getLong(0)
+                        if (byteCount !in 1L..STOCK_JOURNAL_FRAGMENT_BYTES_V2.toLong()) return@usePrepared false
+                        val storedPayload = stmt.getBlob(1)
+                        val plainPayload = StorageBlobCompressionV1.decode(
+                            storedPayload,
+                            STOCK_JOURNAL_FRAGMENT_BYTES_V2,
+                            expectedLength = byteCount.toInt(),
+                        )
+                        if (plainPayload !== storedPayload) storedPayload.fill(0)
+                        val payloadHash = stmt.getText(2)
+                        try {
+                            if (plainPayload.size.toLong() != byteCount || sha256(plainPayload).value != payloadHash) {
+                                return@usePrepared false
+                            }
+                            parser.append(plainPayload)
+                        } finally {
+                            plainPayload.fill(0)
+                        }
+                    }
+                    true
+                }
+                if (parsedOk) parser.finish()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                parsedOk = false
+            } finally {
+                parser.clear()
+            }
+            if (!parsedOk) return unlockedOpenOrderIds.size
+        }
+        return unlockedOpenOrderIds.count { id -> id !in hotTouched || id in coldTouched }
+    }
+
+    private suspend fun inspectOperationalGuardsOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity? = null,
+        eligibleLastSequence: Long? = null,
+    ): CompactionOperationalGuardsV1 {
+        val scopeKey = scope.storageKey()
+        val (openReservations, openOrdersOrCollections) = countOpenOperationalRecordsOnConnection(
+            connection = connection,
+            scope = scope,
+            authority = authority,
+            eligibleLastSequence = eligibleLastSequence,
+        )
+        // 1. Open cash shifts / active drawer or custodian custody (indexed O(1) lookup in unique_claim).
+        var hasOpenCustodyOrShift = false
+        connection.usePrepared(
+            "SELECT COUNT(*) FROM unique_claim WHERE scope = ? AND namespace IN ('sales.cash.active_drawer', 'sales.cash.active_custodian')",
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            if (stmt.step() && stmt.getLong(0) > 0L) hasOpenCustodyOrShift = true
+        }
+        // 2. Open restaurant / café food orders not yet closed/cancelled.
+        if (!hasOpenCustodyOrShift) {
+            connection.usePrepared(
+                "SELECT payload FROM aggregate_state WHERE scope = ? AND kind = 'sales.food.order'",
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                while (stmt.step()) {
+                    val jsonText = decodeAggregateJson(stmt.getBlob(0))
+                    if (jsonText == null || !isClosedFoodOrderJson(jsonText)) {
+                        hasOpenCustodyOrShift = true
+                        break
+                    }
+                }
+            }
+        }
+        // 3. Active return / refund remedies not yet settled:
+        //    - sales.return.claim: active while acceptedReturnId is absent/blank.
+        //    - sales.return.case: active while stage is PENDING/BOUND_UNACCEPTED or acceptedReturnId is absent.
+        //    - sales.return.accepted: active while any attempt is AWAITING_ATTESTATION/OUTCOME_UNKNOWN
+        //      or any tenderObligation is not fully covered by ATTESTED_PAID attempts.
+        var hasActiveRemedyOrClaim = false
+        connection.usePrepared(
+            "SELECT kind, payload FROM aggregate_state WHERE scope = ? AND kind IN ('sales.return.claim', 'sales.return.case', 'sales.return.accepted')",
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            while (stmt.step()) {
+                val kind = stmt.getText(0)
+                val jsonText = decodeAggregateJson(stmt.getBlob(1))
+                val settled = when {
+                    jsonText == null -> false
+                    kind == "sales.return.claim" -> isSettledReturnClaimJson(jsonText)
+                    kind == "sales.return.case" -> isSettledReturnCaseJson(jsonText)
+                    kind == "sales.return.accepted" -> isSettledAcceptedReturnJson(jsonText)
+                    else -> false
+                }
+                if (!settled) {
+                    hasActiveRemedyOrClaim = true
+                    break
+                }
+            }
+        }
+        return CompactionOperationalGuardsV1(
+            openReservationCount = openReservations,
+            openOrderOrCollectionCount = openOrdersOrCollections,
+            hasOpenCustodyOrShift = hasOpenCustodyOrShift,
+            hasActiveRemedyOrClaim = hasActiveRemedyOrClaim,
+        )
+    }
+
+    private fun decodeAggregateJson(stored: ByteArray): String? = try {
+        val plain = StorageBlobCompressionV1.decode(stored, MAX_STORED_BYTES)
+        if (plain !== stored) stored.fill(0)
+        try {
+            plain.decodeToString(throwOnInvalidSequence = true)
+        } finally {
+            plain.fill(0)
+        }
+    } catch (_: Exception) {
+        stored.fill(0)
+        null
+    }
+
+    /**
+     * Production `sales.food.order` serializes `FoodEnvelopeV1` with `body` (`FoodBodyV1.Order`).
+     * Closed orders (including merged-out checks) have a non-blank `body.closedByOperationId`
+     * and null/absent `body.handoff`.
+     */
+    private fun isClosedFoodOrderJson(jsonText: String): Boolean {
+        val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+        val body = root["body"] as? JsonObject ?: return false
+        val closedByOp = (body["closedByOperationId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (closedByOp.isNullOrBlank()) return false
+        val handoff = body["handoff"]
+        return handoff == null || handoff is JsonNull
+    }
+
+    /**
+     * Production `sales.return.claim` serializes `StoredSnapshotEnvelope<StoredReturnClaim>`.
+     * A claim is no longer pending once `state.acceptedReturnId` is populated (at which point
+     * refund settlement is tracked by `sales.return.accepted`).
+     */
+    private fun isSettledReturnClaimJson(jsonText: String): Boolean {
+        val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+        val state = root["state"] as? JsonObject ?: return false
+        val acceptedReturnId = (state["acceptedReturnId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return !acceptedReturnId.isNullOrBlank()
+    }
+
+    /**
+     * Production `sales.return.case` serializes `LocalReturnCaseStateV1`.
+     * Stages `PENDING` and `BOUND_UNACCEPTED` are active remedies; once transitioned to
+     * `ACCEPTED_DISPOSITION_PENDING` with a non-blank `acceptedReturnId`, settlement is tracked
+     * by `sales.return.accepted`.
+     */
+    private fun isSettledReturnCaseJson(jsonText: String): Boolean {
+        val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+        val stage = (root["stage"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
+        if (stage != "ACCEPTED_DISPOSITION_PENDING") return false
+        val acceptedReturnId = (root["acceptedReturnId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return !acceptedReturnId.isNullOrBlank()
+    }
+
+    /**
+     * Production `sales.return.accepted` serializes `StoredSnapshotEnvelope<StoredAcceptedReturn>`.
+     * Settled iff no attempt is in `AWAITING_ATTESTATION` or `OUTCOME_UNKNOWN` and every
+     * `tenderObligations` entry is fully covered by `ATTESTED_PAID` attempts for the same
+     * `originalPaymentId` and currency. Fails closed on any malformed or overflowed JSON.
+     */
+    private fun isSettledAcceptedReturnJson(jsonText: String): Boolean {
+        val root = runCatching { Json.parseToJsonElement(jsonText) }.getOrNull() as? JsonObject ?: return false
+        val state = root["state"] as? JsonObject ?: return false
+        val obligations = state["tenderObligations"] as? JsonArray ?: return false
+        val attempts = state["attempts"] as? JsonArray ?: return false
+
+        val requiredByPayment = HashMap<Pair<String, String>, Long>()
+        for (item in obligations) {
+            val obj = item as? JsonObject ?: return false
+            val paymentId = (obj["originalPaymentId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?.takeIf { it.isNotBlank() } ?: return false
+            val amountObj = obj["amount"] as? JsonObject ?: return false
+            val currency = (amountObj["currency"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?.takeIf { it.isNotBlank() } ?: return false
+            val minor = (amountObj["minor"] as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+            if (minor < 0L) return false
+            val key = paymentId to currency
+            val prev = requiredByPayment[key] ?: 0L
+            if (prev > Long.MAX_VALUE - minor) return false
+            requiredByPayment[key] = prev + minor
+        }
+
+        val paidByPayment = HashMap<Pair<String, String>, Long>()
+        for (item in attempts) {
+            val obj = item as? JsonObject ?: return false
+            val status = (obj["status"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
+            if (status == "AWAITING_ATTESTATION" || status == "OUTCOME_UNKNOWN") return false
+            if (status == "ATTESTED_PAID") {
+                val paymentId = (obj["originalPaymentId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    ?.takeIf { it.isNotBlank() } ?: return false
+                val amountObj = obj["amount"] as? JsonObject ?: return false
+                val currency = (amountObj["currency"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    ?.takeIf { it.isNotBlank() } ?: return false
+                val minor = (amountObj["minor"] as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+                if (minor <= 0L) return false
+                val key = paymentId to currency
+                val prev = paidByPayment[key] ?: 0L
+                if (prev > Long.MAX_VALUE - minor) return false
+                paidByPayment[key] = prev + minor
+            } else if (status != "NOT_PAID") {
+                return false
+            }
+        }
+
+        for ((key, requiredMinor) in requiredByPayment) {
+            if ((paidByPayment[key] ?: 0L) < requiredMinor) return false
+        }
+        return true
     }
 
     private suspend fun readMaxCommittedAtMillisOnConnection(

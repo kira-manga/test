@@ -22,8 +22,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalReceiptPrintDocument
+import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
@@ -45,6 +48,7 @@ import com.ukkera.pos.app.setup.LocalSetupMaintenanceView
 import com.ukkera.pos.app.setup.LocalSetupNativeView
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPhase
+import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.setup.QrCodeCard
 import com.ukkera.pos.app.setup.StorageMaintenanceSection
@@ -71,6 +75,7 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.awaitCancellation
@@ -311,7 +316,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
             rt.changeLanguage(lang)
             rt.openSignIn(company = false, rt.navigator.token())
             try {
-                captured += capturePng(screenshotsDir, "02_branch_signin_$suffix.png", lang) { UkkeraApp(rt) }
+                captured += capturePng(screenshotsDir, "02_branch_signin_$suffix.png", lang) { UkkeraApp(rt, onLocalSetupRequest = {}) }
             } finally {
                 rt.close()
             }
@@ -377,7 +382,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
         for ((lang, suffix) in languages) {
             val isEn = lang == AppLanguage.ENGLISH
             val peripherals = TelemetryPeripheralGateway()
-            val workflows = VisualCaptureWorkflowGateway()
+            val workflows = VisualCaptureWorkflowGateway(isArabic = !isEn)
             val adminGateway = VisualCaptureAdminGateway()
             val displayContext = SessionDisplayContext(
                 actorId = ACTOR_ID,
@@ -462,7 +467,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                         onAllNodesWithText(confirmPayLabel, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                     }
                     settleUi()
-                    onNodeWithText("+50").performClick()
+                    onNodeWithText(if (isEn) "+50" else "+٥٠").performClick()
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "06_cashier_pay_cash_modal_$suffix.png")
 
@@ -477,7 +482,10 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     captured += captureWindowPng(screenshotsDir, "07_cashier_completed_receipt_$suffix.png")
 
                     // Pair 08: Orders Clickable Quick Controls + Reprint row
-                    runOnUiThread { rt.navigate(NavigationAction.SelectArea(AppArea.ORDERS), rt.navigator.token()) }
+                    runOnUiThread {
+                        rt.navigate(NavigationAction.SelectArea(AppArea.ORDERS), rt.navigator.token())
+                        rt.navigator.state.value.confirmation?.let { rt.confirmLeave(it.id) }
+                    }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.ORDERS }
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "08_orders_quick_controls_$suffix.png")
@@ -490,7 +498,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     captured += captureWindowPng(screenshotsDir, "09_supervisor_exceptions_$suffix.png")
 
                     // Pair 15: Returns & Original Receipt Lookup (in Orders area)
-                    val returnsChip = if (isEn) "Returns and remedy claims" else "المرتجعات ومطالبات المعالجة"
+                    val returnsChip = if (isEn) "Returns & refunds" else "المرتجعات والاسترداد"
                     onNodeWithText(returnsChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.RETURNS }
                     settleUi()
@@ -503,10 +511,19 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "16_food_dining_$suffix.png")
 
-                    // Pair 17: Kitchen Display (KDS) station queue (in Orders area)
+                    // Pair 17: Kitchen Display (KDS) populated station ticket board (in Orders area)
                     val kitchenChip = runBlocking { getString(if (isEn) Copy.KITCHEN_WORKFLOW.en else Copy.KITCHEN_WORKFLOW.ar) }
                     onNodeWithText(kitchenChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.KITCHEN }
+                    settleUi()
+                    val openStationBtn = if (isEn) "Open station queue" else "فتح طابور المحطة"
+                    waitUntil(timeoutMillis = 8_000) {
+                        onAllNodesWithText(openStationBtn, substring = false).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    onAllNodesWithText(openStationBtn, substring = false).onFirst().performClick()
+                    waitUntil(timeoutMillis = 8_000) {
+                        workflows.lastFoodQuery.get() is LocalFoodUiQuery.StationTasks
+                    }
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "17_kitchen_kds_$suffix.png")
 
@@ -542,7 +559,10 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     captured += captureWindowPng(screenshotsDir, "14_purchasing_$suffix.png")
 
                     // Pair 18: Local Branch Reports with UTC Period Presets + Whole-period summary totals
-                    runOnUiThread { rt.navigate(NavigationAction.SelectArea(AppArea.REPORTS), rt.navigator.token()) }
+                    runOnUiThread {
+                        rt.navigate(NavigationAction.SelectArea(AppArea.REPORTS), rt.navigator.token())
+                        rt.navigator.state.value.confirmation?.let { rt.confirmLeave(it.id) }
+                    }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.REPORTS }
                     settleUi()
                     val wholePeriodChip = if (isEn) "Whole-period summary" else "ملخص الفترة الكاملة"
@@ -573,11 +593,16 @@ class OvernightUiTelemetryAndVisualCaptureTest {
             captured += capturePng(screenshotsDir, "20_peripherals_settings_$suffix.png", lang) {
                 PosTheme {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp)) {
-                        LocalPeripheralsSettingsSection(
-                            gateway = gw,
-                            branchName = "Cairo Flagship Branch",
-                            actorName = "Mona (Branch Manager)",
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            LocalPeripheralsSettingsSection(
+                                gateway = gw,
+                                branchName = "Cairo Flagship Branch",
+                                actorName = "Mona (Branch Manager)",
+                            )
+                        }
                     }
                 }
             }
@@ -664,6 +689,253 @@ class OvernightUiTelemetryAndVisualCaptureTest {
         assertTrue(Files.size(reportFile) > 100L)
     }
 
+    private fun ComposeUiTest.captureSizedWindowPng(
+        dir: Path,
+        fileName: String,
+        expectedWidth: Int,
+        expectedHeight: Int,
+    ) {
+        waitForIdle()
+        val roots = onAllNodes(isRoot())
+        val fetched = roots.fetchSemanticsNodes()
+        val windowIndex = fetched.indexOfFirst { it.size.width == expectedWidth && it.size.height == expectedHeight }
+            .takeIf { it >= 0 } ?: 0
+        val awtImage = roots[windowIndex].captureToImage().toAwtImage()
+        assertEquals(expectedWidth, awtImage.width, "$fileName width mismatch")
+        assertEquals(expectedHeight, awtImage.height, "$fileName height mismatch")
+        val baos = ByteArrayOutputStream()
+        assertTrue(ImageIO.write(awtImage, "png", baos), "PNG encode failed for $fileName")
+        Files.write(dir.resolve(fileName), baos.toByteArray())
+    }
+
+    @Test
+    fun captureMultiViewportResponsiveScreenshots() {
+        val outDir = telemetryDir()
+        val viewportsDir = outDir.resolve("screenshots").resolve("viewports")
+        Files.createDirectories(viewportsDir)
+        val platform = PlatformCapabilities(PlatformFamily.DESKTOP)
+        val languages = listOf(AppLanguage.ENGLISH to "en", AppLanguage.ARABIC to "ar")
+
+        for ((lang, suffix) in languages) {
+            val isEn = lang == AppLanguage.ENGLISH
+            // 1. Compact Phone (390x844): Entry, Welcome, Live Cashier + Bottom Nav, More Sheet, Orders, Cash Drawer, People
+            runDesktopComposeUiTest(width = 390, height = 844) {
+                setContent {
+                    LocalEntryScreen(
+                        language = lang,
+                        onLanguageChange = {},
+                        onSetup = {},
+                        onEmployee = {},
+                        onTrainingEmployee = {},
+                        onMasterService = {},
+                    )
+                }
+                settleUi()
+                captureSizedWindowPng(viewportsDir, "phone_390_01_entry_$suffix.png", 390, 844)
+            }
+
+            runDesktopComposeUiTest(width = 390, height = 844) {
+                val rt = UkkeraRuntime(AppDependencies(platform = platform))
+                try {
+                    runOnUiThread { rt.changeLanguage(lang) }
+                    setContent { UkkeraApp(rt, onLocalSetupRequest = {}) }
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_02_welcome_$suffix.png", 390, 844)
+                } finally {
+                    runOnUiThread { rt.close() }
+                }
+            }
+
+            val workflows = VisualCaptureWorkflowGateway(isArabic = !isEn)
+            val adminGateway = VisualCaptureAdminGateway()
+            val peripherals = TelemetryPeripheralGateway()
+            val displayContext = SessionDisplayContext(
+                actorId = ACTOR_ID,
+                companyId = COMPANY_ID,
+                branchId = BRANCH_ID,
+                actorName = if (isEn) "Mona (Manager)" else "منى (مديرة الفرع)",
+                companyName = if (isEn) "Ukkera Retail" else "عُكّرة للتجزئة",
+                branchName = if (isEn) "Cairo Flagship" else "فرع القاهرة",
+                allowedAreas = setOf(
+                    AppArea.CASHIER, AppArea.ORDERS, AppArea.DRAWER, AppArea.STOCK,
+                    AppArea.CATALOG, AppArea.PURCHASING, AppArea.REPORTS, AppArea.PEOPLE,
+                    AppArea.DEVICES, AppArea.SETUP,
+                ),
+            )
+            val session = object : BranchUiSession {
+                override val display = displayContext
+                override val workflows: LocalWorkflowGateway = workflows
+                override val administration: LocalAdministrationUiGateway = adminGateway
+                override val lifecycle: StateFlow<LocalSessionLifecycle> = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+                override fun isCurrent(): Boolean = true
+                override suspend fun current(): LocalSessionCheckResult = awaitCancellation()
+                override suspend fun refresh(): LocalSessionCheckResult = LocalSessionCheckResult.Current(display)
+                override suspend fun mayRestore(route: AppRoute): Boolean = true
+                override fun close() {}
+            }
+            val branchGateway = object : BranchUiGateway {
+                override val configured: Boolean = true
+                override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> =
+                    SignInResult.Authenticated(session)
+            }
+
+            runDesktopComposeUiTest(width = 390, height = 844) {
+                val rt = UkkeraRuntime(AppDependencies(branchGateway = branchGateway, platform = platform, peripherals = peripherals))
+                try {
+                    runOnUiThread {
+                        rt.changeLanguage(lang)
+                        rt.openSignIn(company = false, rt.navigator.token())
+                    }
+                    setContent { UkkeraApp(rt) }
+                    waitForIdle()
+                    val accountLabel = runBlocking { getString(if (isEn) Copy.ACCOUNT.en else Copy.ACCOUNT.ar) }
+                    val passwordLabel = runBlocking { getString(if (isEn) Copy.PASSWORD.en else Copy.PASSWORD.ar) }
+                    val signInLabel = runBlocking { getString(if (isEn) Copy.SIGN_IN.en else Copy.SIGN_IN.ar) }
+                    onNodeWithText(accountLabel).performScrollTo().performTextInput("mona.cashier")
+                    onNodeWithText(passwordLabel).performScrollTo().performTextInput("pass1234")
+                    onNodeWithText(signInLabel).performScrollTo().performClick()
+
+                    val espressoLabel = if (isEn) "Espresso" else "إسبريسو"
+                    waitUntil(timeoutMillis = 12_000) {
+                        onAllNodesWithText(espressoLabel, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    settleUi()
+                    onAllNodesWithText(espressoLabel).onFirst().performClick()
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_03_cashier_$suffix.png", 390, 844)
+
+                    onNodeWithTag("nav-bottom-more").performClick()
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_04_more_sheet_$suffix.png", 390, 844)
+                    val closeLabel = runBlocking { getString(if (isEn) Copy.CLOSE.en else Copy.CLOSE.ar) }
+                    onNodeWithText(closeLabel).performClick()
+                    settleUi()
+
+                    runOnUiThread {
+                        rt.navigate(NavigationAction.SelectArea(AppArea.ORDERS), rt.navigator.token())
+                        rt.navigator.state.value.confirmation?.let { rt.confirmLeave(it.id) }
+                    }
+                    waitUntil(timeoutMillis = 12_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.ORDERS }
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_05_orders_$suffix.png", 390, 844)
+
+                    runOnUiThread { rt.navigate(NavigationAction.SelectArea(AppArea.DRAWER), rt.navigator.token()) }
+                    waitUntil(timeoutMillis = 12_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.CASH }
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_06_drawer_$suffix.png", 390, 844)
+
+                    runOnUiThread { rt.navigate(NavigationAction.SelectArea(AppArea.PEOPLE), rt.navigator.token()) }
+                    waitUntil(timeoutMillis = 12_000) { adminGateway.readCount.get() > 0 }
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "phone_390_07_people_$suffix.png", 390, 844)
+                } finally {
+                    runOnUiThread { rt.close() }
+                }
+            }
+
+            // 2. Tablet (768x1024): Navigation Rail + Split Register + Reports KPIs
+            runDesktopComposeUiTest(width = 768, height = 1024) {
+                val rt = UkkeraRuntime(AppDependencies(branchGateway = branchGateway, platform = platform, peripherals = peripherals))
+                try {
+                    runOnUiThread {
+                        rt.changeLanguage(lang)
+                        rt.openSignIn(company = false, rt.navigator.token())
+                    }
+                    setContent { UkkeraApp(rt) }
+                    waitForIdle()
+                    val accountLabel = runBlocking { getString(if (isEn) Copy.ACCOUNT.en else Copy.ACCOUNT.ar) }
+                    val passwordLabel = runBlocking { getString(if (isEn) Copy.PASSWORD.en else Copy.PASSWORD.ar) }
+                    val signInLabel = runBlocking { getString(if (isEn) Copy.SIGN_IN.en else Copy.SIGN_IN.ar) }
+                    onNodeWithText(accountLabel).performScrollTo().performTextInput("mona.cashier")
+                    onNodeWithText(passwordLabel).performScrollTo().performTextInput("pass1234")
+                    onNodeWithText(signInLabel).performScrollTo().performClick()
+
+                    val espressoLabel = if (isEn) "Espresso" else "إسبريسو"
+                    val cappuccinoLabel = if (isEn) "Cappuccino" else "كابتشينو"
+                    waitUntil(timeoutMillis = 12_000) {
+                        onAllNodesWithText(espressoLabel, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    settleUi()
+                    onAllNodesWithText(espressoLabel).onFirst().performClick()
+                    waitForIdle()
+                    onAllNodesWithText(espressoLabel).onFirst().performClick()
+                    waitForIdle()
+                    onAllNodesWithText(cappuccinoLabel).onFirst().performClick()
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "tablet_768_01_cashier_$suffix.png", 768, 1024)
+
+                    runOnUiThread {
+                        rt.navigate(NavigationAction.SelectArea(AppArea.REPORTS), rt.navigator.token())
+                        rt.navigator.state.value.confirmation?.let { rt.confirmLeave(it.id) }
+                    }
+                    waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.REPORTS }
+                    settleUi()
+                    val wholePeriodChip = if (isEn) "Whole-period summary" else "ملخص الفترة الكاملة"
+                    waitUntil(timeoutMillis = 8_000) {
+                        onAllNodesWithText(wholePeriodChip, substring = false).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    onAllNodesWithText(wholePeriodChip, substring = false).onFirst().performClick()
+                    waitUntil(timeoutMillis = 8_000) {
+                        workflows.lastReportSection.get() == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
+                    }
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "tablet_768_02_reports_$suffix.png", 768, 1024)
+                } finally {
+                    runOnUiThread { rt.close() }
+                }
+            }
+
+            // 3. Laptop 768p (1366x768): Grouped Dark Sidebar + Cashier Register + Setup Wizard
+            runDesktopComposeUiTest(width = 1366, height = 768) {
+                val rt = UkkeraRuntime(AppDependencies(branchGateway = branchGateway, platform = platform, peripherals = peripherals))
+                try {
+                    runOnUiThread {
+                        rt.changeLanguage(lang)
+                        rt.openSignIn(company = false, rt.navigator.token())
+                    }
+                    setContent { UkkeraApp(rt) }
+                    waitForIdle()
+                    val accountLabel = runBlocking { getString(if (isEn) Copy.ACCOUNT.en else Copy.ACCOUNT.ar) }
+                    val passwordLabel = runBlocking { getString(if (isEn) Copy.PASSWORD.en else Copy.PASSWORD.ar) }
+                    val signInLabel = runBlocking { getString(if (isEn) Copy.SIGN_IN.en else Copy.SIGN_IN.ar) }
+                    onNodeWithText(accountLabel).performScrollTo().performTextInput("mona.cashier")
+                    onNodeWithText(passwordLabel).performScrollTo().performTextInput("pass1234")
+                    onNodeWithText(signInLabel).performScrollTo().performClick()
+
+                    val espressoLabel = if (isEn) "Espresso" else "إسبريسو"
+                    val cappuccinoLabel = if (isEn) "Cappuccino" else "كابتشينو"
+                    waitUntil(timeoutMillis = 12_000) {
+                        onAllNodesWithText(espressoLabel, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    settleUi()
+                    onAllNodesWithText(espressoLabel).onFirst().performClick()
+                    waitForIdle()
+                    onAllNodesWithText(espressoLabel).onFirst().performClick()
+                    waitForIdle()
+                    onAllNodesWithText(cappuccinoLabel).onFirst().performClick()
+                    settleUi()
+                    captureSizedWindowPng(viewportsDir, "desktop_1366_01_cashier_$suffix.png", 1366, 768)
+                } finally {
+                    runOnUiThread { rt.close() }
+                }
+            }
+
+            runDesktopComposeUiTest(width = 1366, height = 768) {
+                val setupCtrl = TelemetrySetupController()
+                setContent {
+                    LocalSetupScreen(
+                        controller = setupCtrl,
+                        language = lang,
+                        onLanguageChange = {},
+                        onBack = {},
+                    )
+                }
+                settleUi()
+                captureSizedWindowPng(viewportsDir, "desktop_1366_02_setup_$suffix.png", 1366, 768)
+            }
+        }
+    }
+
     private data class CapturedScreenshotMeta(
         val fileName: String,
         val width: Int,
@@ -731,9 +1003,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
         override suspend fun acknowledge(requestId: DomainId): Boolean = true
     }
 
-    private class VisualCaptureWorkflowGateway : LocalWorkflowGateway {
+    private class VisualCaptureWorkflowGateway(private val isArabic: Boolean = false) : LocalWorkflowGateway {
         val lastReadWorkflow = AtomicReference<LocalWorkflow?>(null)
         val lastReportSection = AtomicReference<LocalBranchReportSection?>(null)
+        val lastFoodQuery = AtomicReference<LocalFoodUiQuery?>(null)
+        private val unitId = DomainId("00000000-0000-4000-8000-000000001000")
         private val sku1 = DomainId("00000000-0000-4000-8000-000000001001")
         private val sku2 = DomainId("00000000-0000-4000-8000-000000001002")
         private val sku3 = DomainId("00000000-0000-4000-8000-000000001003")
@@ -747,6 +1021,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
         override suspend fun read(query: LocalWorkflowQuery): LocalReadResult {
             lastReadWorkflow.set(query.workflow)
             query.branchReport?.section?.let { lastReportSection.set(it) }
+            query.food?.let { lastFoodQuery.set(it) }
             return when (query.workflow) {
             LocalWorkflow.CHECKOUT -> checkoutPage(query)
             LocalWorkflow.ORDERS -> LocalReadResult.Available(
@@ -759,7 +1034,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             status = LocalText("OPEN", "مفتوح"),
                             values = listOf(
                                 LocalRecordValue(LocalText("Payable", "المستحق"), LocalText("165.00 EGP", "165.00 ج.م")),
-                                LocalRecordValue(LocalText("Items", "الأصناف"), LocalText("3 items", "3 أصناف")),
+                                LocalRecordValue(LocalText("Items", "الأصناف"), LocalText("3 items", "٣ أصناف")),
                             ),
                         ),
                         LocalRecord(
@@ -862,7 +1137,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             title = LocalText("Arabica Espresso Beans (1 kg)", "حبوب إسبريسو أرابيكا (1 كجم)"),
                             status = LocalText("IN_STOCK", "متوفر"),
                             values = listOf(
-                                LocalRecordValue(LocalText("On hand", "المتاح"), LocalText("24.500 kg", "24.500 كجم")),
+                                LocalRecordValue(LocalText("On hand", "المتاح"), LocalText("24.500 kg", "٢٤٫٥٠٠ كجم")),
                                 LocalRecordValue(LocalText("Warehouse", "المخزن"), LocalText("Main Store", "المخزن الرئيسي")),
                             ),
                         ),
@@ -871,8 +1146,8 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             title = LocalText("Fresh Whole Milk (1 L)", "حليب كامل الدسم طازج (1 لتر)"),
                             status = LocalText("LOW_STOCK", "مخزون منخفض"),
                             values = listOf(
-                                LocalRecordValue(LocalText("On hand", "المتاح"), LocalText("8 units", "8 عبوات")),
-                                LocalRecordValue(LocalText("Reorder point", "حد إعادة الطلب"), LocalText("15 units", "15 عبوة")),
+                                LocalRecordValue(LocalText("On hand", "المتاح"), LocalText("8 units", "٨ عبوات")),
+                                LocalRecordValue(LocalText("Reorder point", "حد إعادة الطلب"), LocalText("15 units", "١٥ عبوة")),
                             ),
                         ),
                     ),
@@ -888,7 +1163,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             title = LocalText("Delivery #DEL-88 — Nile Roasters", "تسليم #DEL-88 — محامص النيل"),
                             status = LocalText("AWAITING_INSPECTION", "بانتظار الفحص"),
                             values = listOf(
-                                LocalRecordValue(LocalText("Lines", "الأسطر"), LocalText("6 cartons", "6 كراتين")),
+                                LocalRecordValue(LocalText("Lines", "الأسطر"), LocalText("6 cartons", "٦ كراتين")),
                                 LocalRecordValue(LocalText("Dock", "الرصيف"), LocalText("Branch Receiving Bay", "بوابة استلام الفرع")),
                             ),
                         ),
@@ -958,7 +1233,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                                     ownerId = ACTOR_ID,
                                     orderStorageRevision = Revision(2),
                                     activity = "RESTAURANT",
-                                    service = LocalFoodUiService("DINE_IN", "Table 4", "Window booth · 3 guests"),
+                                    service = LocalFoodUiService(
+                                        "DINE_IN",
+                                        if (isArabic) "طاولة 4" else "Table 4",
+                                        if (isArabic) "جلسة النافذة · 3 ضيوف" else "Window booth · 3 guests",
+                                    ),
                                     portionCount = 4,
                                     handoffId = null,
                                     recipientId = null,
@@ -968,7 +1247,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                                     ownerId = ACTOR_ID,
                                     orderStorageRevision = Revision(1),
                                     activity = "CAFE",
-                                    service = LocalFoodUiService("TAKEAWAY", "Cafe #18", "Extra hot oat milk"),
+                                    service = LocalFoodUiService(
+                                        "TAKEAWAY",
+                                        if (isArabic) "مقهى #18" else "Cafe #18",
+                                        if (isArabic) "حليب شوفان ساخن جدًا" else "Extra hot oat milk",
+                                    ),
                                     portionCount = 2,
                                     handoffId = null,
                                     recipientId = null,
@@ -978,12 +1261,69 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     ),
                 ),
             )
-            LocalWorkflow.KITCHEN -> LocalReadResult.Available(
-                LocalWorkflowPage(
-                    workflow = LocalWorkflow.KITCHEN,
-                    records = emptyList(),
-                    forms = emptyList(),
-                    food = LocalFoodUiPage(
+            LocalWorkflow.KITCHEN -> {
+                val foodQuery = query.food
+                val foodPage = if (foodQuery is LocalFoodUiQuery.StationTasks) {
+                    LocalFoodUiPage(
+                        query = foodQuery,
+                        companyId = COMPANY_ID,
+                        branchId = BRANCH_ID,
+                        actorId = ACTOR_ID,
+                        branchRevision = Revision(14),
+                        observedAt = observedAt,
+                        body = LocalFoodUiBody.Tasks(
+                            listOf(
+                                LocalFoodUiTask(
+                                    orderId = DomainId("00000000-0000-4000-8000-000000001061"),
+                                    orderStorageRevision = Revision(2),
+                                    portionId = DomainId("00000000-0000-4000-8000-000000001081"),
+                                    preparationDomainRevision = Revision(1),
+                                    taskId = DomainId("00000000-0000-4000-8000-000000001091"),
+                                    stationId = foodQuery.stationId,
+                                    description = if (isArabic) "شيش طاووق مشوي على الفحم" else "Chargrilled Chicken Shish Plate",
+                                    quantity = Quantity(unitId, 2L, 0),
+                                    itemNote = if (isArabic) "بدون بصل · صلصة ثوم إضافية" else "No onions · extra garlic sauce",
+                                    serviceReference = if (isArabic) "طاولة 4" else "Table 4",
+                                    taskState = LocalFoodTaskState.QUEUED,
+                                    preparation = LocalFoodPreparation.QUEUED,
+                                    deliveryMode = LocalFoodDeliveryMode.DISPLAY,
+                                    seatNote = if (isArabic) "مقعد النافذة" else "Window booth",
+                                ),
+                                LocalFoodUiTask(
+                                    orderId = DomainId("00000000-0000-4000-8000-000000001062"),
+                                    orderStorageRevision = Revision(1),
+                                    portionId = DomainId("00000000-0000-4000-8000-000000001082"),
+                                    preparationDomainRevision = Revision(2),
+                                    taskId = DomainId("00000000-0000-4000-8000-000000001092"),
+                                    stationId = foodQuery.stationId,
+                                    description = if (isArabic) "برجر لحم أنجوس مزدوج" else "Double Angus Smash Burger",
+                                    quantity = Quantity(unitId, 1L, 0),
+                                    itemNote = if (isArabic) "استواء متوسط · بطاطس مقرمشة" else "Medium well · crispy fries",
+                                    serviceReference = if (isArabic) "طاولة 7" else "Table 7",
+                                    taskState = LocalFoodTaskState.STARTED,
+                                    preparation = LocalFoodPreparation.PREPARING,
+                                    deliveryMode = LocalFoodDeliveryMode.DISPLAY,
+                                ),
+                                LocalFoodUiTask(
+                                    orderId = DomainId("00000000-0000-4000-8000-000000001063"),
+                                    orderStorageRevision = Revision(3),
+                                    portionId = DomainId("00000000-0000-4000-8000-000000001083"),
+                                    preparationDomainRevision = Revision(3),
+                                    taskId = DomainId("00000000-0000-4000-8000-000000001093"),
+                                    stationId = foodQuery.stationId,
+                                    description = if (isArabic) "سلطة سيزر بالدجاج المشوي" else "Grilled Chicken Caesar Salad",
+                                    quantity = Quantity(unitId, 1L, 0),
+                                    itemNote = if (isArabic) "الصلصة على الجانب" else "Dressing on the side",
+                                    serviceReference = if (isArabic) "سفري #18" else "Takeaway #18",
+                                    taskState = LocalFoodTaskState.READY,
+                                    preparation = LocalFoodPreparation.READY,
+                                    deliveryMode = LocalFoodDeliveryMode.DISPLAY,
+                                ),
+                            ),
+                        ),
+                    )
+                } else {
+                    LocalFoodUiPage(
                         query = LocalFoodUiQuery.ConfiguredStations(),
                         companyId = COMPANY_ID,
                         branchId = BRANCH_ID,
@@ -1008,9 +1348,17 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                                 ),
                             ),
                         ),
+                    )
+                }
+                LocalReadResult.Available(
+                    LocalWorkflowPage(
+                        workflow = LocalWorkflow.KITCHEN,
+                        records = emptyList(),
+                        forms = emptyList(),
+                        food = foodPage,
                     ),
-                ),
-            )
+                )
+            }
             LocalWorkflow.REPORTS -> reportPage(query.branchReport ?: LocalBranchReportQuery(LocalBranchReportSection.CASH_SESSIONS))
             else -> LocalReadResult.Available(LocalWorkflowPage(query.workflow, emptyList(), emptyList()))
             }
@@ -1046,9 +1394,21 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                         records = listOf(
                             LocalRecord(LocalRecordReference(LocalRecordKind.ORDER, orderId, Revision(1)), LocalText("Order #1042", "طلب #1042")),
                             LocalRecord(
-                                LocalRecordReference(LocalRecordKind.ORDER_LINE, DomainId.random()),
-                                LocalText("Espresso x2 + Cappuccino x1", "إسبريسو ×2 + كابتشينو ×1"),
-                                values = listOf(LocalRecordValue(LocalText("Recorded payable", "المستحق المسجل"), LocalText("$payable EGP", "$payable ج.م"))),
+                                LocalRecordReference(LocalRecordKind.ORDER_LINE, DomainId("00000000-0000-4000-8000-000000001101")),
+                                LocalText("Espresso", "إسبريسو"),
+                                values = listOf(
+                                    LocalRecordValue(LocalText("Unit price", "سعر الوحدة"), LocalText("55.00 EGP", "55.00 ج.م")),
+                                    LocalRecordValue(LocalText("Line total", "إجمالي السطر"), LocalText("110.00 EGP", "110.00 ج.م")),
+                                ),
+                                selectable = false,
+                            ),
+                            LocalRecord(
+                                LocalRecordReference(LocalRecordKind.ORDER_LINE, DomainId("00000000-0000-4000-8000-000000001102")),
+                                LocalText("Cappuccino", "كابتشينو"),
+                                values = listOf(
+                                    LocalRecordValue(LocalText("Unit price", "سعر الوحدة"), LocalText("75.00 EGP", "75.00 ج.م")),
+                                    LocalRecordValue(LocalText("Line total", "إجمالي السطر"), LocalText("75.00 EGP", "75.00 ج.م")),
+                                ),
                                 selectable = false,
                             ),
                         ),

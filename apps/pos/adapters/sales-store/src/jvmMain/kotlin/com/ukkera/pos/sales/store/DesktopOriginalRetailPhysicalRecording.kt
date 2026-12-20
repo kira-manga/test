@@ -4,6 +4,7 @@ import com.ukkera.pos.database.AndroidOriginalLocalClient
 import com.ukkera.pos.database.SelfOwnedMasterHostOwner
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.security.MacPhysicalDirectoryHandle
 import java.nio.channels.FileChannel
 import java.nio.file.DirectoryStream
 import java.nio.file.FileSystems
@@ -263,6 +264,7 @@ private class DesktopMasterPhysicalNamespace(
     /** Bind each exact filename census to an already observed directory, relative to the
      * open role. The complete namespace and native custody bracket the read-only scan. */
     private fun verifyCensusThroughOpenRole(role: Path, namesByDirectory: Map<String, Set<String>>): Boolean {
+        if (macPosixPhysicalProfile(role)) return verifyCensusThroughOpenMacRole(role, namesByDirectory)
         requireCurrent()
         val roleKey = stamps.getValue(role).posixFileKey ?: return false
         if (namesByDirectory.keys.any { stamps.getValue(role.resolve(it)).posixFileKey == null }) return false
@@ -295,6 +297,50 @@ private class DesktopMasterPhysicalNamespace(
     private fun requireOpenPosixDirectory(directory: SecureDirectoryStream<Path>, expectedKey: Any) {
         val attributes = checkNotNull(directory.getFileAttributeView(PosixFileAttributeView::class.java)).readAttributes()
         check(attributes.isDirectory && attributes.fileKey() == expectedKey && attributes.permissions() == OWNER_ONLY)
+    }
+
+    /** macOS kernel-anchored dirfd equivalent of [verifyCensusThroughOpenRole] when OpenJDK omits SecureDirectoryStream. */
+    private fun verifyCensusThroughOpenMacRole(role: Path, namesByDirectory: Map<String, Set<String>>): Boolean {
+        requireCurrent()
+        val roleStamp = stamps.getValue(role)
+        if (!roleStamp.posix) return false
+        MacPhysicalDirectoryHandle.open(role).use { roleDir ->
+            requireOpenMacDirectory(roleDir, roleStamp)
+            for ((name, expected) in namesByDirectory) {
+                check(!Thread.currentThread().isInterrupted && stillOwned())
+                custody.requireCurrent()
+                val path = role.resolve(name)
+                val stamp = stamps.getValue(path)
+                check(stamp.matches(path))
+                roleDir.openChildDirectory(name).use { leafDir ->
+                    requireOpenMacDirectory(leafDir, stamp)
+                    val entries = leafDir.listEntries(expected.size)
+                    val seen = HashSet<String>(expected.size * 2)
+                    for (entry in entries) {
+                        check(seen.size < expected.size && entry in expected && seen.add(entry))
+                    }
+                    check(seen == expected)
+                    requireOpenMacDirectory(leafDir, stamp)
+                }
+                check(stamp.matches(path))
+                custody.requireCurrent()
+                check(!Thread.currentThread().isInterrupted && stillOwned())
+            }
+            requireOpenMacDirectory(roleDir, roleStamp)
+        }
+        requireCurrent()
+        return true
+    }
+
+    private fun requireOpenMacDirectory(directory: MacPhysicalDirectoryHandle, expected: DirectoryStamp) {
+        val actual = directory.fstatDirectory()
+        check(
+            actual.isDirectory &&
+                actual.device == expected.posixDev &&
+                actual.inode == expected.posixIno &&
+                actual.uid == expected.posixUid &&
+                actual.permissionBits == 0b111_000_000,
+        )
     }
 
     override fun nextGenerationAbsent(owner: LocalPhysicalCatalogueBinding, tip: Int, limit: Int): Boolean? {
@@ -454,7 +500,7 @@ private data class DirectoryStamp(
         if ((mode and 0xf000) != 0x4000) return false // S_IFMT == S_IFDIR
         val device = (attributes["dev"] as? Number)?.toLong() ?: return false
         val inode = (attributes["ino"] as? Number)?.toLong() ?: return false
-        val uid = (attributes["uid"] as? Number)?.toLong() ?: return false
+        val uid = (attributes["uid"] as? Number)?.toLong()?.and(0xffffffffL) ?: return false
         val permissions = mode and 0b111_111_111
         return device == posixDev && inode == posixIno && uid == posixUid &&
             (permissions == 0b111_000_000) == ownerOnly &&
@@ -474,7 +520,7 @@ private data class DirectoryStamp(
             check((mode and 0xf000) == 0x4000) // S_IFMT == S_IFDIR
             val device = (attributes.getValue("dev") as Number).toLong()
             val inode = (attributes.getValue("ino") as Number).toLong()
-            val uid = (attributes.getValue("uid") as Number).toLong()
+            val uid = (attributes.getValue("uid") as Number).toLong() and 0xffffffffL
             val permissions = mode and 0b111_111_111
             return DirectoryStamp("posix:$device:$inode", uid.toString(),
                 ownerOnly = permissions == 0b111_000_000,

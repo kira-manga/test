@@ -712,38 +712,42 @@ def run_master(
         assert rpc_port is not None, f"[master:{ui.platform}] Could not observe assigned LAN Host listener port"
         ui.screenshot("cross_os_master", "lan_host_listening", f"Master LAN Host listening on {lan_ip}:{rpc_port}")
 
-        relay.expose_port(rpc_port, local_host=lan_ip, local_port=rpc_port)
-        relay.publish_phase("master_lan_host_ready", {
-            "host": lan_ip,
-            "rpc_port": rpc_port,
-            "employee_login": creds["admin_login"],
-            "employee_pass": creds["admin_pass"],
-        })
-        print(f"[master:{ui.platform}] Published LAN Host on {lan_ip}:{rpc_port} for {client_count} client(s)", flush=True)
-
         # macOS 15 Sequoia pops 'Allow UkkeraPOS to find devices on local networks?' on the FIRST
         # inbound LAN connection after the host starts listening, blocking inbound traffic AND focus.
         import threading
         tcc_stop = threading.Event()
         def _tcc_watcher() -> None:
+            interval = 2.0
             while not tcc_stop.is_set():
                 try:
-                    _dismiss_macos_local_network_prompt(ui)
+                    if _dismiss_macos_local_network_prompt(ui):
+                        interval = 10.0
                 except Exception:
                     pass
-                tcc_stop.wait(2.0)
+                tcc_stop.wait(interval)
         tcc_thread = None
         if ui.platform == "macos":
             tcc_thread = threading.Thread(target=_tcc_watcher, daemon=True)
             tcc_thread.start()
         try:
-            # Open Master employee workspace while all remote Clients connect & sign in
+            # Complete Master local sign-in BEFORE publishing master_lan_host_ready so Master and
+            # remote Clients never collide concurrently on Argon2id + SQLite security lane.
             if ui.platform == "macos":
                 _dismiss_macos_local_network_prompt(ui)
             safe_click_any(ui, ["Retain original history and return"], timeout_ms=4000, scroll_attempts=8)
             if ui.platform == "macos":
                 _dismiss_macos_local_network_prompt(ui)
             open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
+
+            relay.expose_port(rpc_port, local_host=lan_ip, local_port=rpc_port)
+            relay.publish_phase("master_lan_host_ready", {
+                "host": lan_ip,
+                "rpc_port": rpc_port,
+                "employee_login": creds["admin_login"],
+                "employee_pass": creds["admin_pass"],
+            })
+            print(f"[master:{ui.platform}] Published LAN Host on {lan_ip}:{rpc_port} for {client_count} client(s)", flush=True)
+
             for s in range(1, client_count + 1):
                 relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=900.0)
             ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
@@ -999,42 +1003,40 @@ def run_client(
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], host_info["employee_login"], scroll_attempts=4)
         ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
         ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-        # Wait up to 120s for either live POS workspace OR explicit active-session / unresolved replacement prompt
+        # Wait up to 150s for either live POS workspace OR explicit active-session / unresolved replacement prompt.
+        # Use ONE tree_snapshot per poll tick so iOS AXE (3-4s/snapshot) polls every ~4s instead of ~32s.
         signed_in = False
-        replaced = False
+        replace_retries = 0
         unavail_retries = 0
-        sign_in_deadline = time.monotonic() + 120.0
+        sign_in_deadline = time.monotonic() + 150.0
         while time.monotonic() < sign_in_deadline:
-            if (
-                ui.find_node("Sell", timeout_ms=1500, scroll_attempts=0)
-                or ui.find_node("Orders", timeout_ms=800, scroll_attempts=0)
-                or ui.find_node("Cash drawer", timeout_ms=800, scroll_attempts=0)
-            ):
+            snap = ui.tree_snapshot(max_nodes=800)
+            blob = "\n".join(
+                " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
+                for n in snap.get("nodes", [])
+            )
+            if any(m in blob for m in ("Sell", "Orders", "Cash drawer", "Catalog & prices", "Sign out")):
                 signed_in = True
                 break
-            if ui.find_node("Checking your account", timeout_ms=500, scroll_attempts=0):
+            if "Checking your account" in blob:
                 # Argon2id sign-in still in flight (fields disabled); wait for server response!
                 time.sleep(1.2)
                 continue
-            if not replaced and (
-                ui.find_node("Another session exists", timeout_ms=800, scroll_attempts=0)
-                or ui.find_node("is unresolved", timeout_ms=500, scroll_attempts=0)
-                or ui.find_node("session limit was reached", timeout_ms=500, scroll_attempts=0)
-            ):
-                print(f"[client:{ui.platform}] Detected active-session/unresolved replacement prompt; confirming...", flush=True)
-                replaced = True
+            if replace_retries < 3 and any(m in blob for m in ("Another session exists", "is unresolved", "session limit was reached")):
+                replace_retries += 1
+                print(f"[client:{ui.platform}] Detected active-session/unresolved replacement prompt; confirming ({replace_retries}/3)...", flush=True)
                 # Scroll back to top of SignInScreen so Password sits above the Replace checkbox before fill_password
                 for _ in range(4):
                     ui.scroll_up(multiplier=2)
                     time.sleep(0.15)
-                # Unconditionally call fill_password (do NOT gate on find_node("Password") because Android redacts password labels!)
+                # EntryScreens.submit() resets secret="" and explicitDeviceMove=false on every submit, so re-enter both!
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(0.8)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(3.0)
                 continue
-            if unavail_retries < 2 and ui.find_node("The account service is unavailable", timeout_ms=500, scroll_attempts=0):
+            if unavail_retries < 2 and "The account service is unavailable" in blob:
                 unavail_retries += 1
                 print(f"[client:{ui.platform}] Transient auth busy/unavailable; retrying sign-in ({unavail_retries}/2)...", flush=True)
                 time.sleep(3.0)
@@ -1042,10 +1044,8 @@ def run_client(
                     ui.scroll_up(multiplier=2)
                     time.sleep(0.15)
                 ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
-                if not replaced:
-                    replaced = True
-                    ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
-                    time.sleep(0.6)
+                ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
+                time.sleep(0.6)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(3.0)
                 continue

@@ -70,7 +70,7 @@ public class DesktopMasterEmployeeGateway internal constructor(
             val reply = request(null, "signIn", listOf(account, explicitDeviceMove), secret)
             val data = DesktopMasterEmployeeData.decode(checkNotNull(reply.payload)) as List<*>
             if (data.size == 1) return SignInResult.Rejected(data.single() as SignInFailure)
-            require(data.size == 10)
+            require(data.size == 10 || data.size == 12)
             return SignInResult.Authenticated(Session(checkNotNull(reply.session), data).also { active.value = it })
         } catch (cancelled: CancellationException) { disconnectTransport(); throw cancelled }
         catch (_: Exception) { disconnectTransport(); return SignInResult.Rejected(SignInFailure.UNAVAILABLE) }
@@ -136,8 +136,69 @@ public class DesktopMasterEmployeeGateway internal constructor(
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { LocalSessionEndResult.UNRESOLVED }
         }
+        private val roleTemplatesPort: LocalRoleTemplatesAndPoliciesUiGateway = object : LocalRoleTemplatesAndPoliciesUiGateway {
+            override val configured: Boolean get() = isCurrent() && data.getOrNull(10) == true
+            override suspend fun listTemplates(includeArchived: Boolean, after: DomainId?, limit: Int): LocalRoleTemplateListResult =
+                try { call("roleTemplates.list", listOf(includeArchived, after, limit)) as LocalRoleTemplateListResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalRoleTemplateListResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun upsertTemplate(operationId: OperationId, template: BranchRoleTemplateV1, expectedRevision: Revision?): LocalRoleTemplateWriteResult =
+                try { call("roleTemplates.upsert", listOf(operationId, template, expectedRevision)) as LocalRoleTemplateWriteResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun archiveTemplate(operationId: OperationId, templateId: DomainId, expectedRevision: Revision): LocalRoleTemplateWriteResult =
+                try { call("roleTemplates.archive", listOf(operationId, templateId, expectedRevision)) as LocalRoleTemplateWriteResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun updateEmployeePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy): LocalEmployeePolicyUpdateResult =
+                try { call("roleTemplates.updatePolicy", listOf(requestId, nextPolicy)) as LocalEmployeePolicyUpdateResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeePolicyUpdateResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        }
+        private val employeeCreationPort: LocalEmployeeCreationUiGateway = object : LocalEmployeeCreationUiGateway {
+            override val configured: Boolean get() = isCurrent() && data.getOrNull(11) == true
+            override suspend fun context(target: LocalEmployeeCreationTargetV1): LocalEmployeeCreationContextResult =
+                try { call("employeeCreation.context", listOf(target)) as LocalEmployeeCreationContextResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationContextResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun capture(draft: LocalEmployeeCreationDraftV1): LocalEmployeeCreationDefinitionResult =
+                try { call("employeeCreation.capture", listOf(draft)) as LocalEmployeeCreationDefinitionResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationDefinitionResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun pending(): LocalEmployeeCreationPendingResult =
+                try { call("employeeCreation.pending", listOf()) as LocalEmployeeCreationPendingResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun prepare(original: LocalDelegatedEmployeeCreationV1): LocalEmployeeCreationControlResult =
+                try { call("employeeCreation.prepare", listOf(original)) as LocalEmployeeCreationControlResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun submit(original: LocalDelegatedEmployeeCreationV1, newPassword: CharArray?): LocalEmployeeCreationSubmissionResult =
+                try { call("employeeCreation.submit", listOf(original), newPassword) as LocalEmployeeCreationSubmissionResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationSubmissionResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+                finally { newPassword?.fill('\u0000') }
+            override suspend fun lookup(original: LocalDelegatedEmployeeCreationV1): LocalEmployeeCreationRecoveryResult =
+                try { call("employeeCreation.lookup", listOf(original)) as LocalEmployeeCreationRecoveryResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationRecoveryResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun stop(original: LocalDelegatedEmployeeCreationV1): LocalEmployeeCreationControlResult =
+                try { call("employeeCreation.stop", listOf(original)) as LocalEmployeeCreationControlResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun cancel(original: LocalDelegatedEmployeeCreationV1): LocalEmployeeCreationRecoveryResult =
+                try { call("employeeCreation.cancel", listOf(original)) as LocalEmployeeCreationRecoveryResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationRecoveryResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun acknowledge(original: LocalDelegatedEmployeeCreationV1): LocalEmployeeCreationControlResult =
+                try { call("employeeCreation.acknowledge", listOf(original)) as LocalEmployeeCreationControlResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalEmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+        }
         private val administrationPort: LocalAdministrationUiGateway = object : LocalAdministrationUiGateway {
             override val configured: Boolean get() = isCurrent() && data[2] == true
+            override val roleTemplatesAndPolicies: LocalRoleTemplatesAndPoliciesUiGateway get() = roleTemplatesPort
+            override val employeeCreation: LocalEmployeeCreationUiGateway get() = employeeCreationPort
             override suspend fun read(query: LocalAdministrationQuery): LocalAdministrationReadResult =
                 try { call("administration.read", listOf(query)) as LocalAdministrationReadResult }
                 catch (cancelled: CancellationException) { throw cancelled }

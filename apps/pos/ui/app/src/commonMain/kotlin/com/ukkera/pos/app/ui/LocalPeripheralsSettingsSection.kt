@@ -1,26 +1,22 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +50,6 @@ import com.ukkera.pos.app.peripherals.LocalDrawerPin
 import com.ukkera.pos.app.peripherals.LocalLiveScaleReadResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
-import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
@@ -101,6 +96,9 @@ internal fun LocalPeripheralsSettingsSection(
     var scanTestCaution by remember { mutableStateOf(false) }
     var scanTestEnterHeld by remember { mutableStateOf(false) }
     val ltrTextStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
+
+    val showIosMfiNotice = caps.platformFamily == PlatformFamily.IOS &&
+        (!caps.supportsUsbEscPos || !caps.supportsBluetoothEscPos)
 
     LaunchedEffect(currentConfig) {
         draft = currentConfig
@@ -222,44 +220,62 @@ internal fun LocalPeripheralsSettingsSection(
         }
     }
 
-    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                t("Station peripherals & hardware tests", "الأجهزة الطرفية للمحطة واختبارات العتاد"),
-                style = MaterialTheme.typography.titleMedium,
+    PosCard(padding = PaddingValues(16.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CardHeading(
+                title = t("Station peripherals & hardware tests", "الأجهزة الطرفية للمحطة واختبارات العتاد"),
+                subtitle = if (showIosMfiNotice) {
+                    t(
+                        "Hardware faults remain isolated from committed sales and cash custody.",
+                        "تبقى أعطال العتاد معزولة تمامًا عن المبيعات المسجلة والعهدة النقدية.",
+                    )
+                } else {
+                    language.text(caps.transportNotes)
+                },
             )
-            Text(
-                language.text(caps.transportNotes),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
+            StatusPill(
+                text = t("Hardware tests only", "اختبارات العتاد فقط"),
+                info = true,
             )
+        }
+
+        if (showIosMfiNotice) {
+            val ios = BilingualRtlFormatting.isolateCode("iOS")
+            val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
+            val hid = BilingualRtlFormatting.isolateCode("HID")
+            val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
+            val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
             Notice(
                 t(
-                    "Hardware drivers operate strictly outside Master financial custody: printer or drawer faults never modify committed sales or cash drawer balances.",
-                    "تعمل برامج تشغيل الأجهزة الطرفية بمعزل تام عن العهدة المالية للجهاز الرئيسي: لا تؤثر أعطال الطابعة أو الدرج على المبيعات المسجلة أو أرصدة النقدية.",
+                    "iOS hardware note: use LAN TCP/IP 9100 ESC/POS printers, HID USB/Bluetooth barcode scanners, and EAN-13 scale labels. Direct USB/Bluetooth raw thermal printing requires Apple MFi ExternalAccessory bridges.",
+                    "ملاحظة عتاد $ios: استخدم طابعات الشبكة $tcp وماسحات $hid وملصقات الميزان $ean13. تتطلب الطباعة الحرارية المباشرة ملحقات $mfi المعتمدة.",
                 ),
+                info = true,
             )
-            if (caps.platformFamily == PlatformFamily.IOS && (!caps.supportsUsbEscPos || !caps.supportsBluetoothEscPos)) {
-                val ios = BilingualRtlFormatting.isolateCode("iOS")
-                val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
-                val hid = BilingualRtlFormatting.isolateCode("HID")
-                val usb = BilingualRtlFormatting.isolateCode("USB")
-                val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
-                val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
-                Notice(
-                    t(
-                        "iOS hardware platform note: use LAN TCP/IP 9100 ESC/POS thermal printers, HID keyboard-wedge USB/Bluetooth barcode scanners, and EAN-13 scale labels. Apple iOS restricts direct USB/Bluetooth raw thermal printing to MFi ExternalAccessory hardware bridges.",
-                        "ملاحظة منصة $ios للعتاد: استخدم طابعات الشبكة الحرارية $tcp وماسحات الباركود $hid ($usb/بلوتوث) وملصقات الميزان $ean13. يقيّد نظام $ios الطباعة الحرارية المباشرة عبر $usb أو البلوتوث بملحقات $mfi المعتمدة.",
-                    ),
+        }
+
+        // --- 1. Thermal Printer & Cash Drawer ---
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    t("Thermal receipt / kitchen printer & cash drawer", "طابعة الإيصالات / المطبخ الحرارية ودرج النقدية"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (draft.printerEnabled) t("Enabled", "مفعّلة") else t("Off", "متوقفة"),
+                    caution = !draft.printerEnabled,
                 )
             }
-
-            // --- 1. Printer & Cash Drawer ---
-            HorizontalDivider(color = Outline)
-            Text(
-                t("Thermal receipt / kitchen printer & cash drawer", "طابعة الإيصالات / المطبخ الحرارية ودرج النقدية"),
-                style = MaterialTheme.typography.titleSmall,
-            )
             PeripheralCheckRow(
                 label = t("Enable thermal printer on this station", "تفعيل الطابعة الحرارية على هذه المحطة"),
                 checked = draft.printerEnabled,
@@ -271,33 +287,40 @@ internal fun LocalPeripheralsSettingsSection(
                     )
                 },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LocalPrinterTransportProtocol.entries.forEach { proto ->
-                    val supported = when (proto) {
-                        LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
-                        LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
-                        -> caps.supportsTcpEscPos
-                        LocalPrinterTransportProtocol.ESC_POS_USB -> caps.supportsUsbEscPos
-                        LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> caps.supportsBluetoothEscPos
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t("Printer connection", "اتصال الطابعة"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LocalPrinterTransportProtocol.entries.forEach { proto ->
+                        val supported = when (proto) {
+                            LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
+                            LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+                            -> caps.supportsTcpEscPos
+                            LocalPrinterTransportProtocol.ESC_POS_USB -> caps.supportsUsbEscPos
+                            LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> caps.supportsBluetoothEscPos
+                        }
+                        val label = when (proto) {
+                            LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة ${BilingualRtlFormatting.isolateCode("TCP/IP 9100")}")
+                            LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", BilingualRtlFormatting.isolateCode("USB (ESC/POS)"))
+                            LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> t("Bluetooth SPP", "بلوتوث ${BilingualRtlFormatting.isolateCode("SPP")}")
+                            LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> t("LAN Kitchen / KDS", "مطبخ / ${BilingualRtlFormatting.isolateCode("KDS")} شبكي")
+                        }
+                        PosChip(
+                            selected = draft.printerProtocol == proto,
+                            enabled = !busyAction && (supported || draft.printerProtocol == proto),
+                            onClick = {
+                                draft = draft.copy(
+                                    printerProtocol = proto,
+                                    drawerEnabled = if (proto == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) false else draft.drawerEnabled,
+                                )
+                            },
+                            label = label,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
                     }
-                    val label = when (proto) {
-                        LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة ${BilingualRtlFormatting.isolateCode("TCP/IP 9100")}")
-                        LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", BilingualRtlFormatting.isolateCode("USB (ESC/POS)"))
-                        LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> t("Bluetooth SPP", "بلوتوث ${BilingualRtlFormatting.isolateCode("SPP")}")
-                        LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> t("LAN Kitchen / KDS", "مطبخ / ${BilingualRtlFormatting.isolateCode("KDS")} شبكي")
-                    }
-                    FilterChip(
-                        selected = draft.printerProtocol == proto,
-                        enabled = !busyAction && (supported || draft.printerProtocol == proto),
-                        onClick = {
-                            draft = draft.copy(
-                                printerProtocol = proto,
-                                drawerEnabled = if (proto == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) false else draft.drawerEnabled,
-                            )
-                        },
-                        label = { Text(label) },
-                        modifier = Modifier.touchTarget(),
-                    )
                 }
             }
             if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_TCP_9100 ||
@@ -308,7 +331,7 @@ internal fun LocalPeripheralsSettingsSection(
                         value = draft.printerHost,
                         onValueChange = { draft = draft.copy(printerHost = it.take(253)) },
                         enabled = !busyAction,
-                        label = { Text(t("Printer IP / Hostname", "عنوان IP أو اسم الطابعة")) },
+                        label = { Text(t("Printer IP / Hostname", "عنوان ${BilingualRtlFormatting.isolateCode("IP")} أو اسم الطابعة")) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -360,15 +383,27 @@ internal fun LocalPeripheralsSettingsSection(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(32, 42, 48).forEach { cols ->
-                    FilterChip(
-                        selected = draft.printerColumns == cols,
-                        enabled = !busyAction,
-                        onClick = { draft = draft.copy(printerColumns = cols) },
-                        label = { Text(t("$cols cols", "${BilingualRtlFormatting.isolateCode(cols.toString())} عمود")) },
-                        modifier = Modifier.touchTarget(),
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t("Paper width", "عرض الورق"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(32, 42, 48).forEach { cols ->
+                        val label = when (cols) {
+                            32 -> t("58 mm (32 cols)", "${BilingualRtlFormatting.isolateCode("58 mm")} (${BilingualRtlFormatting.isolateCode("32")} عمود)")
+                            42 -> t("80 mm (42 cols)", "${BilingualRtlFormatting.isolateCode("80 mm")} (${BilingualRtlFormatting.isolateCode("42")} عمود)")
+                            else -> t("80 mm wide (48 cols)", "${BilingualRtlFormatting.isolateCode("80 mm")} عريض (${BilingualRtlFormatting.isolateCode("48")} عمود)")
+                        }
+                        PosChip(
+                            selected = draft.printerColumns == cols,
+                            enabled = !busyAction,
+                            onClick = { draft = draft.copy(printerColumns = cols) },
+                            label = label,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
                 }
             }
 
@@ -379,69 +414,101 @@ internal fun LocalPeripheralsSettingsSection(
                 onCheckedChange = { draft = draft.copy(drawerEnabled = it) },
             )
             if (draft.drawerEnabled) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LocalDrawerPin.entries.forEach { pin ->
-                        FilterChip(
-                            selected = draft.drawerPin == pin,
-                            enabled = !busyAction,
-                            onClick = { draft = draft.copy(drawerPin = pin) },
-                            label = {
-                                Text(
-                                    if (pin == LocalDrawerPin.PIN_2) t("RJ-11 Pin 2", "المنفذ ${BilingualRtlFormatting.isolateCode("Pin 2")}")
-                                    else t("RJ-11 Pin 5", "المنفذ ${BilingualRtlFormatting.isolateCode("Pin 5")}"),
-                                )
-                            },
-                            modifier = Modifier.touchTarget(),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        t("Drawer pin", "منفذ الدرج"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Muted,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LocalDrawerPin.entries.forEach { pin ->
+                            PosChip(
+                                selected = draft.drawerPin == pin,
+                                enabled = !busyAction,
+                                onClick = { draft = draft.copy(drawerPin = pin) },
+                                label = if (pin == LocalDrawerPin.PIN_2) {
+                                    t("RJ-11 Pin 2", "الطرف ٢")
+                                } else {
+                                    t("RJ-11 Pin 5", "الطرف ٥")
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                        }
                     }
                 }
             }
+        }
 
-            // --- 2. Barcode Scanner ---
-            HorizontalDivider(color = Outline)
-            Text(t("Barcode scanner", "ماسح الباركود"), style = MaterialTheme.typography.titleSmall)
+        // --- 2. Barcode Scanner ---
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    t("Barcode scanner", "ماسح الباركود"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (draft.scannerEnabled) t("Enabled", "مفعّل") else t("Off", "متوقف"),
+                    caution = !draft.scannerEnabled,
+                )
+            }
             PeripheralCheckRow(
                 label = t("Enable barcode scanner decoding (preserves leading zeros)", "تفعيل قراءة ماسح الباركود (مع حفظ الأصفار الأولى)"),
                 checked = draft.scannerEnabled,
                 enabled = !busyAction,
                 onCheckedChange = { draft = draft.copy(scannerEnabled = it) },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScannerProtocolV1.entries.forEach { proto ->
-                    val supported = proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE || caps.supportsSerialScanner
-                    FilterChip(
-                        selected = draft.scannerProtocol == proto,
-                        enabled = !busyAction && (supported || draft.scannerProtocol == proto),
-                        onClick = { draft = draft.copy(scannerProtocol = proto) },
-                        label = {
-                            Text(
-                                if (proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE) {
-                                    t("HID Keyboard Wedge (USB/BT)", "لوحة مفاتيح ${BilingualRtlFormatting.isolateCode("HID")} (${BilingualRtlFormatting.isolateCode("USB")}/بلوتوث)")
-                                } else {
-                                    t("Serial ASCII / USB-CDC", "تسلسلي ${BilingualRtlFormatting.isolateCode("ASCII / USB-CDC")}")
-                                },
-                            )
-                        },
-                        modifier = Modifier.touchTarget(),
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t("Scanner connection", "اتصال الماسح"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ScannerProtocolV1.entries.forEach { proto ->
+                        val supported = proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE || caps.supportsSerialScanner
+                        PosChip(
+                            selected = draft.scannerProtocol == proto,
+                            enabled = !busyAction && (supported || draft.scannerProtocol == proto),
+                            onClick = { draft = draft.copy(scannerProtocol = proto) },
+                            label = if (proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE) {
+                                t("HID Keyboard Wedge (USB/BT)", "لوحة مفاتيح ${BilingualRtlFormatting.isolateCode("HID")} (${BilingualRtlFormatting.isolateCode("USB")}/بلوتوث)")
+                            } else {
+                                t("Serial ASCII / USB-CDC", "تسلسلي ${BilingualRtlFormatting.isolateCode("ASCII / USB-CDC")}")
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScannerLineTerminatorV1.entries.forEach { term ->
-                    val termLabel = when (term) {
-                        ScannerLineTerminatorV1.CR -> t("CR (Enter)", "${BilingualRtlFormatting.isolateCode("CR")} (إدخال)")
-                        ScannerLineTerminatorV1.LF -> t("LF (Newline)", "${BilingualRtlFormatting.isolateCode("LF")} (سطر جديد)")
-                        ScannerLineTerminatorV1.CRLF -> t("CR+LF", BilingualRtlFormatting.isolateCode("CR+LF"))
-                        ScannerLineTerminatorV1.CR_OR_LF -> t("CR or LF (auto)", "${BilingualRtlFormatting.isolateCode("CR / LF")} (تلقائي)")
-                        ScannerLineTerminatorV1.TAB -> t("Tab", "${BilingualRtlFormatting.isolateCode("Tab")} (جدولة)")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t("Scan terminator", "نهاية المسح"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ScannerLineTerminatorV1.entries.forEach { term ->
+                        val termLabel = when (term) {
+                            ScannerLineTerminatorV1.CR -> t("CR (Enter)", "${BilingualRtlFormatting.isolateCode("CR")} (إدخال)")
+                            ScannerLineTerminatorV1.LF -> t("LF (Newline)", "${BilingualRtlFormatting.isolateCode("LF")} (سطر جديد)")
+                            ScannerLineTerminatorV1.CRLF -> t("CR+LF", BilingualRtlFormatting.isolateCode("CR+LF"))
+                            ScannerLineTerminatorV1.CR_OR_LF -> t("CR or LF (auto)", "${BilingualRtlFormatting.isolateCode("CR / LF")} (تلقائي)")
+                            ScannerLineTerminatorV1.TAB -> t("Tab", "${BilingualRtlFormatting.isolateCode("Tab")} (جدولة)")
+                        }
+                        PosChip(
+                            selected = draft.scannerTerminator == term,
+                            enabled = !busyAction,
+                            onClick = { draft = draft.copy(scannerTerminator = term) },
+                            label = termLabel,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
                     }
-                    FilterChip(
-                        selected = draft.scannerTerminator == term,
-                        enabled = !busyAction,
-                        onClick = { draft = draft.copy(scannerTerminator = term) },
-                        label = { Text(termLabel) },
-                        modifier = Modifier.touchTarget(),
-                    )
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -471,53 +538,77 @@ internal fun LocalPeripheralsSettingsSection(
                     value = draft.scannerSerialDevice,
                     onValueChange = { draft = draft.copy(scannerSerialDevice = it.take(160)) },
                     enabled = !busyAction,
-                    label = { Text(t("Scanner serial / USB-CDC device path", "مسار منفذ الماسح التسلسلي / USB-CDC")) },
+                    label = { Text(t("Scanner serial / USB-CDC device path", "مسار منفذ الماسح التسلسلي / ${BilingualRtlFormatting.isolateCode("USB-CDC")}")) },
                     singleLine = true,
                     textStyle = ltrTextStyle,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
 
-            // --- 3. Weighing Scale ---
-            HorizontalDivider(color = Outline)
-            Text(
-                t(
-                    "Weighing scale & EAN-13 20–29 labels",
-                    "الميزان وملصقات ${BilingualRtlFormatting.isolateCode("EAN-13")} (بادئة ${BilingualRtlFormatting.isolateCode("20–29")})",
-                ),
-                style = MaterialTheme.typography.titleSmall,
-            )
+        // --- 3. Weighing Scale ---
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    t(
+                        "Weighing scale & EAN-13 20–29 labels",
+                        "الميزان وملصقات ${BilingualRtlFormatting.isolateCode("EAN-13")} (بادئة ${BilingualRtlFormatting.isolateCode("20–29")})",
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (draft.scaleEnabled) t("Enabled", "مفعّل") else t("Off", "متوقف"),
+                    caution = !draft.scaleEnabled,
+                )
+            }
             PeripheralCheckRow(
                 label = t("Enable scale integration", "تفعيل ربط الميزان"),
                 checked = draft.scaleEnabled,
                 enabled = !busyAction,
                 onCheckedChange = { draft = draft.copy(scaleEnabled = it) },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScaleProtocolV1.entries.forEach { proto ->
-                    val supported = proto == ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL ||
-                        proto == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ||
-                        caps.supportsSerialScale
-                    val label = when (proto) {
-                        ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")}")
-                        ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")}")
-                        ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> t("RS-232 CAS", "ميزان ${BilingualRtlFormatting.isolateCode("CAS")} تسلسلي")
-                        ScaleProtocolV1.SERIAL_TOLEDO_SICS -> t("Mettler-Toledo SICS", "ميزان ${BilingualRtlFormatting.isolateCode("Mettler-Toledo SICS")}")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    t("Scale mode", "وضع الميزان"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ScaleProtocolV1.entries.forEach { proto ->
+                        val supported = proto == ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL ||
+                            proto == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ||
+                            caps.supportsSerialScale
+                        val label = when (proto) {
+                            ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")}")
+                            ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")}")
+                            ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> t("RS-232 CAS", "ميزان ${BilingualRtlFormatting.isolateCode("CAS")} تسلسلي")
+                            ScaleProtocolV1.SERIAL_TOLEDO_SICS -> t("Mettler-Toledo SICS", "ميزان ${BilingualRtlFormatting.isolateCode("Mettler-Toledo SICS")}")
+                        }
+                        PosChip(
+                            selected = draft.scaleProtocol == proto,
+                            enabled = !busyAction && (supported || draft.scaleProtocol == proto),
+                            onClick = { draft = draft.copy(scaleProtocol = proto) },
+                            label = label,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
                     }
-                    FilterChip(
-                        selected = draft.scaleProtocol == proto,
-                        enabled = !busyAction && (supported || draft.scaleProtocol == proto),
-                        onClick = { draft = draft.copy(scaleProtocol = proto) },
-                        label = { Text(label) },
-                        modifier = Modifier.touchTarget(),
-                    )
                 }
             }
             if (draft.scaleProtocol == ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL ||
                 draft.scaleProtocol == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     OutlinedTextField(
                         value = draft.scaleLabelPrefix,
                         onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
@@ -560,9 +651,15 @@ internal fun LocalPeripheralsSettingsSection(
                     )
                 }
             }
+        }
 
-            // --- Save & Hardware Tests ---
-            HorizontalDivider(color = Outline)
+        // --- 4. Save & Hardware Tests ---
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            Text(
+                t("Save & hardware tests", "الحفظ واختبارات العتاد"),
+                style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
+            )
             if (busyAction) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -580,13 +677,12 @@ internal fun LocalPeripheralsSettingsSection(
                 )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                PosPrimaryButton(
+                    text = t("Save peripheral settings", "حفظ إعدادات الأجهزة الطرفية"),
+                    glyph = Glyph.CHECK,
                     onClick = { applyConfig() },
                     enabled = !busyAction,
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(t("Save peripheral settings", "حفظ إعدادات الأجهزة الطرفية"))
-                }
+                )
                 OutlinedButton(
                     onClick = {
                         if (!applyConfig()) return@OutlinedButton
@@ -607,6 +703,7 @@ internal fun LocalPeripheralsSettingsSection(
                         }
                     },
                     enabled = !busyAction && draft.printerEnabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
                     Text(t("Print bilingual test receipt", "طباعة إيصال اختبار ثنائي اللغة"))
@@ -629,6 +726,7 @@ internal fun LocalPeripheralsSettingsSection(
                         }
                     },
                     enabled = !busyAction && draft.drawerEnabled,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
                     Text(t("Test cash drawer kick", "اختبار فتح درج النقدية"))
@@ -673,6 +771,7 @@ internal fun LocalPeripheralsSettingsSection(
                             }
                         },
                         enabled = !busyAction,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
                         Text(t("Read live scale weight", "قراءة وزن الميزان المباشر"))
@@ -689,14 +788,14 @@ internal fun LocalPeripheralsSettingsSection(
                 )
             }
 
-            // --- Interactive Scanner & Scale Label Test Box ---
-            HorizontalDivider(color = Outline)
+            // Interactive Scanner & Scale Label Test Box
             Text(
                 t(
                     "Live scanner / EAN-13 scale label test",
                     "اختبار مباشر للماسح وملصقات الوزن ${BilingualRtlFormatting.isolateCode("EAN-13")}",
                 ),
                 style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
             )
             OutlinedTextField(
                 value = scanTestInput,
@@ -716,27 +815,30 @@ internal fun LocalPeripheralsSettingsSection(
                 modifier = Modifier.fillMaxWidth()
                     .onFocusChanged { if (!it.isFocused) scanTestEnterHeld = false }
                     .onPreviewKeyEvent { event ->
-                    if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                        when (event.type) {
-                            KeyEventType.KeyDown -> {
-                                if (!scanTestEnterHeld) {
-                                    scanTestEnterHeld = true
-                                    runScanTest()
+                        if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
+                            when (event.type) {
+                                KeyEventType.KeyDown -> {
+                                    if (!scanTestEnterHeld) {
+                                        scanTestEnterHeld = true
+                                        runScanTest()
+                                    }
+                                    true
                                 }
-                                true
+                                KeyEventType.KeyUp -> {
+                                    scanTestEnterHeld = false
+                                    true
+                                }
+                                else -> false
                             }
-                            KeyEventType.KeyUp -> {
-                                scanTestEnterHeld = false
-                                true
-                            }
-                            else -> false
+                        } else {
+                            false
                         }
-                    } else false
-                },
+                    },
             )
             OutlinedButton(
                 onClick = { runScanTest() },
                 enabled = scanTestInput.isNotEmpty(),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) {
                 Text(t("Decode scan input", "فك ترميز المسح"))

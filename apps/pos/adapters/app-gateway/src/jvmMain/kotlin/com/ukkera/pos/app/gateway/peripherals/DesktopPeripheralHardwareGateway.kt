@@ -1,5 +1,14 @@
 package com.ukkera.pos.app.gateway.peripherals
 
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import com.sun.jna.Structure
+import com.sun.jna.WString
+import com.sun.jna.platform.win32.WinBase
+import com.sun.jna.platform.win32.WinNT
+import com.sun.jna.ptr.IntByReference
+import com.sun.jna.win32.StdCallLibrary
+import com.sun.jna.win32.W32APIOptions
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
@@ -16,6 +25,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -30,15 +40,111 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/**
+ * Owner-only station-local persistence for Desktop [LocalPeripheralStationConfig] across Linux,
+ * macOS, and Windows. Uses atomic temp-file replacement and mode `0600`/`0700` on POSIX.
+ * Never used in `TRAINING` mode.
+ */
+public class DesktopPeripheralStationConfigStore(
+    private val directory: Path = defaultDirectory(),
+) : LocalPeripheralStationConfigStore {
+    private val lock = ReentrantLock()
+    private val configFile: Path get() = directory.resolve(LocalPeripheralStationConfigCodecV1.FILE_NAME)
+    private val posixSupported: Boolean = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
+
+    override fun load(): LocalPeripheralStationConfig? = lock.withLock {
+        try {
+            if (!Files.exists(configFile, LinkOption.NOFOLLOW_LINKS)) return null
+            if (Files.isSymbolicLink(directory) || Files.isSymbolicLink(configFile)) return null
+            if (!Files.isRegularFile(configFile, LinkOption.NOFOLLOW_LINKS)) return null
+            val size = Files.size(configFile)
+            if (size <= 0L || size > LocalPeripheralStationConfigCodecV1.MAX_BYTES) return null
+            LocalPeripheralStationConfigCodecV1.decodeBytes(Files.readAllBytes(configFile))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override fun save(config: LocalPeripheralStationConfig): Result<Unit> = lock.withLock {
+        val bytes = try {
+            LocalPeripheralStationConfigCodecV1.encodeBytes(config)
+        } catch (e: Exception) {
+            return Result.failure(e)
+        }
+        val tempFile = directory.resolve(".${LocalPeripheralStationConfigCodecV1.FILE_NAME}.${UUID.randomUUID()}.tmp")
+        try {
+            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+                Files.createDirectories(directory)
+            }
+            if (Files.isSymbolicLink(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+                return Result.failure(IOException("Station peripheral config directory is not a plain directory."))
+            }
+            if (posixSupported) {
+                Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"))
+            }
+            if (Files.isSymbolicLink(configFile)) {
+                return Result.failure(IOException("Refusing symlink at station peripheral config file."))
+            }
+            FileChannel.open(tempFile, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { channel ->
+                val buf = ByteBuffer.wrap(bytes)
+                while (buf.hasRemaining()) channel.write(buf)
+                channel.force(true)
+            }
+            if (posixSupported) {
+                Files.setPosixFilePermissions(tempFile, PosixFilePermissions.fromString("rw-------"))
+            }
+            try {
+                Files.move(tempFile, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: Exception) {
+                Files.move(tempFile, configFile, StandardCopyOption.REPLACE_EXISTING)
+            }
+            if (posixSupported && Files.isRegularFile(configFile, LinkOption.NOFOLLOW_LINKS)) {
+                Files.setPosixFilePermissions(configFile, PosixFilePermissions.fromString("rw-------"))
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            runCatching { Files.deleteIfExists(tempFile) }
+            Result.failure(e)
+        }
+    }
+
+    public companion object {
+        public fun defaultDirectory(): Path {
+            val os = System.getProperty("os.name").orEmpty().lowercase()
+            val home = System.getProperty("user.home").orEmpty().ifBlank { "." }
+            return when {
+                os.contains("win") -> {
+                    val base = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() } ?: "$home\\AppData\\Local"
+                    Path.of(base, "UkkeraPOS", LocalPeripheralStationConfigCodecV1.DIR_NAME)
+                }
+                os.contains("mac") || os.contains("darwin") ->
+                    Path.of(home, "Library", "Application Support", "UkkeraPOS", LocalPeripheralStationConfigCodecV1.DIR_NAME)
+                else -> {
+                    val xdg = System.getenv("XDG_STATE_HOME")?.takeIf { it.isNotBlank() }
+                        ?: System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() }
+                        ?: "$home/.local/state"
+                    Path.of(xdg, "ukkera-pos", LocalPeripheralStationConfigCodecV1.DIR_NAME)
+                }
+            }.toAbsolutePath().normalize()
+        }
+    }
+}
 
 /**
  * Creates the Desktop (Windows / macOS / Linux JVM) native peripheral hardware gateway (#731).
@@ -50,6 +156,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 public fun createDesktopPeripheralHardwareGateway(
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+    configStore: LocalPeripheralStationConfigStore? = null,
 ): LocalPeripheralHardwareGateway {
     val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
     val usb = BilingualRtlFormatting.isolateCode("USB")
@@ -76,6 +183,7 @@ public fun createDesktopPeripheralHardwareGateway(
         ),
         transport = DesktopPeripheralByteTransport,
         initialConfig = initialConfig,
+        configStore = configStore,
     )
 }
 
@@ -359,7 +467,17 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                 if (targetError != null) {
                     return@withContext LocalSerialReadOutcome.Unavailable(targetError)
                 }
-                configureOsSerialPort(normalizedPath, baudRate.coerceIn(1_200, 921_600), osName)
+                val boundedBaud = baudRate.coerceIn(1_200, 921_600)
+                val boundedTimeoutMs = timeoutMs.coerceIn(100, 10_000)
+                if (osName.contains("windows", ignoreCase = true)) {
+                    return@withContext readWindowsSerialLine(
+                        normalizedPath = normalizedPath,
+                        baudRate = boundedBaud,
+                        timeoutMs = boundedTimeoutMs,
+                        pollCommand = pollCommand,
+                    )
+                }
+                configureOsSerialPort(normalizedPath, boundedBaud, osName)
                 val deviceFile = File(normalizedPath)
                 try {
                     // Keep a single bidirectional OS descriptor open across TX and RX so DTR/RTS
@@ -368,7 +486,7 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                         if (pollCommand != null && pollCommand.isNotEmpty()) {
                             raf.write(pollCommand)
                         }
-                        val deadlineNanos = System.nanoTime() + timeoutMs.coerceIn(100, 10_000) * 1_000_000L
+                        val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
                         val collected = ByteArrayOutputStream(64)
                         val fdStream = FileInputStream(raf.fd)
                         while (System.nanoTime() < deadlineNanos && collected.size() < MAX_SERIAL_LINE_BYTES) {
@@ -386,7 +504,7 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                         }
                         val bytes = collected.toByteArray()
                         if (bytes.isEmpty()) {
-                            LocalSerialReadOutcome.Unavailable("No serial frame received from '$normalizedPath' within ${timeoutMs} ms.")
+                            LocalSerialReadOutcome.Unavailable("No serial frame received from '$normalizedPath' within ${boundedTimeoutMs} ms.")
                         } else {
                             LocalSerialReadOutcome.Line(bytes)
                         }
@@ -397,6 +515,99 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                     LocalSerialReadOutcome.Unavailable("OS permission denied for serial device '$normalizedPath'.")
                 }
             }
+        }
+    }
+
+    /**
+     * Genuine Win32 COM port I/O (`CreateFileW` + `SetCommState` + `SetCommTimeouts` + `WriteFile`/`ReadFile`).
+     * Required on Windows because OpenJDK's `FileInputStream.available()` always returns `0` on
+     * `FILE_TYPE_CHAR` handles (Win32 serial ports), which otherwise starves the RX loop.
+     */
+    private suspend fun readWindowsSerialLine(
+        normalizedPath: String,
+        baudRate: Int,
+        timeoutMs: Int,
+        pollCommand: ByteArray?,
+    ): LocalSerialReadOutcome {
+        val lib = try {
+            Win32SerialKernel32.INSTANCE
+        } catch (e: Throwable) {
+            return LocalSerialReadOutcome.Unavailable("Windows serial driver unavailable: ${e.message ?: "Win32 error"}")
+        }
+        val handle = lib.CreateFileW(
+            WString(normalizedPath),
+            WinNT.GENERIC_READ or WinNT.GENERIC_WRITE,
+            0,
+            null,
+            WinNT.OPEN_EXISTING,
+            WinNT.FILE_ATTRIBUTE_NORMAL,
+            null,
+        )
+        if (handle == null || handle == WinBase.INVALID_HANDLE_VALUE) {
+            val err = Native.getLastError()
+            return LocalSerialReadOutcome.Unavailable("Failed to open Windows COM port '$normalizedPath' (Win32 error $err).")
+        }
+        try {
+            val dcb = Win32Dcb()
+            dcb.DCBlength = dcb.size()
+            if (!lib.GetCommState(handle, dcb)) {
+                return LocalSerialReadOutcome.Unavailable("Failed to read COM state for '$normalizedPath' (Win32 error ${Native.getLastError()}).")
+            }
+            dcb.BaudRate = baudRate
+            dcb.ByteSize = 8
+            dcb.Parity = 0 // NOPARITY
+            dcb.StopBits = 0 // ONESTOPBIT
+            // fBinary=1 (bit 0), DTR_CONTROL_ENABLE (0x10), RTS_CONTROL_ENABLE (0x1000); disable flow/parity bits.
+            dcb.fFlags = (dcb.fFlags and 0xFFFF8000.toInt()) or 0x00001011
+            if (!lib.SetCommState(handle, dcb)) {
+                return LocalSerialReadOutcome.Unavailable("Failed to configure COM port '$normalizedPath' at $baudRate baud (Win32 error ${Native.getLastError()}).")
+            }
+            val timeouts = Win32CommTimeouts().apply {
+                ReadIntervalTimeout = 30
+                ReadTotalTimeoutMultiplier = 0
+                ReadTotalTimeoutConstant = 50
+                WriteTotalTimeoutMultiplier = 0
+                WriteTotalTimeoutConstant = 1_000
+            }
+            if (!lib.SetCommTimeouts(handle, timeouts)) {
+                return LocalSerialReadOutcome.Unavailable("Failed to configure COM timeouts for '$normalizedPath' (Win32 error ${Native.getLastError()}).")
+            }
+            if (pollCommand != null && pollCommand.isNotEmpty()) {
+                val written = IntByReference(0)
+                if (!lib.WriteFile(handle, pollCommand, pollCommand.size, written, null) || written.value != pollCommand.size) {
+                    return LocalSerialReadOutcome.Unavailable("Failed to write serial poll command to '$normalizedPath' (Win32 error ${Native.getLastError()}).")
+                }
+            }
+            val deadlineNanos = System.nanoTime() + timeoutMs * 1_000_000L
+            val collected = ByteArrayOutputStream(64)
+            val oneByte = ByteArray(1)
+            val bytesRead = IntByReference(0)
+            var sawCr = false
+            while (System.nanoTime() < deadlineNanos && collected.size() < MAX_SERIAL_LINE_BYTES) {
+                currentCoroutineContext().ensureActive()
+                bytesRead.value = 0
+                val ok = lib.ReadFile(handle, oneByte, 1, bytesRead, null)
+                if (!ok) {
+                    val err = Native.getLastError()
+                    return LocalSerialReadOutcome.Unavailable("Serial read failed on '$normalizedPath' (Win32 error $err).")
+                }
+                if (bytesRead.value > 0) {
+                    val b = oneByte[0].toInt() and 0xFF
+                    collected.write(b)
+                    if (b == 0x0A) break
+                    if (b == 0x0D) sawCr = true
+                } else if (sawCr) {
+                    break
+                }
+            }
+            val bytes = collected.toByteArray()
+            return if (bytes.isEmpty()) {
+                LocalSerialReadOutcome.Unavailable("No serial frame received from '$normalizedPath' within ${timeoutMs} ms.")
+            } else {
+                LocalSerialReadOutcome.Line(bytes)
+            }
+        } finally {
+            lib.CloseHandle(handle)
         }
     }
 
@@ -534,6 +745,80 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
             proc.destroyForcibly()
             Thread.currentThread().interrupt()
             throw interrupted
+        }
+    }
+}
+
+@Structure.FieldOrder(
+    "DCBlength", "BaudRate", "fFlags", "wReserved", "XonLim", "XoffLim",
+    "ByteSize", "Parity", "StopBits", "XonChar", "XoffChar", "ErrorChar",
+    "EofChar", "EvtChar", "wReserved1",
+)
+internal class Win32Dcb : Structure() {
+    @JvmField var DCBlength: Int = 0
+    @JvmField var BaudRate: Int = 0
+    @JvmField var fFlags: Int = 0
+    @JvmField var wReserved: Short = 0
+    @JvmField var XonLim: Short = 0
+    @JvmField var XoffLim: Short = 0
+    @JvmField var ByteSize: Byte = 0
+    @JvmField var Parity: Byte = 0
+    @JvmField var StopBits: Byte = 0
+    @JvmField var XonChar: Byte = 0
+    @JvmField var XoffChar: Byte = 0
+    @JvmField var ErrorChar: Byte = 0
+    @JvmField var EofChar: Byte = 0
+    @JvmField var EvtChar: Byte = 0
+    @JvmField var wReserved1: Short = 0
+}
+
+@Structure.FieldOrder(
+    "ReadIntervalTimeout", "ReadTotalTimeoutMultiplier", "ReadTotalTimeoutConstant",
+    "WriteTotalTimeoutMultiplier", "WriteTotalTimeoutConstant",
+)
+internal class Win32CommTimeouts : Structure() {
+    @JvmField var ReadIntervalTimeout: Int = 0
+    @JvmField var ReadTotalTimeoutMultiplier: Int = 0
+    @JvmField var ReadTotalTimeoutConstant: Int = 0
+    @JvmField var WriteTotalTimeoutMultiplier: Int = 0
+    @JvmField var WriteTotalTimeoutConstant: Int = 0
+}
+
+internal interface Win32SerialKernel32 : StdCallLibrary {
+    fun CreateFileW(
+        lpFileName: WString,
+        dwDesiredAccess: Int,
+        dwShareMode: Int,
+        lpSecurityAttributes: Pointer?,
+        dwCreationDisposition: Int,
+        dwFlagsAndAttributes: Int,
+        hTemplateFile: Pointer?,
+    ): WinNT.HANDLE?
+
+    fun GetCommState(hFile: WinNT.HANDLE, lpDCB: Win32Dcb): Boolean
+    fun SetCommState(hFile: WinNT.HANDLE, lpDCB: Win32Dcb): Boolean
+    fun SetCommTimeouts(hFile: WinNT.HANDLE, lpCommTimeouts: Win32CommTimeouts): Boolean
+    fun WriteFile(
+        hFile: WinNT.HANDLE,
+        lpBuffer: ByteArray,
+        nNumberOfBytesToWrite: Int,
+        lpNumberOfBytesWritten: IntByReference,
+        lpOverlapped: Pointer?,
+    ): Boolean
+
+    fun ReadFile(
+        hFile: WinNT.HANDLE,
+        lpBuffer: ByteArray,
+        nNumberOfBytesToRead: Int,
+        lpNumberOfBytesRead: IntByReference,
+        lpOverlapped: Pointer?,
+    ): Boolean
+
+    fun CloseHandle(hObject: WinNT.HANDLE): Boolean
+
+    companion object {
+        val INSTANCE: Win32SerialKernel32 by lazy {
+            Native.load("kernel32", Win32SerialKernel32::class.java, W32APIOptions.DEFAULT_OPTIONS)
         }
     }
 }

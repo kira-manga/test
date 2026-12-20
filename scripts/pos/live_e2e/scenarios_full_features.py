@@ -394,8 +394,8 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
-    # Wait for PBKDF2 / IPC sign-in completion until workspace navigation appears
-    signin_deadline = time.monotonic() + 30.0
+    # Wait for PBKDF2 / Argon2id / IPC sign-in completion until workspace navigation appears
+    signin_deadline = time.monotonic() + 65.0
     time.sleep(1.5)
     while time.monotonic() < signin_deadline:
         if (
@@ -405,6 +405,9 @@ def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, passwo
             or ui.find_node("People & access", timeout_ms=800)
         ):
             break
+        if ui.find_node("Checking your account", timeout_ms=500, scroll_attempts=0):
+            time.sleep(1.2)
+            continue
         time.sleep(1.0)
     # Let initial Catalog & prices IPC reads ("Checking the local service...") finish
     # before navigating to Devices so pre-PR#781 builds do not cancel an in-flight call.

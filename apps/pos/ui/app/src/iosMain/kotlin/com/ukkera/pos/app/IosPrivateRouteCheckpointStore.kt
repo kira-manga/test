@@ -26,6 +26,7 @@ import platform.posix.memcpy
  * iOS file protection, never credentials, tokens, policy grants, or dirty drafts.
  */
 public class IosPrivateRouteCheckpointStore : PrivateRouteCheckpointStore {
+    override val preferAsyncWrite: Boolean get() = true
     private val lock = NSRecursiveLock()
 
     private fun directoryPath(): String? {

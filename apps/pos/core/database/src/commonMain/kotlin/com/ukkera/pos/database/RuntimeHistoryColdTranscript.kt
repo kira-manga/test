@@ -116,7 +116,6 @@ internal class RuntimeHistoryColdTranscript internal constructor(val records: Ru
                 "active=${records.memory.activeOriginalsCount()} idle=${records.memory.idleOriginalsCount()} " +
                 "cmds=${records.memory.retainedCommands} vers=${records.memory.retainedVersions}"
             if (retainedOriginalReadProfileEnabled()) reportRetainedOriginalReadProfile(summary)
-            else println(summary)
         }
     }
 

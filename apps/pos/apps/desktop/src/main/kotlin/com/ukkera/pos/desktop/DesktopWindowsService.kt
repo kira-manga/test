@@ -4,8 +4,17 @@ import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32
 import com.sun.jna.platform.win32.Winsvc
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityResultV2
+import com.ukkera.pos.security.WindowsDesktopFiles
 import com.ukkera.pos.security.WindowsInstalledApplicationIdentity
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.AclEntryPermission
+import java.nio.file.attribute.AclEntryType
+import java.nio.file.attribute.AclFileAttributeView
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 
 /**
@@ -31,12 +40,13 @@ internal object DesktopWindowsService {
 
     private val main = object : Winsvc.SERVICE_MAIN_FUNCTION {
         override fun callback(argc: Int, argv: Pointer?) {
+            val serviceIdentity = runCatching { DesktopWindowsServiceIdentity.current() }.getOrElse { return }
             handle = Advapi32.INSTANCE.RegisterServiceCtrlHandlerEx(
-                DesktopWindowsServiceIdentity.TEST.serviceName, handler, null)
+                serviceIdentity.serviceName, handler, null)
             if (handle == null) return
             report(Winsvc.SERVICE_START_PENDING, 0)
             val started = runCatching { DesktopMasterServiceHost.windows().also { it.start() } }
-            runCatching { probe(started.exceptionOrNull()) }
+            runCatching { probe(serviceIdentity, started.exceptionOrNull()) }
             val host = started.getOrElse {
                 report(Winsvc.SERVICE_STOPPED, 0, exitCode = 4)
                 return
@@ -52,9 +62,10 @@ internal object DesktopWindowsService {
 
     /** Blocks in the SCM dispatcher until the service stops; nonzero when not started by SCM. */
     fun run(): Int {
+        val serviceIdentity = runCatching { DesktopWindowsServiceIdentity.current() }.getOrElse { return 4 }
         @Suppress("UNCHECKED_CAST")
         val table = Winsvc.SERVICE_TABLE_ENTRY().toArray(2) as Array<Winsvc.SERVICE_TABLE_ENTRY>
-        table[0].lpServiceName = DesktopWindowsServiceIdentity.TEST.serviceName
+        table[0].lpServiceName = serviceIdentity.serviceName
         table[0].lpServiceProc = main
         table[1].lpServiceName = null
         table[1].lpServiceProc = null
@@ -73,12 +84,75 @@ internal object DesktopWindowsService {
         handle?.let { Advapi32.INSTANCE.SetServiceStatus(it, status) }
     }
 
-    /** Test-runner diagnostic: written only when the runner pre-created the probe directory. */
-    private fun probe(hostFailure: Throwable?) {
-        val directory = File(System.getenv("ProgramData") ?: return, "UkkeraPOSTestProbe")
-        if (!directory.isDirectory) return
+    private val TRUSTED_PROBE_OWNERS = setOf("S-1-5-32-544", "S-1-5-18") // BUILTIN\Administrators, LocalSystem
+    private val TRUSTED_PROBE_FILE_OWNERS = TRUSTED_PROBE_OWNERS + "S-1-5-19" // + NT AUTHORITY\LocalService
+    private val TRUSTED_PROBE_ACL_PRINCIPALS = setOf(
+        "BUILTIN\\ADMINISTRATORS",
+        "NT AUTHORITY\\SYSTEM",
+        "NT AUTHORITY\\LOCAL SERVICE",
+        "CREATOR OWNER",
+    )
+    private val PROBE_WRITE_PERMISSIONS = setOf(
+        AclEntryPermission.WRITE_DATA,
+        AclEntryPermission.APPEND_DATA,
+        AclEntryPermission.ADD_FILE,
+        AclEntryPermission.ADD_SUBDIRECTORY,
+        AclEntryPermission.DELETE,
+        AclEntryPermission.DELETE_CHILD,
+        AclEntryPermission.WRITE_ACL,
+        AclEntryPermission.WRITE_OWNER,
+    )
+
+    /**
+     * Test-runner diagnostic: disabled on commercial release identities; on TEST builds, writes
+     * only when an administrator pre-created a non-reparse-point probe directory whose DACL
+     * grants write/delete rights only to Administrators, SYSTEM, or LocalService.
+     */
+    internal fun verifiedTestProbeDirectory(serviceIdentity: DesktopWindowsServiceIdentity): java.nio.file.Path? {
+        if (!serviceIdentity.isTestIdentity) return null
+        val programData = System.getenv("ProgramData") ?: return null
+        val dirPath = File(programData, "UkkeraPOSTestProbe").toPath().toAbsolutePath().normalize()
+        if (!Files.exists(dirPath, LinkOption.NOFOLLOW_LINKS)) return null
+        val observed = runCatching { WindowsDesktopFiles.observe(dirPath) }.getOrNull() ?: return null
+        if (!observed.directory || observed.ownerSid !in TRUSTED_PROBE_OWNERS) return null
+        val aclView = Files.getFileAttributeView(dirPath, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS) ?: return null
+        val entries = runCatching { aclView.acl }.getOrNull() ?: return null
+        val hasUntrustedWriteAce = entries.any { entry ->
+            entry.type() == AclEntryType.ALLOW &&
+                entry.permissions().any { it in PROBE_WRITE_PERMISSIONS } &&
+                entry.principal().name.uppercase() !in TRUSTED_PROBE_ACL_PRINCIPALS
+        }
+        if (hasUntrustedWriteAce) return null
+        return dirPath
+    }
+
+    internal fun writeVerifiedTestProbeFile(serviceIdentity: DesktopWindowsServiceIdentity, filename: String, content: String) {
+        val dirPath = verifiedTestProbeDirectory(serviceIdentity) ?: return
+        val filePath = dirPath.resolve(filename).normalize()
+        if (filePath.parent != dirPath) return
+        if (Files.exists(filePath, LinkOption.NOFOLLOW_LINKS)) {
+            val fileObs = runCatching { WindowsDesktopFiles.observe(filePath) }.getOrNull() ?: return
+            if (fileObs.directory || fileObs.links != 1 || fileObs.ownerSid !in TRUSTED_PROBE_FILE_OWNERS) return
+        }
+        val tmpPath = dirPath.resolve(".probe-${UUID.randomUUID()}.tmp")
+        try {
+            Files.writeString(
+                tmpPath,
+                content,
+                Charsets.UTF_8,
+                StandardOpenOption.CREATE_NEW,
+                StandardOpenOption.WRITE,
+            )
+            Files.move(tmpPath, filePath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            runCatching { Files.deleteIfExists(tmpPath) }
+        }
+    }
+
+    private fun probe(serviceIdentity: DesktopWindowsServiceIdentity, hostFailure: Throwable?) {
+        if (verifiedTestProbeDirectory(serviceIdentity) == null) return
         val line = when (val result = WindowsInstalledApplicationIdentity.capturePackagedService(
-            DesktopWindowsServiceIdentity.TEST.target())) {
+            serviceIdentity.target())) {
             is SelfOwnedInstalledIdentityResultV2.Data -> "DATA pfn=${result.value.target.let {
                 (it as? com.ukkera.pos.security.SelfOwnedWindowsPackagedServiceIdentityV2)?.packageFamilyName }} " +
                 "appContainer=${result.value.isAppContainer}"
@@ -92,6 +166,6 @@ internal object DesktopWindowsService {
         }
         val acl = hostFailure as? DesktopWindowsConsolePeerAccess.Failure
         val detail = acl?.let { " peerAclStep=${it.step.name} win32=${it.nativeCode.takeIf { value -> value in 0..65535 } ?: -1}" } ?: ""
-        File(directory, "service-probe.txt").writeText("$line $host$detail\n")
+        writeVerifiedTestProbeFile(serviceIdentity, "service-probe.txt", "$line $host$detail\n")
     }
 }

@@ -91,8 +91,13 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         if (selected.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION) {
                             Notice(t("No grants are preselected. Choose this employee's exact access and limits. This ceremony uses only the already admitted device shown above.",
                                 "لا توجد صلاحيات محددة مسبقًا. اختر وصول الموظف وحدوده بدقة. يستخدم هذا التسجيل الجهاز المقبول بالفعل الظاهر أعلاه فقط."))
-                            LocalSetupAccountDefinitionInputs(selected.scope, selected.actorId,
-                                selected.admittedDeviceIds, enabled, controller::prepareEmployeeEnrollment)
+                            LocalSetupAccountDefinitionInputs(
+                                scope = selected.scope,
+                                actorId = selected.actorId,
+                                admittedDeviceIds = selected.admittedDeviceIds,
+                                enabled = enabled,
+                                prepare = controller::prepareEmployeeEnrollment,
+                            )
                         }
                         if (requested != null) {
                             SectionHeading(t("Complete head approval review", "المراجعة الكاملة لاعتماد الرئيس"))

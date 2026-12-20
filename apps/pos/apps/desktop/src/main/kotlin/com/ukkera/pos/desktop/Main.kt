@@ -25,6 +25,7 @@ import com.ukkera.pos.app.DesktopAppHost
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
+import com.ukkera.pos.app.gateway.peripherals.DesktopPeripheralStationConfigStore
 import com.ukkera.pos.app.gateway.peripherals.createDesktopPeripheralHardwareGateway
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.ui.AppLanguage
@@ -71,9 +72,12 @@ fun main(args: Array<String>) {
     // Selector/UnixDomainSockets (read-only probes and --service mode remain untouched above).
     DesktopWindowsUnixSocketTmpDir.configure()
     val composition = DesktopClientComposition.observe()
+    val livePeripherals = createDesktopPeripheralHardwareGateway(
+        configStore = DesktopPeripheralStationConfigStore(),
+    )
     val dependencies = AppDependencies(
         platform = PlatformCapabilities(PlatformFamily.DESKTOP),
-        peripherals = createDesktopPeripheralHardwareGateway(),
+        peripherals = livePeripherals,
     )
     runUkkeraDesktop(composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies, args, composition)
 }
@@ -133,10 +137,10 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         }
     } }
     val arabic = presentation.language == AppLanguage.ARABIC
-    val title = if (arabic) "Ukkera POS · تحقق محلي" else "Ukkera POS · Local qualification"
+    val title = if (arabic) "عُكّرة · نقاط البيع" else "Ukkera POS"
     val trainingTitle = trainingSlot?.takeIf { route == DesktopEntryRoute.MASTER }?.let { slot ->
         val number = slot.ordinal + 1
-        if (arabic) " · تدريب اصطناعي $number" else " · Synthetic training $number"
+        if (arabic) " · تدريب $number" else " · Training $number"
     }.orEmpty()
     val workArea = remember {
         runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
@@ -172,8 +176,16 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                 onLive = { trainingSlot = null; route = DesktopEntryRoute.MASTER },
                 onTraining = { slot -> trainingSlot = slot; route = DesktopEntryRoute.MASTER },
                 onBack = { route = DesktopEntryRoute.CHOICE })
-            DesktopEntryRoute.MASTER -> DesktopMasterConsole(composition!!, language, changeLanguage, window, trainingSlot,
-                onRuntime = { masterRuntime = it }, onBack = { route = DesktopEntryRoute.MASTER_MODE })
+            DesktopEntryRoute.MASTER -> DesktopMasterConsole(
+                composition!!,
+                language,
+                changeLanguage,
+                window,
+                trainingSlot,
+                livePeripherals = dependencies.peripherals,
+                onRuntime = { masterRuntime = it },
+                onBack = { route = DesktopEntryRoute.MASTER_MODE },
+            )
             DesktopEntryRoute.SETUP -> if (composition == null) {
                 // Unpackaged/unsigned process: no native custody exists, never a demonstration fallback.
                 LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, changeLanguage,

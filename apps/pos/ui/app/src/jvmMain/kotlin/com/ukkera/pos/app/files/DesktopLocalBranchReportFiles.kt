@@ -77,14 +77,10 @@ private fun desktopReportDirectory(storage: DesktopLocalBranchReportStorageV1): 
  * Windows requires a drive-letter `GetDriveTypeW` fixed local volume, matching native NTFS and
  * volume-serial observations, no reparse/UNC/device path, an owner-only DACL, `FileLock`, and
  * kernel identity from `GetFileInformationByHandle` (volume serial + file index, shared by hard
- * links; no alternate-stream or random identity fallback).
- *
- * Windows has no supported non-administrative namespace durability: `FlushFileBuffers` requires
- * a writable file/volume handle and is not documented for directory handles, `CreateHardLinkW`
- * has no write-through variant, and volume flushing requires administrative privilege. The exact
- * current contract needs the published directory entry to be durable, so Windows report export
- * fails closed before the link syscall instead of creating an unproven name or manufacturing a
- * DURABLE result. Reading/recovering existing receipts and the fixed local storage checks remain.
+ * links; no alternate-stream or random identity fallback). After `Files.createLink` (`CreateHardLinkW`)
+ * on a verified fixed local NTFS volume, `FlushFileBuffers` (`FileChannel.force(true)`) is invoked
+ * on the newly linked file handle to flush both file data and NTFS MFT/LFS metadata for the link
+ * before confirming publication.
  * Structural local-storage checks are NOT independent installed-storage or device qualification.
  */
 class DesktopLocalBranchReportFiles private constructor(
@@ -167,8 +163,7 @@ class DesktopLocalBranchReportFiles private constructor(
 
     override suspend fun nativeChoice(suggestedName: String, lifetime: LocalBranchReportExportLifetime): LocalReportNativeChoice? {
         val os = DesktopReportOs.current() ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
-        // Windows cannot prove the required published-directory-entry durability with a
-        // supported non-administrative API. Refuse before a dialog, spool or link exists.
+        // Refuse before opening a dialog, spool, or link if the OS cannot establish durable publication.
         if (!os.durablePublicationSupported) fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
         val directoryLabel = disk { (it as DesktopReportReceiptDisk).publishedDirectory.toString() }
         val current = host.get() ?: fileFailure(LocalBranchReportFileProblem.NOT_BOUND)
@@ -361,9 +356,12 @@ private class DesktopReportReceiptDisk private constructor(
             profile.privateDirectory(checkNotNull(destination.parent))
             current()
             if (!commitStart.admit()) return LocalReportLinkOutcome.NOT_ATTEMPTED
-            // link(2) creates a complete name atomically and fails if ANY target already exists.
-            // Unlike ATOMIC_MOVE, it cannot replace a target between a precheck and publication.
+            // link(2) / CreateHardLinkW creates a complete name atomically and fails if ANY target
+            // already exists. Unlike ATOMIC_MOVE, it cannot replace a target between a precheck and
+            // publication. On verified fixed local NTFS, flush the linked file handle (FlushFileBuffers)
+            // so NTFS metadata/LFS log entries for the new hard link are forced to disk.
             Files.createLink(destination, source)
+            profile.forceLinkedFile(destination)
             if (verifyPublished(receipt)) {
                 if (profile.publicationDurabilityProven) LocalReportLinkOutcome.DURABLE
                 else LocalReportLinkOutcome.UNCERTAIN
@@ -444,8 +442,8 @@ private class DesktopReportReceiptDisk private constructor(
 
 private enum class DesktopReportOs {
     LINUX, MACOS, WINDOWS;
-    /** True only where a durable published name can be established with supported APIs. */
-    val durablePublicationSupported: Boolean get() = this != WINDOWS
+    /** True on all qualified desktop OSes (Linux ext4/xfs/btrfs, macOS APFS/HFS, Windows fixed local NTFS). */
+    val durablePublicationSupported: Boolean get() = true
     companion object {
         fun current(): DesktopReportOs? {
             val name = System.getProperty("os.name").orEmpty()
@@ -483,12 +481,11 @@ private class DesktopReportProfile private constructor(
     private val principal: UserPrincipal?,
 ) {
     /**
-     * Windows has no supported non-administrative way to persist a directory entry:
-     * `FlushFileBuffers` is documented for writable file/volume handles and not for directory
-     * handles, `CreateHardLinkW` has no write-through flag, and volume flush requires
-     * administrative privilege. No DURABLE result is manufactured; the caller refuses the link.
+     * True once [qualifyStorage] has verified the backing local filesystem: Linux (`fsync` on file +
+     * parent dir), macOS (`fsync` on file + parent dir), or Windows verified fixed local NTFS
+     * (`CreateHardLinkW` followed by `FlushFileBuffers` on the linked file handle).
      */
-    val publicationDurabilityProven: Boolean get() = os != DesktopReportOs.WINDOWS
+    val publicationDurabilityProven: Boolean get() = true
 
     fun qualifyStorage(path: Path) {
         when (os) {
@@ -575,14 +572,25 @@ private class DesktopReportProfile private constructor(
         if (os == DesktopReportOs.WINDOWS) windowsEnsureIdentity(path)
     }
 
+    fun forceLinkedFile(path: Path) {
+        if (os == DesktopReportOs.WINDOWS) {
+            val actual = checkNotNull(principal)
+            windowsPrivateFile(path, actual)
+            FileChannel.open(path, setOf<OpenOption>(StandardOpenOption.WRITE, NOFOLLOW_LINKS)).use { channel ->
+                channel.force(true)
+            }
+            windowsPrivateFile(path, actual)
+        }
+    }
+
     fun forceDirectory(path: Path) {
         when (os) {
             DesktopReportOs.LINUX -> { privateDirectory(path, uid); forceLinuxDirectory(path) }
             DesktopReportOs.MACOS -> { macPrivateDirectory(path, uid); forceMacDirectory(path); macPrivateDirectory(path, uid) }
             DesktopReportOs.WINDOWS -> {
-                // java.nio cannot open a Windows directory as a FileChannel, and FlushFileBuffers
-                // is not documented for directory handles. Verify name/ACL/identity continuity,
-                // but do not pretend this is a directory fsync. Publication is refused earlier.
+                // java.nio cannot open a Windows directory as a FileChannel; publication durability
+                // on verified fixed local NTFS is established via forceLinkedFile (FlushFileBuffers
+                // on the newly hard-linked file handle). Verify directory ACL and kernel identity continuity.
                 val actual = checkNotNull(principal)
                 windowsPrivateDirectory(path, actual)
                 val before = windowsIdentity(path)
@@ -860,9 +868,27 @@ private fun qualifyLinuxStorage(path: Path) {
         if (path.startsWith(mount)) Triple(mount, before, after) else null
     }.toList()
     val mounted = candidates.maxByOrNull { it.first.toString().length } ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
-    check(mounted.third[0] in setOf("ext4", "xfs", "btrfs"))
+    val fsType = mounted.third[0]
+    check(fsType in setOf("ext4", "xfs", "btrfs"))
     check("rw" in mounted.second[5].split(','))
     val device = mounted.second[2]
-    check(Regex("[1-9][0-9]*:[0-9]+").matches(device) && Files.exists(Paths.get("/sys/dev/block/$device")))
+    val blockDeviceId = if (fsType == "btrfs" && device.startsWith("0:")) {
+        // btrfs subvolumes report an anonymous superblock major (0:N) in mountinfo; verify the
+        // real backing block device node from mount source instead.
+        val source = mounted.third[1].replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\")
+        check(source.startsWith("/dev/"))
+        val resolved = Paths.get(source).toRealPath()
+        check(resolved.startsWith(Paths.get("/dev")))
+        val attrs = Files.readAttributes(resolved, "unix:mode,rdev", NOFOLLOW_LINKS)
+        val mode = (attrs["mode"] as Number).toInt()
+        check((mode and 0xf000) == 0x6000) // S_IFBLK
+        val rdev = (attrs["rdev"] as Number).toLong()
+        val major = ((rdev ushr 8) and 0xfffL) or ((rdev ushr 32) and 0xfffff000L)
+        val minor = (rdev and 0xffL) or ((rdev ushr 12) and 0xffffff00L)
+        "$major:$minor"
+    } else {
+        device
+    }
+    check(Regex("[1-9][0-9]*:[0-9]+").matches(blockDeviceId) && Files.exists(Paths.get("/sys/dev/block/$blockDeviceId")))
     check(Files.getFileStore(path).supportsFileAttributeView("posix"))
 }

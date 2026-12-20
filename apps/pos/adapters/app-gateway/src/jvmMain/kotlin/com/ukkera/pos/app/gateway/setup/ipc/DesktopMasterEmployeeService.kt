@@ -49,7 +49,9 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
                                     s.companyCatalog.configured, s.companyCatalog.foodConfiguration.configured,
                                     s.companyCatalog.returnRights.configured, s.companyCatalog.pricePolicies.configured,
                                     s.companyCatalog.releases.configured, s.companyCatalog.serialRegistrations.configured,
-                                    s.setupClosure.availability())
+                                    s.setupClosure.availability(),
+                                    s.administration.roleTemplatesAndPolicies.configured,
+                                    s.administration.employeeCreation.configured)
                             }
                         }
                     }
@@ -150,6 +152,19 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             "administration.lookup" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.lookup(data[0] as DomainId) }
             "administration.cancel" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.cancel(data[0] as DomainId) }
             "administration.acknowledge" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.acknowledge(data[0] as DomainId) }
+            "roleTemplates.list" -> { require(data.size == 3 && frame.secrets.size == 0); s.administration.roleTemplatesAndPolicies.listTemplates(data[0] as Boolean, data[1] as DomainId?, data[2] as Int) }
+            "roleTemplates.upsert" -> { require(data.size == 3 && frame.secrets.size == 0); s.administration.roleTemplatesAndPolicies.upsertTemplate(data[0] as OperationId, data[1] as BranchRoleTemplateV1, data[2] as Revision?) }
+            "roleTemplates.archive" -> { require(data.size == 3 && frame.secrets.size == 0); s.administration.roleTemplatesAndPolicies.archiveTemplate(data[0] as OperationId, data[1] as DomainId, data[2] as Revision) }
+            "roleTemplates.updatePolicy" -> { require(data.size == 2 && frame.secrets.size == 0); s.administration.roleTemplatesAndPolicies.updateEmployeePolicy(data[0] as DomainId, data[1] as ActivatedLocalPolicy) }
+            "employeeCreation.context" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.context(data[0] as LocalEmployeeCreationTargetV1) }
+            "employeeCreation.capture" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.capture(data[0] as LocalEmployeeCreationDraftV1) }
+            "employeeCreation.pending" -> { require(data.size == 0 && frame.secrets.size == 0); s.administration.employeeCreation.pending() }
+            "employeeCreation.prepare" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.prepare(data[0] as LocalDelegatedEmployeeCreationV1) }
+            "employeeCreation.submit" -> { require(data.size == 1 && frame.secrets.size in 0..1); s.administration.employeeCreation.submit(data[0] as LocalDelegatedEmployeeCreationV1, frame.secrets.getOrNull(0)?.copyOf()) }
+            "employeeCreation.lookup" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.lookup(data[0] as LocalDelegatedEmployeeCreationV1) }
+            "employeeCreation.stop" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.stop(data[0] as LocalDelegatedEmployeeCreationV1) }
+            "employeeCreation.cancel" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.cancel(data[0] as LocalDelegatedEmployeeCreationV1) }
+            "employeeCreation.acknowledge" -> { require(data.size == 1 && frame.secrets.size == 0); s.administration.employeeCreation.acknowledge(data[0] as LocalDelegatedEmployeeCreationV1) }
             "catalog.prepareIngredient" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.prepareIngredient(data[0] as LocalCompanyIngredientSkuDraft) }
             "catalog.prepareFoodOutput" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.prepareFoodOutput(data[0] as LocalCompanyFoodOutputSkuDraft) }
             "catalog.status" -> { require(data.size == 0 && frame.secrets.size == 0); s.companyCatalog.status() }

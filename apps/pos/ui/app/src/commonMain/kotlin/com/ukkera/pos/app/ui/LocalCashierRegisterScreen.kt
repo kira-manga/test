@@ -1,41 +1,49 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +62,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -65,13 +75,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
@@ -101,6 +115,7 @@ internal data class RegisterCartItem(
     val code: String?,
     val quantity: String,
     val quantityScale: Int,
+    val unitPrice: LocalText? = null,
 )
 
 private data class PendingScanAutoAdd(
@@ -170,7 +185,7 @@ internal fun LocalCashierRegisterScreen(
     val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
     val scope = rememberCoroutineScope()
     val searchFocus = remember(controller) { FocusRequester() }
-    val catalogListState = rememberLazyListState()
+    val catalogGridState = rememberLazyGridState()
     val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
     LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
 
@@ -285,6 +300,7 @@ internal fun LocalCashierRegisterScreen(
                 code = record.status?.english?.takeIf { it.isNotBlank() },
                 quantity = normalizeCanonicalDecimal(delta, scale),
                 quantityScale = scale,
+                unitPrice = extractSkuSellingPriceValue(record),
             )
         }
     }
@@ -327,7 +343,7 @@ internal fun LocalCashierRegisterScreen(
 
     fun editItemQty(skuId: DomainId, raw: String) {
         if (phase !is RegisterPhase.Building) return
-        val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).replace('٫', '.')
         val cleaned = normalized.filter { it in '0'..'9' || it == '.' }.take(16)
         val idx = cart.indexOfFirst { it.skuRef.id == skuId }
         if (idx < 0) return
@@ -383,11 +399,11 @@ internal fun LocalCashierRegisterScreen(
                         }
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
-                        val priceText = "${formatEgpMinorCanonical(decoded.priceMinor)} EGP"
+                        val priceText = formatMoneyGrouped(Money(Currency.EGP, decoded.priceMinor), language)
                         pendingWeightScan = null
                         scanBanner = t(
                             "Scale price label decoded (PLU ${decoded.itemCode} · $priceText) — tap the item and verify exact weight/quantity before charging.",
-                            "تمت قراءة ملصق سعر الميزان (الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · ${BilingualRtlFormatting.isolateCode(priceText)}) — اختر الصنف وتأكد من الوزن/الكمية الدقيقة قبل التحصيل.",
+                            "تمت قراءة ملصق سعر الميزان (الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · $priceText) — اختر الصنف وتأكد من الوزن/الكمية الدقيقة قبل التحصيل.",
                         ) to true
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
@@ -823,16 +839,16 @@ internal fun LocalCashierRegisterScreen(
                                     return@launch
                                 }
                                 val changeMinor = if (effectiveMethod == "CASH") (tenderedMinor - confirm.payableMinor).coerceAtLeast(0L) else 0L
+                                val authoritativeLineAmounts = resolveAuthoritativeReceiptLineAmounts(
+                                    cart = cartSnapshot,
+                                    lineRecords = confirm.lineRecords,
+                                )
                                 val receiptLines = cartSnapshot.mapIndexed { idx, item ->
-                                    val masterLineAmount = confirm.lineRecords.getOrNull(idx)
-                                        ?.values?.firstOrNull { it.label.english.contains("payable", ignoreCase = true) }
-                                        ?.value?.english
-                                        ?: ""
                                     LocalReceiptLineItem(
                                         nameEn = item.title.english,
                                         nameAr = item.title.arabic.takeIf { it != item.title.english },
                                         quantityText = item.quantity,
-                                        amountText = masterLineAmount.ifBlank { "—" },
+                                        amountText = authoritativeLineAmounts?.getOrNull(idx).orEmpty(),
                                     )
                                 }
                                 val totalText = "${formatEgpMinorCanonical(confirm.payableMinor)} EGP"
@@ -1048,7 +1064,7 @@ internal fun LocalCashierRegisterScreen(
     val focusSearch: () -> Unit = {
         scope.launch {
             runCatching {
-                catalogListState.scrollToItem(0)
+                catalogGridState.scrollToItem(0)
                 searchFocus.requestFocus()
             }
         }
@@ -1081,20 +1097,26 @@ internal fun LocalCashierRegisterScreen(
                 busy = busy,
                 onRefresh = { controller.refresh(token) },
                 onOpenAdvanced = { openAdvancedWithRecovery(null) },
+                saleCompleted = phase is RegisterPhase.Completed,
             )
 
             if (busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = PrimaryEmerald,
+                    trackColor = Mint,
+                )
             }
 
             // Pending recovery alert banner
             if (state.pending.isNotEmpty() || state.pendingProblem != null || state.recoveryRequired) {
-                Surface(shape = RoundedCornerShape(14.dp), color = AmberSurface, border = BorderStroke(1.dp, Outline)) {
+                Surface(shape = RoundedCornerShape(14.dp), color = AmberSurface, border = BorderStroke(1.dp, AmberBorder)) {
                     Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        PosIcon(Glyph.WARNING, tint = AmberText)
                         val bannerText = when {
                             state.pending.isNotEmpty() -> t(
                                 "Pending or unresolved operation retained (${state.pending.size}). Resolve before starting new sales.",
@@ -1112,20 +1134,27 @@ internal fun LocalCashierRegisterScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        Button(onClick = { openAdvancedWithRecovery(null) }, modifier = Modifier.touchTarget()) {
+                        Button(
+                            onClick = { openAdvancedWithRecovery(null) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
+                            modifier = Modifier.touchTarget(),
+                        ) {
                             Text(t("Resolve now", "حسم الآن"))
                         }
                     }
                 }
             }
 
-            state.readProblem?.let { problem ->
-                Notice(localProblem(problem), caution = true)
+            // Only show top readProblem notice if products are still displayed or another phase is active;
+            // when the catalog grid itself is empty on Building, the service-status PosEmptyState renders it cleanly without contradiction.
+            if (state.readProblem != null && (skus.isNotEmpty() || phase !is RegisterPhase.Building)) {
+                Notice(localProblem(state.readProblem), caution = true)
             }
             errorBanner?.let { err ->
                 Notice(
                     language.text(err),
-                    caution = true,
+                    error = true,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
             }
@@ -1133,6 +1162,7 @@ internal fun LocalCashierRegisterScreen(
                 Notice(
                     msg,
                     caution = caution,
+                    info = !caution,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -1152,54 +1182,67 @@ internal fun LocalCashierRegisterScreen(
                     )
                 }
                 is RegisterPhase.NeedsCashSession -> {
-                    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SectionHeading(
+                    PosCard {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(color = AmberSurface, shape = CircleShape) {
+                                PosIcon(Glyph.WALLET, tint = AmberText, modifier = Modifier.padding(12.dp).size(24.dp))
+                            }
+                            CardHeading(
                                 t("Open cash drawer required", "يلزم فتح وردية درج النقدية"),
                                 t(
-                                    "Your order was quoted (${currentPhase.payableText}), but you need an open cash shift to complete payment.",
-                                    "تم تسعير الطلب (${BilingualRtlFormatting.isolateCode(currentPhase.payableText)})، لكن يلزم فتح وردية درج النقدية لإتمام الدفع.",
+                                    "Your order was quoted (${formatAmountForLocale(currentPhase.payableText, language)}), but you need an open cash shift to complete payment.",
+                                    "تم تسعير الطلب (${formatAmountForLocale(currentPhase.payableText, language)})، لكن يلزم فتح وردية درج النقدية لإتمام الدفع.",
                                 ),
+                                modifier = Modifier.weight(1f),
                             )
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = {
-                                        phase = RegisterPhase.Building
-                                        runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
-                                    },
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(t("Open Cash Drawer", "فتح درج النقدية")) }
-                                OutlinedButton(
-                                    onClick = {
-                                        phase = RegisterPhase.Building
-                                        controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), token)
-                                        onOpenAdvanced()
-                                    },
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(t("Open order in multi-stage view", "فتح الطلب في العرض المتقدم")) }
-                                OutlinedButton(
-                                    onClick = { phase = RegisterPhase.Building },
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(t("Back to register", "العودة للكاشير")) }
-                            }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PosPrimaryButton(
+                                text = t("Open Cash Drawer", "فتح درج النقدية"),
+                                onClick = {
+                                    phase = RegisterPhase.Building
+                                    runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
+                                },
+                                glyph = Glyph.WALLET,
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    phase = RegisterPhase.Building
+                                    controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), token)
+                                    onOpenAdvanced()
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) { Text(t("Open order in multi-stage view", "فتح الطلب في العرض المتقدم")) }
+                            OutlinedButton(
+                                onClick = { phase = RegisterPhase.Building },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) { Text(t("Back to register", "العودة للكاشير")) }
                         }
                     }
                 }
                 is RegisterPhase.NeedsRecovery -> {
-                    Surface(shape = RoundedCornerShape(16.dp), color = AmberSurface, border = BorderStroke(1.dp, Outline)) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = AmberSurface, border = BorderStroke(1.dp, AmberBorder)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SectionHeading(t("Verify operation outcome", "التحقق من نتيجة العملية"))
-                            Text(language.text(currentPhase.reason), color = AmberText)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                PosIcon(Glyph.WARNING, tint = AmberText)
+                                CardHeading(t("Verify operation outcome", "التحقق من نتيجة العملية"))
+                            }
+                            Text(language.text(currentPhase.reason), color = AmberText, style = MaterialTheme.typography.bodyMedium)
                             IdentifierText(copy(Copy.OPERATION_ID), currentPhase.operationId.value)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
+                                PosPrimaryButton(
+                                    text = t("Check outcome", "فحص النتيجة"),
                                     onClick = { checkRecoveryOutcome(currentPhase) },
                                     enabled = !currentPhase.checking,
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(t("Check outcome", "فحص النتيجة")) }
+                                    glyph = Glyph.REFRESH,
+                                )
                                 OutlinedButton(
                                     onClick = { openAdvancedWithRecovery(currentPhase.operationId) },
                                     enabled = !currentPhase.checking,
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
                                     modifier = Modifier.touchTarget(),
                                 ) { Text(t("Open full recovery view", "فتح عرض الاسترداد الكامل")) }
                             }
@@ -1208,9 +1251,9 @@ internal fun LocalCashierRegisterScreen(
                 }
                 else -> {
                     if (split) {
-                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                             // Left: Search & Product Grid
-                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 RegisterSearchField(
                                     query = state.search,
                                     enabled = !busy,
@@ -1222,23 +1265,25 @@ internal fun LocalCashierRegisterScreen(
                                 )
                                 if (skus.isEmpty()) {
                                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                t("No products found in this catalog page.", "لم يُعثر على منتجات في هذه الصفحة."),
-                                                color = Muted,
-                                            )
-                                            OutlinedButton(
-                                                onClick = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
-                                                modifier = Modifier.touchTarget(),
-                                            ) { Text(t("Add products in Catalog", "إضافة منتجات من الكتالوج")) }
-                                        }
+                                        RegisterCatalogEmptyOrUnavailableState(
+                                            readProblem = state.readProblem,
+                                            searchQuery = state.search,
+                                            onRefresh = { controller.refresh(token) },
+                                            onClearSearch = {
+                                                controller.changeSearch("", token)
+                                                controller.refresh(token)
+                                            },
+                                            onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
+                                            modifier = Modifier.widthIn(max = 460.dp),
+                                        )
                                     }
                                 } else {
                                     LazyVerticalGrid(
-                                        columns = GridCells.Adaptive((172 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
+                                        columns = GridCells.Adaptive((168 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
+                                        state = catalogGridState,
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         items(skus, key = { it.reference.id.value }) { sku ->
                                             val inCart = cart.firstOrNull { it.skuRef.id == sku.reference.id }?.quantity
@@ -1249,6 +1294,8 @@ internal fun LocalCashierRegisterScreen(
                                         OutlinedButton(
                                             onClick = { controller.refresh(token, nextPage = true) },
                                             enabled = !busy,
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
                                             modifier = Modifier.fillMaxWidth().touchTarget(),
                                         ) { Text(copy(Copy.NEXT_PAGE)) }
                                     }
@@ -1267,11 +1314,21 @@ internal fun LocalCashierRegisterScreen(
                                 onRemove = ::removeItem,
                                 onClear = {
                                     cart = emptyList()
-                                    activeDraftOrder = null
+                                    // Retain the unlocked draft order ID with an invalidated signature so the next
+                                    // checkout reuses it via ORDER_REPLACE instead of orphaning an unpaid sales.order.
+                                    activeDraftOrder = activeDraftOrder?.copy(cartSignature = emptyList())
                                 },
                                 onPayCash = { startQuoteAndPay("CASH") },
                                 onPayCard = { startQuoteAndPay("EXTERNAL") },
-                                modifier = Modifier.width(if (availableWidth >= 920.dp) 370.dp else 320.dp).fillMaxHeight(),
+                                modifier = Modifier
+                                    .width(
+                                        when {
+                                            availableWidth >= 1040.dp -> 384.dp
+                                            availableWidth >= 920.dp -> 360.dp
+                                            else -> 320.dp
+                                        },
+                                    )
+                                    .fillMaxHeight(),
                             )
                         }
                     } else {
@@ -1280,8 +1337,14 @@ internal fun LocalCashierRegisterScreen(
                             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(
                                     onClick = { compactTicketOpen = false },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
                                     modifier = Modifier.touchTarget(),
-                                ) { Text(t("Back to items", "العودة للأصناف")) }
+                                ) {
+                                    PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(t("Back to items", "العودة للأصناف"))
+                                }
                                 RegisterTicketPanel(
                                     cart = cart,
                                     channel = selectedChannel,
@@ -1293,21 +1356,23 @@ internal fun LocalCashierRegisterScreen(
                                     onEditQty = ::editItemQty,
                                     onRemove = ::removeItem,
                                     onClear = {
-                                    cart = emptyList()
-                                    activeDraftOrder = null
-                                },
+                                        cart = emptyList()
+                                        activeDraftOrder = activeDraftOrder?.copy(cartSignature = emptyList())
+                                    },
                                     onPayCash = { startQuoteAndPay("CASH") },
                                     onPayCard = { startQuoteAndPay("EXTERNAL") },
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
                                 )
                             }
                         } else {
-                            LazyColumn(
-                                state = catalogListState,
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(if (effectiveWidthDp < 260f) 1 else 2),
+                                state = catalogGridState,
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                item(key = "reg-search") {
+                                item(key = "reg-search", span = { GridItemSpan(maxLineSpan) }) {
                                     RegisterSearchField(
                                         query = state.search,
                                         enabled = !busy,
@@ -1319,8 +1384,17 @@ internal fun LocalCashierRegisterScreen(
                                     )
                                 }
                                 if (skus.isEmpty()) {
-                                    item(key = "reg-empty") {
-                                        Text(t("No products found.", "لا توجد منتجات."), color = Muted)
+                                    item(key = "reg-empty", span = { GridItemSpan(maxLineSpan) }) {
+                                        RegisterCatalogEmptyOrUnavailableState(
+                                            readProblem = state.readProblem,
+                                            searchQuery = state.search,
+                                            onRefresh = { controller.refresh(token) },
+                                            onClearSearch = {
+                                                controller.changeSearch("", token)
+                                                controller.refresh(token)
+                                            },
+                                            onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
+                                        )
                                     }
                                 }
                                 items(skus, key = { it.reference.id.value }) { sku ->
@@ -1328,36 +1402,23 @@ internal fun LocalCashierRegisterScreen(
                                     RegisterProductTile(sku, inCart, enabled = !busy) { addSkuToCart(sku) }
                                 }
                                 if (page?.nextCursor != null) {
-                                    item(key = "reg-next") {
+                                    item(key = "reg-next", span = { GridItemSpan(maxLineSpan) }) {
                                         OutlinedButton(
                                             onClick = { controller.refresh(token, nextPage = true) },
                                             enabled = !busy,
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
                                             modifier = Modifier.fillMaxWidth().touchTarget(),
                                         ) { Text(copy(Copy.NEXT_PAGE)) }
                                     }
                                 }
                             }
-                            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        t(
-                                            "${cart.size} item(s) in ticket",
-                                            "${language.digits(cart.size.toString())} صنف في الفاتورة",
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Button(
-                                        onClick = { compactTicketOpen = true },
-                                        enabled = cart.isNotEmpty() && !busy,
-                                        modifier = Modifier.touchTarget(),
-                                    ) { Text(t("Review & Pay", "مراجعة ودفع")) }
-                                }
-                            }
+                            CompactRegisterCheckoutBar(
+                                itemCount = registerCartUnitCount(cart),
+                                provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) },
+                                busy = busy,
+                                onReview = { compactTicketOpen = true },
+                            )
                         }
                     }
                 }
@@ -1379,6 +1440,151 @@ internal fun LocalCashierRegisterScreen(
 }
 
 @Composable
+private fun RegisterCatalogEmptyOrUnavailableState(
+    readProblem: LocalServiceProblem?,
+    searchQuery: String,
+    onRefresh: () -> Unit,
+    onClearSearch: () -> Unit,
+    onOpenCatalog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val language = LocalAppLanguage.current
+    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
+    when {
+        readProblem != null -> PosEmptyState(
+            glyph = Glyph.WARNING,
+            title = t("Catalog unavailable", "الكتالوج غير متاح"),
+            subtitle = localProblem(readProblem),
+            actionLabel = copy(Copy.REFRESH),
+            onAction = onRefresh,
+            modifier = modifier,
+        )
+        searchQuery.isNotBlank() -> PosEmptyState(
+            glyph = Glyph.SEARCH,
+            title = t("No matching items", "لا توجد أصناف مطابقة"),
+            subtitle = t(
+                "Try a different name, SKU code, or clear your search.",
+                "جرّب اسمًا أو رمزًا آخر أو امسح البحث.",
+            ),
+            actionLabel = t("Clear search", "مسح البحث"),
+            onAction = onClearSearch,
+            modifier = modifier,
+        )
+        else -> PosEmptyState(
+            glyph = Glyph.GRID,
+            title = t("No products in catalog yet", "لا توجد منتجات في الكتالوج بعد"),
+            subtitle = t(
+                "Add items in Catalog & prices to start selling.",
+                "أضف الأصناف من الكتالوج والأسعار لبدء البيع.",
+            ),
+            actionLabel = t("Open Catalog", "فتح الكتالوج"),
+            onAction = onOpenCatalog,
+            modifier = modifier,
+        )
+    }
+}
+
+private fun registerCartUnitCount(cart: List<RegisterCartItem>): Int =
+    cart.sumOf { item ->
+        val canonical = parseCanonicalPositiveDecimal(item.quantity)
+        if (canonical != null && !canonical.contains('.')) {
+            canonical.toIntOrNull()?.coerceIn(1, 99_999) ?: 1
+        } else {
+            1
+        }
+    }
+
+private fun registerTicketCountLabel(count: Int, language: AppLanguage): String =
+    if (language == AppLanguage.ARABIC) {
+        when {
+            count <= 0 -> "الفاتورة فارغة"
+            count == 1 -> "صنف واحد"
+            count == 2 -> "صنفان"
+            count % 100 in 3..10 -> "${language.digits(count.toString())} أصناف"
+            else -> "${language.digits(count.toString())} صنفًا"
+        }
+    } else {
+        when (count) {
+            0 -> "Cart is empty"
+            1 -> "1 item"
+            else -> "$count items"
+        }
+    }
+
+@Composable
+private fun CompactRegisterCheckoutBar(
+    itemCount: Int,
+    provisionalSubtotalMinor: Long?,
+    busy: Boolean,
+    onReview: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
+    val hasItems = itemCount > 0
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        color = if (hasItems) Forest else SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = if (hasItems) null else BorderStroke(1.dp, Outline),
+        shadowElevation = if (hasItems) 4.dp else 1.dp,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                color = if (hasItems) PrimaryEmerald else SurfaceSubtle,
+                shape = CircleShape,
+            ) {
+                PosIcon(
+                    Glyph.BAG,
+                    tint = if (hasItems) Color.White else Muted,
+                    modifier = Modifier.padding(9.dp).size(18.dp),
+                )
+            }
+            if (hasItems && provisionalSubtotalMinor != null) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        registerTicketCountLabel(itemCount, language),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFA7F3D0),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    registerTicketCountLabel(itemCount, language),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (hasItems) Color.White else Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            PosPrimaryButton(
+                text = t("Review & Pay", "مراجعة ودفع"),
+                onClick = onReview,
+                enabled = hasItems && !busy,
+                modifier = Modifier.widthIn(min = 136.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun RegisterSearchField(
     query: String,
     enabled: Boolean,
@@ -1395,6 +1601,13 @@ private fun RegisterSearchField(
         enabled = enabled,
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = SurfaceWhite,
+            unfocusedContainerColor = SurfaceWhite,
+            disabledContainerColor = SurfaceSubtle,
+            focusedBorderColor = PrimaryEmerald,
+            unfocusedBorderColor = Outline,
+        ),
         label = { Text(copy(Copy.LOCAL_SEARCH)) },
         placeholder = {
             Text(
@@ -1406,7 +1619,7 @@ private fun RegisterSearchField(
                 ),
             )
         },
-        leadingIcon = { PosIcon(Glyph.SEARCH) },
+        leadingIcon = { PosIcon(Glyph.SEARCH, tint = Muted) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
         modifier = Modifier
@@ -1434,6 +1647,76 @@ private fun RegisterSearchField(
     )
 }
 
+private val registerTileAccents: List<Pair<Color, Color>> = listOf(
+    Color(0xFFEDE0D4) to Color(0xFF5C3A21), // Warm Espresso Roast
+    Color(0xFFFEF3C7) to Color(0xFF92400E), // Warm Caramel Amber
+    Color(0xFFFFE4E6) to Color(0xFF9F1239), // Bakery Terracotta Rose
+    Color(0xFFE0F2FE) to Color(0xFF0369A1), // Fresh Citrus Sky
+    Color(0xFFD1FAE5) to Color(0xFF065F46), // Botanical Emerald
+    Color(0xFFCCFBF1) to Color(0xFF0F766E), // Crisp Teal
+)
+
+private fun registerTileAccent(titleEn: String, code: String): Pair<Color, Color> {
+    val norm = titleEn.lowercase()
+    return when {
+        norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ->
+            registerTileAccents[0]
+        norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") || norm.contains("coffee") ->
+            registerTileAccents[1]
+        norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") || norm.contains("bread") || norm.contains("bakery") ->
+            registerTileAccents[2]
+        norm.contains("juice") || norm.contains("orange") || norm.contains("water") || norm.contains("soda") || norm.contains("drink") ->
+            registerTileAccents[3]
+        norm.contains("tea") || norm.contains("mint") || norm.contains("salad") || norm.contains("fresh") ->
+            registerTileAccents[4]
+        else -> {
+            val seed = titleEn.ifBlank { code }
+            var hash = 0
+            for (ch in seed) hash = 31 * hash + ch.code
+            val index = (hash and 0x7FFFFFFF) % registerTileAccents.size
+            registerTileAccents[index]
+        }
+    }
+}
+
+private fun extractSkuSellingPriceValue(sku: LocalRecord): LocalText? {
+    val byLabel = sku.values.firstOrNull { entry ->
+        val en = entry.label.english.lowercase()
+        val ar = entry.label.arabic
+        en.contains("price") || en.contains("rate") || ar.contains("السعر") || ar.contains("سعر")
+    }
+    val matched = byLabel ?: sku.values.firstOrNull { entry ->
+        entry.value.english.contains("EGP", ignoreCase = true) || entry.value.arabic.contains("ج.م")
+    }
+    return matched?.value?.takeIf { value ->
+        val raw = value.english.ifBlank { value.arabic }.trim()
+        raw.isNotEmpty() && raw != "—" && raw != "-"
+    }
+}
+
+private fun extractSkuSellingPrice(sku: LocalRecord, language: AppLanguage): String? {
+    val value = extractSkuSellingPriceValue(sku) ?: return null
+    val raw = language.text(value).ifBlank { value.english }.trim()
+    return formatAmountForLocale(raw, language)
+}
+
+private fun registerTileInitials(name: String, code: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val firstWord = words.firstOrNull()
+    if (firstWord != null) {
+        val firstChar = firstWord.first()
+        if (firstChar.code in 0x0600..0x06FF) {
+            return firstChar.toString()
+        }
+        val secondChar = words.getOrNull(1)?.firstOrNull() ?: firstWord.getOrNull(1)
+        return buildString {
+            append(firstChar.uppercaseChar())
+            if (secondChar != null && secondChar.isLetterOrDigit()) append(secondChar.uppercaseChar())
+        }
+    }
+    return code.trim().take(2).uppercase().ifEmpty { "•" }
+}
+
 @Composable
 private fun RegisterProductTile(
     sku: LocalRecord,
@@ -1444,37 +1727,125 @@ private fun RegisterProductTile(
     val language = LocalAppLanguage.current
     val name = language.text(sku.title)
     val code = sku.status?.let(language::text).orEmpty()
+    val priceDisplay = remember(sku, language) { extractSkuSellingPrice(sku, language) }
     val addDesc = copy(Copy.ADD_ITEM, name)
+    val inCart = quantityInCart != null
+    val (badgeBg, badgeFg) = remember(sku.reference.id, code, sku.title.english) {
+        registerTileAccent(sku.title.english, code)
+    }
+    val initials = remember(name, code) { registerTileInitials(name, code) }
+
     Surface(
         onClick = onAdd,
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(if (quantityInCart != null) 2.dp else 1.dp, if (quantityInCart != null) Forest else Outline),
-        modifier = Modifier.fillMaxWidth().visibleKeyboardFocus().semantics {
-            role = Role.Button
-            contentDescription = addDesc
-        },
+        color = if (inCart) Color(0xFFECFDF5) else SurfaceWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(if (inCart) 2.dp else 1.dp, if (inCart) PrimaryEmerald else Outline),
+        shadowElevation = if (inCart) 2.dp else 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 136.dp)
+            .visibleKeyboardFocus()
+            .semantics {
+                role = Role.Button
+                contentDescription = addDesc
+            },
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
-            if (code.isNotBlank()) {
-                Text(
-                    BilingualRtlFormatting.isolateCode(code),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                if (quantityInCart != null) {
-                    StatusPill(
-                        language.text(
-                            LocalText("In ticket: $quantityInCart", "في الفاتورة: ${language.digits(quantityInCart)}"),
-                        ),
-                    )
-                } else {
-                    Text(language.text(LocalText("Tap to add", "اضغط للإضافة")), style = MaterialTheme.typography.labelMedium, color = Muted)
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = badgeBg, shape = RoundedCornerShape(10.dp)) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            initials,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeFg,
+                            maxLines = 1,
+                        )
+                    }
                 }
-                PosIcon(Glyph.PLUS, tint = MaterialTheme.colorScheme.primary)
+                if (quantityInCart != null) {
+                    Surface(color = PrimaryEmerald, shape = RoundedCornerShape(999.dp)) {
+                        Text(
+                            if (language == AppLanguage.ARABIC) {
+                                "${BilingualRtlFormatting.isolateCode(language.digits(quantityInCart.replace('.', '٫')))}×"
+                            } else {
+                                "×$quantityInCart"
+                            },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                    }
+                } else {
+                    Surface(color = SurfaceSubtle, shape = CircleShape) {
+                        PosIcon(
+                            Glyph.PLUS,
+                            tint = PrimaryEmerald,
+                            modifier = Modifier.padding(7.dp).size(16.dp),
+                        )
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!priceDisplay.isNullOrBlank()) {
+                    Text(
+                        priceDisplay,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryEmerald,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (code.isNotBlank()) {
+                    Text(
+                        BilingualRtlFormatting.isolateCode(code),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    if (inCart) {
+                        language.text(LocalText("In ticket", "في الفاتورة"))
+                    } else {
+                        language.text(LocalText("Tap to add", "اضغط للإضافة"))
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (inCart) OnMint else Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (inCart) {
+                    PosIcon(Glyph.PLUS, tint = PrimaryEmerald, modifier = Modifier.size(16.dp))
+                }
             }
         }
     }
@@ -1500,106 +1871,300 @@ private fun RegisterTicketPanel(
     val language = LocalAppLanguage.current
     fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
 
-    Surface(modifier = modifier, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Outline)) {
+    Surface(
+        modifier = modifier,
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 2.dp,
+    ) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(t("Current ticket", "الفاتورة الحالية"), style = MaterialTheme.typography.titleLarge)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    t("Current ticket", "الفاتورة الحالية"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
                 if (cart.isNotEmpty()) {
-                    TextButton(onClick = onClear, enabled = !busy, modifier = Modifier.touchTarget()) {
+                    StatusPill(registerTicketCountLabel(registerCartUnitCount(cart), language))
+                    TextButton(
+                        onClick = onClear,
+                        enabled = !busy,
+                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
+                        modifier = Modifier.touchTarget(),
+                    ) {
                         Text(t("Clear", "مسح"))
                     }
                 }
             }
             if (channels.size > 1) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(channels, key = { it.code }) { choice ->
-                        FilterChip(
+                        PosChip(
                             selected = channel == choice.code,
                             enabled = !busy,
                             onClick = { onSelectChannel(choice.code) },
-                            label = { Text(language.text(choice.label)) },
-                            modifier = Modifier.touchTarget(),
+                            label = language.text(choice.label),
                         )
                     }
                 }
             }
             HorizontalDivider(color = Outline)
             if (cart.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Surface(color = SurfaceSubtle, shape = CircleShape) {
+                        PosIcon(Glyph.BAG, tint = Muted, modifier = Modifier.padding(16.dp).size(28.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        t("Ticket is empty", "الفاتورة فارغة"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         t("Tap a product or scan a barcode to start a sale.", "اضغط على منتج أو امسح باركود لبدء البيع."),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = Muted,
+                        textAlign = TextAlign.Center,
                     )
                 }
             } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(cart, key = { it.skuRef.id.value }) { item ->
-                        Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
-                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        language.text(item.title),
-                                        style = MaterialTheme.typography.titleSmall,
+                        val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
+                        val extendedLineMinor = remember(item.quantity, unitMinor) {
+                            unitMinor?.let { computeExtendedLineMinor(item.quantity, it) }
+                        }
+                        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
+                            if (unitMinor != null && extendedLineMinor != null) {
+                                formatUnitCalculationForLocale(item.quantity, unitMinor, language)
+                            } else {
+                                null
+                            }
+                        }
+                        val extendedLineText = remember(extendedLineMinor, item.unitPrice, language) {
+                            when {
+                                extendedLineMinor != null -> formatMoneyGrouped(Money(Currency.EGP, extendedLineMinor), language)
+                                item.unitPrice != null -> {
+                                    val raw = language.text(item.unitPrice).ifBlank { item.unitPrice.english }.trim()
+                                    formatAmountForLocale(raw, language)
+                                }
+                                else -> null
+                            }
+                        }
+                        val qtyFieldDisplay = remember(item.quantity, language) {
+                            if (language == AppLanguage.ARABIC) {
+                                language.digits(item.quantity.replace('.', '٫'))
+                            } else {
+                                item.quantity
+                            }
+                        }
+                        Surface(
+                            color = SurfaceSubtle,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Outline),
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(
                                         modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(
-                                        onClick = { onRemove(item.skuRef.id) },
-                                        enabled = !busy,
-                                    ) { Text(t("Remove", "حذف")) }
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            language.text(item.title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (unitCalcText != null) {
+                                            Text(
+                                                unitCalcText,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = Muted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    if (!extendedLineText.isNullOrBlank()) {
+                                        Text(
+                                            extendedLineText,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = PrimaryEmerald,
+                                            textAlign = TextAlign.End,
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    OutlinedButton(
-                                        onClick = { onStepQty(item.skuRef.id, -1) },
+                                    Surface(
+                                        color = SurfaceWhite,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, Outline),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(
+                                                onClick = { onStepQty(item.skuRef.id, -1) },
+                                                enabled = !busy,
+                                                shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
+                                                colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
+                                                contentPadding = PaddingValues(0.dp),
+                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
+                                            ) { Text("−", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
+                                            BasicTextField(
+                                                value = qtyFieldDisplay,
+                                                onValueChange = { onEditQty(item.skuRef.id, it) },
+                                                enabled = !busy,
+                                                singleLine = true,
+                                                textStyle = MaterialTheme.typography.titleSmall.copy(
+                                                    color = TextPrimary,
+                                                    textDirection = TextDirection.Ltr,
+                                                    textAlign = TextAlign.Center,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                cursorBrush = SolidColor(PrimaryEmerald),
+                                                decorationBox = { innerTextField ->
+                                                    Box(
+                                                        modifier = Modifier.widthIn(min = 42.dp, max = 64.dp).height(48.dp).padding(horizontal = 4.dp),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        innerTextField()
+                                                    }
+                                                },
+                                            )
+                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
+                                            TextButton(
+                                                onClick = { onStepQty(item.skuRef.id, +1) },
+                                                enabled = !busy,
+                                                shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
+                                                colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
+                                                contentPadding = PaddingValues(0.dp),
+                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
+                                            ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                                        }
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton(
+                                        onClick = { onRemove(item.skuRef.id) },
                                         enabled = !busy,
+                                        colors = ButtonDefaults.textButtonColors(contentColor = Muted),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier.touchTarget(),
-                                    ) { Text("−") }
-                                    OutlinedTextField(
-                                        value = item.quantity,
-                                        onValueChange = { onEditQty(item.skuRef.id, it) },
-                                        enabled = !busy,
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    OutlinedButton(
-                                        onClick = { onStepQty(item.skuRef.id, +1) },
-                                        enabled = !busy,
-                                        modifier = Modifier.touchTarget(),
-                                    ) { Text("+") }
+                                    ) { Text(t("Remove", "حذف"), style = MaterialTheme.typography.labelMedium) }
                                 }
                             }
                         }
                     }
                 }
             }
+            val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
             HorizontalDivider(color = Outline)
-            Text(
-                t(
-                    "Master calculates exact authoritative totals & taxes on payment review.",
-                    "يحسب الجهاز الرئيسي الإجمالي والضريبة بدقة عند مراجعة الدفع.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (provisionalSubtotalMinor != null) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            t("Estimated subtotal", "المجموع التقديري"),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Text(
+                    t(
+                        "Final total & tax confirmed at review.",
+                        "يُؤكّد الإجمالي النهائي والضريبة عند المراجعة.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val payEnabled = cart.isNotEmpty() && !busy && canSell
             Button(
                 onClick = onPayCash,
-                enabled = cart.isNotEmpty() && !busy && canSell,
-                modifier = Modifier.fillMaxWidth().touchTarget(),
+                enabled = payEnabled,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryEmerald,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFFCBD5E1),
+                    disabledContentColor = Color(0xFF64748B),
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget(),
             ) {
-                Text(t("Pay Cash", "الدفع نقدًا"), fontWeight = FontWeight.SemiBold)
+                PosIcon(
+                    Glyph.WALLET,
+                    tint = if (payEnabled) Color.White else Color(0xFF64748B),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    t("Pay Cash", "الدفع نقدًا"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
             OutlinedButton(
                 onClick = onPayCard,
-                enabled = cart.isNotEmpty() && !busy && canSell,
-                modifier = Modifier.fillMaxWidth().touchTarget(),
+                enabled = payEnabled,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SurfaceWhite,
+                    contentColor = PrimaryEmerald,
+                    disabledContentColor = Muted,
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
             ) {
-                Text(t("Pay Card / External", "الدفع بالبطاقة / خارجي"))
+                Text(
+                    t("Pay Card / External", "الدفع بالبطاقة أو بوسيلة أخرى"),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
     }
@@ -1626,7 +2191,9 @@ private fun RegisterPaymentConfirmationDialog(
         scalars.firstOrNull { it.field == LocalField.TENDER_ID }?.choices.orEmpty()
     }
     var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
-    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(formatEgpMinorCanonical(confirm.payableMinor)) }
+    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, language) {
+        mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language))
+    }
     var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
     var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
     var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
@@ -1640,87 +2207,184 @@ private fun RegisterPaymentConfirmationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("Confirm payment", "تأكيد الدفع")) },
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                t("Confirm payment", "تأكيد الدفع"),
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+            )
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Surface(shape = RoundedCornerShape(12.dp), color = Mint, border = BorderStroke(1.dp, Outline)) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(t("Total due", "الإجمالي المستحق"), style = MaterialTheme.typography.labelLarge, color = Forest)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFECFDF5),
+                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(t("Total due", "الإجمالي المستحق"), style = MaterialTheme.typography.labelMedium, color = OnMint)
                         Text(
-                            language.money(Money(Currency.EGP, confirm.payableMinor)),
-                            style = MaterialTheme.typography.headlineMedium,
+                            formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language),
+                            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                             color = Forest,
                             fontWeight = FontWeight.Bold,
                         )
                     }
                 }
                 if (!confirm.requiresPayment) {
-                    Text(
+                    Notice(
                         t(
-                            "No payment due (0.00 EGP). Confirm to finalize the sale without opening the cash drawer.",
-                            "لا يوجد مبلغ مستحق (0.00 ج.م). أكّد لإتمام البيع دون فتح درج النقدية.",
+                            "No payment due (${formatMoneyGrouped(Money(Currency.EGP, 0L), language)}). Confirm to finalize the sale without opening the cash drawer.",
+                            "لا يوجد مبلغ مستحق (${formatMoneyGrouped(Money(Currency.EGP, 0L), language)}). أكّد لإتمام البيع دون فتح درج النقدية.",
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Muted,
                     )
                 } else {
                     if (methods.size > 1) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             methods.forEach { choice ->
-                                FilterChip(
+                                PosChip(
                                     selected = method == choice.code,
                                     onClick = { method = choice.code },
-                                    label = { Text(language.text(choice.label)) },
-                                    modifier = Modifier.touchTarget(),
+                                    label = language.text(choice.label),
                                 )
                             }
                         }
                     }
                     if (method == "CASH") {
+                        val cashSupportingText: (@Composable () -> Unit)? = if (!cashSufficient) {
+                            @Composable {
+                                Text(
+                                    t(
+                                        "Enter at least ${formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)}",
+                                        "أدخل ${formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)} على الأقل",
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = ErrorText,
+                                )
+                            }
+                        } else if (language == AppLanguage.ARABIC && tenderedMinor != null) {
+                            @Composable {
+                                Text(
+                                    "المستلم: ${formatMoneyGrouped(Money(Currency.EGP, tenderedMinor), language)}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = Muted,
+                                )
+                            }
+                        } else {
+                            null
+                        }
                         OutlinedTextField(
                             value = tenderedText,
                             onValueChange = { raw ->
-                                val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-                                tenderedText = normalized.filter { ch -> ch in '0'..'9' || ch == '.' }.take(16)
+                                tenderedText = raw.filter { ch ->
+                                    ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9' || ch == '.' || ch == '٫'
+                                }.take(16)
                             },
                             singleLine = true,
                             isError = !cashSufficient,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SurfaceWhite,
+                                unfocusedContainerColor = SurfaceWhite,
+                                focusedBorderColor = PrimaryEmerald,
+                                unfocusedBorderColor = Outline,
+                            ),
                             label = { Text(t("Cash received (EGP)", "المبلغ المستلم نقدًا (جنيه)")) },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                            supportingText = cashSupportingText,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                textDirection = TextDirection.Ltr,
+                                fontFeatureSettings = "tnum",
+                            ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { tenderedText = formatEgpMinorCanonical(confirm.payableMinor) }) {
-                                Text(t("Exact", "المبلغ الدقيق"))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { tenderedText = formatTenderInputForLocale(confirm.payableMinor, language) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(
+                                    t("Exact", "المبلغ بالضبط"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                )
                             }
-                            listOf(5000L to "+50", 10000L to "+100", 20000L to "+200").forEach { (addMinor, label) ->
-                                OutlinedButton(onClick = {
-                                    val base = tenderedMinor ?: confirm.payableMinor
-                                    val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
-                                    tenderedText = formatEgpMinorCanonical(next)
-                                }) { Text(label) }
+                            listOf(
+                                1000L to (if (language == AppLanguage.ARABIC) "+١٠" else "+10"),
+                                2000L to (if (language == AppLanguage.ARABIC) "+٢٠" else "+20"),
+                                5000L to (if (language == AppLanguage.ARABIC) "+٥٠" else "+50"),
+                                10000L to (if (language == AppLanguage.ARABIC) "+١٠٠" else "+100"),
+                            ).forEach { (addMinor, label) ->
+                                OutlinedButton(
+                                    onClick = {
+                                        val base = tenderedMinor ?: confirm.payableMinor
+                                        val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
+                                        tenderedText = formatTenderInputForLocale(next, language)
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, Outline),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = PrimaryEmerald),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    // Explicit LTR direction prevents RTL reordering (+50 -> 50+) while keeping exact "+50" text semantics.
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            textDirection = TextDirection.Ltr,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                    )
+                                }
                             }
                         }
                         if (cashSufficient && changeMinor > 0L) {
-                            TotalRow(
-                                t("Change due", "الباقي للعميل"),
-                                language.money(Money(Currency.EGP, changeMinor)),
-                                prominent = true,
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Mint,
+                                border = BorderStroke(1.5.dp, PrimaryEmerald),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        t("Change due", "الباقي للعميل"),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnMint,
+                                    )
+                                    Text(
+                                        formatMoneyGrouped(Money(Currency.EGP, changeMinor), language),
+                                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Forest,
+                                    )
+                                }
+                            }
                         }
                     } else {
-                        Text(t("Select card / external tender", "اختر وسيلة الدفع الخارجية / البطاقة"), style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            t("Select card / external tender", "اختر البطاقة أو وسيلة الدفع الأخرى"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary,
+                        )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             externalTenders.forEach { choice ->
-                                FilterChip(
+                                PosChip(
                                     selected = selectedTenderId == choice.code,
                                     onClick = { selectedTenderId = choice.code },
-                                    label = { Text(language.text(choice.label)) },
-                                    modifier = Modifier.touchTarget(),
+                                    label = language.text(choice.label),
                                 )
                             }
                         }
@@ -1728,6 +2392,7 @@ private fun RegisterPaymentConfirmationDialog(
                             value = terminal,
                             onValueChange = { terminal = it.take(128) },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             label = { Text(t("Terminal ID (optional)", "رقم جهاز الدفع (اختياري)")) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -1735,6 +2400,7 @@ private fun RegisterPaymentConfirmationDialog(
                             value = externalRef,
                             onValueChange = { externalRef = it.take(128) },
                             singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
                             label = { Text(t("Approval / reference # (optional)", "رقم الموافقة / المرجع (اختياري)")) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -1743,19 +2409,21 @@ private fun RegisterPaymentConfirmationDialog(
             }
         },
         confirmButton = {
-            Button(
+            PosPrimaryButton(
+                text = t("Complete sale", "إتمام البيع"),
                 onClick = {
                     val commitMethod = if (!confirm.requiresPayment) "NONE" else method
                     val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
                     onCommit(commitMethod, paidMinor, selectedTenderId, terminal, externalRef)
                 },
                 enabled = cashSufficient && externalReady,
-                modifier = Modifier.touchTarget(),
-            ) { Text(t("Complete sale", "إتمام البيع")) }
+                glyph = Glyph.CHECK,
+                modifier = Modifier.heightIn(min = 52.dp),
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.CLOSE))
+                Text(copy(Copy.CLOSE), color = Muted)
             }
         },
     )
@@ -1772,45 +2440,148 @@ private fun RegisterCompletedReceiptCard(
     fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
     val receipt = completed.receipt
 
-    Surface(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Outline)) {
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 2.dp,
+    ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            StatusPill(t("Sale completed", "تم البيع بنجاح"))
-            SectionHeading(
-                t("Receipt ${receipt.receiptNumber}", "إيصال ${BilingualRtlFormatting.isolateCode(receipt.receiptNumber)}"),
-                "${receipt.branchNameEn} · ${receipt.cashierName}",
-            )
-            TotalRow(t("Total", "الإجمالي"), receipt.totalText, prominent = true)
-            receipt.paidText?.let { TotalRow(t("Paid", "المدفوع"), it) }
-            receipt.changeText?.let { TotalRow(t("Change", "الباقي"), it, prominent = true) }
-            HorizontalDivider(color = Outline)
-            receipt.lines.forEach { line ->
-                val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${line.quantityText} × $displayName", style = MaterialTheme.typography.bodyMedium)
-                    Text(line.amountText, style = MaterialTheme.typography.bodyMedium)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = Mint, shape = CircleShape) {
+                    PosIcon(Glyph.CHECK, tint = PrimaryEmerald, modifier = Modifier.padding(14.dp).size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusPill(t("Sale completed", "تم البيع بنجاح"))
+                    CardHeading(
+                        t("Receipt ${receipt.receiptNumber}", "إيصال ${BilingualRtlFormatting.isolateCode(receipt.receiptNumber)}"),
+                        "${receipt.branchNameEn} · ${receipt.cashierName}",
+                    )
+                }
+            }
+            Surface(
+                color = Color(0xFFECFDF5),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(t("Total", "الإجمالي"), style = MaterialTheme.typography.titleMedium, color = OnMint)
+                        Text(
+                            formatAmountForLocale(receipt.totalText, language),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = Forest,
+                        )
+                    }
+                    receipt.paidText?.let { TotalRow(t("Paid", "المدفوع"), formatAmountForLocale(it, language)) }
+                    receipt.changeText?.let { TotalRow(t("Change", "الباقي"), formatAmountForLocale(it, language), prominent = true) }
+                }
+            }
+            if (receipt.lines.isNotEmpty()) {
+                val showLineAmounts = receipt.lines.all { line ->
+                    val trimmed = line.amountText.trim()
+                    trimmed.isNotEmpty() && trimmed != "—" && trimmed != "-"
+                }
+                Surface(
+                    color = SurfaceSubtle,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Outline),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        receipt.lines.forEachIndexed { idx, line ->
+                            val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
+                            val qtyDisplay = if (language == AppLanguage.ARABIC) {
+                                BilingualRtlFormatting.isolateCode(language.digits(line.quantityText.replace('.', '٫')))
+                            } else {
+                                line.quantityText
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "$qtyDisplay × $displayName",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (showLineAmounts) {
+                                    Text(
+                                        formatAmountForLocale(line.amountText, language),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Medium,
+                                        color = TextPrimary,
+                                    )
+                                }
+                            }
+                            if (idx < receipt.lines.lastIndex) {
+                                HorizontalDivider(color = Outline)
+                            }
+                        }
+                    }
                 }
             }
             if (completed.hardwareBusy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(t("Sending receipt to thermal printer…", "جارٍ إرسال الإيصال إلى الطابعة الحرارية…"), style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = PrimaryEmerald,
+                    trackColor = Mint,
+                )
+                Text(
+                    t("Sending receipt to thermal printer…", "جارٍ إرسال الإيصال إلى الطابعة الحرارية…"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
             }
             completed.hardwareStatus?.let { hw ->
-                Notice(language.text(hw.message), caution = hw.caution)
+                val noticeText = when (hw) {
+                    is LocalReceiptDispatchStatus.Dispatched -> when {
+                        completed.reprintCount > 0 -> t(
+                            "Receipt copy #${completed.reprintCount} printed",
+                            "تمت طباعة نسخة الإيصال #${language.digits(completed.reprintCount.toString())}",
+                        )
+                        hw.message.english.contains("drawer", ignoreCase = true) -> t(
+                            "Receipt printed & cash drawer opened",
+                            "تمت طباعة الإيصال وفتح درج النقدية",
+                        )
+                        else -> t("Receipt printed", "تمت طباعة الإيصال")
+                    }
+                    is LocalReceiptDispatchStatus.NotConfigured,
+                    is LocalReceiptDispatchStatus.HardwareFault,
+                    -> language.text(hw.message)
+                }
+                Notice(noticeText, caution = hw.caution)
             }
-            Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                PosPrimaryButton(
+                    text = t("New sale", "بيع جديد"),
                     onClick = onNewSale,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(t("New sale", "بيع جديد")) }
+                    glyph = Glyph.PLUS,
+                    modifier = Modifier.heightIn(min = 52.dp),
+                )
                 OutlinedButton(
                     onClick = onReprint,
                     enabled = !completed.hardwareBusy,
-                    modifier = Modifier.touchTarget(),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Outline),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                    modifier = Modifier.heightIn(min = 52.dp).touchTarget(),
                 ) {
+                    PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         if (completed.reprintCount == 0) t("Reprint receipt", "إعادة طباعة الإيصال")
                         else t("Reprint receipt (#${completed.reprintCount + 1})", "إعادة طباعة الإيصال (#${completed.reprintCount + 1})"),
@@ -1821,11 +2592,168 @@ private fun RegisterCompletedReceiptCard(
     }
 }
 
-// --- Pure exact-decimal helpers (ZERO floating-point math) ---
+// --- Pure exact-decimal & receipt formatting helpers (ZERO floating-point math) ---
+
+private fun formatTenderInputForLocale(minor: Long, language: AppLanguage): String {
+    val canonical = formatEgpMinorCanonical(minor)
+    return if (language == AppLanguage.ARABIC) {
+        language.digits(canonical.replace('.', '٫'))
+    } else {
+        canonical
+    }
+}
+
+private fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
+    if (value == null) return null
+    val raw = value.english.ifBlank { value.arabic }.trim()
+    if (raw.isEmpty() || raw == "—" || raw == "-") return null
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .replace(",", "")
+        .trim()
+    val numericPart = normalized.uppercase()
+        .removePrefix("EGP")
+        .removeSuffix("EGP")
+        .removePrefix("ج.م")
+        .removeSuffix("ج.م")
+        .trim()
+    return parseEgpMinor(numericPart)
+}
+
+private fun computeExtendedLineMinor(quantityRaw: String, unitMinor: Long): Long? {
+    if (unitMinor < 0L) return null
+    val canonical = parseCanonicalPositiveDecimal(quantityRaw) ?: return null
+    val dot = canonical.indexOf('.')
+    val scale = if (dot < 0) 0 else canonical.length - dot - 1
+    if (scale > 6) return null
+    val factor = pow10(scale)
+    val qtyScaled = parseScaled(canonical, scale) ?: return null
+    val wholeQty = qtyScaled / factor
+    val remQty = qtyScaled % factor
+    if (unitMinor > 0L && wholeQty > (Long.MAX_VALUE / 2L) / unitMinor) return null
+    val wholeMinor = wholeQty * unitMinor
+    val fracMinor = if (remQty == 0L) {
+        0L
+    } else {
+        if (unitMinor > (Long.MAX_VALUE / 2L) / factor) return null
+        (remQty * unitMinor + factor / 2L) / factor
+    }
+    if (wholeMinor > Long.MAX_VALUE - fracMinor) return null
+    return wholeMinor + fracMinor
+}
+
+private fun computeProvisionalBasketMinor(cart: List<RegisterCartItem>): Long? {
+    if (cart.isEmpty()) return null
+    var total = 0L
+    for (item in cart) {
+        val unitMinor = extractEgpMinorFromLocalText(item.unitPrice) ?: return null
+        val lineMinor = computeExtendedLineMinor(item.quantity, unitMinor) ?: return null
+        if (total > Long.MAX_VALUE - lineMinor) return null
+        total += lineMinor
+    }
+    return total
+}
+
+private fun formatUnitCalculationForLocale(quantityRaw: String, unitMinor: Long, language: AppLanguage): String {
+    val qtyCanonical = parseCanonicalPositiveDecimal(quantityRaw) ?: quantityRaw.trim()
+    val groupedWithCurrency = formatMoneyGrouped(Money(Currency.EGP, unitMinor), language)
+    val currencyLabel = language.currencyLabel(Currency.EGP)
+    val unitAmount = groupedWithCurrency
+        .removeSuffix("\u00A0$currencyLabel")
+        .removeSuffix(" $currencyLabel")
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .trim()
+    return if (language == AppLanguage.ARABIC) {
+        val qtyDisplay = language.digits(qtyCanonical.replace('.', '٫'))
+        "\u2066$qtyDisplay × $unitAmount\u2069"
+    } else {
+        "$qtyCanonical × $unitAmount"
+    }
+}
+
+private fun formatAmountForLocale(raw: String, language: AppLanguage): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || trimmed == "—" || trimmed == "-") return trimmed
+    val suffixMatch = Regex("""^(.*?)(\s*\([^)]+\))$""").matchEntire(trimmed)
+    val base = (suffixMatch?.groupValues?.get(1) ?: trimmed).trim()
+    val suffix = suffixMatch?.groupValues?.get(2).orEmpty()
+
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(base)
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .replace(",", "")
+        .trim()
+    val isEgp = normalized.endsWith("EGP", ignoreCase = true) ||
+        normalized.startsWith("EGP", ignoreCase = true) ||
+        normalized.endsWith("ج.م") ||
+        normalized.startsWith("ج.م")
+    val numericPart = normalized.uppercase()
+        .removePrefix("EGP")
+        .removeSuffix("EGP")
+        .removePrefix("ج.م")
+        .removeSuffix("ج.م")
+        .trim()
+    val minor = parseEgpMinor(numericPart)
+    if (minor != null && isEgp) {
+        return formatMoneyGrouped(Money(Currency.EGP, minor), language) + suffix
+    }
+    return if (language == AppLanguage.ARABIC) {
+        BilingualRtlFormatting.isolateCode(language.digits(base)) + suffix
+    } else {
+        trimmed
+    }
+}
+
+private fun extractAuthoritativeLineAmount(record: LocalRecord): String? {
+    val prioritized = record.values.firstOrNull { value ->
+        val label = value.label.english.lowercase()
+        label.contains("payable") || label.contains("line total") || label == "total" || label == "amount"
+    }
+    return prioritized?.value?.english?.trim()?.takeIf { it.isNotEmpty() && it != "—" && it != "-" }
+}
+
+private fun resolveAuthoritativeReceiptLineAmounts(
+    cart: List<RegisterCartItem>,
+    lineRecords: List<LocalRecord>,
+): List<String>? {
+    if (cart.isEmpty()) return null
+    val genuine = lineRecords.filter { it.reference.kind != LocalRecordKind.ORDER }
+    if (genuine.size < cart.size) return null
+    val usedIndices = mutableSetOf<Int>()
+    val resolved = ArrayList<String>(cart.size)
+    for ((cartIdx, item) in cart.withIndex()) {
+        val matchedIdx = genuine.indices.firstOrNull { idx ->
+            idx !in usedIndices && (
+                genuine[idx].reference.id == item.skuRef.id ||
+                    genuine[idx].reference.parentId == item.skuRef.id
+                )
+        } ?: genuine.indices.firstOrNull { idx ->
+            idx !in usedIndices && (
+                genuine[idx].title.english.equals(item.title.english, ignoreCase = true) ||
+                    (item.title.arabic.isNotBlank() && genuine[idx].title.arabic.equals(item.title.arabic, ignoreCase = true))
+                )
+        } ?: if (genuine.size == cart.size && cartIdx !in usedIndices) cartIdx else null
+        if (matchedIdx == null) return null
+        val amount = extractAuthoritativeLineAmount(genuine[matchedIdx]) ?: return null
+        usedIndices += matchedIdx
+        resolved += amount
+    }
+    return resolved
+}
 
 internal fun parseEgpMinor(raw: String): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
-    if (trimmed.isEmpty()) return null
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .replace(",", "")
+        .trim()
+    if (trimmed.isEmpty() || trimmed.startsWith("-")) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
     val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
@@ -1848,7 +2776,9 @@ internal fun formatEgpMinorCanonical(minor: Long): String {
 }
 
 internal fun parseCanonicalPositiveDecimal(raw: String): String? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .trim()
     if (trimmed.isEmpty()) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
@@ -1865,7 +2795,9 @@ internal fun normalizeCanonicalDecimal(raw: String, scale: Int): String =
     parseCanonicalPositiveDecimal(raw) ?: "1"
 
 private fun fractionalDigits(raw: String): Int {
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .trim()
     val dot = normalized.indexOf('.')
     if (dot < 0) return 0
     return normalized.substring(dot + 1).trimEnd('0').length
@@ -1896,7 +2828,9 @@ private fun pow10(exp: Int): Long {
 }
 
 private fun parseScaled(raw: String, scale: Int): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw).trim()
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .trim()
     if (trimmed.isEmpty()) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
@@ -1968,7 +2902,15 @@ internal fun SaleReprintActionRow(
             )
         }
         status?.let { feedback ->
-            Notice(language.text(feedback.message), caution = feedback.caution)
+            val noticeText = when (feedback) {
+                is LocalReceiptDispatchStatus.Dispatched -> language.text(
+                    LocalText("Receipt printed", "تمت طباعة الإيصال"),
+                )
+                is LocalReceiptDispatchStatus.NotConfigured,
+                is LocalReceiptDispatchStatus.HardwareFault,
+                -> language.text(feedback.message)
+            }
+            Notice(noticeText, caution = feedback.caution)
         }
     }
 }
@@ -1985,13 +2927,33 @@ internal fun CashierRegisterHeader(
     busy: Boolean,
     onRefresh: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    saleCompleted: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
     fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
     val title = t("Cashier register", "شاشة الكاشير")
-    val subtitle = t(
-        "Tap items or scan barcodes · Master computes exact prices & tax",
-        "اضغط على الأصناف أو امسح الباركود · يحسب الرئيسي الأسعار والضريبة بدقة",
+    val subtitle = if (saleCompleted) {
+        t(
+            "Sale recorded · ready for next customer",
+            "تم تسجيل البيع · جاهز للعميل التالي",
+        )
+    } else {
+        t(
+            "Tap items or scan a barcode",
+            "اضغط على الأصناف أو امسح الباركود",
+        )
+    }
+    val actionShape = RoundedCornerShape(10.dp)
+    val actionPadding = if (wideHeader) {
+        PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    } else {
+        PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+    }
+    val actionColors = ButtonDefaults.outlinedButtonColors(
+        containerColor = SurfaceWhite,
+        contentColor = TextPrimary,
+        disabledContainerColor = SurfaceSubtle,
+        disabledContentColor = Muted,
     )
     if (wideHeader) {
         Row(
@@ -1999,28 +2961,54 @@ internal fun CashierRegisterHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             OutlinedButton(
                 onClick = onRefresh,
                 enabled = !busy,
+                shape = actionShape,
+                border = BorderStroke(1.dp, Outline),
+                colors = actionColors,
+                contentPadding = actionPadding,
                 modifier = Modifier.touchTarget(),
-            ) { Text(copy(Copy.REFRESH)) }
+            ) {
+                PosIcon(Glyph.REFRESH, tint = if (busy) Muted else PrimaryEmerald, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(copy(Copy.REFRESH), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             OutlinedButton(
                 onClick = onOpenAdvanced,
                 enabled = !busy,
+                shape = actionShape,
+                border = BorderStroke(1.dp, Outline),
+                colors = actionColors,
+                contentPadding = actionPadding,
                 modifier = Modifier.touchTarget(),
-            ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
+            ) {
+                PosIcon(Glyph.SETTINGS, tint = Muted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(t("Advanced / Recovery", "متقدم / الاسترداد"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     } else {
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.fillMaxWidth()) {
-                Text(title, style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             FlowRow(
@@ -2031,13 +3019,25 @@ internal fun CashierRegisterHeader(
                 OutlinedButton(
                     onClick = onRefresh,
                     enabled = !busy,
+                    shape = actionShape,
+                    border = BorderStroke(1.dp, Outline),
+                    colors = actionColors,
+                    contentPadding = actionPadding,
                     modifier = Modifier.touchTarget(),
-                ) { Text(copy(Copy.REFRESH)) }
+                ) {
+                    Text(copy(Copy.REFRESH), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 OutlinedButton(
                     onClick = onOpenAdvanced,
                     enabled = !busy,
+                    shape = actionShape,
+                    border = BorderStroke(1.dp, Outline),
+                    colors = actionColors,
+                    contentPadding = actionPadding,
                     modifier = Modifier.touchTarget(),
-                ) { Text(t("Advanced / Recovery", "متقدم / الاسترداد")) }
+                ) {
+                    Text(t("Advanced / Recovery", "متقدم / الاسترداد"), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

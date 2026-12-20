@@ -28,10 +28,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Activity-scoped runtime permission requester for Android peripheral hardware (#731).
@@ -85,10 +89,59 @@ public class AndroidPeripheralPermissionBridge {
  * All platform permissions (`BLUETOOTH_CONNECT`, `UsbManager.hasPermission`) are strictly checked
  * fail-closed before dispatch.
  */
+/** App-private no-backup persistence for Android station [LocalPeripheralStationConfig]. */
+public class AndroidPeripheralStationConfigStore(
+    context: Context,
+) : LocalPeripheralStationConfigStore {
+    private val appContext = context.applicationContext
+    private val lock = ReentrantLock()
+    private val directory: File get() = File(appContext.noBackupFilesDir, LocalPeripheralStationConfigCodecV1.DIR_NAME)
+    private val configFile: File get() = File(directory, LocalPeripheralStationConfigCodecV1.FILE_NAME)
+
+    override fun load(): LocalPeripheralStationConfig? = lock.withLock {
+        try {
+            if (!configFile.exists() || !configFile.isFile) return null
+            val len = configFile.length()
+            if (len <= 0L || len > LocalPeripheralStationConfigCodecV1.MAX_BYTES) return null
+            LocalPeripheralStationConfigCodecV1.decodeBytes(configFile.readBytes())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override fun save(config: LocalPeripheralStationConfig): Result<Unit> = lock.withLock {
+        val bytes = try {
+            LocalPeripheralStationConfigCodecV1.encodeBytes(config)
+        } catch (e: Exception) {
+            return Result.failure(e)
+        }
+        val tmp = File(directory, ".${LocalPeripheralStationConfigCodecV1.FILE_NAME}.${UUID.randomUUID()}.tmp")
+        try {
+            if (!directory.exists() && !directory.mkdirs()) {
+                return Result.failure(IOException("Could not create station peripheral config directory."))
+            }
+            FileOutputStream(tmp).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
+            if (!tmp.renameTo(configFile)) {
+                runCatching { tmp.delete() }
+                return Result.failure(IOException("Failed to atomically persist Android station peripheral config."))
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            runCatching { tmp.delete() }
+            Result.failure(e)
+        }
+    }
+}
+
 public fun createAndroidPeripheralHardwareGateway(
     context: Context,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
     permissionBridge: AndroidPeripheralPermissionBridge? = null,
+    configStore: LocalPeripheralStationConfigStore? = null,
 ): LocalPeripheralHardwareGateway = LocalPeripheralHardwareDriverBase(
     capabilities = LocalPeripheralDriverCapabilities(
         platformFamily = PlatformFamily.ANDROID,
@@ -104,6 +157,7 @@ public fun createAndroidPeripheralHardwareGateway(
     ),
     transport = AndroidPeripheralByteTransport(context.applicationContext, permissionBridge),
     initialConfig = initialConfig,
+    configStore = configStore,
 )
 
 internal class AndroidPeripheralByteTransport(

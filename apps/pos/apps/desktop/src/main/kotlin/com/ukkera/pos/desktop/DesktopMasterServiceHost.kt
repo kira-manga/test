@@ -289,7 +289,7 @@ internal class DesktopMasterServiceHost private constructor(
 
         /** Fails closed (throws) unless this process is the packaged service with observed identity. */
         fun windows(): DesktopMasterServiceHost {
-            val identity = DesktopWindowsServiceIdentity.TEST.target()
+            val identity = DesktopWindowsServiceIdentity.current().target()
             DesktopWindowsConsolePeerAccess.grant(identity)
             val family = identity.packageFamilyName
             return DesktopMasterServiceHost(identity,
@@ -306,9 +306,14 @@ internal class DesktopMasterServiceHost private constructor(
                 endpoint = { slot -> DesktopSetupUnixIpc.listen(macConsoleDirectory(slot)) })
         }
 
-        /** The per-user console directory both the LaunchAgent and the UI resolve (owner-only 0700). */
+        /**
+         * The per-user console directory both the LaunchAgent and the UI resolve (owner-only 0700).
+         * Kept short under `~/Library/Caches/ukkera-pos-ipc/m<suffix>` so `setup.sock` stays well
+         * under Darwin's 104-byte `sockaddr_un.sun_path` limit even for long macOS usernames.
+         */
         fun macConsoleDirectory(slot: LocalTrainingCompositionSlot? = null): Path =
-            MacDesktopFiles.applicationSupport().resolve("master-console" + desktopMasterConsoleSuffix(slot))
+            Path.of(checkNotNull(System.getProperty("user.home")), "Library", "Caches", "ukkera-pos-ipc",
+                "m" + desktopMasterConsoleSuffix(slot)).toAbsolutePath().normalize()
 
         /** Runs the macOS service mode until the LaunchAgent terminates the process. */
         fun runMac(): Int {
@@ -340,10 +345,16 @@ internal class DesktopMasterServiceHost private constructor(
             val stopped = java.util.concurrent.CountDownLatch(1)
             val outcome = AtomicReference<DesktopMasterStopOutcome?>(null)
             Runtime.getRuntime().addShutdownHook(Thread {
-                outcome.set(runCatching { host.stop() }.getOrElse {
+                val stopOutcome = runCatching { host.stop() }.getOrElse {
                     DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
-                })
+                }
+                outcome.set(stopOutcome)
                 stopped.countDown()
+                if (stopOutcome !is DesktopMasterStopOutcome.Confirmed) {
+                    runCatching { System.err.flush() }
+                    runCatching { System.out.flush() }
+                    Runtime.getRuntime().halt(stopOutcome.serviceExitCode)
+                }
             })
             host.start()
             stopped.await()

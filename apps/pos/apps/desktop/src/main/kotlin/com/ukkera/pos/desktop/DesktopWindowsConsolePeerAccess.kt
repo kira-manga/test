@@ -38,8 +38,8 @@ internal object DesktopWindowsConsolePeerAccess {
     }
 
     fun grantUi(family: String) {
-        val ui = DesktopWindowsPackageIdentity.TEST.target()
-        val service = DesktopWindowsServiceIdentity.TEST.target()
+        val ui = DesktopWindowsPackageIdentity.current().target()
+        val service = DesktopWindowsServiceIdentity.current().target()
         demand(family == ui.packageFamilyName && family == service.packageFamilyName, Step.UI_IDENTITY)
         demand(WindowsInstalledApplicationIdentity.captureUi(ui) is SelfOwnedInstalledIdentityResultV2.Data, Step.UI_IDENTITY)
         // The reverse PID/package check is made by this exact SCM service SID, not any

@@ -110,6 +110,17 @@ internal object MacOriginalNative {
         return stat.stamp()
     }
 
+    /** Single-component relative no-follow directory open anchored to an open directory descriptor. */
+    fun openatDirectory(dirfd: Int, name: String): MacOriginalFd {
+        requireSupported()
+        requireSingleEntryName(name)
+        val fd = library.openat(dirfd, name, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_CLOEXEC)
+        if (fd >= 0) return MacOriginalFd(fd)
+        val error = Native.getLastError()
+        if (error == ENOENT) throw java.nio.file.NoSuchFileException(name)
+        selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+
     /** Single-component relative no-follow file open anchored to an open directory descriptor. */
     fun openatFile(dirfd: Int, name: String, read: Boolean, write: Boolean, createExclusive: Boolean): MacOriginalFd {
         requireSupported()
@@ -752,6 +763,11 @@ public class MacPhysicalDirectoryHandle private constructor(
         return MacOriginalNative.fstatat(descriptor.fd, filename)?.toPublicStamp()
     }
 
+    public fun openChildDirectory(name: String): MacPhysicalDirectoryHandle {
+        MacOriginalCloseState.requireConfirmed()
+        return MacPhysicalDirectoryHandle(MacOriginalNative.openatDirectory(descriptor.fd, name))
+    }
+
     public fun openChildFile(filename: String, read: Boolean, write: Boolean, createExclusive: Boolean): MacPhysicalFileHandle {
         MacOriginalCloseState.requireConfirmed()
         return MacPhysicalFileHandle(
@@ -783,6 +799,8 @@ public class MacPhysicalDirectoryHandle private constructor(
     override fun toString(): String = "MacPhysicalDirectoryHandle([REDACTED])"
 
     public companion object {
+        public fun effectiveUid(): Int = MacOriginalNative.effectiveUid()
+
         public fun open(directory: Path): MacPhysicalDirectoryHandle {
             MacOriginalNative.requireSupported()
             MacOriginalCloseState.requireConfirmed()

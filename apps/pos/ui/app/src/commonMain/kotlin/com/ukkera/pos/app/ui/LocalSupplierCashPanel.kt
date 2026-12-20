@@ -1,20 +1,18 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
     val state by controller.state.collectAsState()
     if (state.reference != parent.reference || state.purchasingQuery != parent.purchasingQuery || !controller.displayCurrent(token)) return
     val language = LocalAppLanguage.current
+    val arabic = language == AppLanguage.ARABIC
     val parentReady = !parent.working && parent.form == null && !parent.formFrozen
     val ready = parentReady && state.canPrepare
     LaunchedEffect(controller, token, state.instruction?.operationId) {
@@ -50,170 +49,237 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
             controller.sampleInstruction(token) // Withdraw-only sampling, not authority.
         }
     }
-    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(retailText("Supplier CASH payout, paid advances and audited recovery", "دفع نقدية المورد والدفعات المقدمة والاسترداد المدقق"))
-            Notice(retailText("Gross PAYABLE recognition stays unchanged. Credits, earlier paid advances and today's actual payout are separate sources. Allocating an earlier advance is a separate nonphysical command under Advances, never another payout.",
-                "يبقى الاعتراف الإجمالي بالمستحق دون تغيير. الخصومات والدفعات المقدمة السابقة وصرف اليوم الفعلي مصادر منفصلة. تخصيص دفعة سابقة أمر منفصل غير فعلي في الدفعات المقدمة، وليس صرفًا جديدًا."))
-            Notice(retailText("Prepared input, live instruction, in-memory capture, durable native retention and SQL financial application are distinct. Recovery never authorizes another physical payout. Each action needs current explicit rights and the actual original cash custody.",
-                "المدخل المعد والتعليمات السارية والتسجيل في الذاكرة والحفظ الأصلي الدائم والتطبيق المالي خطوات مختلفة. لا يجيز الاسترداد دفعًا فعليًا جديدًا. لكل حركة صلاحيات صريحة سارية وعهدة نقدية أصلية فعلية."))
-            if (state.working) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(retailText("Waiting for the original supplier request. Lock/end remains available; durable evidence is not erased.",
-                    "بانتظار طلب المورد الأصلي. يظل القفل أو الإنهاء متاحًا؛ ولا تُمحى الأدلة الدائمة."), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    val live = state.instruction
+    val hasActiveWork = live != null ||
+        state.busy == LocalSupplierBusy.STARTING ||
+        state.working ||
+        state.problem != null ||
+        state.inputProblem ||
+        state.notice != null ||
+        state.capture != null ||
+        state.preview != null ||
+        state.saved.isNotEmpty() ||
+        state.selected != null ||
+        state.progress != null ||
+        state.pendingLoaded ||
+        state.facts.isNotEmpty()
+    val panelTitle = if (arabic) "المدفوعات النقدية للموردين والاسترداد" else "Supplier cash payouts & recovery"
+    val bodyContent: @Composable ColumnScope.() -> Unit = {
+        Text(
+            retailText(
+                "Supplier cash payouts are recorded separately from invoice payables and prior advances; recovery inspects saved evidence without repeating a payout.",
+                "تُسجَّل المدفوعات النقدية للموردين منفصلةً عن مستحقات الفواتير والدفعات المقدمة؛ ويفحص الاسترداد الأدلة المحفوظة دون تكرار الصرف.",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+        )
+        if (state.working) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(retailText("Waiting for the original supplier request. Lock/end remains available; durable evidence is not erased.",
+                "بانتظار طلب المورد الأصلي. يظل القفل أو الإنهاء متاحًا؛ ولا تُمحى الأدلة الدائمة."), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        state.problem?.let { Notice(localProblem(it), caution = true) }
+        if (!parent.purchasingQuery.includeCosts) Text(
+            retailText(
+                "Enable Include costs above to prepare a new cash payout. Existing payout evidence remains available below.",
+                "فعّل عرض التكلفة أعلاه لإعداد صرف نقدي جديد. تظل أدلة الصرف المحفوظة متاحة أدناه.",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+        )
+        if (state.inputProblem) Notice(retailText("Complete the exact selector/reason or choose and confirm the actual observation. Actual amount and currency have no default; signed/foreign/unsupported-precision evidence is retained literally, not rounded or posted as supported money.",
+            "أكمل المحدد والسبب الدقيقين أو اختر وأكد الإفادة الفعلية. لا قيمة افتراضية للمبلغ أو العملة الفعليين؛ يُحفظ الدليل السالب أو الأجنبي أو غير المدعوم الدقة حرفيًا دون تقريب أو ترحيل كمال مدعوم."), caution = true)
+        state.notice?.let { Notice(language.text(it), caution = true) }
+        if (live != null || state.busy == LocalSupplierBusy.STARTING) {
+            if (live != null && controller.instructionCurrent(token)) {
+                Text(retailText("ONE LIVE SUPPLIER CASH-OUT INSTRUCTION", "تعليمات صرف نقدية واحدة سارية للمورد"),
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                SupplierInstructionDetails(live, live = true)
+                Notice(retailText("Pay only this exact instruction once. If any payout already happened, do NOT repeat it. Record the literal actual observation, even when amount, currency or tender does not match. Never replace actual evidence with the expected amount or NOT PAID.",
+                    "ادفع وفق هذه التعليمات الدقيقة مرة واحدة فقط. إن حدث أي صرف فلا تكرره. سجل الإفادة الفعلية الحرفية حتى عند اختلاف المبلغ أو العملة أو الوسيلة. لا تستبدل الدليل الفعلي بالمبلغ المتوقع أو بعدم الدفع."), caution = true)
+                SupplierObservationEditor(state.observation, parentReady && !state.working, resolution = false,
+                    choose = { controller.chooseObservation(it, token) },
+                    change = { field, value -> controller.changeInput(field, value, token) },
+                    confirm = { controller.confirmObservation(it, token) })
+                Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget()) { Text(retailText("Capture this actual ORIGINAL now", "تسجيل هذه الإفادة الأصلية الفعلية الآن")) }
+            } else Notice(retailText("No live supplier instruction is available here. A missing response/display never proves that no human payout occurred.",
+                "لا توجد تعليمات مورد سارية هنا. لا يثبت غياب الرد أو العرض عدم حدوث صرف بشري."), caution = true)
+            OutlinedButton(onClick = { controller.endInstruction(token) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                Text(retailText("End instruction / stop waiting — keep evidence", "إنهاء التعليمات أو الانتظار — مع حفظ الدليل"))
             }
-            state.problem?.let { Notice(localProblem(it), caution = true) }
-            if (!parent.purchasingQuery.includeCosts) Notice(retailText(
-                "Enable Include costs to prepare a new payout. Existing evidence can be reviewed separately under current scoped supervisor authority.",
-                "فعّل عرض التكلفة لإعداد صرف جديد. يمكن مراجعة الدليل الموجود منفصلًا بصلاحية مشرف سارية ومحددة النطاق."))
-            if (state.inputProblem) Notice(retailText("Complete the exact selector/reason or choose and confirm the actual observation. Actual amount and currency have no default; signed/foreign/unsupported-precision evidence is retained literally, not rounded or posted as supported money.",
-                "أكمل المحدد والسبب الدقيقين أو اختر وأكد الإفادة الفعلية. لا قيمة افتراضية للمبلغ أو العملة الفعليين؛ يُحفظ الدليل السالب أو الأجنبي أو غير المدعوم الدقة حرفيًا دون تقريب أو ترحيل كمال مدعوم."), caution = true)
-            state.notice?.let { Notice(language.text(it), caution = true) }
-            val live = state.instruction
-            if (live != null || state.busy == LocalSupplierBusy.STARTING) {
-                if (live != null && controller.instructionCurrent(token)) {
-                    Text(retailText("ONE LIVE SUPPLIER CASH-OUT INSTRUCTION", "تعليمات صرف نقدية واحدة سارية للمورد"),
-                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                    SupplierInstructionDetails(live, live = true)
-                    Notice(retailText("Pay only this exact instruction once. If any payout already happened, do NOT repeat it. Record the literal actual observation, even when amount, currency or tender does not match. Never replace actual evidence with the expected amount or NOT PAID.",
-                        "ادفع وفق هذه التعليمات الدقيقة مرة واحدة فقط. إن حدث أي صرف فلا تكرره. سجل الإفادة الفعلية الحرفية حتى عند اختلاف المبلغ أو العملة أو الوسيلة. لا تستبدل الدليل الفعلي بالمبلغ المتوقع أو بعدم الدفع."), caution = true)
-                    SupplierObservationEditor(state.observation, parentReady && !state.working, resolution = false,
+        } else {
+            state.capture?.let { capture ->
+                Notice(when (capture) {
+                    is LocalRetailPhysicalCapture.CapturedInMemory -> retailText("Supplier observation is in process memory ONLY. Durable native retention, SQL intake and financial application are not confirmed by this display. Do not pay again.",
+                        "إفادة المورد في ذاكرة العملية فقط. لا يؤكد هذا العرض الحفظ الأصلي الدائم أو الإدخال أو التطبيق المالي. لا تدفع مجددًا.")
+                    LocalRetailPhysicalCapture.InvalidInput -> retailText("No valid capture body was accepted. The old physical outcome is still unresolved; do not infer NOT PAID or repeat payout.",
+                        "لم تُقبل إفادة تسجيل صالحة. ما زالت نتيجة الصرف السابقة غير محسومة؛ لا تفترض عدم الدفع ولا تكرر الصرف.")
+                    LocalRetailPhysicalCapture.Rejected -> retailText("Original capture was not granted. Preserve the existing IDs and evidence; no physical outcome is inferred.",
+                        "لم يُمنح التسجيل الأصلي. احتفظ بالمعرفات والأدلة الموجودة؛ ولا تُستنتج نتيجة فعلية.")
+                    LocalRetailPhysicalCapture.Uncertain -> retailText("Capture disposition is UNCERTAIN. The native owner retains any candidate; do not retry capture or start a replacement payout.",
+                        "حالة التسجيل غير مؤكدة. يحتفظ المالك الأصلي بأي إفادة محتملة؛ لا تكرر التسجيل ولا تبدأ صرفًا بديلًا.")
+                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+            }
+            state.preview?.let { preview ->
+                Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium)
+                IdentifierText(retailText("Immutable supplier operation ID", "معرف عملية المورد الثابت"), preview.operationId.value)
+                RetailValues(preview.summary)
+                Notice(retailText("Saving is not dispatch, native retention, accounting success or a payout instruction.",
+                    "الحفظ ليس إرسالًا أو حفظًا أصليًا أو نجاحًا محاسبيًا أو تعليمات صرف."))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(onClick = { controller.stage(token) }, enabled = parentReady && !state.working, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                        Text(if (preview.saveAttempted) retailText("Retry saving SAME ID/body", "إعادة حفظ نفس المعرف والإفادة")
+                            else retailText("Durably save exact supplier request", "حفظ طلب المورد الدقيق بشكل دائم"))
+                    }
+                    if (!preview.saveAttempted) OutlinedButton(onClick = { controller.discardPreview(token) }, enabled = !state.working,
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Discard unsaved preview", "إهمال المعاينة غير المحفوظة")) }
+                }
+            }
+            state.selected?.let { value -> SupplierSavedCard(value, ready,
+                start = { controller.start(value.operationId, token) }, sql = { controller.continueSql(value.operationId, token) },
+                recover = { controller.recover(value.operationId, token) }) }
+            state.progress?.let { value ->
+                SupplierProgressActions(value, controller, token, ready)
+                if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
+                    value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
+                    value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
+                    for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
+                        OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
+                                retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
+                            else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
+                        }
+                    }
+                    OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                        Text(retailText("Review again", "المراجعة مجددًا"))
+                    }
+                }
+                if (controller.canResolve(value)) {
+                    CardHeading(retailText("Applied UNKNOWN — fixed resolution, OLD payout only", "نتيجة مجهولة مطبقة — تسوية ثابتة للصرف السابق فقط"))
+                    value.reviewDisplay?.let { SupplierInstructionDetails(it, live = false) }
+                    Notice(retailText("This historical review is not a payout instruction or custody transfer. Record genuine evidence of the old action using its fixed resolution ID. The original paying cash session stays unchanged; the current resolver is recorded separately. Never pay again.",
+                        "هذه المراجعة التاريخية ليست تعليمات صرف أو نقل عهدة. سجل دليل الحركة السابقة الحقيقي باستخدام معرف تسويتها الثابت. تبقى جلسة النقدية الدافعة الأصلية دون تغيير ويُسجل المسوي الحالي منفصلًا. لا تدفع مجددًا."), caution = true)
+                    SupplierObservationEditor(state.observation, ready, resolution = true,
                         choose = { controller.chooseObservation(it, token) },
-                        change = { field, value -> controller.changeInput(field, value, token) },
+                        change = { field, amount -> controller.changeInput(field, amount, token) },
                         confirm = { controller.confirmObservation(it, token) })
-                    Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Capture this actual ORIGINAL now", "تسجيل هذه الإفادة الأصلية الفعلية الآن")) }
-                } else Notice(retailText("No live supplier instruction is available here. A missing response/display never proves that no human payout occurred.",
-                    "لا توجد تعليمات مورد سارية هنا. لا يثبت غياب الرد أو العرض عدم حدوث صرف بشري."), caution = true)
-                OutlinedButton(onClick = { controller.endInstruction(token) }, modifier = Modifier.touchTarget()) {
-                    Text(retailText("End instruction / stop waiting — keep evidence", "إنهاء التعليمات أو الانتظار — مع حفظ الدليل"))
-                }
-            } else {
-                state.capture?.let { capture ->
-                    Notice(when (capture) {
-                        is LocalRetailPhysicalCapture.CapturedInMemory -> retailText("Supplier observation is in process memory ONLY. Durable native retention, SQL intake and financial application are not confirmed by this display. Do not pay again.",
-                            "إفادة المورد في ذاكرة العملية فقط. لا يؤكد هذا العرض الحفظ الأصلي الدائم أو الإدخال أو التطبيق المالي. لا تدفع مجددًا.")
-                        LocalRetailPhysicalCapture.InvalidInput -> retailText("No valid capture body was accepted. The old physical outcome is still unresolved; do not infer NOT PAID or repeat payout.",
-                            "لم تُقبل إفادة تسجيل صالحة. ما زالت نتيجة الصرف السابقة غير محسومة؛ لا تفترض عدم الدفع ولا تكرر الصرف.")
-                        LocalRetailPhysicalCapture.Rejected -> retailText("Original capture was not granted. Preserve the existing IDs and evidence; no physical outcome is inferred.",
-                            "لم يُمنح التسجيل الأصلي. احتفظ بالمعرفات والأدلة الموجودة؛ ولا تُستنتج نتيجة فعلية.")
-                        LocalRetailPhysicalCapture.Uncertain -> retailText("Capture disposition is UNCERTAIN. The native owner retains any candidate; do not retry capture or start a replacement payout.",
-                            "حالة التسجيل غير مؤكدة. يحتفظ المالك الأصلي بأي إفادة محتملة؛ لا تكرر التسجيل ولا تبدأ صرفًا بديلًا.")
-                    }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                }
-                state.preview?.let { preview ->
-                    Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium)
-                    IdentifierText(retailText("Immutable supplier operation ID", "معرف عملية المورد الثابت"), preview.operationId.value)
-                    RetailValues(preview.summary)
-                    Notice(retailText("Saving is not dispatch, native retention, accounting success or a payout instruction.",
-                        "الحفظ ليس إرسالًا أو حفظًا أصليًا أو نجاحًا محاسبيًا أو تعليمات صرف."))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { controller.stage(token) }, enabled = parentReady && !state.working, modifier = Modifier.touchTarget()) {
-                            Text(if (preview.saveAttempted) retailText("Retry saving SAME ID/body", "إعادة حفظ نفس المعرف والإفادة")
-                                else retailText("Durably save exact supplier request", "حفظ طلب المورد الدقيق بشكل دائم"))
-                        }
-                        if (!preview.saveAttempted) OutlinedButton(onClick = { controller.discardPreview(token) }, enabled = !state.working,
-                            modifier = Modifier.touchTarget()) { Text(retailText("Discard unsaved preview", "إهمال المعاينة غير المحفوظة")) }
+                    Button(onClick = { controller.resolve(token) }, enabled = ready && state.observation.confirmed, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                        Text(retailText("Prepare fixed-ID old-payout resolution", "إعداد تسوية الصرف السابق بالمعرف الثابت"))
                     }
                 }
-                state.selected?.let { value -> SupplierSavedCard(value, ready,
-                    start = { controller.start(value.operationId, token) }, sql = { controller.continueSql(value.operationId, token) },
-                    recover = { controller.recover(value.operationId, token) }) }
-                state.progress?.let { value ->
-                    SupplierProgressActions(value, controller, token, ready)
-                    if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
-                        value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
-                        value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
-                        for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
-                            OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                                Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
-                                    retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
-                                else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
-                            }
-                        }
-                        OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                            Text(retailText("Review again", "المراجعة مجددًا"))
-                        }
-                    }
-                    if (controller.canResolve(value)) {
-                        SectionHeading(retailText("Applied UNKNOWN — fixed resolution, OLD payout only", "نتيجة مجهولة مطبقة — تسوية ثابتة للصرف السابق فقط"))
-                        value.reviewDisplay?.let { SupplierInstructionDetails(it, live = false) }
-                        Notice(retailText("This historical review is not a payout instruction or custody transfer. Record genuine evidence of the old action using its fixed resolution ID. The original paying cash session stays unchanged; the current resolver is recorded separately. Never pay again.",
-                            "هذه المراجعة التاريخية ليست تعليمات صرف أو نقل عهدة. سجل دليل الحركة السابقة الحقيقي باستخدام معرف تسويتها الثابت. تبقى جلسة النقدية الدافعة الأصلية دون تغيير ويُسجل المسوي الحالي منفصلًا. لا تدفع مجددًا."), caution = true)
-                        SupplierObservationEditor(state.observation, ready, resolution = true,
-                            choose = { controller.chooseObservation(it, token) },
-                            change = { field, amount -> controller.changeInput(field, amount, token) },
-                            confirm = { controller.confirmObservation(it, token) })
-                        Button(onClick = { controller.resolve(token) }, enabled = ready && state.observation.confirmed, modifier = Modifier.touchTarget()) {
-                            Text(retailText("Prepare fixed-ID old-payout resolution", "إعداد تسوية الصرف السابق بالمعرف الثابت"))
-                        }
-                    }
-                    if (state.selected?.recorded == true && state.selected?.operationId == value.operationId) OutlinedButton(
-                        onClick = { controller.acknowledge(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(retailText("Acknowledge client result only — keep evidence", "إقرار نتيجة العميل فقط — مع حفظ الدليل"))
-                    }
+                if (state.selected?.recorded == true && state.selected?.operationId == value.operationId) OutlinedButton(
+                    onClick = { controller.acknowledge(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    Text(retailText("Acknowledge client result only — keep evidence", "إقرار نتيجة العميل فقط — مع حفظ الدليل"))
                 }
-                if (state.preview == null && state.freshPayoutAllowed) {
-                    SectionHeading(retailText("Prepare today's actual supplier payout — not invoice recognition", "إعداد صرف المورد الفعلي اليوم — ليس اعترافًا بالفاتورة"))
-                    RetailInput(state.supplierId, retailText("Actual supplier ID", "معرف المورد الفعلي"), ready) { controller.changeInput(LocalSupplierInput.SUPPLIER_ID, it, token) }
-                    RetailInput(state.invoiceId, retailText("Posted invoice ID; leave empty for an unapplied paid advance", "معرف فاتورة مرحّلة؛ اتركه فارغًا لدفعة مقدمة مدفوعة غير مخصصة"), ready) {
-                        controller.changeInput(LocalSupplierInput.INVOICE_ID, it, token)
-                    }
-                    RetailInput(state.payout, retailText("Today's actual new payout (EGP) — no previous advance included", "الصرف الجديد الفعلي اليوم بالجنيه — دون تضمين دفعة سابقة"), ready, decimal = true) {
-                        controller.changeInput(LocalSupplierInput.PAYOUT, it, token)
-                    }
-                    RetailInput(state.reason, retailText("Payout reason code (letters/digits/._-)", "رمز سبب الصرف — أحرف أو أرقام أو ._-"), ready, ltr = false) {
-                        controller.changeInput(LocalSupplierInput.REASON, it, token)
-                    }
-                    Button(onClick = { controller.preparePayout(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(retailText("Read authentic sources and prepare — NO payout yet", "قراءة المصادر الموثوقة والإعداد — دون صرف بعد"))
-                    }
+            }
+            if (state.preview == null && state.freshPayoutAllowed) {
+                CardHeading(
+                    retailText("Prepare supplier cash payout", "إعداد دفعة نقدية للمورد"),
+                    retailText(
+                        "Verify supplier, optional invoice, and cash amount before creating a payout instruction.",
+                        "تحقق من المورد والفاتورة الاختيارية والمبلغ النقدي قبل إنشاء تعليمات الصرف.",
+                    ),
+                )
+                RetailInput(state.supplierId, retailText("Actual supplier ID", "معرف المورد الفعلي"), ready) { controller.changeInput(LocalSupplierInput.SUPPLIER_ID, it, token) }
+                RetailInput(state.invoiceId, retailText("Posted invoice ID (leave empty for paid advance)", "معرف فاتورة مرحّلة (اتركه فارغًا لدفعة مقدمة)"), ready) {
+                    controller.changeInput(LocalSupplierInput.INVOICE_ID, it, token)
                 }
-                if (!state.freshPayoutAllowed && parent.purchasingQuery.includeCosts) Notice(retailText(
-                    "This invoice is capture-only or its original format has not been read. No new supplier payout is available here. Existing original evidence and recovery remain accessible below.",
-                    "هذه الفاتورة للحفظ فقط أو لم تُقرأ صيغتها الأصلية. لا يتاح صرف جديد للمورد هنا. تظل الأدلة الأصلية السابقة واستردادها متاحة أدناه."))
-                SectionHeading(retailText("Own supplier pending and same-ID SQL recovery", "معلقات المورد الخاصة واسترداد قاعدة البيانات بنفس المعرف"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(retailText("Read own originals and saved supplier operations", "قراءة الأصول الخاصة وعمليات المورد المحفوظة"))
-                    }
-                    if (state.nextFactAfter != null) OutlinedButton(onClick = { controller.loadPending(token, next = true) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Next same ORIGINAL-ID scan — replaces page", "التالي في مسح معرف الأصل نفسه — يستبدل الصفحة")) }
+                RetailInput(state.payout, retailText("Today's cash payout (EGP)", "الدفعة النقدية اليوم (ج.م)"), ready, decimal = true) {
+                    controller.changeInput(LocalSupplierInput.PAYOUT, it, token)
                 }
-                if (state.pendingLoaded) Text(retailText("The actual ORIGINAL-ID cursor is retained even for an empty filtered page. Resolutions keep their fixed linked IDs; no page absence grants another payout.",
-                    "يُحفظ مؤشر معرف الأصل الفعلي حتى للصفحة المصفاة الفارغة. تحتفظ التسويات بمعرفاتها المرتبطة الثابتة؛ لا يجيز غياب الصفحة صرفًا آخر."))
-                state.saved.filterNot { it.operationId == state.selected?.operationId }.forEach { value -> key(value.operationId.value) {
-                    SupplierSavedCard(value, ready, start = { controller.start(value.operationId, token) },
-                        sql = { controller.continueSql(value.operationId, token) }, recover = { controller.recover(value.operationId, token) })
-                } }
-                state.facts.forEach { value -> key(value.originalRecordingOperationId?.value ?: value.operationId.value) {
-                    SupplierProgressActions(value, controller, token, ready)
-                    if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
-                        value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
-                        value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
-                        for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
-                            OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                                Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
-                                    retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
-                                else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
-                            }
-                        }
-                        OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                            Text(retailText("Review again", "المراجعة مجددًا"))
+                RetailInput(state.reason, retailText("Payout reason code (letters/digits/._-)", "رمز سبب الصرف (أحرف أو أرقام أو ._- )"), ready, ltr = false) {
+                    controller.changeInput(LocalSupplierInput.REASON, it, token)
+                }
+                PosPrimaryButton(
+                    text = retailText("Prepare payout", "إعداد الصرف"),
+                    onClick = { controller.preparePayout(token) },
+                    enabled = ready,
+                )
+            }
+            if (!state.freshPayoutAllowed && parent.purchasingQuery.includeCosts) Text(
+                retailText(
+                    "New supplier payout is unavailable for this capture-only or unread invoice; recovery tools remain available below.",
+                    "الصرف الجديد غير متاح لهذه الفاتورة المحفوظة فقط أو غير المقروءة؛ تظل أدوات الاسترداد متاحة أدناه.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+            HorizontalDivider(color = Outline)
+            CardHeading(
+                retailText("Pending payouts & recovery", "المدفوعات المعلقة والاسترداد"),
+                retailText(
+                    "Inspect saved supplier payouts or look up an existing operation by ID.",
+                    "افحص مدفوعات المورد المحفوظة أو ابحث عن عملية سابقة بالمعرف.",
+                ),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    Text(retailText("Read saved supplier payouts", "قراءة مدفوعات المورد المحفوظة"))
+                }
+                if (state.nextFactAfter != null) OutlinedButton(onClick = { controller.loadPending(token, next = true) }, enabled = ready,
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Next page", "الصفحة التالية")) }
+            }
+            if (state.pendingLoaded) Text(
+                retailText(
+                    "Scan cursor retained across pages; resolutions keep their fixed linked IDs.",
+                    "يُحتفظ بمؤشر المسح عبر الصفحات؛ وتحتفظ التسويات بمعرفاتها المرتبطة الثابتة.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+            state.saved.filterNot { it.operationId == state.selected?.operationId }.forEach { value -> key(value.operationId.value) {
+                SupplierSavedCard(value, ready, start = { controller.start(value.operationId, token) },
+                    sql = { controller.continueSql(value.operationId, token) }, recover = { controller.recover(value.operationId, token) })
+            } }
+            state.facts.forEach { value -> key(value.originalRecordingOperationId?.value ?: value.operationId.value) {
+                SupplierProgressActions(value, controller, token, ready)
+                if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
+                    value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
+                    value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
+                    for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
+                        OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
+                                retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
+                            else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
                         }
                     }
-                } }
-                RetailInput(state.recoveryId, retailText("Existing supplier original recording ID or saved operation ID", "معرف إفادة مورد أصلية موجودة أو عملية محفوظة"), ready) {
-                    controller.changeInput(LocalSupplierInput.RECOVERY_ID, it, token)
+                    OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                        Text(retailText("Review again", "المراجعة مجددًا"))
+                    }
                 }
-                OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(retailText("Read exact SQL state only — never rearm", "قراءة حالة قاعدة البيانات الدقيقة فقط — دون إعادة تسليح"))
+            } }
+            RetailInput(state.recoveryId, retailText("Existing supplier recording ID or saved operation ID", "معرف إفادة مورد أصلية أو عملية محفوظة"), ready) {
+                controller.changeInput(LocalSupplierInput.RECOVERY_ID, it, token)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    Text(retailText("Check recorded state", "فحص الحالة المسجلة"))
                 }
-                OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                     Text(retailText("Review payout evidence", "مراجعة أدلة الصرف"))
                 }
             }
         }
+    }
+
+    if (hasActiveWork) {
+        PosCard(padding = PaddingValues(18.dp)) {
+            CardHeading(panelTitle)
+            bodyContent()
+        }
+    } else {
+        ExpandableDetailsSection(
+            title = panelTitle,
+            subtitle = retailText(
+                "Prepare supplier cash payouts, paid advances, or recover saved payout IDs",
+                "إعداد المدفوعات النقدية للموردين أو الدفعات المقدمة أو استرداد العمليات المحفوظة",
+            ),
+            initiallyExpanded = false,
+            tag = "supplier-cash-payout-disclosure",
+            content = bodyContent,
+        )
     }
 }
 
@@ -231,11 +297,11 @@ private fun SupplierSavedCard(value: LocalRetailSavedOperation, enabled: Boolean
     }, caution = value.dispatched && !value.recorded)
     if (value.requiresNativeRetention && !value.recorded) Notice(retailText("Saved linked evidence is not native-retention success. Continue only this exact old-payout resolution ID/body; no new physical action.",
         "حفظ الدليل المرتبط ليس نجاحًا للحفظ الأصلي. تابع معرف وإفادة تسوية الصرف السابق الدقيقة فقط؛ دون حركة فعلية جديدة."), caution = true)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = recover, enabled = enabled, modifier = Modifier.touchTarget()) { Text(retailText("Recover same ID only", "استرداد نفس المعرف فقط")) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Recover same ID only", "استرداد نفس المعرف فقط")) }
         if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true }, enabled = enabled && value.summary.isNotEmpty(),
-            modifier = Modifier.touchTarget()) { Text(retailText("Start ONCE; await live supplier instruction", "ابدأ مرة واحدة وانتظر تعليمات المورد السارية")) }
-        if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, modifier = Modifier.touchTarget()) {
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Start ONCE; await live supplier instruction", "ابدأ مرة واحدة وانتظر تعليمات المورد السارية")) }
+        if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
             Text(if (value.requiresNativeRetention) retailText("Retain saved old-payout resolution", "حفظ تسوية الصرف السابق المحفوظة")
                 else retailText("Submit saved request", "إرسال الطلب المحفوظ"))
         }
@@ -264,13 +330,13 @@ private fun SupplierInstructionDetails(value: LocalRetailInstructionDisplay, liv
 private fun SupplierProgressActions(value: LocalRetailPhysicalProgress, controller: LocalSupplierCashController, token: NavigationToken, enabled: Boolean) {
     RetailProgress(value)
     RetailValues(value.reviewValues)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (controller.canPrepareOwnApplication(value)) OutlinedButton(onClick = { controller.prepareApply(value, token) }, enabled = enabled,
-            modifier = Modifier.touchTarget()) { Text(if (value.phase == LocalRetailObservationPhase.RESOLUTION)
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(if (value.phase == LocalRetailObservationPhase.RESOLUTION)
                 retailText("Prepare Apply of actual fixed resolution — SQL only", "إعداد تطبيق التسوية الثابتة الفعلية — قاعدة البيانات فقط")
             else retailText("Prepare Apply of actual original — SQL only", "إعداد تطبيق الأصل الفعلي — قاعدة البيانات فقط")) }
         if (value.originalRecordingOperationId != null && value.state != LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) OutlinedButton(onClick = { controller.readOriginal(value, token) }, enabled = enabled,
-            modifier = Modifier.touchTarget()) { Text(retailText("Read its exact own ORIGINAL source — no supervisor", "قراءة مصدره الأصلي الخاص الدقيق — دون مشرف")) }
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Read its exact own ORIGINAL source — no supervisor", "قراءة مصدره الأصلي الخاص الدقيق — دون مشرف")) }
     }
 }
 
@@ -280,14 +346,19 @@ private fun SupplierObservationEditor(draft: LocalSupplierObservationDraft, enab
     choose: (LocalSupplierObserved) -> Unit, change: (LocalSupplierInput, String) -> Unit, confirm: (Boolean) -> Unit) {
     Text(retailText("What actually happened to the OLD/one original payout? No default outcome, amount or currency.",
         "ماذا حدث فعليًا للصرف السابق أو الأصلي الواحد؟ لا نتيجة أو مبلغ أو عملة افتراضية."), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LocalSupplierObserved.entries.filterNot { resolution && it == LocalSupplierObserved.UNKNOWN }.forEach { choice ->
-            FilterChip(selected = draft.selected == choice, onClick = { choose(choice) }, enabled = enabled, modifier = Modifier.touchTarget(), label = { Text(when (choice) {
-                LocalSupplierObserved.UNKNOWN -> retailText("UNKNOWN", "غير معلوم")
-                LocalSupplierObserved.NOT_PAID -> retailText("NOT PAID", "لم يُدفع")
-                LocalSupplierObserved.CASH_PAID -> retailText("CASH actually paid — enter literal amount", "نقدية مدفوعة فعليًا — أدخل المبلغ الحرفي")
-                LocalSupplierObserved.EXTERNAL_ATTESTED -> retailText("EXTERNAL actual attestation — stays held", "إفادة خارجية فعلية — تبقى معلقة")
-            }) })
+            PosChip(
+                selected = draft.selected == choice,
+                onClick = { choose(choice) },
+                enabled = enabled,
+                label = when (choice) {
+                    LocalSupplierObserved.UNKNOWN -> retailText("UNKNOWN", "غير معلوم")
+                    LocalSupplierObserved.NOT_PAID -> retailText("NOT PAID", "لم يُدفع")
+                    LocalSupplierObserved.CASH_PAID -> retailText("CASH actually paid — enter literal amount", "نقدية مدفوعة فعليًا — أدخل المبلغ الحرفي")
+                    LocalSupplierObserved.EXTERNAL_ATTESTED -> retailText("EXTERNAL actual attestation — stays held", "إفادة خارجية فعلية — تبقى معلقة")
+                },
+            )
         }
     }
     when (draft.selected) {

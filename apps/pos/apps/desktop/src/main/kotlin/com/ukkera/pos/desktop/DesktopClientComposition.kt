@@ -73,7 +73,7 @@ internal class DesktopClientComposition private constructor(private val platform
         }.getOrNull()
 
         private fun windows(): DesktopClientComposition? {
-            val expected = DesktopWindowsPackageIdentity.TEST.target()
+            val expected = DesktopWindowsPackageIdentity.current().target()
             if (WindowsInstalledApplicationIdentity.captureUi(expected) !is SelfOwnedInstalledIdentityResultV2.Data) return null
             val local = System.getenv("LOCALAPPDATA") ?: return null
             val root = Paths.get(local, "Packages", expected.packageFamilyName, "LocalState")

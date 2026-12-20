@@ -1,22 +1,24 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,128 +48,242 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ukkera.pos.app.SignInFailure
 import com.ukkera.pos.app.LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH
 import com.ukkera.pos.app.LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH
 import com.ukkera.pos.app.LOCAL_CREDENTIAL_SECRET_MAX_LENGTH
 import com.ukkera.pos.app.LocalEnrollmentMode
 import com.ukkera.pos.app.LocalEnrollmentResult
+import com.ukkera.pos.app.SignInFailure
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.localEnrollmentInputSupported
 import com.ukkera.pos.app.localSignInInputSupported
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun WelcomeScreen(runtime: UkkeraRuntime, token: NavigationToken, onLocalSetupRequest: (() -> Unit)? = null) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth.value / LocalDensity.current.fontScale >= 1000
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (wide) 40.dp else 20.dp), contentAlignment = Alignment.TopCenter) {
-            if (wide) {
-                Row(Modifier.widthIn(max = 1240.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    WelcomeHero(Modifier.weight(1f))
-                    WorkspaceChoices(runtime, token, Modifier.weight(1f), onLocalSetupRequest)
-                }
-            } else {
-                Column(Modifier.widthIn(max = 680.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                    WelcomeHero(Modifier.fillMaxWidth())
-                    WorkspaceChoices(runtime, token, Modifier.fillMaxWidth(), onLocalSetupRequest)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WelcomeHero(modifier: Modifier) {
-    Surface(modifier, color = Forest, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(30.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            PosIcon(Glyph.BAG, tint = Color(0xFFE5F0C7))
-            Text(copy(Copy.WELCOME), style = MaterialTheme.typography.headlineLarge, color = Color.White)
-            Text(copy(Copy.WELCOME_BODY), style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD6E9DC))
-            HorizontalDivider(color = Color(0xFF567268))
-            Text(copy(Copy.FEATURE_READINESS), style = MaterialTheme.typography.labelLarge, color = Color(0xFFE5F0C7))
-            HeroReadiness(Copy.NATIVE_SHELL_READY, Copy.INTERACTIVE_TRAINING, complete = true)
-            HeroReadiness(Copy.GATEWAY_NEEDED, Copy.INTEGRATION_REQUIRED)
-            HeroReadiness(Copy.PHYSICAL_NEEDED, Copy.NOT_VERIFIED)
-        }
-    }
-}
-
-@Composable
-private fun HeroReadiness(title: Copy, state: Copy, complete: Boolean = false) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PosIcon(if (complete) Glyph.CHECK else Glyph.INFO, tint = Color(0xFFE5F0C7))
-        Column {
-            Text(copy(title), style = MaterialTheme.typography.bodyMedium, color = Color.White)
-            Text(copy(state), style = MaterialTheme.typography.bodySmall, color = Color(0xFFC5DBCF))
-        }
-    }
-}
-
-@Composable
-private fun WorkspaceChoices(runtime: UkkeraRuntime, token: NavigationToken, modifier: Modifier, onLocalSetupRequest: (() -> Unit)?) {
-    val presentation by runtime.presentation.collectAsState()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        SectionHeading(copy(Copy.CHOOSE_WORKSPACE))
-        Surface(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(copy(Copy.BRANCH_SIGN_IN), style = MaterialTheme.typography.titleLarge)
-                Text(copy(Copy.BRANCH_AUTH_HELP), style = MaterialTheme.typography.bodyMedium, color = Muted)
-                Button(onClick = { runtime.openSignIn(company = false, token) }, modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
-                    PosIcon(Glyph.PERSON, tint = Color.White)
-                    Spacer(Modifier.width(10.dp))
-                    Text(copy(Copy.SIGN_IN))
-                }
-                Notice(if (LocalAppLanguage.current == AppLanguage.ARABIC)
-                    "أنشئ الموظف أو استعد طلبه الأصلي في إعداد الجهاز: التعريف الكامل واعتماد رئيس الشركة وسجل العمل الخاص قبل تسجيل الدخول."
-                    else "Create an employee or recover the original enrollment in device setup: complete definition, company-head approval and a private work journal before sign-in.")
-                onLocalSetupRequest?.let { setup ->
-                    OutlinedButton(onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) setup() },
-                        modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
-                        Text(if (LocalAppLanguage.current == AppLanguage.ARABIC) "إنشاء / استعادة موظف في إعداد الجهاز"
-                            else "Create / recover employee in device setup")
+    Surface(Modifier.fillMaxSize(), color = CanvasBg) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wide = maxWidth.value / LocalDensity.current.fontScale >= 960
+            val minContentHeight = (maxHeight - 72.dp).coerceAtLeast(0.dp)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (wide) 36.dp else 16.dp, vertical = if (wide) 36.dp else 16.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (wide) {
+                    Box(
+                        Modifier.widthIn(max = 1040.dp).fillMaxWidth().heightIn(min = minContentHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(28.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            WelcomeBrandPanel(Modifier.weight(0.95f))
+                            WorkspaceChoices(runtime, token, Modifier.weight(1.05f), onLocalSetupRequest)
+                        }
                     }
+                } else {
+                    WorkspaceChoices(
+                        runtime,
+                        token,
+                        Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+                        onLocalSetupRequest,
+                    )
                 }
             }
         }
-        if (runtime.dependencies.centralServicesEnabled) {
-            OutlinedButton(onClick = { runtime.openSignIn(company = true, token) }, modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
-                Text(copy(Copy.COMPANY_SIGN_IN))
+    }
+}
+
+@Composable
+private fun WelcomeBrandPanel(modifier: Modifier) {
+    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
+    Surface(modifier, color = Forest, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Surface(color = PrimaryEmerald, shape = RoundedCornerShape(12.dp)) {
+                PosIcon(Glyph.BAG, tint = Color.White, modifier = Modifier.padding(11.dp).size(22.dp))
             }
-            Text(copy(Copy.COMPANY_AUTH_HELP), style = MaterialTheme.typography.bodySmall, color = Muted)
-        } else Notice(copy(Copy.CENTRAL_HELD))
-        Surface(shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                StatusPill(copy(Copy.TRAINING), caution = true)
-                Text(copy(Copy.TRAINING_HELP), style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = { runtime.openTraining(company = false, token) }, modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
-                    PosIcon(Glyph.BAG, tint = Color.White)
-                    Spacer(Modifier.width(10.dp))
-                    Text(copy(Copy.START_TRAINING))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(copy(Copy.WELCOME), style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                Text(copy(Copy.WELCOME_BODY), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD6E9DC))
+            }
+            HorizontalDivider(color = Color(0xFF284844))
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                BrandCapabilityItem(
+                    title = if (arabic) "بيع سريع ومسح باركود فوري" else "Fast register & barcode checkout",
+                    subtitle = if (arabic) "مناسب للتجزئة والمطاعم والمقاهي والسوبرماركت." else "Built for retail counters, cafés, restaurants, and markets.",
+                )
+                BrandCapabilityItem(
+                    title = if (arabic) "مساءلة صندوق النقد والورديات" else "Cash drawer & shift accountability",
+                    subtitle = if (arabic) "فتح وإغلاق موثّق للصندوق وسجلات دقيقة لكل موظف." else "Counted drawer closes, role-based access, and auditable records.",
+                )
+                BrandCapabilityItem(
+                    title = if (arabic) "عمل محلي موثوق داخل الفرع" else "Local-first branch reliability",
+                    subtitle = if (arabic) "يعمل محليًا على شبكة فرعك دون الاعتماد على الإنترنت." else "Runs locally on your branch network without internet dependency.",
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandCapabilityItem(title: String, subtitle: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Surface(color = Color(0xFF1F4E45), shape = RoundedCornerShape(8.dp)) {
+            PosIcon(Glyph.CHECK, tint = Color(0xFF6EE7B7), modifier = Modifier.padding(5.dp).size(16.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC5DBCF))
+        }
+    }
+}
+
+@Composable
+private fun WorkspaceChoices(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    modifier: Modifier,
+    onLocalSetupRequest: (() -> Unit)?,
+) {
+    val presentation by runtime.presentation.collectAsState()
+    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeading(copy(Copy.CHOOSE_WORKSPACE))
+
+        PosCard {
+            CardHeading(copy(Copy.BRANCH_SIGN_IN), copy(Copy.BRANCH_AUTH_HELP))
+            PosPrimaryButton(
+                text = copy(Copy.SIGN_IN),
+                onClick = { runtime.openSignIn(company = false, token) },
+                glyph = Glyph.PERSON,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            )
+            onLocalSetupRequest?.let { setup ->
+                HorizontalDivider(color = Outline)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) setup() },
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            if (arabic) "إعداد حساب موظف" else "Employee setup",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        if (arabic) "إنشاء أو استعادة حساب موظف من إعداد الجهاز."
+                        else "Create or recover an employee account in device setup.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
                 }
-                OutlinedButton(onClick = { runtime.openTraining(company = true, token) }, modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
+            }
+        }
+
+        if (runtime.dependencies.centralServicesEnabled) {
+            PosCard(subtle = true) {
+                OutlinedButton(
+                    onClick = { runtime.openSignIn(company = true, token) },
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(copy(Copy.COMPANY_SIGN_IN))
+                }
+                Text(copy(Copy.COMPANY_AUTH_HELP), style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+
+        PosCard {
+            StatusPill(copy(Copy.TRAINING), caution = true)
+            Text(copy(Copy.TRAINING_HELP), style = MaterialTheme.typography.bodyMedium, color = Muted)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(
+                    onClick = { runtime.openTraining(company = false, token) },
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
+                ) {
+                    PosIcon(Glyph.BAG, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(copy(Copy.START_TRAINING), style = MaterialTheme.typography.labelLarge)
+                }
+                Text(
+                    if (arabic) "تدرّب على البيع في الكاشير بأصناف تجريبية."
+                    else "Practice selling at the counter with sample items.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedButton(
+                    onClick = { runtime.openTraining(company = true, token) },
+                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
                     Text(copy(Copy.TRAINING_COMPANY))
                 }
+                Text(
+                    if (arabic) "استكشف إعدادات الشركة والسياسات."
+                    else "Explore company configuration & policies.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
             }
         }
-        Notice(copy(Copy.BOOTSTRAP_NOTICE))
+
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
         if (presentation.revocationPending) Notice(copy(Copy.REVOCATION_PENDING), caution = true)
         presentation.sessionProblem?.let { Notice(localProblem(it), caution = true) }
         LockedClientCleanup(runtime, token)
+
+        ExpandableDetailsSection(
+            title = if (arabic) "حول هذا الجهاز" else "About this device",
+        ) {
+            Notice(copy(Copy.BOOTSTRAP_NOTICE))
+            if (!runtime.dependencies.centralServicesEnabled) {
+                Notice(copy(Copy.CENTRAL_HELD))
+            }
+        }
     }
 }
 
 @Composable
-internal fun SignInScreen(runtime: UkkeraRuntime, token: NavigationToken, company: Boolean) {
+internal fun SignInScreen(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    company: Boolean,
+    onLocalSetupRequest: (() -> Unit)? = null,
+) {
     val presentation by runtime.presentation.collectAsState()
-    val configured = if (company) runtime.dependencies.centralServicesEnabled && runtime.dependencies.centralGateway.configured else runtime.dependencies.branchGateway.configured
+    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
+    val configured = if (company) runtime.dependencies.centralServicesEnabled && runtime.dependencies.centralGateway.configured
+        else runtime.dependencies.branchGateway.configured
     val secretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = PrimaryEmerald,
+        unfocusedBorderColor = InputOutline,
+        focusedLabelColor = PrimaryEmerald,
+        unfocusedLabelColor = Muted,
+        disabledContainerColor = SurfaceSubtle,
+        disabledBorderColor = Color(0xFF94A3B8),
+        disabledLabelColor = Color(0xFF475569),
+        disabledTextColor = Color(0xFF334155),
+        disabledPlaceholderColor = Color(0xFF64748B),
+    )
     var account by remember { mutableStateOf("") }
     // Deliberately not rememberSaveable, not in a route or persistent ViewModel/SavedStateHandle.
     var secret by remember { mutableStateOf("") }
@@ -184,44 +301,143 @@ internal fun SignInScreen(runtime: UkkeraRuntime, token: NavigationToken, compan
         // Local identifiers are exact/case-sensitive. Never trim or normalize another account.
         runtime.launchSignIn(scope, account, input, token, explicitDeviceMove = !company && replaceSessions)
     }
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.TopCenter) {
-        Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(26.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                PosIcon(if (company) Glyph.SETTINGS else Glyph.PERSON)
-                SectionHeading(copy(if (company) Copy.COMPANY_SIGN_IN else Copy.BRANCH_SIGN_IN), copy(if (company) Copy.COMPANY_AUTH_HELP else Copy.BRANCH_AUTH_HELP))
+    Surface(Modifier.fillMaxSize(), color = CanvasBg) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            PosCard(
+                modifier = Modifier.widthIn(max = 460.dp),
+                padding = PaddingValues(28.dp),
+            ) {
+                Surface(color = Mint, shape = RoundedCornerShape(14.dp)) {
+                    PosIcon(
+                        if (company) Glyph.SETTINGS else Glyph.PERSON,
+                        tint = PrimaryEmerald,
+                        modifier = Modifier.padding(12.dp).size(24.dp),
+                    )
+                }
+                SectionHeading(
+                    copy(if (company) Copy.COMPANY_SIGN_IN else Copy.BRANCH_SIGN_IN),
+                    copy(if (company) Copy.COMPANY_AUTH_HELP else Copy.BRANCH_AUTH_HELP),
+                )
                 if (!configured) Notice(copy(Copy.AUTH_UNAVAILABLE), caution = true)
-                OutlinedTextField(value = account, onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } }, label = { Text(copy(Copy.ACCOUNT)) },
+                OutlinedTextField(
+                    value = account,
+                    onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } },
+                    label = { Text(copy(Copy.ACCOUNT)) },
                     isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
-                    enabled = configured && !presentation.signingIn, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    enabled = configured && !presentation.signingIn,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
-                OutlinedTextField(value = secret, onValueChange = { secret = it }, label = { Text(copy(Copy.PASSWORD)) },
+                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                )
+                OutlinedTextField(
+                    value = secret,
+                    onValueChange = { secret = it },
+                    label = { Text(copy(Copy.PASSWORD)) },
                     isError = secret.length > secretMaxLength,
-                    enabled = configured && !presentation.signingIn, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    enabled = configured && !presentation.signingIn,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
+                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.fillMaxWidth())
-                if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength)
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
                     Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
+                }
                 presentation.signInFailure?.let { failure ->
-                    Notice(copy(when (failure) {
-                        SignInFailure.DENIED -> Copy.AUTH_DENIED
-                        SignInFailure.RETRY_LATER -> Copy.LOCAL_RETRY_LATER
-                        SignInFailure.NOT_CONFIGURED -> Copy.AUTH_UNAVAILABLE
-                        SignInFailure.UNAVAILABLE -> Copy.AUTH_NETWORK
-                        SignInFailure.DEVICE_MOVE_REQUIRED -> Copy.DEVICE_MOVE_REQUIRED
-                        SignInFailure.SESSION_LIMIT -> Copy.SESSION_LIMIT
-                        SignInFailure.AUTHENTICATION_UNRESOLVED -> Copy.AUTHENTICATION_UNRESOLVED
-                        SignInFailure.STORAGE_UNCERTAIN -> Copy.LOCAL_STORAGE_UNCERTAIN
-                    }), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, caution = true)
+                    Notice(
+                        copy(
+                            when (failure) {
+                                SignInFailure.DENIED -> Copy.AUTH_DENIED
+                                SignInFailure.RETRY_LATER -> Copy.LOCAL_RETRY_LATER
+                                SignInFailure.NOT_CONFIGURED -> Copy.AUTH_UNAVAILABLE
+                                SignInFailure.UNAVAILABLE -> Copy.AUTH_NETWORK
+                                SignInFailure.DEVICE_MOVE_REQUIRED -> Copy.DEVICE_MOVE_REQUIRED
+                                SignInFailure.SESSION_LIMIT -> Copy.SESSION_LIMIT
+                                SignInFailure.AUTHENTICATION_UNRESOLVED -> Copy.AUTHENTICATION_UNRESOLVED
+                                SignInFailure.STORAGE_UNCERTAIN -> Copy.LOCAL_STORAGE_UNCERTAIN
+                            },
+                        ),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                        error = failure == SignInFailure.DENIED,
+                        caution = failure != SignInFailure.DENIED,
+                    )
                 }
-                if (!company) ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, configured && !presentation.signingIn) {
-                    explicitDeviceMove = it
+                if (!company && configured) {
+                    ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn) {
+                        explicitDeviceMove = it
+                    }
                 }
-                Button(onClick = ::submit, enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
-                    modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) {
-                    Text(copy(if (presentation.signingIn) Copy.SIGNING_IN else Copy.SIGN_IN))
+                Button(
+                    onClick = ::submit,
+                    enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryEmerald,
+                        contentColor = Color.White,
+                        disabledContainerColor = Color(0xFFCBD5E1),
+                        disabledContentColor = Color(0xFF64748B),
+                    ),
+                ) {
+                    if (presentation.signingIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(
+                        copy(if (presentation.signingIn) Copy.SIGNING_IN else Copy.SIGN_IN),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
-                if (presentation.signingIn) CircularProgressIndicator()
+                if (!configured) {
+                    HorizontalDivider(color = Outline)
+                    if (onLocalSetupRequest != null && !company) {
+                        Text(
+                            if (arabic) "اربط هذا الجهاز بخدمة الفرع المحلي من إعداد الجهاز، أو عُد لاختيار مساحة عمل أخرى."
+                            else "Connect this device to your local branch in device setup, or return to choose another workspace.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                        PosPrimaryButton(
+                            text = if (arabic) "فتح إعداد الجهاز" else "Open device setup",
+                            onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onLocalSetupRequest() },
+                            glyph = Glyph.SETTINGS,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        )
+                    } else {
+                        Text(
+                            if (arabic) "اطلب من مالك الفرع أو مسؤول التثبيت ربط هذا الجهاز من الإعداد."
+                            else "Ask your branch owner or installer to connect this device in Setup.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { runtime.navigate(NavigationAction.Back, token) },
+                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(copy(Copy.BACK), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 if (!company) LockedClientCleanup(runtime, token)
             }
         }
@@ -251,71 +467,129 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
         secret = ""
         runtime.launchEnrollment(scope, account, displayName, password, approved, token)
     }
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.TopCenter) {
-        Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(26.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Surface(Modifier.fillMaxSize(), color = CanvasBg) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            PosCard(
+                modifier = Modifier.widthIn(max = 560.dp),
+                padding = PaddingValues(26.dp),
+            ) {
                 SectionHeading(copy(Copy.ENROLLMENT_TITLE), copy(Copy.ENROLLMENT_HELP))
                 if (state.busy) {
-                    CircularProgressIndicator()
-                    Text(copy(Copy.ENROLLMENT_BUSY), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = PrimaryEmerald)
+                        Text(copy(Copy.ENROLLMENT_BUSY), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
                 }
                 if (state.statusUnavailable) {
                     Notice(copy(Copy.AUTH_NETWORK), caution = true)
-                    OutlinedButton(onClick = { scope.launch { runtime.loadEnrollmentStatus(token) } }, enabled = !state.busy,
-                        modifier = Modifier.touchTarget()) { Text(copy(Copy.REFRESH)) }
+                    OutlinedButton(
+                        onClick = { scope.launch { runtime.loadEnrollmentStatus(token) } },
+                        enabled = !state.busy,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(copy(Copy.REFRESH)) }
                 }
                 if (status != null) {
-                    Notice(copy(when (status.mode) {
-                        LocalEnrollmentMode.DISABLED -> Copy.ENROLLMENT_DISABLED
-                        LocalEnrollmentMode.LOCAL_QUALIFICATION_ONLY -> Copy.ENROLLMENT_QUALIFICATION
-                        LocalEnrollmentMode.OWNER_AUTHORIZED_LOCAL -> Copy.ENROLLMENT_OWNER_AUTHORIZED
-                    }), caution = true)
-                    status.context?.let { Text(language.text(it), style = MaterialTheme.typography.bodyMedium) }
+                    Notice(
+                        copy(
+                            when (status.mode) {
+                                LocalEnrollmentMode.DISABLED -> Copy.ENROLLMENT_DISABLED
+                                LocalEnrollmentMode.LOCAL_QUALIFICATION_ONLY -> Copy.ENROLLMENT_QUALIFICATION
+                                LocalEnrollmentMode.OWNER_AUTHORIZED_LOCAL -> Copy.ENROLLMENT_OWNER_AUTHORIZED
+                            },
+                        ),
+                        caution = true,
+                    )
+                    status.context?.let { Text(language.text(it), style = MaterialTheme.typography.bodyMedium, color = Muted) }
                     if (!available && status.mode != LocalEnrollmentMode.DISABLED) Notice(copy(Copy.ENROLLMENT_DISABLED), caution = true)
                 }
                 state.requestId?.let { IdentifierText(copy(Copy.ENROLLMENT_REQUEST_ID), it.value) }
                 when (val result = state.result) {
                     LocalEnrollmentResult.Created -> {
                         Notice(copy(Copy.ENROLLMENT_CREATED), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        Button(onClick = { runtime.openSignIn(company = false, token) }, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(copy(Copy.BRANCH_SIGN_IN))
-                        }
+                        PosPrimaryButton(
+                            text = copy(Copy.BRANCH_SIGN_IN),
+                            onClick = { runtime.openSignIn(company = false, token) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     LocalEnrollmentResult.Unresolved -> {
                         Notice(copy(Copy.ENROLLMENT_UNKNOWN), caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                        Button(onClick = { scope.launch { runtime.recoverEnrollment(token) } }, enabled = !state.busy,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(copy(Copy.ENROLLMENT_RECOVER)) }
+                        PosPrimaryButton(
+                            text = copy(Copy.ENROLLMENT_RECOVER),
+                            onClick = { scope.launch { runtime.recoverEnrollment(token) } },
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     is LocalEnrollmentResult.Rejected -> Notice(localProblem(result.problem), caution = true)
                     null -> Unit
                 }
                 if (available && state.requestId == null && state.result != LocalEnrollmentResult.Created) {
-                    OutlinedTextField(value = account, onValueChange = { if (it != account) { account = it; approved = false } },
+                    OutlinedTextField(
+                        value = account,
+                        onValueChange = { if (it != account) { account = it; approved = false } },
                         isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
-                        enabled = editable, label = { Text(copy(Copy.ACCOUNT)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        enabled = editable,
+                        label = { Text(copy(Copy.ACCOUNT)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
+                        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                    )
                     // A capability change must not hide a nonempty draft that the user must clear.
-                    if (supportsDisplayName || displayName.isNotEmpty()) OutlinedTextField(value = displayName,
-                        onValueChange = { if (it != displayName) { displayName = it; approved = false } },
-                        isError = displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty(),
-                        enabled = editable, label = { Text(copy(Copy.DISPLAY_NAME)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
+                    if (supportsDisplayName || displayName.isNotEmpty()) {
+                        OutlinedTextField(
+                            value = displayName,
+                            onValueChange = { if (it != displayName) { displayName = it; approved = false } },
+                            isError = displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty(),
+                            enabled = editable,
+                            label = { Text(copy(Copy.DISPLAY_NAME)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                        )
+                    }
                     if (!supportsDisplayName) Notice(copy(Copy.ENROLLMENT_IDENTIFIER_ONLY))
-                    OutlinedTextField(value = secret, onValueChange = { if (it != secret) { secret = it; approved = false } },
+                    OutlinedTextField(
+                        value = secret,
+                        onValueChange = { if (it != secret) { secret = it; approved = false } },
                         isError = secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH,
-                        enabled = editable, label = { Text(copy(Copy.PASSWORD)) }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                        enabled = editable,
+                        label = { Text(copy(Copy.PASSWORD)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submit() }))
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                    )
                     if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH ||
-                        displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty())
+                        displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty()
+                    ) {
                         Notice(copy(Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
+                    }
                     ConfirmRow(copy(Copy.ENROLLMENT_CONSENT), approved, editable) { approved = it }
-                    Button(onClick = ::submit, enabled = editable && approved &&
-                        localEnrollmentInputSupported(account, displayName, secret.length, supportsDisplayName),
-                        modifier = Modifier.fillMaxWidth().touchTarget(), shape = RoundedCornerShape(12.dp)) { Text(copy(Copy.ENROLLMENT_CREATE)) }
+                    PosPrimaryButton(
+                        text = copy(Copy.ENROLLMENT_CREATE),
+                        onClick = ::submit,
+                        enabled = editable && approved &&
+                            localEnrollmentInputSupported(account, displayName, secret.length, supportsDisplayName),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    )
                 }
             }
         }
@@ -329,14 +603,22 @@ private fun LockedClientCleanup(runtime: UkkeraRuntime, token: NavigationToken) 
     val scope = rememberCoroutineScope()
     LaunchedEffect(runtime, token.rootGeneration, token.entryId) { runtime.loadCleanupStatus(token) }
     if (!runtime.dependencies.branchGateway.configured) return
-    if (presentation.cleanupNeedsAttention) Notice(copy(Copy.CLEANUP_ATTENTION), caution = true)
     val status = presentation.cleanupStatus
+    val needsAction = presentation.cleanupNeedsAttention ||
+        status?.authenticationUnresolved == true ||
+        (status != null && !status.clear)
+    if (!needsAction && !presentation.checkingCleanup) return
+    if (presentation.cleanupNeedsAttention) Notice(copy(Copy.CLEANUP_ATTENTION), caution = true)
     if (status?.authenticationUnresolved == true) Notice(copy(Copy.AUTH_CLEANUP_UNRESOLVED), caution = true)
-    if (status?.clear == true) Text(copy(Copy.SESSION_CLEANUP_CLEAR), style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    else OutlinedButton(onClick = { scope.launch { runtime.loadCleanupStatus(token, retry = true) } },
-        enabled = !presentation.checkingCleanup && !presentation.signingIn, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(copy(Copy.RETRY_SESSION_CLEANUP))
+    if (needsAction) {
+        OutlinedButton(
+            onClick = { scope.launch { runtime.loadCleanupStatus(token, retry = true) } },
+            enabled = !presentation.checkingCleanup && !presentation.signingIn,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().touchTarget(),
+        ) {
+            Text(copy(Copy.RETRY_SESSION_CLEANUP))
+        }
     }
-    if (presentation.checkingCleanup) CircularProgressIndicator()
+    if (presentation.checkingCleanup) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = PrimaryEmerald)
 }

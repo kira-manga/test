@@ -28,7 +28,8 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
  * client is ever spoken to. The client requests SECURITY_IDENTIFICATION only (no impersonation).
  */
 internal object DesktopSetupWindowsPipe {
-    const val NAME: String = "\\\\.\\pipe\\UkkeraPOSTestMaster.setup"
+    val NAME: String
+        get() = "\\\\.\\pipe\\${DesktopWindowsServiceIdentity.current().serviceName}.setup"
 
     fun listen(expectedClientFamily: String, slot: LocalTrainingCompositionSlot? = null): DesktopSetupIpcEndpoint =
         Endpoint(expectedClientFamily, NAME + desktopMasterConsoleSuffix(slot))
@@ -445,10 +446,11 @@ internal object DesktopSetupWindowsPipe {
 
     private fun recordPeerRefusalForProbe(failure: PeerFailure) {
         runCatching {
-            val directory = java.io.File(System.getenv("ProgramData") ?: return, "UkkeraPOSTestProbe")
-            if (!directory.isDirectory) return
-            java.io.File(directory, "service-peer-refusal.txt").writeText(
-                "REFUSED step=${failure.step.name} win32=${failure.nativeCode.takeIf { it in 0..65535 } ?: -1}\n")
+            DesktopWindowsService.writeVerifiedTestProbeFile(
+                DesktopWindowsServiceIdentity.current(),
+                "service-peer-refusal.txt",
+                "REFUSED step=${failure.step.name} win32=${failure.nativeCode.takeIf { it in 0..65535 } ?: -1}\n",
+            )
         }
     }
 

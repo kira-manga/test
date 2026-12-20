@@ -49,7 +49,7 @@ internal object DesktopMasterConsoleProbe {
             val connection: DesktopSetupIpcConnection = when {
                 Platform.isWindows() -> {
                     phase = "PACKAGE"
-                    val identity = DesktopWindowsPackageIdentity.TEST.target()
+                    val identity = DesktopWindowsPackageIdentity.current().target()
                     check(WindowsInstalledApplicationIdentity.captureUi(identity) is SelfOwnedInstalledIdentityResultV2.Data)
                     phase = "ORDINARY_TOKEN"
                     check(ordinaryPrimary)
@@ -108,7 +108,7 @@ internal object DesktopMasterConsoleProbe {
             if (Platform.isWindows()) {
                 phase = "PEER_PROCESS_RIGHTS"
                 DesktopSetupWindowsPipe.verifyPeerProcessRightsForProbe(connection,
-                    DesktopWindowsPackageIdentity.TEST.target().packageFamilyName)
+                    DesktopWindowsPackageIdentity.current().target().packageFamilyName)
             }
             phase = "UI_HANDSHAKE"
             runBlocking {
@@ -137,14 +137,14 @@ internal object DesktopMasterConsoleProbe {
             // The original check still FAILS; this creates no employee or business session.
             val control = if (Platform.isWindows() && phase == "PIPE_CONNECT" && connectFailure != null) {
                 try {
-                    DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName).close()
+                    DesktopSetupWindowsPipe.connect(DesktopWindowsPackageIdentity.current().target().packageFamilyName).close()
                     "OPENED"
                 } catch (refused: DesktopSetupWindowsPipe.ConnectFailure) {
                     "REFUSED_${refused.nativeCode.takeIf { it in 0..65535 } ?: -1}"
                 } catch (_: Exception) { "UNAVAILABLE" }
             } else "NOT_RUN"
             val pipeIntegrity = if (connectFailure != null) runCatching {
-                DesktopSetupWindowsPipe.integrityLabelForProbe(DesktopWindowsPackageIdentity.TEST.target().packageFamilyName)
+                DesktopSetupWindowsPipe.integrityLabelForProbe(DesktopWindowsPackageIdentity.current().target().packageFamilyName)
             }.getOrDefault("UNAVAILABLE") else "NOT_OBSERVED"
             val peer = failure as? DesktopSetupWindowsPipe.PeerFailure
             val acl = failure as? DesktopWindowsConsolePeerAccess.Failure
@@ -293,14 +293,14 @@ internal object DesktopWindowsConsoleProbeAccess {
         check(!access(token, DesktopWindowsConsolePeerAccess.queryRule("Other.POS.Test_n9kkbga0qmnm6"),
             DesktopWindowsConsolePeerAccess.QUERY_LIMITED))
         check(!access(token, DesktopWindowsConsolePeerAccess.serviceQueryRule(
-            DesktopWindowsServiceIdentity.TEST.target()), DesktopWindowsConsolePeerAccess.QUERY_LIMITED))
+            DesktopWindowsServiceIdentity.current().target()), DesktopWindowsConsolePeerAccess.QUERY_LIMITED))
         for (right in listOf(0x1, 0x8, 0x10, 0x20, 0x40, 0x200, 0x400, 0x40000, 0x80000)) check(!access(token, process, right))
         val tokenRule = DesktopWindowsConsolePeerAccess.tokenQueryRule(family)
         check(access(token, tokenRule, DesktopWindowsConsolePeerAccess.TOKEN_QUERY) == packaged)
         check(!access(token, DesktopWindowsConsolePeerAccess.tokenQueryRule("Other.POS.Test_n9kkbga0qmnm6"),
             DesktopWindowsConsolePeerAccess.TOKEN_QUERY))
         check(!access(token, DesktopWindowsConsolePeerAccess.serviceTokenQueryRule(
-            DesktopWindowsServiceIdentity.TEST.target()), DesktopWindowsConsolePeerAccess.TOKEN_QUERY))
+            DesktopWindowsServiceIdentity.current().target()), DesktopWindowsConsolePeerAccess.TOKEN_QUERY))
         for (right in listOf(0x1, 0x2, 0x4, 0x10, 0x20, 0x40, 0x80, 0x100, 0x40000, 0x80000))
             check(!access(token, tokenRule, right))
     }

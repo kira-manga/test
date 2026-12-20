@@ -1,23 +1,21 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,23 +95,43 @@ internal fun LocalRoleTemplatesSection(
         editorOpen = true
     }
 
-    RoleEditorCard {
-        SectionHeading(
-            roleText("Role templates", "قوالب الأدوار"),
-            roleText(
-                "Create and customize reusable store role templates with explicit permissions and monetary ceilings. The Master enforces every change.",
-                "أنشئ قوالب أدوار قابلة للتخصيص للفرع بصلاحيات وسقوف مالية صريحة. يتحقق الجهاز الرئيسي من كل تغيير.",
+    PosCard {
+        CardHeading(
+            title = roleText("Role templates", "قوالب الأدوار"),
+            subtitle = roleText(
+                "Create and customize reusable store role templates with explicit permissions and monetary ceilings.",
+                "أنشئ قوالب أدوار قابلة للتخصيص للفرع بصلاحيات وسقوف مالية صريحة.",
             ),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PosPrimaryButton(
+                text = roleText("New custom template", "قالب مخصص جديد"),
+                glyph = Glyph.PLUS,
+                onClick = { openEditorFrom(null, existing = false) },
+                enabled = enabled,
+            )
+            OutlinedButton(
+                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId.random()), existing = false) },
+                enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) { Text(roleText("Start from Cashier", "بدء من قالب الكاشير")) }
+            OutlinedButton(
+                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random()), existing = false) },
+                enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) { Text(roleText("Start from Manager", "بدء من قالب المدير")) }
             OutlinedButton(
                 onClick = { controller.refreshRoleTemplates(token, ws.includeArchived) },
                 enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) { Text(roleText("Refresh templates", "تحديث القوالب")) }
             OutlinedButton(
                 onClick = { controller.refreshRoleTemplates(token, !ws.includeArchived) },
                 enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) {
                 Text(
@@ -121,21 +139,6 @@ internal fun LocalRoleTemplatesSection(
                     else roleText("Show archived", "عرض المؤرشفة"),
                 )
             }
-            Button(
-                onClick = { openEditorFrom(null, existing = false) },
-                enabled = enabled,
-                modifier = Modifier.touchTarget(),
-            ) { Text(roleText("New custom template", "قالب مخصص جديد")) }
-            OutlinedButton(
-                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId.random()), existing = false) },
-                enabled = enabled,
-                modifier = Modifier.touchTarget(),
-            ) { Text(roleText("Start from Cashier", "بدء من قالب الكاشير")) }
-            OutlinedButton(
-                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random()), existing = false) },
-                enabled = enabled,
-                modifier = Modifier.touchTarget(),
-            ) { Text(roleText("Start from Manager", "بدء من قالب المدير")) }
         }
 
         if (state.working) {
@@ -166,33 +169,61 @@ internal fun LocalRoleTemplatesSection(
         }
 
         if (ws.loaded && ws.templates.isEmpty()) {
-            Notice(roleText("No role templates saved in this branch yet. Start from a starter or create a custom template.", "لا توجد قوالب أدوار محفوظة في هذا الفرع بعد. ابدأ بقالب ابتدائي أو أنشئ قالبًا مخصصًا."))
+            PosEmptyState(
+                glyph = Glyph.SHIELD,
+                title = roleText("No role templates saved yet", "لا توجد قوالب أدوار محفوظة بعد"),
+                subtitle = roleText(
+                    "Start from Cashier or Manager starter templates, or create a custom template.",
+                    "ابدأ بقالب الكاشير أو المدير الابتدائي أو أنشئ قالبًا مخصصًا.",
+                ),
+            )
         }
 
         ws.templates.forEach { template ->
-            RoleEditorCard {
-                Text(
-                    "${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})" +
-                        if (template.archived) roleText(" · Archived", " · مؤرشف") else "",
-                    style = MaterialTheme.typography.titleSmall,
-                )
+            PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        template.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusPill(
+                            text = "${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())}",
+                            info = true,
+                        )
+                        if (template.archived) {
+                            StatusPill(
+                                text = roleText("Archived", "مؤرشف"),
+                                caution = true,
+                            )
+                        }
+                    }
+                }
                 Text(
                     roleText(
                         "${template.grants.size} grants · max sessions ${template.maximumConcurrentSessions} · approval ${template.approvalValidityMillis / 1000}s",
                         "${BilingualRtlFormatting.isolateCode(template.grants.size.toString())} صلاحية · أقصى جلسات ${BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString())} · صلاحية الاعتماد ${BilingualRtlFormatting.isolateCode("${template.approvalValidityMillis / 1000}s")}",
                     ),
                     style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!template.archived) {
+                if (!template.archived) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { openEditorFrom(template, existing = true) },
                             enabled = enabled,
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) { Text(roleText("Edit template", "تعديل القالب")) }
                         OutlinedButton(
                             onClick = { controller.archiveRoleTemplate(token, template.templateId, template.revision) },
                             enabled = enabled,
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) { Text(roleText("Archive", "أرشفة")) }
                     }
@@ -201,10 +232,13 @@ internal fun LocalRoleTemplatesSection(
         }
 
         if (editorOpen) {
-            RoleEditorCard {
-                SectionHeading(
-                    if (editingExisting != null) roleText("Edit role template", "تعديل قالب الدور")
-                    else roleText("New role template", "قالب دور جديد"),
+            PosCard(padding = PaddingValues(16.dp)) {
+                CardHeading(
+                    title = if (editingExisting != null) {
+                        roleText("Edit role template", "تعديل قالب الدور")
+                    } else {
+                        roleText("New role template", "قالب دور جديد")
+                    },
                 )
                 OutlinedTextField(
                     value = draftName,
@@ -214,7 +248,7 @@ internal fun LocalRoleTemplatesSection(
                     label = { Text(roleText("Template name", "اسم القالب")) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = draftSessions,
                         onValueChange = { if (it.length <= 2) draftSessions = it.filter(Char::isDigit) },
@@ -235,103 +269,123 @@ internal fun LocalRoleTemplatesSection(
                     )
                 }
 
-                Text(roleText("Add or replace permission grant", "إضافة أو استبدال صلاحية"), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    localActions.forEach { action ->
-                        FilterChip(
-                            selected = selectedAction == action,
-                            onClick = { selectedAction = action },
-                            label = { Text(BilingualRtlFormatting.isolateCode(action.name)) },
-                            modifier = Modifier.touchTarget(),
-                        )
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PermissionVerb.entries.forEach { verb ->
-                        FilterChip(
-                            selected = selectedVerb == verb,
-                            onClick = { selectedVerb = verb },
-                            label = { Text(verbLabel(verb)) },
-                            modifier = Modifier.touchTarget(),
-                        )
-                    }
-                    GrantEffect.entries.forEach { effect ->
-                        FilterChip(
-                            selected = selectedEffect == effect,
-                            onClick = { selectedEffect = effect },
-                            label = { Text(effectLabel(effect)) },
-                            modifier = Modifier.touchTarget(),
-                        )
-                    }
-                    OwnerAccess.entries.forEach { access ->
-                        FilterChip(
-                            selected = selectedOwnerAccess == access,
-                            onClick = { selectedOwnerAccess = access },
-                            label = { Text(ownerAccessLabel(access)) },
-                            modifier = Modifier.touchTarget(),
-                        )
-                    }
-                }
+                HorizontalDivider(color = Outline)
+                Text(
+                    roleText("Add or replace permission grant", "إضافة أو استبدال صلاحية"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
+                )
 
-                val limits = selectedAction.requiredLimits
-                if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
-                    RoleCheckRow(
-                        label = roleText("Explicit no monetary ceiling (EGP)", "سقف مالي غير محدود صراحةً (${BilingualRtlFormatting.isolateCode("EGP")})"),
-                        checked = useNoCeiling,
+                // Group 1: Action
+                PosCard(subtle = true, padding = PaddingValues(12.dp)) {
+                    Text(roleText("Action", "الإجراء"), style = MaterialTheme.typography.labelMedium, color = Muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        localActions.forEach { action ->
+                            PosChip(
+                                selected = selectedAction == action,
+                                enabled = enabled,
+                                onClick = { selectedAction = action },
+                                label = BilingualRtlFormatting.isolateCode(action.name),
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = Outline)
+                    Text(roleText("Verb, effect & ownership scope", "العملية والأثر ونطاق الملكية"), style = MaterialTheme.typography.labelMedium, color = Muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PermissionVerb.entries.forEach { verb ->
+                            PosChip(
+                                selected = selectedVerb == verb,
+                                enabled = enabled,
+                                onClick = { selectedVerb = verb },
+                                label = verbLabel(verb),
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GrantEffect.entries.forEach { effect ->
+                            PosChip(
+                                selected = selectedEffect == effect,
+                                enabled = enabled,
+                                onClick = { selectedEffect = effect },
+                                label = effectLabel(effect),
+                            )
+                        }
+                        OwnerAccess.entries.forEach { access ->
+                            PosChip(
+                                selected = selectedOwnerAccess == access,
+                                enabled = enabled,
+                                onClick = { selectedOwnerAccess = access },
+                                label = ownerAccessLabel(access),
+                            )
+                        }
+                    }
+
+                    val limits = selectedAction.requiredLimits
+                    if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
+                        HorizontalDivider(color = Outline)
+                        RoleCheckRow(
+                            label = roleText(
+                                "Explicit no monetary ceiling (EGP)",
+                                "سقف مالي غير محدود صراحةً (${BilingualRtlFormatting.isolateCode("EGP")})",
+                            ),
+                            checked = useNoCeiling,
+                            enabled = enabled,
+                        ) { useNoCeiling = it }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            if (!useNoCeiling) {
+                                OutlinedTextField(
+                                    value = maxAmountMinorText,
+                                    onValueChange = { if (it.length <= 12) maxAmountMinorText = it.filter(Char::isDigit) },
+                                    singleLine = true,
+                                    enabled = enabled,
+                                    label = { Text(roleText("Max amount (minor EGP)", "أقصى مبلغ (قرش)")) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            if (limits == RequiredLimits.AMOUNT_AND_PERCENTAGE) {
+                                OutlinedTextField(
+                                    value = maxPercentBpsText,
+                                    onValueChange = { if (it.length <= 5) maxPercentBpsText = it.filter(Char::isDigit) },
+                                    singleLine = true,
+                                    enabled = enabled,
+                                    label = { Text(roleText("Max % (basis points, 0–10000)", "أقصى نسبة (نقطة أساس ${BilingualRtlFormatting.isolateCode("0–10000")})")) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                val needsAmount = selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE
+                                val needsPct = selectedEffect == GrantEffect.ALLOW && limits == RequiredLimits.AMOUNT_AND_PERCENTAGE
+                                val amountMinor = if (needsAmount && !useNoCeiling) maxAmountMinorText.toLongOrNull() else null
+                                val pctBps = if (needsPct) maxPercentBpsText.toIntOrNull() else null
+                                val grant = BranchRoleGrantTemplateV1(
+                                    action = selectedAction,
+                                    verb = selectedVerb,
+                                    effect = selectedEffect,
+                                    ownerAccess = selectedOwnerAccess,
+                                    maximumAmountCurrency = if (amountMinor != null) Currency.EGP else null,
+                                    maximumAmountMinor = amountMinor,
+                                    noMonetaryCeilingCurrency = if (needsAmount && useNoCeiling) Currency.EGP else null,
+                                    maximumPercentageBasisPoints = pctBps,
+                                )
+                                draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } + grant
+                                draftValidationError = null
+                            } catch (error: IllegalArgumentException) {
+                                draftValidationError = error.message
+                            }
+                        },
                         enabled = enabled,
-                    ) { useNoCeiling = it }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        if (!useNoCeiling) {
-                            OutlinedTextField(
-                                value = maxAmountMinorText,
-                                onValueChange = { if (it.length <= 12) maxAmountMinorText = it.filter(Char::isDigit) },
-                                singleLine = true,
-                                enabled = enabled,
-                                label = { Text(roleText("Max amount (minor EGP)", "أقصى مبلغ (قرش)")) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (limits == RequiredLimits.AMOUNT_AND_PERCENTAGE) {
-                            OutlinedTextField(
-                                value = maxPercentBpsText,
-                                onValueChange = { if (it.length <= 5) maxPercentBpsText = it.filter(Char::isDigit) },
-                                singleLine = true,
-                                enabled = enabled,
-                                label = { Text(roleText("Max % (basis points, 0–10000)", "أقصى نسبة (نقطة أساس ${BilingualRtlFormatting.isolateCode("0–10000")})")) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(roleText("Add / update grant", "إضافة / تحديث الصلاحية")) }
                 }
-
-                OutlinedButton(
-                    onClick = {
-                        try {
-                            val needsAmount = selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE
-                            val needsPct = selectedEffect == GrantEffect.ALLOW && limits == RequiredLimits.AMOUNT_AND_PERCENTAGE
-                            val amountMinor = if (needsAmount && !useNoCeiling) maxAmountMinorText.toLongOrNull() else null
-                            val pctBps = if (needsPct) maxPercentBpsText.toIntOrNull() else null
-                            val grant = BranchRoleGrantTemplateV1(
-                                action = selectedAction,
-                                verb = selectedVerb,
-                                effect = selectedEffect,
-                                ownerAccess = selectedOwnerAccess,
-                                maximumAmountCurrency = if (amountMinor != null) Currency.EGP else null,
-                                maximumAmountMinor = amountMinor,
-                                noMonetaryCeilingCurrency = if (needsAmount && useNoCeiling) Currency.EGP else null,
-                                maximumPercentageBasisPoints = pctBps,
-                            )
-                            draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } + grant
-                            draftValidationError = null
-                        } catch (error: IllegalArgumentException) {
-                            draftValidationError = error.message
-                        }
-                    },
-                    enabled = enabled,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(roleText("Add / update grant", "إضافة / تحديث الصلاحية")) }
 
                 Text(
                     roleText(
@@ -339,36 +393,43 @@ internal fun LocalRoleTemplatesSection(
                         "صلاحيات القالب (${BilingualRtlFormatting.isolateCode(draftGrants.size.toString())})",
                     ),
                     style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary,
                 )
-                draftGrants.forEach { grant ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val ceilingLabel = when {
-                            grant.noMonetaryCeilingCurrency != null -> roleText(
-                                "NO_CEILING(${grant.noMonetaryCeilingCurrency})",
-                                "بدون سقف (${BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString())})",
-                            )
-                            grant.maximumAmountMinor != null -> BilingualRtlFormatting.isolateCode(
-                                "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}",
-                            )
-                            else -> "—"
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    draftGrants.forEach { grant ->
+                        PosCard(subtle = true, padding = PaddingValues(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                val ceilingLabel = when {
+                                    grant.noMonetaryCeilingCurrency != null -> roleText(
+                                        "NO_CEILING(${grant.noMonetaryCeilingCurrency})",
+                                        "بدون سقف (${BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString())})",
+                                    )
+                                    grant.maximumAmountMinor != null -> BilingualRtlFormatting.isolateCode(
+                                        "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}",
+                                    )
+                                    else -> "—"
+                                }
+                                val pctLabel = grant.maximumPercentageBasisPoints?.let {
+                                    " · ${BilingualRtlFormatting.isolateCode("${it}bps")}"
+                                }.orEmpty()
+                                Text(
+                                    "${effectLabel(grant.effect)} ${BilingualRtlFormatting.isolateCode("${grant.action}/${grant.verb}")} (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
+                                    enabled = enabled,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) { Text(roleText("Remove", "إزالة")) }
+                            }
                         }
-                        val pctLabel = grant.maximumPercentageBasisPoints?.let {
-                            " · ${BilingualRtlFormatting.isolateCode("${it}bps")}"
-                        }.orEmpty()
-                        Text(
-                            "${effectLabel(grant.effect)} ${BilingualRtlFormatting.isolateCode("${grant.action}/${grant.verb}")} (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(
-                            onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
-                            enabled = enabled,
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(roleText("Remove", "إزالة")) }
                     }
                 }
 
@@ -389,7 +450,13 @@ internal fun LocalRoleTemplatesSection(
                     "يجب أن تكون صلاحية الاعتماد بين ${BilingualRtlFormatting.isolateCode("1")} و${BilingualRtlFormatting.isolateCode("600000")} مللي ثانية.",
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    PosPrimaryButton(
+                        text = if (editingExisting != null) {
+                            roleText("Save template update", "حفظ تحديث القالب")
+                        } else {
+                            roleText("Create role template", "إنشاء قالب الدور")
+                        },
+                        glyph = Glyph.CHECK,
                         onClick = {
                             try {
                                 val existing = editingExisting
@@ -416,16 +483,11 @@ internal fun LocalRoleTemplatesSection(
                             }
                         },
                         enabled = enabled && draftName.isNotBlank(),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(
-                            if (editingExisting != null) roleText("Save template update", "حفظ تحديث القالب")
-                            else roleText("Create role template", "إنشاء قالب الدور"),
-                        )
-                    }
+                    )
                     OutlinedButton(
                         onClick = { editorOpen = false; draftValidationError = null },
                         enabled = enabled,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) { Text(roleText("Cancel", "إلغاء")) }
                 }
@@ -472,10 +534,10 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         mutableStateOf<Set<Permission>>(emptySet())
     }
 
-    RoleEditorCard {
-        SectionHeading(
-            roleText("Live employee policy editor", "محرر سياسة الموظف المباشر"),
-            roleText(
+    PosCard {
+        CardHeading(
+            title = roleText("Live employee policy editor", "محرر سياسة الموظف المباشر"),
+            subtitle = roleText(
                 "Apply an active store role template live to ${detail.account.login.value} (current rev ${detail.policy.revision.value}). Master non-escalation rules always apply.",
                 "طبّق قالب دور نشط مباشرةً على ${BilingualRtlFormatting.isolateCode(detail.account.login.value)} (المراجعة الحالية ${BilingualRtlFormatting.isolateCode(detail.policy.revision.value.toString())}). تسري قواعد عدم التصعيد على الجهاز الرئيسي دائمًا.",
             ),
@@ -495,19 +557,18 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                     "Create an active role template above before applying a policy live.",
                     "أنشئ قالب دور نشط أعلاه قبل تطبيق السياسة مباشرةً.",
                 ),
+                info = true,
             )
-            return@RoleEditorCard
+            return@PosCard
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             activeTemplates.forEach { template ->
-                FilterChip(
+                PosChip(
                     selected = template.templateId == selectedTemplateId,
+                    enabled = enabled,
                     onClick = { selectedTemplateId = template.templateId },
-                    label = {
-                        Text("${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})")
-                    },
-                    modifier = Modifier.touchTarget(),
+                    label = "${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})",
                 )
             }
         }
@@ -515,22 +576,25 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         if (selectedTemplate != null) {
             val allowGrants = remember(selectedTemplate) { selectedTemplate.grants.filter { it.effect == GrantEffect.ALLOW } }
             if (allowGrants.isNotEmpty()) {
-                Text(
-                    roleText("Optional per-employee permission removals:", "استثناءات اختيارية لهذا الموظف:"),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    allowGrants.forEach { grant ->
-                        val perm = Permission(grant.action, grant.verb)
-                        val isRevoked = perm in revokedPermissions
-                        FilterChip(
-                            selected = !isRevoked,
-                            onClick = {
-                                revokedPermissions = if (isRevoked) revokedPermissions - perm else revokedPermissions + perm
-                            },
-                            label = { Text(BilingualRtlFormatting.isolateCode("${grant.action.name}/${grant.verb.name}")) },
-                            modifier = Modifier.touchTarget(),
-                        )
+                PosCard(subtle = true, padding = PaddingValues(12.dp)) {
+                    Text(
+                        roleText("Optional per-employee permission removals:", "استثناءات اختيارية لهذا الموظف:"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Muted,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        allowGrants.forEach { grant ->
+                            val perm = Permission(grant.action, grant.verb)
+                            val isRevoked = perm in revokedPermissions
+                            PosChip(
+                                selected = !isRevoked,
+                                enabled = enabled,
+                                onClick = {
+                                    revokedPermissions = if (isRevoked) revokedPermissions - perm else revokedPermissions + perm
+                                },
+                                label = BilingualRtlFormatting.isolateCode("${grant.action.name}/${grant.verb.name}"),
+                            )
+                        }
                     }
                 }
             }
@@ -556,9 +620,12 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                     "مراجعة السياسة التالية: ${BilingualRtlFormatting.isolateCode(nextRevDisplay)} · الصلاحيات الفعلية: ${BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString())} · أقصى جلسات: ${BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())}",
                 ),
                 style = MaterialTheme.typography.bodySmall,
+                color = Muted,
             )
 
-            Button(
+            PosPrimaryButton(
+                text = roleText("Apply role template live", "تطبيق قالب الدور مباشرةً"),
+                glyph = Glyph.CHECK,
                 onClick = {
                     controller.applyRoleTemplateToSelectedEmployee(
                         token = token,
@@ -568,22 +635,9 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                     )
                 },
                 enabled = enabled && canIncrementRevision && previewCount != null,
-                modifier = Modifier.fillMaxWidth().touchTarget(),
-            ) {
-                Text(roleText("Apply role template live", "تطبيق قالب الدور مباشرةً"))
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-    }
-}
-
-@Composable
-private fun RoleEditorCard(content: @Composable () -> Unit) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 

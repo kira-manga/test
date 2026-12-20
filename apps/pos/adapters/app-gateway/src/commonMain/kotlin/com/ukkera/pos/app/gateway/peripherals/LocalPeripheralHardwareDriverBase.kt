@@ -2,6 +2,8 @@ package com.ukkera.pos.app.gateway.peripherals
 
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDrawerPin
+import com.ukkera.pos.app.gateway.setup.LocalSetupMonitor
+import com.ukkera.pos.app.gateway.setup.withSetupLock
 import com.ukkera.pos.app.peripherals.LocalLiveScaleReadResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralActionResult
 import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
@@ -15,6 +17,7 @@ import com.ukkera.pos.catalog.ScaleDecodeResultV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerDecodeResultV1
 import com.ukkera.pos.catalog.ScannerFramingConfigV1
+import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
 import com.ukkera.pos.catalog.SerialAsciiScannerDecoderV1
 import com.ukkera.pos.catalog.ToledoSicsScaleProtocolV1
@@ -24,6 +27,8 @@ import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** Outcome of a bounded single-line serial read from an OS serial/USB-CDC peripheral transport. */
 public sealed interface LocalSerialReadOutcome {
@@ -66,6 +71,136 @@ public interface LocalPeripheralByteTransport {
 }
 
 /**
+ * Station-local owner-only persistence seam for [LocalPeripheralStationConfig].
+ * Never stores credentials, tokens, or business state, and never grants Master financial authority.
+ * Must be omitted (`null`) in `TRAINING` mode so synthetic training never reads or mutates live hardware settings.
+ */
+public interface LocalPeripheralStationConfigStore {
+    public fun load(): LocalPeripheralStationConfig?
+    public fun save(config: LocalPeripheralStationConfig): Result<Unit>
+}
+
+/** Bounded JSON v1 codec for persisting [LocalPeripheralStationConfig] across restarts. */
+public object LocalPeripheralStationConfigCodecV1 {
+    public const val FILE_NAME: String = "peripheral-station-config.v1.json"
+    public const val DIR_NAME: String = "station-peripherals"
+    public const val MAX_BYTES: Int = 16 * 1024
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    @Serializable
+    private data class WireConfigV1(
+        val version: Int = 1,
+        val printerEnabled: Boolean = false,
+        val printerProtocol: String = LocalPrinterTransportProtocol.ESC_POS_TCP_9100.name,
+        val printerHost: String = "",
+        val printerPort: Int = 9100,
+        val printerDeviceEndpoint: String = "",
+        val printerColumns: Int = 42,
+        val printerConnectTimeoutMs: Int = 3_000,
+        val printerWriteTimeoutMs: Int = 5_000,
+        val drawerEnabled: Boolean = false,
+        val drawerPin: String = LocalDrawerPin.PIN_2.name,
+        val drawerOnTimeUnits: Int = 25,
+        val drawerOffTimeUnits: Int = 250,
+        val scannerEnabled: Boolean = true,
+        val scannerProtocol: String = ScannerProtocolV1.HID_KEYBOARD_WEDGE.name,
+        val scannerTerminator: String = ScannerLineTerminatorV1.CR_OR_LF.name,
+        val scannerPrefix: String = "",
+        val scannerSuffix: String = "",
+        val scannerEnforceBurstTiming: Boolean = false,
+        val scannerMaxInterKeystrokeMillis: Long = 80L,
+        val scannerSerialDevice: String = "",
+        val scaleEnabled: Boolean = true,
+        val scaleProtocol: String = ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL.name,
+        val scaleLabelPrefix: String = "20",
+        val scaleLabelHasInternalCheckDigit: Boolean = false,
+        val scaleSerialDevice: String = "",
+        val scaleBaudRate: Int = 9600,
+    )
+
+    public fun encodeBytes(config: LocalPeripheralStationConfig): ByteArray {
+        require(config.validate() == null) { config.validate() ?: "Invalid peripheral station config" }
+        val wire = WireConfigV1(
+            printerEnabled = config.printerEnabled,
+            printerProtocol = config.printerProtocol.name,
+            printerHost = config.printerHost,
+            printerPort = config.printerPort,
+            printerDeviceEndpoint = config.printerDeviceEndpoint,
+            printerColumns = config.printerColumns,
+            printerConnectTimeoutMs = config.printerConnectTimeoutMs,
+            printerWriteTimeoutMs = config.printerWriteTimeoutMs,
+            drawerEnabled = config.drawerEnabled,
+            drawerPin = config.drawerPin.name,
+            drawerOnTimeUnits = config.drawerOnTimeUnits,
+            drawerOffTimeUnits = config.drawerOffTimeUnits,
+            scannerEnabled = config.scannerEnabled,
+            scannerProtocol = config.scannerProtocol.name,
+            scannerTerminator = config.scannerTerminator.name,
+            scannerPrefix = config.scannerPrefix,
+            scannerSuffix = config.scannerSuffix,
+            scannerEnforceBurstTiming = config.scannerEnforceBurstTiming,
+            scannerMaxInterKeystrokeMillis = config.scannerMaxInterKeystrokeMillis,
+            scannerSerialDevice = config.scannerSerialDevice,
+            scaleEnabled = config.scaleEnabled,
+            scaleProtocol = config.scaleProtocol.name,
+            scaleLabelPrefix = config.scaleLabelPrefix,
+            scaleLabelHasInternalCheckDigit = config.scaleLabelHasInternalCheckDigit,
+            scaleSerialDevice = config.scaleSerialDevice,
+            scaleBaudRate = config.scaleBaudRate,
+        )
+        val encoded = json.encodeToString(WireConfigV1.serializer(), wire).encodeToByteArray()
+        require(encoded.size in 1..MAX_BYTES) { "Peripheral station config exceeds $MAX_BYTES bytes" }
+        return encoded
+    }
+
+    public fun decodeBytes(bytes: ByteArray): LocalPeripheralStationConfig? {
+        if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
+        val wire = runCatching {
+            json.decodeFromString(WireConfigV1.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
+        }.getOrNull() ?: return null
+        if (wire.version != 1) return null
+        val printerProtocol = runCatching { LocalPrinterTransportProtocol.valueOf(wire.printerProtocol) }.getOrNull() ?: return null
+        val drawerPin = runCatching { LocalDrawerPin.valueOf(wire.drawerPin) }.getOrNull() ?: return null
+        val scannerProtocol = runCatching { ScannerProtocolV1.valueOf(wire.scannerProtocol) }.getOrNull() ?: return null
+        val scannerTerminator = runCatching { ScannerLineTerminatorV1.valueOf(wire.scannerTerminator) }.getOrNull() ?: return null
+        val scaleProtocol = runCatching { ScaleProtocolV1.valueOf(wire.scaleProtocol) }.getOrNull() ?: return null
+        val config = LocalPeripheralStationConfig(
+            printerEnabled = wire.printerEnabled,
+            printerProtocol = printerProtocol,
+            printerHost = wire.printerHost,
+            printerPort = wire.printerPort,
+            printerDeviceEndpoint = wire.printerDeviceEndpoint,
+            printerColumns = wire.printerColumns,
+            printerConnectTimeoutMs = wire.printerConnectTimeoutMs,
+            printerWriteTimeoutMs = wire.printerWriteTimeoutMs,
+            drawerEnabled = wire.drawerEnabled,
+            drawerPin = drawerPin,
+            drawerOnTimeUnits = wire.drawerOnTimeUnits,
+            drawerOffTimeUnits = wire.drawerOffTimeUnits,
+            scannerEnabled = wire.scannerEnabled,
+            scannerProtocol = scannerProtocol,
+            scannerTerminator = scannerTerminator,
+            scannerPrefix = wire.scannerPrefix,
+            scannerSuffix = wire.scannerSuffix,
+            scannerEnforceBurstTiming = wire.scannerEnforceBurstTiming,
+            scannerMaxInterKeystrokeMillis = wire.scannerMaxInterKeystrokeMillis,
+            scannerSerialDevice = wire.scannerSerialDevice,
+            scaleEnabled = wire.scaleEnabled,
+            scaleProtocol = scaleProtocol,
+            scaleLabelPrefix = wire.scaleLabelPrefix,
+            scaleLabelHasInternalCheckDigit = wire.scaleLabelHasInternalCheckDigit,
+            scaleSerialDevice = wire.scaleSerialDevice,
+            scaleBaudRate = wire.scaleBaudRate,
+        )
+        return config.takeIf { it.validate() == null }
+    }
+}
+
+/**
  * Shared multiplatform peripheral hardware gateway coordinating ESC/POS receipt printing,
  * `ESC p` cash-drawer kick pulses, serial barcode scanning, and RS-232/USB-Serial scale polling (#731).
  *
@@ -76,20 +211,31 @@ public class LocalPeripheralHardwareDriverBase(
     override public val capabilities: LocalPeripheralDriverCapabilities,
     private val transport: LocalPeripheralByteTransport,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
+    private val configStore: LocalPeripheralStationConfigStore? = null,
 ) : LocalPeripheralHardwareGateway {
 
-    private val mutableConfig = MutableStateFlow(initialConfig)
+    private val effectiveInitialConfig: LocalPeripheralStationConfig =
+        runCatching { configStore?.load() }.getOrNull()
+            ?.takeIf { it.validate() == null }
+            ?: initialConfig
+
+    private val configMonitor = LocalSetupMonitor()
+    private val mutableConfig = MutableStateFlow(effectiveInitialConfig)
     override public val config: StateFlow<LocalPeripheralStationConfig> = mutableConfig.asStateFlow()
 
     @kotlin.concurrent.Volatile
-    private var serialScannerDecoder: SerialAsciiScannerDecoderV1 = buildSerialScannerDecoder(initialConfig)
+    private var serialScannerDecoder: SerialAsciiScannerDecoderV1 = buildSerialScannerDecoder(effectiveInitialConfig)
 
-    override public fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> {
+    override public fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> = withSetupLock(configMonitor) {
         val error = config.validate()
-        if (error != null) return Result.failure(IllegalArgumentException(error))
+        if (error != null) return@withSetupLock Result.failure(IllegalArgumentException(error))
+        if (configStore != null) {
+            val persisted = configStore.save(config)
+            if (persisted.isFailure) return@withSetupLock persisted
+        }
         mutableConfig.value = config
         serialScannerDecoder = buildSerialScannerDecoder(config)
-        return Result.success(Unit)
+        Result.success(Unit)
     }
 
     override public suspend fun printReceipt(document: LocalReceiptPrintDocument): LocalPeripheralActionResult {

@@ -25,6 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSError
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
+import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
@@ -900,6 +903,33 @@ internal fun excludeIosPathFromBackup(path: String) = memScoped {
     val err = alloc<ObjCObjectVar<NSError?>>()
     check(url.setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = err.ptr)) {
         "Failed to set NSURLIsExcludedFromBackupKey: ${err.value?.localizedDescription ?: "unknown error"}"
+    }
+    applyIosBackupFileProtection(path)
+}
+
+internal expect val iosBackupPhysicalDeviceTarget: Boolean
+
+internal fun applyIosBackupFileProtection(path: String) = memScoped {
+    val expected = checkNotNull(NSFileProtectionCompleteUntilFirstUserAuthentication) {
+        "NSFileProtectionCompleteUntilFirstUserAuthentication unavailable"
+    }
+    val key = checkNotNull(NSFileProtectionKey) { "NSFileProtectionKey unavailable" }
+    val err = alloc<ObjCObjectVar<NSError?>>()
+    val assigned = NSFileManager.defaultManager.setAttributes(
+        attributes = mapOf<Any?, Any?>(key to expected),
+        ofItemAtPath = path,
+        error = err.ptr,
+    )
+    if (iosBackupPhysicalDeviceTarget) {
+        check(assigned) {
+            "Failed to set NSFileProtectionCompleteUntilFirstUserAuthentication: ${err.value?.localizedDescription ?: "unknown error"}"
+        }
+        val observedErr = alloc<ObjCObjectVar<NSError?>>()
+        val attrs = NSFileManager.defaultManager.attributesOfItemAtPath(path, error = observedErr.ptr)
+        val observed = attrs?.get(key) as? String
+        check(observed == expected) {
+            "iOS backup file protection missing or mismatched: expected=$expected observed=${observed ?: "absent"}"
+        }
     }
 }
 

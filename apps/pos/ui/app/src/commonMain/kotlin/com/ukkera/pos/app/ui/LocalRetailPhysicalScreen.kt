@@ -1,22 +1,22 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,15 +60,43 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
             controller.sampleInstruction(token) // Withdraw-only display sampling; never a grant.
         }
     }
-    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(when (parent.workflow) {
-                LocalWorkflow.FOOD -> if (foodRefundLane) retailText("Accepted FOOD cash-refund payout and same-cashier recovery", "صرف رد نقدية الطعام المقبول والاسترداد للموظف نفسه")
-                    else retailText("Food cash collection and linked-evidence reconciliation", "تحصيل نقدية الطعام وتسوية الأدلة المرتبطة")
-                LocalWorkflow.RETURNS -> retailText("Accepted retail refund payout and same-ID reconciliation", "صرف رد التجزئة المقبول والتسوية بنفس المعرف")
-                LocalWorkflow.EXCEPTIONS -> retailText("Supervisor physical payment & refund reconciliation", "تسوية المشرف للمدفوعات والمرتجعات الفعلية")
-                else -> retailText("Retail collection, refund and reconciliation", "تحصيل التجزئة والرد والتسوية")
-            })
+    val live = state.instruction
+    val hasActiveWork = live != null ||
+        state.busy == LocalRetailBusy.STARTING ||
+        state.working ||
+        state.problem != null ||
+        state.inputProblem ||
+        state.notice != null ||
+        state.capture != null ||
+        state.preview != null ||
+        state.saved.isNotEmpty() ||
+        state.selected != null ||
+        state.progress != null ||
+        state.payment != null ||
+        state.duesLoaded ||
+        state.pendingLoaded ||
+        state.facts.isNotEmpty() ||
+        state.review != null
+    val panelTitle = when (parent.workflow) {
+        LocalWorkflow.FOOD -> if (foodRefundLane) retailText("Food cash-refund payout & recovery", "صرف رد نقدية الطعام والاسترداد")
+            else retailText("Food cash collection & reconciliation", "تحصيل نقدية الطعام والتسوية")
+        LocalWorkflow.RETURNS -> retailText("Refund payout & reconciliation", "صرف المرتجعات والتسوية")
+        LocalWorkflow.EXCEPTIONS -> retailText("Supervisor payment & refund reconciliation", "تسوية المشرف للمدفوعات والمرتجعات")
+        else -> retailText("Retail collection, refund & reconciliation", "تحصيل التجزئة والرد والتسوية")
+    }
+    val panelSubtitle = when (parent.workflow) {
+        LocalWorkflow.FOOD -> if (foodRefundLane) retailText("Prepare or recover accepted food cash refunds", "إعداد أو استرداد ردود نقدية الطعام المقبولة")
+            else retailText("Prepare cash collections, read pending facts, or run supervisor review", "إعداد التحصيل النقدي أو قراءة المعلقات أو مراجعة المشرف")
+        LocalWorkflow.RETURNS -> retailText("Review refunds and recover pending payouts", "مراجعة المبالغ المستردة واستعادة المدفوعات المعلّقة")
+        LocalWorkflow.EXCEPTIONS -> retailText("Inspect pending physical observations and audited supervisor reviews", "فحص الإفادات الفعلية المعلقة ومراجعات المشرف المدققة")
+        else -> retailText("Prepare collections, refund payouts, or recover saved physical observations", "إعداد التحصيل أو صرف الردود أو استرداد الإفادات الفعلية المحفوظة")
+    }
+    val bodyContent: @Composable ColumnScope.() -> Unit = {
+        ExpandableDetailsSection(
+            title = retailText("Physical payment & audit rules", "قواعد التحصيل والتدقيق الفعلي"),
+            subtitle = retailText("Separate instruction, capture, retention and SQL application rules", "قواعد فصل التعليمات والتسجيل والحفظ والتطبيق المالي"),
+            initiallyExpanded = false,
+        ) {
             if (foodRefundLane) Notice(retailText(
                 "Pay only genuine accepted whole-unsent FOOD actual-CASH dues, never the unpaid quoted total. The current paying cashier/session is checked independently of the former order owner. Prepared/served remedies, alternative tender and foreign-custody takeover remain unavailable.",
                 "ادفع فقط مستحقات الطعام النقدية الفعلية المقبولة لإلغاء الطلب الكامل غير المرسل، وليس باقي التسعير غير المدفوع. تُفحص جلسة وموظف الدفع الحاليان مستقلين عن مالك الطلب السابق. تظل معالجات الطعام المحضر أو المقدم والوسائل البديلة والاستحواذ على عهدة موظف آخر غير متاحة."))
@@ -80,122 +108,131 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 "للصرف فقط: استخدم التزامات تجزئة مقبولة فعلًا وتخصيصات وسائل الدفع الأصلية. تُفحص الصلاحية الحالية والمصدر وعهدة الجلسة الدافعة مجددًا. لا يؤهّل هذا القسم مرتجعًا أو يقبله، ولا يعيد المخزون أو ينفذ استبدالًا أو يعرض تعليمات تحصيل أو طعام؛ يظل غياب الحقوق أو مصدر الإيصال غير متاح."))
             Notice(retailText("An instruction, a captured observation, native retention and SQL financial application are different steps. No replay or recovery read authorizes another physical action.",
                 "التعليمات والإفادة المسجلة والحفظ الأصلي والتطبيق المالي في قاعدة البيانات خطوات مختلفة. لا يجيز الاسترداد أو إعادة عرض نتيجة تنفيذ حركة فعلية جديدة."))
-            if (state.working) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(retailText("Waiting for the original request. Lock remains available; leaving never erases its durable evidence.",
-                    "بانتظار الطلب الأصلي. يظل القفل متاحًا؛ المغادرة لا تمحو أدلته الدائمة."), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        if (state.working) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(retailText("Waiting for the original request. Lock remains available; leaving never erases its durable evidence.",
+                "بانتظار الطلب الأصلي. يظل القفل متاحًا؛ المغادرة لا تمحو أدلته الدائمة."),
+                style = MaterialTheme.typography.bodySmall, color = Muted,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        state.problem?.let { Notice(localProblem(it), caution = true) }
+        if (state.inputProblem) Notice(retailText("Choose an actual outcome, complete its exact fields and explicitly confirm. Amounts use at most two decimal places; no rounding is performed.",
+            "اختر النتيجة الفعلية وأكمل حقولها الدقيقة ثم أكد صراحةً. للمبالغ منزلتان عشريتان كحد أقصى دون تقريب."), caution = true)
+        state.notice?.let { Notice(language.text(it), caution = true) }
+        if (live != null || state.busy == LocalRetailBusy.STARTING) {
+            if (live != null && controller.instructionCurrent(token)) {
+                Text(if (live.kind == LocalRetailPhysicalKind.PAYMENT)
+                    retailText("ONE LIVE COLLECTION INSTRUCTION", "تعليمات تحصيل واحدة سارية")
+                else retailText("ONE LIVE REFUND INSTRUCTION", "تعليمات رد واحدة سارية"),
+                    style = MaterialTheme.typography.titleLarge, color = TextPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                RetailInstructionDetails(live)
+                Notice(retailText("Perform only this displayed action once. If it already happened, do NOT repeat it. Record the actual evidence below. If these closed choices cannot express what happened, choose UNKNOWN; never invent a matching payment.",
+                    "نفذ الحركة المعروضة مرة واحدة فقط. إذا حدثت بالفعل فلا تكررها. سجل الدليل الفعلي أدناه. إذا لم تعبّر الخيارات المحددة عما حدث فاختر غير معلوم؛ لا تختلق دفعة مطابقة."), caution = true)
+                RetailObservationEditor(live, state.observation, parentReady && !state.working, resolution = false,
+                    choose = { controller.chooseObservation(it, token) },
+                    change = { field, value -> controller.changeInput(field, value, token) },
+                    confirm = { controller.confirmObservation(it, token) })
+                PosPrimaryButton(
+                    text = retailText("Capture this original observation now", "تسجيل هذه الإفادة الأصلية الآن"),
+                    onClick = { controller.capture(token) },
+                    enabled = parentReady && !state.working && state.observation.confirmed,
+                )
+            } else Notice(retailText("No live instruction is available here. Waiting, expiry or a missing display does not mean that no human action occurred.",
+                "لا توجد تعليمات سارية هنا. الانتظار أو انتهاء الصلاحية أو غياب العرض لا يعني عدم حدوث حركة بشرية."), caution = true)
+            OutlinedButton(onClick = { controller.endInstruction(token) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                Text(retailText("End instruction / stop waiting — preserve evidence", "إنهاء التعليمات أو الانتظار — مع حفظ الأدلة"))
             }
-            state.problem?.let { Notice(localProblem(it), caution = true) }
-            if (state.inputProblem) Notice(retailText("Choose an actual outcome, complete its exact fields and explicitly confirm. Amounts use at most two decimal places; no rounding is performed.",
-                "اختر النتيجة الفعلية وأكمل حقولها الدقيقة ثم أكد صراحةً. للمبالغ منزلتان عشريتان كحد أقصى دون تقريب."), caution = true)
-            state.notice?.let { Notice(language.text(it), caution = true) }
-            val live = state.instruction
-            if (live != null || state.busy == LocalRetailBusy.STARTING) {
-                if (live != null && controller.instructionCurrent(token)) {
-                    Text(if (live.kind == LocalRetailPhysicalKind.PAYMENT)
-                        retailText("ONE LIVE COLLECTION INSTRUCTION", "تعليمات تحصيل واحدة سارية")
-                    else retailText("ONE LIVE REFUND INSTRUCTION", "تعليمات رد واحدة سارية"),
-                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                    RetailInstructionDetails(live)
-                    Notice(retailText("Perform only this displayed action once. If it already happened, do NOT repeat it. Record the actual evidence below. If these closed choices cannot express what happened, choose UNKNOWN; never invent a matching payment.",
-                        "نفذ الحركة المعروضة مرة واحدة فقط. إذا حدثت بالفعل فلا تكررها. سجل الدليل الفعلي أدناه. إذا لم تعبّر الخيارات المحددة عما حدث فاختر غير معلوم؛ لا تختلق دفعة مطابقة."), caution = true)
-                    RetailObservationEditor(live, state.observation, parentReady && !state.working, resolution = false,
-                        choose = { controller.chooseObservation(it, token) },
-                        change = { field, value -> controller.changeInput(field, value, token) },
-                        confirm = { controller.confirmObservation(it, token) })
-                    Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Capture this original observation now", "تسجيل هذه الإفادة الأصلية الآن")) }
-                } else Notice(retailText("No live instruction is available here. Waiting, expiry or a missing display does not mean that no human action occurred.",
-                    "لا توجد تعليمات سارية هنا. الانتظار أو انتهاء الصلاحية أو غياب العرض لا يعني عدم حدوث حركة بشرية."), caution = true)
-                OutlinedButton(onClick = { controller.endInstruction(token) }, modifier = Modifier.touchTarget()) {
-                    Text(retailText("End instruction / stop waiting — preserve evidence", "إنهاء التعليمات أو الانتظار — مع حفظ الأدلة"))
-                }
-            } else {
-                state.capture?.let { captured ->
-                    Notice(when (captured) {
-                        is LocalRetailPhysicalCapture.CapturedInMemory -> retailText(
-                            "Observation captured in process memory ONLY. Durable native retention, SQL intake and financial application have NOT been confirmed by this display. Do not repeat the action.",
-                            "حُفظت الإفادة في ذاكرة العملية فقط. لم يؤكد هذا العرض الحفظ الأصلي الدائم أو الإدخال لقاعدة البيانات أو التطبيق المالي. لا تكرر الحركة.")
-                        LocalRetailPhysicalCapture.InvalidInput -> retailText("That capture accepted no valid body. The earlier physical outcome remains unresolved; do not infer NOT PAID or repeat the action.",
-                            "لم يقبل ذلك التسجيل إفادة صالحة. تظل النتيجة الفعلية السابقة غير محسومة؛ لا تفترض عدم الدفع ولا تكرر الحركة.")
-                        LocalRetailPhysicalCapture.Rejected -> retailText("Original capture was not granted. No outcome is inferred; preserve the original IDs and reconcile.",
-                            "لم يُمنح تسجيل الإفادة الأصلية. لا تُستنتج أي نتيجة؛ احتفظ بالمعرفات الأصلية وسوِّ الحالة.")
-                        LocalRetailPhysicalCapture.Uncertain -> retailText("Capture disposition is UNCERTAIN. Its native owner retains any candidate. Do not retry capture or start another physical action.",
-                            "حالة التسجيل غير مؤكدة. يحتفظ المالك الأصلي بأي إفادة محتملة. لا تكرر التسجيل ولا تبدأ حركة فعلية أخرى.")
-                    }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                    state.operationId?.let { id ->
-                        IdentifierText(retailText("Original observation operation", "عملية الإفادة الأصلية"), id.value)
-                        OutlinedButton(onClick = { controller.recover(id, token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                            Text(retailText("Read authenticated SQL progress only", "قراءة تقدم قاعدة البيانات المصرح به فقط"))
-                        }
+        } else {
+            state.capture?.let { captured ->
+                Notice(when (captured) {
+                    is LocalRetailPhysicalCapture.CapturedInMemory -> retailText(
+                        "Observation captured in process memory ONLY. Durable native retention, SQL intake and financial application have NOT been confirmed by this display. Do not repeat the action.",
+                        "حُفظت الإفادة في ذاكرة العملية فقط. لم يؤكد هذا العرض الحفظ الأصلي الدائم أو الإدخال لقاعدة البيانات أو التطبيق المالي. لا تكرر الحركة.")
+                    LocalRetailPhysicalCapture.InvalidInput -> retailText("That capture accepted no valid body. The earlier physical outcome remains unresolved; do not infer NOT PAID or repeat the action.",
+                        "لم يقبل ذلك التسجيل إفادة صالحة. تظل النتيجة الفعلية السابقة غير محسومة؛ لا تفترض عدم الدفع ولا تكرر الحركة.")
+                    LocalRetailPhysicalCapture.Rejected -> retailText("Original capture was not granted. No outcome is inferred; preserve the original IDs and reconcile.",
+                        "لم يُمنح تسجيل الإفادة الأصلية. لا تُستنتج أي نتيجة؛ احتفظ بالمعرفات الأصلية وسوِّ الحالة.")
+                    LocalRetailPhysicalCapture.Uncertain -> retailText("Capture disposition is UNCERTAIN. Its native owner retains any candidate. Do not retry capture or start another physical action.",
+                        "حالة التسجيل غير مؤكدة. يحتفظ المالك الأصلي بأي إفادة محتملة. لا تكرر التسجيل ولا تبدأ حركة فعلية أخرى.")
+                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                state.operationId?.let { id ->
+                    IdentifierText(retailText("Original observation operation", "عملية الإفادة الأصلية"), id.value)
+                    OutlinedButton(onClick = { controller.recover(id, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                        Text(retailText("Read authenticated SQL progress only", "قراءة تقدم قاعدة البيانات المصرح به فقط"))
                     }
                 }
-                state.preview?.let { preview ->
-                    Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium)
+            }
+            state.preview?.let { preview ->
+                PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+                    Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     IdentifierText(retailText("Immutable operation ID", "معرف العملية الثابت"), preview.operationId.value)
                     RetailValues(preview.summary)
                     Notice(retailText("Saving does not submit this command and does not instruct anyone to take or pay money.",
                         "الحفظ لا يرسل هذا الأمر ولا يوجه أحدًا لتحصيل أو دفع مال."))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { controller.stage(token) }, enabled = parentReady && !state.working, modifier = Modifier.touchTarget()) {
-                            Text(if (preview.saveAttempted) retailText("Retry saving SAME ID and body", "إعادة حفظ نفس المعرف والإفادة")
-                            else retailText("Durably save this exact request", "حفظ هذا الطلب الدقيق بشكل دائم"))
-                        }
+                        PosPrimaryButton(
+                            text = if (preview.saveAttempted) retailText("Retry saving SAME ID and body", "إعادة حفظ نفس المعرف والإفادة")
+                            else retailText("Durably save this exact request", "حفظ هذا الطلب الدقيق بشكل دائم"),
+                            onClick = { controller.stage(token) },
+                            enabled = parentReady && !state.working,
+                        )
                         if (!preview.saveAttempted) OutlinedButton(onClick = { controller.discardPreview(token) }, enabled = !state.working,
-                            modifier = Modifier.touchTarget()) { Text(retailText("Discard unsaved preview", "إهمال المعاينة غير المحفوظة")) }
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Discard unsaved preview", "إهمال المعاينة غير المحفوظة")) }
                     }
                 }
-                val operations = listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
-                operations.forEach { saved -> key(saved.operationId.value) {
-                    if (refundOnly && saved.financialKind == null) Notice(retailText(
-                        "Saved supervisor review: its financial kind is not asserted before the separate audit. It is never a payout instruction.",
-                        "مراجعة مشرف محفوظة: لا يُفترض نوعها المالي قبل التدقيق المنفصل. ليست تعليمات صرف."))
-                    RetailSavedCard(saved, ready, start = { controller.start(saved.operationId, token) },
-                        sql = { controller.continueSql(saved.operationId, token) }, recover = { controller.recover(saved.operationId, token) })
-                } }
-                state.progress?.let { progress ->
-                    RetailProgress(progress)
-                    if (!refundOnly && progress.collectionId != null) OutlinedButton(onClick = openCollection, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(retailText("Open current collection / separate sale finalization", "فتح التحصيل الحالي وتثبيت البيع المنفصل"))
-                    }
-                    RetailApplicationAction(progress, controller, token, ready)
-                    if (state.selected?.recorded == true && state.selected?.operationId == progress.operationId) OutlinedButton(
-                        onClick = { controller.acknowledge(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(retailText("Acknowledge displayed result on this client only", "الإقرار بالنتيجة المعروضة على هذا العميل فقط"))
-                    }
+            }
+            val operations = listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
+            operations.forEach { saved -> key(saved.operationId.value) {
+                if (refundOnly && saved.financialKind == null) Notice(retailText(
+                    "Saved supervisor review: its financial kind is not asserted before the separate audit. It is never a payout instruction.",
+                    "مراجعة مشرف محفوظة: لا يُفترض نوعها المالي قبل التدقيق المنفصل. ليست تعليمات صرف."))
+                RetailSavedCard(saved, ready, start = { controller.start(saved.operationId, token) },
+                    sql = { controller.continueSql(saved.operationId, token) }, recover = { controller.recover(saved.operationId, token) })
+            } }
+            state.progress?.let { progress ->
+                RetailProgress(progress)
+                if (!refundOnly && progress.collectionId != null) OutlinedButton(onClick = openCollection, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    Text(retailText("Open current collection / separate sale finalization", "فتح التحصيل الحالي وتثبيت البيع المنفصل"))
                 }
-                if (foodRefundLane) {
-                    FoodRefundPhysicalReadPanel(state, controller, token, ready)
-                    FoodRefundSupervisorPanel(state, controller, token, ready)
-                } else {
-                SectionHeading(retailText("Current authorized read controls", "عناصر القراءة المصرح بها حاليًا"))
+                RetailApplicationAction(progress, controller, token, ready)
+                if (state.selected?.recorded == true && state.selected?.operationId == progress.operationId) OutlinedButton(
+                    onClick = { controller.acknowledge(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    Text(retailText("Acknowledge displayed result on this client only", "الإقرار بالنتيجة المعروضة على هذا العميل فقط"))
+                }
+            }
+            if (foodRefundLane) {
+                FoodRefundPhysicalReadPanel(state, controller, token, ready)
+                FoodRefundSupervisorPanel(state, controller, token, ready)
+            } else {
+                CardHeading(retailText("Current authorized read controls", "عناصر القراءة المصرح بها حاليًا"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!refundOnly && parent.reference?.kind == LocalRecordKind.ORDER) OutlinedButton(onClick = { controller.beginCollection(token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Prepare positive collection / stock reservation", "إعداد التحصيل وحجز المخزون")) }
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Prepare positive collection / stock reservation", "إعداد التحصيل وحجز المخزون")) }
                     if (!refundOnly && (parent.reference?.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.FOOD_COLLECTION) ||
                         parent.workflow == LocalWorkflow.FOOD && parent.foodQuery is LocalFoodUiQuery.Collection || state.progress?.collectionId != null)) OutlinedButton(
-                        onClick = { controller.loadPayment(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                        onClick = { controller.loadPayment(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Read remaining amount and current tenders", "قراءة المبلغ المتبقي ووسائل الدفع الحالية"))
                     }
-                    if (parent.workflow != LocalWorkflow.FOOD) OutlinedButton(onClick = { controller.loadRefunds(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                    if (parent.workflow != LocalWorkflow.FOOD) OutlinedButton(onClick = { controller.loadRefunds(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Read own accepted-return dues", "قراءة مستحقات المرتجعات المقبولة الخاصة"))
                     }
                     if (refundOnly && parent.reference?.let { it.kind == LocalRecordKind.RETURN_FINANCE && it.parentId != null } == true) OutlinedButton(
-                        onClick = { controller.loadAcceptedRefunds(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                        onClick = { controller.loadAcceptedRefunds(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Read this accepted return's actual payout dues", "قراءة مستحقات الصرف الفعلية لهذا المرتجع المقبول"))
                     }
-                    OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                    OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(if (parent.workflow == LocalWorkflow.FOOD)
                             retailText("Read saved FOOD requests + own ORIGINAL pending (replaces page)", "قراءة طلبات الطعام المحفوظة والأصول المعلقة الخاصة — تستبدل الصفحة")
                         else if (refundOnly) retailText("Read refund requests + own REFUND SQL pending", "قراءة طلبات الرد وإفادات الرد الخاصة المعلقة")
                         else retailText("Read saved requests + own SQL pending (first page)", "قراءة الطلبات المحفوظة والمعلقات الخاصة — الصفحة الأولى"))
                     }
                     if (parent.workflow == LocalWorkflow.FOOD) OutlinedButton(
-                        onClick = { controller.loadPending(token, resolutions = true) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                        onClick = { controller.loadPending(token, resolutions = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Read own FOOD RESOLUTION pending (replaces page)", "قراءة تسويات الطعام المعلقة الخاصة — تستبدل الصفحة"))
                     }
                     if (state.nextFactAfter != null) OutlinedButton(onClick = { controller.loadPending(token, true) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) {
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(if (state.resolutionPendingPage)
                             retailText("Next own FOOD RESOLUTION page (replaces page)", "صفحة تسويات الطعام الخاصة التالية — تستبدل الصفحة")
                         else if (parent.workflow == LocalWorkflow.FOOD)
@@ -205,91 +242,126 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     }
                 }
                 if (!refundOnly) state.payment?.let { context ->
+                    HorizontalDivider(color = Outline)
                     IdentifierText(retailText("Current collection", "التحصيل الحالي"), context.collectionId.value)
-                    Text(retailText("Remaining: ${retailMoney(context.remaining)}", "المتبقي: ${retailMoney(context.remaining)}"))
+                    Text(retailText("Remaining: ${retailMoney(context.remaining)}", "المتبقي: ${BilingualRtlFormatting.isolateCode(retailMoney(context.remaining))}"),
+                        style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     RetailInput(state.paymentAmount, retailText("This partial/split payment amount", "مبلغ هذه الدفعة الجزئية أو المقسمة"), ready, decimal = true) {
                         controller.changeInput(LocalRetailInput.AMOUNT, it, token)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = state.tenderId == null, onClick = { controller.chooseTender(null, token) }, enabled = ready,
-                            label = { Text(retailText("Cash", "نقدي")) }, modifier = Modifier.touchTarget())
-                        context.externalTenders.forEach { choice -> FilterChip(selected = state.tenderId == choice.id,
-                            onClick = { controller.chooseTender(choice.id, token) }, enabled = ready,
-                            label = { Text(language.text(choice.label)) }, modifier = Modifier.touchTarget()) }
+                        PosChip(
+                            selected = state.tenderId == null,
+                            onClick = { controller.chooseTender(null, token) },
+                            enabled = ready,
+                            label = retailText("Cash", "نقدي"),
+                        )
+                        context.externalTenders.forEach { choice ->
+                            PosChip(
+                                selected = state.tenderId == choice.id,
+                                onClick = { controller.chooseTender(choice.id, token) },
+                                enabled = ready,
+                                label = language.text(choice.label),
+                            )
+                        }
                     }
                     context.tenderProblem?.let { Notice(localProblem(it), caution = true) }
                     if (context.nextAfter != null) OutlinedButton(onClick = { controller.loadPayment(token, true) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Next current tender page (replaces choices)", "صفحة وسائل الدفع التالية — تستبدل الخيارات")) }
-                    Button(onClick = { controller.preparePayment(token) }, enabled = ready && context.remaining.minor > 0L,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Prepare one payment request — no action yet", "إعداد طلب دفعة واحدة — لا حركة بعد")) }
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Next current tender page (replaces choices)", "صفحة وسائل الدفع التالية — تستبدل الخيارات")) }
+                    PosPrimaryButton(
+                        text = retailText("Prepare one payment request — no action yet", "إعداد طلب دفعة واحدة — لا حركة بعد"),
+                        onClick = { controller.preparePayment(token) },
+                        enabled = ready && context.remaining.minor > 0L,
+                    )
                 }
                 if (state.duesLoaded) RetailRefundReadPage(state, controller, token, ready)
                 if (state.pendingLoaded && parent.workflow == LocalWorkflow.FOOD) Text(if (state.resolutionPendingPage)
                     retailText("Current page: own linked FOOD resolutions only; originals use a separate replacing read.", "الصفحة الحالية لتسويات الطعام المرتبطة الخاصة فقط؛ تُقرأ الأصول منفصلًا مع استبدال الصفحة.")
-                else retailText("Current page: own FOOD originals only; linked resolutions use a separate replacing read.", "الصفحة الحالية لأصول الطعام الخاصة فقط؛ تُقرأ التسويات المرتبطة منفصلًا مع استبدال الصفحة."))
+                else retailText("Current page: own FOOD originals only; linked resolutions use a separate replacing read.", "الصفحة الحالية لأصول الطعام الخاصة فقط؛ تُقرأ التسويات المرتبطة منفصلًا مع استبدال الصفحة."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (state.pendingLoaded && refundOnly) Text(retailText(
                     "Current SQL page: refund facts only, with the actual underlying scan cursor preserved. Saved untyped reviews remain separate from physical payout. An empty filtered page may still have a next page.",
-                    "صفحة قاعدة البيانات الحالية لإفادات الرد فقط، مع حفظ مؤشر المسح الفعلي. المراجعات غير المحددة النوع منفصلة عن الصرف الفعلي. قد تكون الصفحة فارغة مع وجود صفحة تالية."))
+                    "صفحة قاعدة البيانات الحالية لإفادات الرد فقط، مع حفظ مؤشر المسح الفعلي. المراجعات غير المحددة النوع منفصلة عن الصرف الفعلي. قد تكون الصفحة فارغة مع وجود صفحة تالية."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (state.pendingLoaded && state.facts.isEmpty()) Text(retailText("No own pending SQL facts in this page. Native evidence may still be pending; check the next page if offered.",
-                    "لا توجد إفادات معلقة خاصة في صفحة قاعدة البيانات هذه. قد تظل أدلة أصلية معلقة؛ افحص الصفحة التالية إن توفرت."))
+                    "لا توجد إفادات معلقة خاصة في صفحة قاعدة البيانات هذه. قد تظل أدلة أصلية معلقة؛ افحص الصفحة التالية إن توفرت."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
                 state.facts.forEach { fact ->
                     RetailProgress(fact)
                     RetailApplicationAction(fact, controller, token, ready)
                 }
-                SectionHeading(retailText("Same-ID recovery / separately audited supervisor review", "الاسترداد بنفس المعرف ومراجعة المشرف المدققة منفصلًا"))
+                HorizontalDivider(color = Outline)
+                CardHeading(retailText("Same-ID recovery / separately audited supervisor review", "الاسترداد بنفس المعرف ومراجعة المشرف المدققة منفصلًا"))
                 RetailInput(state.recoveryId, if (refundOnly)
                     retailText("Existing refund observation ID or saved refund/review operation", "معرف إفادة رد أصلية أو عملية رد أو مراجعة محفوظة")
                 else retailText("Original observation ID (or saved operation ID for own recovery)",
                     "معرف الإفادة الأصلية — أو معرف عملية محفوظة للاسترداد الخاص"), ready) { controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                    OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Read own SQL result / fact only", "قراءة النتيجة أو الإفادة الخاصة فقط"))
                     }
-                    OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, modifier = Modifier.touchTarget()) {
+                    OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(if (parent.workflow == LocalWorkflow.FOOD)
                             retailText("Prepare audited FOOD supervisor review", "إعداد مراجعة مشرف للطعام مدققة")
                         else retailText("Prepare audited supervisor review", "إعداد مراجعة المشرف المدققة"))
                     }
                     if (parent.workflow == LocalWorkflow.FOOD) OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) {
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(retailText("Prepare audited FOOD REFUND supervisor Review", "إعداد مراجعة مشرف مدققة لرد الطعام"))
                     }
                     if (state.reviewedOriginalId != null && state.reviewedSubject != null) OutlinedButton(onClick = { controller.reviewOriginal(token, true) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) {
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(if (state.reviewedSubject == LocalPaymentSubject.FOOD)
                             retailText("Prepare FRESH audited FOOD review of original", "إعداد مراجعة طعام مدققة جديدة للأصل")
                         else retailText("Prepare FRESH audited review of original", "إعداد مراجعة مدققة جديدة للأصل"))
                     }
                 }
                 state.review?.let { review ->
-                    Text(retailText("Historical audited review — NOT an instruction", "مراجعة مدققة تاريخية — ليست تعليمات حركة"), style = MaterialTheme.typography.titleMedium)
-                    review.reviewDisplay?.let { RetailInstructionDetails(it) }
-                    review.originalActorId?.let { IdentifierText(retailText("Immutable original custodian", "موظف العهدة الأصلي الثابت"), it.value) }
-                    review.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
-                    RetailValues(review.reviewValues)
-                    val usable = !refundOnly || review.financialKind == LocalRetailFinancialKind.REFUND &&
-                        review.subject == LocalPaymentSubject.RETAIL && review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND
-                    if (!usable) Notice(retailText("The audited target is not a retail refund. It remains read-only in this payout-only panel; no collection, resolution or accounting is reinterpreted as a refund.",
-                        "الهدف المدقق ليس رد تجزئة. يظل للقراءة فقط في قسم الصرف؛ لا يُعاد تفسير التحصيل أو التسوية أو المحاسبة كمرتجع."), caution = true)
-                    if (usable && !review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Prepare supervised ORIGINAL application — SQL only", "إعداد تطبيق الأصل بإشراف — قاعدة البيانات فقط")) }
-                    if (usable && review.resolutionRecorded && review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(retailText("Prepare supervised RESOLUTION application — SQL only", "إعداد تطبيق التسوية بإشراف — قاعدة البيانات فقط")) }
-                    val display = review.reviewDisplay
-                    if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
-                        Notice(retailText("Resolve evidence about the OLD action, using its already reserved resolution ID. Do not perform another collection or refund. After recording resolution, request a fresh audited review before applying it.",
-                            "سوِّ دليل الحركة السابقة باستخدام معرف التسوية المحجوز بالفعل. لا تنفذ تحصيلًا أو ردًا جديدًا. بعد تسجيل التسوية اطلب مراجعة مدققة جديدة قبل تطبيقها."), caution = true)
-                        RetailObservationEditor(display, state.observation, ready, resolution = true,
-                            choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
-                            confirm = { controller.confirmObservation(it, token) })
-                        Button(onClick = { controller.resolve(token) }, enabled = ready && state.observation.confirmed, modifier = Modifier.touchTarget()) {
-                            Text(retailText("Prepare this fixed-ID resolution — no new action", "إعداد هذه التسوية بالمعرف الثابت — دون حركة جديدة"))
+                    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+                        Text(retailText("Historical audited review — NOT an instruction", "مراجعة مدققة تاريخية — ليست تعليمات حركة"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        review.reviewDisplay?.let { RetailInstructionDetails(it) }
+                        review.originalActorId?.let { IdentifierText(retailText("Immutable original custodian", "موظف العهدة الأصلي الثابت"), it.value) }
+                        review.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
+                        RetailValues(review.reviewValues)
+                        val usable = !refundOnly || review.financialKind == LocalRetailFinancialKind.REFUND &&
+                            review.subject == LocalPaymentSubject.RETAIL && review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND
+                        if (!usable) Notice(retailText("The audited target is not a retail refund. It remains read-only in this payout-only panel; no collection, resolution or accounting is reinterpreted as a refund.",
+                            "الهدف المدقق ليس رد تجزئة. يظل للقراءة فقط في قسم الصرف؛ لا يُعاد تفسير التحصيل أو التسوية أو المحاسبة كمرتجع."), caution = true)
+                        if (usable && !review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = ready,
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Prepare supervised ORIGINAL application — SQL only", "إعداد تطبيق الأصل بإشراف — قاعدة البيانات فقط")) }
+                        if (usable && review.resolutionRecorded && review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) }, enabled = ready,
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Prepare supervised RESOLUTION application — SQL only", "إعداد تطبيق التسوية بإشراف — قاعدة البيانات فقط")) }
+                        val display = review.reviewDisplay
+                        if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
+                            Notice(retailText("Resolve evidence about the OLD action, using its already reserved resolution ID. Do not perform another collection or refund. After recording resolution, request a fresh audited review before applying it.",
+                                "سوِّ دليل الحركة السابقة باستخدام معرف التسوية المحجوز بالفعل. لا تنفذ تحصيلًا أو ردًا جديدًا. بعد تسجيل التسوية اطلب مراجعة مدققة جديدة قبل تطبيقها."), caution = true)
+                            RetailObservationEditor(display, state.observation, ready, resolution = true,
+                                choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
+                                confirm = { controller.confirmObservation(it, token) })
+                            PosPrimaryButton(
+                                text = retailText("Prepare this fixed-ID resolution — no new action", "إعداد هذه التسوية بالمعرف الثابت — دون حركة جديدة"),
+                                onClick = { controller.resolve(token) },
+                                enabled = ready && state.observation.confirmed,
+                            )
                         }
                     }
                 }
-                }
             }
         }
+    }
+    if (hasActiveWork) {
+        PosCard(padding = PaddingValues(18.dp)) {
+            CardHeading(panelTitle, panelSubtitle)
+            bodyContent()
+        }
+    } else {
+        ExpandableDetailsSection(
+            title = panelTitle,
+            subtitle = panelSubtitle,
+            initiallyExpanded = false,
+            tag = "retail-physical-panel-disclosure",
+            content = bodyContent,
+        )
     }
 }
 
@@ -298,28 +370,28 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
 @Composable
 private fun FoodRefundSupervisorPanel(state: LocalRetailWorkspace, controller: LocalRetailPhysicalController,
     token: NavigationToken, enabled: Boolean) {
-    SectionHeading(retailText("Separately audited FOOD refund recovery", "استرداد رد الطعام المدقق منفصلًا"))
+    CardHeading(retailText("Separately audited FOOD refund recovery", "استرداد رد الطعام المدقق منفصلًا"))
     RetailInput(state.recoveryId, retailText("Original FOOD refund observation ID", "معرف إفادة رد الطعام الأصلية"), enabled) {
         controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token)
     }
-    OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+    OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
         Text(retailText("Review refund evidence", "مراجعة أدلة رد المبلغ"))
     }
     val review = state.review?.takeIf { it.subject == LocalPaymentSubject.FOOD && it.financialKind == LocalRetailFinancialKind.REFUND &&
         it.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED } ?: return
-    Text(retailText("Historical audited evidence — no new payout", "دليل تاريخي مدقق — دون صرف جديد"), style = MaterialTheme.typography.titleMedium)
+    Text(retailText("Historical audited evidence — no new payout", "دليل تاريخي مدقق — دون صرف جديد"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
     review.reviewDisplay?.let { RetailInstructionDetails(it) }
     review.originalActorId?.let { IdentifierText(retailText("Original cash custodian", "موظف العهدة النقدية الأصلي"), it.value) }
     review.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
     RetailValues(review.reviewValues)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token, fresh = true) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+        OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token, fresh = true) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
             Text(retailText("Review again", "المراجعة مجددًا"))
         }
         if (!review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = enabled,
-            modifier = Modifier.touchTarget()) { Text(retailText("Apply original outcome", "تطبيق النتيجة الأصلية")) }
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Apply original outcome", "تطبيق النتيجة الأصلية")) }
         if (review.originalApplied && review.resolutionRecorded) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) },
-            enabled = enabled, modifier = Modifier.touchTarget()) { Text(retailText("Apply resolved outcome", "تطبيق نتيجة التسوية")) }
+            enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Apply resolved outcome", "تطبيق نتيجة التسوية")) }
     }
     val display = review.reviewDisplay
     if (review.originalUnknown && review.originalApplied && !review.resolutionRecorded && display != null) {
@@ -328,9 +400,11 @@ private fun FoodRefundSupervisorPanel(state: LocalRetailWorkspace, controller: L
         RetailObservationEditor(display, state.observation, enabled, resolution = true,
             choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
             confirm = { controller.confirmObservation(it, token) })
-        Button(onClick = { controller.resolve(token) }, enabled = enabled && state.observation.confirmed, modifier = Modifier.touchTarget()) {
-            Text(retailText("Record resolution evidence", "تسجيل أدلة التسوية"))
-        }
+        PosPrimaryButton(
+            text = retailText("Record resolution evidence", "تسجيل أدلة التسوية"),
+            onClick = { controller.resolve(token) },
+            enabled = enabled && state.observation.confirmed,
+        )
     }
 }
 
@@ -343,7 +417,7 @@ internal fun RetailApplicationAction(value: LocalRetailPhysicalProgress, control
     if (value.recordingOperationId == null || value.phase == null) return
     val own = controller.canPrepareOwnApplication(value)
     if (!own && value.originalRecordingOperationId == null) return
-    OutlinedButton(onClick = { controller.prepareApply(value, token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+    OutlinedButton(onClick = { controller.prepareApply(value, token) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
         Text(if (own) retailText("Prepare own recorded-observation application — SQL only", "إعداد تطبيق الإفادة الخاصة المسجلة — قاعدة البيانات فقط")
             else retailText("Prepare FRESH audited review before supervised application — SQL only",
                 "إعداد مراجعة مدققة جديدة قبل التطبيق بإشراف — قاعدة البيانات فقط"))
@@ -353,41 +427,47 @@ internal fun RetailApplicationAction(value: LocalRetailPhysicalProgress, control
 @Composable
 private fun RetailRefundReadPage(state: LocalRetailWorkspace, controller: LocalRetailPhysicalController,
     token: NavigationToken, enabled: Boolean) {
-    SectionHeading(if (state.duesForSelectedReturn)
+    CardHeading(if (state.duesForSelectedReturn)
         retailText("Selected accepted return — actual original-tender dues", "المرتجع المقبول المختار — مستحقات وسائل الدفع الأصلية")
     else retailText("Own accepted-return dues — current replacing page", "مستحقات المرتجعات المقبولة الخاصة — الصفحة الحالية"))
-    Notice(retailText("Refunds use already accepted local returns and their original tender rights, less actual recorded refunds. This read neither accepts a return nor creates entitlement. A payout for an earlier sale uses the current paying drawer; it never reopens the sale's earlier closed session.",
-        "تستخدم الردود مرتجعات محلية مقبولة بالفعل وحقوق وسائل دفعها الأصلية بعد خصم الردود المسجلة فعلًا. لا تقبل القراءة مرتجعًا ولا تنشئ استحقاقًا. يستخدم رد بيع سابق درج الموظف الدافع الحالي، ولا يعيد فتح جلسة البيع السابقة المغلقة."))
+    Text(retailText("Refunds use already accepted local returns and their original tender rights, less actual recorded refunds. A payout for an earlier sale uses the current paying drawer.",
+        "تستخدم الردود مرتجعات محلية مقبولة بالفعل وحقوق وسائل دفعها الأصلية بعد خصم الردود المسجلة فعلًا. يستخدم رد بيع سابق درج الموظف الدافع الحالي."),
+        style = MaterialTheme.typography.bodySmall, color = Muted)
     if (state.dues.isEmpty()) Text(retailText("No positive recorded due in this successful source page. This is not an independent physical-outcome certificate or evidence about an unavailable receipt.",
-        "لا يوجد مستحق موجب مسجل في صفحة المصدر المتاحة هذه. ليس هذا إثباتًا مستقلًا لنتيجة حركة فعلية أو دليلًا عن إيصال غير متاح."))
+        "لا يوجد مستحق موجب مسجل في صفحة المصدر المتاحة هذه. ليس هذا إثباتًا مستقلًا لنتيجة حركة فعلية أو دليلًا عن إيصال غير متاح."),
+        style = MaterialTheme.typography.bodySmall, color = Muted)
     state.dues.forEach { due -> key(due.returnId.value, due.originalPaymentId.value) {
-        IdentifierText(retailText("Accepted return", "المرتجع المقبول"), due.returnId.value)
-        IdentifierText(retailText("Original sale", "البيع الأصلي"), due.saleId.value)
-        IdentifierText(retailText("Original payment", "الدفع الأصلي"), due.originalPaymentId.value)
-        Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069")
-        if (due.unresolved) Notice(retailText("An earlier refund attempt is unresolved. All new payout preparation for this return stays blocked; reconcile that original attempt without paying again.",
-            "محاولة رد سابقة غير محسومة. يظل إعداد أي صرف جديد لهذا المرتجع محظورًا؛ سوِّ المحاولة الأصلية دون دفع مجدد."), caution = true)
-        OutlinedButton(onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) }, enabled = enabled && !due.unresolved,
-            modifier = Modifier.touchTarget()) { Text(retailText("Prepare refund of this actual due", "إعداد رد هذا المستحق الفعلي")) }
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            IdentifierText(retailText("Accepted return", "المرتجع المقبول"), due.returnId.value)
+            IdentifierText(retailText("Original sale", "البيع الأصلي"), due.saleId.value)
+            IdentifierText(retailText("Original payment", "الدفع الأصلي"), due.originalPaymentId.value)
+            Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            if (due.unresolved) Notice(retailText("An earlier refund attempt is unresolved. All new payout preparation for this return stays blocked; reconcile that original attempt without paying again.",
+                "محاولة رد سابقة غير محسومة. يظل إعداد أي صرف جديد لهذا المرتجع محظورًا؛ سوِّ المحاولة الأصلية دون دفع مجدد."), caution = true)
+            OutlinedButton(onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) }, enabled = enabled && !due.unresolved,
+                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Prepare refund of this actual due", "إعداد رد هذا المستحق الفعلي")) }
+        }
     } }
     if (state.dues.any { it.unresolved } && state.refundRecoveries.isEmpty()) Notice(retailText(
         "This read exposes no own unresolved-attempt selector. Do not guess another payer's private IDs or interpret missing disclosure as permission to pay again.",
         "لا تعرض هذه القراءة معرف محاولة معلقة خاصة بالمستخدم الحالي. لا تخمّن معرفات دافع آخر الخاصة، ولا تعتبر غياب الإفصاح إذنًا للدفع مجددًا."), caution = true)
-    if (state.refundRecoveries.isNotEmpty()) SectionHeading(retailText("Own existing attempts — read-only same-ID recovery", "المحاولات الأصلية الخاصة — استرداد للقراءة بنفس المعرف"))
+    if (state.refundRecoveries.isNotEmpty()) CardHeading(retailText("Own existing attempts — read-only same-ID recovery", "المحاولات الأصلية الخاصة — استرداد للقراءة بنفس المعرف"))
     state.refundRecoveries.forEach { recovery -> key(recovery.returnId.value, recovery.attemptId.value) {
-        IdentifierText(retailText("Existing refund attempt", "محاولة الرد الأصلية"), recovery.attemptId.value)
-        IdentifierText(retailText("Original intent operation", "عملية الطلب الأصلية"), recovery.intentOperationId.value)
-        IdentifierText(retailText("Existing attempt's paying session", "الجلسة الدافعة للمحاولة الأصلية"), recovery.cashSessionId.value)
-        recovery.recordingOperationId?.let { IdentifierText(retailText("Original reserved observation", "الإفادة الأصلية المحجوزة"), it.value) }
-        Text("\u2066${retailMoney(recovery.amount)} · ${recovery.tender} · ${recovery.status}\u2069")
-        if (recovery.protocolVersion == 3 && recovery.recordingOperationId != null) OutlinedButton(
-            onClick = { controller.recoverRefund(recovery, token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read this existing V3 refund attempt's SQL progress", "قراءة تقدم قاعدة البيانات لمحاولة الرد الأصلية V3"))
-        } else Notice(retailText("This attempt exposes legacy or no genuine V3 recovery selectors. Its protocol is not reinterpreted here. Keep the original IDs; no new payout, capture or fallback is authorized by this panel.",
-            "تعرض المحاولة معرفات بروتوكول سابق أو لا تعرض معرفات استرداد أصلية V3. لا يُعاد تفسير بروتوكولها هنا. احتفظ بالمعرفات الأصلية؛ لا يجيز القسم صرفًا أو تسجيلًا جديدًا أو مسارًا بديلًا."), caution = true)
+        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            IdentifierText(retailText("Existing refund attempt", "محاولة الرد الأصلية"), recovery.attemptId.value)
+            IdentifierText(retailText("Original intent operation", "عملية الطلب الأصلية"), recovery.intentOperationId.value)
+            IdentifierText(retailText("Existing attempt's paying session", "الجلسة الدافعة للمحاولة الأصلية"), recovery.cashSessionId.value)
+            recovery.recordingOperationId?.let { IdentifierText(retailText("Original reserved observation", "الإفادة الأصلية المحجوزة"), it.value) }
+            Text("\u2066${retailMoney(recovery.amount)} · ${recovery.tender} · ${recovery.status}\u2069", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            if (recovery.protocolVersion == 3 && recovery.recordingOperationId != null) OutlinedButton(
+                onClick = { controller.recoverRefund(recovery, token) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                Text(retailText("Read this existing V3 refund attempt's SQL progress", "قراءة تقدم قاعدة البيانات لمحاولة الرد الأصلية V3"))
+            } else Notice(retailText("This attempt exposes legacy or no genuine V3 recovery selectors. Its protocol is not reinterpreted here. Keep the original IDs; no new payout, capture or fallback is authorized by this panel.",
+                "تعرض المحاولة معرفات بروتوكول سابق أو لا تعرض معرفات استرداد أصلية V3. لا يُعاد تفسير بروتوكولها هنا. احتفظ بالمعرفات الأصلية؛ لا يجيز القسم صرفًا أو تسجيلًا جديدًا أو مسارًا بديلًا."), caution = true)
+        }
     } }
     if (!state.duesForSelectedReturn && state.nextDueAfter != null) OutlinedButton(onClick = { controller.loadRefunds(token, true) }, enabled = enabled,
-        modifier = Modifier.touchTarget()) { Text(retailText("Next accepted return (replaces page)", "المرتجع المقبول التالي — يستبدل الصفحة")) }
+        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Next accepted return (replaces page)", "المرتجع المقبول التالي — يستبدل الصفحة")) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -395,8 +475,8 @@ private fun RetailRefundReadPage(state: LocalRetailWorkspace, controller: LocalR
 private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, start: () -> Unit, sql: () -> Unit, recover: () -> Unit) {
     var confirmation by remember(value.operationId) { mutableStateOf(false) }
     val language = LocalAppLanguage.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(language.text(value.label), style = MaterialTheme.typography.titleMedium)
+    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+        Text(language.text(value.label), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         IdentifierText(retailText("Saved operation ID", "معرف العملية المحفوظة"), value.operationId.value)
         RetailValues(value.summary)
         Notice(when {
@@ -408,23 +488,28 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
             "This saved linked-resolution input is not confirmation of native retention or accounting. Continue only its same immutable ID/body through authorized native retention; no new physical action.",
             "حفظ مدخل التسوية المرتبطة لا يؤكد الحفظ الأصلي أو المحاسبة. تابع نفس المعرف والإفادة الثابتين فقط عبر الحفظ الأصلي المُصرّح به؛ دون حركة فعلية جديدة."), caution = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = recover, enabled = enabled, modifier = Modifier.touchTarget()) { Text(retailText("Recover same ID only", "استرداد نفس المعرف فقط")) }
+            OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Recover same ID only", "استرداد نفس المعرف فقط")) }
             if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true },
-                enabled = enabled && value.summary.isNotEmpty(), modifier = Modifier.touchTarget()) { Text(retailText("Start ONCE; wait for live instruction", "ابدأ مرة واحدة وانتظر التعليمات السارية")) }
-            if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, modifier = Modifier.touchTarget()) {
+                enabled = enabled && value.summary.isNotEmpty(), shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Start ONCE; wait for live instruction", "ابدأ مرة واحدة وانتظر التعليمات السارية")) }
+            if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(if (value.requiresNativeRetention)
                     retailText("Retain saved linked resolution — no new action", "حفظ التسوية المرتبطة المحفوظة — دون حركة جديدة")
                 else retailText("Submit saved SQL-only command", "إرسال الأمر المحفوظ الخاص بقاعدة البيانات فقط"))
             }
         }
     }
-    if (confirmation) AlertDialog(onDismissRequest = { confirmation = false },
+    if (confirmation) AlertDialog(
+        onDismissRequest = { confirmation = false },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = SurfaceWhite,
         title = { Text(retailText("Start this exact saved attempt once?", "بدء هذه المحاولة المحفوظة الدقيقة مرة واحدة؟")) },
         text = { Text(retailText("This call alone is NOT an instruction to move money. Wait for the genuine live instruction; never repeat a human action because a response is missing.",
             "هذا الاستدعاء وحده ليس تعليمات لحركة مال. انتظر التعليمات الأصلية السارية؛ لا تكرر حركة بشرية بسبب غياب الرد.")) },
-        confirmButton = { Button(onClick = { confirmation = false; start() }, enabled = enabled, modifier = Modifier.touchTarget()) {
+        confirmButton = { Button(onClick = { confirmation = false; start() }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
             Text(retailText("Start exact saved request", "بدء الطلب المحفوظ الدقيق"))
-        } }, dismissButton = { TextButton(onClick = { confirmation = false }, modifier = Modifier.touchTarget()) { Text(retailText("Cancel", "إلغاء")) } })
+        } },
+        dismissButton = { TextButton(onClick = { confirmation = false }, modifier = Modifier.touchTarget()) { Text(retailText("Cancel", "إلغاء")) } },
+    )
 }
 
 @Composable
@@ -448,15 +533,31 @@ internal fun RetailObservationEditor(display: LocalRetailInstructionDisplay, dra
         LocalRetailObserved.entries.filterNot { resolution && it == LocalRetailObserved.UNKNOWN ||
             display.kind == LocalRetailPhysicalKind.PAYMENT && it == LocalRetailObserved.CASH_PAID ||
             display.kind == LocalRetailPhysicalKind.REFUND && it == LocalRetailObserved.CASH_RECEIVED }.forEach { choice ->
-            FilterChip(selected = draft.selected == choice, onClick = { choose(choice) }, enabled = enabled, modifier = Modifier.touchTarget(), label = { Text(when (choice) {
+            FilterChip(
+                selected = draft.selected == choice,
+                onClick = { choose(choice) },
+                enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
+                colors = posFilterChipColors(),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = enabled,
+                    selected = draft.selected == choice,
+                    borderColor = Outline,
+                    selectedBorderColor = PrimaryEmerald,
+                    borderWidth = 1.dp,
+                    selectedBorderWidth = 1.5.dp,
+                ),
+                modifier = Modifier.touchTarget(),
+                label = { Text(when (choice) {
                 LocalRetailObserved.UNKNOWN -> retailText("UNKNOWN", "غير معلوم")
                 LocalRetailObserved.NOT_PAID -> retailText("NOT PAID", "لم يُدفع")
                 LocalRetailObserved.CASH_RECEIVED -> retailText("Cash actually received", "نقدية مستلمة فعليًا")
                 LocalRetailObserved.CASH_PAID -> if (display.subject == LocalPaymentSubject.FOOD)
                     retailText("Cash actually paid — enter the actual amount", "نقدية مدفوعة فعليًا — أدخل المبلغ الفعلي")
-                    else retailText("Cash refund of ${retailMoney(display.amount)} actually paid", "رد نقدي بمبلغ ${retailMoney(display.amount)} مدفوع فعليًا")
-                LocalRetailObserved.EXTERNAL_ATTESTED -> retailText("External attestation of ${retailMoney(display.amount)}", "إفادة دفع خارجي بمبلغ ${retailMoney(display.amount)}")
-            }) })
+                    else retailText("Cash refund of ${retailMoney(display.amount)} actually paid", "رد نقدي بمبلغ ${BilingualRtlFormatting.isolateCode(retailMoney(display.amount))} مدفوع فعليًا")
+                LocalRetailObserved.EXTERNAL_ATTESTED -> retailText("External attestation of ${retailMoney(display.amount)}", "إفادة دفع خارجي بمبلغ ${BilingualRtlFormatting.isolateCode(retailMoney(display.amount))}")
+            }) },
+            )
         }
     }
     when (draft.selected) {
@@ -507,25 +608,35 @@ internal fun RetailValues(values: List<LocalRecordValue>) {
 @Composable
 internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
     val language = LocalAppLanguage.current
-    Text(when (value.state) {
-        LocalRetailDurableState.SAVED_NOT_DISPATCHED -> retailText("Saved; not dispatched", "محفوظ ولم يُرسل")
-        LocalRetailDurableState.DISPATCH_UNRESOLVED -> retailText("Dispatch unresolved", "الإرسال غير محسوم")
-        LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> retailText("Start recorded — NO instruction here", "سُجل البدء — لا تعليمات هنا")
-        LocalRetailDurableState.COLLECTION_PREPARED -> retailText("Collection prepared — NO money", "أُعدّ التحصيل — دون مال")
-        LocalRetailDurableState.STOCK_HELD_NO_INSTRUCTION -> retailText("Stock held — NO instruction", "مخزون مقيد — دون تعليمات")
-        LocalRetailDurableState.SQL_ORIGINAL_PENDING -> retailText("SQL original observation pending", "إفادة أصلية معلقة بقاعدة البيانات")
-        LocalRetailDurableState.SQL_RESOLUTION_PENDING -> retailText("SQL resolution pending", "تسوية معلقة بقاعدة البيانات")
-        LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> retailText("UNKNOWN applied — still UNRESOLVED", "طُبقت النتيجة المجهولة — ما زالت غير محسومة")
-        LocalRetailDurableState.OBSERVATION_APPLIED_NO_MONEY -> retailText("NOT PAID applied — NO money movement", "طُبق عدم الدفع — دون حركة مالية")
-        LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> retailText("Already applied — inspect original outcome", "طُبقت سابقًا — افحص النتيجة الأصلية")
-        LocalRetailDurableState.FINANCIALLY_APPLIED -> retailText("Recorded attestation financially applied", "طُبقت الإفادة المسجلة ماليًا")
-        LocalRetailDurableState.REJECTED -> retailText("This SQL command was refused", "رُفض أمر قاعدة البيانات هذا")
-        LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED -> retailText("Supervisor review durably audited", "سُجل تدقيق مراجعة المشرف بشكل دائم")
-    }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    Notice(language.text(value.message), caution = value.state !in setOf(LocalRetailDurableState.FINANCIALLY_APPLIED,
-        LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED, LocalRetailDurableState.COLLECTION_PREPARED))
-    IdentifierText(retailText("Operation being viewed", "العملية المعروضة"), value.operationId.value)
-    value.originalRecordingOperationId?.let { IdentifierText(retailText("Immutable original observation operation", "عملية الإفادة الأصلية الثابتة"), it.value) }
-    value.recordingOperationId?.let { IdentifierText(retailText("Recorded observation operation", "عملية الإفادة المسجلة"), it.value) }
-    value.resolutionOperationId?.let { IdentifierText(retailText("Reserved resolution operation", "عملية التسوية المحجوزة"), it.value) }
+    val isGoodState = value.state in setOf(
+        LocalRetailDurableState.FINANCIALLY_APPLIED,
+        LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
+        LocalRetailDurableState.COLLECTION_PREPARED,
+    )
+    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+        StatusPill(
+            text = when (value.state) {
+                LocalRetailDurableState.SAVED_NOT_DISPATCHED -> retailText("Saved; not dispatched", "محفوظ ولم يُرسل")
+                LocalRetailDurableState.DISPATCH_UNRESOLVED -> retailText("Dispatch unresolved", "الإرسال غير محسوم")
+                LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> retailText("Start recorded — NO instruction here", "سُجل البدء — لا تعليمات هنا")
+                LocalRetailDurableState.COLLECTION_PREPARED -> retailText("Collection prepared — NO money", "أُعدّ التحصيل — دون مال")
+                LocalRetailDurableState.STOCK_HELD_NO_INSTRUCTION -> retailText("Stock held — NO instruction", "مخزون مقيد — دون تعليمات")
+                LocalRetailDurableState.SQL_ORIGINAL_PENDING -> retailText("SQL original observation pending", "إفادة أصلية معلقة بقاعدة البيانات")
+                LocalRetailDurableState.SQL_RESOLUTION_PENDING -> retailText("SQL resolution pending", "تسوية معلقة بقاعدة البيانات")
+                LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> retailText("UNKNOWN applied — still UNRESOLVED", "طُبقت النتيجة المجهولة — ما زالت غير محسومة")
+                LocalRetailDurableState.OBSERVATION_APPLIED_NO_MONEY -> retailText("NOT PAID applied — NO money movement", "طُبق عدم الدفع — دون حركة مالية")
+                LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> retailText("Already applied — inspect original outcome", "طُبقت سابقًا — افحص النتيجة الأصلية")
+                LocalRetailDurableState.FINANCIALLY_APPLIED -> retailText("Recorded attestation financially applied", "طُبقت الإفادة المسجلة ماليًا")
+                LocalRetailDurableState.REJECTED -> retailText("This SQL command was refused", "رُفض أمر قاعدة البيانات هذا")
+                LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED -> retailText("Supervisor review durably audited", "سُجل تدقيق مراجعة المشرف بشكل دائم")
+            },
+            caution = !isGoodState && value.state != LocalRetailDurableState.REJECTED,
+            error = value.state == LocalRetailDurableState.REJECTED,
+        )
+        Notice(language.text(value.message), caution = !isGoodState, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        IdentifierText(retailText("Operation being viewed", "العملية المعروضة"), value.operationId.value)
+        value.originalRecordingOperationId?.let { IdentifierText(retailText("Immutable original observation operation", "عملية الإفادة الأصلية الثابتة"), it.value) }
+        value.recordingOperationId?.let { IdentifierText(retailText("Recorded observation operation", "عملية الإفادة المسجلة"), it.value) }
+        value.resolutionOperationId?.let { IdentifierText(retailText("Reserved resolution operation", "عملية التسوية المحجوزة"), it.value) }
+    }
 }

@@ -45,6 +45,10 @@ import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.LocalPeripheralsSettingsSection
 import com.ukkera.pos.app.ui.LocalRoleTemplatesSection
 import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.RecordValues
+import com.ukkera.pos.app.ui.formatLocalizedMoneyText
+import com.ukkera.pos.app.ui.isFormattedGroupedMoney
+import com.ukkera.pos.app.ui.isolateIdentifiersInRtl
 import com.ukkera.pos.catalog.ScaleDecodeFailureV1
 import com.ukkera.pos.catalog.ScaleDecodeResultV1
 import com.ukkera.pos.catalog.ScannerDecodeResultV1
@@ -169,7 +173,7 @@ class Wave4UiPolishAccessibilityTest {
         }
 
         // English portrait layout: prune button is disabled when unsupported; status/compaction work.
-        compose.onNodeWithText("Prune >90d client archive").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Remove archive copies older than 90 days").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Check storage status").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithText("Run safe compaction").performScrollTo().assertIsEnabled().performClick()
         assertEquals(1, controller.refreshCalls)
@@ -178,7 +182,7 @@ class Wave4UiPolishAccessibilityTest {
 
         // Arabic RTL portrait layout: localized "نعم" (never raw "true") and balanced LRI/PDI isolates.
         compose.runOnIdle { language.value = AppLanguage.ARABIC }
-        compose.onNodeWithText("تقليم أرشيف العميل (${BilingualRtlFormatting.isolateCode(">90")} يومًا)")
+        compose.onNodeWithText("حذف نسخ الأرشيف المحلية الأقدم من ${BilingualRtlFormatting.isolateCode("90")} يومًا")
             .performScrollTo()
             .assertIsNotEnabled()
         compose.onNode(hasText("تعليقات نشطة=نعم", substring = true)).performScrollTo().assertIsDisplayed()
@@ -258,6 +262,50 @@ class Wave4UiPolishAccessibilityTest {
             controllerScope.cancel()
             compose.runOnUiThread { runtime.close() }
         }
+    }
+
+    @Test
+    fun recordValuesLocalizesGatewayLiteralMoneyAndGuardsOverflowAndIsolates() {
+        // Production gateway moneyText() produces literal LocalText where english == arabic (e.g., "1500.00 EGP").
+        val values = listOf(
+            LocalRecordValue(LocalText("Total", "الإجمالي"), LocalText("1500.00 EGP", "1500.00 EGP")),
+            LocalRecordValue(LocalText("Variance", "الفرق"), LocalText("-25.00 EGP", "-25.00 EGP")),
+            LocalRecordValue(LocalText("Reference", "المرجع"), LocalText("#S-1038", "#S-1038")),
+        )
+        val language = mutableStateOf(AppLanguage.ENGLISH)
+
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppLanguage provides language.value,
+                LocalLayoutDirection provides language.value.direction,
+            ) {
+                PosTheme {
+                    Box(Modifier.size(640.dp, 400.dp)) {
+                        RecordValues(values)
+                    }
+                }
+            }
+        }
+
+        // English: thousands grouping + NBSP currency + untouched literal reference code.
+        compose.onNodeWithText("\u20661,500.00\u2069\u00A0EGP").assertIsDisplayed()
+        compose.onNodeWithText("\u2066-25.00\u2069\u00A0EGP").assertIsDisplayed()
+        compose.onNode(hasText("#S-1038", substring = true)).assertIsDisplayed()
+
+        // Arabic RTL: Arabic-Indic grouped digits + ج.م currency for literal gateway moneyText().
+        compose.runOnIdle { language.value = AppLanguage.ARABIC }
+        compose.onNodeWithText("\u2066١٬٥٠٠٫٠٠\u2069\u00A0ج.م").assertIsDisplayed()
+        compose.onNodeWithText("\u2066-٢٥٫٠٠\u2069\u00A0ج.م").assertIsDisplayed()
+        assertAllRenderedTextsHaveBalancedIsolates()
+
+        // Helper invariants: NBSP recognition, overflow guard, and no partial-token RTL backtracking.
+        assertTrue(isFormattedGroupedMoney(formatLocalizedMoneyText("1500.00 EGP", AppLanguage.ARABIC)))
+        val overflowInput = "999999999999999999.00 EGP"
+        assertEquals(overflowInput, formatLocalizedMoneyText(overflowInput, AppLanguage.ENGLISH))
+        assertEquals(
+            "\u2066Order #1042\u2069",
+            isolateIdentifiersInRtl("\u2066Order #1042\u2069", AppLanguage.ARABIC),
+        )
     }
 
     private fun assertAllRenderedTextsHaveBalancedIsolates() {

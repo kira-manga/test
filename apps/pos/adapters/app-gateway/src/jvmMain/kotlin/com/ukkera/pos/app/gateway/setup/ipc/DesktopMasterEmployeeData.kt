@@ -322,6 +322,57 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.types.UnitConversionRate -> node(361, v.canonicalString())
             is com.ukkera.pos.types.UtcInstant -> node(362, v.canonicalString())
             is LocalCompanyContainerDepositDraft -> node(363, v.amountPerContainer.minor, v.liabilityMappingId, v.taxCategoryId)
+            is BranchRoleTemplateV1 -> node(364, Json.encodeToString(BranchRoleTemplateV1.serializer(), v))
+            is LocalRoleTemplateListResult.Available -> node(365, v.templates, v.nextAfter)
+            is LocalRoleTemplateListResult.Unavailable -> node(366, v.problem)
+            is LocalRoleTemplateWriteResult.Saved -> node(367, v.template)
+            is LocalRoleTemplateWriteResult.Rejected -> node(368, v.code)
+            is LocalRoleTemplateWriteResult.Unavailable -> node(369, v.problem)
+            is LocalEmployeePolicyUpdateResult.Applied -> node(370, v.eventId, v.resultingRevision)
+            is LocalEmployeePolicyUpdateResult.Unavailable -> node(371, v.problem)
+            is LocalEmployeeCreationTargetV1 -> node(372, v.requestId, v.actorId)
+            is LocalEmployeeCreationConfigurationV1 -> {
+                val bytes = v.copyWireBytes()
+                try { node(373, bytes) } finally { bytes.fill(0) }
+            }
+            is LocalEmployeeCreationContextV1 -> node(374, v.scope, v.operatorId, v.target, v.policyRevision, v.authenticationChoices, v.copyAdmissions())
+            is LocalAccountProvisioning -> node(375, v.actorId, v.login, v.policy, v.tokenPolicy, v.admittedDeviceIds)
+            is LocalEmployeeCreationDraftV1 -> node(376, v.requestId, v.copyDefinition(), v.credentialWasProvided)
+            is LocalDelegatedEmployeeCreationV1 -> {
+                val bytes = v.copyWireBytes()
+                try { node(377, bytes) } finally { bytes.fill(0) }
+            }
+            is LocalEmployeeCreationPhase -> node(378, v.name)
+            is LocalEmployeeCreationReceiptV1 -> node(379, v.scope, v.requestId, v.originalOperatorId, v.actorId, v.contentDigest)
+            is LocalEmployeeCreationPending -> node(380, v.original, v.phase, v.stopRequested, v.receipt)
+            is LocalEmployeeCreationInputFailureV1 -> node(381, v.name)
+            is LocalEmployeeDelegationFailureV1 -> node(382, v.name)
+            is LocalEmployeeCreationReviewV1.Refused -> node(383, v.reason, v.delegationFailure)
+            is LocalEmployeeCreationPendingResult.Available -> node(384, v.operation)
+            is LocalEmployeeCreationPendingResult.Unavailable -> node(385, v.problem)
+            is LocalEmployeeCreationContextResult.Available -> node(386, v.context)
+            is LocalEmployeeCreationContextResult.Refused -> node(387, v.review)
+            is LocalEmployeeCreationContextResult.Unavailable -> node(388, v.problem)
+            is LocalEmployeeCreationDefinitionResult.Captured -> node(389, v.original)
+            is LocalEmployeeCreationDefinitionResult.Refused -> node(390, v.review)
+            is LocalEmployeeCreationDefinitionResult.Unavailable -> node(391, v.problem)
+            is LocalEmployeeCreationControlResult.Retained -> node(392, v.operation)
+            is LocalEmployeeCreationControlResult.RemovedPrepared -> node(393)
+            is LocalEmployeeCreationControlResult.AcknowledgedTerminal -> node(394)
+            is LocalEmployeeCreationControlResult.NoLocalOriginal -> node(395)
+            is LocalEmployeeCreationControlResult.Refused -> node(396, v.requestId, v.review)
+            is LocalEmployeeCreationControlResult.NotPrepared -> node(397, v.problem)
+            is LocalEmployeeCreationControlResult.Unresolved -> node(398, v.requestId, v.problem)
+            is LocalEmployeeCreationSubmissionResult.Inserted -> node(399, v.operation)
+            is LocalEmployeeCreationSubmissionResult.Existing -> node(400, v.operation)
+            is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> node(401, v.operation)
+            is LocalEmployeeCreationSubmissionResult.Refused -> node(402, v.requestId, v.review)
+            is LocalEmployeeCreationSubmissionResult.NotDispatched -> node(403, v.problem)
+            is LocalEmployeeCreationSubmissionResult.Unresolved -> node(404, v.requestId, v.problem)
+            is LocalEmployeeCreationRecoveryResult.Known -> node(405, v.operation)
+            is LocalEmployeeCreationRecoveryResult.NoLocalOriginal -> node(406)
+            is LocalEmployeeCreationRecoveryResult.NotObserved -> node(407, v.requestId)
+            is LocalEmployeeCreationRecoveryResult.Unresolved -> node(408, v.requestId, v.problem)
                 else -> error("Unsupported desktop employee DATA")
             } } finally { depth-- }
         }
@@ -675,6 +726,59 @@ internal object DesktopMasterEmployeeData {
                     LocalCompanyContainerDepositDraft(
                         Money(Currency.EGP, read(a[1]) as Long), read(a[2]) as DomainId, read(a[3]) as DomainId)
                 }
+                364 -> { require(a.size == 2); Json.decodeFromString(BranchRoleTemplateV1.serializer(), string(a[1])) }
+                365 -> { require(a.size == 3); LocalRoleTemplateListResult.Available(read(a[1]) as List<BranchRoleTemplateV1>, read(a[2]) as DomainId?) }
+                366 -> { require(a.size == 2); LocalRoleTemplateListResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                367 -> { require(a.size == 2); LocalRoleTemplateWriteResult.Saved(read(a[1]) as BranchRoleTemplateV1) }
+                368 -> { require(a.size == 2); LocalRoleTemplateWriteResult.Rejected(string(a[1])) }
+                369 -> { require(a.size == 2); LocalRoleTemplateWriteResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                370 -> { require(a.size == 3); LocalEmployeePolicyUpdateResult.Applied(read(a[1]) as DomainId, read(a[2]) as Revision) }
+                371 -> { require(a.size == 2); LocalEmployeePolicyUpdateResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                372 -> { require(a.size == 3); LocalEmployeeCreationTargetV1(read(a[1]) as DomainId, read(a[2]) as DomainId) }
+                373 -> {
+                    require(a.size == 2)
+                    val bytes = read(a[1]) as ByteArray
+                    try { LocalEmployeeCreationConfigurationV1.decode(bytes) } finally { bytes.fill(0) }
+                }
+                374 -> { require(a.size == 7); LocalEmployeeCreationContextV1(read(a[1]) as BranchScope, read(a[2]) as DomainId, read(a[3]) as LocalEmployeeCreationTargetV1, read(a[4]) as Revision, read(a[5]) as LocalEmployeeCreationConfigurationV1, read(a[6]) as List<LocalDeviceAdmission>) }
+                375 -> { require(a.size == 6); LocalAccountProvisioning(read(a[1]) as DomainId, read(a[2]) as LocalLoginIdentifier, read(a[3]) as ActivatedLocalPolicy, read(a[4]) as LocalTokenPolicy, read(a[5]) as Set<DomainId>) }
+                376 -> { require(a.size == 4); LocalEmployeeCreationDraftV1(read(a[1]) as DomainId, read(a[2]) as LocalAccountProvisioning, read(a[3]) as Boolean) }
+                377 -> {
+                    require(a.size == 2)
+                    val bytes = read(a[1]) as ByteArray
+                    try { LocalDelegatedEmployeeCreationV1.decode(bytes) } finally { bytes.fill(0) }
+                }
+                378 -> { require(a.size == 2); LocalEmployeeCreationPhase.valueOf(string(a[1])) }
+                379 -> { require(a.size == 6); LocalEmployeeCreationReceiptV1(read(a[1]) as BranchScope, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as PayloadDigest) }
+                380 -> { require(a.size == 5); LocalEmployeeCreationPending(read(a[1]) as LocalDelegatedEmployeeCreationV1, read(a[2]) as LocalEmployeeCreationPhase, read(a[3]) as Boolean, read(a[4]) as LocalEmployeeCreationReceiptV1?) }
+                381 -> { require(a.size == 2); LocalEmployeeCreationInputFailureV1.valueOf(string(a[1])) }
+                382 -> { require(a.size == 2); LocalEmployeeDelegationFailureV1.valueOf(string(a[1])) }
+                383 -> { require(a.size == 3); LocalEmployeeCreationReviewV1.Refused(read(a[1]) as LocalEmployeeCreationInputFailureV1, read(a[2]) as LocalEmployeeDelegationFailureV1?) }
+                384 -> { require(a.size == 2); LocalEmployeeCreationPendingResult.Available(read(a[1]) as LocalEmployeeCreationPending?) }
+                385 -> { require(a.size == 2); LocalEmployeeCreationPendingResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                386 -> { require(a.size == 2); LocalEmployeeCreationContextResult.Available(read(a[1]) as LocalEmployeeCreationContextV1) }
+                387 -> { require(a.size == 2); LocalEmployeeCreationContextResult.Refused(read(a[1]) as LocalEmployeeCreationReviewV1.Refused) }
+                388 -> { require(a.size == 2); LocalEmployeeCreationContextResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                389 -> { require(a.size == 2); LocalEmployeeCreationDefinitionResult.Captured(read(a[1]) as LocalDelegatedEmployeeCreationV1) }
+                390 -> { require(a.size == 2); LocalEmployeeCreationDefinitionResult.Refused(read(a[1]) as LocalEmployeeCreationReviewV1.Refused) }
+                391 -> { require(a.size == 2); LocalEmployeeCreationDefinitionResult.Unavailable(read(a[1]) as LocalServiceProblem) }
+                392 -> { require(a.size == 2); LocalEmployeeCreationControlResult.Retained(read(a[1]) as LocalEmployeeCreationPending) }
+                393 -> { require(a.size == 1); LocalEmployeeCreationControlResult.RemovedPrepared }
+                394 -> { require(a.size == 1); LocalEmployeeCreationControlResult.AcknowledgedTerminal }
+                395 -> { require(a.size == 1); LocalEmployeeCreationControlResult.NoLocalOriginal }
+                396 -> { require(a.size == 3); LocalEmployeeCreationControlResult.Refused(read(a[1]) as DomainId, read(a[2]) as LocalEmployeeCreationReviewV1.Refused) }
+                397 -> { require(a.size == 2); LocalEmployeeCreationControlResult.NotPrepared(read(a[1]) as LocalServiceProblem) }
+                398 -> { require(a.size == 3); LocalEmployeeCreationControlResult.Unresolved(read(a[1]) as DomainId, read(a[2]) as LocalServiceProblem) }
+                399 -> { require(a.size == 2); LocalEmployeeCreationSubmissionResult.Inserted(read(a[1]) as LocalEmployeeCreationPending) }
+                400 -> { require(a.size == 2); LocalEmployeeCreationSubmissionResult.Existing(read(a[1]) as LocalEmployeeCreationPending) }
+                401 -> { require(a.size == 2); LocalEmployeeCreationSubmissionResult.NeedsRecovery(read(a[1]) as LocalEmployeeCreationPending) }
+                402 -> { require(a.size == 3); LocalEmployeeCreationSubmissionResult.Refused(read(a[1]) as DomainId, read(a[2]) as LocalEmployeeCreationReviewV1.Refused) }
+                403 -> { require(a.size == 2); LocalEmployeeCreationSubmissionResult.NotDispatched(read(a[1]) as LocalServiceProblem) }
+                404 -> { require(a.size == 3); LocalEmployeeCreationSubmissionResult.Unresolved(read(a[1]) as DomainId, read(a[2]) as LocalServiceProblem) }
+                405 -> { require(a.size == 2); LocalEmployeeCreationRecoveryResult.Known(read(a[1]) as LocalEmployeeCreationPending) }
+                406 -> { require(a.size == 1); LocalEmployeeCreationRecoveryResult.NoLocalOriginal }
+                407 -> { require(a.size == 2); LocalEmployeeCreationRecoveryResult.NotObserved(read(a[1]) as DomainId) }
+                408 -> { require(a.size == 3); LocalEmployeeCreationRecoveryResult.Unresolved(read(a[1]) as DomainId, read(a[2]) as LocalServiceProblem) }
                     else -> error("Unknown desktop employee DATA tag")
                 }
             } finally { depth-- }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup.ipc
 
 import com.ukkera.pos.security.LinuxDesktopFiles
+import com.ukkera.pos.security.MacPhysicalDirectoryHandle
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -50,16 +51,23 @@ public object DesktopSetupUnixIpc {
     private const val SOCKET = "setup.sock"
     private const val LOCK = "setup.lock"
     private const val LINUX_SUN_PATH_LIMIT_BYTES = 108
+    private const val MACOS_SUN_PATH_LIMIT_BYTES = 104
     private val ownerOnly = PosixFilePermissions.fromString("rwx------")
     private val ownerOnlyFile = PosixFilePermissions.fromString("rw-------")
     private val activeDirectories: MutableSet<Path> = ConcurrentHashMap.newKeySet()
 
     private fun isLinux(): Boolean = System.getProperty("os.name").orEmpty().lowercase().contains("linux")
+    private fun isMac(): Boolean = System.getProperty("os.name").orEmpty().lowercase().let {
+        it.contains("mac") || it.contains("darwin")
+    }
 
     private fun expectedOwnerPrincipal(directory: Path): java.nio.file.attribute.UserPrincipal {
         if (isLinux()) {
             val dirUid = Files.getAttribute(directory, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
             check(dirUid == LinuxDesktopFiles.effectiveUid()) { "IPC directory numeric UID mismatch" }
+        } else if (isMac()) {
+            val dirUid = (Files.getAttribute(directory, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Number).toInt()
+            check(dirUid == MacPhysicalDirectoryHandle.effectiveUid()) { "IPC directory numeric UID mismatch" }
         }
         return Files.getOwner(directory, LinkOption.NOFOLLOW_LINKS)
     }
@@ -90,9 +98,74 @@ public object DesktopSetupUnixIpc {
             } else {
                 LinuxDesktopFiles.verifyOwnerOnlyDirectory(normalized)
             }
+        } else if (isMac()) {
+            val pathBytes = socket.toString().toByteArray(Charsets.UTF_8).size
+            if (pathBytes >= MACOS_SUN_PATH_LIMIT_BYTES) {
+                throw IOException("macOS Unix domain socket path exceeds $MACOS_SUN_PATH_LIMIT_BYTES-byte sun_path limit ($pathBytes bytes)")
+            }
+            val parent = normalized.parent ?: throw IOException("macOS IPC directory missing parent")
+            val leafName = normalized.fileName?.toString() ?: throw IOException("macOS IPC directory missing leaf name")
+            if (createIfAbsent) {
+                val grandParent = parent.parent
+                if (grandParent != null && !Files.exists(grandParent, LinkOption.NOFOLLOW_LINKS)) {
+                    try {
+                        Files.createDirectory(grandParent, PosixFilePermissions.asFileAttribute(ownerOnly))
+                    } catch (_: java.nio.file.FileAlreadyExistsException) {
+                        // Concurrent creator won; verified below.
+                    }
+                }
+                if (!Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) {
+                    try {
+                        Files.createDirectory(parent, PosixFilePermissions.asFileAttribute(ownerOnly))
+                    } catch (_: java.nio.file.FileAlreadyExistsException) {
+                        // Concurrent creator won; verified below.
+                    }
+                }
+                if (!Files.exists(normalized, LinkOption.NOFOLLOW_LINKS)) {
+                    try {
+                        Files.createDirectory(normalized, PosixFilePermissions.asFileAttribute(ownerOnly))
+                    } catch (_: java.nio.file.FileAlreadyExistsException) {
+                        // Concurrent creator won; verified below.
+                    }
+                }
+            }
+            val expectedUid = MacPhysicalDirectoryHandle.effectiveUid().toLong() and 0xffffffffL
+            // Enforce O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, numeric geteuid(), exact 0700 mode, and
+            // zero extended ACLs on BOTH the IPC parent directory and its dirfd-anchored child,
+            // and walk canonical ancestors above parent to reject foreign-writable/foreign-owned parents.
+            MacPhysicalDirectoryHandle.open(parent).use { parentDir ->
+                val parentStamp = parentDir.fstatDirectory()
+                check(parentStamp.isDirectory) { "IPC parent directory is not a plain directory" }
+                check(parentStamp.uid == expectedUid) { "IPC parent directory numeric UID mismatch" }
+                check(parentStamp.permissionBits == 0b111_000_000) { "IPC parent directory is not owner-only" }
+                var ancestor = parent.toRealPath().parent
+                var depth = 0
+                while (ancestor != null) {
+                    check(++depth <= 32) { "IPC ancestor chain exceeds bound" }
+                    val attrs = Files.readAttributes(ancestor, "unix:mode,uid", LinkOption.NOFOLLOW_LINKS)
+                    val mode = (attrs["mode"] as Number).toInt()
+                    val uid = (attrs["uid"] as Number).toLong() and 0xffffffffL
+                    check((mode and 0xf000) == 0x4000) { "IPC ancestor is not a plain directory: $ancestor" }
+                    check((mode and 0b000_010_010) == 0) { "IPC ancestor is group/world writable: $ancestor" }
+                    check(uid == 0L || uid == expectedUid) { "IPC ancestor has unexpected owner: $ancestor" }
+                    ancestor = ancestor.parent
+                }
+                parentDir.openChildDirectory(leafName).use { leafDir ->
+                    val leafStamp = leafDir.fstatDirectory()
+                    check(leafStamp.isDirectory) { "IPC directory is not a plain directory" }
+                    check(leafStamp.uid == expectedUid) { "IPC directory numeric UID mismatch" }
+                    check(leafStamp.permissionBits == 0b111_000_000) { "IPC directory is not owner-only" }
+                }
+            }
         } else {
-            if (createIfAbsent && !Files.exists(normalized, LinkOption.NOFOLLOW_LINKS)) {
-                Files.createDirectory(normalized, PosixFilePermissions.asFileAttribute(ownerOnly))
+            if (createIfAbsent) {
+                val parent = normalized.parent
+                if (parent != null && !Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectory(parent, PosixFilePermissions.asFileAttribute(ownerOnly))
+                }
+                if (!Files.exists(normalized, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectory(normalized, PosixFilePermissions.asFileAttribute(ownerOnly))
+                }
             }
             check(Files.isDirectory(normalized, LinkOption.NOFOLLOW_LINKS)) { "IPC directory is not a plain directory" }
             check(Files.getOwner(normalized, LinkOption.NOFOLLOW_LINKS).name == System.getProperty("user.name")) { "IPC directory owner" }
@@ -117,12 +190,36 @@ public object DesktopSetupUnixIpc {
             if (isLinux()) {
                 // O_NOFOLLOW | O_CLOEXEC | O_CREAT 0600 + fstat + ACL-free check before NIO lock open.
                 LinuxDesktopFiles.prepareOwnerOnlyRegularFile(lockPath)
+            } else if (isMac()) {
+                // Re-verify canonicalDir and create/verify lock file via dirfd (O_NOFOLLOW | O_CLOEXEC + 0600 + ACL-free).
+                MacPhysicalDirectoryHandle.open(canonicalDir).use { dir ->
+                    val expectedUid = MacPhysicalDirectoryHandle.effectiveUid().toLong() and 0xffffffffL
+                    val dirStamp = dir.fstatDirectory()
+                    check(dirStamp.isDirectory && dirStamp.uid == expectedUid && dirStamp.permissionBits == 0b111_000_000) {
+                        "IPC directory failed macOS owner-only/ACL verification"
+                    }
+                    val handle = try {
+                        dir.openChildFile(LOCK, read = false, write = true, createExclusive = true)
+                    } catch (_: java.nio.file.FileAlreadyExistsException) {
+                        dir.openChildFile(LOCK, read = false, write = true, createExclusive = false)
+                    }
+                    handle.use { file ->
+                        val stamp = file.fstatFile()
+                        if (!stamp.isRegularFile || stamp.links != 1 || stamp.uid != expectedUid || stamp.permissionBits != 0b110_000_000) {
+                            throw IOException("IPC lock path failed macOS owner-only/ACL verification: $lockPath")
+                        }
+                    }
+                }
             } else if (Files.exists(lockPath, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(lockPath, LinkOption.NOFOLLOW_LINKS)) {
                 throw IOException("IPC lock path is not a regular file: $lockPath")
             }
-            val channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+            val channel = if (isLinux() || isMac()) {
+                FileChannel.open(lockPath, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
+            } else {
+                FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
+            }
             lockChannel = channel
-            if (!isLinux()) {
+            if (!isLinux() && !isMac()) {
                 Files.setPosixFilePermissions(lockPath, ownerOnlyFile)
             }
             fileLock = try {

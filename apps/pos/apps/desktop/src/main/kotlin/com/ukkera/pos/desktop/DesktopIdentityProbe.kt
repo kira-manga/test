@@ -31,7 +31,7 @@ internal object DesktopIdentityProbe {
         val line = runCatching {
             when {
                 Platform.isWindows() -> com.ukkera.pos.app.gateway.DesktopClientJournalProbe.run(
-                    com.ukkera.pos.app.gateway.DesktopClientJournalStorages.windows(DesktopWindowsPackageIdentity.TEST.target()))
+                    com.ukkera.pos.app.gateway.DesktopClientJournalStorages.windows(DesktopWindowsPackageIdentity.current().target()))
                 Platform.isMac() -> com.ukkera.pos.app.gateway.DesktopClientJournalProbe.run(
                     com.ukkera.pos.app.gateway.DesktopClientJournalStorages.mac(com.ukkera.pos.security.MacDesktopFiles.observeOwnIdentity()))
                 Platform.isLinux() -> com.ukkera.pos.app.gateway.DesktopClientJournalProbe.run(
@@ -68,14 +68,14 @@ internal object DesktopIdentityProbe {
             val first = when {
                 Platform.isMac() -> handles.prepareNewMac(slot, scope, setOf("probe"))
                 Platform.isLinux() -> handles.prepareNewLinux(slot, scope, setOf("probe"))
-                else -> handles.prepareNewWindows(DesktopWindowsPackageIdentity.TEST.target(), slot, scope, setOf("probe"))
+                else -> handles.prepareNewWindows(DesktopWindowsPackageIdentity.current().target(), slot, scope, setOf("probe"))
             }
             val reference = first.original(); val descriptor = first.descriptor().copyWireBytes()
             first.closeNow()
             val reopened = when {
                 Platform.isMac() -> handles.openExistingMac(slot)
                 Platform.isLinux() -> handles.openExistingLinux(slot)
-                else -> handles.openExistingWindows(DesktopWindowsPackageIdentity.TEST.target(), slot)
+                else -> handles.openExistingWindows(DesktopWindowsPackageIdentity.current().target(), slot)
             }
             val same = reopened.original() == reference && reopened.descriptor().copyWireBytes().contentEquals(descriptor)
             reopened.closeNow()
@@ -99,7 +99,7 @@ internal object DesktopIdentityProbe {
     const val MAC_SIGNING_IDENTIFIER = "com.ukkera.pos.local.desktop"
 
     private fun windows(): Pair<Int, String> {
-        val expected = DesktopWindowsPackageIdentity.TEST.target()
+        val expected = DesktopWindowsPackageIdentity.current().target()
         return when (val result = WindowsInstalledApplicationIdentity.captureUi(expected)) {
             is SelfOwnedInstalledIdentityResultV2.Data -> {
                 val observed = result.value

@@ -18,7 +18,7 @@ internal object DesktopWindowsOrdinaryConsoleProcess {
         var child: Pointer? = null
         var thread: Pointer? = null
         try {
-            val expected = DesktopWindowsPackageIdentity.TEST.target()
+            val expected = DesktopWindowsPackageIdentity.current().target()
             check(WindowsInstalledApplicationIdentity.captureUi(expected) is SelfOwnedInstalledIdentityResultV2.Data)
             phase = "KERNEL_ACCESS_OBSERVATION"
             val granted = DesktopSetupWindowsPipe.createdFileAccessForProbe(expected.packageFamilyName)

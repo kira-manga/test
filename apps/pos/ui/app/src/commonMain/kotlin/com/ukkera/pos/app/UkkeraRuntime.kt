@@ -27,9 +27,11 @@ import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -78,7 +80,7 @@ data class LocalEnrollmentPresentation(
  */
 class UkkeraRuntime(val dependencies: AppDependencies) {
     val navigator = AppNavigator { entryId -> rootScope.clearDepartingEntry(entryId) }.also {
-        it.onWorkspaceStateChanged = { syncPersistedRouteCheckpoint() }
+        it.onWorkspaceStateChanged = { syncPersistedRouteCheckpoint(immediate = false) }
     }
     private val mediaFence = InteractiveSessionFence()
     internal val mediaCache = ScopedSessionMediaCache(mediaFence)
@@ -94,6 +96,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private var centralSession: CentralUiSession? = null
     private var retailRootLifetime = LocalRetailPhysicalLifetime()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val checkpointScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    private val checkpointChannel = Channel<Pair<Long, String?>>(Channel.CONFLATED)
+    private val checkpointLock = createRouteCheckpointLock()
+    private var checkpointSeq = 0L
+    private var checkpointAppliedSeq = 0L
     private var pendingRevocations = 0
     private var otherCleanupNeedsAttention = false
     private var lastPersistedRouteCheckpoint: String? = null
@@ -108,6 +116,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     init {
         if (dependencies.compositionMode == LocalSetupCompositionMode.LIVE) {
+            if (dependencies.routeCheckpointStore !== NoOpPrivateRouteCheckpointStore &&
+                dependencies.routeCheckpointStore.preferAsyncWrite
+            ) {
+                checkpointScope.launch {
+                    for ((seq, encoded) in checkpointChannel) {
+                        applyPersistedRouteCheckpoint(seq, encoded)
+                    }
+                }
+            }
             val saved = try { dependencies.routeCheckpointStore.read() } catch (_: Exception) { null }
             if (!saved.isNullOrEmpty() && !privateNavigation.quarantineBeforeAuthentication(saved)) {
                 clearPersistedRouteCheckpoint()
@@ -115,18 +132,40 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
-    private fun syncPersistedRouteCheckpoint() {
+    private fun applyPersistedRouteCheckpoint(seq: Long, encoded: String?) {
+        checkpointLock.withLock {
+            if (seq < checkpointSeq || seq <= checkpointAppliedSeq) return@withLock
+            try {
+                if (encoded != null) dependencies.routeCheckpointStore.write(encoded)
+                else dependencies.routeCheckpointStore.clear()
+                checkpointAppliedSeq = seq
+            } catch (_: Exception) {
+                // Checkpoint storage failure never grants access or breaks an active workspace.
+            }
+        }
+    }
+
+    private fun syncPersistedRouteCheckpoint(immediate: Boolean = true) {
         if (closed || presentation.value.training || dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
         if (!navigator.state.value.isWorkspace) return
         val encoded = privateNavigation.capturePrivateCheckpoint()
-        if (hasPersistedRouteCheckpoint && encoded == lastPersistedRouteCheckpoint) return
-        try {
-            if (encoded != null) dependencies.routeCheckpointStore.write(encoded)
-            else dependencies.routeCheckpointStore.clear()
-            lastPersistedRouteCheckpoint = encoded
-            hasPersistedRouteCheckpoint = true
-        } catch (_: Exception) {
-            // Checkpoint storage failure never grants access or breaks an active workspace.
+        if (hasPersistedRouteCheckpoint && encoded == lastPersistedRouteCheckpoint) {
+            if (immediate && dependencies.routeCheckpointStore !== NoOpPrivateRouteCheckpointStore) {
+                val flushSeq = checkpointLock.withLock {
+                    if (checkpointAppliedSeq < checkpointSeq) ++checkpointSeq else null
+                }
+                if (flushSeq != null) applyPersistedRouteCheckpoint(flushSeq, encoded)
+            }
+            return
+        }
+        lastPersistedRouteCheckpoint = encoded
+        hasPersistedRouteCheckpoint = true
+        if (dependencies.routeCheckpointStore === NoOpPrivateRouteCheckpointStore) return
+        val seq = checkpointLock.withLock { ++checkpointSeq }
+        if (immediate || !dependencies.routeCheckpointStore.preferAsyncWrite || encoded == null) {
+            applyPersistedRouteCheckpoint(seq, encoded)
+        } else {
+            checkpointChannel.trySend(seq to encoded)
         }
     }
 
@@ -134,7 +173,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         if (dependencies.compositionMode != LocalSetupCompositionMode.LIVE) return
         lastPersistedRouteCheckpoint = null
         hasPersistedRouteCheckpoint = false
-        try { dependencies.routeCheckpointStore.clear() } catch (_: Exception) { /* Best-effort route hint cleanup. */ }
+        if (dependencies.routeCheckpointStore === NoOpPrivateRouteCheckpointStore) return
+        val seq = checkpointLock.withLock { ++checkpointSeq }
+        applyPersistedRouteCheckpoint(seq, null)
     }
 
     fun changeLanguage(language: AppLanguage) {
@@ -902,7 +943,22 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             branchSession = null
             centralSession = null
             cleanup.attempt { navigator.detachHost() }
-            val cancelScope = { cleanupScope.cancel() }
+            val cancelScope = {
+                if (dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
+                    dependencies.routeCheckpointStore.preferAsyncWrite &&
+                    hasPersistedRouteCheckpoint
+                ) {
+                    val flushSeq = checkpointLock.withLock {
+                        if (checkpointAppliedSeq < checkpointSeq) ++checkpointSeq else null
+                    }
+                    if (flushSeq != null) {
+                        applyPersistedRouteCheckpoint(flushSeq, lastPersistedRouteCheckpoint)
+                    }
+                }
+                checkpointChannel.close()
+                checkpointScope.cancel()
+                cleanupScope.cancel()
+            }
             if (!cleanup.attempt(cancelScope)) pendingUiCleanup += cancelScope
             val closeContainer = { container.close() }
             if (!cleanup.attempt(closeContainer)) pendingUiCleanup += closeContainer

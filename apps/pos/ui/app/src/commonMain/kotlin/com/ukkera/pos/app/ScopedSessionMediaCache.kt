@@ -329,6 +329,9 @@ public class ScopedSessionMediaCache(
  * until fresh authentication and live Master revalidation succeed.
  */
 public interface PrivateRouteCheckpointStore {
+    /** Whether routine navigation-change checkpoint writes should offload off the UI main thread. */
+    public val preferAsyncWrite: Boolean get() = false
+
     /** Returns the previously saved encoded checkpoint if present and readable, or null. */
     public fun read(): String?
 

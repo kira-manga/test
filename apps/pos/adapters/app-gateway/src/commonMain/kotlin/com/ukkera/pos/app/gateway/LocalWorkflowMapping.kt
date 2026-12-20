@@ -1067,9 +1067,14 @@ internal fun fixedDecimal(scaled: Long, scale: Int): String {
 }
 internal fun moneyText(money: Money): LocalText = literal("${fixedDecimal(money.minor, money.currency.fractionDigits)} ${money.currency.name}")
 internal fun quantityText(quantity: Quantity): LocalText = literal("${fixedDecimal(quantity.scaled, quantity.scale)} · ${quantity.unitId.value}")
-internal fun readCut(reply: ReadReply.Data): LocalText = text(
-    "Current read cut ${reply.branchRevision.value} · ${reply.observedAt.canonicalString()}. Other pages may observe a different cut.",
-    "مراجعة القراءة الحالية ${reply.branchRevision.value} · ${reply.observedAt.canonicalString()}. قد تعرض الصفحات الأخرى مراجعة مختلفة.")
+internal fun readCut(reply: ReadReply.Data): LocalText {
+    val iso = reply.observedAt.canonicalString()
+    val shortTime = if (iso.length >= 19) iso.substring(0, 10) + " " + iso.substring(11, 19) + " UTC" else iso
+    return text(
+        "Synced · rev ${reply.branchRevision.value} · $shortTime",
+        "محدّث · المراجعة \u2066${reply.branchRevision.value}\u2069 · \u2066$shortTime\u2069",
+    )
+}
 
 /** Every supplied field must be consumed by this action's closed typed mapping. */
 internal class InputValues(values: List<LocalScalarInput>) {

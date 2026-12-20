@@ -2,16 +2,15 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,11 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryPresentation
+import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.navigation.AppArea
@@ -44,9 +47,17 @@ import com.ukkera.pos.types.Money
 
 @Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val pagePadding = if (maxWidth < 600.dp) 16.dp else 24.dp
+        Column(
+            Modifier
+                .widthIn(max = 1040.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(pagePadding),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
     }
 }
 
@@ -54,9 +65,11 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) {
 internal fun LiveUnavailableScreen(area: AppArea) {
     Page {
         SectionHeading(areaTitle(area))
-        StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
-        Notice(copy(Copy.LIVE_FEATURE_NOTICE))
-        Text(copy(Copy.NO_LIVE_PAYMENT), style = MaterialTheme.typography.bodyLarge)
+        PosCard {
+            StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
+            Notice(copy(Copy.LIVE_FEATURE_NOTICE))
+            Text(copy(Copy.NO_LIVE_PAYMENT), style = MaterialTheme.typography.bodyMedium, color = Muted)
+        }
     }
 }
 
@@ -73,14 +86,39 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
         SectionHeading(copy(Copy.ORDERS_TITLE), copy(Copy.ORDERS_HELP))
         StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
         exampleOrders.forEachIndexed { index, id ->
-            Surface(onClick = { open(id) }, modifier = Modifier.visibleKeyboardFocus(), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PosIcon(Glyph.ORDER)
-                        Text(copy(Copy.EXAMPLE_ORDER, language.digits((index + 1).toString().padStart(3, '0'))), style = MaterialTheme.typography.titleMedium)
+            Surface(
+                onClick = { open(id) },
+                modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Outline),
+                shadowElevation = 1.dp,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(color = SurfaceSubtle, shape = RoundedCornerShape(10.dp)) {
+                        PosIcon(Glyph.ORDER, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
                     }
-                    Text(copy(listOf(Copy.COUNTER_SALE, Copy.TABLE_ORDER, Copy.DELIVERY_ORDER)[index]), style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    StatusPill(copy(listOf(Copy.DRAFT_STATUS, Copy.WAITING_STATUS, Copy.OUTCOME_STATUS)[index]), caution = index != 0)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            copy(Copy.EXAMPLE_ORDER, language.digits((index + 1).toString().padStart(3, '0'))),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary,
+                        )
+                        Text(
+                            copy(listOf(Copy.COUNTER_SALE, Copy.TABLE_ORDER, Copy.DELIVERY_ORDER)[index]),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                        StatusPill(
+                            copy(listOf(Copy.DRAFT_STATUS, Copy.WAITING_STATUS, Copy.OUTCOME_STATUS)[index]),
+                            caution = index != 0,
+                        )
+                    }
+                    PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted)
                 }
             }
         }
@@ -97,15 +135,16 @@ internal fun OrderDetailScreen(id: DomainId) {
         SectionHeading(copy(Copy.EXAMPLE_ORDER, language.digits((index + 1).toString().padStart(3, '0'))), copy(Copy.ORDERS_HELP))
         StatusPill(copy(listOf(Copy.DRAFT_STATUS, Copy.WAITING_STATUS, Copy.OUTCOME_STATUS)[index]), caution = true)
         Notice(copy(Copy.QUOTE_NOT_RECEIPT))
-        Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                TrainingWorkspace.products.take(2).forEach { product -> TotalRow(language.text(product.name), language.money(product.unitPrice)) }
-                HorizontalDivider(color = Outline)
-                TotalRow(copy(Copy.TOTAL), language.money(Money(Currency.EGP, 12050)), prominent = true)
+        PosCard {
+            CardHeading(copy(Copy.ORDER_BASKET))
+            TrainingWorkspace.products.take(2).forEach { product ->
+                TotalRow(language.text(product.name), language.money(product.unitPrice))
             }
+            HorizontalDivider(color = Outline)
+            TotalRow(copy(Copy.TOTAL), language.money(Money(Currency.EGP, 12050)), prominent = true)
         }
         Notice(copy(Copy.RECOVER_BEFORE_RETRY), caution = true)
-        Button(onClick = {}, enabled = false, modifier = Modifier.touchTarget()) { Text(copy(Copy.CHECK_OUTCOME)) }
+        PosPrimaryButton(text = copy(Copy.CHECK_OUTCOME), onClick = {}, enabled = false)
     }
 }
 
@@ -116,22 +155,99 @@ internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation)
     Page {
         SectionHeading(copy(Copy.DRAWER_TITLE), copy(Copy.DRAWER_HELP))
         StatusPill(copy(Copy.INTERACTIVE_TRAINING), caution = true)
-        Surface(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                TotalRow(copy(Copy.OPENING_FLOAT), language.money(Money(Currency.EGP, 50000)))
-                TotalRow(copy(Copy.CASH_RECEIVED), language.money(Money(Currency.EGP, 124000)))
-                TotalRow(copy(Copy.CASH_PAID_OUT), language.money(Money(Currency.EGP, 15000)))
-                HorizontalDivider(color = Outline)
-                TotalRow(copy(Copy.EXPECTED_CASH), language.money(Money(Currency.EGP, 159000)), prominent = true)
-                OutlinedTextField(value = state.countedCash, onValueChange = { input -> change { it.copy(countedCash = input.take(16)) } },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(copy(Copy.COUNTED_CASH)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true,
-                    isError = state.countedCash.isNotBlank() && count == null,
-                    supportingText = { Text(copy(Copy.COUNT_HELP)) })
-                if (count != null) TotalRow(copy(Copy.VARIANCE), language.money(Money(Currency.EGP, count - 159000)), prominent = true)
-                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(copy(Copy.SUBMIT_CLOSE)) }
-                Text(copy(Copy.LIVE_FEATURE_NOTICE), style = MaterialTheme.typography.bodySmall, color = Muted)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 680.dp) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KpiMetricTile(
+                        label = copy(Copy.OPENING_FLOAT),
+                        value = language.money(Money(Currency.EGP, 50000)),
+                        modifier = Modifier.weight(1f),
+                    )
+                    KpiMetricTile(
+                        label = copy(Copy.CASH_RECEIVED),
+                        value = language.money(Money(Currency.EGP, 124000)),
+                        modifier = Modifier.weight(1f),
+                    )
+                    KpiMetricTile(
+                        label = copy(Copy.CASH_PAID_OUT),
+                        value = language.money(Money(Currency.EGP, 15000)),
+                        modifier = Modifier.weight(1f),
+                    )
+                    KpiMetricTile(
+                        label = copy(Copy.EXPECTED_CASH),
+                        value = language.money(Money(Currency.EGP, 159000)),
+                        accent = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiMetricTile(
+                            label = copy(Copy.OPENING_FLOAT),
+                            value = language.money(Money(Currency.EGP, 50000)),
+                            modifier = Modifier.weight(1f),
+                        )
+                        KpiMetricTile(
+                            label = copy(Copy.CASH_RECEIVED),
+                            value = language.money(Money(Currency.EGP, 124000)),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiMetricTile(
+                            label = copy(Copy.CASH_PAID_OUT),
+                            value = language.money(Money(Currency.EGP, 15000)),
+                            modifier = Modifier.weight(1f),
+                        )
+                        KpiMetricTile(
+                            label = copy(Copy.EXPECTED_CASH),
+                            value = language.money(Money(Currency.EGP, 159000)),
+                            accent = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
+        }
+        PosCard {
+            CardHeading(copy(Copy.COUNTED_CASH), copy(Copy.COUNT_HELP))
+            OutlinedTextField(
+                value = state.countedCash,
+                onValueChange = { input -> change { it.copy(countedCash = input.take(16)) } },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = SurfaceWhite,
+                    unfocusedContainerColor = SurfaceWhite,
+                    focusedBorderColor = PrimaryEmerald,
+                    unfocusedBorderColor = Outline,
+                ),
+                label = { Text(copy(Copy.COUNTED_CASH)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                isError = state.countedCash.isNotBlank() && count == null,
+                supportingText = { Text(copy(Copy.COUNT_HELP)) },
+            )
+            if (count != null) {
+                val variance = count - 159000
+                Surface(
+                    color = if (variance == 0L) Mint else AmberSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, if (variance == 0L) PrimaryEmerald else AmberBorder),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        TotalRow(copy(Copy.VARIANCE), language.money(Money(Currency.EGP, variance)), prominent = true)
+                    }
+                }
+            }
+            PosPrimaryButton(
+                text = copy(Copy.SUBMIT_CLOSE),
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(copy(Copy.LIVE_FEATURE_NOTICE), style = MaterialTheme.typography.bodySmall, color = Muted)
         }
     }
 }
@@ -140,23 +256,92 @@ internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation)
 internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, change: ((EntryPresentation) -> EntryPresentation) -> Unit) {
     val language = LocalAppLanguage.current
     val products = training.search(state.query, null)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val totalUnits = products.sumOf { it.available }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val pagePadding = if (maxWidth < 600.dp) 16.dp else 24.dp
+        LazyColumn(
+            Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(pagePadding),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item { SectionHeading(copy(Copy.STOCK_TITLE), copy(Copy.STOCK_HELP)) }
-            item { OutlinedTextField(value = state.query, onValueChange = { input -> change { it.copy(query = input.take(80)) } },
-                modifier = Modifier.fillMaxWidth(), label = { Text(copy(Copy.SEARCH)) }, singleLine = true, leadingIcon = { PosIcon(Glyph.SEARCH) }) }
-            if (products.isEmpty()) item { Text(copy(Copy.NO_PRODUCTS), color = Muted) }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KpiMetricTile(
+                        label = language.text(LocalText("Matching SKUs", "الأصناف المطابقة")),
+                        value = language.digits(products.size.toString()),
+                        modifier = Modifier.weight(1f),
+                    )
+                    KpiMetricTile(
+                        label = language.text(LocalText("Units on hand", "الوحدات المتوفرة")),
+                        value = language.digits(totalUnits.toString()),
+                        accent = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = { input -> change { it.copy(query = input.take(80)) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite,
+                        focusedBorderColor = PrimaryEmerald,
+                        unfocusedBorderColor = Outline,
+                    ),
+                    label = { Text(copy(Copy.SEARCH)) },
+                    singleLine = true,
+                    leadingIcon = { PosIcon(Glyph.SEARCH, tint = Muted) },
+                )
+            }
+            if (products.isEmpty()) {
+                item { PosEmptyState(Glyph.BOX, copy(Copy.NO_PRODUCTS)) }
+            }
             items(products, key = { it.id.value }) { product ->
-                Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(language.text(product.name), style = MaterialTheme.typography.titleMedium)
-                        Text(language.text(product.detail), color = Muted, style = MaterialTheme.typography.bodyMedium)
-                        Text(copy(Copy.BARCODE) + ": \u2066${product.barcode}\u2069", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        TotalRow(copy(Copy.AVAILABLE, language.digits(product.available.toString())), language.money(product.unitPrice))
+                PosCard(padding = PaddingValues(16.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(language.text(product.name), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(language.text(product.detail), color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "${copy(Copy.BARCODE)}: ${BilingualRtlFormatting.isolateCode(product.barcode)}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = Muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            language.money(product.unitPrice),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = Forest,
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(copy(Copy.AVAILABLE, language.digits(product.available.toString())))
+                        Text(categoryTitle(product.category), style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
             }
-            item { Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(copy(Copy.COUNT_STOCK)) } }
+            item {
+                PosPrimaryButton(
+                    text = copy(Copy.COUNT_STOCK),
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -165,11 +350,15 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
 internal fun ReportsScreen() {
     Page {
         SectionHeading(copy(Copy.REPORTS_TITLE), copy(Copy.REPORTS_HELP))
-        listOf(Copy.SALES_REPORT to Copy.SALES_REPORT_BODY, Copy.CASH_REPORT to Copy.CASH_REPORT_BODY,
-            Copy.STOCK_REPORT to Copy.STOCK_REPORT_BODY, Copy.COMPANY_REPORT to Copy.COMPANY_REPORT_BODY).forEach { (title, body) ->
+        listOf(
+            Copy.SALES_REPORT to Copy.SALES_REPORT_BODY,
+            Copy.CASH_REPORT to Copy.CASH_REPORT_BODY,
+            Copy.STOCK_REPORT to Copy.STOCK_REPORT_BODY,
+            Copy.COMPANY_REPORT to Copy.COMPANY_REPORT_BODY,
+        ).forEach { (title, body) ->
             CapabilityCard(title, body, Glyph.CHART)
         }
-        Button(onClick = {}, enabled = false, modifier = Modifier.touchTarget()) { Text(copy(Copy.EXPORT_REPORT)) }
+        PosPrimaryButton(text = copy(Copy.EXPORT_REPORT), onClick = {}, enabled = false)
     }
 }
 
@@ -183,20 +372,42 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
         SectionHeading(copy(Copy.SETUP_TITLE), copy(Copy.SETUP_HELP))
         Notice(copy(if (platform.family == PlatformFamily.IOS) Copy.IOS_HOST_NOTICE else Copy.PLATFORM_NOTICE), caution = true)
         setupTitles.forEachIndexed { index, title ->
-            Surface(onClick = { open(index) }, modifier = Modifier.visibleKeyboardFocus(), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                onClick = { open(index) },
+                modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Outline),
+                shadowElevation = 1.dp,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Surface(color = Mint, shape = RoundedCornerShape(10.dp)) {
-                        Text(language.digits((index + 1).toString().padStart(2, '0')), Modifier.padding(12.dp), color = Forest, style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            language.digits((index + 1).toString().padStart(2, '0')),
+                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            color = OnMint,
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(copy(title), style = MaterialTheme.typography.titleMedium)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(copy(title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Text(copy(Copy.INTEGRATION_REQUIRED), color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
-                    PosIcon(Glyph.INFO)
+                    PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted)
                 }
             }
         }
-        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(copy(Copy.GO_LIVE)) }
+        PosPrimaryButton(
+            text = copy(Copy.GO_LIVE),
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -205,19 +416,31 @@ internal fun SetupStepScreen(step: Int, training: Boolean, state: EntryPresentat
     Page {
         SectionHeading(copy(setupTitles[step]))
         StatusPill(copy(if (training) Copy.TRAINING else Copy.INTEGRATION_REQUIRED), caution = true)
-        Text(copy(setupBodies[step]), style = MaterialTheme.typography.bodyLarge)
-        if (step == 2) Notice(copy(Copy.IOS_HOST_NOTICE), caution = true)
-        Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val label = copy(Copy.REHEARSAL_REVIEWED)
-                Checkbox(checked = step in state.rehearsalChecks, enabled = training,
-                    onCheckedChange = { checked -> change { it.copy(rehearsalChecks = if (checked) it.rehearsalChecks + step else it.rehearsalChecks - step) } },
-                    modifier = Modifier.touchTarget().semantics { contentDescription = label })
-                Text(label, style = MaterialTheme.typography.bodyMedium)
+        PosCard {
+            Text(copy(setupBodies[step]), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+            if (step == 2) Notice(copy(Copy.IOS_HOST_NOTICE), caution = true)
+            HorizontalDivider(color = Outline)
+            Surface(color = SurfaceSubtle, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val label = copy(Copy.REHEARSAL_REVIEWED)
+                    Checkbox(
+                        checked = step in state.rehearsalChecks,
+                        enabled = training,
+                        onCheckedChange = { checked ->
+                            change { it.copy(rehearsalChecks = if (checked) it.rehearsalChecks + step else it.rehearsalChecks - step) }
+                        },
+                        modifier = Modifier.touchTarget().semantics { contentDescription = label },
+                    )
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                }
             }
         }
         Notice(copy(Copy.SETUP_HELP))
-        Button(onClick = {}, enabled = false, modifier = Modifier.touchTarget()) { Text(copy(Copy.GO_LIVE)) }
+        PosPrimaryButton(text = copy(Copy.GO_LIVE), onClick = {}, enabled = false)
     }
 }
 
@@ -234,22 +457,31 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
     Page {
         SectionHeading(areaTitle(area), copy(Copy.COMPANY_TITLE))
         Notice(copy(if (training != null) Copy.COMPANY_PREVIEW_NOTICE else Copy.LIVE_FEATURE_NOTICE))
-        Surface(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                PosIcon(areaGlyph(area))
-                Text(copy(body), style = MaterialTheme.typography.bodyLarge)
+        PosCard {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = Mint, shape = RoundedCornerShape(10.dp)) {
+                    PosIcon(areaGlyph(area), tint = OnMint, modifier = Modifier.padding(10.dp).size(22.dp))
+                }
+                CardHeading(areaTitle(area), modifier = Modifier.weight(1f))
                 StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
-                Button(onClick = {}, enabled = false, modifier = Modifier.touchTarget()) { Text(copy(if (area == AppArea.CATALOG) Copy.PUBLISH_CATALOG else Copy.EDIT_COMPANY)) }
             }
+            Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            PosPrimaryButton(
+                text = copy(if (area == AppArea.CATALOG) Copy.PUBLISH_CATALOG else Copy.EDIT_COMPANY),
+                onClick = {},
+                enabled = false,
+            )
         }
         if (area == AppArea.CATALOG && training != null) {
             StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
             TrainingWorkspace.products.take(4).forEach { product ->
-                Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-                    Column(Modifier.padding(18.dp)) {
-                        TotalRow(language.text(product.name), language.money(product.unitPrice))
-                        Text(language.text(product.detail), style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
+                PosCard(padding = PaddingValues(16.dp)) {
+                    TotalRow(language.text(product.name), language.money(product.unitPrice))
+                    Text(language.text(product.detail), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
         }
@@ -259,14 +491,18 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
 
 @Composable
 private fun CapabilityCard(title: Copy, body: Copy, glyph: Glyph) {
-    Surface(shape = RoundedCornerShape(17.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PosIcon(glyph)
-                Text(copy(title), style = MaterialTheme.typography.titleMedium)
+    PosCard {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(color = SurfaceSubtle, shape = RoundedCornerShape(10.dp)) {
+                PosIcon(glyph, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
             }
-            Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = Muted)
+            CardHeading(copy(title), modifier = Modifier.weight(1f))
             StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
         }
+        Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = Muted)
     }
 }

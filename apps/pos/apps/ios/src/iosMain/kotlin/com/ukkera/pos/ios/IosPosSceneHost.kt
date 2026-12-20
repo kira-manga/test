@@ -13,6 +13,7 @@ import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
+import com.ukkera.pos.app.gateway.peripherals.IosPeripheralStationConfigStore
 import com.ukkera.pos.app.gateway.peripherals.createIosPeripheralHardwareGateway
 import com.ukkera.pos.app.gateway.setup.IosForegroundHostingState
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
@@ -42,6 +43,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -93,6 +97,7 @@ public class IosPosSceneHost private constructor(
 
     private val observerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var hostingObserverJob: Job? = null
+    private var maintenanceObserverJob: Job? = null
     private val hostingStateFlow = MutableStateFlow(IosForegroundHostingState.INACTIVE)
     public val hostingState: StateFlow<IosForegroundHostingState> = hostingStateFlow.asStateFlow()
 
@@ -107,6 +112,7 @@ public class IosPosSceneHost private constructor(
 
     private var pairedClient: IosPairedClientInstallation? = null
     private val qrScanner = IosPairingQrScanner()
+    @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
     private val isClosedOrClosing: Boolean
@@ -156,6 +162,7 @@ public class IosPosSceneHost private constructor(
 
     init {
         startHostingObserver()
+        startScheduledMaintenanceObserver()
         // Existing-only startup reopen for live Master when configured; never creates new custody.
         setupCoordinator?.reopenRetainedMaster()
     }
@@ -392,6 +399,9 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
+        val maintenanceJob = maintenanceObserverJob
+        maintenanceObserverJob = null
+        maintenanceJob?.cancelAndJoin()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
@@ -454,6 +464,8 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
+        maintenanceObserverJob?.cancel()
+        maintenanceObserverJob = null
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
@@ -549,6 +561,21 @@ public class IosPosSceneHost private constructor(
         if (hostingStateFlow.value != next) {
             hostingStateFlow.value = next
             onHostingStateChanged?.invoke(next.name)
+        }
+    }
+
+    private fun startScheduledMaintenanceObserver() {
+        val coordinator = setupCoordinator ?: return
+        maintenanceObserverJob = observerScope.launch(Dispatchers.IO) {
+            while (isActive && !isClosedOrClosing) {
+                delay(SCHEDULE_CHECK_MILLIS)
+                if (!sceneForeground || isClosedOrClosing) continue
+                try { coordinator.runScheduledMasterBackup() }
+                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                if (!sceneForeground || isClosedOrClosing) continue
+                try { coordinator.runScheduledStorageMaintenance() }
+                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+            }
         }
     }
 
@@ -739,6 +766,7 @@ public class IosPosSceneHost private constructor(
     )
 
     public companion object {
+        private const val SCHEDULE_CHECK_MILLIS = 15L * 60 * 1000L
         private const val SIMULATOR_QUALIFICATION_BUNDLE_ID = "com.ukkera.pos.local"
         private const val SIMULATOR_QUALIFICATION_APP_ID_GROUP = "TEAM123456.com.ukkera.pos.local"
 
@@ -779,7 +807,9 @@ public class IosPosSceneHost private constructor(
                 AppDependencies(
                     branchGateway = localClient,
                     platform = PlatformCapabilities(PlatformFamily.IOS),
-                    peripherals = createIosPeripheralHardwareGateway(),
+                    peripherals = createIosPeripheralHardwareGateway(
+                        configStore = IosPeripheralStationConfigStore(),
+                    ),
                 ),
             )
             val trainingLocalClient = LocalClientPublication()
@@ -858,7 +888,9 @@ public class IosPosSceneHost private constructor(
                     platform = PlatformCapabilities(PlatformFamily.IOS),
                     compositionMode = composition.mode,
                     peripherals = if (composition.mode == LocalSetupCompositionMode.LIVE) {
-                        createIosPeripheralHardwareGateway()
+                        createIosPeripheralHardwareGateway(
+                            configStore = IosPeripheralStationConfigStore(),
+                        )
                     } else {
                         UnavailableLocalPeripheralHardware
                     },

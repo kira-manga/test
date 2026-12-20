@@ -30,6 +30,7 @@ import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
 import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralPermissionBridge
 import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralPermissionRequester
+import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralStationConfigStore
 import com.ukkera.pos.app.gateway.peripherals.createAndroidPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
@@ -64,7 +65,11 @@ open class PosApplication : Application() {
     }
     internal val peripheralPermissions: AndroidPeripheralPermissionBridge = AndroidPeripheralPermissionBridge()
     val peripherals: LocalPeripheralHardwareGateway by lazy {
-        createAndroidPeripheralHardwareGateway(this, permissionBridge = peripheralPermissions)
+        createAndroidPeripheralHardwareGateway(
+            this,
+            permissionBridge = peripheralPermissions,
+            configStore = AndroidPeripheralStationConfigStore(this),
+        )
     }
     internal val pairingDocuments: AndroidLocalSetupPairingDocuments by lazy { AndroidLocalSetupPairingDocuments(this) }
     internal val localClient = LocalClientPublication()

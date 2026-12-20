@@ -56,6 +56,10 @@ kotlin {
         androidMain.dependencies {
             api(project(":adapters:local-rpc"))
         }
+        jvmMain.dependencies {
+            implementation(libs.jna)
+            implementation(libs.jna.platform)
+        }
         iosMain.dependencies {
             api(project(":adapters:local-rpc"))
         }
