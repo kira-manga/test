@@ -249,7 +249,7 @@ jobs:
           report="$RUNNER_TEMP/pos-e2e/report"
           mkdir -p "$report/ios-sim-logs"
           if [[ -n "${POS_DEVICE:-}" ]]; then
-            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
+            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPos" OR process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
           fi
           ifconfig -u > "$report/ios-sim-logs/ifconfig.txt" 2>&1 || true
 
@@ -525,7 +525,7 @@ jobs:
           EXTRA_ARGS=()
           case "$POS_PLATFORM" in
             linux)
-              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
+              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni -Dukkera.lan.verifierDiagnostics=true' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
               READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
               ;;
             windows)
@@ -635,7 +635,7 @@ jobs:
           report="$RUNNER_TEMP/pos-e2e/report"
           mkdir -p "$report/ios-sim-logs"
           if [[ -n "${POS_DEVICE:-}" ]]; then
-            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
+            xcrun simctl spawn "$POS_DEVICE" log show --last 35m --style compact --predicate 'process == "UkkeraPos" OR process == "UkkeraPOS" OR eventMessage CONTAINS[c] "Ukkera" OR eventMessage CONTAINS[c] "p2pkit"' > "$report/ios-sim-logs/ios-app.log" 2>&1 || true
           fi
           ifconfig -u > "$report/ios-sim-logs/ifconfig.txt" 2>&1 || true
 
