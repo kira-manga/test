@@ -15,22 +15,22 @@ on:
         required: true
       linux_run_id:
         type: string
-        default: '50518990969'
+        default: '50568220669'
       windows_desktop_run_id:
         type: string
-        default: '50302022242'
+        default: '50568224009'
       windows_service_msi_run_id:
         type: string
-        default: '50440243425'
+        default: '50572267867'
       macos_run_id:
         type: string
-        default: '50530333776'
+        default: '50568227277'
       android_run_id:
         type: string
-        default: '50302038473'
+        default: '50569869542'
       ios_run_id:
         type: string
-        default: '50518994865'
+        default: '50569822348'
       ios_artifact_attempt:
         type: string
         default: '1'
