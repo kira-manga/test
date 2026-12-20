@@ -170,10 +170,13 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     # First employee account with Admin + Setup + Returns + Cashier grants
     ui.click_text("Define the first employee account", timeout_ms=10000, scroll_attempts=8)
     time.sleep(1.5)
-    ui.find_node("Define the first LOCAL employee", timeout_ms=15000, scroll_attempts=0)
-    if not ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=6, direction="down"):
-        ui.find_node("Exact employee login", timeout_ms=4000, scroll_attempts=8, direction="up")
-    ui.fill_field("Exact employee login", creds["admin_login"], scroll_attempts=8)
+    if not ui.find_node("Create the first branch employee", timeout_ms=8000, scroll_attempts=0):
+        ui.find_node("Define the first LOCAL employee", timeout_ms=8000, scroll_attempts=0)
+    # Scroll back to top of the form so Employee login sits onscreen above the Permissions/Policy cards
+    for _ in range(4):
+        ui.scroll_up(multiplier=2)
+        time.sleep(0.15)
+    safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
 
     # Add grant sets: all 4 on fast desktop/Android; Local administration (3 grants) + Cashier (15 grants)
     # on iOS Simulator where AXe describe-ui scales linearly with rendered Grant cards (~22m for 18 cards
