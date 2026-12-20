@@ -79,48 +79,82 @@ def dismiss_macos_system_prompts(ui: PosLiveUiSession) -> None:
 def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
     dismiss_macos_system_prompts(ui)
     ui.screenshot("01_onboarding", f"entry_screen_{mode.lower()}", f"Entry screen ({ui.platform})")
-    if ui.platform in ("windows", "macos", "linux"):
-        ui.click_text("Administer this computer's Master service", timeout_ms=15000, scroll_attempts=3)
+    if mode != "LIVE":
+        clicked = safe_click_any(
+            ui,
+            ["Try Demo Mode", "SYNTHETIC TRAINING 1 - NOT LIVE"],
+            timeout_ms=12000,
+            scroll_attempts=4,
+        )
+        assert clicked, f"[{ui.platform}] Could not find Demo/Training entry action"
+    elif ui.platform in ("windows", "macos", "linux"):
+        clicked = safe_click_any(
+            ui,
+            ["Set up or manage this PC as Master", "Administer this computer's Master service"],
+            timeout_ms=15000,
+            scroll_attempts=3,
+        )
+        assert clicked, f"[{ui.platform}] Could not find Desktop Master setup entry button"
     else:
-        ui.click_text("Set up or inspect the original local branch", timeout_ms=15000, scroll_attempts=3)
-    time.sleep(0.6)
-    ui.screenshot("01_onboarding", f"mode_selection_{mode.lower()}", "LIVE vs Synthetic Training mode selection")
-    if mode == "LIVE":
-        ui.click_text("LIVE production setup", timeout_ms=10000, scroll_attempts=3)
-    else:
-        ui.click_text("SYNTHETIC TRAINING 1 - NOT LIVE", timeout_ms=10000, scroll_attempts=3)
+        clicked = safe_click_any(
+            ui,
+            ["Branch Setup", "Set up or inspect the original local branch"],
+            timeout_ms=15000,
+            scroll_attempts=3,
+        )
+        assert clicked, f"[{ui.platform}] Could not find Mobile Branch Setup entry button"
     time.sleep(0.8)
+
+    # Legacy mode-selection screen (pre-PR#799) if still present
+    if ui.find_node("LIVE production setup", timeout_ms=1500, scroll_attempts=0):
+        ui.screenshot("01_onboarding", f"mode_selection_{mode.lower()}", "LIVE vs Synthetic Training mode selection")
+        if mode == "LIVE":
+            ui.click_text("LIVE production setup", timeout_ms=10000, scroll_attempts=3)
+        else:
+            ui.click_text("SYNTHETIC TRAINING 1 - NOT LIVE", timeout_ms=10000, scroll_attempts=3)
+        time.sleep(0.8)
 
     # On macOS/Linux fresh runners, install & start Master service if prompted.
     if ui.platform == "macos":
-        if ui.find_node("Install Master service", timeout_ms=4000):
+        if ui.find_node("Install Master service", timeout_ms=3000):
             ui.screenshot("01_onboarding", "macos_install_service_prompt", "macOS LaunchAgent install prompt")
             ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
     elif ui.platform == "linux":
-        if ui.find_node("Install & start Master service", timeout_ms=4000):
+        if ui.find_node("Install & start Master service", timeout_ms=3000):
             ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
             ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
 
-    # Reconnect if setup controller settled after service start, or unlock if Android locked setup on pause.
-    if ui.find_node("Reconnect to setup", timeout_ms=3000):
+    # Reconnect if setup controller settled after service start, or resume if paused/locked.
+    if ui.find_node("Reconnect to setup", timeout_ms=2500):
         ui.click_text("Reconnect to setup", timeout_ms=6000, scroll_attempts=2)
         time.sleep(1.5)
-    if ui.find_node("Review setup again", timeout_ms=1500):
-        ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(1.2)
+    for resume_lbl in ("Resume setup", "Review setup again"):
+        if ui.find_node(resume_lbl, timeout_ms=1500):
+            ui.click_text(resume_lbl, timeout_ms=6000, scroll_attempts=2)
+            time.sleep(1.2)
+            break
 
     ui.screenshot("01_onboarding", f"master_setup_home_{mode.lower()}", f"Master setup screen ({mode})")
 
 
 def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
-    """Complete full blank-device onboarding on the live Master setup screen."""
-    if ui.find_node("Review setup again", timeout_ms=1200):
-        ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(1.2)
-    ui.click_text("Create a new local company", timeout_ms=15000, scroll_attempts=6)
-    time.sleep(0.5)
+    """Complete full blank-device guided Master onboarding (PR #799/#801 StoreSetupGuide)."""
+    for resume_lbl in ("Resume setup", "Review setup again"):
+        if ui.find_node(resume_lbl, timeout_ms=1200):
+            ui.click_text(resume_lbl, timeout_ms=6000, scroll_attempts=2)
+            time.sleep(1.2)
+            break
+
+    clicked_create = safe_click_any(
+        ui,
+        ["Create a company", "Create a new local company"],
+        timeout_ms=15000,
+        scroll_attempts=6,
+    )
+    assert clicked_create, f"[{ui.platform}] Could not find 'Create a company' button"
+    time.sleep(0.6)
     ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
 
     for field_label, val in (
@@ -132,181 +166,113 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ):
         ui.fill_field(field_label, val, scroll_attempts=5)
 
-    ui.click_text("OS-isolated", timeout_ms=8000, scroll_attempts=6)
-    ui.screenshot("01_onboarding", "create_company_filled", "Filled company & OS-isolated custody")
-    ui.click_text("Prepare and review the original company", timeout_ms=8000, scroll_attempts=6)
+    ui.screenshot("01_onboarding", "create_company_filled", "Filled company & head form")
+    ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
     time.sleep(1.0)
-    assert ui.find_node("Confirm this original company", timeout_ms=20000, scroll_attempts=8), \
-        "Confirm this original company screen did not appear"
+    assert ui.find_node("Create company", timeout_ms=20000, scroll_attempts=8), \
+        "Company review screen ('Create company') did not appear"
     ui.screenshot("01_onboarding", "confirm_company_root", "Original company root review")
 
-    ui.fill_password("New installer password", creds["installer_pass"], secret_index=0, secret_count=2, scroll_attempts=10)
-    ui.fill_password("Independent new head password", creds["head_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
-    ui.click_text("I reviewed this original root", timeout_ms=8000, scroll_attempts=6)
-    ui.click_text("Retain this local company and head", timeout_ms=8000, scroll_attempts=6)
+    ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=2, scroll_attempts=10)
+    ui.fill_password("Company head password", creds["head_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
+    ui.click_text("The company head can approve installation and publish policies.", timeout_ms=8000, scroll_attempts=6)
+    ui.click_text("Create company", timeout_ms=8000, scroll_attempts=6)
 
-    found = ui.find_node("Local company retained", timeout_ms=30000, scroll_attempts=6)
-    if not found:
-        ui.screenshot("01_onboarding", "company_retain_pending", "Waiting for Local company retained")
-        found = ui.find_node("Local company retained", timeout_ms=30000, scroll_attempts=4)
-    assert found, "Local company retained confirmation did not appear"
-    ui.screenshot("01_onboarding", "company_retained", "Local company & head retained")
+    # Branch step (auto-advances from COMPANY_RETAINED)
+    branch_ready = ui.find_node("Branch name", timeout_ms=35000, scroll_attempts=6)
+    assert branch_ready, "Branch name form did not appear after creating company"
+    ui.screenshot("01_onboarding", "company_retained", "Local company & head retained; branch form ready")
 
-    # Branch allocation
-    ui.fill_field("Original branch name", creds["branch_name"], scroll_attempts=10)
-    ui.click_text("Prepare the original branch allocation", timeout_ms=8000, scroll_attempts=6)
-    ui.find_node("Original branch allocation", timeout_ms=15000, scroll_attempts=6)
+    ui.fill_field("Branch name", creds["branch_name"], scroll_attempts=8)
+    ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
+    time.sleep(1.0)
+    assert ui.find_node("Set up branch", timeout_ms=20000, scroll_attempts=8), \
+        "Branch review screen ('Set up branch') did not appear"
     ui.screenshot("01_onboarding", "branch_allocation_review", "Original branch allocation review")
 
-    ui.fill_password("Fresh installer password", creds["installer_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
-    ui.click_text("Prepare only these original branch/device IDs", timeout_ms=8000, scroll_attempts=6)
-    ui.click_text("Retain original preparation", timeout_ms=8000, scroll_attempts=6)
-    time.sleep(1.5)
-    ui.click_text("Prepare only the original target", timeout_ms=25000, scroll_attempts=8)
-    assert ui.find_node("Original native material retained", timeout_ms=25000, scroll_attempts=6), \
-        "Original native material retained did not appear"
-    ui.screenshot("01_onboarding", "native_target_retained", "Original native target retained")
+    ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
+    ui.click_text("Set up this device for this branch", timeout_ms=8000, scroll_attempts=6)
+    ui.click_text("Set up branch", timeout_ms=8000, scroll_attempts=6)
 
-    # First employee account with Admin + Setup + Returns + Cashier grants
-    ui.click_text("Define the first employee account", timeout_ms=10000, scroll_attempts=8)
-    time.sleep(1.5)
-    if not ui.find_node("Create the first branch employee", timeout_ms=8000, scroll_attempts=0):
-        ui.find_node("Define the first LOCAL employee", timeout_ms=8000, scroll_attempts=0)
-    # Scroll back to top of the form so Employee login sits onscreen above the Permissions/Policy cards
-    for _ in range(4):
+    # StoreSetupGuide automatically prepares the native target and opens First employee!
+    emp_deadline = time.monotonic() + 90.0
+    while time.monotonic() < emp_deadline:
+        if ui.find_node("First employee", timeout_ms=1500, scroll_attempts=0) or \
+           ui.find_node("Employee login", timeout_ms=1500, scroll_attempts=0):
+            break
+        time.sleep(1.2)
+    assert ui.find_node("First employee", timeout_ms=8000, scroll_attempts=4) or \
+        ui.find_node("Employee login", timeout_ms=4000, scroll_attempts=4), \
+        "First employee screen did not appear after Set up branch"
+    ui.screenshot("01_onboarding", "native_target_retained", "First employee step reached automatically")
+
+    for _ in range(3):
         ui.scroll_up(multiplier=2)
         time.sleep(0.15)
     safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
 
-    # Add grant sets: all 4 on fast desktop/Android; Local administration (3 grants) + Cashier (15 grants)
-    # on iOS Simulator where AXe describe-ui scales linearly with rendered Grant cards (~22m for 18 cards
-    # vs ~40m for 34 cards) while exposing Sell, Orders (+Returns/Floor/Food/Kitchen/Fulfillment/Exceptions),
-    # Cash drawer, Catalog & prices, People & access, Devices (TCP-9100 peripherals + drawer kick), and Arabic RTL.
-    # Order Local administration FIRST on iOS (3 grants, no ceiling) then Cashier (15 grants, No ceiling)
-    # and assert both grant sets were actually clicked and added!
-    grant_sets = [
-        ("Local administration: employees, role templates and device admission", False),
-        ("Cashier: own sales and drawer", True),
-    ] if ui.platform == "ios" else [
-        ("Cashier: own sales and drawer", True),
-        ("Local setup: catalog activation, opening-stock approval and cost access, locations, drawers and tenders", True),
-        ("Returns & refunds (branch-configurable per employee)", True),
-        ("Local administration: employees, role templates and device admission", False),
+    # Add Manager (3 grants) and Cashier (15 grants, No ceiling) using the new PR #799 preset chips
+    grant_presets = [
+        ("Manager", False, "Add 3 grants"),
+        ("Cashier", True, "Add 15 grants"),
     ]
-    for idx, (gs_label, needs_ceiling) in enumerate(grant_sets):
-        scroll_dir = "down" if idx == 0 else "up"
-        if ui.platform == "ios":
-            alt_dir = "up" if scroll_dir == "down" else "down"
-            clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=12, direction=scroll_dir)
-            if not clicked_gs:
-                clicked_gs = safe_click_any(ui, [gs_label], timeout_ms=5000, scroll_attempts=16, direction=alt_dir)
-            assert clicked_gs, f"[ios] Failed to locate and click grant set: {gs_label!r}"
-            print(f"[ios] clicked grant set [{idx}]: {gs_label}", flush=True)
-            if needs_ceiling:
-                for _ in range(2):
-                    ui.scroll_down(multiplier=1)
-                    time.sleep(0.05)
-                clicked_ceil = safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=10)
-                assert clicked_ceil, f"[ios] Failed to click No ceiling for grant set: {gs_label!r}"
-            for _ in range(1):
-                ui.scroll_down(multiplier=1)
-                time.sleep(0.05)
-            added_gs = safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=10)
-            if not added_gs:
-                added_gs = safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=8, direction="up")
-            assert added_gs, f"[ios] Failed to add grants to review for grant set: {gs_label!r}"
-            print(f"[ios] added grant set [{idx}] to review: {gs_label}", flush=True)
-        elif ui.find_node(gs_label, timeout_ms=4000, scroll_attempts=24, direction=scroll_dir):
-            ui.click_text(gs_label, timeout_ms=6000, scroll_attempts=28, direction=scroll_dir)
-            if needs_ceiling:
-                safe_click_any(ui, ["No ceiling", "Explicitly no monetary ceiling for these added actions"], timeout_ms=4000, scroll_attempts=14)
-            safe_click_any(ui, ["grants to the review"], timeout_ms=5000, scroll_attempts=12)
+    for idx, (preset_label, needs_ceiling, add_btn_substr) in enumerate(grant_presets):
+        clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="down", exact_only=True)
+        if not clicked_preset:
+            clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="up", exact_only=True)
+        assert clicked_preset, f"[{ui.platform}] Failed to click preset chip: {preset_label!r}"
+        time.sleep(0.5)
+        if needs_ceiling:
+            clicked_ceil = safe_click_any(ui, ["No ceiling"], timeout_ms=6000, scroll_attempts=10, direction="down", exact_only=True)
+            assert clicked_ceil, f"[{ui.platform}] Failed to click 'No ceiling' for preset {preset_label!r}"
+            time.sleep(0.3)
+        added = safe_click_any(ui, [add_btn_substr, "grants to the review"], timeout_ms=6000, scroll_attempts=10, direction="down")
+        assert added, f"[{ui.platform}] Failed to click {add_btn_substr!r} for preset {preset_label!r}"
+        time.sleep(0.5)
 
-    # Verify PR #750 human-friendly session defaults (60 min / 8 hr)
-    if ui.platform == "ios":
-        # Fast drags past the 18 Cashier+Admin Grant cards on iPhone (402x874)
-        cx = max(100, ui.width // 2)
-        y1 = int(ui.height * 0.82)
-        y2 = int(ui.height * 0.14)
-        for _ in range(34):
-            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
-            time.sleep(0.05)
-    if not ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=20 if ui.platform == "ios" else 45):
-        ui.find_node("Access session duration (minutes", timeout_ms=4000, scroll_attempts=12, direction="up")
-    ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee grants & human-friendly session defaults")
+    ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee preset grants added")
 
-    review_screen = None
-    for _rev_try in range(2):
-        ui.click_text("Review exactly these selections", timeout_ms=5000, scroll_attempts=20 if ui.platform == "ios" else 85)
-        time.sleep(0.6)
-        ui.click_text("Review the COMPLETE account definition", timeout_ms=8000, scroll_attempts=8)
-        time.sleep(1.0)
-        review_screen = ui.find_node("Review the COMPLETE original installation", timeout_ms=12000, scroll_attempts=6)
-        if review_screen:
-            break
-    assert review_screen, f"[{ui.platform}] Complete original installation review screen did not open"
-    ui.screenshot("01_onboarding", "first_employee_complete_review", "Complete first account definition review")
+    ui.click_text("I confirm the selected permissions", timeout_ms=8000, scroll_attempts=20, direction="down")
+    time.sleep(0.4)
+    ui.click_text("Review account", timeout_ms=8000, scroll_attempts=10, direction="down")
+    time.sleep(1.0)
+    assert ui.find_node("Confirm store setup", timeout_ms=15000, scroll_attempts=8) or \
+        ui.find_node("Set up store", timeout_ms=8000, scroll_attempts=8), \
+        f"[{ui.platform}] Confirm store setup screen did not open"
+    ui.screenshot("01_onboarding", "first_employee_complete_review", "Confirm store setup review")
 
-    if ui.platform == "ios":
-        cx = max(100, ui.width // 2)
-        y1 = int(ui.height * 0.82)
-        y2 = int(ui.height * 0.14)
-        for _ in range(38):
-            ui.cmd("pointer.drag", {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 150, "steps": 10, "end_hold_ms": 0}, check=False)
-            time.sleep(0.05)
-
-    ui.fill_password("Existing company-head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=60)
-    ui.fill_password("New first-employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
+    ui.fill_password("Company head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=12)
+    ui.fill_password("Employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
     ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=12)
-    ui.click_text("I reviewed ALL grants", timeout_ms=8000, scroll_attempts=8)
-    ui.click_text("Approve and install the original first account", timeout_ms=8000, scroll_attempts=6)
+    ui.click_text("Approve these permissions, set up the register and start the local network.", timeout_ms=8000, scroll_attempts=10)
+    ui.click_text("Set up store", timeout_ms=8000, scroll_attempts=8)
 
-    # Wait through installation & acknowledgement states cleanly (with fast-fail diagnostics)
-    deadline = time.monotonic() + 180
+    # StoreSetupGuide automatically installs first account, enrolls local client, activates Master,
+    # discovers private LAN, starts LAN Host, and lands on "Store Ready"!
+    deadline = time.monotonic() + 180.0
     poll_idx = 0
     while time.monotonic() < deadline:
         poll_idx += 1
-        if ui.find_node("Pair a new target through this original Master", timeout_ms=1500, scroll_attempts=2):
-            break
-        if ui.find_node("Original state is uncertain", timeout_ms=400, scroll_attempts=0):
-            print(f"[{ui.platform}] post-install poll={poll_idx}: detected ORIGINAL_UNRESOLVED (STATE_UNCERTAIN)!", flush=True)
-            ui.screenshot("01_onboarding", "post_install_state_uncertain", "Post-install ORIGINAL_UNRESOLVED diagnostic")
-            raise AssertionError(f"[{ui.platform}] Master installation landed on ORIGINAL_UNRESOLVED (STATE_UNCERTAIN)")
-        if ui.find_node("Reconnect to setup", timeout_ms=400, scroll_attempts=0):
-            print(f"[{ui.platform}] post-install poll={poll_idx}: detected IPC disconnect (Reconnect to setup)!", flush=True)
-            ui.screenshot("01_onboarding", "post_install_ipc_disconnected", "Post-install IPC disconnect diagnostic")
-            # Try one reconnect to see whether service recovered or stayed down
-            try:
-                ui.click_text("Reconnect to setup", timeout_ms=5000, scroll_attempts=2)
-                time.sleep(3.0)
-                ui.screenshot("01_onboarding", "post_install_after_reconnect", "State after clicking Reconnect to setup")
-                texts = ui.dump_tree_text(max_nodes=800)
-                print(f"[{ui.platform}] after reconnect visible texts (top 25): {texts[:25]}", flush=True)
-            except Exception as exc:
-                print(f"[{ui.platform}] reconnect click failed: {exc}", flush=True)
-            raise AssertionError(f"[{ui.platform}] Master IPC disconnected right after Approve and install")
-        for ack_label in (
-            "Understood",
-            "Enroll this original client once",
-            "Finish the original acknowledgement",
-            "Open and verify the same original installation",
-        ):
-            if ui.find_node(ack_label, timeout_ms=1200, scroll_attempts=0 if ack_label == "Understood" else 2):
-                print(f"[{ui.platform}] post-install poll={poll_idx}: clicking {ack_label!r}", flush=True)
-                try:
-                    ui.click_text(ack_label, timeout_ms=5000, scroll_attempts=0 if ack_label == "Understood" else 4)
-                except Exception as exc:
-                    print(f"[{ui.platform}] transient ack click {ack_label!r}: {exc}", flush=True)
-                time.sleep(2.0)
+        if ui.find_node("Store Ready", timeout_ms=1500, scroll_attempts=0) or \
+           ui.find_node("Open POS Register", timeout_ms=1000, scroll_attempts=0):
+            # Give StoreSetupGuide 3s to finish auto-starting LAN Host if still progressing
+            if not ui.find_node("Setting up your store", timeout_ms=800, scroll_attempts=0):
                 break
+        if ui.find_node("Allow local network access", timeout_ms=400, scroll_attempts=0):
+            safe_click_any(ui, ["Allow local network access"], timeout_ms=4000, scroll_attempts=0)
+            dismiss_macos_system_prompts(ui)
+        if ui.find_node("Reconnect to setup", timeout_ms=400, scroll_attempts=0):
+            ui.screenshot("01_onboarding", "post_install_ipc_disconnected", "Post-install IPC disconnect diagnostic")
+            raise AssertionError(f"[{ui.platform}] Master IPC disconnected right after Set up store")
         if poll_idx % 10 == 0:
-            texts = ui.dump_tree_text(max_nodes=800)
+            texts = ui.dump_tree_text(max_nodes=400)
             print(f"[{ui.platform}] post-install poll={poll_idx} visible texts (top 15): {texts[:15]}", flush=True)
-        time.sleep(1.0)
+        time.sleep(1.5)
 
-    assert ui.find_node("Pair a new target through this original Master", timeout_ms=15000, scroll_attempts=8), \
-        "Master did not reach operational state with Pair a new target available"
-    ui.screenshot("01_onboarding", "master_operational", "Master operational with same-device client enrolled")
+    assert ui.find_node("Store Ready", timeout_ms=15000, scroll_attempts=4) or \
+        ui.find_node("Open POS Register", timeout_ms=5000, scroll_attempts=4), \
+        "Master did not reach Store Ready operational state"
+    ui.screenshot("01_onboarding", "master_operational", "Master operational (Store Ready with LAN Host active)")
 
 
 def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
@@ -356,41 +322,38 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
 
 def open_employee_workspace_and_sign_in(ui: PosLiveUiSession, login: str, password: str, *, feature: str = "02_auth") -> None:
-    """Switch from Master setup to Master employee workspace and sign in."""
-    if ui.platform in ("windows", "macos", "linux"):
-        ui.click_text("Master employee administration", timeout_ms=10000, scroll_attempts=3)
-    else:
-        if not safe_click_any(ui, ["Employee sign-in / existing branch"], timeout_ms=3000, scroll_attempts=2):
-            # Scroll UP to the top of LocalSetupScreen to click "Device choices"
+    """Switch from Master setup (Store Ready) to Master employee workspace and sign in."""
+    if not safe_click_any(ui, ["Open POS Register", "Master employee administration"], timeout_ms=8000, scroll_attempts=6):
+        if not safe_click_any(ui, ["Employee Sign-In", "Employee sign-in / existing branch"], timeout_ms=3000, scroll_attempts=2):
             safe_click_any(ui, ["Device choices"], timeout_ms=3000, scroll_attempts=18, direction="up")
             time.sleep(0.8)
-            # If we landed on "Choose the setup composition", click "Back to device choices"
-            if ui.find_node("Back to device choices", timeout_ms=3000):
+            if ui.find_node("Back to device choices", timeout_ms=2500):
                 ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
                 time.sleep(0.8)
-            ui.click_text("Employee sign-in / existing branch", timeout_ms=10000, scroll_attempts=4)
+            clicked = safe_click_any(ui, ["Employee Sign-In", "Employee sign-in / existing branch"], timeout_ms=10000, scroll_attempts=4)
+            assert clicked, f"[{ui.platform}] Could not open Employee Sign-In"
     time.sleep(1.0)
-    ui.screenshot(feature, "workspace_welcome_screen", "Choose your workspace welcome screen")
+    ui.screenshot(feature, "workspace_welcome_screen", "Employee sign-in / workspace entry")
 
-    # Welcome screen shows "Choose your workspace" -> "Sign in to your branch" -> button "Sign in"
-    if ui.find_node("Choose your workspace", timeout_ms=4000) or ui.find_node("Sign in to your branch", timeout_ms=2000):
+    # Legacy Welcome screen shows "Choose your workspace"; PR #799/#801 goes straight to SignInScreen!
+    if ui.find_node("Choose your workspace", timeout_ms=2000, scroll_attempts=0):
         ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
         time.sleep(1.0)
     ui.screenshot(feature, "employee_sign_in_screen", "Employee sign-in form")
 
-    # Test wrong-password throttling first (Feature 2)
-    safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
-    ui.fill_password("Password", "WrongPassword!999", secret_index=0, secret_count=1, scroll_attempts=4)
-    if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
-        # Wait for PBKDF2 / IPC check ("Checking your account...") to finish so inputs re-enable
-        check_deadline = time.monotonic() + 25.0
-        time.sleep(1.2)
-        while time.monotonic() < check_deadline:
-            if not ui.find_node("Checking your account", timeout_ms=1000):
-                break
-            time.sleep(0.8)
-        time.sleep(0.6)
-        ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
+    # Test wrong-password throttling only in standalone full-feature runs (not cross-OS)
+    if not feature.startswith("cross_os"):
+        safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
+        ui.fill_password("Password", "WrongPassword!999", secret_index=0, secret_count=1, scroll_attempts=4)
+        if safe_click_any(ui, ["Sign in", "Log in"], timeout_ms=5000, scroll_attempts=3):
+            check_deadline = time.monotonic() + 25.0
+            time.sleep(1.2)
+            while time.monotonic() < check_deadline:
+                if not ui.find_node("Checking your account", timeout_ms=1000):
+                    break
+                time.sleep(0.8)
+            time.sleep(0.6)
+            ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / throttling check")
 
     # Sign in with valid credentials (Account field already holds login after wrong-password rejection)
     if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):

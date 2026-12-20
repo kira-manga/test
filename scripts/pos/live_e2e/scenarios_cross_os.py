@@ -48,22 +48,63 @@ def decode_ukk1_host_port(code: str) -> tuple[str, int]:
     return parts[4], int(parts[5])
 
 
+def _read_system_clipboard(platform: str) -> str:
+    import subprocess
+    cmds = (
+        [["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"]]
+        if platform == "linux"
+        else [["pbpaste"]] if platform == "macos"
+        else [["powershell.exe", "-NoProfile", "-Command", "Get-Clipboard"]] if platform == "windows"
+        else []
+    )
+    for cmd in cmds:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            if r.returncode == 0 and r.stdout.strip():
+                return r.stdout.strip()
+        except Exception:
+            continue
+    return ""
+
+
+def _detect_linux_posapp_rpc_port(lan_ip: str) -> int | None:
+    import subprocess
+    try:
+        res = subprocess.run(
+            ["sudo", "ip", "netns", "exec", "posapp", "ss", "-H", "-tln"],
+            capture_output=True, text=True, timeout=10,
+        )
+        for line in res.stdout.splitlines():
+            if lan_ip in line:
+                m = HOST_PORT_RE.search(line)
+                if m and m.group(1) == lan_ip:
+                    return int(m.group(2))
+    except Exception as exc:
+        print(f"[master:linux] ss -H -tln check failed: {exc}", flush=True)
+    return None
+
+
 def extract_ukk1_from_ui(ui: PosLiveUiSession) -> tuple[str, str, int]:
     """Read the live UKK1-... pairing code and bound host:port directly from Master QrCodeCard."""
-    for direction, steps in (("current", 1), ("down", 6), ("up", 12)):
-        for _ in range(steps):
-            for line in ui.dump_tree_text(max_nodes=1600):
-                m = UKK1_RE.search(line)
-                if m:
-                    code = m.group(0)
+    for attempt in range(25):
+        for line in ui.dump_tree_text(max_nodes=1600):
+            m = UKK1_RE.search(line)
+            if m:
+                code = m.group(0)
+                try:
                     host, port = decode_ukk1_host_port(code)
                     return code, host, port
-            if direction == "down":
-                ui.scroll_down(multiplier=2)
-                time.sleep(0.4)
-            elif direction == "up":
-                ui.scroll_up(multiplier=2)
-                time.sleep(0.4)
+                except Exception:
+                    pass
+        if attempt >= 2 and safe_click_any(ui, ["Copy"], timeout_ms=1500, scroll_attempts=0, exact_only=True):
+            time.sleep(0.4)
+            clip = _read_system_clipboard(ui.platform)
+            m = UKK1_RE.search(clip)
+            if m:
+                code = m.group(0)
+                host, port = decode_ukk1_host_port(code)
+                return code, host, port
+        time.sleep(1.2)
 
     ui._dump_diagnostic_tree("missing_ukk1_code")
     raise AssertionError(f"[{ui.platform}] Could not read UKK1-... code from Master UI")
@@ -456,74 +497,41 @@ def run_master(
     ui.record_step("cross_os_master", "open_setup", lambda: open_master_setup(ui, "LIVE"))
     ui.record_step("cross_os_master", "onboard_master", lambda: onboard_fresh_master(ui, creds))
 
+    detected_rpc_port: dict[str, int | None] = {"port": None}
+
     for slot in range(1, client_count + 1):
         suffix = "" if client_count == 1 else f"_c{slot}"
 
         def start_courier_and_publish(s: int = slot, sfx: str = suffix):
-            # Populate view.lan.networks on Master before opening pairing so FastMasterLanPairingCard
-            # displays exact "{iface} · {lan_ip}" chips (works across Linux/macOS/Windows/Android!).
-            if s == 1 and ui.find_node("Find local networks", timeout_ms=2500, scroll_attempts=8, direction="up"):
-                ui.click_text("Find local networks", timeout_ms=6000, scroll_attempts=4, direction="up")
-                time.sleep(1.5)
-            ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=12)
-            time.sleep(1.0)
-            # If pairing a 2nd+ client (3-way slot 2+), first stop any prior courier AND start a fresh
-            # target review ("Review a separately requested new device") so selected.stage resets to
-            # MASTER_IDENTITY_IMPORT and Receive device identity from LAN is enabled for Client 2!
-            if s > 1:
-                if safe_click_any(ui, ["Stop QR / LAN pairing session"], timeout_ms=4000, scroll_attempts=16, direction="down"):
-                    time.sleep(1.0)
-                if safe_click_any(ui, ["Review a separately requested new device"], timeout_ms=5000, scroll_attempts=36, direction="down"):
-                    time.sleep(1.2)
-                # Scroll back up to Fast QR & Direct LAN Pairing
-                ui.find_node("Fast QR & Direct LAN Pairing", timeout_ms=4000, scroll_attempts=24, direction="up")
-                time.sleep(0.4)
-            # Scroll down PAST Item 0 (Explicit branch LAN attachment) into Item 1 (FastMasterLanPairingCard)
-            # so we NEVER accidentally tap LocalSetupLanSection's "{iface} · {ip} · {cidr}" button instead of
-            # FastMasterLanPairingCard's "{iface} · {ip}" chip or "Master private LAN IPv4 address" field!
-            ui.find_node("Fast QR & Direct LAN Pairing", timeout_ms=4000, scroll_attempts=14, direction="down")
-            time.sleep(0.4)
-            # Scroll slightly more so the IP input + observed "{iface} · {ip}" chips are well inside the viewport
-            ui.scroll_down(multiplier=2)
-            time.sleep(0.4)
-            # Match ONLY a FastMasterLanPairingCard chip (contains "· {lan_ip}" and does NOT contain "/" CIDR)
-            chip_clicked = False
-            for attempt in range(4):
-                snap = ui.tree_snapshot(max_nodes=1200)
-                for n in snap.get("nodes", []):
-                    for key in ("text", "name", "label"):
-                        txt = str(n.get(key) or "").strip()
-                        if f"· {lan_ip}" in txt and "/" not in txt:
-                            try:
-                                ui._bring_onscreen_and_click(txt, timeout_ms=5000, scroll_attempts=0, exact_only=True)
-                                chip_clicked = True
-                                time.sleep(0.5)
-                                break
-                            except Exception:
-                                pass
-                    if chip_clicked:
+            # Capture the Master LAN Host TCP port already listening on Store Ready (before opening QR courier)
+            if s == 1 and ui.platform == "linux":
+                for _ in range(15):
+                    p = _detect_linux_posapp_rpc_port(lan_ip)
+                    if p:
+                        detected_rpc_port["port"] = p
+                        print(f"[master:linux] Detected live LAN Host RPC port via posapp ss: {lan_ip}:{p}", flush=True)
                         break
-                if chip_clicked:
-                    break
-                ui.scroll_down(multiplier=2)
-                time.sleep(0.3)
-            if not chip_clicked:
-                # Directly overwrite "Master private LAN IPv4 address" (clearing any pre-filled default IP like 10.0.2.15 / 10.1.0.108)
-                ui.fill_field("Master private LAN IPv4 address", lan_ip, scroll_attempts=10, direction="up")
-                time.sleep(0.4)
-            ui.click_text("Show QR & start LAN pairing", timeout_ms=10000, scroll_attempts=8)
-            time.sleep(2.0)
+                    time.sleep(1.0)
+
+            clicked_qr = safe_click_any(ui, ["Add Device (QR)"], timeout_ms=12000, scroll_attempts=6)
+            assert clicked_qr, f"[master:{ui.platform}] Could not find 'Add Device (QR)' on Store Ready"
+            time.sleep(2.5)
             code, host, port = extract_ukk1_from_ui(ui)
-            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master QR & UKK1-... courier active on {lan_ip} (client {s})")
-            print(f"[master:{ui.platform}] Published UKK1 courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip})", flush=True)
+            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master zero-scroll QR & UKK1-... courier active on {lan_ip} (client {s})")
+            print(f"[master:{ui.platform}] Published UKK1 courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip}, rpc_port={detected_rpc_port['port']})", flush=True)
             assert host == lan_ip, (
                 f"[master:{ui.platform}] UKK1 courier bound wrong host {host!r}; expected private LAN IP {lan_ip!r}"
             )
             relay.expose_port(port, local_host=host, local_port=port)
+            if detected_rpc_port["port"]:
+                relay.expose_port(detected_rpc_port["port"], local_host=host, local_port=detected_rpc_port["port"])
             relay.publish_phase(_phase("master_courier_ready", client_count, s), {
                 "ukk1_code": code,
                 "host": host,
                 "courier_port": port,
+                "rpc_port": detected_rpc_port["port"],
+                "employee_login": creds["admin_login"],
+                "employee_pass": creds["admin_pass"],
                 "master_platform": ui.platform,
             })
             return code
@@ -531,189 +539,60 @@ def run_master(
         ui.record_step("cross_os_master", f"start_ukk1_courier{suffix}", start_courier_and_publish)
 
         def complete_pairing_handshake(s: int = slot, sfx: str = suffix):
-            # 1. Receive client identity over LAN -> review -> prepare challenge -> publish over LAN
-            relay.wait_phase(_phase("client_identity_sent", client_count, s), timeout=300.0)
-            _wait_and_click_lan_button(ui, "Receive device identity from LAN", timeout_s=45.0)
-            time.sleep(1.5)
-            ui.screenshot("cross_os_master", f"identity_received_from_lan{sfx}", f"Master received client {s} identity over LAN")
-
-            ui.click_text("I reviewed this complete native/SDK identity", timeout_ms=10000, scroll_attempts=60)
-            ui.click_text("Retain original request and prepare challenge", timeout_ms=10000, scroll_attempts=20)
-            time.sleep(2.0)
-            _wait_and_click_lan_button(ui, "Send challenge to new device over LAN", timeout_s=30.0)
-            chal_deadline = time.monotonic() + 25.0
-            while time.monotonic() < chal_deadline:
-                if any("Challenge published over LAN" in line for line in ui.dump_tree_text(max_nodes=600)):
+            # GuidedPairing on Master & Client automatically runs identity -> challenge -> proof -> verify -> handoff!
+            # Wait for the inline Company Head DeviceApproval card ("Approve & Connect") to appear beside the QR code!
+            approval_deadline = time.monotonic() + 360.0
+            approval_ready = False
+            poll_n = 0
+            while time.monotonic() < approval_deadline:
+                poll_n += 1
+                if ui.find_node("Approve & Connect", timeout_ms=1500, scroll_attempts=0) or \
+                   ui.find_node("Company head login", timeout_ms=1000, scroll_attempts=0):
+                    approval_ready = True
                     break
-                time.sleep(1.0)
-            ui.screenshot("cross_os_master", f"challenge_sent_over_lan{sfx}", f"Master sent challenge to client {s} over LAN")
-            relay.publish_phase(_phase("master_challenge_sent", client_count, s), {"sent": True})
+                if poll_n % 12 == 0:
+                    print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {ui.dump_tree_text(max_nodes=300)[:15]}", flush=True)
+                time.sleep(1.5)
+            assert approval_ready, f"[master:{ui.platform}] GuidedPairing did not reach Company Head approval card"
+            ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master guided Company Head approval card (client {s})")
 
-            # 2. Receive client signed proof over LAN -> verify -> handoff to Company Head approval & admission
-            relay.wait_phase(_phase("client_proof_sent", client_count, s), timeout=300.0)
-            _wait_and_click_lan_button(ui, "Receive signed proof from LAN", timeout_s=45.0)
-            time.sleep(1.5)
-            ui.screenshot("cross_os_master", f"proof_received_from_lan{sfx}", f"Master received client {s} signed proof over LAN")
+            ui.fill_field("Company head login", creds["head_login"], scroll_attempts=6)
+            ui.fill_password("Company head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+            ui.click_text("Approve & Connect", timeout_ms=10000, scroll_attempts=6)
 
-            if ui.platform == "macos":
-                # Fast-scroll past the long Challenge + Admission Census card on 1024x768 macOS
-                # without slow per-scroll AX snapshots so proof verification completes well within the 5-min challenge TTL.
-                for _ in range(4):
-                    ui.scroll_down(multiplier=10)
-                    time.sleep(0.1)
-            if ui.find_node("I reviewed the exact response against this original challenge", timeout_ms=4000, scroll_attempts=40, direction="down"):
-                ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=12, direction="down")
-            else:
-                ui.click_text("I reviewed the exact response against this original challenge", timeout_ms=10000, scroll_attempts=30, direction="up")
-            ui.click_text("Verify this original target proof once", timeout_ms=10000, scroll_attempts=20)
-            time.sleep(2.5)
-            if ui.find_node("Open separate head / admission review", timeout_ms=3000, scroll_attempts=10, direction="down"):
-                ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=10, direction="down")
-            else:
-                ui.click_text("Open separate head / admission review", timeout_ms=12000, scroll_attempts=48, direction="up")
-            time.sleep(1.5)
-            ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master separate head / admission review screen (client {s})")
+            # Wait for GuidedPairing to admit the device & publish the Master approval over LAN ("Device approved")
+            approved_deadline = time.monotonic() + 90.0
+            approved_seen = False
+            while time.monotonic() < approved_deadline:
+                if ui.find_node("Device approved", timeout_ms=1500, scroll_attempts=0):
+                    approved_seen = True
+                    break
+                time.sleep(1.5)
+            assert approved_seen, f"[master:{ui.platform}] GuidedPairing did not reach 'Device approved' after Approve & Connect"
+            ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approved device & published over LAN (client {s})")
 
-            # 3. Company Head approves exact original -> separate explicit Admit confirmation
-            ui.fill_password("Existing named company-head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=60)
-            ui.click_text("I reviewed this exact original action/request", timeout_ms=10000, scroll_attempts=24)
-            ui.click_text("Approve this exact original only", timeout_ms=10000, scroll_attempts=16)
-            time.sleep(2.5)
-            ui.screenshot("cross_os_master", f"head_approved_original{sfx}", f"Company Head approved original device (client {s})")
+            # If rpc_port wasn't detected earlier (e.g. non-Linux), check posapp ss one more time
+            if not detected_rpc_port["port"] and ui.platform == "linux":
+                detected_rpc_port["port"] = _detect_linux_posapp_rpc_port(lan_ip)
 
-            if ui.find_node("Ask the same original native Master to admit", timeout_ms=3000, scroll_attempts=16, direction="down"):
-                ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=16, direction="down")
-            else:
-                ui.click_text("Ask the same original native Master to admit", timeout_ms=12000, scroll_attempts=36, direction="up")
-            ui.click_text("Admit this approved original device", timeout_ms=10000, scroll_attempts=18)
-            admit_deadline = time.monotonic() + 35.0
-            while time.monotonic() < admit_deadline:
-                texts = ui.dump_tree_text(max_nodes=400)
-                if not any("Awaiting this original device admission" in line for line in texts):
-                    break
-                time.sleep(1.0)
-            time.sleep(1.0)
-            ui.screenshot("cross_os_master", f"device_admitted{sfx}", f"Approved device admitted by native Master (client {s})")
+            relay.publish_phase(_phase("master_approval_sent", client_count, s), {
+                "approved": True,
+                "host": lan_ip,
+                "rpc_port": detected_rpc_port["port"],
+                "employee_login": creds["admin_login"],
+                "employee_pass": creds["admin_pass"],
+            })
+            relay.wait_phase(_phase("client_connected", client_count, s), timeout=300.0)
 
-            # 4. Return to setup -> re-open pairing -> send Master approval over LAN
-            # "Retain original history and return to setup" sits at the VERY BOTTOM of DeviceAdmissionScreen
-            # (below 25+ lines of company root fingerprint & challenge digest on tall Android screens).
-            # Always verify we actually left DeviceAdmissionScreen by checking for LocalSetupScreen controls!
-            for _ret_attempt in range(4):
-                try:
-                    if safe_click_any(ui, ["Retain original history and return to setup"], timeout_ms=10000, scroll_attempts=85, direction="down"):
-                        time.sleep(2.5)
-                except Exception as exc:
-                    print(f"[master:{ui.platform}] return-to-setup tap caught {exc!r} (checking if already navigated)", flush=True)
-                    time.sleep(1.5)
-                if ui.find_node("Pair a new target through this original Master", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Set up local Ukkera POS", timeout_ms=1500, scroll_attempts=0):
-                    break
-                # Scroll up slightly to check if we are still on DeviceAdmissionScreen or already back on LocalSetupScreen
-                if ui.find_node("Set up local Ukkera POS", timeout_ms=2000, scroll_attempts=16, direction="up"):
-                    break
-                if ui.find_node("Retain original history and return to setup", timeout_ms=1500, scroll_attempts=0):
-                    continue
-            if ui.find_node("Review setup again", timeout_ms=2000, scroll_attempts=0):
-                ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
-                time.sleep(1.2)
-            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=2000, scroll_attempts=0):
-                if ui.find_node("Pair a new target through this original Master", timeout_ms=4000, scroll_attempts=28, direction="down"):
-                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=28, direction="down")
-                else:
-                    ui.click_text("Pair a new target through this original Master", timeout_ms=12000, scroll_attempts=28, direction="up")
-                time.sleep(2.0)
-            # FastMasterLanPairingCard sits BELOW Explicit branch LAN attachment (Item 1 in LazyColumn);
-            # search DOWN first so we land directly on Send Master approval to new device over LAN.
-            if not ui.find_node("Send Master approval to new device over LAN", timeout_ms=4000, scroll_attempts=16, direction="down"):
-                if safe_click_any(ui, ["Read / recover only this original", "Review this exact saved request"], timeout_ms=6000, scroll_attempts=20, direction="down"):
-                    time.sleep(2.0)
-            if ui.find_node("Send Master approval to new device over LAN", timeout_ms=3000, scroll_attempts=20, direction="up"):
-                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=20, direction="up")
-            else:
-                ui.click_text("Send Master approval to new device over LAN", timeout_ms=12000, scroll_attempts=24, direction="down")
-            # Wait for async native approval publication to finish before notifying Client to fetch!
-            pub_deadline = time.monotonic() + 45.0
-            published = False
-            while time.monotonic() < pub_deadline:
-                if ui.find_node("Approved Master root published over LAN", timeout_ms=1500, scroll_attempts=0):
-                    published = True
-                    break
-                if ui.find_node("Approved Master root published over LAN", timeout_ms=1500, scroll_attempts=4, direction="up"):
-                    published = True
-                    break
-                time.sleep(1.2)
-            print(f"[master:{ui.platform}] Master approval published_banner_seen={published}", flush=True)
-            ui.screenshot("cross_os_master", f"approval_sent_over_lan{sfx}", f"Master approval sent over LAN (client {s})")
-            relay.publish_phase(_phase("master_approval_sent", client_count, s), {"approved": True})
-            relay.wait_phase(_phase("client_approval_fetched", client_count, s), timeout=240.0)
-            _unlock_setup_if_locked(ui)
-            # Always exit FRESH_DEVICE_PAIRING back to LocalSetupScreen (view.phase = INSTALLATION_RETAINED)
-            # so both Client 2 pairing (3-way) AND "Verify & activate Master for LAN hosting" are rendered!
-            # "Retain original history and return" sits BELOW FastMasterLanPairingCard (scroll DOWN).
-            for _exit_attempt in range(3):
-                if safe_click_any(ui, ["Retain original history and return"], timeout_ms=8000, scroll_attempts=28, direction="down"):
-                    time.sleep(2.0)
-                    if not ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
-                        break
-                elif safe_click_any(ui, ["Retain original history and return"], timeout_ms=5000, scroll_attempts=16, direction="up"):
-                    time.sleep(2.0)
-                    if not ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
-                        break
+            # Client is now connected over LAN; click "Done" to return cleanly to Store Ready!
+            if safe_click_any(ui, ["Done"], timeout_ms=8000, scroll_attempts=4, exact_only=True):
+                time.sleep(1.5)
 
         ui.record_step("cross_os_master", f"lan_pairing_handshake{suffix}", complete_pairing_handshake)
 
     def start_lan_host_and_coordinate_live_work():
-        # Ensure we are on LocalSetupScreen (INSTALLATION_RETAINED), where LocalSetupLanSection shows
-        # "Verify & activate Master for LAN hosting" -> "Find local networks" -> "Start LAN Host on this existing Master".
-        if ui.find_node("Pair a new physical device", timeout_ms=1500, scroll_attempts=0):
-            safe_click_any(ui, ["Retain original history and return"], timeout_ms=8000, scroll_attempts=28, direction="down")
-            time.sleep(2.0)
-        if ui.find_node("Review setup again", timeout_ms=1500, scroll_attempts=0):
-            ui.click_text("Review setup again", timeout_ms=6000, scroll_attempts=2)
-            time.sleep(1.2)
-        _scroll_to_lan_section_top(ui)
-        _unlock_setup_if_locked(ui)
-        if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=4000, scroll_attempts=16, direction="down"):
-            ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=16, direction="down")
-            # Wait for operational Master reopen to complete and reveal "Find local networks"
-            wait_deadline = time.monotonic() + 35.0
-            while time.monotonic() < wait_deadline:
-                if _unlock_setup_if_locked(ui):
-                    if ui.find_node("Verify & activate Master for LAN hosting", timeout_ms=2500, scroll_attempts=12, direction="down"):
-                        ui.click_text("Verify & activate Master for LAN hosting", timeout_ms=10000, scroll_attempts=12, direction="down")
-                if ui.find_node("Find local networks", timeout_ms=1500, scroll_attempts=6, direction="down"):
-                    break
-                time.sleep(1.0)
+        ui.screenshot("cross_os_master", "lan_host_listening", f"Master Store Ready & LAN Host active on {lan_ip}:{detected_rpc_port['port']}")
 
-        if ui.platform == "macos":
-            _macos_probe_and_ensure_single_nic(lan_ip, "before_host_start")
-        iface_fallback = "eth0" if ui.platform == "linux" else ("en0" if ui.platform in ("macos", "ios") else ("wlan0" if ui.platform == "android" else "Ethernet"))
-        _select_lan_network_or_fill(ui, lan_ip, iface_fallback)
-        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=18, direction="down")
-        time.sleep(0.8)
-        ui.click_text("Start LAN Host on this existing Master", timeout_ms=10000, scroll_attempts=18, direction="down")
-        _dismiss_macos_local_network_prompt(ui)
-
-        deadline = time.monotonic() + 45.0
-        rpc_port = None
-        while time.monotonic() < deadline:
-            if ui.find_node("The LAN Host is confirmed listening", timeout_ms=2500, scroll_attempts=12, direction="up"):
-                rpc_port = extract_assigned_lan_port(ui, lan_ip)
-                if rpc_port:
-                    break
-            rpc_port = extract_assigned_lan_port(ui, lan_ip)
-            if rpc_port:
-                break
-            time.sleep(1.2)
-        if rpc_port is None and ui.platform == "windows":
-            _windows_probe_and_ensure_single_nic(lan_ip, "after_host_fail")
-        elif rpc_port is None and ui.platform == "macos":
-            _macos_probe_and_ensure_single_nic(lan_ip, "after_host_fail")
-        assert rpc_port is not None, f"[master:{ui.platform}] Could not observe assigned LAN Host listener port"
-        ui.screenshot("cross_os_master", "lan_host_listening", f"Master LAN Host listening on {lan_ip}:{rpc_port}")
-
-        # macOS 15 Sequoia pops 'Allow UkkeraPOS to find devices on local networks?' on the FIRST
-        # inbound LAN connection after the host starts listening, blocking inbound traffic AND focus.
         import threading
         tcc_stop = threading.Event()
         def _tcc_watcher() -> None:
@@ -730,27 +609,10 @@ def run_master(
             tcc_thread = threading.Thread(target=_tcc_watcher, daemon=True)
             tcc_thread.start()
         try:
-            # Complete Master local sign-in BEFORE publishing master_lan_host_ready so Master and
-            # remote Clients never collide concurrently on Argon2id + SQLite security lane.
-            if ui.platform == "macos":
-                _dismiss_macos_local_network_prompt(ui)
-            safe_click_any(ui, ["Retain original history and return"], timeout_ms=4000, scroll_attempts=8)
-            if ui.platform == "macos":
-                _dismiss_macos_local_network_prompt(ui)
-            open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
-
-            relay.expose_port(rpc_port, local_host=lan_ip, local_port=rpc_port)
-            relay.publish_phase("master_lan_host_ready", {
-                "host": lan_ip,
-                "rpc_port": rpc_port,
-                "employee_login": creds["admin_login"],
-                "employee_pass": creds["admin_pass"],
-            })
-            print(f"[master:{ui.platform}] Published LAN Host on {lan_ip}:{rpc_port} for {client_count} client(s)", flush=True)
-
+            # Let remote Client(s) sign in first with zero single-session conflict, then run network fault test
             for s in range(1, client_count + 1):
-                relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=900.0)
-            ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master workspace with {client_count} live Client(s) signed in")
+                relay.wait_phase(_phase("client_signed_in", client_count, s), timeout=360.0)
+            ui.screenshot("cross_os_master", "master_live_with_connected_client", f"Master Store Ready while {client_count} live Client(s) signed in")
 
             # Simulated live network outage & recovery across all connected Clients
             for s in range(1, client_count + 1):
@@ -761,14 +623,15 @@ def run_master(
             relay.set_fault(offline=False)
             relay.publish_phase("network_restored", {"offline": False})
 
-            # Bilingual Arabic RTL on Master
+            for s in range(1, client_count + 1):
+                relay.wait_phase(_phase("client_done", client_count, s), timeout=180.0)
+
+            # Now sign in locally on Master POS Register & capture EN + Arabic RTL live workspace!
+            open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"], feature="cross_os_master")
             if safe_click_any(ui, ["العربية"], timeout_ms=4000, scroll_attempts=4):
                 time.sleep(0.9)
                 ui.screenshot("cross_os_master", "master_arabic_rtl", "Master live Arabic RTL")
                 safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=4)
-
-            for s in range(1, client_count + 1):
-                relay.wait_phase(_phase("client_done", client_count, s), timeout=180.0)
         finally:
             tcc_stop.set()
             if tcc_thread is not None:
@@ -791,220 +654,130 @@ def run_client(
     def ph(name: str) -> str:
         return _phase(name, client_count, client_slot)
 
+    shared_info: dict = {}
+
     def open_client_setup_and_pair():
         ui.screenshot("cross_os_client", "client_entry_screen", f"Client entry screen ({ui.platform})")
-        ui.click_text("Set up or inspect the original local branch", timeout_ms=25000, scroll_attempts=6)
+        clicked_entry = safe_click_any(
+            ui,
+            ["Pair this PC as a Client", "Branch Setup", "Set up or inspect the original local branch"],
+            timeout_ms=25000,
+            scroll_attempts=6,
+        )
+        assert clicked_entry, f"[client:{ui.platform}] Could not click Client pairing entry button"
         time.sleep(1.2)
-        if ui.find_node("LIVE production setup", timeout_ms=8000):
-            ui.click_text("LIVE production setup", timeout_ms=10000, scroll_attempts=4)
-            time.sleep(2.5)
-        if not ui.find_node("Prepare this new device as a pairing target", timeout_ms=6000, scroll_attempts=6):
-            # Retry entry if mobile emulator was still rendering the mode selection screen or locked setup
-            if ui.find_node("Review setup again", timeout_ms=2500):
-                ui.click_text("Review setup again", timeout_ms=8000, scroll_attempts=4)
-                time.sleep(1.5)
-            elif ui.find_node("LIVE production setup", timeout_ms=3000):
-                ui.click_text("LIVE production setup", timeout_ms=8000, scroll_attempts=4)
-                time.sleep(2.5)
-        if ui.find_node("Review setup again", timeout_ms=2000):
-            ui.click_text("Review setup again", timeout_ms=8000, scroll_attempts=4)
-            time.sleep(1.5)
-        ui.click_text("Prepare this new device as a pairing target", timeout_ms=25000, scroll_attempts=14)
-        time.sleep(0.8)
-        ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client Fast QR / UKK1 pairing screen")
+        if ui.find_node("Resume setup", timeout_ms=2000, scroll_attempts=0):
+            ui.click_text("Resume setup", timeout_ms=8000, scroll_attempts=2)
+            time.sleep(1.2)
+        if ui.find_node("Pair with a store", timeout_ms=6000, scroll_attempts=4):
+            ui.click_text("Pair with a store", timeout_ms=10000, scroll_attempts=4)
+            time.sleep(1.0)
+        if ui.find_node("Allow local network access", timeout_ms=2000, scroll_attempts=0):
+            safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=2)
+            _dismiss_macos_local_network_prompt(ui)
+            time.sleep(1.0)
+        assert ui.find_node("Paste UKK1", timeout_ms=20000, scroll_attempts=6) or \
+            ui.find_node("Pair this device", timeout_ms=6000, scroll_attempts=4), \
+            f"[client:{ui.platform}] Guided Client pairing screen did not open"
+        ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client guided UKK1 pairing screen")
 
-        # 1. Wait for Master's UKK1-... code over relay and paste verbatim into Client UI
+        # 1. Wait for Master's UKK1-... code over relay and enter verbatim into Client UI
         info = relay.wait_phase(ph("master_courier_ready"), timeout=900.0)
+        shared_info.update(info)
         ukk1_code = info["ukk1_code"]
         print(f"[client:{ui.platform}:slot{client_slot}] Received UKK1 code for {info['host']}:{info['courier_port']}", flush=True)
 
-        ui.fill_field("Paste Master pairing code", ukk1_code, scroll_attempts=10)
-        ui.click_text("Apply pairing code & auto-fill branch", timeout_ms=8000, scroll_attempts=8)
-        time.sleep(1.2)
-        ui.screenshot("cross_os_client", "client_ukk1_loaded", "Client UI auto-filled branch UUIDs from UKK1 code")
+        ui.fill_field("Paste UKK1", ukk1_code, scroll_attempts=6)
+        ui.fill_field("Device name", f"Client{client_slot}-{ui.platform}-{pair_label[:14]}", scroll_attempts=6)
+        ui.screenshot("cross_os_client", "client_ukk1_loaded", "Client filled UKK1 code and device name")
+        ui.click_text("Connect to Store", timeout_ms=10000, scroll_attempts=6)
+        time.sleep(1.5)
+        _dismiss_macos_local_network_prompt(ui)
 
-        # 2. Fill private device name -> review -> prepare target key -> acquire SDK identity
-        ui.fill_field("Private local device name", f"Client{client_slot}-{ui.platform}-{pair_label[:14]}", scroll_attempts=12)
-        ui.click_text("Review these exact target inputs", timeout_ms=10000, scroll_attempts=10)
-        time.sleep(1.0)
+        # 2. GuidedPairing automatically runs the entire handshake (identity -> challenge -> proof -> wait for Head approval -> retain Master -> mDNS discover & connect)!
+        approval_info = relay.wait_phase(ph("master_approval_sent"), timeout=360.0)
+        shared_info.update(approval_info)
+        print(f"[client:{ui.platform}] Master approved! Waiting for GuidedPairing auto-connect ('Connected')...", flush=True)
 
-        ui.click_text("I reviewed the exact branch, capabilities, AppId and private name", timeout_ms=10000, scroll_attempts=12)
-        ui.click_text("Retain intent and prepare this new target", timeout_ms=10000, scroll_attempts=8)
-        time.sleep(2.5)
-
-        ui.click_text("Acquire only this target's actual original SDK identity", timeout_ms=12000, scroll_attempts=12)
-        ui.click_text("Retain intent and acquire original SDK identity", timeout_ms=10000, scroll_attempts=8)
-        time.sleep(2.5)
-        ui.screenshot("cross_os_client", "client_sdk_identity_acquired", "Client native & SDK identity acquired")
-
-        # 3. Send device identity to Master over LAN
-        ui.click_text("1. Send device identity to Master over LAN", timeout_ms=12000, scroll_attempts=14)
-        time.sleep(2.5)
-        if _dismiss_macos_local_network_prompt(ui):
-            # First TCP connect attempt was blocked while macOS Sequoia's Local Network prompt was visible; retry now!
-            time.sleep(1.0)
-            if ui.find_node("1. Send device identity to Master over LAN", timeout_ms=3000, scroll_attempts=4, direction="up") or \
-               ui.find_node("1. Send device identity to Master over LAN", timeout_ms=3000, scroll_attempts=4, direction="down"):
-                ui.click_text("1. Send device identity to Master over LAN", timeout_ms=10000, scroll_attempts=6)
-                time.sleep(2.5)
-                _dismiss_macos_local_network_prompt(ui)
-        ui.screenshot("cross_os_client", "client_identity_sent", "Client sent device identity over LAN")
-        relay.publish_phase(ph("client_identity_sent"), {"sent": True, "client_platform": ui.platform})
-
-        # 4. Fetch Master challenge over LAN -> sign possession response -> send proof over LAN
-        relay.wait_phase(ph("master_challenge_sent"), timeout=300.0)
-        time.sleep(1.0)
-        for fetch_try in range(6):
-            if ui.find_node("Complete original challenge", timeout_ms=1500, scroll_attempts=0):
+        # Give GuidedPairing up to 45s to auto-fetch Master approval + auto-discover via mDNS + auto-connect!
+        guided_connected = False
+        connect_deadline = time.monotonic() + 45.0
+        while time.monotonic() < connect_deadline:
+            if ui.find_node("Sign in as Employee", timeout_ms=1500, scroll_attempts=0) or \
+               ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0):
+                guided_connected = True
                 break
-            if not ui.find_node("2. Fetch challenge from Master over LAN", timeout_ms=4000, scroll_attempts=6, direction="down"):
-                # Challenge review screen already opened on previous click
-                break
-            ui.click_text("2. Fetch challenge from Master over LAN", timeout_ms=12000, scroll_attempts=12)
-            time.sleep(3.0)
-            if ui.find_node("Complete original challenge", timeout_ms=3000, scroll_attempts=0) or \
-               ui.find_node("I reviewed the complete original Master context", timeout_ms=4000, scroll_attempts=10, direction="down") or \
-               ui.find_node("I reviewed the complete original Master context", timeout_ms=3000, scroll_attempts=10, direction="up"):
-                break
-            print(f"[client:{ui.platform}] Fetch challenge attempt {fetch_try + 1} waiting for review...", flush=True)
-        ui.screenshot("cross_os_client", "client_challenge_fetched", "Client fetched Master challenge over LAN")
+            time.sleep(1.5)
 
-        if ui.platform == "macos":
-            for _ in range(10):
-                ui.scroll_down(multiplier=8)
-                time.sleep(0.05)
-        elif ui.platform == "ios":
-            for _ in range(10):
-                ui.scroll_down(multiplier=1)
-                time.sleep(0.05)
-        ui.click_text("I reviewed the complete original Master context", timeout_ms=12000, scroll_attempts=35)
-        ui.click_text("Retain exact signing intent and respond once", timeout_ms=10000, scroll_attempts=10)
-        time.sleep(2.5)
+        if guided_connected:
+            print(f"[client:{ui.platform}] GuidedPairing 100% ZERO-TOUCH mDNS AUTO-CONNECT SUCCEEDED!", flush=True)
+            ui.screenshot("cross_os_client", "client_lan_connected", "Client auto-connected to Master via GuidedPairing + mDNS")
+        else:
+            # Deterministic fallback: open Advanced pairing -> numeric LAN attach using exact rpc_port
+            rpc_host = str(shared_info["host"])
+            rpc_port = str(shared_info.get("rpc_port") or "")
+            print(f"[client:{ui.platform}] mDNS auto-connect pending after 45s; using numeric LAN fallback to {rpc_host}:{rpc_port}...", flush=True)
+            if ui.platform == "windows":
+                _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
+            elif ui.platform in ("macos", "ios"):
+                _macos_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
+            safe_click_any(ui, ["Advanced / Offline (.bin) Pairing"], timeout_ms=8000, scroll_attempts=8)
+            time.sleep(1.5)
+            # If Master approval is still being verified/fetched in manual view, finish verifying first
+            if ui.find_node("4. Fetch Master approval over LAN", timeout_ms=2500, scroll_attempts=10):
+                ui.click_text("4. Fetch Master approval over LAN", timeout_ms=10000, scroll_attempts=10)
+                time.sleep(3.0)
+            if ui.find_node("Verify and retain this original Master", timeout_ms=2500, scroll_attempts=14):
+                ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=10000, scroll_attempts=16)
+                ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
+                time.sleep(3.5)
+            iface_fallback = (
+                "eth0" if ui.platform == "linux"
+                else (os.environ.get("L3_IFNAME") or "en0") if ui.platform == "ios"
+                else ("en0" if ui.platform == "macos" else ("wlan0" if ui.platform == "android" else "Ethernet"))
+            )
+            _scroll_to_lan_section_top(ui)
+            _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
+            ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
+            ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=16)
+            ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=12)
+            ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=20)
+            ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=20)
+            ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=20)
+            ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
+            time.sleep(0.8)
+            ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
+            _dismiss_macos_local_network_prompt(ui)
+            connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
+            if not connected and ui.platform == "ios":
+                connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=10000, scroll_attempts=16, direction="down")
+            assert connected, f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
+            ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
 
-        for proof_try in range(4):
-            if not ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=14, direction="down"):
-                ui.find_node("3. Send signed proof to Master over LAN", timeout_ms=3000, scroll_attempts=20, direction="up")
-            if ui.platform == "ios":
-                # Ensure button 3 sits comfortably above the iOS home indicator before tapping.
-                ui.scroll_down(multiplier=1)
-                time.sleep(0.3)
-            ui.click_text("3. Send signed proof to Master over LAN", timeout_ms=12000, scroll_attempts=16)
-            time.sleep(2.5)
-            if ui.platform == "ios":
-                if ui.find_node("Signed proof sent", timeout_ms=2500, scroll_attempts=14, direction="up"):
-                    break
-            else:
-                if ui.find_node("Signed proof sent", timeout_ms=3000, scroll_attempts=0) or \
-                   ui.find_node("Signed proof uploaded", timeout_ms=1500, scroll_attempts=0) or \
-                   ui.find_node("4. Fetch Master approval over LAN", timeout_ms=1500, scroll_attempts=4, direction="down"):
-                    break
-            print(f"[client:{ui.platform}] Send signed proof attempt {proof_try + 1} retrying...", flush=True)
-        ui.screenshot("cross_os_client", "client_proof_sent", "Client sent signed possession proof over LAN")
-        relay.publish_phase(ph("client_proof_sent"), {"sent": True})
-
-        # 5. Fetch Master approval over LAN -> verify and retain original Master
-        relay.wait_phase(ph("master_approval_sent"), timeout=300.0)
-        time.sleep(1.0)
-        for app_try in range(8):
-            if ui.find_node("Verify and retain this original Master", timeout_ms=1500, scroll_attempts=0) or \
-               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=1500, scroll_attempts=0):
-                break
-            if not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=4000, scroll_attempts=6, direction="down") and \
-               not ui.find_node("4. Fetch Master approval over LAN", timeout_ms=2500, scroll_attempts=14, direction="up"):
-                break
-            ui.click_text("4. Fetch Master approval over LAN", timeout_ms=12000, scroll_attempts=14)
-            time.sleep(3.0)
-            if ui.find_node("Complete original approval", timeout_ms=2500, scroll_attempts=0) or \
-               ui.find_node("Original approval", timeout_ms=2000, scroll_attempts=0) or \
-               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=4000, scroll_attempts=12, direction="down") or \
-               ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=3000, scroll_attempts=12, direction="up"):
-                break
-            print(f"[client:{ui.platform}] Fetch approval attempt {app_try + 1} waiting for review...", flush=True)
-
-        if ui.platform == "macos":
-            for _ in range(12):
-                ui.scroll_down(multiplier=8)
-                time.sleep(0.05)
-        for verify_try in range(4):
-            if ui.platform == "ios":
-                if not ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=2500, scroll_attempts=16, direction="up"):
-                    ui.find_node("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=2500, scroll_attempts=16, direction="down")
-            ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=12000, scroll_attempts=20)
-            time.sleep(0.5)
-            ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
-            time.sleep(3.5)
-            if not ui.find_node("Verify and retain this original Master", timeout_ms=2000, scroll_attempts=0):
-                break
-            print(f"[client:{ui.platform}] Verify and retain still visible after attempt {verify_try + 1}; retrying...", flush=True)
-        ui.screenshot("cross_os_client", "client_approval_verified", "Client verified and retained original Master approval")
-        relay.publish_phase(ph("client_approval_fetched"), {"fetched": True})
+        relay.publish_phase(ph("client_connected"), {"connected": True})
 
     ui.record_step("cross_os_client", "ukk1_over_lan_pairing", open_client_setup_and_pair)
 
     def connect_lan_and_transact():
-        host_info = relay.wait_phase("master_lan_host_ready", timeout=540.0)
-        rpc_host = host_info["host"]
-        rpc_port = str(host_info["rpc_port"])
-
-        if ui.platform == "windows":
-            _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
-        elif ui.platform in ("macos", "ios"):
-            _macos_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
-
-        # Scroll back up to LocalSetupLanSection and attach as Branch business operations Client
-        iface_fallback = (
-            "eth0" if ui.platform == "linux"
-            else (os.environ.get("L3_IFNAME") or "en0") if ui.platform == "ios"
-            else ("en0" if ui.platform == "macos" else ("wlan0" if ui.platform == "android" else "Ethernet"))
-        )
-        _scroll_to_lan_section_top(ui)
-
-        _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
-        ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
-        ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=16)
-        ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=12)
-
-        # Choose full Branch business operations + pristine device & employee custody initialization
-        ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=20)
-        ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=20)
-        ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=20)
-
-        ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
-        time.sleep(0.8)
-        ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
-        _dismiss_macos_local_network_prompt(ui)
-
-        connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
-        if not connected and ui.platform == "ios":
-            connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=10000, scroll_attempts=16, direction="down")
-        if not connected and ui.platform == "windows":
-            _windows_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
-        elif not connected and ui.platform in ("macos", "ios"):
-            _macos_probe_and_ensure_single_nic(client_local_ip, "after_client_fail", rpc_host, rpc_port)
-        assert connected, \
-            f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
-        ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
-
-        # Return to Device choices -> Employee sign-in / existing branch (operational POS over LAN!)
-        ui.click_text("Device choices", timeout_ms=10000, scroll_attempts=24, direction="up")
-        time.sleep(1.0)
-        if ui.find_node("Back to device choices", timeout_ms=3000):
-            ui.click_text("Back to device choices", timeout_ms=8000, scroll_attempts=3)
+        # Navigate to Employee Sign-In (1-tap "Sign in as Employee" in GuidedPairing, or Device choices -> Employee Sign-In in fallback)
+        if not safe_click_any(ui, ["Sign in as Employee"], timeout_ms=5000, scroll_attempts=4):
+            ui.click_text("Device choices", timeout_ms=10000, scroll_attempts=24, direction="up")
             time.sleep(1.0)
-        ui.click_text("Employee sign-in / existing branch", timeout_ms=12000, scroll_attempts=6)
-        time.sleep(1.0)
-        if ui.find_node("Choose your workspace", timeout_ms=4000) or ui.find_node("Sign in to your branch", timeout_ms=2000):
+            if ui.find_node("Back to device choices", timeout_ms=2500):
+                ui.click_text("Back to device choices", timeout_ms=8000, scroll_attempts=3)
+                time.sleep(1.0)
+            clicked_signin = safe_click_any(ui, ["Employee Sign-In", "Employee sign-in / existing branch"], timeout_ms=12000, scroll_attempts=6)
+            assert clicked_signin, f"[client:{ui.platform}] Could not open Employee Sign-In"
+        time.sleep(1.2)
+        if ui.find_node("Choose your workspace", timeout_ms=2000, scroll_attempts=0):
             ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
             time.sleep(1.0)
-        # In 3-way+ multi-client runs, both clients attach over LAN simultaneously, then serialize
-        # Argon2id employee authentication by slot so they do not contend on Master's auth slot.
+
         if client_count > 1 and client_slot > 1:
             relay.wait_phase(_phase("client_signed_in", client_count, client_slot - 1), timeout=240.0)
-        safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], host_info["employee_login"], scroll_attempts=4)
-        ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+        safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], shared_info["employee_login"], scroll_attempts=4)
+        ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
         ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=4)
-        # Wait up to 150s for either live POS workspace OR explicit active-session / unresolved replacement prompt.
-        # Use ONE tree_snapshot per poll tick so iOS AXE (3-4s/snapshot) polls every ~4s instead of ~32s.
         signed_in = False
         replace_retries = 0
         unavail_retries = 0
@@ -1015,22 +788,19 @@ def run_client(
                 " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
                 for n in snap.get("nodes", [])
             )
-            if any(m in blob for m in ("Sell", "Orders", "Cash drawer", "Catalog & prices", "Sign out")):
+            if any(m in blob for m in ("Sell", "Orders", "Cash drawer", "Catalog & prices", "Sign out", "Register", "More")):
                 signed_in = True
                 break
             if "Checking your account" in blob:
-                # Argon2id sign-in still in flight (fields disabled); wait for server response!
                 time.sleep(1.2)
                 continue
             if replace_retries < 3 and any(m in blob for m in ("Another session exists", "is unresolved", "session limit was reached")):
                 replace_retries += 1
                 print(f"[client:{ui.platform}] Detected active-session/unresolved replacement prompt; confirming ({replace_retries}/3)...", flush=True)
-                # Scroll back to top of SignInScreen so Password sits above the Replace checkbox before fill_password
                 for _ in range(4):
                     ui.scroll_up(multiplier=2)
                     time.sleep(0.15)
-                # EntryScreens.submit() resets secret="" and explicitDeviceMove=false on every submit, so re-enter both!
-                ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+                ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(0.8)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
@@ -1043,7 +813,7 @@ def run_client(
                 for _ in range(4):
                     ui.scroll_up(multiplier=2)
                     time.sleep(0.15)
-                ui.fill_password("Password", host_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+                ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
                 ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
                 time.sleep(0.6)
                 ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
