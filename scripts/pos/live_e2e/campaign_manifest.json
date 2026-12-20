@@ -1,0 +1,180 @@
+{
+  "prod_head": "172d1cb99419853b1c4a4ec44f98996833d044e1",
+  "prod_development_head": "6e495ad004da63d167d8ca5de04c430a6d997645",
+  "harness_head": "1e712c4108b443c6d9ab9ebb7c8e57dfd16e89d8",
+  "apps_pos_tree": "099751c91c2f62c5cbac554dad1bbc4e979c7c31",
+  "feature_runs": [
+    {
+      "platform": "Linux (Ubuntu 24.04 x64)",
+      "run_id": 50248109074,
+      "url": "https://github.com/kira-manga/test/actions/runs/50248109074",
+      "conclusion": "success",
+      "steps_summary": "13/13 PASS",
+      "tcp9100_bytes": 1134,
+      "drawer_kicks": 1,
+      "training_bytes": 0,
+      "screenshots": 21
+    },
+    {
+      "platform": "Android (API 35 Emulator)",
+      "run_id": 50255845927,
+      "url": "https://github.com/kira-manga/test/actions/runs/50255845927",
+      "conclusion": "success",
+      "steps_summary": "13/13 PASS",
+      "tcp9100_bytes": 1134,
+      "drawer_kicks": 1,
+      "training_bytes": 0,
+      "screenshots": 21
+    },
+    {
+      "platform": "Windows (Windows Server 2025)",
+      "run_id": 50267011706,
+      "url": "https://github.com/kira-manga/test/actions/runs/50267011706",
+      "conclusion": "success",
+      "steps_summary": "13/13 PASS",
+      "tcp9100_bytes": 1134,
+      "drawer_kicks": 1,
+      "training_bytes": 0,
+      "screenshots": 21
+    },
+    {
+      "platform": "macOS (ARM64 DMG)",
+      "run_id": 50376867172,
+      "url": "https://github.com/kira-manga/test/actions/runs/50376867172",
+      "conclusion": "success",
+      "steps_summary": "13/13 PASS",
+      "tcp9100_bytes": 1134,
+      "drawer_kicks": 1,
+      "training_bytes": 0,
+      "screenshots": 21
+    },
+    {
+      "platform": "iOS (iPhone Simulator)",
+      "run_id": 50482473119,
+      "url": "https://github.com/kira-manga/test/actions/runs/50482473119",
+      "conclusion": "success",
+      "steps_summary": "13/13 PASS",
+      "tcp9100_bytes": 1134,
+      "drawer_kicks": 1,
+      "training_bytes": 0,
+      "screenshots": 21
+    }
+  ],
+  "cross_os_runs": [
+    {
+      "pair": "Android Master -> Linux Client",
+      "run_id": 50327350504,
+      "url": "https://github.com/kira-manga/test/actions/runs/50327350504",
+      "conclusion": "success",
+      "notes": "Live UKK1 QR pairing, mTLS LAN RPC sign-in, outage recovery, Arabic RTL"
+    },
+    {
+      "pair": "Linux Master -> Android Client",
+      "run_id": 50336507087,
+      "url": "https://github.com/kira-manga/test/actions/runs/50336507087",
+      "conclusion": "success",
+      "notes": "Live UKK1 QR pairing, mTLS LAN RPC sign-in, outage recovery, Arabic RTL"
+    },
+    {
+      "pair": "Windows Master -> Linux Client",
+      "run_id": 50394921334,
+      "url": "https://github.com/kira-manga/test/actions/runs/50394921334",
+      "conclusion": "success",
+      "notes": "Windows Service Master + Linux Client over L3 mTLS relay"
+    },
+    {
+      "pair": "Windows Master -> Android Client",
+      "run_id": 50406719290,
+      "url": "https://github.com/kira-manga/test/actions/runs/50406719290",
+      "conclusion": "success",
+      "notes": "Windows Service Master + Android Client over L3 mTLS relay"
+    },
+    {
+      "pair": "Linux Master -> Windows Client",
+      "run_id": 50440469283,
+      "url": "https://github.com/kira-manga/test/actions/runs/50440469283",
+      "conclusion": "success",
+      "notes": "Linux Master + Windows Client over L3 mTLS relay"
+    },
+    {
+      "pair": "Android Master -> Windows Client",
+      "run_id": 50440475416,
+      "url": "https://github.com/kira-manga/test/actions/runs/50440475416",
+      "conclusion": "success",
+      "notes": "Android Master + Windows Client over L3 mTLS relay"
+    },
+    {
+      "pair": "3-Way: Linux Master -> Windows + Android Clients",
+      "run_id": 50443054826,
+      "url": "https://github.com/kira-manga/test/actions/runs/50443054826",
+      "conclusion": "success",
+      "notes": "Simultaneous 3-device multi-client topology on live L3 mTLS relay"
+    },
+    {
+      "pair": "Android Master -> macOS Client",
+      "run_id": 50501884720,
+      "url": "https://github.com/kira-manga/test/actions/runs/50501884720",
+      "conclusion": "success",
+      "notes": "Android Master + macOS ARM64 Client over L3 mTLS relay"
+    },
+    {
+      "pair": "Windows Master -> macOS Client",
+      "run_id": 50503809433,
+      "url": "https://github.com/kira-manga/test/actions/runs/50503809433",
+      "conclusion": "success",
+      "notes": "Windows Service Master + macOS ARM64 Client over L3 mTLS relay"
+    },
+    {
+      "pair": "macOS Master -> Android Client",
+      "run_id": 50575475785,
+      "url": "https://github.com/kira-manga/test/actions/runs/50575475785",
+      "conclusion": "success",
+      "notes": "macOS ARM64 Master + Android Client over L3 mTLS relay"
+    },
+    {
+      "pair": "Linux Master -> iOS Client",
+      "run_id": 50647026595,
+      "url": "https://github.com/kira-manga/test/actions/runs/50647026595",
+      "conclusion": "success",
+      "notes": "Zero-touch mDNS auto-connect (PR #803) + iOS K/N LAN sign-in fix (PR #805) + outage recovery + Arabic RTL (312 tx / 330 rx L3 packets)"
+    }
+  ],
+  "prs": [
+    {
+      "number": 797,
+      "summary": "iOS sandbox-safe boot session fallback and main-queue UIApplication active-app observation (physical iPhone launch crash fix)",
+      "neon_verdict": "PASS",
+      "commit": "718b6629a"
+    },
+    {
+      "number": 798,
+      "summary": "Android cold-start pre-warmer and ART Baseline Profile to prevent 30s watchdog overrun on mid-range ARM devices",
+      "neon_verdict": "PASS",
+      "commit": "f6461481a"
+    },
+    {
+      "number": 799,
+      "summary": "Ground-up commercial POS UI/UX simplification (onboarding, guided QR pairing, staff presets, adaptive register) + Windows X close-button clean exit fix",
+      "neon_verdict": "PASS",
+      "commit": "d06d1c9f5"
+    },
+    {
+      "number": 801,
+      "summary": "Track C live interactive QA UX fixes across Desktop & Mobile (single-tap guided setup, QR Cancel & Back, consistent Demo wording, iOS/Android layout)",
+      "neon_verdict": "PASS",
+      "commit": "d5665638a"
+    },
+    {
+      "number": 803,
+      "summary": "Retry read-only admission lookup on transient post-commit BUSY in GuidedPairing when LAN Host is already listening",
+      "neon_verdict": "PASS",
+      "commit": "fc99eb585"
+    },
+    {
+      "number": 805,
+      "summary": "Add @Serializable to LocalAuthenticationDenial and replace reflective serializer<T>() with compile-time serializers for iOS Kotlin/Native LAN RPC sign-in",
+      "neon_verdict": "PASS",
+      "commit": "6e495ad00"
+    }
+  ]
+}
