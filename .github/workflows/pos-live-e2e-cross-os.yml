@@ -417,8 +417,8 @@ jobs:
           report="$work/report"
           mkdir -p "$relay/peer" "$report"
 
-          # Wait for peer relay identity artifact
-          for _ in $(seq 1 90); do
+          # Wait for peer relay identity artifact (iOS macos-15 Simulator + AXe install can take ~5-6m)
+          for _ in $(seq 1 200); do
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
               --name "pos-relay-${POS_PEER_ROLE}-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
             if [[ -s "$relay/peer/cert.pem" ]]; then break; fi
