@@ -450,7 +450,11 @@ internal fun FirstAccountPermissionPresets(
             }
             if (monetary) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("1000" to "1,000 EGP", "5000" to "5,000 EGP", "25000" to "25,000 EGP").forEach { (egp, label) ->
+                    listOf(
+                        "1000" to t("1,000 EGP", "1,000 ج.م"),
+                        "5000" to t("5,000 EGP", "5,000 ج.م"),
+                        "25000" to t("25,000 EGP", "25,000 ج.م"),
+                    ).forEach { (egp, label) ->
                         FilterChip(
                             selected = !noCeiling && amount == egp,
                             enabled = enabled,
@@ -688,7 +692,11 @@ private fun LimitsInputs(
 ) {
     if (humanFriendlyUnits) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("1000" to "1,000 EGP", "5000" to "5,000 EGP", "25000" to "25,000 EGP").forEach { (egp, label) ->
+            listOf(
+                "1000" to t("1,000 EGP", "1,000 ج.م"),
+                "5000" to t("5,000 EGP", "5,000 ج.م"),
+                "25000" to t("25,000 EGP", "25,000 ج.م"),
+            ).forEach { (egp, label) ->
                 FilterChip(
                     selected = !value.unlimited && value.amount == egp,
                     enabled = enabled,

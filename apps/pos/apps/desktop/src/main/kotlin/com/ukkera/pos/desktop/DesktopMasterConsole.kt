@@ -171,50 +171,31 @@ internal fun DesktopMasterConsole(
                     PosTheme {
                         Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                             Column(Modifier.fillMaxSize()) {
-                                if (view.localClientConnected && !view.locked && view.work == null &&
+                                if (!current.employeeConsoleSupported && view.localClientConnected && !view.locked && view.work == null &&
                                     view.phase == com.ukkera.pos.app.setup.LocalSetupPhase.INSTALLATION_RETAINED
                                 ) Surface(color = SurfaceWhite) {
                                     Column(Modifier.fillMaxWidth()) {
-                                        if (current.employeeConsoleSupported) {
-                                            Row(
-                                                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    if (language == AppLanguage.ARABIC) "وحدة تحكم الخادم الرئيسي" else "Master Service Console",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                )
-                                                Button(
-                                                    onClick = { employee = true },
-                                                    shape = RoundedCornerShape(10.dp),
-                                                ) {
-                                                    Text(if (language == AppLanguage.ARABIC) "إدارة الخادم الرئيسي بحساب الموظف" else "Master employee administration")
-                                                }
-                                            }
-                                        } else {
-                                            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Text(
-                                                    if (language == AppLanguage.ARABIC)
-                                                        "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
-                                                    else "Restart the Master service after updating the app to enable employee administration.",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                )
-                                                if (Platform.isMac()) MacServiceAgentActions(
-                                                    language = language,
-                                                    actionScope = scope,
-                                                    onBeforeChange = {
-                                                        current.close(); controller = null; employee = false
-                                                    },
-                                                ) { attempt++ }
-                                                if (Platform.isLinux()) LinuxServiceAgentActions(
-                                                    language = language,
-                                                    actionScope = scope,
-                                                    onBeforeChange = {
-                                                        current.close(); controller = null; employee = false
-                                                    },
-                                                ) { attempt++ }
-                                            }
+                                        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                if (language == AppLanguage.ARABIC)
+                                                    "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
+                                                else "Restart the Master service after updating the app to enable employee administration.",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            if (Platform.isMac()) MacServiceAgentActions(
+                                                language = language,
+                                                actionScope = scope,
+                                                onBeforeChange = {
+                                                    current.close(); controller = null; employee = false
+                                                },
+                                            ) { attempt++ }
+                                            if (Platform.isLinux()) LinuxServiceAgentActions(
+                                                language = language,
+                                                actionScope = scope,
+                                                onBeforeChange = {
+                                                    current.close(); controller = null; employee = false
+                                                },
+                                            ) { attempt++ }
                                         }
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                     }

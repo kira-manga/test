@@ -264,6 +264,8 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val wide = maxWidth >= 840.dp
                     val qrSize = if (wide) 320.dp else (maxHeight * 0.37f).coerceIn(152.dp, 296.dp)
+                    val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
+                        selected?.readmission == null && selected?.retirement == null
                     Column(Modifier.widthIn(max = if (wide && journey.master) 960.dp else 560.dp)
                         .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -293,6 +295,12 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                     SetupAction(t("New QR code", "رمز جديد"), idle) { journey.openMaster() }
                                 } else Text(t("Open advanced pairing to review this device.",
                                     "افتح خيارات الربط المتقدمة لمراجعة هذا الجهاز."))
+                                if (canCloseIdlePairing) {
+                                    SetupAction(t("Back to Store Ready", "العودة إلى المتجر"), idle) {
+                                        journey.reset()
+                                        controller.closeFreshDevicePairing()
+                                    }
+                                }
                             }
                             !permission && requestPermission != null ->
                                 SetupAction(t("Allow local network access", "السماح بالشبكة المحلية"), idle, requestPermission)
@@ -312,6 +320,12 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                                 t("Waiting for device to scan…", "بانتظار مسح الرمز…")
                                             else t("Checking device…", "جارٍ التحقق من الجهاز…"))
                                             Text(invite.shortVerificationCode, style = MaterialTheme.typography.headlineSmall)
+                                            if (canCloseIdlePairing) {
+                                                SetupAction(t("Cancel & Back", "إلغاء والعودة"), idle) {
+                                                    journey.reset()
+                                                    controller.closeFreshDevicePairing()
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -335,6 +349,21 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                 }, invite?.shortVerificationCode)
                                 selected?.identity?.target?.admission?.deviceId?.value?.takeLast(8)?.let { id ->
                                     Text(t("Device $id", "الجهاز $id"))
+                                }
+                                if (journey.master && view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
+                                    Text(
+                                        t(
+                                            "Local network is unavailable in this session. Reopen setup or use Offline (.bin) Pairing.",
+                                            "الشبكة المحلية غير متاحة في هذه الجلسة. أعد فتح الإعداد أو استخدم الربط بملفات ‎.bin.",
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                if (canCloseIdlePairing) {
+                                    SetupAction(t("Cancel & Back", "إلغاء والعودة"), idle) {
+                                        journey.reset()
+                                        controller.closeFreshDevicePairing()
+                                    }
                                 }
                             }
                         }

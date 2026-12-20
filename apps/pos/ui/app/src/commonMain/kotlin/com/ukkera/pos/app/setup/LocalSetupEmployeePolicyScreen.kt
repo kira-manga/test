@@ -87,6 +87,8 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                         selected.eventId?.let { ReviewField(t("Recorded original activation event", "حدث التفعيل الأصلي المسجّل"), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
+                            OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
+                                modifier = Modifier.touchTarget()) { Text(t("Back to Store Ready", "العودة إلى المتجر")) }
                             LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy)
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
                                 modifier = Modifier.touchTarget()) { Text(t("Cancel this unsubmitted editor", "إلغاء هذا المحرر غير المرسل")) }

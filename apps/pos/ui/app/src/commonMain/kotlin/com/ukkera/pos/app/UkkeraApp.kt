@@ -97,6 +97,7 @@ fun UkkeraApp(
     onExitRequest: () -> Unit = {},
     onLocalSetupRequest: (() -> Unit)? = null,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null,
+    onMasterServiceRequest: (() -> Unit)? = null,
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
@@ -139,7 +140,12 @@ fun UkkeraApp(
                             if (stationHardwareOpen) stationHardwareOpen = false
                             else if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
-                            else runtime.navigate(NavigationAction.Back, token, onExitRequest)
+                            else if (onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn) {
+                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                                    runtime.navigate(NavigationAction.Back, token)
+                                    onExitRequest()
+                                }
+                            } else runtime.navigate(NavigationAction.Back, token, onExitRequest)
                         }
                         true
                     }
@@ -181,6 +187,7 @@ fun UkkeraApp(
                                 exit = onExitRequest,
                                 trainingSurface = trainingSurface,
                                 onOpenStationHardware = if (stationHardwareAvailable) ({ stationHardwareOpen = true }) else null,
+                                directBackToEntry = onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn,
                             )
                             if (trainingSurface) {
                                 Surface(color = AmberSurface, modifier = Modifier.fillMaxWidth()) {
@@ -203,7 +210,14 @@ fun UkkeraApp(
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 // Root reset discards all old protected animations/saveable owners, not an overlay.
                                 if (!runtime.closed) key(navigation.rootGeneration) {
-                                    NavigationHost(runtime, navigation, onExitRequest, onLocalSetupRequest, onEmployeePolicyRequest) {
+                                    NavigationHost(
+                                        runtime,
+                                        navigation,
+                                        onExitRequest,
+                                        onLocalSetupRequest,
+                                        onEmployeePolicyRequest,
+                                        onMasterServiceRequest,
+                                    ) {
                                         cashierSearchShortcut = it
                                     }
                                 }
@@ -337,6 +351,7 @@ private fun Header(
     exit: () -> Unit,
     trainingSurface: Boolean,
     onOpenStationHardware: (() -> Unit)? = null,
+    directBackToEntry: Boolean = false,
 ) {
     Surface(color = SurfaceWhite) {
         Column(Modifier.fillMaxWidth()) {
@@ -347,7 +362,16 @@ private fun Header(
             ) {
                 if (state.root != SecurityRoot.BOOTSTRAP && (!state.isWorkspace || state.activeStack.size > 1)) {
                     IconButton(
-                        onClick = { runtime.navigate(NavigationAction.Back, token, exit) },
+                        onClick = {
+                            if (directBackToEntry) {
+                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                                    runtime.navigate(NavigationAction.Back, token)
+                                    exit()
+                                }
+                            } else {
+                                runtime.navigate(NavigationAction.Back, token, exit)
+                            }
+                        },
                         Modifier.touchTarget().testTag("header-back"),
                     ) { PosIcon(Glyph.BACK, copy(Copy.BACK), tint = TextPrimary) }
                 }
@@ -888,6 +912,7 @@ private fun NavigationHost(
     exit: () -> Unit,
     onLocalSetupRequest: (() -> Unit)?,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
+    onMasterServiceRequest: (() -> Unit)?,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val rootScope = runtime.rootScope
@@ -916,7 +941,17 @@ private fun NavigationHost(
                                 entryId = current.id,
                                 area = RouteRegistry.area(current.route),
                             )
-                            EntryAdapter(runtime, current.route, model, entryToken, exit, onLocalSetupRequest, onEmployeePolicyRequest, registerCashierSearch)
+                            EntryAdapter(
+                                runtime,
+                                current.route,
+                                model,
+                                entryToken,
+                                exit,
+                                onLocalSetupRequest,
+                                onEmployeePolicyRequest,
+                                onMasterServiceRequest,
+                                registerCashierSearch,
+                            )
                         }
                     }
                 },
@@ -928,18 +963,28 @@ private fun NavigationHost(
     // Keep one Scene type and one NavDisplay across preview-eligibility changes so the active
     // SaveableStateProvider key is never mounted twice during a leave-confirmation transition,
     // while still stripping Scene.previousEntries whenever predictive back preview is disallowed.
+    val handleBack: () -> Unit = {
+        if (onLocalSetupRequest != null && state.activeEntry.route == AppRoute.BranchSignIn) {
+            if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                runtime.navigate(NavigationAction.Back, token)
+                exit()
+            }
+        } else {
+            runtime.navigate(NavigationAction.Back, token, exit)
+        }
+    }
     NavDisplay(
         entries = decorated.getValue(state.selectedArea),
         modifier = Modifier.fillMaxSize(),
         sceneStrategies = sceneStrategies,
-        onBack = { runtime.navigate(NavigationAction.Back, token, exit) },
+        onBack = handleBack,
     )
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !preview && state.attached,
         onBackCompleted = {
             state.confirmation?.let { runtime.cancelLeave(it.id) }
-                ?: runtime.navigate(NavigationAction.Back, token, exit)
+                ?: handleBack()
         },
     )
 }
@@ -967,6 +1012,7 @@ private fun EntryAdapter(
     exit: () -> Unit,
     onLocalSetupRequest: (() -> Unit)?,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
+    onMasterServiceRequest: (() -> Unit)?,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val entryState by model.state.collectAsState()
@@ -985,7 +1031,14 @@ private fun EntryAdapter(
     }
     when (route) {
         AppRoute.Start -> WelcomeScreen(runtime, token, onLocalSetupRequest)
-        AppRoute.BranchSignIn -> SignInScreen(runtime, token, company = false, onLocalSetupRequest = onLocalSetupRequest)
+        AppRoute.BranchSignIn -> SignInScreen(
+            runtime,
+            token,
+            company = false,
+            onLocalSetupRequest = onLocalSetupRequest,
+            onMasterServiceRequest = onMasterServiceRequest,
+            onBackToEntry = if (onLocalSetupRequest != null) exit else null,
+        )
         AppRoute.LocalEnrollment -> EnrollmentScreen(runtime, token)
         AppRoute.CompanySignIn -> SignInScreen(runtime, token, company = true)
         AppRoute.SessionAccess -> Unit // Status is handled before any business-controller access.

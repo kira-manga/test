@@ -237,6 +237,8 @@ internal fun SignInScreen(
     token: NavigationToken,
     company: Boolean,
     onLocalSetupRequest: (() -> Unit)? = null,
+    onMasterServiceRequest: (() -> Unit)? = null,
+    onBackToEntry: (() -> Unit)? = null,
 ) {
     val presentation by runtime.presentation.collectAsState()
     val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
@@ -377,6 +379,14 @@ internal fun SignInScreen(
                 }
                 if (!configured) {
                     HorizontalDivider(color = Outline)
+                    if (onMasterServiceRequest != null && !company) {
+                        PosPrimaryButton(
+                            text = if (arabic) "فتح نقطة بيع الجهاز الرئيسي" else "Open Master POS",
+                            onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onMasterServiceRequest() },
+                            glyph = Glyph.BAG,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        )
+                    }
                     if (onLocalSetupRequest != null && !company) {
                         Text(
                             if (arabic) "اربط هذا الجهاز بخدمة الفرع المحلي من إعداد الجهاز، أو عُد لاختيار مساحة عمل أخرى."
@@ -384,12 +394,24 @@ internal fun SignInScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,
                         )
-                        PosPrimaryButton(
-                            text = if (arabic) "فتح إعداد الجهاز" else "Open device setup",
-                            onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onLocalSetupRequest() },
-                            glyph = Glyph.SETTINGS,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        )
+                        if (onMasterServiceRequest != null) {
+                            OutlinedButton(
+                                onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onLocalSetupRequest() },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                PosIcon(Glyph.SETTINGS, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (arabic) "ربط هذا الجهاز كطرفية" else "Pair this PC as a Client", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        } else {
+                            PosPrimaryButton(
+                                text = if (arabic) "فتح إعداد الجهاز" else "Open device setup",
+                                onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onLocalSetupRequest() },
+                                glyph = Glyph.SETTINGS,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            )
+                        }
                     } else {
                         Text(
                             if (arabic) "اطلب من مالك الفرع أو مسؤول التثبيت ربط هذا الجهاز من الإعداد."
@@ -399,7 +421,16 @@ internal fun SignInScreen(
                         )
                     }
                     OutlinedButton(
-                        onClick = { runtime.navigate(NavigationAction.Back, token) },
+                        onClick = {
+                            if (onBackToEntry != null) {
+                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                                    runtime.navigate(NavigationAction.Back, token)
+                                    onBackToEntry()
+                                }
+                            } else {
+                                runtime.navigate(NavigationAction.Back, token)
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth().touchTarget(),
                         shape = RoundedCornerShape(12.dp),
                     ) {

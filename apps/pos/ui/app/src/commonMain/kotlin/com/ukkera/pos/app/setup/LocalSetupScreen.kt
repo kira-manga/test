@@ -186,9 +186,15 @@ public fun LocalSetupScreen(
                             StatusPill(t("Demo mode · Separate store", "وضع تجريبي · متجر منفصل"), caution = true)
                         }
                         if (view.locked) {
-                            PosPrimaryButton(t("Resume setup", "متابعة الإعداد"), controller::resumePresentation,
-                                Modifier.fillMaxWidth(), enabled = view.work == null && view.phase !in
-                                    setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED))
+                            PosCard {
+                                SectionHeading(
+                                    t("Setup paused", "تم إيقاف الإعداد مؤقتًا"),
+                                    t("Resume to continue where you left off.", "استأنف للمتابعة من حيث توقفت."),
+                                )
+                                PosPrimaryButton(t("Resume setup", "متابعة الإعداد"), controller::resumePresentation,
+                                    Modifier.fillMaxWidth(), enabled = view.work == null && view.phase !in
+                                        setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED))
+                            }
                             return@Column
                         }
                         if (!clientOnlyMode && view.phase != LocalSetupPhase.INSTALLATION_RETAINED && !interrupted) {
@@ -199,7 +205,7 @@ public fun LocalSetupScreen(
                             )
                         }
                         val progressing = !manual && guide.next != null && !interrupted
-                        if (progressing || view.work != null) {
+                        if ((progressing && (lanPermissionGranted || !view.localClientConnected)) || view.work != null) {
                             PosCard {
                                 CircularProgressIndicator(Modifier.size(26.dp))
                                 if (!progressing) view.work?.let { Text(workText(it)) }
@@ -212,7 +218,21 @@ public fun LocalSetupScreen(
                             }
                         }
                         if (!progressing) {
-                            view.problem?.let { Notice(problemText(it), caution = true) }
+                            val lanAutoStartNotice = view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                                view.localClientConnected &&
+                                view.lan.status == LocalSetupLanStatus.UNAVAILABLE &&
+                                view.problem == LocalSetupProblem.NATIVE_UNAVAILABLE
+                            if (lanAutoStartNotice) {
+                                Notice(
+                                    t(
+                                        "Local network didn't start automatically. You can open POS Register now, or reopen setup / use Offline (.bin) Pairing to add devices.",
+                                        "لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح نقطة البيع الآن، أو إعادة فتح الإعداد أو استخدام الربط بملفات ‎.bin لإضافة أجهزة.",
+                                    ),
+                                    caution = true,
+                                )
+                            } else {
+                                view.problem?.let { Notice(problemText(it), caution = true) }
+                            }
                             view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true) }
                         }
                         if (guide.offline) Notice(t("Connect to Wi-Fi or Ethernet to add devices.",
@@ -1368,10 +1388,6 @@ internal fun problemText(problem: LocalSetupProblem): String = when (problem) {
 /** Dedicated setup routes retain the same conspicuous synthetic composition label. */
 @Composable
 internal fun LocalSetupCompositionNotice(controller: LocalSetupController) {
-    val profile = controller.compositionProfile as? com.ukkera.pos.security.LocalTrainingSdkProfileV1 ?: return
-    val number = when (profile.slot) {
-        com.ukkera.pos.security.LocalTrainingCompositionSlot.TRAINING_1 -> "1"
-        com.ukkera.pos.security.LocalTrainingCompositionSlot.TRAINING_2 -> "2"
-    }
-    Notice(t("SYNTHETIC TRAINING $number · NOT LIVE", "تدريب اصطناعي $number · ليس مباشرًا"), caution = true)
+    if (controller.compositionProfile !is com.ukkera.pos.security.LocalTrainingSdkProfileV1) return
+    StatusPill(t("Demo mode · Separate store", "وضع تجريبي · متجر منفصل"), caution = true)
 }

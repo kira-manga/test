@@ -69,8 +69,24 @@ internal class StoreSetupGuide {
 internal fun String.isPrivateStoreAddress(): Boolean = LocalLanPairingInviteV1.isAllowedLanInviteHost(this) &&
     !startsWith("127.") && !startsWith("169.254.")
 
+private val virtualInterfaceTokens = listOf(
+    "vethernet", "docker", "br-", "virbr", "vmnet", "vbox", "tailscale", "utun", "wg", "wsl",
+    "loopback", "hyper-v", "default switch", "cni", "flannel", "tun", "tap", "awdl", "llw",
+)
+
+private fun LocalSetupLanNetwork.lanPriority(): Int {
+    val iface = interfaceName.lowercase()
+    val virtualPenalty = if (virtualInterfaceTokens.any { it in iface }) 100 else 0
+    val subnetRank = when {
+        localAddress.startsWith("192.168.") -> 0
+        localAddress.startsWith("10.") -> 10
+        else -> 20
+    }
+    return virtualPenalty + subnetRank
+}
+
 internal fun LocalSetupLanView.privateNetwork(): LocalSetupLanNetwork? =
-    networks.firstOrNull { it.localAddress.isPrivateStoreAddress() }
+    networks.filter { it.localAddress.isPrivateStoreAddress() }.minByOrNull { it.lanPriority() }
 
 internal fun LocalSetupLanNetwork.hostInput(): LocalSetupLanInput =
     LocalSetupLanInput(listOf(subnet), interfaceName, localAddress, 0, advertiseHost = true)

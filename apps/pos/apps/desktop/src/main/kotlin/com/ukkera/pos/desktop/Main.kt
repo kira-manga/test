@@ -208,8 +208,12 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                     clientOnlyMode = true, onOpenRegister = { choose(DesktopEntryRoute.EMPLOYEE) },
                     onBack = { route = DesktopEntryRoute.CHOICE })
             }
-            DesktopEntryRoute.EMPLOYEE -> UkkeraApp(runtime, onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
-                onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) })
+            DesktopEntryRoute.EMPLOYEE -> UkkeraApp(
+                runtime,
+                onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
+                onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) },
+                onMasterServiceRequest = composition?.let { { trainingSlot = null; choose(DesktopEntryRoute.MASTER) } },
+            )
         }
         // Explicit bounded local launch check; never enters training or simulates authentication.
         if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); exit() }
