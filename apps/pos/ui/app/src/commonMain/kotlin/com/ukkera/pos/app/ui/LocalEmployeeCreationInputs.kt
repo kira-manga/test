@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.setup.GrantSwitches
 import com.ukkera.pos.app.setup.Consent
 import com.ukkera.pos.app.setup.LocalSetupGrantInput
 import com.ukkera.pos.app.setup.LocalSetupPermissionSets
@@ -37,7 +38,7 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
     val creation = state.creation
     val enabled = !state.working && !state.passwordEntryOpen && !creation.passwordEntryOpen
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        SectionHeading(creationInputText("Create a branch employee", "إنشاء موظف في الفرع"))
+        if (creation.context != null) SectionHeading(creationInputText("New employee", "موظف جديد"))
         val context = creation.context
         if (context != null) {
             EmployeeDefinitionInputs(context, enabled) { definition, withPassword ->
@@ -46,17 +47,17 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
         } else if (creation.original == null && creation.loaded && !creation.restricted && creation.problem == null) {
             var actor by remember(creation.target) { mutableStateOf("") }
             var invalid by remember(creation.target) { mutableStateOf(false) }
-            Text(creationInputText("Read the current creation choices first. No employee, password or saved request is created by this read.",
-                "اقرأ خيارات الإنشاء الحالية أولًا. لا تُنشئ هذه القراءة موظفًا أو كلمة مرور أو طلبًا محفوظًا."))
-            if (creation.target == null) OutlinedTextField(actor, { if (it.length <= 36) { actor = it; invalid = false } },
-                label = { Text(creationInputText("Employee UUID; leave empty for a new ID", "معرّف UUID للموظف؛ اتركه فارغًا لتوليد معرّف جديد")) },
-                enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (creation.target == null) ExpandableDetailsSection(creationInputText("Use an existing ID", "استخدام معرّف موجود")) {
+                OutlinedTextField(actor, { if (it.length <= 36) { actor = it; invalid = false } },
+                    label = { Text(creationInputText("Employee ID", "معرّف الموظف")) },
+                    enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
             if (invalid) Notice(creationInputText("Enter a valid employee UUID, or leave it empty.", "أدخل معرّف UUID صالحًا للموظف أو اتركه فارغًا."), caution = true)
             Button(onClick = {
                 try { controller.beginCreation(token, actor.takeIf { it.isNotEmpty() }?.let(::DomainId)) }
                 catch (_: IllegalArgumentException) { invalid = true }
             }, enabled = enabled && state.original == null,
-                modifier = Modifier.touchTarget()) { Text(creationInputText("Read protected creation choices", "قراءة خيارات الإنشاء المحمية")) }
+                modifier = Modifier.touchTarget()) { Text(creationInputText("+ Add Employee", "+ إضافة موظف")) }
         }
         if (creation.target != null && creation.original == null) OutlinedButton(
             onClick = { controller.discardCreationInputs(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
@@ -76,31 +77,30 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
     var consent by remember(context) { mutableStateOf(false) }
     var invalid by remember(context) { mutableStateOf(false) }
     val profiles = remember(context) { context.authenticationChoices.copyProfiles() }
-    ScopeDetails(context.scope)
-    ReviewField(creationInputText("Original request", "الطلب الأصلي"), context.target.requestId.value)
-    ReviewField(creationInputText("Employee ID", "معرّف الموظف"), context.target.actorId.value)
-    ReviewField(creationInputText("Creator policy revision at read", "إصدار سياسة المنشئ عند القراءة"), context.policyRevision.value.toString())
-    ReviewField(creationInputText("Current admitted devices; all are bound to this definition", "الأجهزة المقبولة حاليًا؛ ترتبط جميعها بهذا التعريف"),
-        context.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+    ExpandableDetailsSection(creationInputText("Account details", "بيانات الحساب")) {
+        ScopeDetails(context.scope)
+        ReviewField(creationInputText("Original request", "الطلب الأصلي"), context.target.requestId.value)
+        ReviewField(creationInputText("Employee ID", "معرّف الموظف"), context.target.actorId.value)
+        ReviewField(creationInputText("Creator policy revision at read", "إصدار سياسة المنشئ عند القراءة"), context.policyRevision.value.toString())
+        ReviewField(creationInputText("Current admitted devices; all are bound to this definition", "الأجهزة المقبولة حاليًا؛ ترتبط جميعها بهذا التعريف"),
+            context.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+    }
+    val loginValid = remember(login) { runCatching { LocalLoginIdentifier(login.trim()) }.isSuccess }
     OutlinedTextField(login, { if (it.length <= 128) { login = it; consent = false; invalid = false } },
         enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        label = { Text(creationInputText("Exact employee login", "معرّف دخول الموظف الدقيق")) })
-    SectionHeading(creationInputText("Explicit requested grants", "الصلاحيات المطلوبة صراحة"))
-    Notice(creationInputText("No grants are preselected. Each allowed grant must fit a current creator grant and its separate transfer ceiling. The Master checks again when creating the employee.",
-        "لا توجد صلاحيات محددة مسبقًا. يجب أن تلائم كل صلاحية مسموحة صلاحية حالية للمنشئ وحد نقلها المنفصل. يعيد الجهاز الرئيسي الفحص عند إنشاء الموظف."))
+        label = { Text(creationInputText("Employee login", "معرّف دخول الموظف")) },
+        isError = login.isNotEmpty() && !loginValid)
+    if (login.isNotEmpty() && !loginValid) Text(creationInputText("Enter a valid login", "أدخل معرّف دخول صالحًا"))
+    SectionHeading(creationInputText("Permissions", "الصلاحيات"))
     LocalSetupPermissionSets(context.scope, context.target.actorId, grants, enabled) { additions ->
         grants = grants + additions.filter { addition -> grants.none { it.permission == addition.permission } }
         consent = false
     }
-    grants.forEachIndexed { index, grant ->
-        GrantDetails(index, grant)
-        OutlinedButton(onClick = { grants = grants.filterIndexed { i, _ -> i != index }; consent = false },
-            enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(creationInputText("Remove grant ${index + 1}", "إزالة الصلاحية ${index + 1}"))
+    GrantSwitches(context.target.actorId, grants, enabled) { grants = it; consent = false }
+    ExpandableDetailsSection(creationInputText("Custom permission", "صلاحية مخصصة")) {
+        LocalSetupGrantInput(context.scope, context.target.actorId, enabled && grants.size < 1024) {
+            grants = grants + it; consent = false
         }
-    }
-    LocalSetupGrantInput(context.scope, context.target.actorId, enabled && grants.size < 1024) {
-        grants = grants + it; consent = false
     }
     if (grants.isEmpty()) Notice(creationInputText("No grants selected: this employee has no business-area access.",
         "لم تُحدَّد صلاحيات: لن يتمكن الموظف من دخول أقسام الأعمال."), caution = true)
@@ -115,12 +115,8 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
         Consent(creationInputText("Include this exact choice in the employee's onward creation catalogue", "تضمين هذا الخيار الدقيق في قائمة الإنشاء التي يمكن للموظف تفويضها"),
             index in onward, enabled) { checked -> onward = if (checked) onward + index else onward - index; consent = false }
     }
-    Notice(creationInputText("Onward choices preserve their named recipients and complete settings. They grant no account-administration or other action permission by themselves.",
-        "تحتفظ خيارات التفويض اللاحق بالمستفيدين المسمّين والإعدادات الكاملة. لا تمنح بمفردها صلاحية إدارة الحسابات أو أي إجراء آخر."))
-    Consent(creationInputText("Provide an initial password at the separate first-submit confirmation", "تقديم كلمة مرور أولى عند تأكيد الإرسال الأول المنفصل"),
+    Consent(creationInputText("Set a password at confirmation", "تعيين كلمة مرور عند التأكيد"),
         withPassword, enabled) { withPassword = it; consent = false }
-    Text(creationInputText("The password is entered only after saving this definition. It is not retained for retry. Creation never signs in the employee automatically.",
-        "تُدخل كلمة المرور فقط بعد حفظ هذا التعريف. لا تُحفظ لإعادة المحاولة. لا يؤدي الإنشاء إلى تسجيل دخول الموظف تلقائيًا."))
     if (invalid) Notice(creationInputText("Check the login and choose one complete authentication profile.",
         "تحقق من معرّف الدخول واختر إعداد مصادقة كاملًا واحدًا."), caution = true)
     Consent(creationInputText("I reviewed every requested grant, complete profile, onward choice and listed device", "راجعت كل صلاحية مطلوبة والإعداد الكامل وخيارات التفويض اللاحق والأجهزة المدرجة"),
@@ -131,14 +127,14 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
             val catalogue = onward.takeIf { it.isNotEmpty() }?.sorted()?.map { profiles[it] }?.let { LocalEmployeeCreationConfigurationV1.capture(it) }
             val policy = ActivatedLocalPolicy(context.scope, context.target.actorId, Revision(0), grants,
                 profile.sessionPolicy, profile.throttlePolicy, profile.approvalPolicy, catalogue)
-            val definition = LocalAccountProvisioning(context.target.actorId, LocalLoginIdentifier(login), policy,
+            val definition = LocalAccountProvisioning(context.target.actorId, LocalLoginIdentifier(login.trim()), policy,
                 profile.tokenPolicy, context.admittedDeviceIds)
             consent = false; invalid = false
             prepare(definition, withPassword)
         } catch (_: IllegalArgumentException) { invalid = true }
         catch (_: IllegalStateException) { invalid = true }
-    }, enabled = enabled && consent && profileIndex != null, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(creationInputText("Capture and save this exact definition for review", "التقاط هذا التعريف الدقيق وحفظه للمراجعة"))
+    }, enabled = enabled && loginValid && consent && profileIndex != null, modifier = Modifier.fillMaxWidth().touchTarget()) {
+        Text(creationInputText("Save for review", "حفظ للمراجعة"))
     }
 }
 

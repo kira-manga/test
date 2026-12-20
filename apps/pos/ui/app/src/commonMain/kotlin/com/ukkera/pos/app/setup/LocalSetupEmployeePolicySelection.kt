@@ -15,14 +15,13 @@ import com.ukkera.pos.app.ui.touchTarget
 internal fun LocalSetupEmployeePolicySelection(target: LocalSetupEmployeePolicyTarget?, enabled: Boolean,
     controller: LocalSetupController, clear: (() -> Unit)?) {
     if (target == null) return
-    Notice(t("Selected from the employee directory. Review this installation and predecessor before defining a complete replacement. Existing unfinished originals must be resolved first.",
-        "اختير من دليل الموظفين. راجع هذا التثبيت والمراجعة السابقة قبل تعريف استبدال كامل. يجب حسم الأصول غير المكتملة الموجودة أولًا."))
+    Notice(t("Review the employee and current permissions version.", "راجع الموظف وإصدار الصلاحيات الحالي."))
     ScopeDetails(target.scope)
     ReviewField(t("Selected employee ID", "معرّف الموظف المختار"), target.actorId.value)
     ReviewField(t("Selected policy predecessor", "مراجعة السياسة السابقة المختارة"), target.expectedPolicyRevision.value.toString())
     OutlinedButton(onClick = { controller.openEmployeePolicies(target); clear?.invoke() }, enabled = enabled,
         modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Open policy requests for this selection", "فتح طلبات السياسة لهذا الاختيار"))
+        Text(t("Edit employee permissions", "تعديل صلاحيات الموظف"))
     }
     if (clear != null) OutlinedButton(onClick = clear, modifier = Modifier.fillMaxWidth().touchTarget()) {
         Text(t("Discard this selection", "تجاهل هذا الاختيار"))

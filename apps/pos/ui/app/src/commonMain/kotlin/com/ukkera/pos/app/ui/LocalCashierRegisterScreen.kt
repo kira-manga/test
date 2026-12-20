@@ -1087,11 +1087,11 @@ internal fun LocalCashierRegisterScreen(
         val availableWidth = maxWidth
         val fontScale = LocalDensity.current.fontScale
         val effectiveWidthDp = availableWidth.value / fontScale.coerceAtLeast(1f)
-        val split = effectiveWidthDp >= 740f
+        val split = effectiveWidthDp >= 650f
         val wideHeader = cashierRegisterUsesWideHeader(availableWidth.value, fontScale)
         val busy = state.working || phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing
 
-        Column(Modifier.fillMaxSize().padding(if (split) 20.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(if (split && availableWidth >= 800.dp) 20.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CashierRegisterHeader(
                 wideHeader = wideHeader,
                 busy = busy,
@@ -1325,7 +1325,8 @@ internal fun LocalCashierRegisterScreen(
                                         when {
                                             availableWidth >= 1040.dp -> 384.dp
                                             availableWidth >= 920.dp -> 360.dp
-                                            else -> 320.dp
+                                            availableWidth >= 740.dp -> 320.dp
+                                            else -> 300.dp
                                         },
                                     )
                                     .fillMaxHeight(),

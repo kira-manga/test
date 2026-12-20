@@ -726,8 +726,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                         onLanguageChange = {},
                         onSetup = {},
                         onEmployee = {},
-                        onTrainingEmployee = {},
-                        onMasterService = {},
+                        onDemo = {},
                     )
                 }
                 settleUi()

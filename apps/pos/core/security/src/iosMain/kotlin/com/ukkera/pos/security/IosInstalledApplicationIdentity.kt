@@ -6,6 +6,13 @@ import platform.CoreFoundation.*
 import platform.Foundation.*
 import platform.Security.*
 import platform.UIKit.*
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_semaphore_create
+import platform.darwin.dispatch_semaphore_signal
+import platform.darwin.dispatch_semaphore_wait
+import platform.darwin.dispatch_time
 
 /**
  * Native iOS active-full-app identity observation for the owner-approved P1 boundary.
@@ -207,22 +214,33 @@ public object IosInstalledApplicationIdentity {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
         }
 
+    private data class MainThreadUiContext(
+        val idiom: UIUserInterfaceIdiom,
+        val applicationState: UIApplicationState,
+    )
+
+    private const val MAIN_QUEUE_OBSERVATION_TIMEOUT_NANOS: Long = 2_000_000_000L
+
     private fun observeContext(
         expected: SelfOwnedIosActiveAppIdentityV2,
     ): SelfOwnedInstalledIdentityResultV2<String> {
-        if (!NSThread.isMainThread) {
-            return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
-        }
         val bundle = NSBundle.mainBundle
         if (bundle.objectForInfoDictionaryKey("NSExtension") != null ||
             bundle.objectForInfoDictionaryKey("NSAppClip") != null ||
             isSimulator() ||
             NSProcessInfo.processInfo.isMacCatalystApp() ||
-            NSProcessInfo.processInfo.isiOSAppOnMac() ||
-            UIDevice.currentDevice.userInterfaceIdiom !in
-            setOf(UIUserInterfaceIdiomPhone, UIUserInterfaceIdiomPad) ||
-            UIApplication.sharedApplication.applicationState !=
-            UIApplicationState.UIApplicationStateActive
+            NSProcessInfo.processInfo.isiOSAppOnMac()
+        ) {
+            return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_UNSUPPORTED_CONTEXT)
+        }
+        val uiContext = observeOnMainQueueBounded(MAIN_QUEUE_OBSERVATION_TIMEOUT_NANOS) {
+            MainThreadUiContext(
+                idiom = UIDevice.currentDevice.userInterfaceIdiom,
+                applicationState = UIApplication.sharedApplication.applicationState,
+            )
+        } ?: return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        if (uiContext.idiom !in setOf(UIUserInterfaceIdiomPhone, UIUserInterfaceIdiomPad) ||
+            uiContext.applicationState != UIApplicationState.UIApplicationStateActive
         ) {
             return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_UNSUPPORTED_CONTEXT)
         }
@@ -232,6 +250,66 @@ public object IosInstalledApplicationIdentity {
             SelfOwnedInstalledIdentityResultV2.Data(actual)
         } else {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_IDENTITY_MISMATCH)
+        }
+    }
+
+    /**
+     * Reads MainActor-confined UIKit state directly when already on the main thread, or hops to
+     * `dispatch_get_main_queue()` with a bounded monotonic semaphore wait when called from a
+     * background worker (such as `LocalSetupCoordinator`'s `Dispatchers.IO` lane). Fails closed
+     * (`null`) on timeout or exception so a stalled main thread can never deadlock background work.
+     */
+    internal fun <T> observeOnMainQueueBounded(
+        timeoutNanos: Long,
+        block: () -> T,
+    ): T? {
+        if (timeoutNanos <= 0L) return null
+        if (NSThread.isMainThread) {
+            return try {
+                block()
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        val lock = NSLock()
+        var completed = false
+        var observed: T? = null
+        var failed = false
+        val semaphore = dispatch_semaphore_create(0L) ?: return null
+        dispatch_async(dispatch_get_main_queue()) {
+            try {
+                var succeeded = false
+                var value: T? = null
+                try {
+                    value = block()
+                    succeeded = true
+                } catch (_: Throwable) {
+                    succeeded = false
+                }
+                lock.lock()
+                try {
+                    if (succeeded) {
+                        observed = value
+                        completed = true
+                    } else {
+                        failed = true
+                    }
+                } finally {
+                    lock.unlock()
+                }
+            } finally {
+                dispatch_semaphore_signal(semaphore)
+            }
+        }
+        val deadline = dispatch_time(DISPATCH_TIME_NOW, timeoutNanos)
+        if (dispatch_semaphore_wait(semaphore, deadline) != 0L) {
+            return null
+        }
+        lock.lock()
+        return try {
+            if (completed && !failed) observed else null
+        } finally {
+            lock.unlock()
         }
     }
 

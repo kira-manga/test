@@ -108,9 +108,10 @@ internal fun LocalAdministrationScreen(
         state.operationProblem != null ||
         state.originalDetailsRestricted
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxWidth < 600.dp
         LazyColumn(
-            modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(20.dp),
+            modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -127,8 +128,8 @@ internal fun LocalAdministrationScreen(
                         },
                         subtitle = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
                             adminText(
-                                "Manage branch staff accounts, role templates, and live access policies.",
-                                "إدارة حسابات موظفي الفرع وقوالب الأدوار وسياسات الوصول المباشرة.",
+                                "Select an employee to manage access.",
+                                "اختر موظفًا لإدارة صلاحياته.",
                             )
                         } else {
                             adminText(
@@ -143,7 +144,7 @@ internal fun LocalAdministrationScreen(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(adminText("Refresh selection", "تحديث الاختيار"))
+                        Text(adminText("Refresh", "تحديث"))
                     }
                 }
             }
@@ -204,7 +205,11 @@ internal fun LocalAdministrationScreen(
             }
 
             if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
-                item { LocalRoleTemplatesSection(controller, state, token) }
+                item(key = "staff-roles") {
+                    ExpandableDetailsSection(adminText("Manage roles", "إدارة الأدوار")) {
+                        LocalRoleTemplatesSection(controller, state, token)
+                    }
+                }
             }
 
             // Directory entries (Employees or Devices)

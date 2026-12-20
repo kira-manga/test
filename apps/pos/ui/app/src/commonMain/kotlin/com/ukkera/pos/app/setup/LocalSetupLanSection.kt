@@ -64,7 +64,7 @@ internal fun LocalSetupLanSection(
     var subnets by remember(controller, role) { mutableStateOf("") }
     var interfaceName by remember(controller, role) { mutableStateOf("") }
     var localAddress by remember(controller, role) { mutableStateOf("") }
-    var listenPort by remember(controller, role) { mutableStateOf("") }
+    var listenPort by remember(controller, role) { mutableStateOf("0") }
     var hostAddress by remember(controller, role) { mutableStateOf("") }
     var hostPort by remember(controller, role) { mutableStateOf("") }
     var manualEndpoint by remember(controller, role) { mutableStateOf(false) }

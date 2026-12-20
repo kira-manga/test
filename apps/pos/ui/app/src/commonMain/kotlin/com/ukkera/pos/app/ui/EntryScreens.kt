@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -179,14 +180,14 @@ private fun WorkspaceChoices(
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(
-                            if (arabic) "إعداد حساب موظف" else "Employee setup",
+                            if (arabic) "إعداد الجهاز" else "Device setup",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(
-                        if (arabic) "إنشاء أو استعادة حساب موظف من إعداد الجهاز."
-                        else "Create or recover an employee account in device setup.",
+                        if (arabic) "ربط الجهاز بالفرع."
+                        else "Connect this device to your branch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -207,42 +208,11 @@ private fun WorkspaceChoices(
             }
         }
 
-        PosCard {
-            StatusPill(copy(Copy.TRAINING), caution = true)
-            Text(copy(Copy.TRAINING_HELP), style = MaterialTheme.typography.bodyMedium, color = Muted)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
-                    onClick = { runtime.openTraining(company = false, token) },
-                    modifier = Modifier.fillMaxWidth().touchTarget(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
-                ) {
-                    PosIcon(Glyph.BAG, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(copy(Copy.START_TRAINING), style = MaterialTheme.typography.labelLarge)
-                }
-                Text(
-                    if (arabic) "تدرّب على البيع في الكاشير بأصناف تجريبية."
-                    else "Practice selling at the counter with sample items.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(
-                    onClick = { runtime.openTraining(company = true, token) },
-                    modifier = Modifier.fillMaxWidth().touchTarget(),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(copy(Copy.TRAINING_COMPANY))
-                }
-                Text(
-                    if (arabic) "استكشف إعدادات الشركة والسياسات."
-                    else "Explore company configuration & policies.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
+        if (onLocalSetupRequest == null) {
+            TextButton(
+                onClick = { runtime.openTraining(company = false, token) },
+                modifier = Modifier.fillMaxWidth().touchTarget(),
+            ) { Text(copy(Copy.START_TRAINING)) }
         }
 
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))

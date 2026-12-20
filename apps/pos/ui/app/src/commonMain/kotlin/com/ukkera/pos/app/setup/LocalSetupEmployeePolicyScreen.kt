@@ -1,12 +1,14 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -46,22 +48,12 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     val enabled = view.work == null && view.localClientConnected
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     LocalSetupCompositionNotice(controller)
-                    onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
-                        modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
-                    OutlinedButton(onClick = controller::lockPresentation, modifier = Modifier.touchTarget()) {
-                        Text(t("Lock setup", "قفل الإعداد"))
-                    }
-                    OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
-                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                    }
-                    SectionHeading(t("Complete local employee policy", "سياسة الموظف المحلي كاملةً"))
-                    Notice(t("Prepare one existing employee's complete replacement, review it with the named company head, then choose activation separately. Selecting or approving a policy does not activate it.",
-                        "حضّر سياسة بديلة كاملة لموظف موجود، وراجعها مع رئيس الشركة المسمّى، ثم اختر التفعيل بصورة منفصلة. لا يؤدي اختيار السياسة أو اعتمادها إلى تفعيلها."))
-                    Notice(t("The Master checks the current employee, session, device and policy state. This changes no employee password, token lifetime or device admission.",
-                        "يفحص الجهاز الرئيسي حالة الموظف والجلسة والجهاز والسياسة الحالية. لا يغيّر هذا كلمة مرور الموظف أو مدة رموز الدخول أو قبول الأجهزة."))
+                    SetupToolbar(controller, language, onLanguageChange, onBack)
+                    SectionHeading(t("Staff permissions", "صلاحيات الموظفين"))
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -73,14 +65,12 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     if (selected == null) {
                         if (view.employeePolicies?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeePolicy,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Define a complete replacement policy", "تعريف سياسة بديلة كاملة"))
+                            Text(t("Change permissions", "تغيير الصلاحيات"))
                         } else Notice(t("Inspect the retained unfinished original before preparing another policy.",
                             "افحص الأصل المحفوظ غير المكتمل قبل تحضير سياسة أخرى."), caution = true)
-                        SectionHeading(t("Retained original policy requests", "طلبات السياسة الأصلية المحفوظة"))
-                        Notice(t("These entries are original policy-change history, not a current employee directory. A new replacement requires an explicit existing employee ID and expected policy revision.",
-                            "هذه السجلات تاريخ تغييرات السياسة الأصلية، وليست دليل الموظفين الحالي. تتطلب السياسة البديلة الجديدة معرّف موظف موجود ومراجعة سياسة متوقعة صراحةً."))
+                        SectionHeading(t("Previous requests", "الطلبات السابقة"))
                         OutlinedButton(onClick = controller::openEmployeePolicies, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Refresh retained originals", "تحديث الأصول المحفوظة")) }
+                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Refresh", "تحديث")) }
                         OutlinedButton(onClick = controller::closeEmployeePolicies, enabled = view.work == null,
                             modifier = Modifier.touchTarget()) { Text(t("Return to local setup", "العودة إلى الإعداد المحلي")) }
                     } else {
@@ -164,7 +154,7 @@ private fun EmployeePolicyHeadApproval(review: LocalSetupEmployeePolicyView, ena
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Existing named company-head password", "كلمة مرور رئيس الشركة المسمّى الحالية"), enabled)
+    SetupSecret(secret, { secret = it; consent = false }, t("Existing named company-head password", "كلمة مرور رئيس الشركة المسمّى الحالية"), enabled, error = passwordError(secret))
     Consent(t("I reviewed the exact employee, both revisions, every grant, limit, session, throttle and approval field; approve only this complete original without activation",
         "راجعت الموظف الدقيق والمراجعتين وجميع الصلاحيات والحدود وحقول الجلسة والتأخير والموافقة؛ اعتمد هذا الأصل الكامل فقط دون تفعيل"), consent, enabled) { consent = it }
     Button(onClick = {

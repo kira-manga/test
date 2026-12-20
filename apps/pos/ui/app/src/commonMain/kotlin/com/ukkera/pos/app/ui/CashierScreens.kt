@@ -147,7 +147,8 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
         training.search(state.query, state.category)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val split = maxWidth.value / LocalDensity.current.fontScale >= 850
+        val split = maxWidth.value / LocalDensity.current.fontScale >= 650
+        val basketWidth = if (maxWidth < 800.dp) 300.dp else 360.dp
         val focusSearch: () -> Unit = {
             screenScope.launch {
                 // The compact field can be disposed by the lazy list. scrollToItem remeasures
@@ -169,7 +170,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
         if (!split) {
             // Phone / enlarged text: search, filters and items scroll together. Never squeeze a
             // weighted grid to zero below fixed chrome; the total action stays reachable.
-            Column(screenModifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(screenModifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = catalogScroll, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item(key = "heading") { SectionHeading(copy(Copy.SELL_TITLE)) }
                     item(key = "search") { CatalogSearch(state.query, queryChanged, searchFocus, scan) }
@@ -212,7 +213,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                             }
                         }
                     }
-                    BasketPanel(training, basket, Modifier.width(360.dp).fillMaxHeight(), review)
+                    BasketPanel(training, basket, Modifier.width(basketWidth).fillMaxHeight(), review)
                 }
             }
         }

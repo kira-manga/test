@@ -48,6 +48,7 @@ public class AndroidLocalBranchService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        AndroidColdStartPrewarmer.scheduleOnce()
         val acquired = synchronized(processGate) {
             if (retained != null) null
             else Slot(this, AndroidLocalSetupOwner(application, ::beforeOwnerRetirement, ::startLocalHostingNotice)).also {

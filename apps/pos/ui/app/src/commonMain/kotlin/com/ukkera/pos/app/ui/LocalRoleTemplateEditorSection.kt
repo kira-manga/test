@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -99,8 +99,8 @@ internal fun LocalRoleTemplatesSection(
         CardHeading(
             title = roleText("Role templates", "قوالب الأدوار"),
             subtitle = roleText(
-                "Create and customize reusable store role templates with explicit permissions and monetary ceilings.",
-                "أنشئ قوالب أدوار قابلة للتخصيص للفرع بصلاحيات وسقوف مالية صريحة.",
+                "Set permissions and spending limits for each role.",
+                "حدد صلاحيات كل دور وحدود الإنفاق.",
             ),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -644,11 +644,11 @@ internal fun LocalLiveEmployeePolicyEditorCard(
 @Composable
 private fun RoleCheckRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().touchTarget().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        Modifier.fillMaxWidth().touchTarget().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
         Text(label, Modifier.weight(1f))
     }
 }

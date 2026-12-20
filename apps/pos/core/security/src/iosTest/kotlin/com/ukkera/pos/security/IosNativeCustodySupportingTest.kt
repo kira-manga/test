@@ -10,17 +10,30 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.CoreFoundation.CFDataCreate
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.kCFAllocatorDefault
+import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileProtectionNone
 import platform.Foundation.NSLock
+import platform.Foundation.NSRunLoop
+import platform.Foundation.NSThread
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
+import platform.posix.EACCES
+import platform.posix.ENOENT
+import platform.posix.ENOMEM
+import platform.posix.EPERM
 import platform.Foundation.NSTemporaryDirectory
 import platform.posix.lstat
 import platform.posix.stat
@@ -108,6 +121,198 @@ class IosNativeCustodySupportingTest {
         assertTrue(boot.identity.bootSessionUuid.isNotBlank())
         assertTrue(first >= 0L)
         assertTrue(second >= first, "Monotonic elapsed clock must never go backwards")
+    }
+
+    @Test
+    fun iosBootSessionFallsBackToStableProcessScopedUuidWhenSandboxDeniesSysctl() {
+        for (deniedErrno in listOf(EPERM, EACCES, ENOENT)) {
+            val state = IosOriginalBootSession.BootIdResolutionState()
+            var mintedCount = 0
+            val mintedUuid = "12345678-90ab-4def-8123-456789abcdef"
+            var nanos = 10_000_000uL
+
+            val observerA = IosOriginalBootSession.observeWith(
+                bootIdReader = {
+                    state.resolve(
+                        sysctlReader = { IosOriginalBootSession.SysctlBootUuidRead.Failed(deniedErrno) },
+                        fallbackUuidGenerator = {
+                            mintedCount += 1
+                            mintedUuid
+                        },
+                    )
+                },
+                monotonicNanosReader = {
+                    nanos += 1_000_000uL
+                    nanos
+                },
+            )
+            val observerB = IosOriginalBootSession.observeWith(
+                bootIdReader = {
+                    state.resolve(
+                        sysctlReader = { IosOriginalBootSession.SysctlBootUuidRead.Failed(deniedErrno) },
+                        fallbackUuidGenerator = {
+                            mintedCount += 1
+                            "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+                        },
+                    )
+                },
+                monotonicNanosReader = {
+                    nanos += 1_000_000uL
+                    nanos
+                },
+            )
+
+            assertEquals(1, mintedCount, "Fallback UUID must be minted once per process for errno=$deniedErrno")
+            assertEquals(SelfOwnedIosBootSessionV1(mintedUuid), observerA.identity)
+            assertEquals(observerA.identity, observerB.identity)
+            val t1 = observerA.elapsedMillis()
+            val t2 = observerA.elapsedMillis()
+            assertTrue(t2 >= t1, "Monotonic elapsed time must keep advancing under sandbox fallback")
+
+            // Once fallback is established, a sudden transition back to a kernel UUID must fail closed.
+            assertFailsWith<IllegalStateException> {
+                state.resolve(
+                    sysctlReader = {
+                        IosOriginalBootSession.SysctlBootUuidRead.Value(
+                            "99999999-8888-4777-8666-555555555555",
+                        )
+                    },
+                    fallbackUuidGenerator = { mintedUuid },
+                )
+            }
+        }
+
+        // Unexpected non-sandbox errno must still fail closed even before any kernel observation.
+        val nonSandboxState = IosOriginalBootSession.BootIdResolutionState()
+        assertFailsWith<IllegalStateException> {
+            nonSandboxState.resolve(
+                sysctlReader = { IosOriginalBootSession.SysctlBootUuidRead.Failed(ENOMEM) },
+                fallbackUuidGenerator = { "12345678-90ab-4def-8123-456789abcdef" },
+            )
+        }
+
+        // Once kern.bootsessionuuid has succeeded, a later EPERM must fail closed and permanently retire observer.
+        val observedKernelState = IosOriginalBootSession.BootIdResolutionState()
+        val kernelUuid = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        var sysctlResult: IosOriginalBootSession.SysctlBootUuidRead =
+            IosOriginalBootSession.SysctlBootUuidRead.Value(kernelUuid)
+        var kernelNanos = 20_000_000uL
+        val kernelObserver = IosOriginalBootSession.observeWith(
+            bootIdReader = {
+                observedKernelState.resolve(
+                    sysctlReader = { sysctlResult },
+                    fallbackUuidGenerator = { "12345678-90ab-4def-8123-456789abcdef" },
+                )
+            },
+            monotonicNanosReader = {
+                kernelNanos += 1_000_000uL
+                kernelNanos
+            },
+        )
+        assertEquals(SelfOwnedIosBootSessionV1(kernelUuid), kernelObserver.identity)
+        assertTrue(kernelObserver.elapsedMillis() >= 20L)
+        sysctlResult = IosOriginalBootSession.SysctlBootUuidRead.Failed(EPERM)
+        assertFailsWith<IllegalStateException> { kernelObserver.elapsedMillis() }
+        // Even if sysctl succeeds again later, the observer remains permanently retired.
+        sysctlResult = IosOriginalBootSession.SysctlBootUuidRead.Value(kernelUuid)
+        val retiredError = assertFailsWith<IllegalStateException> { kernelObserver.elapsedMillis() }
+        assertTrue(retiredError.message?.contains("retired") == true)
+
+        // Concurrent multi-thread fallback resolution must mint exactly once and return the same UUID.
+        runBlocking {
+            val concurrentState = IosOriginalBootSession.BootIdResolutionState()
+            val mintLock = NSLock()
+            var concurrentMints = 0
+            val results = (1..8).map {
+                async(Dispatchers.Default) {
+                    concurrentState.resolve(
+                        sysctlReader = { IosOriginalBootSession.SysctlBootUuidRead.Failed(EPERM) },
+                        fallbackUuidGenerator = {
+                            mintLock.lock()
+                            try {
+                                concurrentMints += 1
+                                "11111111-2222-4333-8444-555555555555"
+                            } finally {
+                                mintLock.unlock()
+                            }
+                        },
+                    )
+                }
+            }.map { it.await() }
+            assertEquals(1, concurrentMints, "Concurrent fallback callers must mint exactly one UUID")
+            assertTrue(results.all { it == SelfOwnedIosBootSessionV1("11111111-2222-4333-8444-555555555555") })
+        }
+    }
+
+    @Test
+    fun iosInstalledIdentityMainQueueHelperFailsClosedOnErrorTimeoutAndRunsOnMainFromBackground() {
+        // 1. Inline main-thread fast path + non-positive timeout guard.
+        assertEquals("ok", IosInstalledApplicationIdentity.observeOnMainQueueBounded(1_000_000_000L) { "ok" })
+        assertNull(IosInstalledApplicationIdentity.observeOnMainQueueBounded(1_000_000_000L) {
+            error("simulated UIKit read failure")
+        })
+        assertNull(IosInstalledApplicationIdentity.observeOnMainQueueBounded(0L) { "never" })
+        assertNull(IosInstalledApplicationIdentity.observeOnMainQueueBounded(-1L) { "never" })
+
+        // 2. Non-positive timeout from background thread must return null without running block.
+        runBlocking {
+            var executed = false
+            val res = async(Dispatchers.Default) {
+                IosInstalledApplicationIdentity.observeOnMainQueueBounded(0L) {
+                    executed = true
+                    "never"
+                }
+            }.await()
+            assertNull(res)
+            assertFalse(executed, "Non-positive timeout must not execute block")
+        }
+
+        // 3. Blocked main thread: background caller must time out cleanly without deadlocking.
+        runBlocking {
+            val timedOut = async(Dispatchers.Default) {
+                IosInstalledApplicationIdentity.observeOnMainQueueBounded(50_000_000L) {
+                    "blocked-main"
+                }
+            }.await()
+            assertNull(timedOut, "Background observation must fail closed when main queue is blocked")
+        }
+        // Drain the queued main-thread closure from test 3 so it doesn't interfere with test 4.
+        NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05))
+
+        // 4. Active main run loop: background caller hops to main queue and gets value (or null on throw).
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val successDone = CompletableDeferred<Pair<Boolean, String>?>()
+            scope.launch {
+                val observed = IosInstalledApplicationIdentity.observeOnMainQueueBounded(2_000_000_000L) {
+                    NSThread.isMainThread to "from-main-queue"
+                }
+                successDone.complete(observed)
+            }
+            val successDeadline = NSDate.dateWithTimeIntervalSinceNow(2.0).timeIntervalSinceReferenceDate
+            while (!successDone.isCompleted && NSDate().timeIntervalSinceReferenceDate < successDeadline) {
+                NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.01))
+            }
+            assertTrue(successDone.isCompleted, "Background main-queue hop must complete while main runloop pumps")
+            val successValue = runBlocking { successDone.await() }
+            assertEquals(true to "from-main-queue", successValue)
+
+            val failureDone = CompletableDeferred<String?>()
+            scope.launch {
+                val observed = IosInstalledApplicationIdentity.observeOnMainQueueBounded(2_000_000_000L) {
+                    error("main-queue failure")
+                }
+                failureDone.complete(observed)
+            }
+            val failureDeadline = NSDate.dateWithTimeIntervalSinceNow(2.0).timeIntervalSinceReferenceDate
+            while (!failureDone.isCompleted && NSDate().timeIntervalSinceReferenceDate < failureDeadline) {
+                NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.01))
+            }
+            assertTrue(failureDone.isCompleted, "Failed main-queue hop must settle without hanging")
+            assertNull(runBlocking { failureDone.await() })
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

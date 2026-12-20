@@ -38,7 +38,6 @@ import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
-import com.ukkera.pos.app.setup.LocalSetupModeSelectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupLanRole
@@ -189,10 +188,11 @@ class MainActivity : ComponentActivity() {
     private var trainingEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
     private var trainingSlot by mutableStateOf<LocalTrainingCompositionSlot?>(null)
 
-    private enum class EntryRoute { CHOICE, SETUP_MODE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
+    private enum class EntryRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AndroidColdStartPrewarmer.scheduleOnce()
         setup = AndroidSetupConnection(this)
         qrScanner = AndroidPairingQrScannerController(this) {
             if (visible) cameraPermissionRequest.launch(Manifest.permission.CAMERA)
@@ -224,20 +224,14 @@ class MainActivity : ComponentActivity() {
             }
             when (route) {
                 EntryRoute.CHOICE -> LocalEntryScreen(language, ::updateLanguage,
-                    onSetup = { choose(EntryRoute.SETUP_MODE) }, onEmployee = { choose(EntryRoute.EMPLOYEE) },
+                    onSetup = { choose(EntryRoute.SETUP) }, onEmployee = { choose(EntryRoute.EMPLOYEE) },
+                    onDemo = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
                     onTrainingEmployee = trainingRole?.let { { choose(EntryRoute.TRAINING_EMPLOYEE) } })
-                EntryRoute.SETUP_MODE -> {
-                    LocalSetupModeSelectionScreen(language, ::updateLanguage,
-                        onLive = { choose(EntryRoute.SETUP) },
-                        onTraining = { slot -> selectTraining(slot) },
-                        onBack = { choose(EntryRoute.CHOICE) })
-                    BackHandler { choose(EntryRoute.CHOICE) }
-                }
                 EntryRoute.TRAINING_SETUP -> {
                     val slot = trainingSlot
                     if (slot == null) {
                         LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, ::updateLanguage,
-                            onRetry = { choose(EntryRoute.SETUP_MODE) },
+                            onRetry = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
                             onBack = { choose(EntryRoute.CHOICE) })
                     } else {
                         val owner = (application as PosApplication).trainingSetup(slot)
@@ -248,6 +242,7 @@ class MainActivity : ComponentActivity() {
                         LocalSetupScreen(owner.controller, language, ::updateLanguage,
                             onBack = { owner.lockPresentation(); choose(EntryRoute.CHOICE) },
                             compositionMode = LocalSetupCompositionMode.TRAINING,
+                            onOpenRegister = { choose(EntryRoute.TRAINING_EMPLOYEE) },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
                             lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
@@ -265,6 +260,7 @@ class MainActivity : ComponentActivity() {
                         onBack = { choose(EntryRoute.CHOICE) })
                     else LocalSetupScreen(actual, language, ::updateLanguage,
                         onBack = { choose(EntryRoute.CHOICE) },
+                        onOpenRegister = { choose(EntryRoute.EMPLOYEE) },
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
                         lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
@@ -279,7 +275,7 @@ class MainActivity : ComponentActivity() {
                         if (activePresentation.language != language) updateLanguage(activePresentation.language)
                     }
                     UkkeraApp(runtime, onExitRequest = { choose(EntryRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(EntryRoute.SETUP_MODE) },
+                        onLocalSetupRequest = { choose(EntryRoute.SETUP) },
                         onEmployeePolicyRequest = if (localRole == LocalClientRole.MASTER) ({ target ->
                             choose(EntryRoute.SETUP)
                             liveEmployeePolicyTarget = target
@@ -293,7 +289,7 @@ class MainActivity : ComponentActivity() {
                     }
                     UkkeraApp(trainingRuntime,
                         onExitRequest = { choose(EntryRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(EntryRoute.SETUP_MODE) },
+                        onLocalSetupRequest = { choose(EntryRoute.TRAINING_SETUP) },
                         onEmployeePolicyRequest = if (trainingRole == LocalClientRole.MASTER && trainingSlot != null) ({ target ->
                             choose(EntryRoute.TRAINING_SETUP)
                             trainingEmployeePolicyTarget = target
@@ -449,7 +445,7 @@ class MainActivity : ComponentActivity() {
             pending.forEach { deferred ->
                 if (runCatching { deferred.await() }.isFailure) confirmed = false
             }
-            if (!confirmed) { choose(EntryRoute.SETUP_MODE); return@launch }
+            if (!confirmed) { choose(EntryRoute.CHOICE); return@launch }
             trainingSlot = slot
             choose(EntryRoute.TRAINING_SETUP)
         }

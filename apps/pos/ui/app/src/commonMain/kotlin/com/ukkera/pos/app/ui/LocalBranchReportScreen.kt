@@ -1,7 +1,6 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -140,9 +139,10 @@ internal fun LocalBranchReportScreen(
     val canRead = capabilityCurrent && !state.working
     val problem = state.readProblem ?: if (!capabilityCurrent) LocalServiceProblem.SESSION_ENDED else null
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxWidth < 600.dp
         LazyColumn(
-            modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

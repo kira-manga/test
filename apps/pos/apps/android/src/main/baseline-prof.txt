@@ -1,0 +1,30 @@
+# Curated ART Baseline Profile for Ukkera POS Android cold-start setup and history paths.
+# Bundled automatically by AGP into assets/dexopt/baseline.prof for non-debuggable builds
+# so ART AOT-compiles hot security, history-anchor, crypto, Room3, and SQLite code on install
+# rather than JIT-compiling inside the 30-second native operation watchdog.
+
+# Security wire codecs, NativeHistoryAnchorRecordV2, native owner, history anchor, and Room driver
+Lcom/ukkera/pos/security/**;
+HSPLcom/ukkera/pos/security/**->**(**)**
+
+# Local Master Room database, DAOs, installation receipts, and enrollment services
+Lcom/ukkera/pos/database/**;
+HSPLcom/ukkera/pos/database/**->**(**)**
+
+# Android local branch service, setup owner, and cold-start entry points
+Lcom/ukkera/pos/android/**;
+HSPLcom/ukkera/pos/android/**->**(**)**
+
+# Room 3 runtime and bundled SQLite driver
+Landroidx/room3/**;
+HSPLandroidx/room3/**->**(**)**
+Landroidx/sqlite/**;
+HSPLandroidx/sqlite/**->**(**)**
+
+# Bundled BouncyCastle PBKDF2-HMAC-SHA256, P-256 ECDSA, and Ed25519 primitives
+Lorg/bouncycastle/crypto/**;
+HSPLorg/bouncycastle/crypto/**->**(**)**
+Lorg/bouncycastle/math/ec/**;
+HSPLorg/bouncycastle/math/ec/**->**(**)**
+Lorg/bouncycastle/jcajce/provider/symmetric/**;
+HSPLorg/bouncycastle/jcajce/provider/symmetric/**->**(**)**

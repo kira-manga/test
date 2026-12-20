@@ -48,7 +48,7 @@ import com.ukkera.pos.types.Money
 @Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val pagePadding = if (maxWidth < 600.dp) 16.dp else 24.dp
+        val pagePadding = if (maxWidth < 600.dp) 12.dp else 24.dp
         Column(
             Modifier
                 .widthIn(max = 1040.dp)
@@ -258,7 +258,7 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
     val products = training.search(state.query, null)
     val totalUnits = products.sumOf { it.available }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val pagePadding = if (maxWidth < 600.dp) 16.dp else 24.dp
+        val pagePadding = if (maxWidth < 600.dp) 12.dp else 24.dp
         LazyColumn(
             Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(pagePadding),
             verticalArrangement = Arrangement.spacedBy(14.dp),

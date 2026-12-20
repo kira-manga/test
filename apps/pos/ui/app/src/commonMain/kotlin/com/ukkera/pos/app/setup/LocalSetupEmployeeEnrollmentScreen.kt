@@ -1,11 +1,13 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,47 +43,59 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
     onBack: (() -> Unit)?) {
     val selected = view.employeeEnrollment
     val requested = selected?.requested
-    val enabled = view.work == null
+    val enabled = view.work == null && view.localClientConnected
+    var saving by remember(controller, selected?.originalRequestId) { mutableStateOf<DomainId?>(null) }
+    var journalRequested by remember(controller, selected?.originalRequestId) { mutableStateOf(false) }
+    LaunchedEffect(controller, view) {
+        if (!enabled || selected == null || selected.originalRequestId != saving || controller.state.value != view) {
+            return@LaunchedEffect
+        }
+        when {
+            view.problem != null -> saving = null
+            selected.stage == LocalSetupEmployeeEnrollmentStage.ACCOUNT_CREATED &&
+                selected.firstJournalEnrollmentAvailable && !journalRequested -> {
+                journalRequested = true
+                controller.enrollEmployeeIntentJournal(selected.reviewId)
+            }
+            selected.stage == LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED && journalRequested -> {
+                saving = null
+                controller.finishEmployeeEnrollment(selected.reviewId)
+            }
+            else -> saving = null
+        }
+    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LazyColumn(modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     LocalSetupCompositionNotice(controller)
-                    onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
-                        modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
-                    OutlinedButton(onClick = controller::lockPresentation, modifier = Modifier.touchTarget()) {
-                        Text(t("Lock setup", "قفل الإعداد"))
-                    }
-                    OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, modifier = Modifier.touchTarget()) {
-                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                    }
-                    SectionHeading(t("Local employee enrollment", "تسجيل موظف محلي"))
-                    Notice(t("The company head approves one complete employee definition. Creating the account, opening its private work journal and employee sign-in are separate steps. Device admission remains separate.",
-                        "يعتمد رئيس الشركة تعريف موظف كاملًا واحدًا. إنشاء الحساب وفتح سجل عمله الخاص وتسجيل دخول الموظف خطوات منفصلة. ويظل قبول الجهاز منفصلًا."))
+                    SetupToolbar(controller, language, onLanguageChange, onBack)
+                    SectionHeading(t("Add Employee", "إضافة موظف"))
                     if (!enabled) CircularProgressIndicator()
                     view.problem?.let { Notice(problemText(it), caution = true) }
                     if (selected == null) {
                         val originals = view.employeeEnrollments
                         if (originals?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeeEnrollment,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Define a new employee", "تعريف موظف جديد"))
+                            Text(t("+ Add Employee", "+ إضافة موظف"))
                         }
                         else Notice(t("Inspect the unfinished original before starting another employee definition.",
                             "افحص الأصل غير المكتمل قبل بدء تعريف موظف آخر."), caution = true)
-                        SectionHeading(t("Retained original enrollments", "طلبات التسجيل الأصلية المحفوظة"))
-                        Notice(t("Select the exact original request. These entries are enrollment history, not employee sign-in or permission to recreate an account.",
-                            "اختر الطلب الأصلي بعينه. هذه السجلات تاريخ التسجيل، وليست تسجيل دخول للموظف أو تصريحًا بإعادة إنشاء الحساب."))
+                        SectionHeading(t("Previous requests", "الطلبات السابقة"))
                         OutlinedButton(onClick = controller::openEmployeeEnrollment, enabled = enabled,
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Refresh retained originals", "تحديث الأصول المحفوظة"))
+                            Text(t("Refresh", "تحديث"))
                         }
                     } else {
-                        ScopeDetails(selected.scope)
-                        ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
-                        selected.originalActionId?.let { ReviewField(t("Original head-approval action", "إجراء اعتماد الرئيس الأصلي"), it.value) }
-                        ReviewField(t("Employee ID", "معرّف الموظف"), selected.actorId.value)
-                        ReviewField(t("Employee's admitted devices", "الأجهزة المقبولة للموظف"),
-                            selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+                        ExpandableDetailsSection(t("Request details", "بيانات الطلب")) {
+                            ScopeDetails(selected.scope)
+                            ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
+                            selected.originalActionId?.let { ReviewField(t("Original head-approval action", "إجراء اعتماد الرئيس الأصلي"), it.value) }
+                            ReviewField(t("Employee ID", "معرّف الموظف"), selected.actorId.value)
+                            ReviewField(t("Employee's admitted devices", "الأجهزة المقبولة للموظف"),
+                                selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+                        }
                         Notice(employeeStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupEmployeeEnrollmentStage.APPROVAL_UNRESOLVED,
                             LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED,
@@ -100,14 +115,17 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             )
                         }
                         if (requested != null) {
-                            SectionHeading(t("Complete head approval review", "المراجعة الكاملة لاعتماد الرئيس"))
+                            SectionHeading(t("Company head approval", "اعتماد رئيس الشركة"))
                             selected.companyName?.let { ReviewField(t("Company", "الشركة"), it, code = false) }
                             selected.headName?.let { ReviewField(t("Company head", "رئيس الشركة"), it, code = false) }
                             selected.headLogin?.let { ReviewField(t("Exact company-head login", "معرّف دخول رئيس الشركة الدقيق"), it) }
-                            selected.rootFingerprint?.let { ReviewField(t("Company root fingerprint", "بصمة أصل الشركة"), it) }
-                            ReviewField(t("Complete definition digest", "بصمة التعريف الكامل"), requested.definitionDigest.value)
-                            ReviewField(t("Exact account request digest", "بصمة طلب الحساب الدقيقة"), requested.request.contentDigest.value)
-                            LocalSetupAccountIdentityReview(requested.definition)
+                            ExpandableDetailsSection(t("Approval details", "بيانات الاعتماد")) {
+                                selected.rootFingerprint?.let { ReviewField(t("Company root fingerprint", "بصمة أصل الشركة"), it) }
+                                ReviewField(t("Complete definition digest", "بصمة التعريف الكامل"), requested.definitionDigest.value)
+                                ReviewField(t("Exact account request digest", "بصمة طلب الحساب الدقيقة"), requested.request.contentDigest.value)
+                                LocalSetupAccountIdentityReview(requested.definition)
+                            }
+                            SectionHeading(requested.definition.login.value)
                         }
                     }
                 }
@@ -119,9 +137,9 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         Text(t("Inspect this original", "فحص هذا الأصل"))
                     }
                 }
-                itemsIndexed(requested?.definition?.policy?.grants.orEmpty()) { index, grant -> GrantDetails(index, grant) }
                 item {
-                    if (requested != null) {
+                    if (requested != null) ExpandableDetailsSection(t("Permissions and devices", "الصلاحيات والأجهزة")) {
+                        requested.definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
                         LocalSetupAccountConfigurationReview(requested.definition)
                         SectionHeading(t("Existing device admissions in this definition", "قبول الأجهزة الموجودة ضمن هذا التعريف"))
                         requested.admissions.forEach { admission ->
@@ -133,37 +151,41 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             ReviewField(t("Public fingerprint", "البصمة العامة"), admission.publicFingerprint ?: t("Absent", "غير موجودة"))
                             ReviewField(t("Declared capability codes", "رموز القدرات المعلنة"), admission.capabilities.sorted().joinToString("\n").ifEmpty { t("None", "لا شيء") })
                         }
-                        Notice(t("This employee definition does not pair another device, appoint a master or change the installation's device grants.",
-                            "لا يقترن تعريف الموظف بجهاز آخر ولا يعيّن جهازًا رئيسيًا ولا يغيّر صلاحيات أجهزة التثبيت."))
                     }
                     if (selected != null) when (selected.stage) {
                         LocalSetupEmployeeEnrollmentStage.REVIEW -> EmployeeHeadApproval(selected, enabled, controller::approveEmployeeEnrollment)
-                        LocalSetupEmployeeEnrollmentStage.APPROVED -> EmployeePasswordSubmission(selected, enabled, controller::enrollApprovedEmployee)
-                        LocalSetupEmployeeEnrollmentStage.ACCOUNT_CREATED, LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED -> {
-                            if (selected.firstJournalEnrollmentAvailable) Button(onClick = { controller.enrollEmployeeIntentJournal(selected.reviewId) },
-                                enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                                Text(t("Create this employee's private work journal once", "إنشاء سجل عمل الموظف الخاص مرة واحدة"))
-                            }
-                            OutlinedButton(onClick = { controller.reopenEmployeeIntentJournal(selected.reviewId) },
-                                enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                                Text(t("Reopen this employee's existing journal", "إعادة فتح سجل الموظف الموجود"))
-                            }
-                            OutlinedButton(onClick = { controller.recoverEmployeeIntentJournalWrites(selected.reviewId) },
-                                enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                                Text(t("Recover an interrupted write in this employee's journal", "استعادة كتابة منقطعة في سجل الموظف"))
-                            }
+                        LocalSetupEmployeeEnrollmentStage.APPROVED -> EmployeePasswordSubmission(selected, enabled && saving == null) { id, password ->
+                            saving = selected.originalRequestId
+                            controller.enrollApprovedEmployee(id, password)
                         }
+                        LocalSetupEmployeeEnrollmentStage.ACCOUNT_CREATED, LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED ->
+                            if (saving == null) ExpandableDetailsSection(t("Account recovery", "استعادة الحساب"), initiallyExpanded = true) {
+                                if (selected.firstJournalEnrollmentAvailable) Button(onClick = { controller.enrollEmployeeIntentJournal(selected.reviewId) },
+                                    enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                                    Text(t("Create this employee's private work journal once", "إنشاء سجل عمل الموظف الخاص مرة واحدة"))
+                                }
+                                OutlinedButton(onClick = { controller.reopenEmployeeIntentJournal(selected.reviewId) },
+                                    enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                                    Text(t("Reopen this employee's existing journal", "إعادة فتح سجل الموظف الموجود"))
+                                }
+                                OutlinedButton(onClick = { controller.recoverEmployeeIntentJournalWrites(selected.reviewId) },
+                                    enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                                    Text(t("Recover an interrupted write in this employee's journal", "استعادة كتابة منقطعة في سجل الموظف"))
+                                }
+                            }
                         LocalSetupEmployeeEnrollmentStage.REJECTED -> OutlinedButton(onClick = { controller.finishEmployeeEnrollment(selected.reviewId) },
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
                             Text(t("Acknowledge this rejected original", "الإقرار بهذا الأصل المرفوض"))
                         }
-                        LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED -> Button(onClick = { controller.finishEmployeeEnrollment(selected.reviewId) },
+                        LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED -> if (saving == null) Button(onClick = { controller.finishEmployeeEnrollment(selected.reviewId) },
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
                             Text(t("Finish enrollment; employee signs in separately", "إكمال التسجيل؛ يسجّل الموظف دخوله منفصلًا"))
                         }
                         else -> Unit
                     }
-                    if (selected != null && selected.stage != LocalSetupEmployeeEnrollmentStage.DEFINITION) OutlinedButton(
+                    if (selected != null && selected.stage in setOf(LocalSetupEmployeeEnrollmentStage.APPROVAL_UNRESOLVED,
+                        LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED, LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED,
+                        LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED)) OutlinedButton(
                         onClick = { controller.inspectEmployeeEnrollment(selected.originalRequestId) }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Text(t("Inspect / recover only this original", "فحص / استعادة هذا الأصل فقط"))
@@ -180,15 +202,15 @@ private fun EmployeeHeadApproval(review: LocalSetupEmployeeEnrollmentView, enabl
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Existing company-head password", "كلمة مرور رئيس الشركة الحالية"), enabled)
-    Consent(t("I reviewed the complete employee identity, every grant, limit, lifetime and admitted device; approve only this original definition",
-        "راجعت هوية الموظف الكاملة وكل صلاحية وحد ومدة وجهاز مقبول؛ اعتماد هذا التعريف الأصلي فقط"), consent, enabled) { consent = it }
+    SetupSecret(secret, { secret = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"),
+        enabled, error = passwordError(secret))
+    Consent(t("I reviewed the permissions and limits", "راجعت الصلاحيات والحدود"), consent, enabled) { consent = it }
     Button(onClick = {
         val owned = secret.toCharArray()
         secret = ""; consent = false
         try { approve(review.reviewId, owned) } finally { owned.fill('\u0000') }
     }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Approve this exact employee definition", "اعتماد تعريف الموظف هذا بعينه"))
+        Text(t("Approve employee", "اعتماد الموظف"))
     }
 }
 
@@ -199,16 +221,17 @@ private fun EmployeePasswordSubmission(review: LocalSetupEmployeeEnrollmentView,
     var confirmation by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { password = ""; confirmation = ""; consent = false } }
-    SetupSecret(password, { password = it; consent = false }, t("New employee password", "كلمة مرور الموظف الجديدة"), enabled)
-    SetupSecret(confirmation, { confirmation = it; consent = false }, t("Confirm employee password", "تأكيد كلمة مرور الموظف"), enabled)
-    Consent(t("Create only the approved original account. An uncertain result will use original-result lookup, without a replacement password or request.",
-        "إنشاء الحساب الأصلي المعتمد فقط. إذا كانت النتيجة غير محسومة فسيُفحص الأصل دون كلمة مرور أو طلب بديل."), consent, enabled) { consent = it }
+    SetupSecret(password, { password = it; consent = false }, t("New employee password", "كلمة مرور الموظف الجديدة"), enabled, error = passwordError(password, 4))
+    SetupSecret(confirmation, { confirmation = it; consent = false }, t("Confirm employee password", "تأكيد كلمة مرور الموظف"), enabled,
+        error = if (confirmation.isNotEmpty() && password != confirmation) t("Passwords must match", "كلمتا المرور غير متطابقتين") else null)
+    Consent(t("Create this account and prepare it for sign-in", "إنشاء الحساب وتجهيزه لتسجيل الدخول"),
+        consent, enabled) { consent = it }
     Button(onClick = {
         val owned = password.toCharArray()
         password = ""; confirmation = ""; consent = false
         try { enroll(review.reviewId, owned) } finally { owned.fill('\u0000') }
     }, enabled = enabled && consent && password.length in 4..256 && password == confirmation,
-        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Create the approved original employee account", "إنشاء حساب الموظف الأصلي المعتمد")) }
+        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Save employee", "حفظ الموظف")) }
 }
 
 @Composable

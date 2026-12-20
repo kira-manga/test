@@ -222,7 +222,7 @@ internal fun CardHeading(title: String, subtitle: String? = null, modifier: Modi
 internal fun PosCard(
     modifier: Modifier = Modifier,
     subtle: Boolean = false,
-    padding: PaddingValues = PaddingValues(20.dp),
+    padding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -636,7 +636,7 @@ internal fun PosWizardStepper(
                 val done = idx < currentStepIndex
                 val active = idx == currentStepIndex
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = if (active) Modifier.weight(1f) else Modifier,
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -662,7 +662,7 @@ internal fun PosWizardStepper(
                             )
                         }
                     }
-                    Text(
+                    if (active) Text(
                         label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
