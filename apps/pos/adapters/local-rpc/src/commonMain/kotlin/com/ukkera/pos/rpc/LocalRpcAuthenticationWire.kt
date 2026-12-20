@@ -40,12 +40,12 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.builtins.CharArraySerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
-import kotlinx.serialization.serializer
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
@@ -156,7 +156,7 @@ internal object LocalRpcAuthenticationRequestSerializer : KSerializer<LocalRpcAu
                     CompositeDecoder.DECODE_DONE -> break
                     0 -> exchangeId = decodeStringElement(descriptor, index)
                     1 -> action = decodeSerializableElement(descriptor, index, LocalRpcAuthenticationAction.serializer())
-                    2 -> login = decodeNullableSerializableElement(descriptor, index, serializer<String>())
+                    2 -> login = decodeNullableSerializableElement(descriptor, index, String.serializer())
                     3 -> { password?.fill('\u0000'); password = decodeNullableSerializableElement(descriptor, index, CharArraySerializer()) }
                     4 -> { bearer?.fill(0); bearer = decodeNullableSerializableElement(descriptor, index, ByteArraySerializer()) }
                     5 -> move = decodeBooleanElement(descriptor, index)
@@ -343,7 +343,7 @@ internal object LocalRpcAuthenticationResponseSerializer : KSerializer<LocalRpcA
                     CompositeDecoder.DECODE_DONE -> break
                     0 -> action = decodeSerializableElement(descriptor, index, LocalRpcAuthenticationAction.serializer())
                     1 -> status = decodeSerializableElement(descriptor, index, LocalRpcAuthenticationStatus.serializer())
-                    2 -> denial = decodeNullableSerializableElement(descriptor, index, serializer<LocalAuthenticationDenial>())
+                    2 -> denial = decodeNullableSerializableElement(descriptor, index, LocalAuthenticationDenial.serializer())
                     3 -> view = decodeNullableSerializableElement(descriptor, index, LocalRpcSessionView.serializer())
                     4 -> { access?.fill(0); access = decodeNullableSerializableElement(descriptor, index, ByteArraySerializer()) }
                     5 -> { refresh?.fill(0); refresh = decodeNullableSerializableElement(descriptor, index, ByteArraySerializer()) }

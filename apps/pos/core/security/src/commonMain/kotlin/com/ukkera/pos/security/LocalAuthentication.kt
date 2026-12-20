@@ -2,6 +2,7 @@ package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import kotlinx.serialization.Serializable
 
 /** Exact, case-sensitive local identifier. No trimming, Unicode normalization or cloud aliasing. */
 public data class LocalLoginIdentifier(public val value: String) {
@@ -95,6 +96,7 @@ public class LocalSessionTokens(
     override fun toString(): String = "LocalSessionTokens([REDACTED])"
 }
 
+@Serializable
 public enum class LocalAuthenticationDenial {
     AUTHENTICATION_REFUSED,
     THROTTLED,
