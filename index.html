@@ -221,18 +221,18 @@
   <div class="wrap">
     <div class="hero-top">
       <div>
-        <h1>Ukkera POS — Official UXM-2.1 5-OS Live Screens &amp; Verification Gallery</h1>
-        <p class="subtitle">Real full-color live screenshots across Windows, macOS, Linux, Android (Tablet + Phone 411dp), and iOS from promoted <code>ukkera/kmp-apps@main</code> (<code>73bbfee52</code>, PR #807)</p>
+        <h1>Ukkera POS — Promoted 5-OS Live Screens &amp; Verification Gallery</h1>
+        <p class="subtitle">Real full-color EN + Arabic RTL live screenshots across Windows, macOS, Linux, Android (Tablet + Phone 411dp), and iOS from promoted <code>ukkera/kmp-apps@main</code> (<code>4a61a7ffd</code>, PRs #810–#814)</p>
       </div>
     </div>
     <div class="pills">
-      <span class="pill">Official Ukkera UXM-2.1 Design System</span>
-      <span class="pill">5 / 5 OSes Visually Signed Off (gpt-6.3-astra high)</span>
-      <span class="pill">All 3 Desktop UX Gaps Closed</span>
+      <span class="pill">:ui:design-system + SOLID Modularization</span>
+      <span class="pill">100% Compose String Resources (7,486 EN/AR XML Entries)</span>
+      <span class="pill">5 / 5 OSes EN + AR RTL Visually Signed Off (gpt-6.3-astra high)</span>
       <span class="pill">Real Android Tablet + Phone 411dp Pixels</span>
       <span class="pill">Android FLAG_SECURE 100% Active in Production</span>
-      <span class="pill neutral">5-Way apps/pos Tree: 9ba8149857</span>
-      <span class="pill neutral">455 Verified Screens</span>
+      <span class="pill neutral">5-Way apps/pos Tree: 2f9134c778</span>
+      <span class="pill neutral">464 Verified Screens</span>
     </div>
   </div>
 </header>
@@ -240,21 +240,21 @@
 <main class="wrap">
   <section class="split">
     <div class="panel pass">
-      <h2>✅ Verified Live in Promoted <code>73bbfee52</code> (PR #807 + #809)</h2>
+      <h2>✅ Verified Live in Promoted <code>4a61a7ffd</code> (PRs #810–#814)</h2>
       <ul>
-        <li><strong>Official Ukkera UXM-2.1 Overhaul:</strong> Brand teal (<code>#00A699</code>) badges &amp; 3dp active rail bar, WCAG 2.2 AA primary CTA (<code>#215968</code>/<code>#FFFFFF</code> 7.80:1), native light <code>#FFFFFF</code> Sidebar &amp; Rail, modern <code>PosTopAppBar</code>, and two-tone WCAG 2.2 AA focus ring (<code>#00665E</code> + <code>#FFFFFF</code> halo, verified 5.18:1–6.44:1 in rendered pixels).</li>
-        <li><strong>All 3 Open Desktop UX Gaps Closed:</strong> Store Ready separation &amp; truthful status pills (<code>LAN Active</code> / <code>Master Ready</code> / <code>Checkout Ready</code>); People &amp; access employee-first directory + <code>+ Add Employee</code> above fold with collapsed roles/recovery; Catalog &amp; prices simplified 5-field <code>Add new product</code> form with Unit/Tax presets &amp; collapsed idle <code>Pending operations</code>.</li>
-        <li><strong>Real-Pixel 5-OS Visual QA Sign-Off:</strong> <code>gpt-6.3-astra (high)</code> inspected all <strong>180 fresh live screenshots</strong> across Windows, macOS, Linux, Android Tablet + Phone 411dp (EN + AR RTL non-truncated 5-tab bottom bar), and iOS (EN + all 7 AR RTL screens) — <strong>PASS WITH MINOR NOTES</strong> (0 light-mode visual blockers).</li>
-        <li><strong>Security &amp; Independent Audit:</strong> Independent <code>Gemini 4 Neon</code> v7 delta re-audit: <strong>PASS</strong> (0 Critical/High/Medium/Low). Fast JVM tests (<code>50733872686</code>), Platform Desktop+Android compile (<code>50733878059</code>), and Apple exact-source compile (<code>50733883960</code>): all green. <code>FLAG_SECURE</code> confirmed 100% active in <code>main</code> and final Android APK.</li>
-        <li><strong>11/11 Cross-OS &amp; 3-Way LAN Pairs + Live Hardware:</strong> TCP-9100 ESC/POS receipts, RJ-11 cash drawer kick, EAN-13 weighted barcode decoding, fail-closed unreachable printer handling, and full bilingual Arabic RTL mirroring.</li>
+        <li><strong>Architecture &amp; SOLID Cleanup (PR #810 + #811):</strong> Removed ~750 LOC of verified dead code, extracted the cohesive <code>:ui:design-system</code> KMP module (8 files + token contrast tests), and decomposed the 9 largest <code>:ui:app</code> monoliths into 31 focused files (7,194 LOC extracted) with zero behavioral regressions.</li>
+        <li><strong>100% Compose String Resources + CI Lint Gate (PR #812 + #813):</strong> Migrated every UI string to Compose Multiplatform <code>Res.string.*</code> — <strong>7,486 XML entries (3,743 EN/AR pairs)</strong> across 8 modular files with 0 duplicates, 0 unresolved references, 0 literal <code>'</code>/<code>"</code> escapes, and automated CI enforcement via <code>ZeroHardcodedUiStringsTest.kt</code>.</li>
+        <li><strong>Real-Pixel 5-OS Visual &amp; i18n QA Sign-Off:</strong> <code>gpt-6.3-astra (high)</code> audited all <strong>185 fresh live screenshots</strong> across Windows (31), macOS (32, now including live Arabic RTL with mirrored sidebar &amp; native <code>عُكّرة · نقاط البيع</code> window title), Linux (32), Android Tablet + Phone 411dp (54 real pixels, EN + AR RTL), and iOS (36 EN + AR RTL) — <strong>VERDICT: PASS WITH MINOR NOTES</strong> (0 escape/resource/layout blockers).</li>
+        <li><strong>Live Two-Runner Cross-OS Interactive E2E (PR #813):</strong> Real <code>ubuntu-24.04</code> Linux Master ↔ <code>windows-2025</code> Windows Client interactive sessions (<code>50796091375</code> &amp; <code>50810111616</code>) caught and fixed 3 production bugs (87 XML escapes, Windows CNG 255-char read-view key overflow compacted to 215 chars, and multi-device <code>+ Add Employee</code> admitted-device lookup + <code>Return to local setup</code>), and proved live LAN pairing, Company Head approval, cryptographic <code>Specialty Latte</code> catalog activation (<code>configuration.applied</code>), L3 network drop/recovery, and Arabic RTL.</li>
+        <li><strong>Security &amp; Independent Release Audit:</strong> Independent <code>Gemini 4 Neon</code> audit: <strong>Verdict: PASS</strong> on PRs #810, #811, #812, #813, and Promotion PR #814. Fast JVM lane (<code>50803817767</code>): <strong>3,529/3,529 tests</strong> (464 suites, 0 failures); Platform Desktop+Android compile (<code>50803825045</code>) &amp; Apple exact-source compile (<code>50803838855</code>): green. <code>0</code> <code>.github/</code> files on <code>ukkera/kmp-apps</code>; <code>FLAG_SECURE</code> 100% ON across all 3 Android sites.</li>
       </ul>
     </div>
     <div class="panel pending">
-      <h2>⏳ Honest Remaining Scope (Separate Lanes)</h2>
+      <h2>⏳ Honest Remaining Scope (Tracked Separately)</h2>
       <ul>
-        <li><strong>Physical Devices &amp; Peripherals (Owner Acceptance #61):</strong> Installing these new <code>73bbfee52</code> installers on physical iPhone, Android phone, Windows PC, and MacBook with real camera QR scanning, thermal receipt paper, RJ-11 cash drawer solenoid, and serial weighing scale.</li>
-        <li><strong>Android Pixel Capture Disclosure:</strong> The 53 full-color Android screenshots shown in this gallery were captured on a temporary, disposable QA branch with <code>FLAG_SECURE</code> briefly toggled off solely for visual inspection. That temporary branch has been permanently deleted, and the final production Android APK (<code>50742552803</code>) ships with <code>FLAG_SECURE</code> 100% ON.</li>
-        <li><strong>Dark Mode &amp; Full Scored UXM Gate:</strong> Current release sign-off covers light-mode POS screens across all 5 OSes; dark mode remains a future phase.</li>
+        <li><strong>Physical Devices &amp; Peripherals (Owner Acceptance #61):</strong> Installing these fresh <code>4a61a7ffd</code> installers on physical iPhone, Android phone, Windows PC, and MacBook with real camera QR scanning, thermal receipt paper, RJ-11 cash drawer solenoid, and serial weighing scale.</li>
+        <li><strong>Android Pixel Capture Disclosure:</strong> The 54 full-color Android screenshots shown in this gallery were captured on a temporary disposable QA branch (<code>test/tmp-android-pixel-qa-post813</code>, now permanently deleted) with <code>FLAG_SECURE</code> briefly toggled off solely for visual QA inspection. Production <code>ukkera/kmp-apps@main</code> (<code>4a61a7ffd</code>) and the final downloadable Android APK (<code>50865946589</code>) ship with <code>FLAG_SECURE</code> <strong>100% ON</strong>.</li>
+        <li><strong>Transparent Runtime Follow-Ups:</strong> Paired remote Windows Client <code>Orders</code>/<code>Cash drawer</code> supervised recovery banner (<code>interactive-pair-v2</code>), second-employee final <code>Save employee</code> refusal after Company Head approval (<code>interactive-pair-v2</code>), and pre-existing iOS Master commerce publication verifier (<code>UnavailableCompanyPublicationSignatureVerifier</code>, unchanged from <code>main</code> baseline <code>73bbfee52</code>).</li>
         <li><strong>Central Cloud Services (#11, #44–#47):</strong> Held per project rules until local owner acceptance is complete.</li>
       </ul>
     </div>
@@ -262,39 +262,39 @@
 
   <div class="toolbar">
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="latest">✨ UXM-2.1 Latest 5-OS (171)</button>
+      <button class="tab active" data-tab="latest">✨ Promoted 4a61a7ffd 5-OS (175)</button>
       <button class="tab" data-tab="windows">🪟 Windows (31)</button>
-      <button class="tab" data-tab="macos">🍎 macOS (28)</button>
-      <button class="tab" data-tab="linux">🐧 Linux (29)</button>
-      <button class="tab" data-tab="android">🤖 Android Real Pixels (51)</button>
-      <button class="tab" data-tab="ios">📱 iPhone / iOS (35)</button>
-      <button class="tab" data-tab="cross-os">🔗 Cross-OS &amp; 3-Way (281)</button>
-      <button class="tab" data-tab="all">All Screens (455)</button>
+      <button class="tab" data-tab="macos">🍎 macOS (32)</button>
+      <button class="tab" data-tab="linux">🐧 Linux (30)</button>
+      <button class="tab" data-tab="android">🤖 Android Real Pixels (52)</button>
+      <button class="tab" data-tab="ios">📱 iPhone / iOS (33)</button>
+      <button class="tab" data-tab="cross-os">🔗 Cross-OS &amp; 3-Way (286)</button>
+      <button class="tab" data-tab="all">All Screens (464)</button>
     </div>
     <div class="controls">
-      <input type="search" id="search" placeholder="Filter screens (e.g. Arabic, Phone, Catalog, People, Printer, Focus)...">
+      <input type="search" id="search" placeholder="Filter screens (e.g. Arabic, Phone, Catalog, People, Printer, Latte)...">
       <select id="groupFilter"><option value="">All groups / pairs</option></select>
       <span class="count-info" id="countInfo"></span>
     </div>
   </div>
 
   <div class="notice" id="androidNotice">
-    <strong>Android Real-Pixel Visual QA Disclosure:</strong> These <strong>51 real full-color Android screenshots</strong> (Tablet EN + AR RTL and Phone 411dp EN + AR RTL) were captured on a temporary disposable branch (<code>test/android-pixel-qa-temp</code>, now permanently deleted) with <code>FLAG_SECURE</code> temporarily disabled strictly for visual QA inspection. Production <code>ukkera/kmp-apps@main</code> (<code>73bbfee52</code>) and the final downloadable Android APK (<code>50742552803</code>) keep <code>WindowManager.LayoutParams.FLAG_SECURE</code> <strong>100% ON</strong>.
+    <strong>Android Real-Pixel Visual QA Disclosure:</strong> These <strong>52 real full-color Android screenshots</strong> (Tablet EN + AR RTL and Phone 411dp EN + AR RTL) were captured on a temporary disposable branch (<code>test/tmp-android-pixel-qa-post813</code>, now permanently deleted) with <code>FLAG_SECURE</code> temporarily disabled strictly for visual QA inspection. Production <code>ukkera/kmp-apps@main</code> (<code>4a61a7ffd</code>) and the final downloadable Android APK (<code>50865946589</code>) keep <code>WindowManager.LayoutParams.FLAG_SECURE</code> <strong>100% ON</strong>.
   </div>
 
   <div class="grid" id="grid"></div>
 
-  <h2 class="section-title">📦 Final All-5-Platform Production Installers (Promoted <code>73bbfee52</code>)</h2>
+  <h2 class="section-title">📦 Final All-5-Platform Production Installers (Promoted <code>4a61a7ffd</code> · Mirror <code>03dbdb37</code>)</h2>
   <table>
     <thead><tr><th>Platform</th><th>GitHub Actions Run</th><th>Artifact Name</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td>Windows — Unified Option A Service MSI (Service + Firewall + Desktop Shortcut)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50745398590" target="_blank">50745398590</a></td><td><code>pos-windows-fresh-service-test-msi-50745398590</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>Windows — Base MSI (x64)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742547527" target="_blank">50742547527</a></td><td><code>pos-windows-msi-50742547527-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>macOS — Apple Silicon ARM64 &amp; Intel x64 DMGs</td><td><a href="https://github.com/kira-manga/test/actions/runs/50747637892" target="_blank">50747637892</a></td><td><code>pos-macos-dmg-arm64-50747637892-1</code> / <code>pos-macos-dmg-x64-50747637892-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>Linux x64 — <code>.deb</code> + <code>.tar.gz</code> (with live desktop smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742542253" target="_blank">50742542253</a></td><td><code>pos-linux-deb-x64-50742542253-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>Android — Final Signed APK (<strong><code>FLAG_SECURE</code> ON</strong> + ART Baseline Profile)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742552803" target="_blank">50742552803</a></td><td><code>pos-android-fresh-apk-50742552803</code></td><td class="ok">APK SUCCESS</td></tr>
-      <tr><td>iOS — Entitled Simulator <code>.app</code> (with launch smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742536492" target="_blank">50742536492</a></td><td><code>pos-ios-simulator-app-50742536492-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>iOS — Physical iPhone/iPad Release <code>.xcarchive</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50750846910" target="_blank">50750846910</a></td><td><code>pos-ios-device-archive-50750846910-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Windows — Unified Option A Service MSI (Service + Firewall + Desktop Shortcut + <code>Install-Test.cmd</code>)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50868363168" target="_blank">50868363168</a></td><td><code>pos-windows-fresh-service-test-msi-50868363168</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Windows — Base MSI (x64)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50865930617" target="_blank">50865930617</a></td><td><code>pos-windows-msi-50865930617-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>macOS — Apple Silicon ARM64 &amp; Intel x64 DMGs</td><td><a href="https://github.com/kira-manga/test/actions/runs/50865938730" target="_blank">50865938730</a></td><td><code>pos-macos-dmg-arm64-50865938730-1</code> / <code>pos-macos-dmg-x64-50865938730-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Linux x64 — <code>.deb</code> + <code>.tar.gz</code> (with live desktop smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50865922504" target="_blank">50865922504</a></td><td><code>pos-linux-deb-x64-50865922504-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Android — Final Signed APK (<strong><code>FLAG_SECURE</code> ON</strong> + ART Baseline Profile)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50865946589" target="_blank">50865946589</a></td><td><code>pos-android-fresh-apk-50865946589</code></td><td class="ok">APK SUCCESS</td></tr>
+      <tr><td>iOS — Entitled Simulator <code>.app</code> (with launch smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50868300648" target="_blank">50868300648</a></td><td><code>pos-ios-simulator-app-50868300648-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>iOS — Physical iPhone/iPad Release <code>.xcarchive</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50874300610" target="_blank">50874300610</a></td><td><code>pos-ios-device-archive-50874300610-1</code></td><td class="ok">SUCCESS</td></tr>
     </tbody>
   </table>
 </main>
