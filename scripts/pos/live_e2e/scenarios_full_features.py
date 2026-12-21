@@ -225,9 +225,10 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         time.sleep(0.15)
     safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
 
-    # Add Manager (3 grants) and Cashier (15 grants, No ceiling) using the new PR #799 preset chips
+    # Add Manager (3 grants), Inventory (10 grants, including CATALOG_ACTIVATE), and Cashier (15 grants, No ceiling)
     grant_presets = [
         ("Manager", False, "Add 3 grants"),
+        ("Inventory", False, "Add 10 grants"),
         ("Cashier", True, "Add 15 grants"),
     ]
     for idx, (preset_label, needs_ceiling, add_btn_substr) in enumerate(grant_presets):
@@ -557,7 +558,12 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.fill_field("9100", "19999", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
-        time.sleep(4.0)
+        time.sleep(4.5)
+        for token in ("Could not", "refused", "failed", "unreachable", "timed out", "error"):
+            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
+                break
+        ui.scroll_down()
+        time.sleep(0.3)
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -576,17 +582,22 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Fail-closed invalid TCP port rejected; saved 127.0.0.1:9100 preserved")
     elif ui.platform == "windows":
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
-        ui.cmd("key.press", {"key": "End"}, check=False)
+        ui.cmd("key.combo", {"keys": ["Control_L", "a"]}, check=False)
+        ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         for _ in range(8):
             ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         ui.cmd("text.insert", {"text": "19999"})
         time.sleep(0.25)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
-        time.sleep(4.0)
+        time.sleep(4.5)
+        for token in ("Could not", "refused", "failed", "unreachable", "timed out"):
+            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
+                break
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
-        ui.cmd("key.press", {"key": "End"}, check=False)
+        ui.cmd("key.combo", {"keys": ["Control_L", "a"]}, check=False)
+        ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         for _ in range(8):
             ui.cmd("key.press", {"key": "BackSpace"}, check=False)
         ui.cmd("text.insert", {"text": "9100"})
@@ -596,7 +607,10 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.fill_field("Port", "19999", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
-        time.sleep(4.0)
+        time.sleep(4.5)
+        for token in ("Could not", "refused", "failed", "unreachable", "timed out"):
+            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
+                break
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -620,6 +634,8 @@ def _wait_until_settled(ui: PosLiveUiSession, timeout_s: float = 15.0) -> None:
             ui.find_node("Checking the local service", timeout_ms=400, scroll_attempts=0)
             or ui.find_node("Recovering the original protected result", timeout_ms=300, scroll_attempts=0)
             or ui.find_node("Reading the current local master", timeout_ms=300, scroll_attempts=0)
+            or ui.find_node("Loading product drafts", timeout_ms=300, scroll_attempts=0)
+            or ui.find_node("Saving product details", timeout_ms=300, scroll_attempts=0)
         )
         if not busy:
             return
@@ -649,11 +665,15 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
             _wait_until_settled(ui, timeout_s=15.0)
             time.sleep(0.4)
             ui.screenshot(feature, slug, caption)
-            # Inside Catalog, capture the simplified everyday "+ Add new product" form (Gap #3 closure)
+            # Inside Catalog, capture the simplified everyday "Add new product" 5-field form (Gap #3 closure)
             if "Catalog & prices" in nav_labels:
-                if safe_click_any(ui, ["+ Add new product", "Add new product", "Add product"], timeout_ms=4000, scroll_attempts=8):
-                    time.sleep(0.9)
-                    _wait_until_settled(ui, timeout_s=8.0)
+                _wait_until_settled(ui, timeout_s=15.0)
+                if safe_click_any(ui, ["Add new product", "+ Add new product"], timeout_ms=5000, scroll_attempts=8, exact_only=True):
+                    time.sleep(0.8)
+                    _wait_until_settled(ui, timeout_s=10.0)
+                    # Scroll to reveal the 5-field everyday form + Unit/Tax presets
+                    ui.find_node("Barcode (optional)", timeout_ms=3000, scroll_attempts=4, direction="down")
+                    time.sleep(0.4)
                     ui.screenshot("03_catalog", "catalog_add_product_simple_en", "Simplified 5-field Add Product form with Unit/Tax presets (EN)")
                     safe_click_any(ui, ["Cancel", "Close"], timeout_ms=3000, scroll_attempts=6)
                     time.sleep(0.5)
