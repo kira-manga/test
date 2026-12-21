@@ -158,33 +158,14 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     time.sleep(0.6)
     ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
 
-    company_fields = (
+    for field_label, val in (
         ("Company name", creds["company_name"]),
         ("Installer name", creds["installer_name"]),
         ("Installer login", creds["installer_login"]),
         ("Company head name", creds["head_name"]),
         ("Company head login", creds["head_login"]),
-    )
-    if ui.platform == "ios":
-        # On iPhone 402x874, the 5-field SetupInput card fits without scrolling, so tapping
-        # lower fields (y>500) can collide with the iOS software keyboard. Every SetupInput
-        # sets ImeAction.Next -> focus.moveFocus(FocusDirection.Next), so advance cleanly
-        # via Return after focusing the top field ("Company name", y~300)!
-        ui.fill_field(company_fields[0][0], company_fields[0][1], scroll_attempts=3)
-        for field_label, val in company_fields[1:]:
-            ui.cmd("key.press", {"key": "Return"}, check=False)
-            time.sleep(0.35)
-            ui._enter_focused_text(val, replace=False)
-            if not ui.find_node(val, timeout_ms=1200, scroll_attempts=0):
-                # Fallback: dismiss keyboard via header tap, then focus field directly
-                safe_click_any(ui, ["Your company"], timeout_ms=1500, scroll_attempts=0)
-                time.sleep(0.4)
-                ui.fill_field(field_label, val, scroll_attempts=3)
-        safe_click_any(ui, ["Your company"], timeout_ms=1500, scroll_attempts=0)
-        time.sleep(0.35)
-    else:
-        for field_label, val in company_fields:
-            ui.fill_field(field_label, val, scroll_attempts=5)
+    ):
+        ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
 
     ui.screenshot("01_onboarding", "create_company_filled", "Filled company & head form")
     ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)

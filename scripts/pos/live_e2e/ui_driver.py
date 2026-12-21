@@ -629,7 +629,11 @@ class PosLiveUiSession:
         return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
 
     def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
-        time.sleep(0.45 if self.platform == "ios" else 0.2)
+        # On iOS Simulator (Compose Multiplatform UITextInput), tapping fields in the lower
+        # half of the screen (y > 500) triggers BringIntoViewRequester / keyboard-inset focus
+        # transitions (~0.8-1.1s); wait 1.5s so UITextInput is 100% settled as first responder
+        # before AXe sends the first character.
+        time.sleep(1.5 if self.platform == "ios" else 0.2)
         if self.platform == "ios":
             # On iOS Simulator (Compose Multiplatform UITextInput + AXe v2.1.1), text.replace
             # silently no-ops on freshly focused fields, whereas direct text.insert works reliably.
@@ -637,9 +641,9 @@ class PosLiveUiSession:
             # read-back check to return HTTP 409 (text_mismatch: different) even when all chars land.
             if replace:
                 self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                time.sleep(0.1)
+                time.sleep(0.15)
                 self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                time.sleep(0.1)
+                time.sleep(0.15)
             r = self.cmd("text.insert", {"text": value}, check=False)
             if isinstance(r, dict) and r.get("ok") is False:
                 err_str = str(r.get("error") or r)
@@ -647,7 +651,7 @@ class PosLiveUiSession:
                     raise RuntimeError(f"[ios] text.insert failed: {r}")
                 if not is_password:
                     print(f"[ios] text.insert reported text_mismatch (will verify via snapshot): {err_str}", flush=True)
-            time.sleep(0.35)
+            time.sleep(0.45)
             return
         if replace:
             r = self.cmd("text.replace", {"text": value}, check=False)
@@ -685,16 +689,16 @@ class PosLiveUiSession:
         )
         if self.platform == "ios":
             # On iOS Simulator, verify the typed text actually landed in the field; if not,
-            # re-locate via fresh accessibility snapshot (never stale pre-scroll bounds!) and retry.
+            # tap directly on the editable node's center, wait for UITextInput focus settle,
+            # clear any partial text, and re-insert without scrolling away focus.
             self._enter_focused_text(value, replace=replace)
             probe = value.strip()
             if probe and not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
-                self.scroll_down(multiplier=2)
-                time.sleep(0.35)
+                print(f"[ios] fill_field verify missed {probe!r} for {label_contains!r}; retrying direct focus", flush=True)
                 self._bring_onscreen_and_click(
                     label_contains,
                     timeout_ms=5000,
-                    scroll_attempts=4,
+                    scroll_attempts=2,
                     direction=direction,
                     exact_only=exact_only,
                     prefer_editable=True,
