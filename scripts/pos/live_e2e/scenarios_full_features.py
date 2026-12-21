@@ -97,13 +97,17 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
         )
         assert clicked, f"[{ui.platform}] Could not find Desktop Master setup entry button"
     else:
-        clicked = safe_click_any(
-            ui,
-            ["Branch Setup", "Set up or inspect the original local branch"],
-            timeout_ms=15000,
-            scroll_attempts=3,
-        )
-        assert clicked, f"[{ui.platform}] Could not find Mobile Branch Setup entry button"
+        for _ in range(3):
+            clicked = safe_click_any(
+                ui,
+                ["Branch Setup", "Set up or inspect the original local branch"],
+                timeout_ms=15000,
+                scroll_attempts=3,
+            )
+            assert clicked, f"[{ui.platform}] Could not find Mobile Branch Setup entry button"
+            time.sleep(1.2)
+            if not ui.find_node("Branch Setup", timeout_ms=1200, scroll_attempts=0):
+                break
     time.sleep(0.8)
 
     # Legacy mode-selection screen (pre-PR#799) if still present
