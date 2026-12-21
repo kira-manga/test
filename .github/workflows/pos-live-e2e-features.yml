@@ -241,6 +241,21 @@ jobs:
               if d["name"].startswith("iPhone") and d["isAvailable"]
           ))
           ')"
+          # Disable iOS Simulator on-screen software keyboard (use hardware keyboard mode)
+          # so AXe text.insert never triggers a 336pt soft keyboard that occludes lower fields on 402x874 iPhones.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
+          python3 -c '
+          import os, plistlib
+          p = os.path.expanduser("~/Library/Preferences/com.apple.iphonesimulator.plist")
+          d = plistlib.load(open(p, "rb")) if os.path.exists(p) else {}
+          d["ConnectHardwareKeyboard"] = True
+          prefs = d.setdefault("DevicePreferences", {})
+          dev = prefs.setdefault("'"$SIM_UDID"'", {})
+          dev["ConnectHardwareKeyboard"] = True
+          dev["SimulatorExternalDisplay"] = 0
+          with open(p, "wb") as f:
+              plistlib.dump(d, f)
+          '
           xcrun simctl bootstatus "$SIM_UDID" -b
           # Install & launch the original xcodebuild-signed Simulator .app directly (re-signing with custom entitlements causes iOS 26.2 SBMainWorkspace denial)
           xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"

@@ -578,6 +578,20 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         print(f"[{ui.platform}] TCP-9100 after No-Sale drawer kick: events={cap2['event_count']} kicks={cap2['total_drawer_kicks']} bytes={cap2['total_bytes']}", flush=True)
 
 
+def _wait_until_settled(ui: PosLiveUiSession, timeout_s: float = 15.0) -> None:
+    """Wait for transient loading banners to finish so screenshots show real loaded data."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        busy = (
+            ui.find_node("Checking the local service", timeout_ms=400, scroll_attempts=0)
+            or ui.find_node("Recovering the original protected result", timeout_ms=300, scroll_attempts=0)
+            or ui.find_node("Reading the current local master", timeout_ms=300, scroll_attempts=0)
+        )
+        if not busy:
+            return
+        time.sleep(0.7)
+
+
 def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
     """Navigate every workspace area live in English (LTR) and Arabic (RTL) using exact strings.xml labels."""
     workspace_tour = [
@@ -598,18 +612,23 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
     for feature, nav_labels, slug, caption in workspace_tour:
         if _click_workspace_tab(ui, nav_labels):
             time.sleep(0.9)
+            _wait_until_settled(ui, timeout_s=15.0)
+            time.sleep(0.4)
             ui.screenshot(feature, slug, caption)
             # Inside Catalog, capture the simplified everyday "+ Add new product" form (Gap #3 closure)
             if "Catalog & prices" in nav_labels:
-                if safe_click_any(ui, ["+ Add new product"], timeout_ms=3000, scroll_attempts=6):
-                    time.sleep(0.8)
+                if safe_click_any(ui, ["+ Add new product", "Add new product", "Add product"], timeout_ms=4000, scroll_attempts=8):
+                    time.sleep(0.9)
+                    _wait_until_settled(ui, timeout_s=8.0)
                     ui.screenshot("03_catalog", "catalog_add_product_simple_en", "Simplified 5-field Add Product form with Unit/Tax presets (EN)")
-                    safe_click_any(ui, ["Cancel"], timeout_ms=3000, scroll_attempts=6)
+                    safe_click_any(ui, ["Cancel", "Close"], timeout_ms=3000, scroll_attempts=6)
                     time.sleep(0.5)
-            # Inside People, select an employee to capture the human-readable Role Preset Permissions Editor (Gap #2 closure)
+            # Inside People, click "Open employee" to capture the real loaded Role Preset Permissions Editor (Gap #2 closure)
             if "People & access" in nav_labels:
-                if safe_click_any(ui, ["e2emanager", "E2E Owner", "E2E Installer"], timeout_ms=3000, scroll_attempts=6):
-                    time.sleep(0.8)
+                if safe_click_any(ui, ["Open employee"], timeout_ms=5000, scroll_attempts=6):
+                    time.sleep(0.9)
+                    _wait_until_settled(ui, timeout_s=12.0)
+                    time.sleep(0.4)
                     ui.screenshot("02_people_roles", "people_edit_permissions_en", "Employee List & Human-Readable Role Preset Permissions Editor (EN)")
             # Inside Orders, inspect sub-tabs (Returns, Food/Floor, Kitchen workflow, Fulfillment & delivery, Exceptions & reconciliation)
             if "Orders" in nav_labels:
@@ -623,11 +642,13 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 ):
                     if safe_click_any(ui, sub_candidates, timeout_ms=2500, scroll_attempts=3):
                         time.sleep(0.7)
+                        _wait_until_settled(ui, timeout_s=8.0)
                         ui.screenshot(sub_feat, sub_slug, f"{sub_candidates[0]} live workspace (EN)")
             # Inside Stock, also check Receiving & inspection
             if "Stock" in nav_labels:
                 if safe_click_any(ui, ["Receiving & inspection", "Receiving"], timeout_ms=2500, scroll_attempts=3):
                     time.sleep(0.7)
+                    _wait_until_settled(ui, timeout_s=8.0)
                     ui.screenshot("07_stock_purchasing", "receiving_inspection_en", "Receiving & inspection live workspace (EN)")
             # Inside Reports, click UTC period presets & CSV Export
             if "Reports" in nav_labels:
@@ -640,9 +661,9 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 if safe_click_any(
                     ui,
                     [
+                        "Review original local export receipts",
                         "Choose local destination · export a fresh page",
                         "Choose local destination · export complete current section",
-                        "Review original local export receipts",
                         "Export CSV",
                     ],
                     timeout_ms=3000,
@@ -650,9 +671,13 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 ):
                     time.sleep(1.0)
                     ui.screenshot("10_reports_csv", "reports_csv_export_triggered", "Native CSV export flow")
+                    # Dismiss any native OS Save File dialog (especially macOS NSSavePanel) before switching language!
+                    if ui.platform in ("macos", "windows", "linux"):
+                        ui.cmd("key.press", {"key": "Escape"}, check=False)
+                        time.sleep(0.5)
 
     # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces using exact strings.xml AR labels!
-    if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=4):
+    if safe_click_any(ui, ["العربية"], timeout_ms=5000, scroll_attempts=4, direction="up"):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         ar_tour = (
@@ -676,8 +701,9 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         for ar_label, slug in ar_tour:
             if _click_workspace_tab(ui, [ar_label], rtl=True):
                 time.sleep(0.8)
+                _wait_until_settled(ui, timeout_s=8.0)
                 ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
-        # On Android, also capture genuine compact phone viewport (411dp x 731dp @ 420dpi) in both AR RTL & EN LTR!
+        # On Android, also capture genuine compact phone viewport (411dp x 731dp @ 420dpi) in BOTH AR RTL & EN LTR!
         if ui.platform == "android" and ui.device:
             adb = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
             adb_bin = adb if os.path.isfile(adb) else "adb"
@@ -685,15 +711,27 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "420"], check=False)
                 time.sleep(1.5)
                 ui.screenshot("13_bilingual_rtl", "android_phone_ar_rtl", "Android Phone Compact (411dp) Arabic RTL")
+                for ar_nav, ar_slug, ar_cap in (
+                    (["بيع"], "android_phone_cashier_ar_rtl", "Android Phone Compact Cashier (AR RTL)"),
+                    (["الطلبات"], "android_phone_orders_ar_rtl", "Android Phone Compact Orders (AR RTL)"),
+                    (["الأصناف", "الأصناف والأسعار"], "android_phone_catalog_ar_rtl", "Android Phone Compact Catalog (AR RTL)"),
+                ):
+                    if _click_workspace_tab(ui, ar_nav, rtl=True):
+                        time.sleep(0.9)
+                        _wait_until_settled(ui, timeout_s=8.0)
+                        ui.screenshot("13_bilingual_rtl", ar_slug, ar_cap)
                 safe_click_any(ui, ["English"], timeout_ms=4000, scroll_attempts=3)
                 time.sleep(1.2)
                 ui.screenshot("05_cashier", "android_phone_en_ltr", "Android Phone Compact (411dp) English LTR")
-                if _click_workspace_tab(ui, ["Sell", "Cashier"]):
-                    time.sleep(0.9)
-                    ui.screenshot("05_cashier", "android_phone_cashier_en", "Android Phone Compact Cashier Register (EN)")
-                if _click_workspace_tab(ui, ["Orders"]):
-                    time.sleep(0.9)
-                    ui.screenshot("06_orders_returns", "android_phone_orders_en", "Android Phone Compact Orders (EN)")
+                for en_feat, en_nav, en_slug, en_cap in (
+                    ("05_cashier", ["Sell", "Cashier"], "android_phone_cashier_en", "Android Phone Compact Cashier Register (EN)"),
+                    ("06_orders_returns", ["Orders"], "android_phone_orders_en", "Android Phone Compact Orders (EN)"),
+                    ("03_catalog", ["Catalog", "Catalog & prices"], "android_phone_catalog_en", "Android Phone Compact Catalog (EN)"),
+                ):
+                    if _click_workspace_tab(ui, en_nav):
+                        time.sleep(0.9)
+                        _wait_until_settled(ui, timeout_s=8.0)
+                        ui.screenshot(en_feat, en_slug, en_cap)
             finally:
                 subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "180"], check=False)
                 time.sleep(1.5)
