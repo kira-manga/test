@@ -669,6 +669,21 @@ class PosLiveUiSession:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
+    def _ios_pbcopy_paste(self, value: str) -> None:
+        """Copy exact text to the iOS Simulator pasteboard and paste via Cmd+A -> Cmd+V."""
+        if not self.device:
+            return
+        subprocess.run(
+            ["xcrun", "simctl", "pbcopy", self.device],
+            input=value.encode("utf-8"),
+            check=False,
+        )
+        time.sleep(0.15)
+        self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+        time.sleep(0.15)
+        self.cmd("key.combo", {"keys": ["Meta", "v"]}, check=False)
+        time.sleep(0.45)
+
     def fill_field(
         self,
         label_contains: str,
@@ -688,13 +703,17 @@ class PosLiveUiSession:
             prefer_editable=True,
         )
         if self.platform == "ios":
-            # On iOS Simulator, verify the typed text actually landed in the field; if not,
-            # tap directly on the editable node's center, wait for UITextInput focus settle,
-            # clear any partial text, and re-insert without scrolling away focus.
+            b = (node.get("node") or {}).get("bounds") or {}
+            print(f"[ios] fill_field {label_contains!r} -> clicked bounds={b}", flush=True)
             self._enter_focused_text(value, replace=replace)
             probe = value.strip()
-            if probe and not self.find_node(probe, timeout_ms=1500, scroll_attempts=0):
-                print(f"[ios] fill_field verify missed {probe!r} for {label_contains!r}; retrying direct focus", flush=True)
+            matched = bool(probe and self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
+            if probe and not matched:
+                print(
+                    f"[ios] fill_field verify missed {probe!r} for {label_contains!r}; "
+                    f"tree={self.dump_tree_text(max_nodes=40)[:18]}; trying pbcopy+Cmd+V",
+                    flush=True,
+                )
                 self._bring_onscreen_and_click(
                     label_contains,
                     timeout_ms=5000,
@@ -703,7 +722,14 @@ class PosLiveUiSession:
                     exact_only=exact_only,
                     prefer_editable=True,
                 )
-                self._enter_focused_text(value, replace=True)
+                time.sleep(0.8)
+                self._ios_pbcopy_paste(value)
+                matched2 = bool(self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
+                print(
+                    f"[ios] fill_field after pbcopy+Cmd+V {label_contains!r} matched={matched2} "
+                    f"tree={self.dump_tree_text(max_nodes=40)[:18]}",
+                    flush=True,
+                )
             return
         self._enter_focused_text(value, replace=replace)
 
