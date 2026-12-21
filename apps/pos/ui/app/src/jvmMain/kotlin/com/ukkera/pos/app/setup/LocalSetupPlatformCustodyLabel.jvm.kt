@@ -2,26 +2,16 @@ package com.ukkera.pos.app.setup
 
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 internal actual fun localPlatformOsIsolatedCustodyLabel(): LocalText {
     val osName = System.getProperty("os.name").orEmpty().lowercase()
     return when {
-        osName.contains("win") -> LocalText(
-            "OS-isolated Windows CNG / DPAPI (software permitted)",
-            "تخزين Windows CNG / DPAPI المعزول بالنظام (يسمح بالتنفيذ البرمجي)",
-        )
-        osName.contains("mac") || osName.contains("darwin") -> LocalText(
-            "OS-isolated macOS Keychain (software permitted)",
-            "سلسلة مفاتيح macOS المعزولة بالنظام (يسمح بالتنفيذ البرمجي)",
-        )
-        osName.contains("linux") -> LocalText(
-            "OS-isolated Linux user vault (0700/0600, software permitted)",
-            "خزنة مستخدم Linux المعزولة بالنظام (0700/0600، يسمح بالتنفيذ البرمجي)",
-        )
-        else -> LocalText(
-            "OS-isolated Desktop keystore (software permitted)",
-            "مخزن مفاتيح سطح المكتب المعزول بالنظام (يسمح بالتنفيذ البرمجي)",
-        )
+        osName.contains("win") -> posLocalText(Res.string.pos_setup_os_isolated_windows_cng_dpapi_softwa_en, Res.string.pos_setup_os_isolated_windows_cng_dpapi_softwa_ar)
+        osName.contains("mac") || osName.contains("darwin") -> posLocalText(Res.string.pos_setup_os_isolated_macos_keychain_software_en, Res.string.pos_setup_os_isolated_macos_keychain_software_ar)
+        osName.contains("linux") -> posLocalText(Res.string.pos_setup_os_isolated_linux_user_vault_0700_06_en, Res.string.pos_setup_os_isolated_linux_user_vault_0700_06_ar)
+        else -> posLocalText(Res.string.pos_setup_os_isolated_desktop_keystore_softwar_en, Res.string.pos_setup_os_isolated_desktop_keystore_softwar_ar)
     }
 }
 

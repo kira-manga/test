@@ -18,6 +18,8 @@ import com.ukkera.pos.app.MAX_LOCAL_REPORT_CSV_BYTES
 import com.ukkera.pos.app.fileFailure
 import com.ukkera.pos.app.useCleared
 import com.ukkera.pos.app.validLocalReportFileName
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posCombinedBilingual
 import com.ukkera.pos.security.sha256
 import kotlin.coroutines.resume
 import kotlin.concurrent.AtomicReference
@@ -230,13 +232,12 @@ class IosLocalBranchReportFiles(
         val chooseRef = AtomicReference<UIAlertAction?>(null)
         val delegate = NameDelegate { text -> chooseRef.value?.enabled = validLocalReportFileName(text) }
         val alert = UIAlertController.alertControllerWithTitle(
-            if (training) "Save training CSV / حفظ CSV تدريبي" else "Save local CSV / حفظ CSV محلي",
+            if (training) posCombinedBilingual(Res.string.pos_reports_file_save_training_csv_en, Res.string.pos_reports_file_save_training_csv_ar)
+            else posCombinedBilingual(Res.string.pos_reports_file_save_local_csv_en, Res.string.pos_reports_file_save_local_csv_ar),
             if (training)
-                "Destination: Ukkera POS SYNTHETIC TRAINING report files in this app's private on-device storage. NOT LIVE. Choose an Arabic or English name ending .csv. Existing files are never replaced. No cloud provider, upload, open or share.\n" +
-                    "الوجهة: ملفات تقارير تدريب اصطناعي خاصة بـ Ukkera POS في مساحة تخزين خاصة على هذا الجهاز فقط. ليست مباشرة. اختر اسمًا بالعربية أو الإنجليزية ينتهي بـ .csv. لا تُستبدل الملفات الموجودة ولا يتم رفعها أو فتحها أو مشاركتها."
+                posCombinedBilingual(Res.string.pos_reports_file_dest_ios_training_en, Res.string.pos_reports_file_dest_ios_training_ar, "\n")
             else
-                "Destination: Ukkera POS local report files in this app's private on-device storage. Choose an Arabic or English name ending .csv. Existing files are never replaced. No cloud provider, upload, open or share.\n" +
-                    "الوجهة: ملفات تقارير Ukkera POS المحلية في مساحة تخزين خاصة على هذا الجهاز فقط. اختر اسمًا بالعربية أو الإنجليزية ينتهي بـ .csv. لا تُستبدل الملفات الموجودة ولا يتم رفعها أو فتحها أو مشاركتها.",
+                posCombinedBilingual(Res.string.pos_reports_file_dest_ios_live_en, Res.string.pos_reports_file_dest_ios_live_ar, "\n"),
             UIAlertControllerStyleAlert,
         )
         var field: UITextField? = null
@@ -247,12 +248,12 @@ class IosLocalBranchReportFiles(
                 name.placeholder = "report-section-1234.csv"
                 name.autocorrectionType = UITextAutocorrectionType.UITextAutocorrectionTypeNo
                 name.spellCheckingType = UITextSpellCheckingType.UITextSpellCheckingTypeNo
-                name.accessibilityLabel = "CSV file name / اسم ملف CSV"
+                name.accessibilityLabel = posCombinedBilingual(Res.string.pos_reports_file_csv_name_en, Res.string.pos_reports_file_csv_name_ar)
                 name.delegate = delegate
             }
         }
         val holder = AtomicReference<Dialog?>(null)
-        val choose = UIAlertAction.actionWithTitle("Choose / اختيار", UIAlertActionStyleDefault) {
+        val choose = UIAlertAction.actionWithTitle(posCombinedBilingual(Res.string.pos_reports_file_choose_en, Res.string.pos_reports_file_choose_ar), UIAlertActionStyleDefault) {
             val dialog = holder.value
             if (dialog != null) detachDialog(boundHost, dialog)
             val name = field?.text.orEmpty()
@@ -268,7 +269,7 @@ class IosLocalBranchReportFiles(
         choose.enabled = validLocalReportFileName(suggestedName)
         chooseRef.value = choose
         alert.addAction(choose)
-        alert.addAction(UIAlertAction.actionWithTitle("Cancel / إلغاء", UIAlertActionStyleCancel) {
+        alert.addAction(UIAlertAction.actionWithTitle(posCombinedBilingual(Res.string.pos_reports_file_cancel_en, Res.string.pos_reports_file_cancel_ar), UIAlertActionStyleCancel) {
             holder.value?.let { detachDialog(boundHost, it) }
             choice.resume(null)
         })
@@ -330,8 +331,8 @@ class IosLocalBranchReportFiles(
 
     private val directoryLabel: String
         get() = if (storage == IosLocalBranchReportStorageV1.TRAINING)
-            "Ukkera POS · SYNTHETIC TRAINING report files · NOT LIVE / ملفات تقارير تدريب اصطناعي · ليست مباشرة"
-        else "Ukkera POS · local report files / ملفات التقارير المحلية"
+            posCombinedBilingual(Res.string.pos_reports_file_dir_training_en, Res.string.pos_reports_file_dir_training_ar)
+        else posCombinedBilingual(Res.string.pos_reports_file_dir_live_en, Res.string.pos_reports_file_dir_live_ar)
 
     override suspend fun <T> disk(block: (LocalReportReceiptDisk) -> T): T = withContext(Dispatchers.IO) {
         if (closed.value) fileFailure(LocalBranchReportFileProblem.NOT_BOUND)

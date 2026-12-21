@@ -15,6 +15,8 @@ import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 /**
  * Station printer transport protocol for Release-1 hardware bindings (#731, #202, #301).
@@ -234,10 +236,7 @@ object UnavailableLocalPeripheralHardware : LocalPeripheralHardwareGateway {
         supportsBluetoothEscPos = false,
         supportsSerialScanner = false,
         supportsSerialScale = false,
-        transportNotes = LocalText(
-            "Native peripheral drivers are not attached on this composition (training or test mode).",
-            "برامج تشغيل الأجهزة الطرفية غير مربوطة في هذا التكوين (وضع التدريب أو الاختبار).",
-        ),
+        transportNotes = posLocalText(Res.string.pos_platform_native_peripheral_drivers_are_not_at_en, Res.string.pos_platform_native_peripheral_drivers_are_not_at_ar),
     )
     override val config: StateFlow<LocalPeripheralStationConfig> = immutableConfig
 

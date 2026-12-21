@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.ukkera.pos.app.*
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
+import com.ukkera.pos.app.resources.*
 
 internal enum class FoodCopy {
     TITLE, MY_CHECKS, MENU, STATIONS, REFRESH_FIRST, NEXT, OWNED_ORDER, INCOMING_ORDER, STATION_LOOKUP,
@@ -24,200 +25,162 @@ internal enum class FoodCopy {
 internal fun foodCopy(key: FoodCopy): String = LocalAppLanguage.current.text(foodCopyText(key))
 
 internal fun foodCopyText(key: FoodCopy): LocalText = when (key) {
-    FoodCopy.TITLE -> LocalText("Food service", "خدمة المطعم والمقهى")
-    FoodCopy.MY_CHECKS -> LocalText("My checks", "طلباتي")
-    FoodCopy.MENU -> LocalText("Configured menu", "القائمة المُعدّة")
-    FoodCopy.STATIONS -> LocalText("Configured stations", "المحطات المُعدّة")
-    FoodCopy.REFRESH_FIRST -> LocalText("Refresh from first page", "تحديث من الصفحة الأولى")
-    FoodCopy.NEXT -> LocalText("Read next page", "قراءة الصفحة التالية")
-    FoodCopy.OWNED_ORDER -> LocalText("Known food order ID", "معرف طلب طعام معلوم")
-    FoodCopy.INCOMING_ORDER -> LocalText("Known incoming food order ID", "معرف طلب طعام وارد معلوم")
-    FoodCopy.STATION_LOOKUP -> LocalText("Known station ID", "معرف محطة معلوم")
-    FoodCopy.OPEN_CHECK -> LocalText("Read owned check", "قراءة طلب أملكه")
-    FoodCopy.REVIEW_HANDOFF -> LocalText("Review incoming responsibility", "مراجعة المسؤولية الواردة")
-    FoodCopy.OPEN_STATION -> LocalText("Read station label", "قراءة وصف المحطة")
-    FoodCopy.OPEN_TASK -> LocalText("Read this task and its actions", "قراءة هذه المهمة وإجراءاتها")
-    FoodCopy.TASKS -> LocalText("Read this station's tasks", "قراءة مهام هذه المحطة")
-    FoodCopy.ADD_SERVINGS -> LocalText("Add configured servings", "إضافة حصص مُعدّة")
-    FoodCopy.SELECT_SERVING -> LocalText("Add one serving", "إضافة حصة واحدة")
-    FoodCopy.MENU_HELP -> LocalText("Select a complete choice, then review its commercial line and edit the whole serving count. Duplicate creates another commercial line with the same count and new preparation identities. Each serving retains its configured quantity and modifiers. Menu pages do not reprice saved selections.",
-        "اختر اختيارًا كاملًا ثم راجع سطره التجاري وعدّل عدد الحصص الصحيح. التكرار ينشئ سطرًا تجاريًا آخر بالعدد نفسه ومعرفات تحضير جديدة. تحتفظ كل حصة بكميتها وإضافاتها المُعدّة. صفحات القائمة لا تعيد تسعير الاختيارات المحفوظة.")
-    FoodCopy.LOOKUP_HELP -> LocalText("Optional exact-ID lookup. Use Incoming offers to discover your offers, and choose a recipient from an owned check. A lookup never grants access or manages table occupancy.",
-        "بحث اختياري بمعرف دقيق. استخدم العروض الواردة لاكتشاف عروضك، واختر مستلمًا من طلب تملكه. البحث لا يمنح صلاحية ولا يدير إشغال الطاولات.")
-    FoodCopy.INVALID_ID -> LocalText("Enter the exact valid identifier; no lookup was sent.", "أدخل المعرف الصحيح بدقة؛ لم تُرسل قراءة.")
-    FoodCopy.EMPTY_PAGE -> LocalText("No entries in this successfully read page. This does not certify that all responsibilities are resolved.",
-        "لا توجد عناصر في هذه الصفحة المقروءة بنجاح. هذا لا يثبت حسم جميع المسؤوليات.")
-    FoodCopy.CURRENT_UNPAID -> LocalText("Current unpaid amount", "المبلغ الحالي غير المدفوع")
-    FoodCopy.CURRENT_UNPAID_UNKNOWN -> LocalText("Unavailable — not zero", "غير متاح — لا يعني صفرًا")
-    FoodCopy.CURRENT_UNPAID_WARNING -> LocalText("Whole-check amount from this Master read, after ordinary unpaid pre-send cancellations. Informational only; it does not authorize sending, stock movement or payment.",
-        "مبلغ الطلب كله من هذه القراءة للجهاز الرئيسي، بعد إلغاء الحصص غير المدفوعة قبل الإرسال. للمعلومات فقط؛ لا يسمح بالإرسال أو حركة المخزون أو الدفع.")
-    FoodCopy.QUOTE -> LocalText("Original quoted total", "الإجمالي الأصلي المسعّر")
-    FoodCopy.QUOTE_WARNING -> LocalText("Historical whole-order quote, not collected money, a current balance or a sum of this portion page.",
-        "تسعير تاريخي للطلب كله، وليس نقدًا محصلًا أو رصيدًا حاليًا أو مجموع حصص هذه الصفحة.")
-    FoodCopy.CHARGE_REQUIRED -> LocalText("The source flags a cancellation-related charge decision. This preparation view does not verify its financial resolution. Cancellation does not erase a charge or pay a refund.",
-        "يشير المصدر إلى قرار رسوم مرتبط بالإلغاء. شاشة التحضير هذه لا تثبت حسمه المالي. الإلغاء لا يمحو الرسوم ولا ينفذ رد مبلغ.")
-    FoodCopy.PAYMENT_HELD -> LocalText("Physical food payment/refund recording is unavailable here. Do not collect or refund money in this flow. Collection, original receipt, refund liability and claim views are separate. Paid pickup requires actual finalized stored coverage; cancellation is not a payout.",
-        "تسجيل الدفع أو الرد الفعلي للطعام غير متاح هنا. لا تحصّل أو ترد مالًا عبر هذا المسار. شاشات التحصيل والإيصال الأصلي والتزام الرد والمطالبة منفصلة. استلام الطلب المدفوع يتطلب تغطية محفوظة مثبتة فعلية؛ الإلغاء ليس صرفًا.")
-    FoodCopy.PREPARATION_WARNING -> LocalText("Preparation, handover and money are separate. A cancellation request is not kitchen confirmation. Started ingredients remain consumed when work is classified as waste.",
-        "التحضير والتسليم والنقد حالات منفصلة. طلب الإلغاء ليس تأكيدًا من المطبخ. تظل المكونات التي بدأ استخدامها مستهلكة عند تصنيف العمل كهالك.")
-    FoodCopy.STATION_WARNING -> LocalText("Durable delivery intent only — not proof of printing, viewing or physical preparation. A delivery failure does not authorize another send or another stock issue.",
-        "نية إرسال مسجلة فقط — ليست إثباتًا للطباعة أو المشاهدة أو التحضير الفعلي. تعطل الإرسال لا يسمح بتكرار الإرسال أو صرف المخزون.")
-    FoodCopy.HANDOFF_WARNING -> LocalText("Review the entire food responsibility and any settled collection. The old owner remains responsible until the named recipient explicitly accepts. Earlier payment actors, receipts, stock and cash custody do not change.",
-        "راجع مسؤولية الطلب كاملة وأي تحصيل مستقر. تظل المسؤولية لدى المالك السابق حتى يقبل المستلم المقصود صراحة. لا تتغير هوية من استلم المدفوعات السابقة أو الإيصالات أو المخزون أو العهدة النقدية.")
-    FoodCopy.TABLE_REFERENCE -> LocalText("Table/reference label — not managed occupancy", "وصف الطاولة أو مرجع الطلب — ليس إشغالًا مُدارًا")
-    FoodCopy.SEAT_NOTE -> LocalText("Seat/service note", "ملاحظة المقعد أو الخدمة")
-    FoodCopy.ITEM_NOTE -> LocalText("Serving note", "ملاحظة الحصة")
-    FoodCopy.ORDER_ID -> LocalText("Food order ID", "معرف طلب الطعام")
-    FoodCopy.PORTION_ID -> LocalText("Serving ID", "معرف الحصة")
-    FoodCopy.TASK_ID -> LocalText("Task ID", "معرف المهمة")
-    FoodCopy.STATION_ID -> LocalText("Station ID", "معرف المحطة")
-    FoodCopy.RECIPE_ID -> LocalText("Recipe ID", "معرف الوصفة")
-    FoodCopy.CHOICE_ID -> LocalText("Complete choice ID", "معرف الاختيار الكامل")
-    FoodCopy.UNIT_ID -> LocalText("Exact unit ID (unit label not available)", "معرف الوحدة بدقة (وصف الوحدة غير متاح)")
-    FoodCopy.OWNER_ID -> LocalText("Current responsibility owner ID", "معرف مالك المسؤولية الحالي")
-    FoodCopy.RECIPIENT_ID -> LocalText("Intended recipient ID", "معرف المستلم المقصود")
-    FoodCopy.HANDOFF_ID -> LocalText("Handoff offer ID", "معرف عرض تسليم المسؤولية")
-    FoodCopy.ORDER_STORAGE -> LocalText("Order storage revision", "مراجعة تخزين الطلب")
-    FoodCopy.PORTION_DOMAIN -> LocalText("Preparation domain revision", "مراجعة مجال التحضير")
-    FoodCopy.CONFIGURATION_STORAGE -> LocalText("Configuration storage revision", "مراجعة تخزين الإعداد")
-    FoodCopy.RECIPE_REVISION -> LocalText("Signed recipe revision", "مراجعة الوصفة الموقعة")
-    FoodCopy.PORTION_COUNT -> LocalText("Whole-order serving count", "عدد حصص الطلب كله")
-    FoodCopy.PREPARATION -> LocalText("All required stations", "جميع المحطات المطلوبة")
-    FoodCopy.FULFILLMENT -> LocalText("Handover (not payment)", "التسليم (ليس الدفع)")
-    FoodCopy.TASK_STATE -> LocalText("This station's task", "مهمة هذه المحطة")
-    FoodCopy.DETAILS -> LocalText("Inspect exact source details", "فحص تفاصيل المصدر الدقيقة")
-    FoodCopy.HIDE_DETAILS -> LocalText("Hide source details", "إخفاء تفاصيل المصدر")
-    FoodCopy.EXPANDED -> LocalText("Expanded", "موسّع")
-    FoodCopy.COLLAPSED -> LocalText("Collapsed", "مطوي")
-    FoodCopy.ACTIVE -> LocalText("Active configuration", "إعداد نشط")
-    FoodCopy.INACTIVE -> LocalText("Inactive configuration", "إعداد غير نشط")
-    FoodCopy.DISPLAY -> LocalText("Display delivery", "إرسال إلى الشاشة")
-    FoodCopy.PAPER -> LocalText("Paper delivery", "إرسال ورقي")
-    FoodCopy.STARTED -> LocalText("Started work is recorded", "بدء العمل مسجل")
-    FoodCopy.CANCEL_REQUESTED -> LocalText("Cancellation was requested", "طُلب الإلغاء")
-    FoodCopy.RESULT_CODE -> LocalText("Master result code", "رمز نتيجة الجهاز الرئيسي")
-    FoodCopy.ISSUE_ID -> LocalText("Original stock issue ID", "معرف صرف المخزون الأصلي")
-    FoodCopy.TRAINING_UNAVAILABLE -> LocalText("Food service is available only through the actual local workflow gateway. This training/company entry supplies no substitute food orders or results.",
-        "خدمة الطعام متاحة فقط عبر بوابة سير العمل المحلية الفعلية. لا يوفر مدخل التدريب أو الشركة طلبات طعام أو نتائج بديلة.")
-    FoodCopy.NO_MODIFIERS -> LocalText("No configured modifiers", "لا توجد إضافات مُعدّة")
-    FoodCopy.MODIFIERS -> LocalText("Exact configured modifiers", "الإضافات المُعدّة بدقة")
-    FoodCopy.SELECTED_COUNT -> LocalText("Selected servings", "الحصص المحددة")
-    FoodCopy.INBOX -> LocalText("Incoming offers", "العروض الواردة")
-    FoodCopy.CHOOSE_RECIPIENT -> LocalText("Choose an eligible recipient", "اختيار مستلم مؤهل")
-    FoodCopy.SELECT_RECIPIENT -> LocalText("Review an offer to this person", "مراجعة عرض لهذا المستلم")
-    FoodCopy.RECIPIENT_HELP -> LocalText("These current local accounts can receive this check under their protected permissions. Select a person, then review and save the offer separately. Eligibility and the exact order revision are rechecked by the master; this list is not a grant.",
-        "يمكن لهذه الحسابات المحلية الحالية استلام هذا الطلب وفق صلاحياتها المحمية. اختر شخصًا ثم راجع العرض واحفظه منفصلًا. يعيد الجهاز الرئيسي فحص الأهلية ومراجعة الطلب الدقيقة؛ هذه القائمة ليست منحًا للصلاحية.")
-    FoodCopy.NO_RECIPIENTS -> LocalText("No eligible recipients in this current page. No responsibility was moved.",
-        "لا يوجد مستلمون مؤهلون في هذه الصفحة الحالية. لم تُنقل أي مسؤولية.")
-    FoodCopy.INBOX_HELP -> LocalText("Only offers addressed to you and available under your receiving permissions appear here. Open an offer to review every serving, settled collection and remaining obligation before acceptance. An unresolved payment blocks ordinary acceptance.",
-        "تظهر هنا العروض الموجهة إليك والمتاحة وفق صلاحيات الاستلام لديك فقط. افتح العرض لمراجعة كل حصة والتحصيل المستقر والالتزامات المتبقية قبل القبول. يمنع الدفع غير المحسوم القبول العادي.")
-    FoodCopy.INBOX_PROGRESS -> LocalText("Discovery is not finished. Continue to read more current offers and retained legacy offer records. Each page is a separate current observation; no earlier page is a cached grant.",
-        "لم ينتهِ اكتشاف العروض. تابع لقراءة المزيد من العروض الحالية وسجلات العروض السابقة المحفوظة. كل صفحة قراءة حالية مستقلة؛ الصفحات السابقة ليست صلاحية مخزنة.")
-    FoodCopy.INBOX_SCANNING_EMPTY -> LocalText("No matching offers in the portion scanned so far. Continue discovery; this is not an empty-inbox conclusion.",
-        "لا توجد عروض مطابقة في الجزء المفحوص حتى الآن. تابع الاكتشاف؛ هذا ليس استنتاجًا بأن صندوق الوارد فارغ.")
-    FoodCopy.INBOX_PAGE_EMPTY -> LocalText("No additional eligible offers in this page. Refresh from the first page to observe new or changed offers.",
-        "لا توجد عروض مؤهلة إضافية في هذه الصفحة. حدّث من الصفحة الأولى لقراءة العروض الجديدة أو المتغيرة.")
-    FoodCopy.INBOX_CURSOR_EXPIRED -> LocalText("The saved discovery position no longer matches the current inbox. Refresh from the first page. No empty result or acceptance was substituted.",
-        "موضع الاكتشاف المحفوظ لم يعد يطابق صندوق الوارد الحالي. حدّث من الصفحة الأولى. لم تُستبدل القراءة بنتيجة فارغة أو قبول.")
-    FoodCopy.CONTINUE_INCOMING -> LocalText("Continue offer discovery", "متابعة اكتشاف العروض")
-    FoodCopy.OFFERED_AT -> LocalText("Offer recorded at", "وقت تسجيل العرض")
-    FoodCopy.COLLECTION_STATUS -> LocalText("Collection state", "حالة التحصيل")
-    FoodCopy.COLLECTED -> LocalText("Already collected", "المبلغ المحصّل سابقًا")
-    FoodCopy.REMAINING -> LocalText("Remaining to collect", "المتبقي للتحصيل")
-    FoodCopy.REFUND_DUE -> LocalText("Refund still due", "المبلغ المستحق رده")
-    FoodCopy.CLAIM_COUNT -> LocalText("Recorded quality claims", "مطالبات الجودة المسجلة")
-    FoodCopy.COLLECTION_ID -> LocalText("Collection ID", "معرف التحصيل")
-    FoodCopy.COLLECTION_REVISION -> LocalText("Reviewed collection revision", "مراجعة التحصيل التي تمت مراجعتها")
-    FoodCopy.MY_CLAIMS -> LocalText("My quality/fault claims", "مطالباتي بالجودة أو الخطأ")
-    FoodCopy.FINANCIAL_LOOKUP -> LocalText("Exact financial record ID — choose its type below", "معرف السجل المالي الدقيق — اختر نوعه أدناه")
-    FoodCopy.OPEN_COLLECTION -> LocalText("Read food collection", "قراءة تحصيل الطعام")
-    FoodCopy.OPEN_RECEIPT -> LocalText("Read original food paid receipt", "قراءة إيصال الطعام المدفوع الأصلي")
-    FoodCopy.OPEN_REFUND -> LocalText("Read food refund obligation", "قراءة التزام رد مبلغ الطعام")
-    FoodCopy.OPEN_CLAIM -> LocalText("Read quality/fault claim", "قراءة مطالبة الجودة أو الخطأ")
+    FoodCopy.TITLE -> posLocalText(Res.string.pos_food_food_service_en, Res.string.pos_food_food_service_ar)
+    FoodCopy.MY_CHECKS -> posLocalText(Res.string.pos_food_my_checks_en, Res.string.pos_food_my_checks_ar)
+    FoodCopy.MENU -> posLocalText(Res.string.pos_food_configured_menu_en, Res.string.pos_food_configured_menu_ar)
+    FoodCopy.STATIONS -> posLocalText(Res.string.pos_food_configured_stations_en, Res.string.pos_food_configured_stations_ar)
+    FoodCopy.REFRESH_FIRST -> posLocalText(Res.string.pos_food_refresh_from_first_page_en, Res.string.pos_food_refresh_from_first_page_ar)
+    FoodCopy.NEXT -> posLocalText(Res.string.pos_food_read_next_page_en, Res.string.pos_food_read_next_page_ar)
+    FoodCopy.OWNED_ORDER -> posLocalText(Res.string.pos_food_known_food_order_id_en, Res.string.pos_food_known_food_order_id_ar)
+    FoodCopy.INCOMING_ORDER -> posLocalText(Res.string.pos_food_known_incoming_food_order_id_en, Res.string.pos_food_known_incoming_food_order_id_ar)
+    FoodCopy.STATION_LOOKUP -> posLocalText(Res.string.pos_food_known_station_id_en, Res.string.pos_food_known_station_id_ar)
+    FoodCopy.OPEN_CHECK -> posLocalText(Res.string.pos_food_read_owned_check_en, Res.string.pos_food_read_owned_check_ar)
+    FoodCopy.REVIEW_HANDOFF -> posLocalText(Res.string.pos_food_review_incoming_responsibility_en, Res.string.pos_food_review_incoming_responsibility_ar)
+    FoodCopy.OPEN_STATION -> posLocalText(Res.string.pos_food_read_station_label_en, Res.string.pos_food_read_station_label_ar)
+    FoodCopy.OPEN_TASK -> posLocalText(Res.string.pos_food_read_this_task_and_its_actions_en, Res.string.pos_food_read_this_task_and_its_actions_ar)
+    FoodCopy.TASKS -> posLocalText(Res.string.pos_food_read_this_station_s_tasks_en, Res.string.pos_food_read_this_station_s_tasks_ar)
+    FoodCopy.ADD_SERVINGS -> posLocalText(Res.string.pos_food_add_configured_servings_en, Res.string.pos_food_add_configured_servings_ar)
+    FoodCopy.SELECT_SERVING -> posLocalText(Res.string.pos_food_add_one_serving_en, Res.string.pos_food_add_one_serving_ar)
+    FoodCopy.MENU_HELP -> posLocalText(Res.string.pos_food_select_a_complete_choice_then_review_en, Res.string.pos_food_select_a_complete_choice_then_review_ar)
+    FoodCopy.LOOKUP_HELP -> posLocalText(Res.string.pos_food_optional_exact_id_lookup_use_incomin_en, Res.string.pos_food_optional_exact_id_lookup_use_incomin_ar)
+    FoodCopy.INVALID_ID -> posLocalText(Res.string.pos_food_enter_the_exact_valid_identifier_no_en, Res.string.pos_food_enter_the_exact_valid_identifier_no_ar)
+    FoodCopy.EMPTY_PAGE -> posLocalText(Res.string.pos_food_no_entries_in_this_successfully_read_en, Res.string.pos_food_no_entries_in_this_successfully_read_ar)
+    FoodCopy.CURRENT_UNPAID -> posLocalText(Res.string.pos_food_current_unpaid_amount_en, Res.string.pos_food_current_unpaid_amount_ar)
+    FoodCopy.CURRENT_UNPAID_UNKNOWN -> posLocalText(Res.string.pos_food_unavailable_not_zero_en, Res.string.pos_food_unavailable_not_zero_ar)
+    FoodCopy.CURRENT_UNPAID_WARNING -> posLocalText(Res.string.pos_food_whole_check_amount_from_this_master_en, Res.string.pos_food_whole_check_amount_from_this_master_ar)
+    FoodCopy.QUOTE -> posLocalText(Res.string.pos_food_original_quoted_total_en, Res.string.pos_food_original_quoted_total_ar)
+    FoodCopy.QUOTE_WARNING -> posLocalText(Res.string.pos_food_historical_whole_order_quote_not_col_en, Res.string.pos_food_historical_whole_order_quote_not_col_ar)
+    FoodCopy.CHARGE_REQUIRED -> posLocalText(Res.string.pos_food_the_source_flags_a_cancellation_rela_en, Res.string.pos_food_the_source_flags_a_cancellation_rela_ar)
+    FoodCopy.PAYMENT_HELD -> posLocalText(Res.string.pos_food_physical_food_payment_refund_recordi_en, Res.string.pos_food_physical_food_payment_refund_recordi_ar)
+    FoodCopy.PREPARATION_WARNING -> posLocalText(Res.string.pos_food_preparation_handover_and_money_are_s_en, Res.string.pos_food_preparation_handover_and_money_are_s_ar)
+    FoodCopy.STATION_WARNING -> posLocalText(Res.string.pos_food_durable_delivery_intent_only_not_pro_en, Res.string.pos_food_durable_delivery_intent_only_not_pro_ar)
+    FoodCopy.HANDOFF_WARNING -> posLocalText(Res.string.pos_food_review_the_entire_food_responsibilit_en, Res.string.pos_food_review_the_entire_food_responsibilit_ar)
+    FoodCopy.TABLE_REFERENCE -> posLocalText(Res.string.pos_food_table_reference_label_not_managed_oc_en, Res.string.pos_food_table_reference_label_not_managed_oc_ar)
+    FoodCopy.SEAT_NOTE -> posLocalText(Res.string.pos_food_seat_service_note_en, Res.string.pos_food_seat_service_note_ar)
+    FoodCopy.ITEM_NOTE -> posLocalText(Res.string.pos_food_serving_note_en, Res.string.pos_food_serving_note_ar)
+    FoodCopy.ORDER_ID -> posLocalText(Res.string.pos_food_food_order_id_en, Res.string.pos_food_food_order_id_ar)
+    FoodCopy.PORTION_ID -> posLocalText(Res.string.pos_food_serving_id_en, Res.string.pos_food_serving_id_ar)
+    FoodCopy.TASK_ID -> posLocalText(Res.string.pos_food_task_id_en, Res.string.pos_food_task_id_ar)
+    FoodCopy.STATION_ID -> posLocalText(Res.string.pos_food_station_id_en, Res.string.pos_food_station_id_ar)
+    FoodCopy.RECIPE_ID -> posLocalText(Res.string.pos_food_recipe_id_en, Res.string.pos_food_recipe_id_ar)
+    FoodCopy.CHOICE_ID -> posLocalText(Res.string.pos_food_complete_choice_id_en, Res.string.pos_food_complete_choice_id_ar)
+    FoodCopy.UNIT_ID -> posLocalText(Res.string.pos_food_exact_unit_id_unit_label_not_availab_en, Res.string.pos_food_exact_unit_id_unit_label_not_availab_ar)
+    FoodCopy.OWNER_ID -> posLocalText(Res.string.pos_food_current_responsibility_owner_id_en, Res.string.pos_food_current_responsibility_owner_id_ar)
+    FoodCopy.RECIPIENT_ID -> posLocalText(Res.string.pos_food_intended_recipient_id_en, Res.string.pos_food_intended_recipient_id_ar)
+    FoodCopy.HANDOFF_ID -> posLocalText(Res.string.pos_food_handoff_offer_id_en, Res.string.pos_food_handoff_offer_id_ar)
+    FoodCopy.ORDER_STORAGE -> posLocalText(Res.string.pos_food_order_storage_revision_en, Res.string.pos_food_order_storage_revision_ar)
+    FoodCopy.PORTION_DOMAIN -> posLocalText(Res.string.pos_food_preparation_domain_revision_en, Res.string.pos_food_preparation_domain_revision_ar)
+    FoodCopy.CONFIGURATION_STORAGE -> posLocalText(Res.string.pos_food_configuration_storage_revision_en, Res.string.pos_food_configuration_storage_revision_ar)
+    FoodCopy.RECIPE_REVISION -> posLocalText(Res.string.pos_food_signed_recipe_revision_en, Res.string.pos_food_signed_recipe_revision_ar)
+    FoodCopy.PORTION_COUNT -> posLocalText(Res.string.pos_food_whole_order_serving_count_en, Res.string.pos_food_whole_order_serving_count_ar)
+    FoodCopy.PREPARATION -> posLocalText(Res.string.pos_food_all_required_stations_en, Res.string.pos_food_all_required_stations_ar)
+    FoodCopy.FULFILLMENT -> posLocalText(Res.string.pos_food_handover_not_payment_en, Res.string.pos_food_handover_not_payment_ar)
+    FoodCopy.TASK_STATE -> posLocalText(Res.string.pos_food_this_station_s_task_en, Res.string.pos_food_this_station_s_task_ar)
+    FoodCopy.DETAILS -> posLocalText(Res.string.pos_food_inspect_exact_source_details_en, Res.string.pos_food_inspect_exact_source_details_ar)
+    FoodCopy.HIDE_DETAILS -> posLocalText(Res.string.pos_food_hide_source_details_en, Res.string.pos_food_hide_source_details_ar)
+    FoodCopy.EXPANDED -> posLocalText(Res.string.pos_food_expanded_en, Res.string.pos_food_expanded_ar)
+    FoodCopy.COLLAPSED -> posLocalText(Res.string.pos_food_collapsed_en, Res.string.pos_food_collapsed_ar)
+    FoodCopy.ACTIVE -> posLocalText(Res.string.pos_food_active_configuration_en, Res.string.pos_food_active_configuration_ar)
+    FoodCopy.INACTIVE -> posLocalText(Res.string.pos_food_inactive_configuration_en, Res.string.pos_food_inactive_configuration_ar)
+    FoodCopy.DISPLAY -> posLocalText(Res.string.pos_food_display_delivery_en, Res.string.pos_food_display_delivery_ar)
+    FoodCopy.PAPER -> posLocalText(Res.string.pos_food_paper_delivery_en, Res.string.pos_food_paper_delivery_ar)
+    FoodCopy.STARTED -> posLocalText(Res.string.pos_food_started_work_is_recorded_en, Res.string.pos_food_started_work_is_recorded_ar)
+    FoodCopy.CANCEL_REQUESTED -> posLocalText(Res.string.pos_food_cancellation_was_requested_en, Res.string.pos_food_cancellation_was_requested_ar)
+    FoodCopy.RESULT_CODE -> posLocalText(Res.string.pos_food_master_result_code_en, Res.string.pos_food_master_result_code_ar)
+    FoodCopy.ISSUE_ID -> posLocalText(Res.string.pos_food_original_stock_issue_id_en, Res.string.pos_food_original_stock_issue_id_ar)
+    FoodCopy.TRAINING_UNAVAILABLE -> posLocalText(Res.string.pos_food_food_service_is_available_only_throu_en, Res.string.pos_food_food_service_is_available_only_throu_ar)
+    FoodCopy.NO_MODIFIERS -> posLocalText(Res.string.pos_food_no_configured_modifiers_en, Res.string.pos_food_no_configured_modifiers_ar)
+    FoodCopy.MODIFIERS -> posLocalText(Res.string.pos_food_exact_configured_modifiers_en, Res.string.pos_food_exact_configured_modifiers_ar)
+    FoodCopy.SELECTED_COUNT -> posLocalText(Res.string.pos_food_selected_servings_en, Res.string.pos_food_selected_servings_ar)
+    FoodCopy.INBOX -> posLocalText(Res.string.pos_food_incoming_offers_en, Res.string.pos_food_incoming_offers_ar)
+    FoodCopy.CHOOSE_RECIPIENT -> posLocalText(Res.string.pos_food_choose_an_eligible_recipient_en, Res.string.pos_food_choose_an_eligible_recipient_ar)
+    FoodCopy.SELECT_RECIPIENT -> posLocalText(Res.string.pos_food_review_an_offer_to_this_person_en, Res.string.pos_food_review_an_offer_to_this_person_ar)
+    FoodCopy.RECIPIENT_HELP -> posLocalText(Res.string.pos_food_these_current_local_accounts_can_rec_en, Res.string.pos_food_these_current_local_accounts_can_rec_ar)
+    FoodCopy.NO_RECIPIENTS -> posLocalText(Res.string.pos_food_no_eligible_recipients_in_this_curre_en, Res.string.pos_food_no_eligible_recipients_in_this_curre_ar)
+    FoodCopy.INBOX_HELP -> posLocalText(Res.string.pos_food_only_offers_addressed_to_you_and_ava_en, Res.string.pos_food_only_offers_addressed_to_you_and_ava_ar)
+    FoodCopy.INBOX_PROGRESS -> posLocalText(Res.string.pos_food_discovery_is_not_finished_continue_t_en, Res.string.pos_food_discovery_is_not_finished_continue_t_ar)
+    FoodCopy.INBOX_SCANNING_EMPTY -> posLocalText(Res.string.pos_food_no_matching_offers_in_the_portion_sc_en, Res.string.pos_food_no_matching_offers_in_the_portion_sc_ar)
+    FoodCopy.INBOX_PAGE_EMPTY -> posLocalText(Res.string.pos_food_no_additional_eligible_offers_in_thi_en, Res.string.pos_food_no_additional_eligible_offers_in_thi_ar)
+    FoodCopy.INBOX_CURSOR_EXPIRED -> posLocalText(Res.string.pos_food_the_saved_discovery_position_no_long_en, Res.string.pos_food_the_saved_discovery_position_no_long_ar)
+    FoodCopy.CONTINUE_INCOMING -> posLocalText(Res.string.pos_food_continue_offer_discovery_en, Res.string.pos_food_continue_offer_discovery_ar)
+    FoodCopy.OFFERED_AT -> posLocalText(Res.string.pos_food_offer_recorded_at_en, Res.string.pos_food_offer_recorded_at_ar)
+    FoodCopy.COLLECTION_STATUS -> posLocalText(Res.string.pos_food_collection_state_en, Res.string.pos_food_collection_state_ar)
+    FoodCopy.COLLECTED -> posLocalText(Res.string.pos_food_already_collected_en, Res.string.pos_food_already_collected_ar)
+    FoodCopy.REMAINING -> posLocalText(Res.string.pos_food_remaining_to_collect_en, Res.string.pos_food_remaining_to_collect_ar)
+    FoodCopy.REFUND_DUE -> posLocalText(Res.string.pos_food_refund_still_due_en, Res.string.pos_food_refund_still_due_ar)
+    FoodCopy.CLAIM_COUNT -> posLocalText(Res.string.pos_food_recorded_quality_claims_en, Res.string.pos_food_recorded_quality_claims_ar)
+    FoodCopy.COLLECTION_ID -> posLocalText(Res.string.pos_food_collection_id_en, Res.string.pos_food_collection_id_ar)
+    FoodCopy.COLLECTION_REVISION -> posLocalText(Res.string.pos_food_reviewed_collection_revision_en, Res.string.pos_food_reviewed_collection_revision_ar)
+    FoodCopy.MY_CLAIMS -> posLocalText(Res.string.pos_food_my_quality_fault_claims_en, Res.string.pos_food_my_quality_fault_claims_ar)
+    FoodCopy.FINANCIAL_LOOKUP -> posLocalText(Res.string.pos_food_exact_financial_record_id_choose_its_en, Res.string.pos_food_exact_financial_record_id_choose_its_ar)
+    FoodCopy.OPEN_COLLECTION -> posLocalText(Res.string.pos_food_read_food_collection_en, Res.string.pos_food_read_food_collection_ar)
+    FoodCopy.OPEN_RECEIPT -> posLocalText(Res.string.pos_food_read_original_food_paid_receipt_en, Res.string.pos_food_read_original_food_paid_receipt_ar)
+    FoodCopy.OPEN_REFUND -> posLocalText(Res.string.pos_food_read_food_refund_obligation_en, Res.string.pos_food_read_food_refund_obligation_ar)
+    FoodCopy.OPEN_CLAIM -> posLocalText(Res.string.pos_food_read_quality_fault_claim_en, Res.string.pos_food_read_quality_fault_claim_ar)
 }
 
 /** No error code or client capability hint is interpreted as a kitchen-only diagnosis. */
 internal fun foodKitchenNoticeText(body: LocalFoodUiBody.Check): LocalText = when (body.kitchen?.status) {
-    LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> LocalText(
-        "This current check has no unsent servings. That does not prove kitchen availability or settle preparation, payment or refund obligations. Existing issued work and original-operation recovery keep their separate rules.",
-        "لا توجد حصص غير مرسلة في هذا الطلب الحالي. هذا لا يثبت إتاحة المطبخ ولا يحسم التزامات التحضير أو الدفع أو الرد. يبقى العمل المصروف واستعادة العملية الأصلية خاضعين لقواعدهما المنفصلة.")
+    LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> posLocalText(Res.string.pos_food_this_current_check_has_no_unsent_ser_en, Res.string.pos_food_this_current_check_has_no_unsent_ser_ar)
     LocalFoodUiKitchenStatus.UNAVAILABLE -> if (body.check.collectionId == null && body.financial == null &&
         body.portions.all { it.preparation == LocalFoodPreparation.NOT_SENT } &&
-        body.kitchen.unsentPortionCount == body.check.portionCount) LocalText(
-        "Unpaid draft — kitchen sending is unavailable at the Master. Authorized items can still be saved and added. Saving does not reserve or issue ingredients, create kitchen work, or collect money. Sending and starting collection are blocked until kitchen support is available.",
-        "مسودة غير مدفوعة — الإرسال إلى المطبخ غير متاح لدى الجهاز الرئيسي. يمكن حفظ الأصناف وإضافتها وفق الصلاحيات. الحفظ لا يحجز أو يصرف مكونات ولا ينشئ عملًا للمطبخ ولا يحصّل مالًا. الإرسال وبدء التحصيل محظوران حتى تتاح خدمة المطبخ.")
-    else LocalText(
-        "Kitchen sending is unavailable at the Master. Unsent work cannot be sent or used to start collection. Previously issued work, recorded payments, refunds and original-operation recovery remain subject to their own current authorization and rules; this notice does not undo them.",
-        "الإرسال إلى المطبخ غير متاح لدى الجهاز الرئيسي. لا يمكن إرسال العمل غير المرسل أو بدء تحصيله. يبقى العمل المصروف والمدفوعات والردود المسجلة واستعادة العملية الأصلية خاضعًا لصلاحياته وقواعده الحالية؛ هذا التنبيه لا يتراجع عنها.")
-    LocalFoodUiKitchenStatus.UNKNOWN, null -> LocalText(
-        "Current kitchen sending availability is unknown. This read is not proof that sending or payment is supported. The Master checks every operation; saved items and original payment outcomes remain separate.",
-        "إتاحة الإرسال الحالية إلى المطبخ غير معروفة. هذه القراءة ليست إثباتًا لدعم الإرسال أو الدفع. يتحقق الجهاز الرئيسي من كل عملية؛ الأصناف المحفوظة ونتائج الدفع الأصلية حالات منفصلة.")
+        body.kitchen.unsentPortionCount == body.check.portionCount) posLocalText(Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_en, Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_ar)
+    else posLocalText(Res.string.pos_food_kitchen_sending_is_unavailable_at_th_en, Res.string.pos_food_kitchen_sending_is_unavailable_at_th_ar)
+    LocalFoodUiKitchenStatus.UNKNOWN, null -> posLocalText(Res.string.pos_food_current_kitchen_sending_availability_en, Res.string.pos_food_current_kitchen_sending_availability_ar)
 }
 
 /** Financial-only presentation never suggests Draft/Add or a native cash capability. */
 internal fun foodCashFinancialKitchenNoticeText(body: LocalFoodUiBody.Check): LocalText = when (body.kitchen?.status) {
-    LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> LocalText(
-        "This check has no unsent servings. Begin still requires its exact original quote, ownership, cash session and current Master authority. Previously issued ingredients must not be reserved or issued again; payment and finalization remain separate.",
-        "لا توجد حصص غير مرسلة في هذا الطلب. ما زال بدء التحصيل يتطلب عرض سعره الأصلي الدقيق وملكيته وجلسته النقدية وصلاحية حالية من الجهاز الرئيسي. لا تُحجز المكونات المصروفة سابقًا ولا تُصرف مرة أخرى؛ ويبقى الدفع والإتمام منفصلين.")
-    LocalFoodUiKitchenStatus.UNAVAILABLE -> LocalText(
-        "Current kitchen support is unavailable for unsent work. Such work cannot start collection here. Already-issued work and genuine retained payment originals keep their independent current authorization and accounting rules; this notice does not undo them.",
-        "دعم المطبخ الحالي غير متاح للعمل غير المرسل. لا يمكن بدء تحصيل هذا العمل هنا. يحتفظ العمل المصروف ووقائع الدفع الأصلية الفعلية المحفوظة بصلاحياتهما الحالية وقواعدهما المحاسبية المستقلة؛ ولا يتراجع عنهما هذا التنبيه.")
-    LocalFoodUiKitchenStatus.UNKNOWN, null -> LocalText(
-        "This read does not prove kitchen or cash-capture capability. The Master checks actual kitchen requirements again for Begin. Applying a retained payment original and finalizing exact coverage do not create another physical instruction or issue ingredients again.",
-        "لا تثبت هذه القراءة قدرة المطبخ أو التحصيل النقدي الفعلي. يعيد الجهاز الرئيسي فحص متطلبات المطبخ الفعلية عند بدء التحصيل. لا ينشئ تطبيق واقعة دفع أصلية محفوظة أو إتمام التغطية الدقيقة تعليمات فعلية أخرى ولا يصرف المكونات مجددًا.")
+    LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> posLocalText(Res.string.pos_food_this_check_has_no_unsent_servings_be_en, Res.string.pos_food_this_check_has_no_unsent_servings_be_ar)
+    LocalFoodUiKitchenStatus.UNAVAILABLE -> posLocalText(Res.string.pos_food_current_kitchen_support_is_unavailab_en, Res.string.pos_food_current_kitchen_support_is_unavailab_ar)
+    LocalFoodUiKitchenStatus.UNKNOWN, null -> posLocalText(Res.string.pos_food_this_read_does_not_prove_kitchen_or_en, Res.string.pos_food_this_read_does_not_prove_kitchen_or_ar)
 }
 
 internal fun foodUnavailableText(reason: LocalFoodUnavailable): LocalText = when (reason) {
-    LocalFoodUnavailable.TARGET_UNAVAILABLE -> LocalText("This exact food target or source revision is unavailable to this actor. Refresh and review; no empty or partial success was substituted.",
-        "هدف الطعام أو مراجعة المصدر المحددة غير متاحة لهذا المستخدم. حدّث وراجع؛ لم تُستبدل بنجاح فارغ أو جزئي.")
-    LocalFoodUnavailable.CAPACITY_REQUIRED -> LocalText("The actual food read cannot fit the current bounded capacity. Its result is unavailable, not an empty ledger or permission to repeat an operation.",
-        "قراءة الطعام الفعلية تتجاوز السعة المحدودة الحالية. النتيجة غير متاحة، وليست سجلًا فارغًا أو إذنًا بتكرار العملية.")
-    LocalFoodUnavailable.NOT_PRECOLLECTION -> LocalText("This check is not transferable through the precollection handoff flow. Financial responsibility and cash custody were not transferred.",
-        "لا يمكن نقل هذا الطلب عبر مسار التسليم قبل التحصيل. لم تُنقل المسؤولية المالية أو العهدة النقدية.")
-    LocalFoodUnavailable.PAYMENT_UNRESOLVED -> LocalText("A payment or refund still has an unresolved physical outcome. Resolve that original operation before ordinary handoff; no responsibility or cash was transferred.",
-        "ما زالت النتيجة الفعلية لدفع أو رد مبلغ غير محسومة. عالج العملية الأصلية قبل التسليم العادي؛ لم تُنقل مسؤولية أو أموال.")
+    LocalFoodUnavailable.TARGET_UNAVAILABLE -> posLocalText(Res.string.pos_food_this_exact_food_target_or_source_rev_en, Res.string.pos_food_this_exact_food_target_or_source_rev_ar)
+    LocalFoodUnavailable.CAPACITY_REQUIRED -> posLocalText(Res.string.pos_food_the_actual_food_read_cannot_fit_the_en, Res.string.pos_food_the_actual_food_read_cannot_fit_the_ar)
+    LocalFoodUnavailable.NOT_PRECOLLECTION -> posLocalText(Res.string.pos_food_this_check_is_not_transferable_throu_en, Res.string.pos_food_this_check_is_not_transferable_throu_ar)
+    LocalFoodUnavailable.PAYMENT_UNRESOLVED -> posLocalText(Res.string.pos_food_a_payment_or_refund_still_has_an_unr_en, Res.string.pos_food_a_payment_or_refund_still_has_an_unr_ar)
 }
 
 internal fun foodCollectionStatusText(status: String): LocalText = when (status) {
-    "LOCKED_UNPAID" -> LocalText("Locked, not yet paid", "مثبّت، لم يُدفع بعد")
-    "PART_PAID" -> LocalText("Partly paid", "مدفوع جزئيًا")
-    "OUTCOME_UNKNOWN" -> LocalText("Payment outcome unresolved", "نتيجة الدفع غير محسومة")
-    "COVERED" -> LocalText("Fully collected, not finalized", "محصّل بالكامل، لم يُقفل البيع")
-    "FINALIZED_PAID" -> LocalText("Paid sale retained", "البيع المدفوع محفوظ")
-    "CANCELLED_REFUND_OBLIGATION" -> LocalText("Cancelled, refund obligation retained", "ملغى، التزام رد المبلغ محفوظ")
+    "LOCKED_UNPAID" -> posLocalText(Res.string.pos_food_locked_not_yet_paid_en, Res.string.pos_food_locked_not_yet_paid_ar)
+    "PART_PAID" -> posLocalText(Res.string.pos_food_partly_paid_en, Res.string.pos_food_partly_paid_ar)
+    "OUTCOME_UNKNOWN" -> posLocalText(Res.string.pos_food_payment_outcome_unresolved_en, Res.string.pos_food_payment_outcome_unresolved_ar)
+    "COVERED" -> posLocalText(Res.string.pos_food_fully_collected_not_finalized_en, Res.string.pos_food_fully_collected_not_finalized_ar)
+    "FINALIZED_PAID" -> posLocalText(Res.string.pos_food_paid_sale_retained_en, Res.string.pos_food_paid_sale_retained_ar)
+    "CANCELLED_REFUND_OBLIGATION" -> posLocalText(Res.string.pos_food_cancelled_refund_obligation_retained_en, Res.string.pos_food_cancelled_refund_obligation_retained_ar)
     else -> error("food.collection.status")
 }
 internal fun foodPreparationText(value: LocalFoodPreparation): LocalText = when (value) {
-    LocalFoodPreparation.NOT_SENT -> LocalText("Not sent to kitchen", "لم يُرسل إلى المطبخ")
-    LocalFoodPreparation.QUEUED -> LocalText("Queued — not started", "في الانتظار — لم يبدأ")
-    LocalFoodPreparation.PREPARING -> LocalText("Preparation in progress", "التحضير جارٍ")
-    LocalFoodPreparation.READY -> LocalText("Ready at all required stations", "جاهز في جميع المحطات المطلوبة")
-    LocalFoodPreparation.CANCEL_PENDING -> LocalText("Cancellation awaiting kitchen resolution", "الإلغاء في انتظار معالجة المطبخ")
-    LocalFoodPreparation.CANCELLED_BEFORE_START -> LocalText("Cancelled before start", "أُلغي قبل البدء")
-    LocalFoodPreparation.WASTE_AFTER_START -> LocalText("Waste recorded — ingredients remain consumed", "سُجل الهالك — تظل المكونات مستهلكة")
+    LocalFoodPreparation.NOT_SENT -> posLocalText(Res.string.pos_food_not_sent_to_kitchen_en, Res.string.pos_food_not_sent_to_kitchen_ar)
+    LocalFoodPreparation.QUEUED -> posLocalText(Res.string.pos_food_queued_not_started_en, Res.string.pos_food_queued_not_started_ar)
+    LocalFoodPreparation.PREPARING -> posLocalText(Res.string.pos_food_preparation_in_progress_en, Res.string.pos_food_preparation_in_progress_ar)
+    LocalFoodPreparation.READY -> posLocalText(Res.string.pos_food_ready_at_all_required_stations_en, Res.string.pos_food_ready_at_all_required_stations_ar)
+    LocalFoodPreparation.CANCEL_PENDING -> posLocalText(Res.string.pos_food_cancellation_awaiting_kitchen_resolu_en, Res.string.pos_food_cancellation_awaiting_kitchen_resolu_ar)
+    LocalFoodPreparation.CANCELLED_BEFORE_START -> posLocalText(Res.string.pos_food_cancelled_before_start_en, Res.string.pos_food_cancelled_before_start_ar)
+    LocalFoodPreparation.WASTE_AFTER_START -> posLocalText(Res.string.pos_food_waste_recorded_ingredients_remain_co_en, Res.string.pos_food_waste_recorded_ingredients_remain_co_ar)
 }
 internal fun foodFulfillmentText(value: LocalFoodFulfillment): LocalText = when (value) {
-    LocalFoodFulfillment.NOT_HANDED_OVER -> LocalText("Not handed over", "لم يُسلّم")
-    LocalFoodFulfillment.SERVED -> LocalText("Served — not proof of payment", "تم التقديم — ليس إثباتًا للدفع")
-    LocalFoodFulfillment.PICKED_UP -> LocalText("Picked up — payment details not shown here", "تم الاستلام — تفاصيل الدفع غير معروضة هنا")
+    LocalFoodFulfillment.NOT_HANDED_OVER -> posLocalText(Res.string.pos_food_not_handed_over_en, Res.string.pos_food_not_handed_over_ar)
+    LocalFoodFulfillment.SERVED -> posLocalText(Res.string.pos_food_served_not_proof_of_payment_en, Res.string.pos_food_served_not_proof_of_payment_ar)
+    LocalFoodFulfillment.PICKED_UP -> posLocalText(Res.string.pos_food_picked_up_payment_details_not_shown_en, Res.string.pos_food_picked_up_payment_details_not_shown_ar)
 }
 internal fun foodTaskText(value: LocalFoodTaskState): LocalText = when (value) {
-    LocalFoodTaskState.QUEUED -> LocalText("Queued here", "في انتظار هذه المحطة")
-    LocalFoodTaskState.STARTED -> LocalText("Started here", "بدأ هنا")
-    LocalFoodTaskState.READY -> LocalText("Ready at this station", "جاهز في هذه المحطة")
-    LocalFoodTaskState.CANCEL_CONFIRMED -> LocalText("This station confirmed no start", "أكدت هذه المحطة عدم البدء")
-    LocalFoodTaskState.CANCELLED -> LocalText("Station task cancelled", "أُلغيت مهمة المحطة")
+    LocalFoodTaskState.QUEUED -> posLocalText(Res.string.pos_food_queued_here_en, Res.string.pos_food_queued_here_ar)
+    LocalFoodTaskState.STARTED -> posLocalText(Res.string.pos_food_started_here_en, Res.string.pos_food_started_here_ar)
+    LocalFoodTaskState.READY -> posLocalText(Res.string.pos_food_ready_at_this_station_en, Res.string.pos_food_ready_at_this_station_ar)
+    LocalFoodTaskState.CANCEL_CONFIRMED -> posLocalText(Res.string.pos_food_this_station_confirmed_no_start_en, Res.string.pos_food_this_station_confirmed_no_start_ar)
+    LocalFoodTaskState.CANCELLED -> posLocalText(Res.string.pos_food_station_task_cancelled_en, Res.string.pos_food_station_task_cancelled_ar)
 }
 internal fun foodChannelText(channel: String): LocalText = when (channel) {
-    "DINE_IN" -> LocalText("Dine-in", "داخل المكان")
-    "COUNTER" -> LocalText("Counter", "الكاونتر")
-    "TAKEAWAY" -> LocalText("Takeaway", "سفري")
-    "DELIVERY" -> LocalText("Delivery", "توصيل")
+    "DINE_IN" -> posLocalText(Res.string.pos_food_dine_in_en, Res.string.pos_food_dine_in_ar)
+    "COUNTER" -> posLocalText(Res.string.pos_food_counter_en, Res.string.pos_food_counter_ar)
+    "TAKEAWAY" -> posLocalText(Res.string.pos_food_takeaway_en, Res.string.pos_food_takeaway_ar)
+    "DELIVERY" -> posLocalText(Res.string.pos_food_delivery_en, Res.string.pos_food_delivery_ar)
     else -> LocalText(channel, channel)
 }
 
-internal fun foodDeliveryDraftNoticeText(): LocalText = LocalText(
-    "Delivery draft only. Item quotations do not resolve delivery fees, their tax or the final amount due. Sending, collection and dispatch remain blocked until real kitchen and delivery support is available. Existing recorded payments and original-operation recovery keep their separate rules.",
-    "مسودة توصيل فقط. عروض أسعار الأصناف لا تحسم رسوم التوصيل أو ضريبتها أو المبلغ النهائي المستحق. يبقى الإرسال والتحصيل والتوصيل محظورًا حتى تتاح خدمات المطبخ والتوصيل الفعلية. تبقى المدفوعات المسجلة واستعادة العملية الأصلية خاضعة لقواعدها المنفصلة.")
+internal fun foodDeliveryDraftNoticeText(): LocalText = posLocalText(Res.string.pos_food_delivery_draft_only_item_quotations_en, Res.string.pos_food_delivery_draft_only_item_quotations_ar)
 internal fun AppLanguage.foodQuantity(quantity: Quantity): String = digits(foodFixedDecimal(quantity.scaled, quantity.scale))
 internal fun AppLanguage.foodMoney(money: Money): String = "\u2066${digits(foodFixedDecimal(money.minor, money.currency.fractionDigits))}\u2069 ${money.currency.name}"

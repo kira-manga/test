@@ -3,14 +3,20 @@ package com.ukkera.pos.app.training
 import com.ukkera.pos.app.SessionDisplayContext
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.ui.LocalizedText
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posBilingualText
 
-data class BilingualText(val en: String, val ar: String)
+data class BilingualText(val en: String, val ar: String) : LocalizedText {
+    override val english: String get() = en
+    override val arabic: String get() = ar
+}
 enum class TrainingCategory { GROCERY, BAKERY, CAFE, KITCHEN, CLOTHING }
 
 data class TrainingProduct(
@@ -104,18 +110,18 @@ class TrainingWorkspace(private val onDraftChanged: (Boolean) -> Unit = {}) {
         )
 
         val products = listOf(
-            TrainingProduct(id(1), "000000000001", BilingualText("Fresh milk", "حليب طازج"), BilingualText("1 litre · chilled", "١ لتر · مبرد"), TrainingCategory.GROCERY, Money(Currency.EGP, 4250), 24),
-            TrainingProduct(id(2), "000000000002", BilingualText("Basmati rice", "أرز بسمتي"), BilingualText("1 kg · sealed pack", "١ كجم · عبوة مغلقة"), TrainingCategory.GROCERY, Money(Currency.EGP, 7800), 18),
-            TrainingProduct(id(3), "000000000003", BilingualText("Olive oil", "زيت زيتون"), BilingualText("250 ml · extra virgin", "٢٥٠ مل · بكر ممتاز"), TrainingCategory.GROCERY, Money(Currency.EGP, 14500), 8),
-            TrainingProduct(id(4), "000000000004", BilingualText("Still water", "مياه معدنية"), BilingualText("600 ml · bottle", "٦٠٠ مل · زجاجة"), TrainingCategory.GROCERY, Money(Currency.EGP, 1000), 48),
-            TrainingProduct(id(5), "000000000005", BilingualText("Butter croissant", "كرواسون بالزبدة"), BilingualText("1 piece · bakery", "قطعة واحدة · مخبوزات"), TrainingCategory.BAKERY, Money(Currency.EGP, 3500), 12),
-            TrainingProduct(id(6), "000000000006", BilingualText("Sourdough loaf", "خبز بالعجين المخمر"), BilingualText("1 loaf · bakery", "رغيف واحد · مخبوزات"), TrainingCategory.BAKERY, Money(Currency.EGP, 6500), 6),
-            TrainingProduct(id(7), "000000000007", BilingualText("Cappuccino", "كابتشينو"), BilingualText("Regular · whole milk", "عادي · حليب كامل الدسم"), TrainingCategory.CAFE, Money(Currency.EGP, 5500), 30),
-            TrainingProduct(id(8), "000000000008", BilingualText("Mint tea", "شاي بالنعناع"), BilingualText("Regular · no sugar", "عادي · بدون سكر"), TrainingCategory.CAFE, Money(Currency.EGP, 3000), 30),
-            TrainingProduct(id(9), "000000000009", BilingualText("Grilled chicken wrap", "راب دجاج مشوي"), BilingualText("Regular · no additions", "عادي · بدون إضافات"), TrainingCategory.KITCHEN, Money(Currency.EGP, 9500), 15),
-            TrainingProduct(id(10), "000000000010", BilingualText("Garden salad", "سلطة خضراء"), BilingualText("Regular · dressing aside", "عادي · الصلصة جانبًا"), TrainingCategory.KITCHEN, Money(Currency.EGP, 6000), 10),
-            TrainingProduct(id(11), "000000000011", BilingualText("Cotton T-shirt", "تيشيرت قطني"), BilingualText("Navy · medium variant", "كحلي · مقاس متوسط"), TrainingCategory.CLOTHING, Money(Currency.EGP, 24900), 4),
-            TrainingProduct(id(12), "000000000012", BilingualText("Linen shirt", "قميص كتان"), BilingualText("Sand · large variant", "رملي · مقاس كبير"), TrainingCategory.CLOTHING, Money(Currency.EGP, 49900), 3),
+            TrainingProduct(id(1), "000000000001", posBilingualText(Res.string.pos_workflow_fresh_milk_en, Res.string.pos_workflow_fresh_milk_ar), posBilingualText(Res.string.pos_workflow_s_1_litre_chilled_en, Res.string.pos_workflow_s_1_litre_chilled_ar), TrainingCategory.GROCERY, Money(Currency.EGP, 4250), 24),
+            TrainingProduct(id(2), "000000000002", posBilingualText(Res.string.pos_workflow_basmati_rice_en, Res.string.pos_workflow_basmati_rice_ar), posBilingualText(Res.string.pos_workflow_s_1_kg_sealed_pack_en, Res.string.pos_workflow_s_1_kg_sealed_pack_ar), TrainingCategory.GROCERY, Money(Currency.EGP, 7800), 18),
+            TrainingProduct(id(3), "000000000003", posBilingualText(Res.string.pos_workflow_olive_oil_en, Res.string.pos_workflow_olive_oil_ar), posBilingualText(Res.string.pos_workflow_s_250_ml_extra_virgin_en, Res.string.pos_workflow_s_250_ml_extra_virgin_ar), TrainingCategory.GROCERY, Money(Currency.EGP, 14500), 8),
+            TrainingProduct(id(4), "000000000004", posBilingualText(Res.string.pos_workflow_still_water_en, Res.string.pos_workflow_still_water_ar), posBilingualText(Res.string.pos_workflow_s_600_ml_bottle_en, Res.string.pos_workflow_s_600_ml_bottle_ar), TrainingCategory.GROCERY, Money(Currency.EGP, 1000), 48),
+            TrainingProduct(id(5), "000000000005", posBilingualText(Res.string.pos_workflow_butter_croissant_en, Res.string.pos_workflow_butter_croissant_ar), posBilingualText(Res.string.pos_workflow_s_1_piece_bakery_en, Res.string.pos_workflow_s_1_piece_bakery_ar), TrainingCategory.BAKERY, Money(Currency.EGP, 3500), 12),
+            TrainingProduct(id(6), "000000000006", posBilingualText(Res.string.pos_workflow_sourdough_loaf_en, Res.string.pos_workflow_sourdough_loaf_ar), posBilingualText(Res.string.pos_workflow_s_1_loaf_bakery_en, Res.string.pos_workflow_s_1_loaf_bakery_ar), TrainingCategory.BAKERY, Money(Currency.EGP, 6500), 6),
+            TrainingProduct(id(7), "000000000007", posBilingualText(Res.string.pos_workflow_cappuccino_en, Res.string.pos_workflow_cappuccino_ar), posBilingualText(Res.string.pos_workflow_regular_whole_milk_en, Res.string.pos_workflow_regular_whole_milk_ar), TrainingCategory.CAFE, Money(Currency.EGP, 5500), 30),
+            TrainingProduct(id(8), "000000000008", posBilingualText(Res.string.pos_workflow_mint_tea_en, Res.string.pos_workflow_mint_tea_ar), posBilingualText(Res.string.pos_workflow_regular_no_sugar_en, Res.string.pos_workflow_regular_no_sugar_ar), TrainingCategory.CAFE, Money(Currency.EGP, 3000), 30),
+            TrainingProduct(id(9), "000000000009", posBilingualText(Res.string.pos_workflow_grilled_chicken_wrap_en, Res.string.pos_workflow_grilled_chicken_wrap_ar), posBilingualText(Res.string.pos_workflow_regular_no_additions_en, Res.string.pos_workflow_regular_no_additions_ar), TrainingCategory.KITCHEN, Money(Currency.EGP, 9500), 15),
+            TrainingProduct(id(10), "000000000010", posBilingualText(Res.string.pos_workflow_garden_salad_en, Res.string.pos_workflow_garden_salad_ar), posBilingualText(Res.string.pos_workflow_regular_dressing_aside_en, Res.string.pos_workflow_regular_dressing_aside_ar), TrainingCategory.KITCHEN, Money(Currency.EGP, 6000), 10),
+            TrainingProduct(id(11), "000000000011", posBilingualText(Res.string.pos_workflow_cotton_t_shirt_en, Res.string.pos_workflow_cotton_t_shirt_ar), posBilingualText(Res.string.pos_workflow_navy_medium_variant_en, Res.string.pos_workflow_navy_medium_variant_ar), TrainingCategory.CLOTHING, Money(Currency.EGP, 24900), 4),
+            TrainingProduct(id(12), "000000000012", posBilingualText(Res.string.pos_workflow_linen_shirt_en, Res.string.pos_workflow_linen_shirt_ar), posBilingualText(Res.string.pos_workflow_sand_large_variant_en, Res.string.pos_workflow_sand_large_variant_ar), TrainingCategory.CLOTHING, Money(Currency.EGP, 49900), 3),
         )
 
         /** Normalizes Arabic/Persian digits without dropping barcode leading zeros. */

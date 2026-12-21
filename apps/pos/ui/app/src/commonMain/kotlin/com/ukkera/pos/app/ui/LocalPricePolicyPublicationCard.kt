@@ -41,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 /** Entry-owned unsigned input and original coordinates; private native reviews never survive renewal. */
 internal class LocalPricePolicyEntryDrafts {
@@ -85,19 +86,18 @@ internal data class PricePolicyEditor(
 @Composable
 private fun PricePolicyEditorFields(input: PricePolicyEditor, enabled: Boolean, change: (PricePolicyEditor) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
-    PricePolicyField(input.entryId, label("Price-policy entry ID — explicit existing/new UUID", "معرف بند سياسة السعر — UUID صريح قائم أو جديد"), enabled) { change(input.copy(entryId = it)) }
-    PricePolicyField(input.revision, label("Policy entry revision — exact decimal integer", "مراجعة بند السياسة — عدد عشري دقيق"), enabled) { change(input.copy(revision = it)) }
-    PricePolicyField(input.skuId, label("Exact existing SKU ID", "معرف الصنف القائم الدقيق"), enabled) { change(input.copy(skuId = it)) }
-    PricePolicyField(input.ruleId, label("Exact existing company price-rule ID", "معرف قاعدة سعر الشركة القائمة الدقيق"), enabled) { change(input.copy(ruleId = it)) }
-    ConfirmRow(label("Policy permits branch overrides", "تسمح السياسة بأسعار الفرع"), input.branchOverridesEnabled, enabled) {
+    PricePolicyField(input.entryId, posText(Res.string.pos_admin_price_policy_entry_id_explicit_exist_en, Res.string.pos_admin_price_policy_entry_id_explicit_exist_ar), enabled) { change(input.copy(entryId = it)) }
+    PricePolicyField(input.revision, posText(Res.string.pos_admin_policy_entry_revision_exact_decimal_en, Res.string.pos_admin_policy_entry_revision_exact_decimal_ar), enabled) { change(input.copy(revision = it)) }
+    PricePolicyField(input.skuId, posText(Res.string.pos_admin_exact_existing_sku_id_en, Res.string.pos_admin_exact_existing_sku_id_ar), enabled) { change(input.copy(skuId = it)) }
+    PricePolicyField(input.ruleId, posText(Res.string.pos_admin_exact_existing_company_price_rule_id_en, Res.string.pos_admin_exact_existing_company_price_rule_id_ar), enabled) { change(input.copy(ruleId = it)) }
+    ConfirmRow(posText(Res.string.pos_admin_policy_permits_branch_overrides_en, Res.string.pos_admin_policy_permits_branch_overrides_ar), input.branchOverridesEnabled, enabled) {
         change(input.copy(branchOverridesEnabled = it))
     }
-    PricePolicyField(input.referenceUnitId, label("Authorization reference base-unit ID", "معرف الوحدة الأساسية للكمية المرجعية للصلاحية"), enabled) { change(input.copy(referenceUnitId = it)) }
-    PricePolicyField(input.referenceScale, label("Exact SKU quantity precision (0–6)", "دقة كمية الصنف الدقيقة (٠–٦)"), enabled) { change(input.copy(referenceScale = it)) }
-    PricePolicyField(input.referenceQuantity, label("Positive authorization reference quantity — no rounding", "كمية مرجعية موجبة للصلاحية — دون تقريب"), enabled) { change(input.copy(referenceQuantity = it)) }
-    PricePolicyField(input.effectiveFrom, label("Policy effective from — canonical UTC ending in Z", "سريان السياسة من — UTC معياري ينتهي بـ Z"), enabled) { change(input.copy(effectiveFrom = it)) }
-    PricePolicyField(input.effectiveUntil, label("Policy effective until — blank for no expiry", "سريان السياسة حتى — فارغ لعدم تحديد انتهاء"), enabled) { change(input.copy(effectiveUntil = it)) }
+    PricePolicyField(input.referenceUnitId, posText(Res.string.pos_admin_authorization_reference_base_unit_id_en, Res.string.pos_admin_authorization_reference_base_unit_id_ar), enabled) { change(input.copy(referenceUnitId = it)) }
+    PricePolicyField(input.referenceScale, posText(Res.string.pos_admin_exact_sku_quantity_precision_0_6_en, Res.string.pos_admin_exact_sku_quantity_precision_0_6_ar), enabled) { change(input.copy(referenceScale = it)) }
+    PricePolicyField(input.referenceQuantity, posText(Res.string.pos_admin_positive_authorization_reference_qua_en, Res.string.pos_admin_positive_authorization_reference_qua_ar), enabled) { change(input.copy(referenceQuantity = it)) }
+    PricePolicyField(input.effectiveFrom, posText(Res.string.pos_admin_policy_effective_from_canonical_utc_en, Res.string.pos_admin_policy_effective_from_canonical_utc_ar), enabled) { change(input.copy(effectiveFrom = it)) }
+    PricePolicyField(input.effectiveUntil, posText(Res.string.pos_admin_policy_effective_until_blank_for_no_en, Res.string.pos_admin_policy_effective_until_blank_for_no_ar), enabled) { change(input.copy(effectiveUntil = it)) }
 }
 
 @Composable
@@ -109,22 +109,19 @@ private fun PricePolicyField(value: String, title: String, enabled: Boolean, cha
 @Composable
 private fun PricePolicyPreview(preview: LocalPricePolicyPublicationPreview) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
     val definition = preview.definition
-    Text(label("Exact retained price-policy review", "مراجعة سياسة السعر المحفوظة الدقيقة"), style = MaterialTheme.typography.titleSmall)
-    Text(label("Company: ${preview.companyId.value}", "الشركة: ${preview.companyId.value}"))
-    Text(label("Publication: ${definition.publicationId.value}", "المنشور: ${definition.publicationId.value}"))
-    Text(label("Policy entry: ${definition.entryId.value}; revision: ${definition.revision.value}",
-        "بند السياسة: ${definition.entryId.value}؛ المراجعة: ${definition.revision.value}"))
-    Text(label("SKU: ${definition.skuId.value}", "الصنف: ${definition.skuId.value}"))
-    Text(label("Company price rule: ${definition.ruleId.value}", "قاعدة سعر الشركة: ${definition.ruleId.value}"))
-    Text(label("Branch overrides permitted: ", "أسعار الفرع مسموحة: ") + if (definition.branchOverridesEnabled) label("Yes", "نعم") else label("No", "لا"))
+    Text(posText(Res.string.pos_admin_exact_retained_price_policy_review_en, Res.string.pos_admin_exact_retained_price_policy_review_ar), style = MaterialTheme.typography.titleSmall)
+    Text(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, preview.companyId.value))
+    Text(posText(Res.string.pos_admin_publication_277755_en, Res.string.pos_admin_publication_277755_ar, definition.publicationId.value))
+    Text(posText(Res.string.pos_admin_policy_entry_revision_en, Res.string.pos_admin_policy_entry_revision_ar, definition.entryId.value, definition.revision.value))
+    Text(posText(Res.string.pos_admin_sku_en, Res.string.pos_admin_sku_ar, definition.skuId.value))
+    Text(posText(Res.string.pos_admin_company_price_rule_en, Res.string.pos_admin_company_price_rule_ar, definition.ruleId.value))
+    Text(posText(Res.string.pos_admin_branch_overrides_permitted_en, Res.string.pos_admin_branch_overrides_permitted_ar) + if (definition.branchOverridesEnabled) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar))
     val quantity = definition.authorizationReferenceQuantity
-    Text(label("Authorization reference quantity: ${pricePolicyQuantityText(quantity)}; precision: ${quantity.scale}",
-        "الكمية المرجعية للصلاحية: ${pricePolicyQuantityText(quantity)}؛ الدقة: ${quantity.scale}"))
-    Text(label("Reference base unit: ${quantity.unitId.value}", "الوحدة الأساسية المرجعية: ${quantity.unitId.value}"))
-    Text(label("Effective from: ${definition.effectiveFrom.canonicalString()}", "سارية من: ${definition.effectiveFrom.canonicalString()}"))
-    Text(label("Effective until: ", "سارية حتى: ") + (definition.effectiveUntil?.canonicalString() ?: label("No expiry specified", "لم يُحدد انتهاء")))
+    Text(posText(Res.string.pos_admin_authorization_reference_quantity_pre_en, Res.string.pos_admin_authorization_reference_quantity_pre_ar, pricePolicyQuantityText(quantity), quantity.scale))
+    Text(posText(Res.string.pos_admin_reference_base_unit_en, Res.string.pos_admin_reference_base_unit_ar, quantity.unitId.value))
+    Text(posText(Res.string.pos_admin_effective_from_en, Res.string.pos_admin_effective_from_ar, definition.effectiveFrom.canonicalString()))
+    Text(posText(Res.string.pos_admin_effective_until_en, Res.string.pos_admin_effective_until_ar) + (definition.effectiveUntil?.canonicalString() ?: posText(Res.string.pos_admin_no_expiry_specified_en, Res.string.pos_admin_no_expiry_specified_ar)))
 }
 
 private fun pricePolicyQuantityText(quantity: Quantity): String {
@@ -133,9 +130,9 @@ private fun pricePolicyQuantityText(quantity: Quantity): String {
 }
 
 private fun com.ukkera.pos.security.CompanyBusinessPublicationPhase.authoringLabel(): LocalText = when (this) {
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> LocalText("Prepared", "اقتراح محفوظ")
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> LocalText("Signing outcome uncertain", "نتيجة التوقيع غير مؤكدة")
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> LocalText("Signing completed", "اكتمل التوقيع")
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -150,10 +147,8 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val identity = drafts.lifetime.identity
     val gateway = remember(session, attachment) { session.companyCatalog.pricePolicies }
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String): String = language.text(LocalText(en, ar))
     if (!gateway.configured) {
-        Notice(label("Native company price-policy authoring is unavailable. No unsigned policy or employee-selected signing key is accepted.",
-            "إنشاء سياسة أسعار الشركة الأصلية غير متاح. لا تُقبل سياسة غير موقعة أو مفتاح توقيع يختاره الموظف."), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_company_price_policy_authorin_en, Res.string.pos_admin_native_company_price_policy_authorin_ar), caution = true)
         return
     }
     val scope = rememberCoroutineScope()
@@ -235,8 +230,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
-                notice = LocalText("Company signing completed. Receiving this policy and activating it at the branch are separate explicit operations.",
-                    "اكتمل توقيع الشركة. استلام هذه السياسة وتفعيلها في الفرع عمليتان منفصلتان صريحتان.")
+                notice = posLocalText(Res.string.pos_admin_company_signing_completed_receiving_en, Res.string.pos_admin_company_signing_completed_receiving_ar)
             }
             is LocalPricePolicyPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
@@ -304,15 +298,13 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label("Company price-policy publication", "منشور سياسة أسعار الشركة"), style = MaterialTheme.typography.titleMedium)
-            Notice(label("Proposing and signing a company price policy does not activate it. Receive the signed publication first, then explicitly activate it with current employee authority. Stock and payment stay separate.",
-                "لا يفعّل اقتراح سياسة أسعار الشركة أو توقيعها السياسة. استلم المنشور الموقع أولًا، ثم فعّله صراحةً بصلاحية الموظف الحالية. يبقى المخزون والدفع منفصلين."), caution = true)
+            Text(posText(Res.string.pos_admin_company_price_policy_publication_en, Res.string.pos_admin_company_price_policy_publication_ar), style = MaterialTheme.typography.titleMedium)
+            Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), caution = true)
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(label("Operation unavailable: ${it.name}. Recover the original action; do not assume it was cancelled.",
-                "العملية غير متاحة: ${it.name}. استعد الإجراء الأصلي؛ لا تفترض إلغاءه."), caution = true) }
+            problem?.let { Notice(posResolvedText(language, Res.string.pos_admin_operation_unavailable_recover_the_or_en, Res.string.pos_admin_operation_unavailable_recover_the_or_ar, it.name), caution = true) }
             notice?.let { Notice(language.text(it), caution = true) }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
-                Text(label("Refresh current access / retained publications", "تحديث الصلاحيات والإصدارات المحفوظة"))
+                Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
             }
             if (editor == null && review == null && completed == null) {
                 Button(onClick = {
@@ -320,14 +312,14 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                         editor = PricePolicyEditor(); original = null; approvalHeld = false; notice = null; syncGuard()
                     }
                 }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(label("Propose company price policy", "اقتراح سياسة أسعار الشركة"))
+                    Text(posText(Res.string.pos_admin_propose_company_price_policy_en, Res.string.pos_admin_propose_company_price_policy_ar))
                 }
             }
             editor?.let { input ->
                 PricePolicyEditorFields(input, ready() && !input.frozen) { changed ->
                     if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
                 }
-                Text(label("Original publication ID: ${input.publicationId.value}", "معرف المنشور الأصلي: ${input.publicationId.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value))
                 Button(onClick = {
                     val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
                         catch (_: ArithmeticException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
@@ -341,40 +333,35 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                         }
                     }
                 }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(label(if (input.frozen) "Retry the SAME exact proposal / recover review" else "Retain exact proposal and review",
-                        if (input.frozen) "إعادة الاقتراح الدقيق نفسه أو استعادة المراجعة" else "حفظ الاقتراح الدقيق ومراجعته"))
+                    Text((if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar)))
                 }
-                if (input.frozen) Notice(label("Input is frozen after retention was requested. Read the original publication; no new identity or signature is generated on retry.",
-                    "جُمدت المدخلات بعد طلب حفظها. اقرأ المنشور الأصلي؛ لا تُنشأ هوية أو توقيع جديد عند المحاولة."), caution = true)
+                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), caution = true)
                 OutlinedButton(onClick = { if (ready()) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Dismiss input; preserve any native retained proposal", "إغلاق المدخلات مع حفظ أي اقتراح أصلي محفوظ"))
+                    Text(posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar))
                 }
             }
             original?.let { id ->
-                Text(label("Original native action: ${id.value}", "الإجراء الأصلي: ${id.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { runAction {
                         val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Re-read original review", "قراءة المراجعة الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar)) }
                     OutlinedButton(onClick = { runAction {
                         val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Recover original signing output", "استعادة نتيجة التوقيع الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar)) }
                 }
             }
             review?.let { exact ->
                 PricePolicyPreview(exact.preview)
-                Text(label("Company / head: ${exact.displayAction.companyName} / ${exact.displayAction.headName}",
-                    "الشركة / الرئيس: ${exact.displayAction.companyName} / ${exact.displayAction.headName}"))
-                Text(label("Original root fingerprint: ${exact.displayAction.rootFingerprint}", "بصمة الجذر الأصلي: ${exact.displayAction.rootFingerprint}"))
-                Text(label("Exact content digest: ${exact.displayAction.proposal.contentDigest.value}", "بصمة المحتوى الدقيق: ${exact.displayAction.proposal.contentDigest.value}"))
-                if (approvalHeld) Notice(label("An approval was attempted. Recover or re-read the SAME native action before any further signing; no failure proves noncompletion.",
-                    "جرت محاولة الموافقة. استعد الإجراء الأصلي نفسه أو أعد قراءته قبل أي توقيع آخر؛ لا يثبت الفشل عدم اكتماله."), caution = true)
+                Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
+                Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true)
                 OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, label = { Text(label("Original company-head login", "دخول رئيس الشركة الأصلي")) }, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(label("Head password — transient", "كلمة مرور الرئيس — مؤقتة")) }, modifier = Modifier.fillMaxWidth())
-                ConfirmRow(label("I reviewed these exact policy values; signing does not receive or activate this publication",
-                    "راجعت هذه القيم الدقيقة للسياسة؛ لا يستلم التوقيع هذا المنشور أو يفعّله"), exactApproved, ready() && !approvalHeld) { exactApproved = it }
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar)) }, modifier = Modifier.fillMaxWidth())
+                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_policy_values_en, Res.string.pos_admin_i_reviewed_these_exact_policy_values_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
                 Button(onClick = {
                     if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
                         val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
@@ -385,12 +372,12 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                         }
                     }
                 }, enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(), modifier = Modifier.touchTarget()) {
-                    Text(label("Authenticate head and sign EXACT reviewed price policy", "توثيق الرئيس وتوقيع سياسة السعر المراجعة الدقيقة"))
+                    Text(posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_ar))
                 }
             }
             completed?.let { output ->
                 PricePolicyPreview(output.preview)
-                Text(label("Original root fingerprint: ${output.rootFingerprint}", "بصمة الجذر الأصلي: ${output.rootFingerprint}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
                 Button(onClick = { runAction {
                     val result = gateway.stageReceipt(output.originalActionId)
                     currentCoroutineContext().ensureActive()
@@ -400,22 +387,20 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                                 result.operation.operationId != OperationId(output.originalActionId.value)) {
                                 unavailable(LocalServiceProblem.UNAVAILABLE); return@runAction
                             }
-                            review = null; completed = null; notice = LocalText("Original receipt request saved. Explicitly review and submit it under saved requests. Receipt and branch activation remain separate.",
-                                "حُفظ طلب الاستلام الأصلي. راجعه وأرسله صراحةً ضمن الطلبات المحفوظة. يبقى الاستلام والتفعيل في الفرع منفصلين.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_original_receipt_request_saved_expli_en, Res.string.pos_admin_original_receipt_request_saved_expli_ar)
                             refreshPending = true
                         }
                         is LocalStageResult.Uncertain -> {
                             if (result.operationId != OperationId(output.originalActionId.value)) {
                                 unavailable(LocalServiceProblem.UNAVAILABLE); return@runAction
                             }
-                            review = null; completed = null; notice = LocalText("Staging is uncertain. Recover the original saved operation ${result.operationId.value}; never replace its CAS or identity.",
-                                "حفظ الطلب غير مؤكد. استعد العملية الأصلية ${result.operationId.value}؛ لا تستبدل إصدارها المتوقع أو هويتها.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
                             refreshPending = true
                         }
                         is LocalStageResult.NotStaged -> unavailable(result.problem)
                     }
                 } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Save separate policy receipt request", "حفظ طلب استلام السياسة المنفصل"))
+                    Text(posResolvedText(language, Res.string.pos_admin_save_separate_policy_receipt_request_en, Res.string.pos_admin_save_separate_policy_receipt_request_ar))
                 }
             }
             if (editor == null && review == null && completed == null) status?.references?.let { references ->
@@ -427,8 +412,8 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Previous", "السابق")) }
-                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Next", "التالي")) }
+                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar)) }
+                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar)) }
                 }
             }
         }

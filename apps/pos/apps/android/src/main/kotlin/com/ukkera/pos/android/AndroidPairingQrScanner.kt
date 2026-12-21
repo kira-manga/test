@@ -41,6 +41,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 
 /**
  * Offline ZXing QR decoder operating on the Y (luminance) plane of CameraX `YUV_420_888` frames.
@@ -172,10 +174,10 @@ internal class AndroidPairingQrScannerController(
         if (!granted) {
             showFallbackAlert(
                 language = language,
-                titleEn = "Camera permission required",
-                titleAr = "يلزم إذن الكاميرا",
-                messageEn = "Camera access was not granted. You can grant Camera permission in Android settings, or paste the Master's UKK1-... pairing code manually.",
-                messageAr = "لم يُمنح إذن الكاميرا. يمكنك منح الإذن من إعدادات Android أو لصق رمز الاقتران UKK1-... يدويًا.",
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_access_was_not_granted_you_ca_en, Res.string.pos_platform_camera_access_was_not_granted_you_ca_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_access_was_not_granted_you_ca_en, Res.string.pos_platform_camera_access_was_not_granted_you_ca_ar),
             )
             return
         }
@@ -244,16 +246,12 @@ internal class AndroidPairingQrScannerController(
             )
         }
         val titleView = TextView(activity).apply {
-            text = if (arabic) "مسح رمز QR للجهاز الرئيسي" else "Scan Master QR code"
+            text = posResolvedText(language, Res.string.pos_setup_scan_master_qr_code_en, Res.string.pos_setup_scan_master_qr_code_ar)
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
         }
         val subtitleView = TextView(activity).apply {
-            text = if (arabic) {
-                "وجّه الكاميرا نحو رمز QR الظاهر على الجهاز الرئيسي لتعبئة بيانات الفرع تلقائيًا."
-            } else {
-                "Point the camera at the QR code shown on the branch Master to fill pairing details automatically."
-            }
+            text = posResolvedText(language, Res.string.pos_platform_point_the_camera_at_the_qr_code_show_en, Res.string.pos_platform_point_the_camera_at_the_qr_code_show_ar)
             setTextColor(Color.argb(225, 240, 245, 243))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setPadding(0, dp(6), 0, 0)
@@ -281,7 +279,7 @@ internal class AndroidPairingQrScannerController(
             )
         }
         val cancelButton = Button(activity).apply {
-            text = if (arabic) "إلغاء والعودة للإدخال اليدوي" else "Cancel & enter code manually"
+            text = posResolvedText(language, Res.string.pos_platform_cancel_enter_code_manually_en, Res.string.pos_platform_cancel_enter_code_manually_ar)
             isAllCaps = false
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
@@ -382,22 +380,14 @@ internal class AndroidPairingQrScannerController(
                         else -> null
                     }
                     if (selector == null) {
-                        statusView.text = if (arabic) {
-                            "لا تتوفر كاميرا على هذا الجهاز. أغلق النافذة والصق رمز UKK1-... يدويًا."
-                        } else {
-                            "No camera is available on this device. Close this dialog and paste the UKK1-... code manually."
-                        }
+                        statusView.text = posResolvedText(language, Res.string.pos_platform_no_camera_is_available_on_this_devic_en, Res.string.pos_platform_no_camera_is_available_on_this_devic_ar)
                         statusView.visibility = View.VISIBLE
                         return@addListener
                     }
                     provider.unbindAll()
                     provider.bindToLifecycle(activity, selector, preview, analysis)
                 } catch (_: Exception) {
-                    statusView.text = if (arabic) {
-                        "تعذر تشغيل الكاميرا. أغلق النافذة والصق رمز UKK1-... يدويًا أو استخدم ماسح باركود."
-                    } else {
-                        "Unable to start the camera. Close this dialog and paste the UKK1-... code manually or use a barcode scanner."
-                    }
+                    statusView.text = posResolvedText(language, Res.string.pos_platform_unable_to_start_the_camera_close_thi_en, Res.string.pos_platform_unable_to_start_the_camera_close_thi_ar)
                     statusView.visibility = View.VISIBLE
                 }
             },
@@ -418,7 +408,7 @@ internal class AndroidPairingQrScannerController(
         alert = AlertDialog.Builder(activity)
             .setTitle(if (arabic) titleAr else titleEn)
             .setMessage(if (arabic) messageAr else messageEn)
-            .setPositiveButton(if (arabic) "حسناً" else "OK") { d, _ -> d.dismiss() }
+            .setPositiveButton(posResolvedText(language, Res.string.pos_platform_ok_en, Res.string.pos_platform_ok_ar)) { d, _ -> d.dismiss() }
             .setOnDismissListener {
                 if (activeAlert === alert) activeAlert = null
             }

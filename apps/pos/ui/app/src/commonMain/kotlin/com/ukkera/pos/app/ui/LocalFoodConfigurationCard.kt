@@ -53,6 +53,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 /** No native reviews, jobs, credentials or authorizations survive in this entry-owned holder. */
 internal class LocalFoodConfigurationEntryDrafts {
@@ -95,10 +96,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val presentationIdentity = drafts.lifetime.identity
     val gateway = remember(session, attachmentKey) { session.companyCatalog.foodConfiguration }
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
     if (!gateway.configured) {
-        Notice(label("Genuine local food configuration is unavailable; no unsigned recipe, invented ingredient or printer acknowledgement is accepted.",
-            "إعداد الطعام المحلي الحقيقي غير متاح؛ لا تُقبل وصفة غير موقعة أو مكوّن مختلق أو تأكيد طباعة مصطنع."), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_food_genuine_local_food_configuration_is_en, Res.string.pos_food_genuine_local_food_configuration_is_ar), caution = true)
         return
     }
     val scope = rememberCoroutineScope()
@@ -175,8 +174,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 retainedActionId = result.publication.originalActionId
                 completed = result.publication; review = null; recipeEditor = null; picker = null
                 headLogin = ""; headSecret = ""; exactApproved = false
-                notice = LocalText("Original head signing completed. Recipe activation, station/routing configuration and ingredient stock are separate branch operations.",
-                    "اكتمل توقيع الرئيس الأصلي. تفعيل الوصفة وإعداد المحطات والمسارات ومخزون المكونات عمليات فرع منفصلة.")
+                notice = posLocalText(Res.string.pos_food_original_head_signing_completed_reci_en, Res.string.pos_food_original_head_signing_completed_reci_ar)
             }
             is LocalFoodRecipeResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
@@ -306,8 +304,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             is LocalStageResult.Staged -> {
                 if (station == true) stationEditor = null else if (station == false) routeEditor = null else activationHeld = false
                 picker = null
-                notice = LocalText("The ORIGINAL request is retained, not necessarily applied. Review/submit or read its original result in saved operations below. Only a durable APPLIED result confirms configuration.",
-                    "حُفظ الطلب الأصلي، ولم يُطبق بالضرورة. راجعه وأرسله أو اقرأ نتيجته الأصلية في العمليات المحفوظة أدناه. تؤكد النتيجة الدائمة المُطبقة وحدها الإعداد.")
+                notice = posLocalText(Res.string.pos_food_the_original_request_is_retained_not_en, Res.string.pos_food_the_original_request_is_retained_not_ar)
                 syncGuard(); pendingRefreshRequested = true
             }
             is LocalStageResult.NotStaged -> {
@@ -317,8 +314,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 unavailable(result.problem)
             }
             is LocalStageResult.Uncertain -> {
-                notice = LocalText("Retention is uncertain. Keep original operation ${result.operationId.value}; retry exactly it or read saved operations. No replacement ID is allocated.",
-                    "الحفظ غير مؤكد. احتفظ بالعملية الأصلية ${result.operationId.value}؛ أعد محاولتها بدقة أو اقرأ العمليات المحفوظة. لا يُخصص معرف بديل.")
+                notice = posLocalText(Res.string.pos_food_retention_is_uncertain_keep_original_en, Res.string.pos_food_retention_is_uncertain_keep_original_ar, result.operationId.value)
                 unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
                 pendingRefreshRequested = true
             }
@@ -351,104 +347,89 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val canCreate = mayCreate()
     Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(label("Local restaurant / café configuration", "إعداد المطعم والمقهى المحلي"))
-            Notice(label("Finite template: one complete recipe choice, no modifiers, 1–16 actual raw ingredients and one company-signed route key. Prepare/review and head signing are separate from employee branch activation. Stations and complete routing use the same protected branch journal. Not full food, payment, batch, printer or go-live completion.",
-                "قالب محدود: اختيار وصفة كامل واحد، دون إضافات، مع 1–16 مكونًا خامًا حقيقيًا ومفتاح مسار واحد موقع من الشركة. الإعداد والمراجعة وتوقيع الرئيس منفصلة عن تفعيل موظف الفرع. تستخدم المحطات والتوجيه الكامل سجل الفرع المحمي نفسه. هذا ليس اكتمال الطعام أو الدفع أو الدفعات أو الطابعة أو بدء التشغيل."))
+            SectionHeading(posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar))
+            Notice(posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar))
             if (working) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(label("Waiting for the original native/read/journal operation. Lock and retained recovery remain available.",
-                    "بانتظار عملية القراءة أو الحفظ الأصلي أو السجل الأصلية. يظل القفل والاسترداد المحفوظ متاحين."),
+                Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             problem?.let { Notice(localProblem(it), caution = true) }
-            nativeProblem?.let { Text(label("Native result ${it.name}; continue only the exact original retained action.",
-                "النتيجة الأصلية ${it.name}؛ تابع الإجراء الأصلي المحفوظ الدقيق فقط.")) }
+            nativeProblem?.let { Text(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name)) }
             notice?.let { Notice(language.text(it), caution = true) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { readStatus() }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(label("Read original recipe publications", "قراءة إصدارات الوصفات الأصلية")) }
+                    Text(posText(Res.string.pos_food_read_original_recipe_publications_en, Res.string.pos_food_read_original_recipe_publications_ar)) }
                 Button(onClick = { if (mayCreate()) { recipeEditor = FoodRecipeEditor(); completed = null; syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(label("New recipe proposal", "اقتراح وصفة جديدة")) }
+                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_recipe_proposal_en, Res.string.pos_food_new_recipe_proposal_ar)) }
                 OutlinedButton(onClick = { if (mayCreate()) { stationEditor = FoodStationEditor(); syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(label("New kitchen station", "محطة مطبخ جديدة")) }
+                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_kitchen_station_en, Res.string.pos_food_new_kitchen_station_ar)) }
                 OutlinedButton(onClick = { readPicker(FoodSetupSelection.EditStation) }, enabled = canCreate, modifier = Modifier.touchTarget()) {
-                    Text(label("Read / rename existing station", "قراءة محطة قائمة أو إعادة تسميتها")) }
+                    Text(posText(Res.string.pos_food_read_rename_existing_station_en, Res.string.pos_food_read_rename_existing_station_ar)) }
                 OutlinedButton(onClick = { if (mayCreate()) { routeEditor = FoodRouteEditor(); syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(label("New complete recipe route", "مسار وصفة كامل جديد")) }
+                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_complete_recipe_route_en, Res.string.pos_food_new_complete_recipe_route_ar)) }
                 OutlinedButton(onClick = { readPicker(FoodSetupSelection.EditRoute) }, enabled = canCreate, modifier = Modifier.touchTarget()) {
-                    Text(label("Read / update existing route", "قراءة مسار قائم أو تحديثه")) }
+                    Text(posText(Res.string.pos_food_read_update_existing_route_en, Res.string.pos_food_read_update_existing_route_ar)) }
             }
 
             recipeEditor?.let { editor ->
                 FoodRecipeTemplate(editor, ready && !editor.frozen, edit = { if (editorReady() && recipeEditor?.publicationId == editor.publicationId && recipeEditor?.frozen == false) recipeEditor = it },
                     output = { readPicker(FoodSetupSelection.Output) }, ingredient = { readPicker(FoodSetupSelection.Ingredient(it)) })
-                IdentifierText(label("Stable native publication draft", "مسودة الإصدار الأصلي الثابتة"), editor.publicationId.value)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_stable_native_publication_draft_en, Res.string.pos_food_stable_native_publication_draft_ar), editor.publicationId.value)
                 Button(onClick = {
                     if (!editorReady()) return@Button
                     val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
                     recipeEditor = editor.copy(frozen = true)
                     runAction { val result = gateway.prepare(exact); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
                 }, enabled = ready && editor.complete && mayStartNew, modifier = Modifier.touchTarget()) {
-                    Text(label(if (editor.frozen) "Retry retaining EXACT original proposal — not sign" else "Retain exact proposal and review — not sign",
-                        if (editor.frozen) "إعادة حفظ الاقتراح الأصلي الدقيق — دون توقيع" else "حفظ الاقتراح الدقيق ومراجعته — دون توقيع")) }
-                if (editor.frozen) Notice(label("This original recipe draft is frozen after native retention was requested. Read its retained publication or retry identical content; no fresh revision or replacement proposal is guessed.",
-                    "جُمِّدت مسودة الوصفة الأصلية بعد طلب حفظها. اقرأ إصدارها المحفوظ أو أعد محاولة المحتوى المطابق؛ لا تُختلق مراجعة جديدة أو مسودة بديلة."), caution = true)
+                    Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_retaining_exact_original_propo_en, Res.string.pos_food_retry_retaining_exact_original_propo_ar) else posResolvedText(language, Res.string.pos_food_retain_exact_proposal_and_review_not_en, Res.string.pos_food_retain_exact_proposal_and_review_not_ar))) }
+                if (editor.frozen) Notice(posResolvedText(language, Res.string.pos_food_this_original_recipe_draft_is_frozen_en, Res.string.pos_food_this_original_recipe_draft_is_frozen_ar), caution = true)
                 else OutlinedButton(onClick = { if (callbackCurrent() && ready) { recipeEditor = null; picker = null; syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Dismiss unsigned editor", "إغلاق المسودة غير الموقعة")) }
+                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_dismiss_unsigned_editor_en, Res.string.pos_food_dismiss_unsigned_editor_ar)) }
             }
             stationEditor?.let { editor ->
                 if (editor.hidden) OutlinedButton(onClick = { if (callbackCurrent() && ready) { stationEditor = editor.copy(hidden = false); syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Restore SAME original station draft", "استعادة مسودة المحطة الأصلية نفسها")) }
+                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_restore_same_original_station_draft_en, Res.string.pos_food_restore_same_original_station_draft_ar)) }
                 else {
                     FoodStationTemplate(editor, ready && !editor.frozen) { if (editorReady() && stationEditor?.operationId == editor.operationId && stationEditor?.frozen == false) stationEditor = it }
-                    IdentifierText(label("Original station operation", "عملية المحطة الأصلية"), editor.operationId.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_original_station_operation_en, Res.string.pos_food_original_station_operation_ar), editor.operationId.value)
                     Button(onClick = {
                         if (!editorReady()) return@Button
                         val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
                         stationEditor = editor.copy(frozen = true)
                         runAction { val result = gateway.stageStation(exact); currentCoroutineContext().ensureActive(); if (owns()) staged(result, true) }
-                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text(label(
-                        if (editor.frozen) "Retry SAME station retention" else "Stage station configuration — not print",
-                        if (editor.frozen) "إعادة حفظ المحطة نفسها" else "حفظ إعداد المحطة — دون طباعة")) }
+                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_station_retention_en, Res.string.pos_food_retry_same_station_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_station_configuration_not_prin_en, Res.string.pos_food_stage_station_configuration_not_prin_ar))) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) {
                         if (editor.frozen) stationEditor = editor.copy(hidden = true) else stationEditor = null
                         picker = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label(
-                        if (editor.frozen) "Hide frozen editor; recover original in saved operations" else "Dismiss station editor",
-                        if (editor.frozen) "إخفاء المسودة المجمدة واسترداد الأصل من العمليات المحفوظة" else "إغلاق مسودة المحطة")) }
+                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_station_editor_en, Res.string.pos_food_dismiss_station_editor_ar))) }
                 }
             }
             routeEditor?.let { editor ->
                 if (editor.hidden) OutlinedButton(onClick = { if (callbackCurrent() && ready) { routeEditor = editor.copy(hidden = false); syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Restore SAME original route draft", "استعادة مسودة المسار الأصلية نفسها")) }
+                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_restore_same_original_route_draft_en, Res.string.pos_food_restore_same_original_route_draft_ar)) }
                 else {
                     FoodRouteTemplate(editor, ready && !editor.frozen, edit = { if (editorReady() && routeEditor?.operationId == editor.operationId && routeEditor?.frozen == false) routeEditor = it },
                         recipe = { readPicker(FoodSetupSelection.RouteRecipe) }, warehouse = { readPicker(FoodSetupSelection.Warehouse) },
                         station = { readPicker(FoodSetupSelection.RouteStation(it)) })
-                    IdentifierText(label("Original route operation", "عملية المسار الأصلية"), editor.operationId.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_original_route_operation_en, Res.string.pos_food_original_route_operation_ar), editor.operationId.value)
                     Button(onClick = {
                         if (!editorReady()) return@Button
                         val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
                         routeEditor = editor.copy(frozen = true)
                         runAction { val result = gateway.stageRoute(exact); currentCoroutineContext().ensureActive(); if (owns()) staged(result, false) }
-                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text(label(
-                        if (editor.frozen) "Retry SAME complete route retention" else "Stage COMPLETE routing — no send or stock issue",
-                        if (editor.frozen) "إعادة حفظ المسار الكامل نفسه" else "حفظ التوجيه الكامل — دون إرسال أو صرف مخزون")) }
+                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_complete_route_retention_en, Res.string.pos_food_retry_same_complete_route_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_complete_routing_no_send_or_st_en, Res.string.pos_food_stage_complete_routing_no_send_or_st_ar))) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) {
                         if (editor.frozen) routeEditor = editor.copy(hidden = true) else routeEditor = null
                         picker = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label(
-                        if (editor.frozen) "Hide frozen editor; recover original in saved operations" else "Dismiss route editor",
-                        if (editor.frozen) "إخفاء المسودة المجمدة واسترداد الأصل من العمليات المحفوظة" else "إغلاق مسودة المسار")) }
+                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_route_editor_en, Res.string.pos_food_dismiss_route_editor_ar))) }
                 }
             }
 
             picker?.let { selected ->
-                SectionHeading(label("Protected source selection · ${selected.selection.kind.name}", "اختيار مصدر محمي · ${selected.selection.kind.name}"))
-                Notice(label("Labels are actual bounded branch reads. Selecting one reads its complete current definition; the gateway rechecks exact selected revisions before a NEW proposal. IDs alone never authorize a recipe or route.",
-                    "الأوصاف قراءات فرع فعلية محدودة. يقرأ الاختيار تعريف المصدر الحالي الكامل؛ يتحقق المدخل من المراجعات المختارة الدقيقة قبل اقتراح جديد. المعرفات وحدها لا تجيز وصفة أو مسارًا."))
-                if (selected.page.labels.isEmpty()) Text(label("No sources in this page. Configure and durably activate the required source first.",
-                    "لا توجد مصادر بهذه الصفحة. اضبط المصدر المطلوب وفعّله بصورة دائمة أولًا."))
+                SectionHeading(posResolvedText(language, Res.string.pos_food_protected_source_selection_en, Res.string.pos_food_protected_source_selection_ar, selected.selection.kind.name))
+                Notice(posResolvedText(language, Res.string.pos_food_labels_are_actual_bounded_branch_rea_en, Res.string.pos_food_labels_are_actual_bounded_branch_rea_ar))
+                if (selected.page.labels.isEmpty()) Text(posResolvedText(language, Res.string.pos_food_no_sources_in_this_page_configure_an_en, Res.string.pos_food_no_sources_in_this_page_configure_an_ar))
                 selected.page.labels.forEach { row ->
                     OutlinedButton(onClick = { choose(selected.selection, row) }, enabled = ready && row.active, modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Column { Text(language.text(row.names)); Text("${row.id.value} · r${row.revision.value} · storage ${row.storageRevision.value}",
@@ -457,16 +438,16 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { readPicker(selected.selection) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(label("Refresh first source page", "تحديث صفحة المصادر الأولى")) }
+                        Text(posResolvedText(language, Res.string.pos_food_refresh_first_source_page_en, Res.string.pos_food_refresh_first_source_page_ar)) }
                     OutlinedButton(onClick = { readPicker(selected.selection, selected.page.nextAfter) }, enabled = ready && selected.page.nextAfter != null,
-                        modifier = Modifier.touchTarget()) { Text(label("Read next source page", "قراءة صفحة المصادر التالية")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_next_source_page_en, Res.string.pos_food_read_next_source_page_ar)) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) { picker = null; syncGuard() } }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(label("Close source selector", "إغلاق اختيار المصدر")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_close_source_selector_en, Res.string.pos_food_close_source_selector_ar)) }
                 }
             }
 
             if (review == null && completed == null) retainedActionId?.let { original ->
-                IdentifierText(label("Original publication retained across session refresh", "الإصدار الأصلي المحفوظ بعد تجديد الجلسة"), original.value)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_original_publication_retained_across_en, Res.string.pos_food_original_publication_retained_across_ar), original.value)
                 OutlinedButton(onClick = {
                     runAction {
                         val result = gateway.review(original)
@@ -474,30 +455,27 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                         if (owns()) adopt(result)
                     }
                 }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(label("Read SAME original publication before continuing", "قراءة الإصدار الأصلي نفسه قبل المتابعة"))
+                    Text(posResolvedText(language, Res.string.pos_admin_read_same_original_publication_befor_en, Res.string.pos_admin_read_same_original_publication_befor_ar))
                 }
             }
 
             review?.let { exact ->
-                SectionHeading(label("Exact native company-head recipe review", "مراجعة الوصفة الأصلية الدقيقة لرئيس الشركة"))
+                SectionHeading(posResolvedText(language, Res.string.pos_food_exact_native_company_head_recipe_rev_en, Res.string.pos_food_exact_native_company_head_recipe_rev_ar))
                 FoodRecipePreview(exact.preview)
-                IdentifierText(label("Original native action", "الإجراء الأصلي"), exact.displayAction.originalActionId.value)
-                IdentifierText(label("Company / organization", "الشركة والمؤسسة"),
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_company_organization_en, Res.string.pos_food_company_organization_ar),
                     "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                IdentifierText(label("Endorsed signing key", "مفتاح التوقيع المجاز"), exact.displayAction.signingKeyId.value)
-                IdentifierText(label("Original root fingerprint", "بصمة جذر الثقة الأصلي"), exact.displayAction.rootFingerprint)
-                IdentifierText(label("Exact content SHA-256", "بصمة المحتوى الدقيق SHA-256"), exact.displayAction.proposal.contentDigest.value)
-                Text(label("Company ${exact.displayAction.companyName}; separate head ${exact.displayAction.headName} (${exact.displayAction.headLogin}).",
-                    "الشركة ${exact.displayAction.companyName}؛ الرئيس المنفصل ${exact.displayAction.headName} (${exact.displayAction.headLogin})."))
-                Notice(label("The original native head endorses ONLY this exact recipe and ephemeral signing key. Employee CATALOG_ACTIVATE / ADMINISTER does not replace head authentication or create a reusable signing approval. Signing does not activate, send, consume stock, charge or acknowledge paper output.",
-                    "يجيز الرئيس الأصلي هذا المحتوى الدقيق ومفتاح التوقيع المؤقت فقط. لا تستبدل صلاحية الموظف CATALOG_ACTIVATE / ADMINISTER تحقق الرئيس ولا تنشئ موافقة توقيع قابلة لإعادة الاستخدام. لا يفعّل التوقيع أو يرسل أو يستهلك مخزونًا أو يحصل أموالًا أو يؤكد إخراجًا ورقيًا."), caution = true)
-                FoodSetupField(label("Separate company-head login", "اسم دخول رئيس الشركة المنفصل"), headLogin, 128, ready) { if (editorReady()) headLogin = it }
+                IdentifierText(posResolvedText(language, Res.string.pos_food_endorsed_signing_key_en, Res.string.pos_food_endorsed_signing_key_ar), exact.displayAction.signingKeyId.value)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
+                Text(posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin))
+                Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), caution = true)
+                FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
                 OutlinedTextField(headSecret, { if (editorReady() && it.length <= 256) headSecret = it }, singleLine = true,
-                    label = { Text(label("Company-head password — not employee password", "كلمة مرور رئيس الشركة — ليست كلمة مرور الموظف")) },
+                    label = { Text(posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar)) },
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     enabled = ready, modifier = Modifier.fillMaxWidth())
-                FoodSetupCheck(label("I approve the EXACT recipe, ingredients, quantities, choices, pricing SKU and route keys displayed.",
-                    "أوافق على الوصفة والمكونات والكميات والاختيارات وصنف التسعير ومفاتيح المسارات الدقيقة المعروضة."), exactApproved, ready) { if (editorReady()) exactApproved = it }
+                FoodSetupCheck(posResolvedText(language, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_en, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_ar), exactApproved, ready) { if (editorReady()) exactApproved = it }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         val password = headSecret.toCharArray(); val login = headLogin; headSecret = ""; exactApproved = false
@@ -506,50 +484,45 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                             finally { password.fill('\u0000') }
                         }) password.fill('\u0000')
                     }, enabled = ready && exactApproved && headLogin.isNotBlank() && headSecret.length in 4..256,
-                        modifier = Modifier.touchTarget()) { Text(label("Authenticate head and sign EXACT recipe", "التحقق من الرئيس وتوقيع الوصفة الدقيقة")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_authenticate_head_and_sign_exact_rec_en, Res.string.pos_food_authenticate_head_and_sign_exact_rec_ar)) }
                     OutlinedButton(onClick = { headSecret = ""; exactApproved = false
                         runAction { val result = gateway.review(exact.displayAction.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                    }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Read original exact review", "قراءة المراجعة الأصلية الدقيقة")) }
+                    }, enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_original_exact_review_en, Res.string.pos_food_read_original_exact_review_ar)) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) {
                         headSecret = ""; headLogin = ""; exactApproved = false; review = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Close review; preserve original native proposal", "إغلاق المراجعة مع حفظ الاقتراح الأصلي")) }
+                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_close_review_preserve_original_nativ_en, Res.string.pos_food_close_review_preserve_original_nativ_ar)) }
                 }
             }
             completed?.let { signed ->
-                SectionHeading(label("Head signed — separate branch activation", "وقّع الرئيس — تفعيل الفرع منفصل"))
+                SectionHeading(posResolvedText(language, Res.string.pos_food_head_signed_separate_branch_activati_en, Res.string.pos_food_head_signed_separate_branch_activati_ar))
                 FoodRecipePreview(signed.preview)
-                IdentifierText(label("Original signing / activation identity", "معرف التوقيع والتفعيل الأصلي"), signed.originalActionId.value)
+                IdentifierText(posResolvedText(language, Res.string.pos_food_original_signing_activation_identity_en, Res.string.pos_food_original_signing_activation_identity_ar), signed.originalActionId.value)
                 Button(onClick = {
                     if (!editorReady()) return@Button
                     activationHeld = true
                     runAction { val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) staged(result) }
                 }, enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
-                    modifier = Modifier.touchTarget()) { Text(label("Stage SAME exact recipe activation — not sign or send",
-                        "حفظ تفعيل الوصفة الدقيقة نفسها — دون توقيع أو إرسال")) }
-                if (activationHeld) Notice(label("Original activation may be retained. Recover it in saved operations or retry only the identity above. New setup drafts are held; no replacement operation is created.",
-                    "قد يكون التفعيل الأصلي محفوظًا. استرده من العمليات المحفوظة أو أعد محاولة المعرف أعلاه فقط. تُعلّق مسودات الإعداد الجديدة؛ لا تُنشأ عملية بديلة."), caution = true)
+                    modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar)) }
+                if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true)
             }
             status?.let { retained ->
-                Text(label("Native recipe publications ${retained.references.size}; master observation ${retained.observedAt.canonicalString()}.",
-                    "إصدارات الوصفات الأصلية ${retained.references.size}؛ رصد الجهاز الرئيسي ${retained.observedAt.canonicalString()}."), style = MaterialTheme.typography.bodySmall)
+                Text(posResolvedText(language, Res.string.pos_food_native_recipe_publications_master_ob_en, Res.string.pos_food_native_recipe_publications_master_ob_ar, retained.references.size, retained.observedAt.canonicalString()), style = MaterialTheme.typography.bodySmall)
                 retained.references.drop(retainedPage * 8).take(8).forEach { reference ->
-                    IdentifierText(label("Recipe publication · ${reference.phase.name}", "إصدار الوصفة · ${reference.phase.name}"), reference.publicationId.value)
-                    if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(label(
-                        "HELD signing intent: a key/signature may already have been used. No regeneration, re-signing, replacement or automatic repair is permitted.",
-                        "نية توقيع معلقة: ربما استُخدم مفتاح أو توقيع بالفعل. لا تُسمح إعادة التوليد أو التوقيع أو الاستبدال أو الإصلاح التلقائي."), caution = true)
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_recipe_publication_en, Res.string.pos_food_recipe_publication_ar, reference.phase.name), reference.publicationId.value)
+                    if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true)
                     else OutlinedButton(onClick = {
                         if (activationHeld && completed?.originalActionId != reference.originalActionId) return@OutlinedButton
                         runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
                     }, enabled = ready && (!activationHeld || completed?.originalActionId == reference.originalActionId) &&
                         stationEditor == null && routeEditor == null && picker == null &&
                         (recipeEditor == null || recipeEditor?.frozen == true && recipeEditor?.publicationId == reference.publicationId),
-                        modifier = Modifier.touchTarget()) { Text(label("Read EXACT original action / completed output", "قراءة الإجراء الأصلي الدقيق أو ناتجه المكتمل")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_exact_original_action_completed_en, Res.string.pos_food_read_exact_original_action_completed_ar)) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) retainedPage-- }, enabled = ready && retainedPage > 0,
-                        modifier = Modifier.touchTarget()) { Text(label("Previous retained page", "صفحة محفوظة سابقة")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_previous_retained_page_en, Res.string.pos_food_previous_retained_page_ar)) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) retainedPage++ }, enabled = ready && (retainedPage + 1) * 8 < retained.references.size,
-                        modifier = Modifier.touchTarget()) { Text(label("Next retained page", "صفحة محفوظة تالية")) }
+                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_next_retained_page_en, Res.string.pos_food_next_retained_page_ar)) }
                 }
             }
         }
@@ -631,50 +604,45 @@ private fun LocalFoodConfigurationDetail.storageRevision(): Revision = when (thi
 private fun FoodRecipeTemplate(value: FoodRecipeEditor, enabled: Boolean, edit: (FoodRecipeEditor) -> Unit,
     output: () -> Unit, ingredient: (DomainId) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    SectionHeading(label("One complete recipe choice — no modifiers", "اختيار وصفة كامل واحد — دون إضافات"))
+    SectionHeading(posText(Res.string.pos_food_one_complete_recipe_choice_no_modifi_en, Res.string.pos_food_one_complete_recipe_choice_no_modifi_ar))
     OutlinedButton(onClick = output, enabled = enabled, modifier = Modifier.touchTarget()) {
-        Text(label("Choose actually activated made-to-order output SKU", "اختيار صنف طعام حسب الطلب مُفعّل فعلًا")) }
+        Text(posText(Res.string.pos_food_choose_actually_activated_made_to_or_en, Res.string.pos_food_choose_actually_activated_made_to_or_ar)) }
     value.output?.let { FoodSetupSku(it) }
-    FoodSetupField(label("Choice name in English", "اسم الاختيار بالإنجليزية"), value.english, 160, enabled) { edit(value.copy(english = it)) }
-    FoodSetupField(label("Choice name in Arabic", "اسم الاختيار بالعربية"), value.arabic, 160, enabled) { edit(value.copy(arabic = it)) }
-    FoodSetupField(label("Recipe yield in output base unit (exact)", "ناتج الوصفة بالوحدة الأساسية للمنتج — دقيق"), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
-    FoodSetupField(label("One portion in same output base unit (exact)", "حصة واحدة بالوحدة الأساسية نفسها — دقيقة"), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
-    IdentifierText(label("Company-proposed complete choice / route key", "اختيار الشركة الكامل ومفتاح المسار المقترح"), "${value.choiceId.value} / ${value.routeKey.value}")
-    Text(label("Pricing uses the selected output's actual current SKU; no manually calculated price is signed here.",
-        "يستخدم التسعير صنف المنتج الحالي الفعلي المختار؛ لا يُوقع هنا سعر محسوب يدويًا."))
+    FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), value.english, 160, enabled) { edit(value.copy(english = it)) }
+    FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it)) }
+    FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
+    FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
+    IdentifierText(posText(Res.string.pos_food_company_proposed_complete_choice_rou_en, Res.string.pos_food_company_proposed_complete_choice_rou_ar), "${value.choiceId.value} / ${value.routeKey.value}")
+    Text(posText(Res.string.pos_food_pricing_uses_the_selected_output_s_a_en, Res.string.pos_food_pricing_uses_the_selected_output_s_a_ar))
     value.ingredients.forEach { component ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { ingredient(component.id) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(label("Choose actual purchasable raw quantity/lot ingredient", "اختيار مكوّن خام فعلي قابل للشراء وتتبع الكمية أو الدفعة")) }
+                Text(posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar)) }
             component.sku?.let { FoodSetupSku(it) }
-            FoodSetupField(label("Ingredient quantity per complete recipe yield (its exact base unit)", "كمية المكون لكل ناتج وصفة كامل — بوحدته الأساسية الدقيقة"),
+            FoodSetupField(posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar),
                 component.quantity, 64, enabled, true) { quantity -> edit(value.copy(ingredients = value.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })) }
             OutlinedButton(onClick = { edit(value.copy(ingredients = value.ingredients.filterNot { it.id == component.id })) },
-                enabled = enabled && value.ingredients.size > 1, modifier = Modifier.touchTarget()) { Text(label("Remove this unsigned ingredient line", "إزالة سطر المكون غير الموقع")) }
+                enabled = enabled && value.ingredients.size > 1, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar)) }
         }
     }
     OutlinedButton(onClick = { edit(value.copy(ingredients = value.ingredients + FoodIngredientEditor())) },
-        enabled = enabled && value.ingredients.size < 16, modifier = Modifier.touchTarget()) { Text(label("Add ingredient (up to 16)", "إضافة مكون — حتى 16")) }
+        enabled = enabled && value.ingredients.size < 16, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_add_ingredient_up_to_16_en, Res.string.pos_food_add_ingredient_up_to_16_ar)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit: (FoodStationEditor) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    SectionHeading(label("Kitchen station configuration", "إعداد محطة المطبخ"))
-    FoodSetupField(label("English name", "الاسم بالإنجليزية"), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
-    FoodSetupField(label("Arabic name", "الاسم بالعربية"), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }
+    SectionHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
+    FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
+    FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LocalFoodConfigurationStationMode.entries.forEach { mode -> FilterChip(value.mode == mode,
             { edit(value.copy(mode = mode, confirmed = false)) }, enabled = enabled && value.expectedStorageRevision == null,
             label = { Text(mode.name) }, modifier = Modifier.touchTarget()) }
     }
-    Text(label("Existing modes/retirement require draining and reconciliation; this template only creates stations or changes existing names. PAPER does not qualify a printer or assert physical printing.",
-        "يتطلب تغيير الوضع أو إيقاف محطة قائمة تفريغ العمل والمعالجة؛ ينشئ هذا القالب المحطات أو يغير أسماء القائمة فقط. PAPER لا يعتمد طابعة أو يؤكد طباعة فعلية."))
-    FoodSetupCheck(label("I confirm this station name/mode; branch KITCHEN_TASK / ADMINISTER is rechecked.",
-        "أؤكد اسم المحطة ووضعها؛ تُراجع صلاحية الفرع KITCHEN_TASK / ADMINISTER."), value.confirmed, enabled) { edit(value.copy(confirmed = it)) }
+    Text(posText(Res.string.pos_food_existing_modes_retirement_require_dr_en, Res.string.pos_food_existing_modes_retirement_require_dr_ar))
+    FoodSetupCheck(posText(Res.string.pos_food_i_confirm_this_station_name_mode_bra_en, Res.string.pos_food_i_confirm_this_station_name_mode_bra_ar), value.confirmed, enabled) { edit(value.copy(confirmed = it)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -682,13 +650,12 @@ private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit
 private fun FoodRouteTemplate(value: FoodRouteEditor, enabled: Boolean, edit: (FoodRouteEditor) -> Unit,
     recipe: () -> Unit, warehouse: () -> Unit, station: (DomainId) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    SectionHeading(label("Complete recipe → station / warehouse routing", "توجيه كامل من الوصفة إلى المحطات والمخزن"))
+    SectionHeading(posText(Res.string.pos_food_complete_recipe_station_warehouse_ro_en, Res.string.pos_food_complete_recipe_station_warehouse_ro_ar))
     OutlinedButton(onClick = recipe, enabled = enabled && value.expectedStorageRevision == null, modifier = Modifier.touchTarget()) {
-        Text(label("Choose actually activated current recipe", "اختيار وصفة حالية مُفعّلة فعلًا")) }
+        Text(posText(Res.string.pos_food_choose_actually_activated_current_re_en, Res.string.pos_food_choose_actually_activated_current_re_ar)) }
     value.recipe?.let { selected ->
         Text(language.text(selected.names))
-        IdentifierText(label("Recipe / domain revision / storage revision", "الوصفة ومراجعة النطاق ومراجعة التخزين"),
+        IdentifierText(posResolvedText(language, Res.string.pos_food_recipe_domain_revision_storage_revis_en, Res.string.pos_food_recipe_domain_revision_storage_revis_ar),
             "${selected.id.value} / ${selected.revision.value} / ${selected.storageRevision.value}")
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -700,43 +667,37 @@ private fun FoodRouteTemplate(value: FoodRouteEditor, enabled: Boolean, edit: (F
             label = { Text(channel.name) }, modifier = Modifier.touchTarget()) }
     }
     OutlinedButton(onClick = warehouse, enabled = enabled, modifier = Modifier.touchTarget()) {
-        Text(label("Choose actual ingredient stock warehouse", "اختيار مخزن مكونات الطعام الفعلي")) }
-    value.warehouse?.let { Text(language.text(it.names)); IdentifierText(label("Warehouse / storage revision", "المخزن ومراجعة التخزين"), "${it.id.value} / ${it.storageRevision.value}") }
+        Text(posText(Res.string.pos_food_choose_actual_ingredient_stock_wareh_en, Res.string.pos_food_choose_actual_ingredient_stock_wareh_ar)) }
+    value.warehouse?.let { Text(language.text(it.names)); IdentifierText(posResolvedText(language, Res.string.pos_food_warehouse_storage_revision_en, Res.string.pos_food_warehouse_storage_revision_ar), "${it.id.value} / ${it.storageRevision.value}") }
     value.recipe?.routeKeys?.forEach { routeKey ->
-        IdentifierText(label("Required route key", "مفتاح المسار المطلوب"), routeKey.value)
-        value.targets[routeKey]?.let { Text(language.text(it.names)); IdentifierText(label("Station / storage revision", "المحطة ومراجعة التخزين"), "${it.id.value} / ${it.storageRevision.value}") }
+        IdentifierText(posResolvedText(language, Res.string.pos_food_required_route_key_en, Res.string.pos_food_required_route_key_ar), routeKey.value)
+        value.targets[routeKey]?.let { Text(language.text(it.names)); IdentifierText(posResolvedText(language, Res.string.pos_food_station_storage_revision_en, Res.string.pos_food_station_storage_revision_ar), "${it.id.value} / ${it.storageRevision.value}") }
         OutlinedButton(onClick = { station(routeKey) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(label("Choose actual station for this exact key", "اختيار محطة فعلية لهذا المفتاح الدقيق")) }
+            Text(posResolvedText(language, Res.string.pos_food_choose_actual_station_for_this_exact_en, Res.string.pos_food_choose_actual_station_for_this_exact_ar)) }
     }
-    Notice(label("Every route key is required; at most 8, without silent truncation. Within each complete choice, separate route keys need separate stations. Existing recipe/activity/channel identity is immutable. Stock opening/receiving and hardware checks are separate.",
-        "كل مفتاح مسار مطلوب؛ حتى 8 دون اختصار صامت. تحتاج المفاتيح المنفصلة داخل كل اختيار كامل إلى محطات منفصلة. لا تتغير هوية الوصفة والنشاط والقناة القائمة. الجرد الافتتاحي والاستلام وفحص المعدات منفصلة."))
-    FoodSetupCheck(label("I confirm ALL selected recipe keys, stations, warehouse and channel; current WAREHOUSE_CONFIGURE / ADMINISTER is rechecked.",
-        "أؤكد كل مفاتيح الوصفة والمحطات والمخزن والقناة المختارة؛ تُراجع صلاحية WAREHOUSE_CONFIGURE / ADMINISTER الحالية."),
+    Notice(posText(Res.string.pos_food_every_route_key_is_required_at_most_en, Res.string.pos_food_every_route_key_is_required_at_most_ar))
+    FoodSetupCheck(posText(Res.string.pos_food_i_confirm_all_selected_recipe_keys_s_en, Res.string.pos_food_i_confirm_all_selected_recipe_keys_s_ar),
         value.confirmed, enabled) { edit(value.copy(confirmed = it)) }
 }
 
 @Composable
 private fun FoodRecipePreview(value: LocalFoodRecipePreview) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    IdentifierText(label("Recipe / genuinely signed recipe revision", "الوصفة ومراجعتها الموقعة فعلًا"), "${value.recipeId.value} / ${value.revision.value}")
-    IdentifierText(label("Output SKU / genuinely signed SKU revision", "صنف المنتج ومراجعته الموقعة فعلًا"), "${value.outputSkuId.value} / ${value.outputSkuRevision.value}")
-    Text(label("Yield ${language.foodQuantity(value.yieldQuantity)}; portion ${language.foodQuantity(value.portionQuantity)}; active ${value.active}.",
-        "الناتج ${language.foodQuantity(value.yieldQuantity)}؛ الحصة ${language.foodQuantity(value.portionQuantity)}؛ نشط ${value.active}."))
-    IdentifierText(label("Output base unit / precision", "الوحدة الأساسية للمنتج ودقتها"), "${value.portionQuantity.unitId.value} / ${value.portionQuantity.scale}")
+    IdentifierText(posText(Res.string.pos_food_recipe_genuinely_signed_recipe_revis_en, Res.string.pos_food_recipe_genuinely_signed_recipe_revis_ar), "${value.recipeId.value} / ${value.revision.value}")
+    IdentifierText(posText(Res.string.pos_food_output_sku_genuinely_signed_sku_revi_en, Res.string.pos_food_output_sku_genuinely_signed_sku_revi_ar), "${value.outputSkuId.value} / ${value.outputSkuRevision.value}")
+    Text(posText(Res.string.pos_food_yield_portion_active_en, Res.string.pos_food_yield_portion_active_ar, language.foodQuantity(value.yieldQuantity), language.foodQuantity(value.portionQuantity), value.active))
+    IdentifierText(posText(Res.string.pos_food_output_base_unit_precision_en, Res.string.pos_food_output_base_unit_precision_ar), "${value.portionQuantity.unitId.value} / ${value.portionQuantity.scale}")
     value.choices.forEach { choice ->
         Text(language.text(choice.names), style = MaterialTheme.typography.titleSmall)
-        IdentifierText(label("Complete choice / pricing SKU", "الاختيار الكامل وصنف التسعير"), "${choice.id.value} / ${choice.pricingSkuId.value}")
-        Text(label("Modifiers: ${if (choice.modifierIds.isEmpty()) "NONE" else choice.modifierIds.joinToString { it.value }}",
-            "الإضافات: ${if (choice.modifierIds.isEmpty()) "لا توجد" else choice.modifierIds.joinToString { it.value }}"))
+        IdentifierText(posResolvedText(language, Res.string.pos_food_complete_choice_pricing_sku_en, Res.string.pos_food_complete_choice_pricing_sku_ar), "${choice.id.value} / ${choice.pricingSkuId.value}")
+        Text(posResolvedText(language, Res.string.pos_food_modifiers_en, Res.string.pos_food_modifiers_ar, if (choice.modifierIds.isEmpty()) "NONE" else choice.modifierIds.joinToString { it.value }, if (choice.modifierIds.isEmpty()) "لا توجد" else choice.modifierIds.joinToString { it.value }))
         choice.ingredients.forEach { component ->
-            IdentifierText(label("Ingredient component / SKU / signed revision", "عنصر المكون وصنفه ومراجعته الموقعة"),
+            IdentifierText(posResolvedText(language, Res.string.pos_food_ingredient_component_sku_signed_revi_en, Res.string.pos_food_ingredient_component_sku_signed_revi_ar),
                 "${component.componentId.value} / ${component.skuId.value} / ${component.skuRevision.value}")
-            Text(label("Per yield ${language.foodQuantity(component.quantityPerYield)} · precision ${component.quantityPerYield.scale}",
-                "لكل ناتج ${language.foodQuantity(component.quantityPerYield)} · الدقة ${component.quantityPerYield.scale}"))
-            IdentifierText(label("Exact ingredient base unit", "الوحدة الأساسية الدقيقة للمكون"), component.quantityPerYield.unitId.value)
+            Text(posResolvedText(language, Res.string.pos_food_per_yield_precision_en, Res.string.pos_food_per_yield_precision_ar, language.foodQuantity(component.quantityPerYield), component.quantityPerYield.scale))
+            IdentifierText(posResolvedText(language, Res.string.pos_food_exact_ingredient_base_unit_en, Res.string.pos_food_exact_ingredient_base_unit_ar), component.quantityPerYield.unitId.value)
         }
-        choice.routeKeys.forEach { IdentifierText(label("Exact company route key", "مفتاح مسار الشركة الدقيق"), it.value) }
+        choice.routeKeys.forEach { IdentifierText(posResolvedText(language, Res.string.pos_food_exact_company_route_key_en, Res.string.pos_food_exact_company_route_key_ar), it.value) }
     }
 }
 
@@ -744,9 +705,9 @@ private fun FoodRecipePreview(value: LocalFoodRecipePreview) {
 private fun FoodSetupSku(value: LocalFoodSkuSource) {
     val language = LocalAppLanguage.current
     Text(language.text(value.names))
-    IdentifierText(language.text(LocalText("Actual SKU / signed revision / storage revision", "الصنف الفعلي ومراجعته الموقعة ومراجعة تخزينه")),
+    IdentifierText(posText(Res.string.pos_food_actual_sku_signed_revision_storage_r_en, Res.string.pos_food_actual_sku_signed_revision_storage_r_ar),
         "${value.id.value} / ${value.skuRevision.value} / ${value.storageRevision.value}")
-    IdentifierText(language.text(LocalText("Exact base unit / precision", "الوحدة الأساسية الدقيقة ودقتها")), "${value.baseUnitId.value} / ${value.quantityScale}")
+    IdentifierText(posText(Res.string.pos_food_exact_base_unit_precision_en, Res.string.pos_food_exact_base_unit_precision_ar), "${value.baseUnitId.value} / ${value.quantityScale}")
     Text("${value.fulfillment?.name ?: "UNSUPPORTED"} · ${value.tracking?.name ?: "UNSUPPORTED"} · canSell=${value.canSell} · canPurchase=${value.canPurchase}")
 }
 @Composable

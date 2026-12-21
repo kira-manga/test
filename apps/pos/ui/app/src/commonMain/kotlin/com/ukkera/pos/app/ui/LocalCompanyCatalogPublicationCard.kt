@@ -63,6 +63,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlin.text.CharacterCodingException
+import com.ukkera.pos.app.resources.*
 
 /** Same-entry data only. Lazy-list disposal or adapter renewal must not lose original IDs. */
 internal class LocalCompanyCatalogEntryDrafts {
@@ -103,8 +104,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     val gateway = remember(session, attachmentKey) { session.companyCatalog }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(language.text(LocalText("Native local company publication is unavailable. No unsigned catalog or employee-chosen signing key is accepted.",
-            "إصدار الشركة المحلية الأصلي غير متاح. لا يُقبل كتالوج غير موقع أو مفتاح توقيع يختاره الموظف.")), caution = true)
+        Notice(posText(Res.string.pos_admin_native_local_company_publication_is_en, Res.string.pos_admin_native_local_company_publication_is_ar), caution = true)
         return
     }
     val scope = rememberCoroutineScope()
@@ -166,8 +166,7 @@ internal fun LocalCompanyCatalogPublicationCard(
             is LocalCompanyCatalogReviewResult.Completed -> {
                 retainedActionId = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null; headSecret = ""; approvedExact = false
-                notice = LocalText("The original company signing completed. Branch activation is separate; no stock or sale has been created by signing.",
-                    "اكتمل توقيع الشركة الأصلي. تفعيل الفرع خطوة منفصلة؛ التوقيع لا ينشئ مخزونًا أو بيعًا.")
+                notice = posLocalText(Res.string.pos_admin_the_original_company_signing_complet_en, Res.string.pos_admin_the_original_company_signing_complet_ar)
             }
             is LocalCompanyCatalogReviewResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
@@ -231,22 +230,18 @@ internal fun LocalCompanyCatalogPublicationCard(
         if (parentReady && !initialStatusRequested && !working) readStatus()
     }
     val ready = parentReady && !working && owns()
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceWhite, border = BorderStroke(1.dp, Outline), shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CardHeading(
-                title = label("Add & publish product", "إضافة منتج ونشره"),
-                subtitle = label(
-                    "Enter basic product details, sign as store head, then activate for this branch.",
-                    "أدخل بيانات المنتج الأساسية ثم اعتمده بصفتك رئيس الشركة وفعّله للفرع.",
-                ),
+                title = posText(Res.string.pos_admin_add_publish_product_en, Res.string.pos_admin_add_publish_product_ar),
+                subtitle = posText(Res.string.pos_admin_enter_basic_product_details_sign_as_en, Res.string.pos_admin_enter_basic_product_details_sign_as_ar),
             )
             if (working) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 val progressText = if (workingIsRead) {
-                    label("Loading product drafts…", "جارٍ تحميل مسودات المنتجات…")
+                    posText(Res.string.pos_admin_loading_product_drafts_en, Res.string.pos_admin_loading_product_drafts_ar)
                 } else {
-                    label("Saving product details…", "جارٍ حفظ بيانات المنتج…")
+                    posText(Res.string.pos_admin_saving_product_details_en, Res.string.pos_admin_saving_product_details_ar)
                 }
                 Text(progressText,
                     style = MaterialTheme.typography.bodySmall, color = Muted,
@@ -254,13 +249,12 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
             problem?.let { Notice(localProblem(it), caution = true) }
             nativeProblem?.let {
-                Text(label("Native result: ${it.name}. Read the original retained action before any continuation.",
-                    "النتيجة الأصلية: ${it.name}. اقرأ الإجراء الأصلي المحفوظ قبل أي متابعة."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(posResolvedText(language, Res.string.pos_admin_native_result_read_the_original_reta_en, Res.string.pos_admin_native_result_read_the_original_reta_ar, it.name), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             notice?.let { Notice(language.text(it), caution = true) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
-                    text = label("Add new product", "إضافة منتج جديد"),
+                    text = posText(Res.string.pos_admin_add_new_product_en, Res.string.pos_admin_add_new_product_ar),
                     glyph = Glyph.PLUS,
                     onClick = {
                         if (callbackCurrent() && ready && mayStartNew && status?.mayPrepareNewItem == true) {
@@ -279,7 +273,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                     enabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null,
                 )
                 PosSecondaryButton(
-                    text = label("Saved drafts", "المسودات المحفوظة"),
+                    text = posText(Res.string.pos_admin_saved_drafts_en, Res.string.pos_admin_saved_drafts_ar),
                     glyph = Glyph.REFRESH,
                     onClick = { readStatus() },
                     enabled = !working && parentReady,
@@ -292,7 +286,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                 })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
-                        text = label("Retain exact proposal and review — NOT sign", "حفظ الاقتراح الدقيق ومراجعته — دون توقيع"),
+                        text = posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_not_en, Res.string.pos_admin_retain_exact_proposal_and_review_not_ar),
                         glyph = Glyph.CHECK,
                         onClick = {
                             if (!callbackCurrent() || working || !latestParentReady) return@PosPrimaryButton
@@ -319,24 +313,22 @@ internal fun LocalCompanyCatalogPublicationCard(
                         enabled = ready && draft.complete && mayStartNew,
                     )
                     PosSecondaryButton(
-                        text = label("Cancel", "إلغاء"),
+                        text = posResolvedText(language, Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
                         onClick = {
                             if (callbackCurrent() && ready) {
                                 editor = null; syncGuard()
-                                notice = LocalText("Draft closed. Any saved proposal remains in Saved drafts.",
-                                    "أُغلقت المسودة. تبقى أي مسودة محفوظة ضمن المسودات المحفوظة.")
+                                notice = posLocalText(Res.string.pos_admin_draft_closed_any_saved_proposal_rema_en, Res.string.pos_admin_draft_closed_any_saved_proposal_rema_ar)
                             }
                         },
                         enabled = ready && !draft.frozen,
                     )
                 }
-                if (draft.frozen) Notice(label("This proposal is frozen after retention was requested. Retry these exact bytes or read its original retained publication; no revision/signature is reconstructed.",
-                    "جُمِّد هذا الاقتراح بعد طلب حفظه. أعد محاولة هذه البيانات الدقيقة أو اقرأ إصداره الأصلي المحفوظ؛ لا تُعاد صياغة مراجعة أو توقيع."), caution = true)
+                if (draft.frozen) Notice(posResolvedText(language, Res.string.pos_admin_this_proposal_is_frozen_after_retent_en, Res.string.pos_admin_this_proposal_is_frozen_after_retent_ar), caution = true)
             }
 
             if (review == null && completed == null) retainedActionId?.let { original ->
                 PosSecondaryButton(
-                    text = label("Read SAME original publication before continuing", "قراءة الإصدار الأصلي نفسه قبل المتابعة"),
+                    text = posResolvedText(language, Res.string.pos_admin_read_same_original_publication_befor_en, Res.string.pos_admin_read_same_original_publication_befor_ar),
                     onClick = {
                         runAction(isRead = true) {
                             val result = gateway.review(original)
@@ -350,36 +342,32 @@ internal fun LocalCompanyCatalogPublicationCard(
 
             review?.let { exact ->
                 CardHeading(
-                    title = label("Approve & sign product", "اعتماد وتوقيع المنتج"),
-                    subtitle = label(
-                        "Company: ${exact.displayAction.companyName} · Approver: ${exact.displayAction.headName} (${exact.displayAction.headLogin})",
-                        "الشركة: ${exact.displayAction.companyName} · المعتمد: ${exact.displayAction.headName} (${exact.displayAction.headLogin})",
-                    ),
+                    title = posResolvedText(language, Res.string.pos_admin_approve_sign_product_en, Res.string.pos_admin_approve_sign_product_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_admin_company_approver_en, Res.string.pos_admin_company_approver_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin),
                 )
                 CompanySkuPreview(exact.preview)
                 ExpandableDetailsSection(
-                    title = label("Cryptographic proof details", "تفاصيل التوقيع والتحقق الرقمي"),
+                    title = posResolvedText(language, Res.string.pos_admin_cryptographic_proof_details_en, Res.string.pos_admin_cryptographic_proof_details_ar),
                     initiallyExpanded = false,
                 ) {
-                    IdentifierText(label("Original native action", "الإجراء الأصلي"), exact.displayAction.originalActionId.value)
-                    IdentifierText(label("Endorsed signing key identity", "معرف مفتاح التوقيع المجاز"), exact.displayAction.signingKeyId.value)
-                    IdentifierText(label("Company / organization", "الشركة أو المؤسسة"),
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_endorsed_signing_key_identity_en, Res.string.pos_admin_endorsed_signing_key_identity_ar), exact.displayAction.signingKeyId.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_company_organization_en, Res.string.pos_admin_company_organization_ar),
                         "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                    IdentifierText(label("Root fingerprint", "بصمة جذر الثقة"), exact.displayAction.rootFingerprint)
-                    IdentifierText(label("Content SHA-256", "بصمة المحتوى SHA-256"), exact.displayAction.proposal.contentDigest.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), exact.displayAction.rootFingerprint)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_content_sha_256_en, Res.string.pos_admin_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
                 }
                 OutlinedTextField(headLogin, { if (callbackCurrent() && ready && it.length <= 128) headLogin = it },
-                    label = { Text(label("Company head login", "اسم دخول رئيس الشركة")) }, singleLine = true,
+                    label = { Text(posText(Res.string.pos_admin_company_head_login_en, Res.string.pos_admin_company_head_login_ar)) }, singleLine = true,
                     enabled = ready, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (callbackCurrent() && ready && it.length <= 256) headSecret = it },
-                    label = { Text(label("Company head password", "كلمة مرور رئيس الشركة")) }, singleLine = true,
+                    label = { Text(posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar)) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     enabled = ready, modifier = Modifier.fillMaxWidth())
-                CompanyCheck(label("I approve this product, price, and tax details.",
-                    "أوافق على بيانات هذا المنتج وسعره وضريبته بدقة."), approvedExact, ready) { approvedExact = it }
+                CompanyCheck(posResolvedText(language, Res.string.pos_admin_i_approve_this_product_price_and_tax_en, Res.string.pos_admin_i_approve_this_product_price_and_tax_ar), approvedExact, ready) { approvedExact = it }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
-                        text = label("Approve & sign product", "اعتماد وتوقيع المنتج"),
+                        text = posResolvedText(language, Res.string.pos_admin_approve_sign_product_en, Res.string.pos_admin_approve_sign_product_ar),
                         glyph = Glyph.SHIELD,
                         onClick = {
                             val password = headSecret.toCharArray(); headSecret = ""; approvedExact = false
@@ -397,7 +385,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                         enabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank(),
                     )
                     PosSecondaryButton(
-                        text = label("Refresh review", "تحديث المراجعة"),
+                        text = posResolvedText(language, Res.string.pos_admin_refresh_review_en, Res.string.pos_admin_refresh_review_ar),
                         onClick = {
                             headSecret = ""; approvedExact = false
                             runAction(isRead = true) {
@@ -413,15 +401,12 @@ internal fun LocalCompanyCatalogPublicationCard(
 
             completed?.let { signed ->
                 CardHeading(
-                    title = label("Signed — ready to activate in branch", "تم التوقيع — جاهز للتفعيل في الفرع"),
-                    subtitle = label(
-                        "Stage branch activation below to make this product live on registers.",
-                        "احفظ تفعيل الفرع أدناه ليصبح المنتج متاحًا للبيع على نقاط البيع.",
-                    ),
+                    title = posResolvedText(language, Res.string.pos_admin_signed_ready_to_activate_in_branch_en, Res.string.pos_admin_signed_ready_to_activate_in_branch_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_below_to_mak_en, Res.string.pos_admin_stage_branch_activation_below_to_mak_ar),
                 )
                 CompanySkuPreview(signed.preview)
                 PosPrimaryButton(
-                    text = label("Stage branch activation — no signing or stock", "حفظ تفعيل الفرع — دون توقيع أو مخزون"),
+                    text = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_no_signing_o_en, Res.string.pos_admin_stage_branch_activation_no_signing_o_ar),
                     glyph = Glyph.CHECK,
                     onClick = {
                         runAction {
@@ -429,15 +414,13 @@ internal fun LocalCompanyCatalogPublicationCard(
                             currentCoroutineContext().ensureActive()
                             if (owns()) when (result) {
                                 is LocalStageResult.Staged -> {
-                                    notice = LocalText("Branch activation staged. Submit it in Pending operations below to publish live.",
-                                        "حُفظ طلب التفعيل. أرسله من العمليات المعلّقة أدناه لنشره مباشرةً.")
+                                    notice = posLocalText(Res.string.pos_admin_branch_activation_staged_submit_it_i_en, Res.string.pos_admin_branch_activation_staged_submit_it_i_ar)
                                     pendingRefreshRequested = true
                                 }
                                 is LocalStageResult.NotStaged -> unavailable(result.problem)
                                 is LocalStageResult.Uncertain -> {
                                     unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-                                    notice = LocalText("Activation retention is uncertain. Check Pending operations below before retrying.",
-                                        "حفظ التفعيل غير مؤكد. راجع العمليات المعلّقة أدناه قبل إعادة المحاولة.")
+                                    notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
                                     pendingRefreshRequested = true
                                 }
                             }
@@ -449,7 +432,7 @@ internal fun LocalCompanyCatalogPublicationCard(
 
             status?.takeIf { it.references.isNotEmpty() }?.let { retained ->
                 ExpandableDetailsSection(
-                    title = label("Saved product proposals (${retained.references.size})", "مسودات المنتجات المحفوظة (${retained.references.size})"),
+                    title = posResolvedText(language, Res.string.pos_admin_saved_product_proposals_en, Res.string.pos_admin_saved_product_proposals_ar, retained.references.size),
                     initiallyExpanded = false,
                 ) {
                     retained.references.drop(page * 8).take(8).forEach { reference ->
@@ -464,7 +447,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                             }
                             if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
                                 PosSecondaryButton(
-                                    text = label("Open", "فتح"),
+                                    text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
                                     onClick = {
                                         runAction(isRead = true) {
                                             val result = gateway.review(reference.originalActionId)
@@ -478,8 +461,8 @@ internal fun LocalCompanyCatalogPublicationCard(
                         }
                     }
                     if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PosSecondaryButton(text = label("Previous", "السابق"), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
-                        PosSecondaryButton(text = label("Next", "التالي"), onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size)
+                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
+                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size)
                     }
                 }
             }
@@ -647,68 +630,66 @@ private fun validOptionalReturnPromiseDays(content: String, minimum: Int, maximu
 @Composable
 private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit: (CompanySkuEditor) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
 
     // --- SIMPLE RETAIL PRODUCT FORM (EVERYDAY STORE OWNER FIELDS ONLY) ---
-    CompanyField(label("Product name (English)", "اسم المنتج بالإنجليزية"), value.englishName, 160, enabled) { edit(value.copy(englishName = it)) }
-    CompanyField(label("Product name (Arabic, optional)", "اسم المنتج بالعربية (اختياري)"), value.arabicName, 160, enabled) { edit(value.copy(arabicName = it)) }
+    CompanyField(posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar), value.englishName, 160, enabled) { edit(value.copy(englishName = it)) }
+    CompanyField(posText(Res.string.pos_admin_product_name_arabic_optional_en, Res.string.pos_admin_product_name_arabic_optional_ar), value.arabicName, 160, enabled) { edit(value.copy(arabicName = it)) }
 
-    CompanyField(label("Selling price (EGP)", "سعر البيع (جنيه)"), value.price, 64, enabled, decimal = true) { edit(value.copy(price = it)) }
+    CompanyField(posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar), value.price, 64, enabled, decimal = true) { edit(value.copy(price = it)) }
 
-    Text(label("Sold by (unit)", "وحدة البيع"), style = MaterialTheme.typography.labelMedium, color = Muted)
+    Text(posText(Res.string.pos_admin_sold_by_unit_en, Res.string.pos_admin_sold_by_unit_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PosChip(
             selected = value.baseUnitCode == "EA" && value.unitDimension == UnitDimension.COUNT && value.quantityScale == 0,
             enabled = enabled,
             onClick = { edit(value.copy(baseUnitCode = "EA", unitDimension = UnitDimension.COUNT, baseMaximumScale = 0, quantityScale = 0)) },
-            label = label("Piece / Each", "قطعة / حبة"),
+            label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
         )
         PosChip(
             selected = value.baseUnitCode == "KG" && value.unitDimension == UnitDimension.MASS,
             enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
             onClick = { edit(value.copy(baseUnitCode = "KG", unitDimension = UnitDimension.MASS, baseMaximumScale = 3, quantityScale = 3)) },
-            label = label("Kilogram (kg)", "كيلوجرام"),
+            label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
         )
         PosChip(
             selected = value.baseUnitCode == "L" && value.unitDimension == UnitDimension.VOLUME,
             enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
             onClick = { edit(value.copy(baseUnitCode = "L", unitDimension = UnitDimension.VOLUME, baseMaximumScale = 3, quantityScale = 3)) },
-            label = label("Liter (L)", "لتر"),
+            label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
         )
     }
 
-    Text(label("Tax", "الضريبة"), style = MaterialTheme.typography.labelMedium, color = Muted)
+    Text(posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PosChip(
             selected = value.taxPercent == "14" && value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
             enabled = enabled,
             onClick = { edit(value.copy(taxCategory = "VAT_STANDARD", taxPercent = "14", inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) },
-            label = label("14% VAT (Included)", "ضريبة 14% شاملة"),
+            label = posText(Res.string.pos_admin_s_14_vat_included_en, Res.string.pos_admin_s_14_vat_included_ar),
         )
         PosChip(
             selected = value.taxPercent == "14" && value.inclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
             enabled = enabled,
             onClick = { edit(value.copy(taxCategory = "VAT_STANDARD", taxPercent = "14", inclusion = LocalCompanyPriceTaxInclusion.EXCLUDED, taxConfirmed = false)) },
-            label = label("14% VAT (Added)", "ضريبة 14% مضافة"),
+            label = posText(Res.string.pos_admin_s_14_vat_added_en, Res.string.pos_admin_s_14_vat_added_ar),
         )
         PosChip(
             selected = value.taxPercent == "0" && value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
             enabled = enabled,
             onClick = { edit(value.copy(taxCategory = "EXEMPT", taxPercent = "0", inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) },
-            label = label("0% Tax-Exempt", "معفى من الضريبة 0%"),
+            label = posText(Res.string.pos_admin_s_0_tax_exempt_en, Res.string.pos_admin_s_0_tax_exempt_ar),
         )
     }
 
-    CompanyField(label("SKU code (e.g. WATER01)", "رمز الصنف (مثل WATER01)"), value.code, 96, enabled) { edit(value.copy(code = it)) }
+    CompanyField(posText(Res.string.pos_admin_sku_code_e_g_water01_en, Res.string.pos_admin_sku_code_e_g_water01_ar), value.code, 96, enabled) { edit(value.copy(code = it)) }
     OutlinedTextField(value.barcodes, { if (it.length <= 4127) edit(value.copy(barcodes = it)) },
-        label = { Text(label("Barcode (optional)", "الباركود (اختياري)")) },
+        label = { Text(posText(Res.string.pos_admin_barcode_optional_en, Res.string.pos_admin_barcode_optional_ar)) },
         enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
 
     if (value.template == CompanySkuTemplate.RETAIL) {
-        CompanyCheck(label("Available for purchasing & restocking", "متاح للشراء وإعادة التخزين"), value.canPurchase, enabled) { edit(value.copy(canPurchase = it)) }
+        CompanyCheck(posText(Res.string.pos_admin_available_for_purchasing_restocking_en, Res.string.pos_admin_available_for_purchasing_restocking_ar), value.canPurchase, enabled) { edit(value.copy(canPurchase = it)) }
     }
-    CompanyCheck(label("I confirm the tax rate and price inclusion above.",
-        "أؤكد نسبة الضريبة وتضمينها في السعر أعلاه."), value.taxConfirmed, enabled) { edit(value.copy(taxConfirmed = it)) }
+    CompanyCheck(posText(Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_en, Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_ar), value.taxConfirmed, enabled) { edit(value.copy(taxConfirmed = it)) }
 
     // --- ADVANCED / TECHNICAL OPTIONS (COLLAPSED BY DEFAULT FOR EVERYDAY RETAIL, AUTO-EXPANDED FOR PACK/UNIT AUTHORING) ---
     val initiallyAdvanced = remember(value.publicationId) {
@@ -724,11 +705,8 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
     }
     val advancedActive = initiallyAdvanced || value.packEnabled
     ExpandableDetailsSection(
-        title = label("Advanced product options", "خيارات المنتج المتقدمة"),
-        subtitle = label(
-            "Product type, variants, custom tax, pack units, lot/serial tracking, deposits & returns",
-            "نوع المنتج والمتغيرات والضريبة المخصصة والعبوات والتتبع بالدفعة أو الرقم التسلسلي والمرتجعات",
-        ),
+        title = posText(Res.string.pos_admin_advanced_product_options_en, Res.string.pos_admin_advanced_product_options_ar),
+        subtitle = posText(Res.string.pos_admin_product_type_variants_custom_tax_pac_en, Res.string.pos_admin_product_type_variants_custom_tax_pac_ar),
         initiallyExpanded = advancedActive,
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -738,16 +716,16 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                         LocalCompanyStockTracking.QUANTITY else value.tracking, requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT)) },
                     enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
                     label = { Text(when (template) {
-                        CompanySkuTemplate.RETAIL -> label("Retail stocked SKU", "صنف مخزون للتجزئة")
-                        CompanySkuTemplate.INGREDIENT -> label("Raw ingredient", "مكوّن خام")
-                        CompanySkuTemplate.FOOD_OUTPUT -> label("Made-to-order output", "منتج طعام حسب الطلب")
+                        CompanySkuTemplate.RETAIL -> posText(Res.string.pos_admin_retail_stocked_sku_en, Res.string.pos_admin_retail_stocked_sku_ar)
+                        CompanySkuTemplate.INGREDIENT -> posText(Res.string.pos_admin_raw_ingredient_en, Res.string.pos_admin_raw_ingredient_ar)
+                        CompanySkuTemplate.FOOD_OUTPUT -> posText(Res.string.pos_admin_made_to_order_output_en, Res.string.pos_admin_made_to_order_output_ar)
                     }) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyField(label("Exact base-unit identity (lowercase UUID)", "معرف الوحدة الأساسية الدقيق — UUID صغير الأحرف"),
+        CompanyField(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
             value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
-        CompanyField(label("Exact base-unit code", "رمز الوحدة الأساسية الدقيق"), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
-        Text(label("Explicit unit dimension", "البُعد الصريح للوحدة"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        CompanyField(posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
+        Text(posText(Res.string.pos_admin_explicit_unit_dimension_en, Res.string.pos_admin_explicit_unit_dimension_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UnitDimension.entries.forEach { dimension ->
                 FilterChip(value.unitDimension == dimension, { edit(value.copy(unitDimension = dimension)) },
@@ -756,44 +734,44 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                     label = { Text(unitDimensionText(dimension, language)) }, modifier = Modifier.touchTarget())
             }
         }
-        Text(label("Base-unit maximum decimal precision", "أقصى دقة عشرية للوحدة الأساسية"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        Text(posText(Res.string.pos_admin_base_unit_maximum_decimal_precision_en, Res.string.pos_admin_base_unit_maximum_decimal_precision_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..6).forEach { scale ->
                 FilterChip(value.baseMaximumScale == scale, { edit(value.copy(baseMaximumScale = scale)) },
                     enabled = enabled && scale >= value.quantityScale, label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyCheck(label("Add a same-dimension pack/source conversion (optional)", "إضافة تحويل عبوة أو وحدة مصدر ضمن البُعد نفسه — اختياري"),
+        CompanyCheck(posText(Res.string.pos_admin_add_a_same_dimension_pack_source_con_en, Res.string.pos_admin_add_a_same_dimension_pack_source_con_ar),
             value.packEnabled, enabled) { edit(value.copy(packEnabled = it)) }
         if (value.packEnabled) {
-            CompanyField(label("Exact source-unit identity (different from base)", "معرف وحدة المصدر الدقيق — مختلف عن الأساس"),
+            CompanyField(posText(Res.string.pos_admin_exact_source_unit_identity_different_en, Res.string.pos_admin_exact_source_unit_identity_different_ar),
                 value.packUnitIdentity, 36, enabled) { edit(value.copy(packUnitIdentity = it)) }
-            CompanyField(label("Exact source-unit code", "رمز وحدة المصدر الدقيق"), value.packUnitCode, 256, enabled) { edit(value.copy(packUnitCode = it)) }
-            Text(label("Source-unit maximum decimal precision (same dimension as base)", "أقصى دقة عشرية لوحدة المصدر — نفس بُعد الأساس"), style = MaterialTheme.typography.labelMedium, color = Muted)
+            CompanyField(posText(Res.string.pos_admin_exact_source_unit_code_en, Res.string.pos_admin_exact_source_unit_code_ar), value.packUnitCode, 256, enabled) { edit(value.copy(packUnitCode = it)) }
+            Text(posText(Res.string.pos_admin_source_unit_maximum_decimal_precisio_en, Res.string.pos_admin_source_unit_maximum_decimal_precisio_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (0..6).forEach { scale ->
                     FilterChip(value.packMaximumScale == scale, { edit(value.copy(packMaximumScale = scale)) }, enabled = enabled,
                         label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
                 }
             }
-            CompanyField(label("Exact conversion identity — new version 0", "معرف التحويل الدقيق — مراجعة جديدة 0"),
+            CompanyField(posText(Res.string.pos_admin_exact_conversion_identity_new_versio_en, Res.string.pos_admin_exact_conversion_identity_new_versio_ar),
                 value.conversionIdentity, 36, enabled) { edit(value.copy(conversionIdentity = it)) }
-            CompanyField(label("Base units per source unit: positive integer numerator", "وحدات الأساس لكل وحدة مصدر: بسط صحيح موجب"),
+            CompanyField(posText(Res.string.pos_admin_base_units_per_source_unit_positive_en, Res.string.pos_admin_base_units_per_source_unit_positive_ar),
                 value.conversionNumerator, 19, enabled) { edit(value.copy(conversionNumerator = it)) }
-            CompanyField(label("Positive integer denominator", "مقام صحيح موجب"),
+            CompanyField(posText(Res.string.pos_admin_positive_integer_denominator_en, Res.string.pos_admin_positive_integer_denominator_ar),
                 value.conversionDenominator, 19, enabled) { edit(value.copy(conversionDenominator = it)) }
         }
-        CompanyField(label("Custom tax category", "الفئة الضريبية المخصصة"), value.taxCategory, 128, enabled) { edit(value.copy(taxCategory = it, taxConfirmed = false)) }
-        CompanyField(label("Custom tax percentage", "نسبة الضريبة المخصصة"), value.taxPercent, 64, enabled, decimal = true) { edit(value.copy(taxPercent = it, taxConfirmed = false)) }
+        CompanyField(posText(Res.string.pos_admin_custom_tax_category_en, Res.string.pos_admin_custom_tax_category_ar), value.taxCategory, 128, enabled) { edit(value.copy(taxCategory = it, taxConfirmed = false)) }
+        CompanyField(posText(Res.string.pos_admin_custom_tax_percentage_en, Res.string.pos_admin_custom_tax_percentage_ar), value.taxPercent, 64, enabled, decimal = true) { edit(value.copy(taxPercent = it, taxConfirmed = false)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
                 { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) }, enabled = enabled,
-                label = { Text(label("Price includes tax", "السعر شامل الضريبة")) }, modifier = Modifier.touchTarget())
+                label = { Text(posText(Res.string.pos_admin_price_includes_tax_en, Res.string.pos_admin_price_includes_tax_ar)) }, modifier = Modifier.touchTarget())
             FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
                 { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.EXCLUDED, taxConfirmed = false)) }, enabled = enabled,
-                label = { Text(label("Price excludes tax", "السعر غير شامل الضريبة")) }, modifier = Modifier.touchTarget())
+                label = { Text(posText(Res.string.pos_admin_price_excludes_tax_en, Res.string.pos_admin_price_excludes_tax_ar)) }, modifier = Modifier.touchTarget())
         }
-        Text(label("Stock tracking", "تتبع المخزون"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        Text(posText(Res.string.pos_admin_stock_tracking_en, Res.string.pos_admin_stock_tracking_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LocalCompanyStockTracking.entries.forEach { tracking ->
                 FilterChip(value.tracking == tracking,
@@ -805,17 +783,17 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                         CompanySkuTemplate.FOOD_OUTPUT -> tracking == LocalCompanyStockTracking.QUANTITY
                     },
                     label = { Text(when (tracking) {
-                        LocalCompanyStockTracking.QUANTITY -> label("Quantity", "الكمية")
-                        LocalCompanyStockTracking.LOT -> label("Lot / batch", "الدفعة")
-                        LocalCompanyStockTracking.SERIAL -> label("Serial number", "الرقم التسلسلي")
+                        LocalCompanyStockTracking.QUANTITY -> posText(Res.string.pos_admin_quantity_en, Res.string.pos_admin_quantity_ar)
+                        LocalCompanyStockTracking.LOT -> posText(Res.string.pos_admin_lot_batch_en, Res.string.pos_admin_lot_batch_ar)
+                        LocalCompanyStockTracking.SERIAL -> posText(Res.string.pos_admin_serial_number_en, Res.string.pos_admin_serial_number_ar)
                     }) }, modifier = Modifier.touchTarget())
             }
         }
         if (value.tracking == LocalCompanyStockTracking.LOT) {
-            CompanyCheck(label("Require expiry for every received lot", "تاريخ الصلاحية مطلوب لكل دفعة مستلمة"),
+            CompanyCheck(posText(Res.string.pos_admin_require_expiry_for_every_received_lo_en, Res.string.pos_admin_require_expiry_for_every_received_lo_ar),
                 value.requiresExpiry, enabled) { edit(value.copy(requiresExpiry = it)) }
         }
-        Text(label("Decimal places (0 = whole units)", "المنازل العشرية (0 للوحدات الكاملة)"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        Text(posText(Res.string.pos_admin_decimal_places_0_whole_units_en, Res.string.pos_admin_decimal_places_0_whole_units_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..6).forEach { scale ->
                 FilterChip(value.quantityScale == scale, { edit(value.copy(quantityScale = scale)) },
@@ -824,25 +802,25 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                     label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyField(label("Shared product identity (UUID)", "معرف المنتج المشترك (UUID)"),
+        CompanyField(posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar),
             value.productIdentity, 36, enabled) { edit(value.copy(productIdentity = it)) }
-        CompanyCheck(label("Edit shared product metadata & categories", "تعديل بيانات المنتج المشترك والفئات"),
+        CompanyCheck(posText(Res.string.pos_admin_edit_shared_product_metadata_categor_en, Res.string.pos_admin_edit_shared_product_metadata_categor_ar),
             value.defineProduct, enabled) { edit(value.copy(defineProduct = it)) }
         if (value.defineProduct) {
-            CompanyField(label("Product English name", "اسم المنتج بالإنجليزية"), value.productEnglishName, 160, enabled) { edit(value.copy(productEnglishName = it)) }
-            CompanyField(label("Product Arabic name", "اسم المنتج بالعربية"), value.productArabicName, 160, enabled) { edit(value.copy(productArabicName = it)) }
+            CompanyField(posText(Res.string.pos_admin_product_english_name_en, Res.string.pos_admin_product_english_name_ar), value.productEnglishName, 160, enabled) { edit(value.copy(productEnglishName = it)) }
+            CompanyField(posText(Res.string.pos_admin_product_arabic_name_en, Res.string.pos_admin_product_arabic_name_ar), value.productArabicName, 160, enabled) { edit(value.copy(productArabicName = it)) }
             OutlinedTextField(value.productCategories, { if (it.length <= 1183) edit(value.copy(productCategories = it)) },
-                label = { Text(label("Category IDs (one per line)", "معرفات الفئات (واحد لكل سطر)")) },
+                label = { Text(posText(Res.string.pos_admin_category_ids_one_per_line_en, Res.string.pos_admin_category_ids_one_per_line_ar)) },
                 enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
         }
         value.variantAxes.forEachIndexed { index, axis ->
-            Text(label("Variant axis ${index + 1}", "محور المتغير ${index + 1}"))
+            Text(posResolvedText(language, Res.string.pos_admin_variant_axis_en, Res.string.pos_admin_variant_axis_ar, index + 1))
             fun update(changed: CompanyVariantAxisEditor) = edit(value.copy(variantAxes = value.variantAxes.mapIndexed { i, old -> if (i == index) changed else old }))
-            CompanyField(label("Axis identity", "معرف المحور"), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
-            CompanyField(label("Axis code (e.g. size or color)", "رمز المحور (مثل المقاس أو اللون)"), axis.code, 256, enabled) { update(axis.copy(code = it)) }
+            CompanyField(posResolvedText(language, Res.string.pos_admin_axis_identity_en, Res.string.pos_admin_axis_identity_ar), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
+            CompanyField(posResolvedText(language, Res.string.pos_admin_axis_code_e_g_size_or_color_en, Res.string.pos_admin_axis_code_e_g_size_or_color_ar), axis.code, 256, enabled) { update(axis.copy(code = it)) }
             OutlinedTextField(axis.values, { if (it.length <= LocalCompanyProductDraftProfile.MAX_AXIS_VALUES * 257 - 1)
                     update(axis.copy(values = it, selected = axis.selected.takeIf { selected -> selected in it.lines() } ?: "")) },
-                label = { Text(label("Values (one per line)", "القيم (واحدة لكل سطر)")) }, enabled = enabled,
+                label = { Text(posText(Res.string.pos_admin_values_one_per_line_en, Res.string.pos_admin_values_one_per_line_ar)) }, enabled = enabled,
                 modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 axis.values.lines().filter { it.isNotEmpty() }.take(LocalCompanyProductDraftProfile.MAX_AXIS_VALUES).forEach { choice ->
@@ -851,13 +829,13 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                 }
             }
             OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(label("Remove axis", "إزالة المحور"))
+                Text(posResolvedText(language, Res.string.pos_admin_remove_axis_en, Res.string.pos_admin_remove_axis_ar))
             }
         }
         OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes + CompanyVariantAxisEditor())) },
-            enabled = enabled && value.variantAxes.size < 16, modifier = Modifier.touchTarget()) { Text(label("Add variant axis", "إضافة محور متغير")) }
+            enabled = enabled && value.variantAxes.size < 16, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_add_variant_axis_en, Res.string.pos_admin_add_variant_axis_ar)) }
         if (value.defineProduct) {
-            CompanyCheck(label("Declare allowed variant combinations", "عرّف مجموعات المتغيرات المسموح بها"),
+            CompanyCheck(posText(Res.string.pos_admin_declare_allowed_variant_combinations_en, Res.string.pos_admin_declare_allowed_variant_combinations_ar),
                 value.declareAllowedVariantCombinations, enabled) { edit(value.copy(declareAllowedVariantCombinations = it)) }
             if (value.declareAllowedVariantCombinations) {
                 val selectedCombination = value.selectedVariantCombination()
@@ -866,19 +844,19 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                 } }, enabled = enabled && selectedCombination != null &&
                     value.allowedVariantCombinations.size < LocalCompanyProductDraftProfile.MAX_ALLOWED_VARIANT_COMBINATIONS &&
                     value.allowedVariantCombinations.none { row -> row.associate { it.axisId to it.value } == selectedCombination.associate { it.axisId to it.value } },
-                    modifier = Modifier.touchTarget()) { Text(label("Add selected allowed combination", "أضف المجموعة المختارة")) }
+                    modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_add_selected_allowed_combination_en, Res.string.pos_admin_add_selected_allowed_combination_ar)) }
                 value.allowedVariantCombinations.forEachIndexed { index, row ->
-                    Text(label("Allowed combination ${index + 1}", "المجموعة المسموح بها ${index + 1}"))
-                    if (row.isEmpty()) Text(label("Simple product: no variant axes", "منتج بسيط: بلا محاور متغيرات"))
-                    row.forEach { choice -> IdentifierText(label("Axis / value", "المحور / القيمة"),
+                    Text(posResolvedText(language, Res.string.pos_admin_allowed_combination_en, Res.string.pos_admin_allowed_combination_ar, index + 1))
+                    if (row.isEmpty()) Text(posResolvedText(language, Res.string.pos_admin_simple_product_no_variant_axes_en, Res.string.pos_admin_simple_product_no_variant_axes_ar))
+                    row.forEach { choice -> IdentifierText(posResolvedText(language, Res.string.pos_admin_axis_value_en, Res.string.pos_admin_axis_value_ar),
                         "${choice.axisId.value} / ${choice.value.original}") }
                     OutlinedButton({ edit(value.copy(allowedVariantCombinations = value.allowedVariantCombinations.filterIndexed { i, _ -> i != index })) },
-                        enabled = enabled, modifier = Modifier.touchTarget()) { Text(label("Remove combination", "إزالة المجموعة")) }
+                        enabled = enabled, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_combination_en, Res.string.pos_admin_remove_combination_ar)) }
                 }
             }
             value.productAttributes.forEachIndexed { index, attribute ->
                 fun update(changed: CompanyProductAttributeEditor) = edit(value.copy(productAttributes = value.productAttributes.mapIndexed { i, old -> if (i == index) changed else old }))
-                CompanyField(label("Attribute key", "مفتاح السمة"), attribute.key, 256, enabled) { update(attribute.copy(key = it)) }
+                CompanyField(posResolvedText(language, Res.string.pos_admin_attribute_key_en, Res.string.pos_admin_attribute_key_ar), attribute.key, 256, enabled) { update(attribute.copy(key = it)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CompanyAttributeType.entries.forEach { type -> FilterChip(attribute.type == type, { update(attribute.copy(type = type, value = "")) },
                         enabled = enabled, label = { Text(type.name) }, modifier = Modifier.touchTarget()) }
@@ -886,96 +864,88 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
                 if (attribute.type == CompanyAttributeType.FLAG) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("true", "false").forEach { flag -> FilterChip(attribute.value == flag, { update(attribute.copy(value = flag)) },
                         enabled = enabled, label = { Text(flag) }, modifier = Modifier.touchTarget()) }
-                } else CompanyField(label("Attribute value", "قيمة السمة"), attribute.value, 256, enabled,
+                } else CompanyField(posResolvedText(language, Res.string.pos_admin_attribute_value_en, Res.string.pos_admin_attribute_value_ar), attribute.value, 256, enabled,
                     decimal = attribute.type == CompanyAttributeType.DECIMAL) { update(attribute.copy(value = it)) }
                 OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                    Text(label("Remove attribute", "إزالة السمة"))
+                    Text(posResolvedText(language, Res.string.pos_admin_remove_attribute_en, Res.string.pos_admin_remove_attribute_ar))
                 }
             }
             OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes + CompanyProductAttributeEditor())) },
-                enabled = enabled && value.productAttributes.size < 32, modifier = Modifier.touchTarget()) { Text(label("Add typed attribute", "إضافة سمة")) }
+                enabled = enabled && value.productAttributes.size < 32, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_add_typed_attribute_en, Res.string.pos_admin_add_typed_attribute_ar)) }
         }
         if (value.template == CompanySkuTemplate.RETAIL) {
-            CompanyCheck(label("Include a refundable container deposit", "تضمين تأمين عبوة قابل للاسترداد"),
+            CompanyCheck(posText(Res.string.pos_admin_include_a_refundable_container_depos_en, Res.string.pos_admin_include_a_refundable_container_depos_ar),
                 value.containerDepositEnabled, enabled && (value.canAddContainerDeposit || value.containerDepositEnabled)) {
                 edit(value.copy(containerDepositEnabled = it))
             }
             if (value.containerDepositEnabled) {
-                CompanyField(label("Deposit per container (EGP)", "مبلغ التأمين لكل عبوة بالجنيه"),
+                CompanyField(posText(Res.string.pos_admin_deposit_per_container_egp_en, Res.string.pos_admin_deposit_per_container_egp_ar),
                     value.depositAmount, 32, enabled, decimal = true) { edit(value.copy(depositAmount = it)) }
-                CompanyField(label("Deposit liability mapping (UUID)", "معرف بند التزام التأمين (UUID)"),
+                CompanyField(posText(Res.string.pos_admin_deposit_liability_mapping_uuid_en, Res.string.pos_admin_deposit_liability_mapping_uuid_ar),
                     value.depositLiabilityMappingId, 36, enabled) { edit(value.copy(depositLiabilityMappingId = it)) }
-                CompanyField(label("Deposit tax category (UUID)", "معرف الفئة الضريبية للتأمين (UUID)"),
+                CompanyField(posText(Res.string.pos_admin_deposit_tax_category_uuid_en, Res.string.pos_admin_deposit_tax_category_uuid_ar),
                     value.depositTaxCategoryId, 36, enabled) { edit(value.copy(depositTaxCategoryId = it)) }
             }
-            CompanyCheck(label("Include custom commercial return promise", "تضمين وعد إرجاع تجاري مخصص"),
+            CompanyCheck(posText(Res.string.pos_admin_include_custom_commercial_return_pro_en, Res.string.pos_admin_include_custom_commercial_return_pro_ar),
                 value.returnPromiseEnabled, enabled) { edit(value.copy(returnPromiseEnabled = it)) }
             if (value.returnPromiseEnabled) {
-                CompanyField(label("Commercial policy identity (UUID)", "معرف السياسة التجارية (UUID)"),
+                CompanyField(posText(Res.string.pos_admin_commercial_policy_identity_uuid_en, Res.string.pos_admin_commercial_policy_identity_uuid_ar),
                     value.returnPolicyId, 36, enabled) { edit(value.copy(returnPolicyId = it)) }
-                CompanyField(label("Commercial policy revision", "مراجعة السياسة التجارية"),
+                CompanyField(posText(Res.string.pos_admin_commercial_policy_revision_en, Res.string.pos_admin_commercial_policy_revision_ar),
                     value.returnPolicyRevision, 19, enabled) { edit(value.copy(returnPolicyRevision = it)) }
-                CompanyField(label("Return category code", "رمز فئة الإرجاع"), value.returnCategory, 128, enabled) { edit(value.copy(returnCategory = it)) }
-                CompanyOptionalDaysField(label("Change-of-mind window (days, ≥ 14)", "مهلة تغيير الرأي (أيام، 14 فأكثر)"),
+                CompanyField(posText(Res.string.pos_admin_return_category_code_en, Res.string.pos_admin_return_category_code_ar), value.returnCategory, 128, enabled) { edit(value.copy(returnCategory = it)) }
+                CompanyOptionalDaysField(posText(Res.string.pos_admin_change_of_mind_window_days_14_en, Res.string.pos_admin_change_of_mind_window_days_14_ar),
                     value.changeOfMindReceiptWindowDays, enabled, !validOptionalReturnPromiseDays(value.changeOfMindReceiptWindowDays, 14)) {
                     edit(value.copy(changeOfMindReceiptWindowDays = it))
                 }
                 val defectivePairIncomplete = value.defectiveReceiptWindowDays.isEmpty() != value.defectiveResolutionDays.isEmpty()
-                CompanyOptionalDaysField(label("Defective window (days, ≥ 30)", "مهلة السلع المعيبة (أيام، 30 فأكثر)"),
+                CompanyOptionalDaysField(posText(Res.string.pos_admin_defective_window_days_30_en, Res.string.pos_admin_defective_window_days_30_ar),
                     value.defectiveReceiptWindowDays, enabled, defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveReceiptWindowDays, 30)) {
                     edit(value.copy(defectiveReceiptWindowDays = it))
                 }
-                CompanyOptionalDaysField(label("Defective resolution (days, 1–7)", "تسوية السلع المعيبة (أيام، 1–7)"),
+                CompanyOptionalDaysField(posText(Res.string.pos_admin_defective_resolution_days_1_7_en, Res.string.pos_admin_defective_resolution_days_1_7_ar),
                     value.defectiveResolutionDays, enabled, defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveResolutionDays, 1, 7)) {
                     edit(value.copy(defectiveResolutionDays = it))
                 }
                 OutlinedTextField(value.returnEnglishTerms, { if (it.length <= 4_096) edit(value.copy(returnEnglishTerms = it)) },
-                    label = { Text(label("English return terms", "شروط الإرجاع بالإنجليزية")) },
+                    label = { Text(posText(Res.string.pos_admin_english_return_terms_en, Res.string.pos_admin_english_return_terms_ar)) },
                     enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
                 OutlinedTextField(value.returnArabicTerms, { if (it.length <= 4_096) edit(value.copy(returnArabicTerms = it)) },
-                    label = { Text(label("Arabic return terms", "شروط الإرجاع بالعربية")) },
+                    label = { Text(posText(Res.string.pos_admin_arabic_return_terms_en, Res.string.pos_admin_arabic_return_terms_ar)) },
                     enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
             }
         }
-        IdentifierText(label("Draft publication ID", "معرف مسودة الإصدار"), value.publicationId.value)
+        IdentifierText(posText(Res.string.pos_admin_draft_publication_id_en, Res.string.pos_admin_draft_publication_id_ar), value.publicationId.value)
     }
 }
 
 @Composable
 private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
     val language = LocalAppLanguage.current
-    fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
     Text("${value.englishName} / ${value.arabicName}", style = MaterialTheme.typography.titleMedium)
-    Text(label("Code: ${value.code}. EGP ${value.unitPriceEgp} per base unit. Purchasable: ${value.canPurchase}.",
-        "الرمز: ${value.code}. ${value.unitPriceEgp} جنيه لكل وحدة أساسية. قابل للشراء: ${value.canPurchase}."))
-    Text(label("Tax category ${value.taxCategory}; ${value.taxPercent}%; ${value.taxInclusion.name}. Effective from ${value.effectiveFrom.canonicalString()} (master observation).",
-        "الفئة الضريبية ${value.taxCategory}؛ ${value.taxPercent}٪؛ ${value.taxInclusion.name}. ساري من ${value.effectiveFrom.canonicalString()} — رصد الجهاز الرئيسي."))
-    if (value.barcodes.isEmpty()) Text(label("Barcodes: none.", "الباركود: لا يوجد."))
-    else value.barcodes.forEach { IdentifierText(label("Barcode", "الباركود"), it) }
+    Text(posText(Res.string.pos_admin_code_egp_per_base_unit_purchasable_en, Res.string.pos_admin_code_egp_per_base_unit_purchasable_ar, value.code, value.unitPriceEgp, value.canPurchase))
+    Text(posText(Res.string.pos_admin_tax_category_effective_from_master_o_en, Res.string.pos_admin_tax_category_effective_from_master_o_ar, value.taxCategory, value.taxPercent, value.taxInclusion.name, value.effectiveFrom.canonicalString()))
+    if (value.barcodes.isEmpty()) Text(posText(Res.string.pos_admin_barcodes_none_en, Res.string.pos_admin_barcodes_none_ar))
+    else value.barcodes.forEach { IdentifierText(posResolvedText(language, Res.string.pos_admin_barcode_en, Res.string.pos_admin_barcode_ar), it) }
     val tracking = when (value.tracking) {
-        LocalCompanyStockTracking.QUANTITY -> label("Quantity", "الكمية")
-        LocalCompanyStockTracking.LOT -> label("Lot / batch", "الدفعة")
-        LocalCompanyStockTracking.SERIAL -> label("Serial number", "الرقم التسلسلي")
+        LocalCompanyStockTracking.QUANTITY -> posText(Res.string.pos_admin_quantity_en, Res.string.pos_admin_quantity_ar)
+        LocalCompanyStockTracking.LOT -> posText(Res.string.pos_admin_lot_batch_en, Res.string.pos_admin_lot_batch_ar)
+        LocalCompanyStockTracking.SERIAL -> posText(Res.string.pos_admin_serial_number_en, Res.string.pos_admin_serial_number_ar)
     }
-    if (value.fulfillment == LocalCompanySkuFulfillment.RETAIL && value.canSell) Text(label("Catalog revision ${value.catalogRevision.value}; SKU revision ${value.skuRevision.value}; price/tax revisions 0. Tracking: $tracking; precision ${value.quantityScale}; expiry required: ${value.requiresExpiry}. Retail fulfillment, active/sellable.",
-        "مراجعة الكتالوج ${value.catalogRevision.value}؛ مراجعة الصنف ${value.skuRevision.value}؛ مراجعتا السعر والضريبة 0. التتبع: $tracking؛ الدقة ${value.quantityScale}؛ الصلاحية مطلوبة: ${value.requiresExpiry}. تنفيذ تجزئة، ونشط وقابل للبيع."))
-    if (value.fulfillment != LocalCompanySkuFulfillment.RETAIL || !value.canSell) Text(label(
-        "Catalog revision ${value.catalogRevision.value}; genuinely signed SKU revision ${value.skuRevision.value}. ${value.fulfillment.name}; sellable ${value.canSell}; purchasable ${value.canPurchase}; tracking $tracking; precision ${value.quantityScale}; expiry ${value.requiresExpiry}. Stock remains unchanged.",
-        "مراجعة الكتالوج ${value.catalogRevision.value}؛ مراجعة الصنف الموقعة فعلًا ${value.skuRevision.value}. ${value.fulfillment.name}؛ قابل للبيع ${value.canSell}؛ قابل للشراء ${value.canPurchase}؛ التتبع $tracking؛ الدقة ${value.quantityScale}؛ الصلاحية ${value.requiresExpiry}. يظل المخزون دون تغيير."))
+    if (value.fulfillment == LocalCompanySkuFulfillment.RETAIL && value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_sku_revision_price_en, Res.string.pos_admin_catalog_revision_sku_revision_price_ar, value.catalogRevision.value, value.skuRevision.value, tracking, value.quantityScale, value.requiresExpiry))
+    if (value.fulfillment != LocalCompanySkuFulfillment.RETAIL || !value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_genuinely_signed_sk_en, Res.string.pos_admin_catalog_revision_genuinely_signed_sk_ar, value.catalogRevision.value, value.skuRevision.value, value.fulfillment.name, value.canSell, value.canPurchase, tracking, value.quantityScale, value.requiresExpiry))
     value.productDefinition?.let { product ->
-        Text(label("Signed product revision ${product.revision.value}: ${product.definition.englishName} / ${product.definition.arabicName}",
-            "مراجعة المنتج الموقعة ${product.revision.value}: ${product.definition.englishName} / ${product.definition.arabicName}"))
-        product.definition.categoryIds.forEach { IdentifierText(label("Product category", "فئة المنتج"), it.value) }
+        Text(posResolvedText(language, Res.string.pos_admin_signed_product_revision_en, Res.string.pos_admin_signed_product_revision_ar, product.revision.value, product.definition.englishName, product.definition.arabicName))
+        product.definition.categoryIds.forEach { IdentifierText(posResolvedText(language, Res.string.pos_admin_product_category_en, Res.string.pos_admin_product_category_ar), it.value) }
         product.definition.variantAxes.forEach { axis ->
-            IdentifierText(label("Product axis / declared values", "محور المنتج / القيم المعلنة"), "${axis.id.value} / ${axis.code.original} / ${axis.values.joinToString { it.original }}")
+            IdentifierText(posResolvedText(language, Res.string.pos_admin_product_axis_declared_values_en, Res.string.pos_admin_product_axis_declared_values_ar), "${axis.id.value} / ${axis.code.original} / ${axis.values.joinToString { it.original }}")
         }
         product.definition.allowedVariantCombinations?.forEachIndexed { index, row ->
-            Text(label("Allowed combination ${index + 1}", "المجموعة المسموح بها ${index + 1}"))
-            if (row.isEmpty()) Text(label("Simple product: no variant axes", "منتج بسيط: بلا محاور متغيرات"))
-            row.forEach { choice -> IdentifierText(label("Axis / allowed value", "المحور / القيمة المسموح بها"),
+            Text(posResolvedText(language, Res.string.pos_admin_allowed_combination_en, Res.string.pos_admin_allowed_combination_ar, index + 1))
+            if (row.isEmpty()) Text(posResolvedText(language, Res.string.pos_admin_simple_product_no_variant_axes_en, Res.string.pos_admin_simple_product_no_variant_axes_ar))
+            row.forEach { choice -> IdentifierText(posResolvedText(language, Res.string.pos_admin_axis_allowed_value_en, Res.string.pos_admin_axis_allowed_value_ar),
                 "${choice.axisId.value} / ${choice.value.original}") }
-        } ?: Text(label("Allowed combinations: recorded by the signed SKUs; no separate matrix declared.",
-            "المجموعات المسموح بها: مسجلة في الأصناف الموقعة؛ لم تُعرّف مصفوفة منفصلة."))
+        } ?: Text(posResolvedText(language, Res.string.pos_admin_allowed_combinations_recorded_by_the_en, Res.string.pos_admin_allowed_combinations_recorded_by_the_ar))
         product.definition.attributes.forEach { attribute ->
             val exact = when (val body = attribute.value) {
                 is CatalogAttributeValue.Text -> body.value.original
@@ -984,57 +954,52 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
             }
             Text("${attribute.key.original}: $exact")
         }
-        value.variantValues.orEmpty().forEach { choice -> IdentifierText(label("Selected variant", "المتغير المختار"), "${choice.axisId.value} / ${choice.value.original}") }
-    } ?: Notice(label("Legacy original: no signed product version. Product authority is unavailable, not inferred from SKU/catalog revision.",
-        "إصدار قديم: لا مراجعة منتج موقعة. صلاحية المنتج غير متاحة، ولا تُستنتج من مراجعة الصنف أو الكتالوج."), caution = true)
-    if (value.unitDefinitions == null) Notice(label("Legacy original: unit definitions were not signed. No dimension or conversion authority is inferred.",
-        "إصدار أصلي قديم: لم تُوقَّع تعريفات الوحدات. لا يُستنتج بُعد أو صلاحية تحويل."), caution = true)
+        value.variantValues.orEmpty().forEach { choice -> IdentifierText(posResolvedText(language, Res.string.pos_admin_selected_variant_en, Res.string.pos_admin_selected_variant_ar), "${choice.axisId.value} / ${choice.value.original}") }
+    } ?: Notice(posText(Res.string.pos_admin_legacy_original_no_signed_product_ve_en, Res.string.pos_admin_legacy_original_no_signed_product_ve_ar), caution = true)
+    if (value.unitDefinitions == null) Notice(posText(Res.string.pos_admin_legacy_original_unit_definitions_wer_en, Res.string.pos_admin_legacy_original_unit_definitions_wer_ar), caution = true)
     value.unitDefinitions.orEmpty().forEach { unit ->
-        IdentifierText(label("Signed unit identity / exact code", "معرف الوحدة الموقع أو رمزها الدقيق"), "${unit.id.value} / ${unit.code.original}")
-        Text(label("Dimension: ${unitDimensionText(unit.dimension, language)}; maximum precision: ${unit.maximumScale}.",
-            "البُعد: ${unitDimensionText(unit.dimension, language)}؛ أقصى دقة: ${unit.maximumScale}."))
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_signed_unit_identity_exact_code_en, Res.string.pos_admin_signed_unit_identity_exact_code_ar), "${unit.id.value} / ${unit.code.original}")
+        Text(posResolvedText(language, Res.string.pos_admin_dimension_maximum_precision_en, Res.string.pos_admin_dimension_maximum_precision_ar, unitDimensionText(unit.dimension, language), unit.maximumScale))
     }
     value.conversions.forEach { conversion ->
-        IdentifierText(label("Exact conversion identity / revision", "معرف التحويل الدقيق أو مراجعته"), "${conversion.id.value} / ${conversion.revision.value}")
-        IdentifierText(label("Source → base unit", "وحدة المصدر إلى الوحدة الأساسية"), "${conversion.sourceUnitId.value} → ${conversion.targetUnitId.value}")
-        Text(label("Exact base units per source unit: ${conversion.rate.canonicalString()}.",
-            "وحدات الأساس الدقيقة لكل وحدة مصدر: ${conversion.rate.canonicalString()}."))
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_exact_conversion_identity_revision_en, Res.string.pos_admin_exact_conversion_identity_revision_ar), "${conversion.id.value} / ${conversion.revision.value}")
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_source_base_unit_en, Res.string.pos_admin_source_base_unit_ar), "${conversion.sourceUnitId.value} → ${conversion.targetUnitId.value}")
+        Text(posResolvedText(language, Res.string.pos_admin_exact_base_units_per_source_unit_en, Res.string.pos_admin_exact_base_units_per_source_unit_ar, conversion.rate.canonicalString()))
     }
     value.returnPromise?.let { promise ->
-        Text(label("Exact company commercial return promise — review before head signing", "وعد الإرجاع التجاري الدقيق للشركة — راجعه قبل توقيع الرئيس"),
+        Text(posResolvedText(language, Res.string.pos_admin_exact_company_commercial_return_prom_en, Res.string.pos_admin_exact_company_commercial_return_prom_ar),
             style = MaterialTheme.typography.titleSmall)
-        IdentifierText(label("Policy / revision / category", "السياسة أو المراجعة أو الفئة"),
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_policy_revision_category_en, Res.string.pos_admin_policy_revision_category_ar),
             "${promise.policyId.value} / ${promise.policyRevision.value} / ${promise.categoryCode}")
         if (promise.englishTerms.isNotEmpty()) Text(promise.englishTerms)
         if (promise.arabicTerms.isNotEmpty()) Text(promise.arabicTerms)
-        IdentifierText(label("Change-of-mind receipt window (days)", "مهلة تغيير الرأي من الاستلام — أيام"),
-            promise.changeOfMindReceiptWindowDays?.toString() ?: label("Unspecified", "غير محدد"))
-        IdentifierText(label("Defective-goods receipt window (days)", "مهلة السلع المعيبة من الاستلام — أيام"),
-            promise.defectiveReceiptWindowDays?.toString() ?: label("Unspecified", "غير محدد"))
-        IdentifierText(label("Defective-goods resolution (days)", "تسوية السلع المعيبة — أيام"),
-            promise.defectiveResolutionDays?.toString() ?: label("Unspecified", "غير محدد"))
-        Notice(label("These exact terms are signed with this SKU. Unspecified periods stay unqualified. No legal dates or return eligibility are guessed; customer-receipt evidence remains separate.",
-            "تُوقَّع هذه الشروط الدقيقة مع هذا الصنف. تظل المدد غير المحددة غير مؤهلة. لا تُخمَّن تواريخ قانونية أو أهلية إرجاع؛ ويظل دليل استلام العميل منفصلًا."), caution = true)
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_change_of_mind_receipt_window_days_en, Res.string.pos_admin_change_of_mind_receipt_window_days_ar),
+            promise.changeOfMindReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_receipt_window_days_en, Res.string.pos_admin_defective_goods_receipt_window_days_ar),
+            promise.defectiveReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_resolution_days_en, Res.string.pos_admin_defective_goods_resolution_days_ar),
+            promise.defectiveResolutionDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+        Notice(posResolvedText(language, Res.string.pos_admin_these_exact_terms_are_signed_with_th_en, Res.string.pos_admin_these_exact_terms_are_signed_with_th_ar), caution = true)
     }
     value.containerDeposit?.let { deposit ->
-        Text(label("Refundable container deposit", "تأمين عبوة قابل للاسترداد"), style = MaterialTheme.typography.titleSmall)
-        Text(label("Per container: ${language.money(deposit.amountPerContainer)}", "لكل عبوة: ${language.money(deposit.amountPerContainer)}"))
-        IdentifierText(label("Deposit liability mapping", "معرف بند التزام التأمين"), deposit.liabilityMappingId.value)
-        IdentifierText(label("Deposit tax category", "معرف الفئة الضريبية للتأمين"), deposit.taxCategoryId.value)
+        Text(posResolvedText(language, Res.string.pos_admin_refundable_container_deposit_en, Res.string.pos_admin_refundable_container_deposit_ar), style = MaterialTheme.typography.titleSmall)
+        Text(posResolvedText(language, Res.string.pos_admin_per_container_en, Res.string.pos_admin_per_container_ar, language.money(deposit.amountPerContainer)))
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_deposit_liability_mapping_en, Res.string.pos_admin_deposit_liability_mapping_ar), deposit.liabilityMappingId.value)
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_deposit_tax_category_en, Res.string.pos_admin_deposit_tax_category_ar), deposit.taxCategoryId.value)
     }
-    IdentifierText(label("Publication", "الإصدار"), value.publicationId.value)
-    IdentifierText(label("SKU / product", "الصنف أو المنتج"), "${value.skuId.value} / ${value.productId.value}")
-    IdentifierText(label("Base-unit identity", "معرف الوحدة الأساسية"), value.baseUnitId.value)
-    IdentifierText(label("Price rule / tax policy", "قاعدة السعر أو السياسة الضريبية"), "${value.priceRuleId.value} / ${value.taxPolicyId.value}")
+    IdentifierText(posText(Res.string.pos_admin_publication_en, Res.string.pos_admin_publication_ar), value.publicationId.value)
+    IdentifierText(posText(Res.string.pos_admin_sku_product_en, Res.string.pos_admin_sku_product_ar), "${value.skuId.value} / ${value.productId.value}")
+    IdentifierText(posText(Res.string.pos_admin_base_unit_identity_en, Res.string.pos_admin_base_unit_identity_ar), value.baseUnitId.value)
+    IdentifierText(posText(Res.string.pos_admin_price_rule_tax_policy_en, Res.string.pos_admin_price_rule_tax_policy_ar), "${value.priceRuleId.value} / ${value.taxPolicyId.value}")
 }
 
 private fun unitDimensionText(value: UnitDimension, language: AppLanguage): String = language.text(when (value) {
-    UnitDimension.COUNT -> LocalText("Count", "العدد")
-    UnitDimension.MASS -> LocalText("Mass", "الكتلة")
-    UnitDimension.VOLUME -> LocalText("Volume", "الحجم")
-    UnitDimension.LENGTH -> LocalText("Length", "الطول")
-    UnitDimension.AREA -> LocalText("Area", "المساحة")
-    UnitDimension.DURATION -> LocalText("Duration", "المدة")
+    UnitDimension.COUNT -> posLocalText(Res.string.pos_admin_count_en, Res.string.pos_admin_count_ar)
+    UnitDimension.MASS -> posLocalText(Res.string.pos_admin_mass_en, Res.string.pos_admin_mass_ar)
+    UnitDimension.VOLUME -> posLocalText(Res.string.pos_admin_volume_en, Res.string.pos_admin_volume_ar)
+    UnitDimension.LENGTH -> posLocalText(Res.string.pos_admin_length_en, Res.string.pos_admin_length_ar)
+    UnitDimension.AREA -> posLocalText(Res.string.pos_admin_area_en, Res.string.pos_admin_area_ar)
+    UnitDimension.DURATION -> posLocalText(Res.string.pos_admin_duration_en, Res.string.pos_admin_duration_ar)
 })
 
 @Composable

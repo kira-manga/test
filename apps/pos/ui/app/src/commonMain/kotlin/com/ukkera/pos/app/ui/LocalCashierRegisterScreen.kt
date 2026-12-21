@@ -1,58 +1,41 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,9 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -73,19 +54,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
@@ -108,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
+import com.ukkera.pos.app.resources.*
 
 internal data class RegisterCartItem(
     val skuRef: LocalRecordReference,
@@ -131,7 +102,7 @@ private data class ActiveDraftOrder(
     val activity: String,
 )
 
-private sealed interface RegisterPhase {
+internal sealed interface RegisterPhase {
     data object Building : RegisterPhase
     data object Quoting : RegisterPhase
     data class ConfirmPayment(
@@ -226,7 +197,7 @@ internal fun LocalCashierRegisterScreen(
     fun requireActiveSession(): BranchUiSession? {
         val session = runtime.localSessionFor(token)
         if (session == null || !runtime.ownsLocalEntry(session, token) || !session.isCurrent()) {
-            errorBanner = LocalText("Sign in again to continue.", "سجّل الدخول مجددًا للمتابعة.")
+            errorBanner = posLocalText(Res.string.pos_register_sign_in_again_to_continue_en, Res.string.pos_register_sign_in_again_to_continue_ar)
             return null
         }
         return session
@@ -270,7 +241,6 @@ internal fun LocalCashierRegisterScreen(
         }
     }
 
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
 
     fun skuPrecision(record: LocalRecord): Int =
         record.values.firstOrNull { it.label.english.contains("precision", ignoreCase = true) }
@@ -288,10 +258,7 @@ internal fun LocalCashierRegisterScreen(
             cart.toMutableList().also { it[existingIdx] = current.copy(quantity = nextQty) }
         } else {
             if (cart.size >= 16) {
-                errorBanner = LocalText(
-                    "Maximum 16 distinct lines per counter order. Complete this sale first.",
-                    "الحد الأقصى 16 صنفًا مختلفًا في الطلب الواحد. أتمّ هذا البيع أولًا.",
-                )
+                errorBanner = posLocalText(Res.string.pos_register_maximum_16_distinct_lines_per_counte_en, Res.string.pos_register_maximum_16_distinct_lines_per_counte_ar)
                 return
             }
             cart + RegisterCartItem(
@@ -384,10 +351,7 @@ internal fun LocalCashierRegisterScreen(
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                         val kgText = formatMicroKg(decoded.weightKg.scaled)
-                        scanBanner = t(
-                            "Scale weight decoded: PLU ${decoded.itemCode} · $kgText kg",
-                            "تمت قراءة وزن الميزان: الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · ${BilingualRtlFormatting.isolateCode("$kgText kg")}",
-                        ) to false
+                        scanBanner = posResolvedText(language, Res.string.pos_register_scale_weight_decoded_plu_kg_en, Res.string.pos_register_scale_weight_decoded_plu_kg_ar, decoded.itemCode, kgText, BilingualRtlFormatting.isolateCode(decoded.itemCode), BilingualRtlFormatting.isolateCode("$kgText kg")) to false
                         val localMatch = skus.firstOrNull { it.status?.english.equals(decoded.itemCode, ignoreCase = true) }
                         if (localMatch != null) {
                             addSkuToCart(localMatch, explicitQty = kgText)
@@ -401,18 +365,12 @@ internal fun LocalCashierRegisterScreen(
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                         val priceText = formatMoneyGrouped(Money(Currency.EGP, decoded.priceMinor), language)
                         pendingWeightScan = null
-                        scanBanner = t(
-                            "Scale price label decoded (PLU ${decoded.itemCode} · $priceText) — tap the item and verify exact weight/quantity before charging.",
-                            "تمت قراءة ملصق سعر الميزان (الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · $priceText) — اختر الصنف وتأكد من الوزن/الكمية الدقيقة قبل التحصيل.",
-                        ) to true
+                        scanBanner = posResolvedText(language, Res.string.pos_register_scale_price_label_decoded_plu_tap_th_en, Res.string.pos_register_scale_price_label_decoded_plu_tap_th_ar, decoded.itemCode, priceText, BilingualRtlFormatting.isolateCode(decoded.itemCode)) to true
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.Rejected -> {
-                        scanBanner = t(
-                            "Barcode rejected (${decoded.code}): ${decoded.detail}",
-                            "تم رفض الباركود (${BilingualRtlFormatting.isolateCode(decoded.code)}): ${decoded.detail}",
-                        ) to true
+                        scanBanner = posResolvedText(language, Res.string.pos_register_barcode_rejected_en, Res.string.pos_register_barcode_rejected_ar, decoded.code, decoded.detail, BilingualRtlFormatting.isolateCode(decoded.code)) to true
                     }
                 }
             } else {
@@ -467,10 +425,7 @@ internal fun LocalCashierRegisterScreen(
                     ?.initialValue as? LocalScalarValue.Decimal)?.canonical
                 val payableMinor = amountStr?.let(::parseEgpMinor)
                 if (payableMinor == null) {
-                    errorBanner = LocalText(
-                        "Order total could not be verified from Master. Open Advanced / Orders to review.",
-                        "تعذر التحقق من إجمالي الطلب من الجهاز الرئيسي. افتح المتقدم / الطلبات للمراجعة.",
-                    )
+                    errorBanner = posLocalText(Res.string.pos_register_order_total_could_not_be_verified_fr_en, Res.string.pos_register_order_total_could_not_be_verified_fr_ar)
                     phase = RegisterPhase.Building
                     return
                 }
@@ -494,10 +449,7 @@ internal fun LocalCashierRegisterScreen(
             }
             is LocalReadResult.Unavailable -> {
                 handleSessionProblem(session, readOrder.problem)
-                errorBanner = LocalText(
-                    "Order was created, but quote details could not be read (${readOrder.problem.name}). Check Orders.",
-                    "تم إنشاء الطلب لكن تعذرت قراءة تفاصيل عرض السعر (${readOrder.problem.name}). راجع الطلبات.",
-                )
+                errorBanner = posLocalText(Res.string.pos_register_order_was_created_but_quote_details_en, Res.string.pos_register_order_was_created_but_quote_details_ar, readOrder.problem.name)
                 phase = RegisterPhase.Building
             }
         }
@@ -509,18 +461,12 @@ internal fun LocalCashierRegisterScreen(
         val session = requireActiveSession() ?: return
         val createForm = orderCreateForm
         if (createForm == null) {
-            errorBanner = LocalText(
-                "Order creation is unavailable for this account or catalog revision. Refresh or check permissions.",
-                "إنشاء الطلبات غير متاح لهذا الحساب أو مراجعة الكتالوج. حدّث الصفحة أو راجع الصلاحيات.",
-            )
+            errorBanner = posLocalText(Res.string.pos_register_order_creation_is_unavailable_for_th_en, Res.string.pos_register_order_creation_is_unavailable_for_th_ar)
             return
         }
         val invalidItem = cart.firstOrNull { parseCanonicalPositiveDecimal(it.quantity) == null }
         if (invalidItem != null) {
-            errorBanner = LocalText(
-                "Enter a valid positive quantity for ${invalidItem.title.english}.",
-                "أدخل كمية موجبة صالحة للصنف ${invalidItem.title.arabic}.",
-            )
+            errorBanner = posLocalText(Res.string.pos_register_enter_a_valid_positive_quantity_for_en, Res.string.pos_register_enter_a_valid_positive_quantity_for_ar, invalidItem.title.english, invalidItem.title.arabic)
             return
         }
         val expectedCatalogRev = createForm.fields
@@ -528,7 +474,7 @@ internal fun LocalCashierRegisterScreen(
             .firstOrNull { it.field == LocalField.EXPECTED_CATALOG_REVISION }
             ?.initialValue as? LocalScalarValue.Integer
         if (expectedCatalogRev == null) {
-            errorBanner = LocalText("Catalog revision is unavailable. Tap Refresh.", "مراجعة الكتالوج غير متاحة. اضغط تحديث.")
+            errorBanner = posLocalText(Res.string.pos_register_catalog_revision_is_unavailable_tap_en, Res.string.pos_register_catalog_revision_is_unavailable_tap_ar)
             return
         }
         val activityCode = selectedActivity ?: activityChoices.firstOrNull()?.code ?: "RETAIL"
@@ -612,10 +558,7 @@ internal fun LocalCashierRegisterScreen(
                                                 operationId = submitted.operation.operationId,
                                                 action = LocalAction.ORDER_REPLACE,
                                                 preferredMethod = initialMethod,
-                                                reason = LocalText(
-                                                    "Order update requires supervisor approval or confirmation before checkout.",
-                                                    "يتطلب تحديث الطلب موافقة مشرف أو تأكيدًا قبل إتمام البيع.",
-                                                ),
+                                                reason = posLocalText(Res.string.pos_register_order_update_requires_supervisor_app_en, Res.string.pos_register_order_update_requires_supervisor_app_ar),
                                             )
                                             return@launch
                                         }
@@ -625,10 +568,7 @@ internal fun LocalCashierRegisterScreen(
                                                 operationId = submitted.operationId,
                                                 action = LocalAction.ORDER_REPLACE,
                                                 preferredMethod = initialMethod,
-                                                reason = LocalText(
-                                                    "Order update outcome is unresolved (${submitted.problem.name}). Check original outcome before retrying.",
-                                                    "نتيجة تحديث الطلب غير محسومة (${submitted.problem.name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
-                                                ),
+                                                reason = posLocalText(Res.string.pos_register_order_update_outcome_is_unresolved_c_en, Res.string.pos_register_order_update_outcome_is_unresolved_c_ar, submitted.problem.name),
                                             )
                                             return@launch
                                         }
@@ -636,10 +576,7 @@ internal fun LocalCashierRegisterScreen(
                                 }
                                 is LocalStageResult.NotStaged -> {
                                     handleSessionProblem(session, staged.problem)
-                                    errorBanner = LocalText(
-                                        "Could not update order (${staged.problem.name}). Verify stock, pricing, and permissions.",
-                                        "تعذر تحديث الطلب (${staged.problem.name}). تحقق من المخزون والأسعار والصلاحيات.",
-                                    )
+                                    errorBanner = posLocalText(Res.string.pos_register_could_not_update_order_verify_stock_en, Res.string.pos_register_could_not_update_order_verify_stock_ar, staged.problem.name)
                                     phase = RegisterPhase.Building
                                     return@launch
                                 }
@@ -649,10 +586,7 @@ internal fun LocalCashierRegisterScreen(
                                         operationId = staged.operationId,
                                         action = LocalAction.ORDER_REPLACE,
                                         preferredMethod = initialMethod,
-                                        reason = LocalText(
-                                            "Order update save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Inspect the saved operation before retrying.",
-                                            "حالة حفظ تحديث الطلب غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). افحص العملية المحفوظة قبل إعادة المحاولة.",
-                                        ),
+                                        reason = posLocalText(Res.string.pos_register_order_update_save_status_is_uncertai_en, Res.string.pos_register_order_update_save_status_is_uncertai_ar, (staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name),
                                     )
                                     return@launch
                                 }
@@ -703,10 +637,7 @@ internal fun LocalCashierRegisterScreen(
                                     operationId = submitted.operation.operationId,
                                     action = LocalAction.ORDER_CREATE,
                                     preferredMethod = initialMethod,
-                                    reason = LocalText(
-                                        "Order requires supervisor approval or confirmation before checkout.",
-                                        "يتطلب الطلب موافقة مشرف أو تأكيدًا قبل إتمام البيع.",
-                                    ),
+                                    reason = posLocalText(Res.string.pos_register_order_requires_supervisor_approval_o_en, Res.string.pos_register_order_requires_supervisor_approval_o_ar),
                                 )
                             }
                             is LocalOperationResult.Unresolved -> {
@@ -715,20 +646,14 @@ internal fun LocalCashierRegisterScreen(
                                     operationId = submitted.operationId,
                                     action = LocalAction.ORDER_CREATE,
                                     preferredMethod = initialMethod,
-                                    reason = LocalText(
-                                        "Order outcome is unresolved (${submitted.problem.name}). Check the original outcome before retrying.",
-                                        "نتيجة الطلب غير محسومة (${submitted.problem.name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
-                                    ),
+                                    reason = posLocalText(Res.string.pos_register_order_outcome_is_unresolved_check_th_en, Res.string.pos_register_order_outcome_is_unresolved_check_th_ar, submitted.problem.name),
                                 )
                             }
                         }
                     }
                     is LocalStageResult.NotStaged -> {
                         handleSessionProblem(session, staged.problem)
-                        errorBanner = LocalText(
-                            "Could not prepare order (${staged.problem.name}). Verify stock, pricing, and permissions.",
-                            "تعذر تجهيز الطلب (${staged.problem.name}). تحقق من المخزون والأسعار والصلاحيات.",
-                        )
+                        errorBanner = posLocalText(Res.string.pos_register_could_not_prepare_order_verify_stock_en, Res.string.pos_register_could_not_prepare_order_verify_stock_ar, staged.problem.name)
                         phase = RegisterPhase.Building
                     }
                     is LocalStageResult.Uncertain -> {
@@ -737,10 +662,7 @@ internal fun LocalCashierRegisterScreen(
                             operationId = staged.operationId,
                             action = LocalAction.ORDER_CREATE,
                             preferredMethod = initialMethod,
-                            reason = LocalText(
-                                "Order save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Inspect the saved operation before retrying.",
-                                "حالة حفظ الطلب غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). افحص العملية المحفوظة قبل إعادة المحاولة.",
-                            ),
+                            reason = posLocalText(Res.string.pos_register_order_save_status_is_uncertain_inspe_en, Res.string.pos_register_order_save_status_is_uncertain_inspe_ar, (staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name),
                         )
                     }
                 }
@@ -753,13 +675,10 @@ internal fun LocalCashierRegisterScreen(
                         operationId = retained,
                         action = stagedAction,
                         preferredMethod = initialMethod,
-                        reason = LocalText(
-                            "Connection interrupted after staging the order. Check the original operation outcome before retrying.",
-                            "انقطع الاتصال بعد تجهيز الطلب. تحقق من نتيجة العملية الأصلية قبل إعادة المحاولة.",
-                        ),
+                        reason = posLocalText(Res.string.pos_register_connection_interrupted_after_staging_en, Res.string.pos_register_connection_interrupted_after_staging_ar),
                     )
                 } else {
-                    errorBanner = LocalText("Unable to reach the local Master.", "تعذر الاتصال بالجهاز الرئيسي المحلي.")
+                    errorBanner = posLocalText(Res.string.pos_register_unable_to_reach_the_local_master_en, Res.string.pos_register_unable_to_reach_the_local_master_ar)
                     phase = RegisterPhase.Building
                 }
             } finally {
@@ -861,7 +780,7 @@ internal fun LocalCashierRegisterScreen(
                                 }?.value?.english?.takeIf { it.isNotBlank() }
                                 val paidText = when (effectiveMethod) {
                                     "CASH" -> "${formatEgpMinorCanonical(tenderedMinor)} EGP"
-                                    "EXTERNAL" -> "$totalText (${t("Card", "بطاقة")})"
+                                    "EXTERNAL" -> "$totalText (${posResolvedText(language, Res.string.pos_register_card_en, Res.string.pos_register_card_ar)})"
                                     else -> null
                                 }
                                 val changeText = if (effectiveMethod == "CASH" && changeMinor > 0L) {
@@ -910,10 +829,7 @@ internal fun LocalCashierRegisterScreen(
                                     operationId = submitted.operation.operationId,
                                     action = LocalAction.SALE_FINALIZE,
                                     preferredMethod = effectiveMethod,
-                                    reason = LocalText(
-                                        "Checkout requires supervisor approval or confirmation before completion.",
-                                        "يتطلب إتمام البيع موافقة مشرف أو تأكيدًا قبل الإنهاء.",
-                                    ),
+                                    reason = posLocalText(Res.string.pos_register_checkout_requires_supervisor_approva_en, Res.string.pos_register_checkout_requires_supervisor_approva_ar),
                                 )
                             }
                             is LocalOperationResult.Unresolved -> {
@@ -922,20 +838,14 @@ internal fun LocalCashierRegisterScreen(
                                     operationId = submitted.operationId,
                                     action = LocalAction.SALE_FINALIZE,
                                     preferredMethod = effectiveMethod,
-                                    reason = LocalText(
-                                        "Checkout outcome is unresolved (${submitted.problem.name}). Do not charge the customer again — check outcome first.",
-                                        "نتيجة البيع غير محسومة (${submitted.problem.name}). لا تحصّل المبلغ مجددًا — تحقق من النتيجة أولًا.",
-                                    ),
+                                    reason = posLocalText(Res.string.pos_register_checkout_outcome_is_unresolved_do_no_en, Res.string.pos_register_checkout_outcome_is_unresolved_do_no_ar, submitted.problem.name),
                                 )
                             }
                         }
                     }
                     is LocalStageResult.NotStaged -> {
                         handleSessionProblem(session, staged.problem)
-                        errorBanner = LocalText(
-                            "Payment could not be staged (${staged.problem.name}). Verify cash drawer status and permissions.",
-                            "تعذر تجهيز الدفع (${staged.problem.name}). تحقق من حالة درج النقدية والصلاحيات.",
-                        )
+                        errorBanner = posLocalText(Res.string.pos_register_payment_could_not_be_staged_verify_c_en, Res.string.pos_register_payment_could_not_be_staged_verify_c_ar, staged.problem.name)
                         phase = confirm
                     }
                     is LocalStageResult.Uncertain -> {
@@ -944,10 +854,7 @@ internal fun LocalCashierRegisterScreen(
                             operationId = staged.operationId,
                             action = LocalAction.SALE_FINALIZE,
                             preferredMethod = effectiveMethod,
-                            reason = LocalText(
-                                "Payment save status is uncertain (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). Check original outcome before retrying.",
-                                "حالة حفظ الدفع غير مؤكدة (${(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name}). تحقق من النتيجة الأصلية قبل إعادة المحاولة.",
-                            ),
+                            reason = posLocalText(Res.string.pos_register_payment_save_status_is_uncertain_che_en, Res.string.pos_register_payment_save_status_is_uncertain_che_ar, (staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN).name),
                         )
                     }
                 }
@@ -960,13 +867,10 @@ internal fun LocalCashierRegisterScreen(
                         operationId = retained,
                         action = LocalAction.SALE_FINALIZE,
                         preferredMethod = effectiveMethod,
-                        reason = LocalText(
-                            "Connection interrupted after staging checkout. Do not charge the customer again — check original outcome first.",
-                            "انقطع الاتصال بعد تجهيز الدفع. لا تحصّل المبلغ مجددًا — تحقق من النتيجة الأصلية أولًا.",
-                        ),
+                        reason = posLocalText(Res.string.pos_register_connection_interrupted_after_staging_ef54a7_en, Res.string.pos_register_connection_interrupted_after_staging_ef54a7_ar),
                     )
                 } else {
-                    errorBanner = LocalText("Unable to complete checkout on Master.", "تعذر إتمام البيع على الجهاز الرئيسي.")
+                    errorBanner = posLocalText(Res.string.pos_register_unable_to_complete_checkout_on_maste_en, Res.string.pos_register_unable_to_complete_checkout_on_maste_ar)
                     phase = confirm
                 }
             } finally {
@@ -1118,15 +1022,9 @@ internal fun LocalCashierRegisterScreen(
                     ) {
                         PosIcon(Glyph.WARNING, tint = AmberText)
                         val bannerText = when {
-                            state.pending.isNotEmpty() -> t(
-                                "Pending or unresolved operation retained (${state.pending.size}). Resolve before starting new sales.",
-                                "توجد عملية معلقة أو غير محسومة (${language.digits(state.pending.size.toString())}). احسمها قبل بدء مبيعات جديدة.",
-                            )
+                            state.pending.isNotEmpty() -> posText(Res.string.pos_register_pending_or_unresolved_operation_reta_en, Res.string.pos_register_pending_or_unresolved_operation_reta_ar, state.pending.size, language.digits(state.pending.size.toString()))
                             state.pendingProblem != null -> localProblem(state.pendingProblem)
-                            else -> t(
-                                "Checking saved operations before starting new sales…",
-                                "جارٍ التحقق من العمليات المحفوظة قبل بدء مبيعات جديدة…",
-                            )
+                            else -> posText(Res.string.pos_register_checking_saved_operations_before_sta_en, Res.string.pos_register_checking_saved_operations_before_sta_ar)
                         }
                         Text(
                             bannerText,
@@ -1140,7 +1038,7 @@ internal fun LocalCashierRegisterScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
                             modifier = Modifier.touchTarget(),
                         ) {
-                            Text(t("Resolve now", "حسم الآن"))
+                            Text(posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar))
                         }
                     }
                 }
@@ -1188,17 +1086,14 @@ internal fun LocalCashierRegisterScreen(
                                 PosIcon(Glyph.WALLET, tint = AmberText, modifier = Modifier.padding(12.dp).size(24.dp))
                             }
                             CardHeading(
-                                t("Open cash drawer required", "يلزم فتح وردية درج النقدية"),
-                                t(
-                                    "Your order was quoted (${formatAmountForLocale(currentPhase.payableText, language)}), but you need an open cash shift to complete payment.",
-                                    "تم تسعير الطلب (${formatAmountForLocale(currentPhase.payableText, language)})، لكن يلزم فتح وردية درج النقدية لإتمام الدفع.",
-                                ),
+                                posText(Res.string.pos_register_open_cash_drawer_required_en, Res.string.pos_register_open_cash_drawer_required_ar),
+                                posText(Res.string.pos_register_your_order_was_quoted_but_you_need_a_en, Res.string.pos_register_your_order_was_quoted_but_you_need_a_ar, formatAmountForLocale(currentPhase.payableText, language)),
                                 modifier = Modifier.weight(1f),
                             )
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             PosPrimaryButton(
-                                text = t("Open Cash Drawer", "فتح درج النقدية"),
+                                text = posText(Res.string.pos_register_open_cash_drawer_en, Res.string.pos_register_open_cash_drawer_ar),
                                 onClick = {
                                     phase = RegisterPhase.Building
                                     runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
@@ -1213,12 +1108,12 @@ internal fun LocalCashierRegisterScreen(
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
-                            ) { Text(t("Open order in multi-stage view", "فتح الطلب في العرض المتقدم")) }
+                            ) { Text(posText(Res.string.pos_register_open_order_in_multi_stage_view_en, Res.string.pos_register_open_order_in_multi_stage_view_ar)) }
                             OutlinedButton(
                                 onClick = { phase = RegisterPhase.Building },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
-                            ) { Text(t("Back to register", "العودة للكاشير")) }
+                            ) { Text(posText(Res.string.pos_register_back_to_register_en, Res.string.pos_register_back_to_register_ar)) }
                         }
                     }
                 }
@@ -1227,13 +1122,13 @@ internal fun LocalCashierRegisterScreen(
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 PosIcon(Glyph.WARNING, tint = AmberText)
-                                CardHeading(t("Verify operation outcome", "التحقق من نتيجة العملية"))
+                                CardHeading(posText(Res.string.pos_register_verify_operation_outcome_en, Res.string.pos_register_verify_operation_outcome_ar))
                             }
                             Text(language.text(currentPhase.reason), color = AmberText, style = MaterialTheme.typography.bodyMedium)
                             IdentifierText(copy(Copy.OPERATION_ID), currentPhase.operationId.value)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PosPrimaryButton(
-                                    text = t("Check outcome", "فحص النتيجة"),
+                                    text = posText(Res.string.pos_register_check_outcome_en, Res.string.pos_register_check_outcome_ar),
                                     onClick = { checkRecoveryOutcome(currentPhase) },
                                     enabled = !currentPhase.checking,
                                     glyph = Glyph.REFRESH,
@@ -1244,7 +1139,7 @@ internal fun LocalCashierRegisterScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
                                     modifier = Modifier.touchTarget(),
-                                ) { Text(t("Open full recovery view", "فتح عرض الاسترداد الكامل")) }
+                                ) { Text(posText(Res.string.pos_register_open_full_recovery_view_en, Res.string.pos_register_open_full_recovery_view_ar)) }
                             }
                         }
                     }
@@ -1347,7 +1242,7 @@ internal fun LocalCashierRegisterScreen(
                                 ) {
                                     PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(t("Back to items", "العودة للأصناف"))
+                                    Text(posText(Res.string.pos_register_back_to_items_en, Res.string.pos_register_back_to_items_ar))
                                 }
                                 RegisterTicketPanel(
                                     cart = cart,
@@ -1440,1596 +1335,5 @@ internal fun LocalCashierRegisterScreen(
                 commitAtomicCheckout(confirmPhase, method, tenderedMinor, tenderId, terminal, extRef)
             },
         )
-    }
-}
-
-@Composable
-private fun RegisterCatalogEmptyOrUnavailableState(
-    readProblem: LocalServiceProblem?,
-    searchQuery: String,
-    onRefresh: () -> Unit,
-    onClearSearch: () -> Unit,
-    onOpenCatalog: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-    when {
-        readProblem != null -> PosEmptyState(
-            glyph = Glyph.WARNING,
-            title = t("Catalog unavailable", "الكتالوج غير متاح"),
-            subtitle = localProblem(readProblem),
-            actionLabel = copy(Copy.REFRESH),
-            onAction = onRefresh,
-            modifier = modifier,
-        )
-        searchQuery.isNotBlank() -> PosEmptyState(
-            glyph = Glyph.SEARCH,
-            title = t("No matching items", "لا توجد أصناف مطابقة"),
-            subtitle = t(
-                "Try a different name, SKU code, or clear your search.",
-                "جرّب اسمًا أو رمزًا آخر أو امسح البحث.",
-            ),
-            actionLabel = t("Clear search", "مسح البحث"),
-            onAction = onClearSearch,
-            modifier = modifier,
-        )
-        else -> PosEmptyState(
-            glyph = Glyph.GRID,
-            title = t("No products in catalog yet", "لا توجد منتجات في الكتالوج بعد"),
-            subtitle = t(
-                "Add items in Catalog & prices to start selling.",
-                "أضف الأصناف من الكتالوج والأسعار لبدء البيع.",
-            ),
-            actionLabel = t("Open Catalog", "فتح الكتالوج"),
-            onAction = onOpenCatalog,
-            modifier = modifier,
-        )
-    }
-}
-
-private fun registerCartUnitCount(cart: List<RegisterCartItem>): Int =
-    cart.sumOf { item ->
-        val canonical = parseCanonicalPositiveDecimal(item.quantity)
-        if (canonical != null && !canonical.contains('.')) {
-            canonical.toIntOrNull()?.coerceIn(1, 99_999) ?: 1
-        } else {
-            1
-        }
-    }
-
-private fun registerTicketCountLabel(count: Int, language: AppLanguage): String =
-    if (language == AppLanguage.ARABIC) {
-        when {
-            count <= 0 -> "الفاتورة فارغة"
-            count == 1 -> "صنف واحد"
-            count == 2 -> "صنفان"
-            count % 100 in 3..10 -> "${language.digits(count.toString())} أصناف"
-            else -> "${language.digits(count.toString())} صنفًا"
-        }
-    } else {
-        when (count) {
-            0 -> "Cart is empty"
-            1 -> "1 item"
-            else -> "$count items"
-        }
-    }
-
-@Composable
-private fun CompactRegisterCheckoutBar(
-    itemCount: Int,
-    provisionalSubtotalMinor: Long?,
-    busy: Boolean,
-    onReview: () -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-    val hasItems = itemCount > 0
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        color = if (hasItems) Forest else SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        border = if (hasItems) null else BorderStroke(1.dp, Outline),
-        shadowElevation = if (hasItems) 4.dp else 1.dp,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                color = if (hasItems) PrimaryEmerald else SurfaceSubtle,
-                shape = CircleShape,
-            ) {
-                PosIcon(
-                    Glyph.BAG,
-                    tint = if (hasItems) Color.White else Muted,
-                    modifier = Modifier.padding(9.dp).size(18.dp),
-                )
-            }
-            if (hasItems && provisionalSubtotalMinor != null) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    Text(
-                        registerTicketCountLabel(itemCount, language),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Mint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            } else {
-                Text(
-                    registerTicketCountLabel(itemCount, language),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (hasItems) Color.White else Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            PosPrimaryButton(
-                text = t("Review & Pay", "مراجعة ودفع"),
-                onClick = onReview,
-                enabled = hasItems && !busy,
-                modifier = Modifier.widthIn(min = 136.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RegisterSearchField(
-    query: String,
-    enabled: Boolean,
-    focusRequester: FocusRequester,
-    onChange: (String) -> Unit,
-    enterHeld: Boolean,
-    setEnterHeld: (Boolean) -> Unit,
-    onSubmit: () -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    OutlinedTextField(
-        value = query,
-        onValueChange = { onChange(it.take(128)) },
-        enabled = enabled,
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = SurfaceWhite,
-            unfocusedContainerColor = SurfaceWhite,
-            disabledContainerColor = SurfaceSubtle,
-            focusedBorderColor = PrimaryEmerald,
-            unfocusedBorderColor = InputOutline,
-            disabledBorderColor = Outline,
-            focusedLabelColor = PrimaryEmerald,
-            unfocusedLabelColor = TextMuted,
-            disabledLabelColor = TextMuted,
-            focusedPlaceholderColor = TextMuted,
-            unfocusedPlaceholderColor = TextMuted,
-            disabledPlaceholderColor = TextMuted,
-            disabledTextColor = TextMuted,
-        ),
-        label = { Text(copy(Copy.LOCAL_SEARCH)) },
-        placeholder = {
-            Text(
-                language.text(
-                    LocalText(
-                        "Scan barcode / scale label or search SKU (Ctrl+K)",
-                        "امسح الباركود أو ملصق الميزان أو ابحث عن صنف",
-                    ),
-                ),
-            )
-        },
-        leadingIcon = { PosIcon(Glyph.SEARCH, tint = Muted) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester)
-            .onFocusChanged { if (!it.isFocused) setEnterHeld(false) }
-            .onPreviewKeyEvent { event ->
-                if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                    when (event.type) {
-                        KeyEventType.KeyDown -> {
-                            if (!enterHeld) {
-                                setEnterHeld(true)
-                                onSubmit()
-                            }
-                            true
-                        }
-                        KeyEventType.KeyUp -> {
-                            setEnterHeld(false)
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
-            },
-    )
-}
-
-private val registerTileAccents: List<Pair<Color, Color>> = listOf(
-    Color(0xFFEDE0D4) to Color(0xFF5C3A21), // Warm Espresso Roast
-    Color(0xFFFEF3C7) to Color(0xFF92400E), // Warm Caramel Amber
-    Color(0xFFFFE4E6) to Color(0xFF9F1239), // Bakery Terracotta Rose
-    Color(0xFFE0F2FE) to Color(0xFF0369A1), // Fresh Citrus Sky
-    Color(0xFFD1FAE5) to Color(0xFF065F46), // Botanical Emerald
-    Color(0xFFCCFBF1) to Color(0xFF0F766E), // Crisp Teal
-)
-
-private fun registerTileAccent(titleEn: String, code: String): Pair<Color, Color> {
-    val norm = titleEn.lowercase()
-    return when {
-        norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ->
-            registerTileAccents[0]
-        norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") || norm.contains("coffee") ->
-            registerTileAccents[1]
-        norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") || norm.contains("bread") || norm.contains("bakery") ->
-            registerTileAccents[2]
-        norm.contains("juice") || norm.contains("orange") || norm.contains("water") || norm.contains("soda") || norm.contains("drink") ->
-            registerTileAccents[3]
-        norm.contains("tea") || norm.contains("mint") || norm.contains("salad") || norm.contains("fresh") ->
-            registerTileAccents[4]
-        else -> {
-            val seed = titleEn.ifBlank { code }
-            var hash = 0
-            for (ch in seed) hash = 31 * hash + ch.code
-            val index = (hash and 0x7FFFFFFF) % registerTileAccents.size
-            registerTileAccents[index]
-        }
-    }
-}
-
-private fun extractSkuSellingPriceValue(sku: LocalRecord): LocalText? {
-    val byLabel = sku.values.firstOrNull { entry ->
-        val en = entry.label.english.lowercase()
-        val ar = entry.label.arabic
-        en.contains("price") || en.contains("rate") || ar.contains("السعر") || ar.contains("سعر")
-    }
-    val matched = byLabel ?: sku.values.firstOrNull { entry ->
-        entry.value.english.contains("EGP", ignoreCase = true) || entry.value.arabic.contains("ج.م")
-    }
-    return matched?.value?.takeIf { value ->
-        val raw = value.english.ifBlank { value.arabic }.trim()
-        raw.isNotEmpty() && raw != "—" && raw != "-"
-    }
-}
-
-private fun extractSkuSellingPrice(sku: LocalRecord, language: AppLanguage): String? {
-    val value = extractSkuSellingPriceValue(sku) ?: return null
-    val raw = language.text(value).ifBlank { value.english }.trim()
-    return formatAmountForLocale(raw, language)
-}
-
-private fun registerTileInitials(name: String, code: String): String {
-    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val firstWord = words.firstOrNull()
-    if (firstWord != null) {
-        val firstChar = firstWord.first()
-        if (firstChar.code in 0x0600..0x06FF) {
-            return firstChar.toString()
-        }
-        val secondChar = words.getOrNull(1)?.firstOrNull() ?: firstWord.getOrNull(1)
-        return buildString {
-            append(firstChar.uppercaseChar())
-            if (secondChar != null && secondChar.isLetterOrDigit()) append(secondChar.uppercaseChar())
-        }
-    }
-    return code.trim().take(2).uppercase().ifEmpty { "•" }
-}
-
-@Composable
-private fun RegisterProductTile(
-    sku: LocalRecord,
-    quantityInCart: String?,
-    enabled: Boolean,
-    onAdd: () -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    val name = language.text(sku.title)
-    val code = sku.status?.let(language::text).orEmpty()
-    val priceDisplay = remember(sku, language) { extractSkuSellingPrice(sku, language) }
-    val addDesc = copy(Copy.ADD_ITEM, name)
-    val inCart = quantityInCart != null
-    val (badgeBg, badgeFg) = remember(sku.reference.id, code, sku.title.english) {
-        registerTileAccent(sku.title.english, code)
-    }
-    val initials = remember(name, code) { registerTileInitials(name, code) }
-
-    Surface(
-        onClick = onAdd,
-        enabled = enabled,
-        color = if (inCart) SuccessSurface else SurfaceWhite,
-        shape = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
-        border = BorderStroke(if (inCart) 2.dp else 1.dp, if (inCart) PrimaryEmerald else Outline),
-        shadowElevation = if (inCart) 2.dp else 1.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 136.dp)
-            .visibleKeyboardFocus()
-            .semantics {
-                role = Role.Button
-                contentDescription = addDesc
-            },
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(color = badgeBg, shape = RoundedCornerShape(10.dp)) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            initials,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeFg,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                if (quantityInCart != null) {
-                    Surface(color = PrimaryEmerald, shape = RoundedCornerShape(999.dp)) {
-                        Text(
-                            if (language == AppLanguage.ARABIC) {
-                                "${BilingualRtlFormatting.isolateCode(language.digits(quantityInCart.replace('.', '٫')))}×"
-                            } else {
-                                "×$quantityInCart"
-                            },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                        )
-                    }
-                } else {
-                    Surface(color = SurfaceSubtle, shape = CircleShape) {
-                        PosIcon(
-                            Glyph.PLUS,
-                            tint = PrimaryEmerald,
-                            modifier = Modifier.padding(7.dp).size(16.dp),
-                        )
-                    }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!priceDisplay.isNullOrBlank()) {
-                    Text(
-                        priceDisplay,
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryEmerald,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (code.isNotBlank()) {
-                    Text(
-                        BilingualRtlFormatting.isolateCode(code),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Normal,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    if (inCart) {
-                        language.text(LocalText("In ticket", "في الفاتورة"))
-                    } else {
-                        language.text(LocalText("Tap to add", "اضغط للإضافة"))
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (inCart) OnMint else Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (inCart) {
-                    PosIcon(Glyph.PLUS, tint = PrimaryEmerald, modifier = Modifier.size(16.dp))
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RegisterTicketPanel(
-    cart: List<RegisterCartItem>,
-    channel: String,
-    channels: List<LocalChoice>,
-    busy: Boolean,
-    canSell: Boolean,
-    onSelectChannel: (String) -> Unit,
-    onStepQty: (DomainId, Int) -> Unit,
-    onEditQty: (DomainId, String) -> Unit,
-    onRemove: (DomainId) -> Unit,
-    onClear: () -> Unit,
-    onPayCash: () -> Unit,
-    onPayCard: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-
-    Surface(
-        modifier = modifier,
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Outline),
-        shadowElevation = 2.dp,
-    ) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    t("Current ticket", "الفاتورة الحالية"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (cart.isNotEmpty()) {
-                    StatusPill(registerTicketCountLabel(registerCartUnitCount(cart), language))
-                    TextButton(
-                        onClick = onClear,
-                        enabled = !busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(t("Clear", "مسح"))
-                    }
-                }
-            }
-            if (channels.size > 1) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(channels, key = { it.code }) { choice ->
-                        PosChip(
-                            selected = channel == choice.code,
-                            enabled = !busy,
-                            onClick = { onSelectChannel(choice.code) },
-                            label = language.text(choice.label),
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(color = Outline)
-            if (cart.isEmpty()) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Surface(color = SurfaceSubtle, shape = CircleShape) {
-                        PosIcon(Glyph.BAG, tint = Muted, modifier = Modifier.padding(16.dp).size(28.dp))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        t("Ticket is empty", "الفاتورة فارغة"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        t("Tap a product or scan a barcode to start a sale.", "اضغط على منتج أو امسح باركود لبدء البيع."),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(cart, key = { it.skuRef.id.value }) { item ->
-                        val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
-                        val extendedLineMinor = remember(item.quantity, unitMinor) {
-                            unitMinor?.let { computeExtendedLineMinor(item.quantity, it) }
-                        }
-                        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
-                            if (unitMinor != null && extendedLineMinor != null) {
-                                formatUnitCalculationForLocale(item.quantity, unitMinor, language)
-                            } else {
-                                null
-                            }
-                        }
-                        val extendedLineText = remember(extendedLineMinor, item.unitPrice, language) {
-                            when {
-                                extendedLineMinor != null -> formatMoneyGrouped(Money(Currency.EGP, extendedLineMinor), language)
-                                item.unitPrice != null -> {
-                                    val raw = language.text(item.unitPrice).ifBlank { item.unitPrice.english }.trim()
-                                    formatAmountForLocale(raw, language)
-                                }
-                                else -> null
-                            }
-                        }
-                        val qtyFieldDisplay = remember(item.quantity, language) {
-                            if (language == AppLanguage.ARABIC) {
-                                language.digits(item.quantity.replace('.', '٫'))
-                            } else {
-                                item.quantity
-                            }
-                        }
-                        Surface(
-                            color = SurfaceSubtle,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Outline),
-                        ) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        Text(
-                                            language.text(item.title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = TextPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (unitCalcText != null) {
-                                            Text(
-                                                unitCalcText,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                                color = Muted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                    if (!extendedLineText.isNullOrBlank()) {
-                                        Text(
-                                            extendedLineText,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
-                                            color = PrimaryEmerald,
-                                            textAlign = TextAlign.End,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        color = SurfaceWhite,
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Outline),
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            TextButton(
-                                                onClick = { onStepQty(item.skuRef.id, -1) },
-                                                enabled = !busy,
-                                                shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
-                                            ) { Text("−", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
-                                            BasicTextField(
-                                                value = qtyFieldDisplay,
-                                                onValueChange = { onEditQty(item.skuRef.id, it) },
-                                                enabled = !busy,
-                                                singleLine = true,
-                                                textStyle = MaterialTheme.typography.titleSmall.copy(
-                                                    color = TextPrimary,
-                                                    textDirection = TextDirection.Ltr,
-                                                    textAlign = TextAlign.Center,
-                                                    fontFeatureSettings = "tnum",
-                                                ),
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                cursorBrush = SolidColor(PrimaryEmerald),
-                                                decorationBox = { innerTextField ->
-                                                    Box(
-                                                        modifier = Modifier.widthIn(min = 42.dp, max = 64.dp).height(48.dp).padding(horizontal = 4.dp),
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        innerTextField()
-                                                    }
-                                                },
-                                            )
-                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
-                                            TextButton(
-                                                onClick = { onStepQty(item.skuRef.id, +1) },
-                                                enabled = !busy,
-                                                shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
-                                            ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                        }
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    TextButton(
-                                        onClick = { onRemove(item.skuRef.id) },
-                                        enabled = !busy,
-                                        colors = ButtonDefaults.textButtonColors(contentColor = Muted),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        modifier = Modifier.touchTarget(),
-                                    ) { Text(t("Remove", "حذف"), style = MaterialTheme.typography.labelMedium) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
-            HorizontalDivider(color = Outline)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (provisionalSubtotalMinor != null) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            t("Estimated subtotal", "المجموع التقديري"),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = Muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
-                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                Text(
-                    t(
-                        "Final total & tax confirmed at review.",
-                        "يُؤكّد الإجمالي النهائي والضريبة عند المراجعة.",
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            val payEnabled = cart.isNotEmpty() && !busy && canSell
-            Button(
-                onClick = onPayCash,
-                enabled = payEnabled,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryEmerald,
-                    contentColor = UkkeraLightTokens.brand.actionOn,
-                    disabledContainerColor = DisabledSurface,
-                    disabledContentColor = DisabledText,
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget(),
-            ) {
-                PosIcon(
-                    Glyph.WALLET,
-                    tint = if (payEnabled) UkkeraLightTokens.brand.actionOn else DisabledText,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    t("Pay Cash", "الدفع نقدًا"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            OutlinedButton(
-                onClick = onPayCard,
-                enabled = payEnabled,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SurfaceWhite,
-                    contentColor = PrimaryEmerald,
-                    disabledContentColor = Muted,
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
-            ) {
-                Text(
-                    t("Pay Card / External", "الدفع بالبطاقة أو بوسيلة أخرى"),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RegisterPaymentConfirmationDialog(
-    confirm: RegisterPhase.ConfirmPayment,
-    onDismiss: () -> Unit,
-    onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-
-    val scalars = remember(confirm.atomicForm) {
-        confirm.atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
-    }
-    val methods = remember(scalars) {
-        scalars.firstOrNull { it.field == LocalField.PAYMENT_METHOD }?.choices
-            ?: listOf(LocalChoice("CASH", LocalText("Cash", "نقدًا")))
-    }
-    val externalTenders = remember(scalars) {
-        scalars.firstOrNull { it.field == LocalField.TENDER_ID }?.choices.orEmpty()
-    }
-    var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
-    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, language) {
-        mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language))
-    }
-    var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
-    var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
-    var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
-
-    val tenderedMinor = parseEgpMinor(tenderedText)
-    val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
-    val externalReady = !confirm.requiresPayment || method != "EXTERNAL" || !selectedTenderId.isNullOrBlank()
-    val changeMinor = if (confirm.requiresPayment && method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
-        tenderedMinor - confirm.payableMinor
-    } else 0L
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(20.dp),
-        title = {
-            Text(
-                t("Confirm payment", "تأكيد الدفع"),
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary,
-            )
-        },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFECFDF5),
-                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(t("Total due", "الإجمالي المستحق"), style = MaterialTheme.typography.labelMedium, color = OnMint)
-                        Text(
-                            formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language),
-                            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                            color = Forest,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-                if (!confirm.requiresPayment) {
-                    Notice(
-                        t(
-                            "No payment due (${formatMoneyGrouped(Money(Currency.EGP, 0L), language)}). Confirm to finalize the sale without opening the cash drawer.",
-                            "لا يوجد مبلغ مستحق (${formatMoneyGrouped(Money(Currency.EGP, 0L), language)}). أكّد لإتمام البيع دون فتح درج النقدية.",
-                        ),
-                    )
-                } else {
-                    if (methods.size > 1) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            methods.forEach { choice ->
-                                PosChip(
-                                    selected = method == choice.code,
-                                    onClick = { method = choice.code },
-                                    label = language.text(choice.label),
-                                )
-                            }
-                        }
-                    }
-                    if (method == "CASH") {
-                        val cashSupportingText: (@Composable () -> Unit)? = if (!cashSufficient) {
-                            @Composable {
-                                Text(
-                                    t(
-                                        "Enter at least ${formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)}",
-                                        "أدخل ${formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)} على الأقل",
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                    color = ErrorText,
-                                )
-                            }
-                        } else if (language == AppLanguage.ARABIC && tenderedMinor != null) {
-                            @Composable {
-                                Text(
-                                    "المستلم: ${formatMoneyGrouped(Money(Currency.EGP, tenderedMinor), language)}",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                    color = Muted,
-                                )
-                            }
-                        } else {
-                            null
-                        }
-                        OutlinedTextField(
-                            value = tenderedText,
-                            onValueChange = { raw ->
-                                tenderedText = raw.filter { ch ->
-                                    ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9' || ch == '.' || ch == '٫'
-                                }.take(16)
-                            },
-                            singleLine = true,
-                            isError = !cashSufficient,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = SurfaceWhite,
-                                unfocusedContainerColor = SurfaceWhite,
-                                focusedBorderColor = PrimaryEmerald,
-                                unfocusedBorderColor = Outline,
-                            ),
-                            label = { Text(t("Cash received (EGP)", "المبلغ المستلم نقدًا (جنيه)")) },
-                            supportingText = cashSupportingText,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                textDirection = TextDirection.Ltr,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { tenderedText = formatTenderInputForLocale(confirm.payableMinor, language) },
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, Outline),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                modifier = Modifier.touchTarget(),
-                            ) {
-                                Text(
-                                    t("Exact", "المبلغ بالضبط"),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                )
-                            }
-                            listOf(
-                                1000L to (if (language == AppLanguage.ARABIC) "+١٠" else "+10"),
-                                2000L to (if (language == AppLanguage.ARABIC) "+٢٠" else "+20"),
-                                5000L to (if (language == AppLanguage.ARABIC) "+٥٠" else "+50"),
-                                10000L to (if (language == AppLanguage.ARABIC) "+١٠٠" else "+100"),
-                            ).forEach { (addMinor, label) ->
-                                OutlinedButton(
-                                    onClick = {
-                                        val base = tenderedMinor ?: confirm.payableMinor
-                                        val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
-                                        tenderedText = formatTenderInputForLocale(next, language)
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, Outline),
-                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = PrimaryEmerald),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    // Explicit LTR direction prevents RTL reordering (+50 -> 50+) while keeping exact "+50" text semantics.
-                                    Text(
-                                        label,
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            textDirection = TextDirection.Ltr,
-                                            fontFeatureSettings = "tnum",
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                        if (cashSufficient && changeMinor > 0L) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = Mint,
-                                border = BorderStroke(1.5.dp, PrimaryEmerald),
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        t("Change due", "الباقي للعميل"),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = OnMint,
-                                    )
-                                    Text(
-                                        formatMoneyGrouped(Money(Currency.EGP, changeMinor), language),
-                                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Forest,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Text(
-                            t("Select card / external tender", "اختر البطاقة أو وسيلة الدفع الأخرى"),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary,
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            externalTenders.forEach { choice ->
-                                PosChip(
-                                    selected = selectedTenderId == choice.code,
-                                    onClick = { selectedTenderId = choice.code },
-                                    label = language.text(choice.label),
-                                )
-                            }
-                        }
-                        OutlinedTextField(
-                            value = terminal,
-                            onValueChange = { terminal = it.take(128) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            label = { Text(t("Terminal ID (optional)", "رقم جهاز الدفع (اختياري)")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = externalRef,
-                            onValueChange = { externalRef = it.take(128) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            label = { Text(t("Approval / reference # (optional)", "رقم الموافقة / المرجع (اختياري)")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            PosPrimaryButton(
-                text = t("Complete sale", "إتمام البيع"),
-                onClick = {
-                    val commitMethod = if (!confirm.requiresPayment) "NONE" else method
-                    val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
-                    onCommit(commitMethod, paidMinor, selectedTenderId, terminal, externalRef)
-                },
-                enabled = cashSufficient && externalReady,
-                glyph = Glyph.CHECK,
-                modifier = Modifier.heightIn(min = 52.dp),
-            )
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.CLOSE), color = Muted)
-            }
-        },
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RegisterCompletedReceiptCard(
-    completed: RegisterPhase.Completed,
-    onReprint: () -> Unit,
-    onNewSale: () -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-    val receipt = completed.receipt
-
-    Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Outline),
-        shadowElevation = 2.dp,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(color = Mint, shape = CircleShape) {
-                    PosIcon(Glyph.CHECK, tint = PrimaryEmerald, modifier = Modifier.padding(14.dp).size(28.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusPill(t("Sale completed", "تم البيع بنجاح"))
-                    CardHeading(
-                        t("Receipt ${receipt.receiptNumber}", "إيصال ${BilingualRtlFormatting.isolateCode(receipt.receiptNumber)}"),
-                        "${receipt.branchNameEn} · ${receipt.cashierName}",
-                    )
-                }
-            }
-            Surface(
-                color = Color(0xFFECFDF5),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(t("Total", "الإجمالي"), style = MaterialTheme.typography.titleMedium, color = OnMint)
-                        Text(
-                            formatAmountForLocale(receipt.totalText, language),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = Forest,
-                        )
-                    }
-                    receipt.paidText?.let { TotalRow(t("Paid", "المدفوع"), formatAmountForLocale(it, language)) }
-                    receipt.changeText?.let { TotalRow(t("Change", "الباقي"), formatAmountForLocale(it, language), prominent = true) }
-                }
-            }
-            if (receipt.lines.isNotEmpty()) {
-                val showLineAmounts = receipt.lines.all { line ->
-                    val trimmed = line.amountText.trim()
-                    trimmed.isNotEmpty() && trimmed != "—" && trimmed != "-"
-                }
-                Surface(
-                    color = SurfaceSubtle,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Outline),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        receipt.lines.forEachIndexed { idx, line ->
-                            val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
-                            val qtyDisplay = if (language == AppLanguage.ARABIC) {
-                                BilingualRtlFormatting.isolateCode(language.digits(line.quantityText.replace('.', '٫')))
-                            } else {
-                                line.quantityText
-                            }
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    "$qtyDisplay × $displayName",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (showLineAmounts) {
-                                    Text(
-                                        formatAmountForLocale(line.amountText, language),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Medium,
-                                        color = TextPrimary,
-                                    )
-                                }
-                            }
-                            if (idx < receipt.lines.lastIndex) {
-                                HorizontalDivider(color = Outline)
-                            }
-                        }
-                    }
-                }
-            }
-            if (completed.hardwareBusy) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PrimaryEmerald,
-                    trackColor = Mint,
-                )
-                Text(
-                    t("Sending receipt to thermal printer…", "جارٍ إرسال الإيصال إلى الطابعة الحرارية…"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
-            completed.hardwareStatus?.let { hw ->
-                val noticeText = when (hw) {
-                    is LocalReceiptDispatchStatus.Dispatched -> when {
-                        completed.reprintCount > 0 -> t(
-                            "Receipt copy #${completed.reprintCount} printed",
-                            "تمت طباعة نسخة الإيصال #${language.digits(completed.reprintCount.toString())}",
-                        )
-                        hw.message.english.contains("drawer", ignoreCase = true) -> t(
-                            "Receipt printed & cash drawer opened",
-                            "تمت طباعة الإيصال وفتح درج النقدية",
-                        )
-                        else -> t("Receipt printed", "تمت طباعة الإيصال")
-                    }
-                    is LocalReceiptDispatchStatus.NotConfigured,
-                    is LocalReceiptDispatchStatus.HardwareFault,
-                    -> language.text(hw.message)
-                }
-                Notice(noticeText, caution = hw.caution)
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosPrimaryButton(
-                    text = t("New sale", "بيع جديد"),
-                    onClick = onNewSale,
-                    glyph = Glyph.PLUS,
-                    modifier = Modifier.heightIn(min = 52.dp),
-                )
-                OutlinedButton(
-                    onClick = onReprint,
-                    enabled = !completed.hardwareBusy,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Outline),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                    modifier = Modifier.heightIn(min = 52.dp).touchTarget(),
-                ) {
-                    PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (completed.reprintCount == 0) t("Reprint receipt", "إعادة طباعة الإيصال")
-                        else t("Reprint receipt (#${completed.reprintCount + 1})", "إعادة طباعة الإيصال (#${completed.reprintCount + 1})"),
-                    )
-                }
-            }
-        }
-    }
-}
-
-// --- Pure exact-decimal & receipt formatting helpers (ZERO floating-point math) ---
-
-private fun formatTenderInputForLocale(minor: Long, language: AppLanguage): String {
-    val canonical = formatEgpMinorCanonical(minor)
-    return if (language == AppLanguage.ARABIC) {
-        language.digits(canonical.replace('.', '٫'))
-    } else {
-        canonical
-    }
-}
-
-private fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
-    if (value == null) return null
-    val raw = value.english.ifBlank { value.arabic }.trim()
-    if (raw.isEmpty() || raw == "—" || raw == "-") return null
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace("\u2066", "")
-        .replace("\u2069", "")
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    val numericPart = normalized.uppercase()
-        .removePrefix("EGP")
-        .removeSuffix("EGP")
-        .removePrefix("ج.م")
-        .removeSuffix("ج.م")
-        .trim()
-    return parseEgpMinor(numericPart)
-}
-
-private fun computeExtendedLineMinor(quantityRaw: String, unitMinor: Long): Long? {
-    if (unitMinor < 0L) return null
-    val canonical = parseCanonicalPositiveDecimal(quantityRaw) ?: return null
-    val dot = canonical.indexOf('.')
-    val scale = if (dot < 0) 0 else canonical.length - dot - 1
-    if (scale > 6) return null
-    val factor = pow10(scale)
-    val qtyScaled = parseScaled(canonical, scale) ?: return null
-    val wholeQty = qtyScaled / factor
-    val remQty = qtyScaled % factor
-    if (unitMinor > 0L && wholeQty > (Long.MAX_VALUE / 2L) / unitMinor) return null
-    val wholeMinor = wholeQty * unitMinor
-    val fracMinor = if (remQty == 0L) {
-        0L
-    } else {
-        if (unitMinor > (Long.MAX_VALUE / 2L) / factor) return null
-        (remQty * unitMinor + factor / 2L) / factor
-    }
-    if (wholeMinor > Long.MAX_VALUE - fracMinor) return null
-    return wholeMinor + fracMinor
-}
-
-private fun computeProvisionalBasketMinor(cart: List<RegisterCartItem>): Long? {
-    if (cart.isEmpty()) return null
-    var total = 0L
-    for (item in cart) {
-        val unitMinor = extractEgpMinorFromLocalText(item.unitPrice) ?: return null
-        val lineMinor = computeExtendedLineMinor(item.quantity, unitMinor) ?: return null
-        if (total > Long.MAX_VALUE - lineMinor) return null
-        total += lineMinor
-    }
-    return total
-}
-
-private fun formatUnitCalculationForLocale(quantityRaw: String, unitMinor: Long, language: AppLanguage): String {
-    val qtyCanonical = parseCanonicalPositiveDecimal(quantityRaw) ?: quantityRaw.trim()
-    val groupedWithCurrency = formatMoneyGrouped(Money(Currency.EGP, unitMinor), language)
-    val currencyLabel = language.currencyLabel(Currency.EGP)
-    val unitAmount = groupedWithCurrency
-        .removeSuffix("\u00A0$currencyLabel")
-        .removeSuffix(" $currencyLabel")
-        .replace("\u2066", "")
-        .replace("\u2069", "")
-        .trim()
-    return if (language == AppLanguage.ARABIC) {
-        val qtyDisplay = language.digits(qtyCanonical.replace('.', '٫'))
-        "\u2066$qtyDisplay × $unitAmount\u2069"
-    } else {
-        "$qtyCanonical × $unitAmount"
-    }
-}
-
-private fun formatAmountForLocale(raw: String, language: AppLanguage): String {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed == "—" || trimmed == "-") return trimmed
-    val suffixMatch = Regex("""^(.*?)(\s*\([^)]+\))$""").matchEntire(trimmed)
-    val base = (suffixMatch?.groupValues?.get(1) ?: trimmed).trim()
-    val suffix = suffixMatch?.groupValues?.get(2).orEmpty()
-
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(base)
-        .replace("\u2066", "")
-        .replace("\u2069", "")
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    val isEgp = normalized.endsWith("EGP", ignoreCase = true) ||
-        normalized.startsWith("EGP", ignoreCase = true) ||
-        normalized.endsWith("ج.م") ||
-        normalized.startsWith("ج.م")
-    val numericPart = normalized.uppercase()
-        .removePrefix("EGP")
-        .removeSuffix("EGP")
-        .removePrefix("ج.م")
-        .removeSuffix("ج.م")
-        .trim()
-    val minor = parseEgpMinor(numericPart)
-    if (minor != null && isEgp) {
-        return formatMoneyGrouped(Money(Currency.EGP, minor), language) + suffix
-    }
-    return if (language == AppLanguage.ARABIC) {
-        BilingualRtlFormatting.isolateCode(language.digits(base)) + suffix
-    } else {
-        trimmed
-    }
-}
-
-private fun extractAuthoritativeLineAmount(record: LocalRecord): String? {
-    val prioritized = record.values.firstOrNull { value ->
-        val label = value.label.english.lowercase()
-        label.contains("payable") || label.contains("line total") || label == "total" || label == "amount"
-    }
-    return prioritized?.value?.english?.trim()?.takeIf { it.isNotEmpty() && it != "—" && it != "-" }
-}
-
-private fun resolveAuthoritativeReceiptLineAmounts(
-    cart: List<RegisterCartItem>,
-    lineRecords: List<LocalRecord>,
-): List<String>? {
-    if (cart.isEmpty()) return null
-    val genuine = lineRecords.filter { it.reference.kind != LocalRecordKind.ORDER }
-    if (genuine.size < cart.size) return null
-    val usedIndices = mutableSetOf<Int>()
-    val resolved = ArrayList<String>(cart.size)
-    for ((cartIdx, item) in cart.withIndex()) {
-        val matchedIdx = genuine.indices.firstOrNull { idx ->
-            idx !in usedIndices && (
-                genuine[idx].reference.id == item.skuRef.id ||
-                    genuine[idx].reference.parentId == item.skuRef.id
-                )
-        } ?: genuine.indices.firstOrNull { idx ->
-            idx !in usedIndices && (
-                genuine[idx].title.english.equals(item.title.english, ignoreCase = true) ||
-                    (item.title.arabic.isNotBlank() && genuine[idx].title.arabic.equals(item.title.arabic, ignoreCase = true))
-                )
-        } ?: if (genuine.size == cart.size && cartIdx !in usedIndices) cartIdx else null
-        if (matchedIdx == null) return null
-        val amount = extractAuthoritativeLineAmount(genuine[matchedIdx]) ?: return null
-        usedIndices += matchedIdx
-        resolved += amount
-    }
-    return resolved
-}
-
-internal fun parseEgpMinor(raw: String): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    if (trimmed.isEmpty() || trimmed.startsWith("-")) return null
-    val parts = trimmed.split('.')
-    if (parts.size > 2) return null
-    val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 1L) return null
-    val frac = if (parts.size == 2) parts[1] else ""
-    if (frac.length > 2 || frac.any { it !in '0'..'9' }) return null
-    val minorPart = when (frac.length) {
-        0 -> 0L
-        1 -> (frac[0] - '0') * 10L
-        else -> frac.toLong()
-    }
-    return whole * 100L + minorPart
-}
-
-internal fun formatEgpMinorCanonical(minor: Long): String {
-    val safe = minor.coerceAtLeast(0L)
-    val whole = safe / 100L
-    val cents = (safe % 100L).toString().padStart(2, '0')
-    return "$whole.$cents"
-}
-
-internal fun parseCanonicalPositiveDecimal(raw: String): String? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .trim()
-    if (trimmed.isEmpty()) return null
-    val parts = trimmed.split('.')
-    if (parts.size > 2) return null
-    val wholeStr = parts[0].trimStart('0').ifEmpty { "0" }
-    if (wholeStr.any { it !in '0'..'9' }) return null
-    val fracStr = if (parts.size == 2) parts[1] else ""
-    if (fracStr.any { it !in '0'..'9' }) return null
-    if (wholeStr == "0" && fracStr.all { it == '0' }) return null
-    val trimmedFrac = fracStr.trimEnd('0')
-    return if (trimmedFrac.isEmpty()) wholeStr else "$wholeStr.$trimmedFrac"
-}
-
-internal fun normalizeCanonicalDecimal(raw: String, scale: Int): String =
-    parseCanonicalPositiveDecimal(raw) ?: "1"
-
-private fun fractionalDigits(raw: String): Int {
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .trim()
-    val dot = normalized.indexOf('.')
-    if (dot < 0) return 0
-    return normalized.substring(dot + 1).trimEnd('0').length
-}
-
-internal fun addCanonicalDecimals(a: String, b: String, scale: Int): String {
-    val s = maxOf(scale, fractionalDigits(a), fractionalDigits(b)).coerceIn(0, 6)
-    val factor = pow10(s)
-    val va = parseScaled(a, s) ?: factor
-    val vb = parseScaled(b, s) ?: factor
-    val sum = if (va > Long.MAX_VALUE - vb) Long.MAX_VALUE else va + vb
-    return formatScaled(sum, s)
-}
-
-internal fun stepCanonicalDecimal(current: String, step: Int, scale: Int): String? {
-    val s = maxOf(scale, fractionalDigits(current)).coerceIn(0, 6)
-    val factor = pow10(s)
-    val cur = parseScaled(current, s) ?: factor
-    val delta = step.toLong() * factor
-    val next = if (delta > 0L && cur > Long.MAX_VALUE - delta) Long.MAX_VALUE else cur + delta
-    return if (next <= 0L) null else formatScaled(next, s)
-}
-
-private fun pow10(exp: Int): Long {
-    var result = 1L
-    repeat(exp) { result *= 10L }
-    return result
-}
-
-private fun parseScaled(raw: String, scale: Int): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .trim()
-    if (trimmed.isEmpty()) return null
-    val parts = trimmed.split('.')
-    if (parts.size > 2) return null
-    val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole < 0L) return null
-    val fracRaw = if (parts.size == 2) parts[1] else ""
-    if (fracRaw.any { it !in '0'..'9' }) return null
-    val padded = fracRaw.take(scale).padEnd(scale, '0')
-    val frac = if (scale == 0) 0L else (padded.toLongOrNull() ?: return null)
-    val factor = pow10(scale)
-    if (whole > (Long.MAX_VALUE - frac) / factor) return null
-    return whole * factor + frac
-}
-
-private fun formatScaled(scaled: Long, scale: Int): String {
-    if (scale == 0) return scaled.toString()
-    val factor = pow10(scale)
-    val whole = scaled / factor
-    val frac = (scaled % factor).toString().padStart(scale, '0').trimEnd('0')
-    return if (frac.isEmpty()) whole.toString() else "$whole.$frac"
-}
-
-/** Inline marked-reprint action for completed paid sales in Orders or Advanced Checkout. */
-@Composable
-internal fun SaleReprintActionRow(
-    record: LocalRecord,
-    branchName: String?,
-    actorName: String?,
-    peripherals: com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway,
-) {
-    val language = LocalAppLanguage.current
-    val scope = rememberCoroutineScope()
-    var reprintCount by remember(record.reference.id) { mutableIntStateOf(0) }
-    var busy by remember(record.reference.id) { mutableStateOf(false) }
-    var status by remember(record.reference.id) { mutableStateOf<LocalReceiptDispatchStatus?>(null) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = {
-                if (busy) return@OutlinedButton
-                busy = true
-                val nextSeq = reprintCount + 1
-                reprintCount = nextSeq
-                scope.launch {
-                    val summary = LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
-                        record = record,
-                        branchName = branchName,
-                        cashierName = actorName,
-                    )
-                    status = withContext(Dispatchers.Default) {
-                        LocalSaleReceiptPrinter.dispatchSaleReceipt(
-                            gateway = peripherals,
-                            summary = summary,
-                            isReprint = true,
-                            reprintSequence = nextSeq,
-                        )
-                    }
-                    busy = false
-                }
-            },
-            enabled = !busy,
-            modifier = Modifier.touchTarget(),
-        ) {
-            Text(
-                language.text(
-                    if (reprintCount == 0) LocalText("Reprint receipt", "إعادة طباعة الإيصال")
-                    else LocalText("Reprint receipt (#${reprintCount + 1})", "إعادة طباعة الإيصال (#${reprintCount + 1})"),
-                ),
-            )
-        }
-        status?.let { feedback ->
-            val noticeText = when (feedback) {
-                is LocalReceiptDispatchStatus.Dispatched -> language.text(
-                    LocalText("Receipt printed", "تمت طباعة الإيصال"),
-                )
-                is LocalReceiptDispatchStatus.NotConfigured,
-                is LocalReceiptDispatchStatus.HardwareFault,
-                -> language.text(feedback.message)
-            }
-            Notice(noticeText, caution = feedback.caution)
-        }
-    }
-}
-
-internal const val CASHIER_HEADER_WIDE_BREAKPOINT_DP: Float = 640f
-
-internal fun cashierRegisterUsesWideHeader(availableWidthDp: Float, fontScale: Float): Boolean =
-    availableWidthDp / fontScale.coerceAtLeast(1f) >= CASHIER_HEADER_WIDE_BREAKPOINT_DP
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CashierRegisterHeader(
-    wideHeader: Boolean,
-    busy: Boolean,
-    onRefresh: () -> Unit,
-    onOpenAdvanced: () -> Unit,
-    saleCompleted: Boolean = false,
-) {
-    val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
-    val title = t("Cashier register", "شاشة الكاشير")
-    val subtitle = if (saleCompleted) {
-        t(
-            "Sale recorded · ready for next customer",
-            "تم تسجيل البيع · جاهز للعميل التالي",
-        )
-    } else {
-        t(
-            "Tap items or scan a barcode",
-            "اضغط على الأصناف أو امسح الباركود",
-        )
-    }
-    if (wideHeader) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            PosTopBarPillButton(
-                text = copy(Copy.REFRESH),
-                glyph = Glyph.REFRESH,
-                onClick = onRefresh,
-                enabled = !busy,
-            )
-            PosTopBarPillButton(
-                text = t("Advanced / Recovery", "متقدم / الاسترداد"),
-                glyph = Glyph.SETTINGS,
-                onClick = onOpenAdvanced,
-                enabled = !busy,
-            )
-        }
-    } else {
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                PosTopBarPillButton(
-                    text = copy(Copy.REFRESH),
-                    glyph = Glyph.REFRESH,
-                    onClick = onRefresh,
-                    enabled = !busy,
-                )
-                PosTopBarPillButton(
-                    text = t("Advanced / Recovery", "متقدم / الاسترداد"),
-                    glyph = Glyph.SETTINGS,
-                    onClick = onOpenAdvanced,
-                    enabled = !busy,
-                )
-            }
-        }
     }
 }

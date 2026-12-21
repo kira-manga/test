@@ -49,6 +49,9 @@ import com.ukkera.pos.app.ui.PosTopBarPillButton
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
+import com.ukkera.pos.app.ui.posResolvedText
 
 /** Connection presentation only, never a native-owner, employee or master admission. */
 public enum class LocalSetupConnectionPhase { DETACHED, CONNECTING, ATTACHED, UNAVAILABLE }
@@ -75,16 +78,12 @@ public fun LocalEntryScreen(
                     PosIcon(Glyph.PERSON, tint = PrimaryEmerald, modifier = Modifier.padding(10.dp).size(20.dp))
                 }
                 CardHeading(
-                    title = entryText(language, "Employee Sign-In", "دخول الموظف"),
-                    subtitle = entryText(
-                        language,
-                        "Open your register, orders, cash drawer, and shift.",
-                        "افتح نقطة البيع والطلبات ودرج النقدية والوردية.",
-                    ),
+                    title = posText(Res.string.pos_setup_employee_sign_in_en, Res.string.pos_setup_employee_sign_in_ar),
+                    subtitle = posText(Res.string.pos_setup_open_your_register_orders_cash_drawe_en, Res.string.pos_setup_open_your_register_orders_cash_drawe_ar),
                 )
             }
             PosPrimaryButton(
-                text = entryText(language, "Employee Sign-In", "دخول الموظف"),
+                text = posText(Res.string.pos_setup_employee_sign_in_en, Res.string.pos_setup_employee_sign_in_ar),
                 onClick = onEmployee,
                 glyph = Glyph.PERSON,
                 modifier = Modifier.fillMaxWidth(),
@@ -92,16 +91,12 @@ public fun LocalEntryScreen(
         }
 
         PosActionCardGroup(
-            headerTitle = entryText(language, "Station Setup", "إعداد المحطة"),
+            headerTitle = posText(Res.string.pos_setup_station_setup_en, Res.string.pos_setup_station_setup_ar),
         ) {
             onMasterService?.let { masterAction ->
                 PosActionRow(
-                    title = entryText(language, "Set up or manage this PC as Master", "إعداد هذا الحاسوب كجهاز رئيسي أو إدارته"),
-                    subtitle = entryText(
-                        language,
-                        "Create your store, manage staff, and pair registers.",
-                        "أنشئ متجرك وأدر الموظفين واربط نقاط البيع.",
-                    ),
+                    title = posResolvedText(language, Res.string.pos_setup_set_up_or_manage_this_pc_as_master_en, Res.string.pos_setup_set_up_or_manage_this_pc_as_master_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_setup_create_your_store_manage_staff_and_p_en, Res.string.pos_setup_create_your_store_manage_staff_and_p_ar),
                     glyph = Glyph.SHIELD,
                     accent = true,
                     onClick = masterAction,
@@ -110,22 +105,14 @@ public fun LocalEntryScreen(
             }
             PosActionRow(
                 title = if (clientOnlyMode) {
-                    entryText(language, "Pair this PC as a Client", "ربط هذا الحاسوب بالفرع")
+                    posText(Res.string.pos_setup_pair_this_pc_as_a_client_en, Res.string.pos_setup_pair_this_pc_as_a_client_ar)
                 } else {
-                    entryText(language, "Branch Setup", "إعداد الفرع")
+                    posText(Res.string.pos_setup_branch_setup_en, Res.string.pos_setup_branch_setup_ar)
                 },
                 subtitle = if (clientOnlyMode) {
-                    entryText(
-                        language,
-                        "Connect this station to an existing Master PC over LAN.",
-                        "اربط هذه المحطة بجهاز رئيسي قائم عبر الشبكة المحلية.",
-                    )
+                    posText(Res.string.pos_setup_connect_this_station_to_an_existing_en, Res.string.pos_setup_connect_this_station_to_an_existing_ar)
                 } else {
-                    entryText(
-                        language,
-                        "Set up a new store on this device or pair with a Master.",
-                        "أنشئ متجرًا جديدًا على هذا الجهاز أو اربطه بجهاز رئيسي.",
-                    )
+                    posText(Res.string.pos_setup_set_up_a_new_store_on_this_device_or_en, Res.string.pos_setup_set_up_a_new_store_on_this_device_or_ar)
                 },
                 glyph = Glyph.SETTINGS,
                 onClick = onSetup,
@@ -136,7 +123,7 @@ public fun LocalEntryScreen(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 TextButton(onClick = demoAction, modifier = Modifier.touchTarget()) {
                     Text(
-                        entryText(language, "Try Demo Mode", "تجربة الوضع التجريبي"),
+                        posResolvedText(language, Res.string.pos_setup_try_demo_mode_en, Res.string.pos_setup_try_demo_mode_ar),
                         style = MaterialTheme.typography.labelLarge,
                         color = Muted,
                     )
@@ -169,14 +156,8 @@ public fun LocalSetupConnectionScreen(
                     )
                 }
                 CardHeading(
-                    title = entryText(language, "Local setup connection", "الاتصال بالإعداد المحلي"),
-                    subtitle = entryText(
-                        language,
-                        if (phase == LocalSetupConnectionPhase.CONNECTING) "Checking this device's setup controller"
-                        else "Setup service unavailable on this station",
-                        if (phase == LocalSetupConnectionPhase.CONNECTING) "التحقق من منسق الإعداد على هذا الجهاز"
-                        else "خدمة الإعداد غير متاحة على هذه المحطة",
-                    ),
+                    title = posText(Res.string.pos_setup_local_setup_connection_en, Res.string.pos_setup_local_setup_connection_ar),
+                    subtitle = (if (phase == LocalSetupConnectionPhase.CONNECTING) posText(Res.string.pos_setup_checking_this_device_s_setup_control_en, Res.string.pos_setup_checking_this_device_s_setup_control_ar) else posText(Res.string.pos_setup_setup_service_unavailable_on_this_st_en, Res.string.pos_setup_setup_service_unavailable_on_this_st_ar)),
                 )
             }
             if (phase == LocalSetupConnectionPhase.CONNECTING) {
@@ -190,7 +171,7 @@ public fun LocalSetupConnectionScreen(
                         color = PrimaryEmerald,
                     )
                     Text(
-                        entryText(language, "Connecting to this device's setup service…", "جارٍ الاتصال بخدمة الإعداد على هذا الجهاز…"),
+                        posText(Res.string.pos_setup_connecting_to_this_device_s_setup_se_en, Res.string.pos_setup_connecting_to_this_device_s_setup_se_ar),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextPrimary,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -198,34 +179,26 @@ public fun LocalSetupConnectionScreen(
                 }
             } else {
                 Notice(
-                    entryText(
-                        language,
-                        "The original setup controller is not available. No new owner, files or credentials were substituted; any retiring owner must finish closing before replacement.",
-                        "منسق الإعداد الأصلي غير متاح. لم يُستبدل بمالك أو ملفات أو بيانات اعتماد جديدة؛ ويجب أن يُتم المالك الجاري إغلاقه الفعلي قبل السماح باستبداله.",
-                    ),
+                    posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
                     caution = true,
                 )
                 if (onRetry != null) {
                     PosPrimaryButton(
-                        text = entryText(language, "Reconnect to setup", "إعادة الاتصال بالإعداد"),
+                        text = posText(Res.string.pos_setup_reconnect_to_setup_en, Res.string.pos_setup_reconnect_to_setup_ar),
                         onClick = onRetry,
                         glyph = Glyph.REFRESH,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     Text(
-                        entryText(
-                            language,
-                            "This process does not have an installed native setup service to reconnect to. Return to device choices to use another available route.",
-                            "لا تتوفر في هذه العملية خدمة إعداد أصلية مثبتة لإعادة الاتصال بها. عُد إلى خيارات الجهاز لاستخدام مسار متاح آخر.",
-                        ),
+                        posText(Res.string.pos_setup_this_process_does_not_have_an_instal_en, Res.string.pos_setup_this_process_does_not_have_an_instal_ar),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
                 }
             }
             PosSecondaryButton(
-                text = entryText(language, "Back to device choices", "العودة إلى خيارات الجهاز"),
+                text = posText(Res.string.pos_setup_back_to_device_choices_en, Res.string.pos_setup_back_to_device_choices_ar),
                 onClick = onBack,
                 glyph = Glyph.BACK,
                 modifier = Modifier.fillMaxWidth(),
@@ -245,8 +218,8 @@ private fun EntryLayout(
             Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     PosTopAppBar(
-                        title = entryText(language, "Ukkera POS", "عُكّرة · نقاط البيع"),
-                        subtitle = entryText(language, "Local branch station", "محطة الفرع المحلية"),
+                        title = posText(Res.string.pos_setup_ukkera_pos_en, Res.string.pos_setup_ukkera_pos_ar),
+                        subtitle = posText(Res.string.pos_setup_local_branch_station_en, Res.string.pos_setup_local_branch_station_ar),
                         showBrandMark = true,
                         actions = {
                             PosTopBarPillButton(
@@ -275,5 +248,3 @@ private fun EntryLayout(
     }
 }
 
-private fun entryText(language: AppLanguage, english: String, arabic: String): String =
-    if (language == AppLanguage.ARABIC) arabic else english

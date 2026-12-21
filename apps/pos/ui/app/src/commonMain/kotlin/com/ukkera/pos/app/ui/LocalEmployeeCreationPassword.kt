@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun LocalEmployeeCreationPassword(controller: LocalAdministrationController,
@@ -57,32 +58,28 @@ internal fun LocalEmployeeCreationPassword(controller: LocalAdministrationContro
     DisposableEffect(original) { onDispose { clear() } }
     LaunchedEffect(original) { first.requestFocus() }
     AlertDialog(onDismissRequest = { clear(); controller.closeCreationPasswordEntry(token) },
-        title = { Text(passwordText("Confirm first employee submission", "تأكيد الإرسال الأول لإنشاء الموظف")) },
+        title = { Text(posText(Res.string.pos_admin_confirm_first_employee_submission_en, Res.string.pos_admin_confirm_first_employee_submission_ar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ReviewField(passwordText("Exact employee login", "معرّف دخول الموظف الدقيق"), requested.definition.login.value)
-                ReviewField(passwordText("Original request", "الطلب الأصلي"), original.requestId.value)
-                Text(passwordText("The password is not saved for retry. Once dispatch is attempted, use original-result recovery. Creation does not sign in the employee.",
-                    "لا تُحفظ كلمة المرور لإعادة المحاولة. بعد محاولة الإرسال، استخدم استعادة نتيجة الطلب الأصلي. لا يؤدي الإنشاء إلى تسجيل دخول الموظف."))
+                ReviewField(posText(Res.string.pos_admin_exact_employee_login_en, Res.string.pos_admin_exact_employee_login_ar), requested.definition.login.value)
+                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.requestId.value)
+                Text(posText(Res.string.pos_admin_the_password_is_not_saved_for_retry_en, Res.string.pos_admin_the_password_is_not_saved_for_retry_ar))
                 OutlinedTextField(password, { if (it.length <= 1024) password = it }, singleLine = true,
-                    label = { Text(passwordText("Initial password (4–1024 characters)", "كلمة المرور الأولى (4–1024 محرفًا)")) },
+                    label = { Text(posText(Res.string.pos_admin_initial_password_4_1024_characters_en, Res.string.pos_admin_initial_password_4_1024_characters_ar)) },
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().focusRequester(first),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }))
                 OutlinedTextField(confirmation, { if (it.length <= 1024) confirmation = it }, singleLine = true,
-                    label = { Text(passwordText("Repeat initial password", "تكرار كلمة المرور الأولى")) },
+                    label = { Text(posText(Res.string.pos_admin_repeat_initial_password_en, Res.string.pos_admin_repeat_initial_password_ar)) },
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { confirm() }))
-                if (confirmation.isNotEmpty() && password != confirmation) Notice(passwordText("Passwords do not match.", "كلمتا المرور غير متطابقتين."), caution = true)
+                if (confirmation.isNotEmpty() && password != confirmation) Notice(posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar), caution = true)
             }
         }, confirmButton = { Button(onClick = { confirm() }, enabled = valid, modifier = Modifier.touchTarget()) {
-            Text(passwordText("Confirm this original once", "تأكيد هذا الطلب الأصلي مرة واحدة"))
+            Text(posText(Res.string.pos_admin_confirm_this_original_once_en, Res.string.pos_admin_confirm_this_original_once_ar))
         } }, dismissButton = { TextButton(onClick = { clear(); controller.closeCreationPasswordEntry(token) }, modifier = Modifier.touchTarget()) {
-            Text(passwordText("Close entry; keep the prepared request", "إغلاق الإدخال؛ الاحتفاظ بالطلب المحضّر"))
+            Text(posText(Res.string.pos_admin_close_entry_keep_the_prepared_reques_en, Res.string.pos_admin_close_entry_keep_the_prepared_reques_ar))
         } })
 }
 
-@Composable
-private fun passwordText(english: String, arabic: String): String =
-    if (LocalAppLanguage.current == AppLanguage.ARABIC) arabic else english

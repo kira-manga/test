@@ -28,6 +28,8 @@ import com.ukkera.pos.app.LocalBranchReportFilePhase
 import com.ukkera.pos.app.LocalBranchReportFileProblem
 import com.ukkera.pos.app.LocalBranchReportFileReceipt
 import com.ukkera.pos.app.LocalReportCommitGate
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posCombinedBilingual
 import com.ukkera.pos.app.LocalReportCommitStart
 import com.ukkera.pos.app.LocalReportLinkOutcome
 import com.ukkera.pos.app.LocalReportFileFailure
@@ -133,24 +135,23 @@ class AndroidLocalBranchReportFiles(
                         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                         filters = arrayOf(InputFilter.LengthFilter(84))
                         setText(suggestedName)
-                        contentDescription = "CSV file name / اسم ملف CSV"
+                        contentDescription = posCombinedBilingual(Res.string.pos_reports_file_csv_name_en, Res.string.pos_reports_file_csv_name_ar)
                     }
                     val training = storage == AndroidLocalBranchReportStorageV1.TRAINING
                     val content = LinearLayout(activity).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(padding, padding, padding, padding)
                         addView(TextView(activity).apply { text = if (training)
-                            "Destination: Ukkera POS SYNTHETIC TRAINING report files on this device only. NOT LIVE. Choose an Arabic or English name ending .csv. Existing files are never replaced. No cloud provider, upload, open or share.\n" +
-                            "الوجهة: ملفات تقارير تدريب اصطناعي خاصة بـ Ukkera POS على هذا الجهاز فقط. ليست مباشرة. اختر اسمًا بالعربية أو الإنجليزية ينتهي بـ .csv. لا تُستبدل الملفات الموجودة ولا يتم رفعها أو فتحها أو مشاركتها."
+                            posCombinedBilingual(Res.string.pos_reports_file_dest_android_training_en, Res.string.pos_reports_file_dest_android_training_ar, "\n")
                         else
-                            "Destination: Ukkera POS local report files on this device only. Choose an Arabic or English name ending .csv. Existing files are never replaced. No cloud provider, upload, open or share.\n" +
-                            "الوجهة: ملفات تقارير Ukkera POS المحلية على هذا الجهاز فقط. اختر اسمًا بالعربية أو الإنجليزية ينتهي بـ .csv. لا تُستبدل الملفات الموجودة ولا يتم رفعها أو فتحها أو مشاركتها." })
+                            posCombinedBilingual(Res.string.pos_reports_file_dest_android_live_en, Res.string.pos_reports_file_dest_android_live_ar, "\n") })
                         addView(name)
                     }
                     chooser = AlertDialog.Builder(activity).setTitle(if (training)
-                        "Save training CSV / حفظ CSV تدريبي" else "Save local CSV / حفظ CSV محلي")
-                        .setView(content).setPositiveButton("Choose / اختيار", null)
-                        .setNegativeButton("Cancel / إلغاء") { _, _ -> if (continuation.isActive) continuation.resume(null) }
+                        posCombinedBilingual(Res.string.pos_reports_file_save_training_csv_en, Res.string.pos_reports_file_save_training_csv_ar)
+                    else posCombinedBilingual(Res.string.pos_reports_file_save_local_csv_en, Res.string.pos_reports_file_save_local_csv_ar))
+                        .setView(content).setPositiveButton(posCombinedBilingual(Res.string.pos_reports_file_choose_en, Res.string.pos_reports_file_choose_ar), null)
+                        .setNegativeButton(posCombinedBilingual(Res.string.pos_reports_file_cancel_en, Res.string.pos_reports_file_cancel_ar)) { _, _ -> if (continuation.isActive) continuation.resume(null) }
                         .create()
                     val dialog = checkNotNull(chooser)
                     if (!captured.dialog.compareAndSet(null, dialog)) {
@@ -170,12 +171,12 @@ class AndroidLocalBranchReportFiles(
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                             val chosen = name.text.toString()
                             if (!validLocalReportFileName(chosen)) {
-                                name.error = "Use letters, digits, spaces, -, _ or . and end .csv (up to 84 characters; no path or controls) / استخدم أحرفًا أو أرقامًا أو مسافات وامتداد .csv (بحد أقصى 84 حرفًا، دون مسار أو محارف تحكم)"
+                                name.error = posCombinedBilingual(Res.string.pos_reports_file_name_error_en, Res.string.pos_reports_file_name_error_ar)
                             } else {
                                 val result = if (hostCurrent(captured) && lifetime.isCurrent())
                                     LocalReportNativeChoice(captured, chosen, if (training)
-                                        "Ukkera POS · SYNTHETIC TRAINING report files · NOT LIVE / ملفات تقارير تدريب اصطناعي · ليست مباشرة"
-                                    else "Ukkera POS · local report files / ملفات التقارير المحلية",
+                                        posCombinedBilingual(Res.string.pos_reports_file_dir_training_en, Res.string.pos_reports_file_dir_training_ar)
+                                    else posCombinedBilingual(Res.string.pos_reports_file_dir_live_en, Res.string.pos_reports_file_dir_live_ar),
                                         LocalBranchReportFileDestinationKind.ANDROID_LOCAL_DOCUMENT) else null
                                 if (continuation.isActive) continuation.resume(result)
                                 dialog.dismiss()

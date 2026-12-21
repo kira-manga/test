@@ -76,6 +76,9 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Unsaved, explicit user selections. No automatic grants, account seed, token or native authority. */
 @Composable
@@ -95,10 +98,10 @@ internal fun LocalSetupFirstAccountInputs(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionHeading(t("First employee", "الموظف الأول"))
+            SectionHeading(posText(Res.string.pos_setup_first_employee_en, Res.string.pos_setup_first_employee_ar))
             if (invalidEpoch) {
                 Notice(
-                    t("Enter the original nonnegative authority epoch.", "أدخل حقبة السلطة الأصلية غير السالبة."),
+                    posText(Res.string.pos_setup_enter_the_original_nonnegative_autho_en, Res.string.pos_setup_enter_the_original_nonnegative_autho_ar),
                     caution = true,
                 )
             }
@@ -110,23 +113,19 @@ internal fun LocalSetupFirstAccountInputs(
                 showStepHeader = true,
                 technicalDetails = {
                     ExpandableDetailsSection(
-                        title = if (arabic) "خيارات التثبيت" else "Installation options",
-                        subtitle = if (arabic) "معرّف الفرع والشركة والجهاز وحقبة السلطة"
-                        else "Branch ID, company ID, device ID, and authority epoch",
+                        title = posText(Res.string.pos_setup_installation_options_en, Res.string.pos_setup_installation_options_ar),
+                        subtitle = posText(Res.string.pos_setup_branch_id_company_id_device_id_and_a_en, Res.string.pos_setup_branch_id_company_id_device_id_and_a_ar),
                         initiallyExpanded = false,
                     ) {
-                        ReviewField(t("Original company head login", "معرّف رئيس الشركة الأصلي"), headLogin)
-                        ReviewField(t("Branch ID", "معرّف الفرع"), native.branchId.value)
-                        ReviewField(t("Company ID", "معرّف الشركة"), native.companyId.value)
-                        ReviewField(t("First employee ID", "معرّف الموظف الأول"), native.firstActorId.value)
-                        ReviewField(t("Only initially admitted device", "الجهاز الوحيد المقبول مبدئيًا"), native.deviceId.value)
+                        ReviewField(posText(Res.string.pos_setup_original_company_head_login_en, Res.string.pos_setup_original_company_head_login_ar), headLogin)
+                        ReviewField(posText(Res.string.pos_setup_branch_id_en, Res.string.pos_setup_branch_id_ar), native.branchId.value)
+                        ReviewField(posText(Res.string.pos_setup_company_id_en, Res.string.pos_setup_company_id_ar), native.companyId.value)
+                        ReviewField(posText(Res.string.pos_setup_first_employee_id_en, Res.string.pos_setup_first_employee_id_ar), native.firstActorId.value)
+                        ReviewField(posText(Res.string.pos_setup_only_initially_admitted_device_en, Res.string.pos_setup_only_initially_admitted_device_ar), native.deviceId.value)
                         SetupInput(
                             epoch,
                             { epoch = it; invalidEpoch = false },
-                            t(
-                                "Original authority epoch (not replacement authority)",
-                                "حقبة السلطة الأصلية (ليست تصريح استبدال)",
-                            ),
+                            posText(Res.string.pos_setup_original_authority_epoch_not_replace_en, Res.string.pos_setup_original_authority_epoch_not_replace_ar),
                             enabled,
                             19,
                         )
@@ -174,25 +173,19 @@ internal fun LocalSetupAccountDefinitionInputs(
     PosCard(padding = cardPadding) {
         NumberedCardHeading(
             stepNumber = if (showStepHeader) 1 else null,
-            title = t("Account", "الحساب"),
-            subtitle = t(
-                "Enter the exact branch login. Passwords are set on the final approval step.",
-                "أدخل اسم الدخول الدقيق للفرع. تُحدد كلمات المرور في خطوة الاعتماد النهائي.",
-            ),
+            title = posText(Res.string.pos_setup_account_en, Res.string.pos_setup_account_ar),
+            subtitle = posText(Res.string.pos_setup_enter_the_exact_branch_login_passwor_en, Res.string.pos_setup_enter_the_exact_branch_login_passwor_ar),
             completed = login.isNotBlank(),
         )
-        SetupInput(login, { login = it; consent = false }, t("Employee login", "اسم دخول الموظف"), enabled, 128,
-            if (login.isNotEmpty() && !validLogin) t("Enter a valid login", "أدخل معرّف دخول صالحًا") else null)
+        SetupInput(login, { login = it; consent = false }, posText(Res.string.pos_setup_employee_login_79e974_en, Res.string.pos_setup_employee_login_79e974_ar), enabled, 128,
+            if (login.isNotEmpty() && !validLogin) posText(Res.string.pos_setup_enter_a_valid_login_en, Res.string.pos_setup_enter_a_valid_login_ar) else null)
     }
 
     PosCard(padding = cardPadding) {
         NumberedCardHeading(
             stepNumber = if (showStepHeader) 2 else null,
-            title = t("Permissions", "صلاحيات الموظف"),
-            subtitle = t(
-                "Select starter permission sets or add individual grants. No privileges are preselected.",
-                "اختر قوائم صلاحيات أولية أو أضف صلاحيات فردية. لا توجد صلاحيات محددة مسبقًا.",
-            ),
+            title = posText(Res.string.pos_setup_permissions_66165a_en, Res.string.pos_setup_permissions_66165a_ar),
+            subtitle = posText(Res.string.pos_setup_select_starter_permission_sets_or_ad_en, Res.string.pos_setup_select_starter_permission_sets_or_ad_ar),
             completed = grants.isNotEmpty(),
         )
         FirstAccountPermissionPresets(scope, actorId, grants, enabled) { additions ->
@@ -201,20 +194,14 @@ internal fun LocalSetupAccountDefinitionInputs(
         }
         if (grants.isEmpty()) {
             Notice(
-                t(
-                    "No grants selected yet. Choose at least one preset above before review, or explicitly approve a no-access account.",
-                    "لم تُحدَّد صلاحيات بعد. اختر قائمة واحدة على الأقل أعلاه قبل المراجعة، أو اعتمد صراحةً حسابًا بلا وصول.",
-                ),
+                posText(Res.string.pos_setup_no_grants_selected_yet_choose_at_lea_en, Res.string.pos_setup_no_grants_selected_yet_choose_at_lea_ar),
                 caution = true,
             )
         }
         GrantSwitches(actorId, grants, enabled) { grants = it; consent = false }
         ExpandableDetailsSection(
-            title = t("Add an individual custom grant", "إضافة صلاحية فردية مخصصة"),
-            subtitle = t(
-                "Configure a single action, ownership scope, and custom limit",
-                "تحديد إجراء واحد ونطاق ملكية وحد مخصص",
-            ),
+            title = posText(Res.string.pos_setup_add_an_individual_custom_grant_en, Res.string.pos_setup_add_an_individual_custom_grant_ar),
+            subtitle = posText(Res.string.pos_setup_configure_a_single_action_ownership_en, Res.string.pos_setup_configure_a_single_action_ownership_ar),
             initiallyExpanded = false,
         ) {
             LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024, humanFriendlyUnits = true) {
@@ -224,10 +211,10 @@ internal fun LocalSetupAccountDefinitionInputs(
         }
     }
 
-    ExpandableDetailsSection(t("Sign-in settings", "إعدادات تسجيل الدخول")) {
-        SetupInput(sessions, { sessions = it; consent = false }, t("Maximum concurrent sessions (1–16)", "أقصى جلسات متزامنة (1–16)"), enabled, 2)
-        SetupInput(accessMinutes, { accessMinutes = it; consent = false }, t("Access session duration (minutes, e.g. 60)", "مدة جلسة الوصول (بالدقائق، مثل 60)"), enabled, 5)
-        SetupInput(workHours, { workHours = it; consent = false }, t("Work shift duration (hours, e.g. 8; at least access duration)", "مدة وردية العمل (بالساعات، مثل 8؛ لا تقل عن مدة الوصول)"), enabled, 3)
+    ExpandableDetailsSection(posText(Res.string.pos_setup_sign_in_settings_en, Res.string.pos_setup_sign_in_settings_ar)) {
+        SetupInput(sessions, { sessions = it; consent = false }, posText(Res.string.pos_setup_maximum_concurrent_sessions_1_16_en, Res.string.pos_setup_maximum_concurrent_sessions_1_16_ar), enabled, 2)
+        SetupInput(accessMinutes, { accessMinutes = it; consent = false }, posText(Res.string.pos_setup_access_session_duration_minutes_e_g_en, Res.string.pos_setup_access_session_duration_minutes_e_g_ar), enabled, 5)
+        SetupInput(workHours, { workHours = it; consent = false }, posText(Res.string.pos_setup_work_shift_duration_hours_e_g_8_at_l_en, Res.string.pos_setup_work_shift_duration_hours_e_g_8_at_l_ar), enabled, 3)
         OutlinedButton(
             onClick = { showAdvancedTiming = !showAdvancedTiming },
             enabled = enabled,
@@ -235,23 +222,23 @@ internal fun LocalSetupAccountDefinitionInputs(
             modifier = Modifier.touchTarget(),
         ) {
             Text(
-                if (showAdvancedTiming) t("Hide advanced lockout & timeout timings", "إخفاء توقيتات القفل والمهل المتقدمة")
-                else t("Customize lockout & timeout timings (advanced)", "تخصيص توقيتات القفل والمهل (متقدم)"),
+                if (showAdvancedTiming) posText(Res.string.pos_setup_hide_advanced_lockout_timeout_timing_en, Res.string.pos_setup_hide_advanced_lockout_timeout_timing_ar)
+                else posText(Res.string.pos_setup_customize_lockout_timeout_timings_ad_en, Res.string.pos_setup_customize_lockout_timeout_timings_ad_ar),
             )
         }
         if (showAdvancedTiming) {
-            SetupInput(freeFailures, { freeFailures = it; consent = false }, t("Free failed attempts before lockout (0–5)", "المحاولات الفاشلة قبل التأخير (0–5)"), enabled, 1)
-            SetupInput(initialDelaySeconds, { initialDelaySeconds = it; consent = false }, t("Initial lockout delay (seconds, 1–60)", "التأخير الأولي بعد الفشل (بالثواني، 1–60)"), enabled, 3)
-            SetupInput(maximumDelayMinutes, { maximumDelayMinutes = it; consent = false }, t("Maximum lockout delay (minutes, 1–1440)", "أقصى تأخير بعد الفشل (بالدقائق، 1–1440)"), enabled, 5)
-            SetupInput(attemptTimeoutSeconds, { attemptTimeoutSeconds = it; consent = false }, t("Login attempt timeout (seconds, 1–300)", "مهلة محاولة الدخول (بالثواني، 1–300)"), enabled, 4)
+            SetupInput(freeFailures, { freeFailures = it; consent = false }, posText(Res.string.pos_setup_free_failed_attempts_before_lockout_en, Res.string.pos_setup_free_failed_attempts_before_lockout_ar), enabled, 1)
+            SetupInput(initialDelaySeconds, { initialDelaySeconds = it; consent = false }, posText(Res.string.pos_setup_initial_lockout_delay_seconds_1_60_en, Res.string.pos_setup_initial_lockout_delay_seconds_1_60_ar), enabled, 3)
+            SetupInput(maximumDelayMinutes, { maximumDelayMinutes = it; consent = false }, posText(Res.string.pos_setup_maximum_lockout_delay_minutes_1_1440_en, Res.string.pos_setup_maximum_lockout_delay_minutes_1_1440_ar), enabled, 5)
+            SetupInput(attemptTimeoutSeconds, { attemptTimeoutSeconds = it; consent = false }, posText(Res.string.pos_setup_login_attempt_timeout_seconds_1_300_en, Res.string.pos_setup_login_attempt_timeout_seconds_1_300_ar), enabled, 4)
         }
-        Consent(t("Include an explicit manager-approval policy", "تضمين سياسة صريحة لموافقة المدير"), approvalEnabled, enabled) {
+        Consent(posText(Res.string.pos_setup_include_an_explicit_manager_approval_en, Res.string.pos_setup_include_an_explicit_manager_approval_ar), approvalEnabled, enabled) {
             approvalEnabled = it
             consent = false
         }
         if (approvalEnabled) {
-            SetupInput(approvalMinutes, { approvalMinutes = it; consent = false }, t("Manager approval validity (minutes, 1–10)", "صلاحية موافقة المدير (بالدقائق، 1–10)"), enabled, 3)
-            SetupLines(selfApprovals, { selfApprovals = it; consent = false }, t("Named self-approval action codes, one per line; empty means none", "رموز إجراءات الموافقة الذاتية، واحد في كل سطر؛ فارغ يعني لا شيء"), enabled, 8192)
+            SetupInput(approvalMinutes, { approvalMinutes = it; consent = false }, posText(Res.string.pos_setup_manager_approval_validity_minutes_1_en, Res.string.pos_setup_manager_approval_validity_minutes_1_ar), enabled, 3)
+            SetupLines(selfApprovals, { selfApprovals = it; consent = false }, posText(Res.string.pos_setup_named_self_approval_action_codes_one_en, Res.string.pos_setup_named_self_approval_action_codes_one_ar), enabled, 8192)
         }
     }
 
@@ -261,33 +248,24 @@ internal fun LocalSetupAccountDefinitionInputs(
         if (showStepHeader) {
             NumberedCardHeading(
                 stepNumber = 3,
-                title = t("Review", "المراجعة"),
-                subtitle = t(
-                    "Confirm these exact selections before company-head approval.",
-                    "أكد هذه الاختيارات بدقة قبل اعتماد رئيس الشركة.",
-                ),
+                title = posText(Res.string.pos_setup_review_en, Res.string.pos_setup_review_ar),
+                subtitle = posText(Res.string.pos_setup_confirm_these_exact_selections_befor_en, Res.string.pos_setup_confirm_these_exact_selections_befor_ar),
                 completed = consent,
             )
         }
         if (invalid) {
             Notice(
-                t(
-                    "Check the complete login, durations, throttle and approval fields. The original native owner also checks every field before retaining anything.",
-                    "تحقق من المعرف والمدد وحدود التأخير وحقول الموافقة كاملة. يفحص المالك الأصلي كل حقل أيضًا قبل حفظ أي شيء.",
-                ),
+                posText(Res.string.pos_setup_check_the_complete_login_durations_t_en, Res.string.pos_setup_check_the_complete_login_durations_t_ar),
                 caution = true,
             )
         }
         Consent(
-            t(
-                "I confirm the selected permissions",
-                "أؤكد الصلاحيات المختارة",
-            ),
+            posText(Res.string.pos_setup_i_confirm_the_selected_permissions_en, Res.string.pos_setup_i_confirm_the_selected_permissions_ar),
             consent,
             enabled,
         ) { consent = it }
         PosPrimaryButton(
-            text = t("Review account", "مراجعة الحساب"),
+            text = posText(Res.string.pos_setup_review_account_en, Res.string.pos_setup_review_account_ar),
             onClick = {
                 val input = try {
                     val accessMs = positiveWhole(accessMinutes) * 60_000L
@@ -416,7 +394,7 @@ internal fun FirstAccountPermissionPresets(
                 onClick = { selected = preset; amount = ""; noCeiling = false },
                 enabled = enabled && !complete,
                 colors = posFilterChipColors(),
-                label = { Text(t(preset.titleEn, preset.titleAr)) },
+                label = { Text(LocalAppLanguage.current.text(LocalText(preset.titleEn, preset.titleAr))) },
                 modifier = Modifier.touchTarget(),
             )
         }
@@ -439,12 +417,12 @@ internal fun FirstAccountPermissionPresets(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                t(choice.titleEn, choice.titleAr),
+                LocalAppLanguage.current.text(LocalText(choice.titleEn, choice.titleAr)),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
-            Text(t(choice.summaryEn, choice.summaryAr))
-            ExpandableDetailsSection(t("Included permissions", "الصلاحيات المشمولة")) {
+            Text(LocalAppLanguage.current.text(LocalText(choice.summaryEn, choice.summaryAr)))
+            ExpandableDetailsSection(posText(Res.string.pos_setup_included_permissions_en, Res.string.pos_setup_included_permissions_ar)) {
                 choice.permissions.forEach { permission ->
                     Text(permissionLabel(permission.action))
                 }
@@ -452,9 +430,9 @@ internal fun FirstAccountPermissionPresets(
             if (monetary) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        "1000" to t("1,000 EGP", "1,000 ج.م"),
-                        "5000" to t("5,000 EGP", "5,000 ج.م"),
-                        "25000" to t("25,000 EGP", "25,000 ج.م"),
+                        "1000" to posText(Res.string.pos_setup_s_1_000_egp_en, Res.string.pos_setup_s_1_000_egp_ar),
+                        "5000" to posText(Res.string.pos_setup_s_5_000_egp_en, Res.string.pos_setup_s_5_000_egp_ar),
+                        "25000" to posText(Res.string.pos_setup_s_25_000_egp_en, Res.string.pos_setup_s_25_000_egp_ar),
                     ).forEach { (egp, label) ->
                         FilterChip(
                             selected = !noCeiling && amount == egp,
@@ -470,22 +448,19 @@ internal fun FirstAccountPermissionPresets(
                         enabled = enabled,
                         onClick = { amount = ""; noCeiling = true },
                         colors = posFilterChipColors(),
-                        label = { Text(t("No ceiling", "بلا حد")) },
+                        label = { Text(posText(Res.string.pos_setup_no_ceiling_en, Res.string.pos_setup_no_ceiling_ar)) },
                         modifier = Modifier.touchTarget(),
                     )
                 }
                 SetupInput(
                     amount,
                     { amount = it; noCeiling = false },
-                    t("Ceiling for EACH added monetary action in EGP (e.g. 5000)", "حد كل إجراء نقدي مضاف بالجنيه المصري (مثل 5000)"),
+                    posText(Res.string.pos_setup_ceiling_for_each_added_monetary_acti_en, Res.string.pos_setup_ceiling_for_each_added_monetary_acti_ar),
                     enabled && !noCeiling,
                     19,
                 )
                 Consent(
-                    t(
-                        "Explicitly no monetary ceiling for these added actions (EGP only)",
-                        "دون حد نقدي صراحةً لهذه الإجراءات المضافة (بالجنيه المصري فقط)",
-                    ),
+                    posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_ar),
                     noCeiling,
                     enabled,
                 ) {
@@ -529,7 +504,7 @@ internal fun FirstAccountPermissionPresets(
                 ) {
                     val language = LocalAppLanguage.current
                     val countText = grantCountLabel(missing.size, language)
-                    Text(t("Add $countText to the review", "إضافة $countText إلى المراجعة"))
+                    Text(posText(Res.string.pos_setup_add_to_the_review_en, Res.string.pos_setup_add_to_the_review_ar, countText))
                 }
                 OutlinedButton(
                     onClick = { selected = null; amount = ""; noCeiling = false },
@@ -537,7 +512,7 @@ internal fun FirstAccountPermissionPresets(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    Text(t("Cancel", "إلغاء"))
+                    Text(posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar))
                 }
             }
         }
@@ -622,19 +597,18 @@ internal fun LocalSetupGrantInput(
     var ceiling by remember { mutableStateOf(SetupLimitsDraft()) }
     var invalid by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading(t("Add one complete grant", "إضافة صلاحية كاملة واحدة"))
-        SetupEnumPicker(t("Action code", "رمز الإجراء"), action, firstAccountActions, enabled) { action = it }
-        SetupEnumPicker(t("Verb", "نوع الإذن"), verb, PermissionVerb.entries, enabled) { verb = it }
-        SetupEnumPicker(t("Effect", "الأثر"), effect, GrantEffect.entries, enabled) { effect = it }
-        SetupEnumPicker(t("Owner access", "وصول المالك"), ownerAccess, OwnerAccess.entries, enabled) { ownerAccess = it }
-        Consent(t("Company scope instead of only this branch (account remains branch-local)", "نطاق الشركة بدل هذا الفرع فقط (يبقى الحساب محليًا للفرع)"), companyScope, enabled) { companyScope = it }
-        Consent(t("Explicitly name only this employee", "تسمية هذا الموظف وحده صراحة"), named, enabled) { named = it }
-        SetupLines(targets, { targets = it }, t("Exact target UUIDs, one per line; empty means no target restriction", "معرّفات الأهداف الدقيقة، واحد في كل سطر؛ فارغ يعني عدم تقييد الأهداف"), enabled, 9472)
+        SectionHeading(posText(Res.string.pos_setup_add_one_complete_grant_en, Res.string.pos_setup_add_one_complete_grant_ar))
+        SetupEnumPicker(posText(Res.string.pos_setup_action_code_en, Res.string.pos_setup_action_code_ar), action, firstAccountActions, enabled) { action = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_verb_en, Res.string.pos_setup_verb_ar), verb, PermissionVerb.entries, enabled) { verb = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_effect_en, Res.string.pos_setup_effect_ar), effect, GrantEffect.entries, enabled) { effect = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), ownerAccess, OwnerAccess.entries, enabled) { ownerAccess = it }
+        Consent(posText(Res.string.pos_setup_company_scope_instead_of_only_this_b_en, Res.string.pos_setup_company_scope_instead_of_only_this_b_ar), companyScope, enabled) { companyScope = it }
+        Consent(posText(Res.string.pos_setup_explicitly_name_only_this_employee_en, Res.string.pos_setup_explicitly_name_only_this_employee_ar), named, enabled) { named = it }
+        SetupLines(targets, { targets = it }, posText(Res.string.pos_setup_exact_target_uuids_one_per_line_empt_en, Res.string.pos_setup_exact_target_uuids_one_per_line_empt_ar), enabled, 9472)
         LimitsInputs(limits, enabled, humanFriendlyUnits) { limits = it }
-        Consent(t("Also impose a delegation ceiling", "فرض حد تفويض أيضًا"), hasCeiling, enabled) { hasCeiling = it }
+        Consent(posText(Res.string.pos_setup_also_impose_a_delegation_ceiling_en, Res.string.pos_setup_also_impose_a_delegation_ceiling_ar), hasCeiling, enabled) { hasCeiling = it }
         if (hasCeiling) LimitsInputs(ceiling, enabled, humanFriendlyUnits) { ceiling = it }
-        if (invalid) Notice(t("Check the grant. An allowed monetary action needs an explicit amount or no-ceiling declaration; proportional actions also need a percentage ceiling. Target IDs must be distinct canonical UUIDs.",
-            "تحقق من الصلاحية. يحتاج الإجراء النقدي المسموح مبلغًا صريحًا أو إعلان عدم وجود حد؛ وتحتاج الإجراءات النسبية حد نسبة أيضًا. يجب أن تكون معرّفات الأهداف UUID معيارية ومختلفة."), caution = true)
+        if (invalid) Notice(posText(Res.string.pos_setup_check_the_grant_an_allowed_monetary_en, Res.string.pos_setup_check_the_grant_an_allowed_monetary_ar), caution = true)
         OutlinedButton(onClick = {
             val grant = try {
                 val completeLimits = limits.value(humanFriendlyUnits)
@@ -648,7 +622,7 @@ internal fun LocalSetupGrantInput(
             } catch (_: Exception) { invalid = true; null }
             if (grant != null) { invalid = false; add(grant) }
         }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-            Text(t("Add this grant to the review", "إضافة هذه الصلاحية إلى المراجعة"))
+            Text(posText(Res.string.pos_setup_add_this_grant_to_the_review_en, Res.string.pos_setup_add_this_grant_to_the_review_ar))
         }
     }
 }
@@ -694,9 +668,9 @@ private fun LimitsInputs(
     if (humanFriendlyUnits) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "1000" to t("1,000 EGP", "1,000 ج.م"),
-                "5000" to t("5,000 EGP", "5,000 ج.م"),
-                "25000" to t("25,000 EGP", "25,000 ج.م"),
+                "1000" to posText(Res.string.pos_setup_s_1_000_egp_en, Res.string.pos_setup_s_1_000_egp_ar),
+                "5000" to posText(Res.string.pos_setup_s_5_000_egp_en, Res.string.pos_setup_s_5_000_egp_ar),
+                "25000" to posText(Res.string.pos_setup_s_25_000_egp_en, Res.string.pos_setup_s_25_000_egp_ar),
             ).forEach { (egp, label) ->
                 FilterChip(
                     selected = !value.unlimited && value.amount == egp,
@@ -710,19 +684,19 @@ private fun LimitsInputs(
                 selected = value.unlimited,
                 enabled = enabled,
                 onClick = { change(value.copy(amount = "", unlimited = true)) },
-                label = { Text(t("No ceiling", "بلا حد")) },
+                label = { Text(posText(Res.string.pos_setup_no_ceiling_en, Res.string.pos_setup_no_ceiling_ar)) },
                 modifier = Modifier.touchTarget(),
             )
         }
-        SetupInput(value.amount, { change(value.copy(amount = it, unlimited = false)) }, t("Maximum amount in EGP (e.g. 5000 or 250.50)", "أقصى مبلغ بالجنيه المصري (مثل 5000 أو 250.50)"), enabled && !value.unlimited, 19)
-        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, t("Maximum percentage (0–100%, e.g. 15)", "أقصى نسبة مئوية (0–100%، مثل 15)"), enabled, 6)
-        Consent(t("Explicitly no monetary ceiling, in EGP only (amount must be empty)", "عدم وجود حد نقدي صراحة بالجنيه فقط (يجب ترك المبلغ فارغًا)"), value.unlimited, enabled) {
+        SetupInput(value.amount, { change(value.copy(amount = it, unlimited = false)) }, posText(Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_en, Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_ar), enabled && !value.unlimited, 19)
+        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, posText(Res.string.pos_setup_maximum_percentage_0_100_e_g_15_en, Res.string.pos_setup_maximum_percentage_0_100_e_g_15_ar), enabled, 6)
+        Consent(posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_ar), value.unlimited, enabled) {
             change(value.copy(unlimited = it, amount = if (it) "" else value.amount))
         }
     } else {
-        SetupInput(value.amount, { change(value.copy(amount = it)) }, t("Maximum EGP amount in piastres (integer)", "أقصى مبلغ بالجنيه بوحدة القرش (عدد صحيح)"), enabled, 19)
-        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, t("Maximum percentage in basis points (0–10000)", "أقصى نسبة بنقاط الأساس (0–10000)"), enabled, 5)
-        Consent(t("Explicitly no monetary ceiling, in EGP only (amount must be empty)", "عدم وجود حد نقدي صراحة بالجنيه فقط (يجب ترك المبلغ فارغًا)"), value.unlimited, enabled) {
+        SetupInput(value.amount, { change(value.copy(amount = it)) }, posText(Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_en, Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_ar), enabled, 19)
+        SetupInput(value.percentage, { change(value.copy(percentage = it)) }, posText(Res.string.pos_setup_maximum_percentage_in_basis_points_0_en, Res.string.pos_setup_maximum_percentage_in_basis_points_0_ar), enabled, 5)
+        Consent(posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_ar), value.unlimited, enabled) {
             change(value.copy(unlimited = it))
         }
     }
@@ -777,16 +751,15 @@ internal fun FirstAccountSubmission(review: LocalSetupDefinitionReview, enabled:
     var confirmation by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { head = ""; password = ""; confirmation = ""; consent = false } }
-    SectionHeading(t("Confirm store setup", "تأكيد إعداد المتجر"))
-    SetupSecret(head, { head = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"),
+    SectionHeading(posText(Res.string.pos_setup_confirm_store_setup_en, Res.string.pos_setup_confirm_store_setup_ar))
+    SetupSecret(head, { head = it; consent = false }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
         enabled, error = passwordError(head))
-    SetupSecret(password, { password = it; consent = false }, t("Employee password", "كلمة مرور الموظف"),
+    SetupSecret(password, { password = it; consent = false }, posText(Res.string.pos_setup_employee_password_en, Res.string.pos_setup_employee_password_ar),
         enabled, error = passwordError(password, 4))
-    SetupSecret(confirmation, { confirmation = it; consent = false }, t("Confirm employee password", "تأكيد كلمة مرور الموظف"),
+    SetupSecret(confirmation, { confirmation = it; consent = false }, posText(Res.string.pos_setup_confirm_employee_password_en, Res.string.pos_setup_confirm_employee_password_ar),
         enabled, error = if (confirmation.isNotEmpty() && confirmation != password)
-            t("Passwords must match", "كلمتا المرور غير متطابقتين") else null)
-    Consent(t("Approve these permissions, set up the register and start the local network.",
-        "اعتماد الصلاحيات وإعداد نقطة البيع وتشغيل الشبكة المحلية."), consent, enabled) { consent = it }
+            posText(Res.string.pos_setup_passwords_must_match_en, Res.string.pos_setup_passwords_must_match_ar) else null)
+    Consent(posText(Res.string.pos_setup_approve_these_permissions_set_up_the_en, Res.string.pos_setup_approve_these_permissions_set_up_the_ar), consent, enabled) { consent = it }
     Button(onClick = {
         val ownedHead = head.toCharArray()
         var ownedPassword: CharArray? = null
@@ -797,7 +770,7 @@ internal fun FirstAccountSubmission(review: LocalSetupDefinitionReview, enabled:
         } finally { ownedHead.fill('\u0000'); ownedPassword?.fill('\u0000') }
     }, enabled = enabled && consent && head.length in 12..256 && password.length in 4..256 && password == confirmation,
         modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Set up store", "إعداد المتجر"))
+        Text(posText(Res.string.pos_setup_set_up_store_en, Res.string.pos_setup_set_up_store_ar))
     }
 }
 

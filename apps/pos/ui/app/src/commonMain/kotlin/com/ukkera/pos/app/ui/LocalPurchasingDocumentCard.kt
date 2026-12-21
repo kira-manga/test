@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.PurchasingEvidencePurposeV1
+import com.ukkera.pos.app.resources.*
 
 /** Uses the existing entry/controller owner; lazy-list disposal never retains a second form. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -38,8 +39,7 @@ import com.ukkera.pos.security.PurchasingEvidencePurposeV1
 internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, state: LocalWorkspaceState, token: NavigationToken) {
     if (state.workflow != LocalWorkflow.PURCHASING || state.purchasingQuery.section != LocalPurchasingSection.DOCUMENTS) return
     if (!controller.purchasingDocumentDisplayCurrent(token)) {
-        Notice(documentaryText("Document input needs a monitored current session. Reload current access; private unsaved form and file data are cleared when the session changes.",
-            "يتطلب إدخال المستند جلسة سارية تتم مراقبتها. أعد قراءة الصلاحيات الحالية؛ تُمسح بيانات النموذج والملف الخاصة غير المحفوظة عند تغير الجلسة."))
+        Notice(posText(Res.string.pos_workflow_document_input_needs_a_monitored_cur_en, Res.string.pos_workflow_document_input_needs_a_monitored_cur_ar))
         return
     }
     val documents = state.purchasingDocuments
@@ -47,9 +47,8 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
     val fileBound = controller.purchasingDocumentFilesBound()
     Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(documentaryText("Original supplier document intake", "تسجيل مستندات المورد الأصلية"))
-            Notice(documentaryText("Save the original file privately, then explicitly Transfer / resume that saved source. Branch capture is documentary only; it does not qualify evidence, receive stock, recognize an invoice or make a payment.",
-                "احفظ الملف الأصلي بشكل خاص، ثم انقل أو استأنف ذلك المصدر المحفوظ صراحةً. الحفظ بالفرع مستندي فقط؛ لا يؤهل الدليل أو يستلم المخزون أو يعتمد فاتورة أو ينفذ دفعًا."))
+            SectionHeading(posText(Res.string.pos_workflow_original_supplier_document_intake_en, Res.string.pos_workflow_original_supplier_document_intake_ar))
+            Notice(posText(Res.string.pos_workflow_save_the_original_file_privately_the_en, Res.string.pos_workflow_save_the_original_file_privately_the_ar))
             if (!fileBound) Notice(documentaryFileProblem(LocalPurchasingDocumentFileProblem.NOT_BOUND), caution = true)
             if (documents.draft == null && documents.completionRetry == null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -61,65 +60,60 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
             }
             documents.draft?.let { draft -> DocumentaryForm(draft, documents, ready, fileBound, controller, token) }
             documents.completionRetry?.let { retry ->
-                SectionHeading(documentaryText("Review an attachment completion retry", "مراجعة إعادة إكمال المرفق"))
-                IdentifierText(documentaryText("Saved child document ID", "معرف المستند المرفق المحفوظ"), retry.documentId.value)
-                IdentifierText(documentaryText("Immutable refused completion operation", "عملية الإكمال المرفوضة الثابتة"), retry.refusedCompleteOperationId.value)
-                Notice(documentaryText("Enter the parent's current attachments revision after reviewing its metadata. Saving this retry retains the original file and refusal. Transfer remains a separate action.",
-                    "أدخل مراجعة مرفقات الأصل الأب الحالية بعد مراجعة بياناته. يحفظ إعداد المحاولة الملف الأصلي والرفض السابق. يظل النقل إجراءً منفصلًا."))
-                DocumentaryInput(retry.parentAttachmentsRevision, documentaryText("Reviewed parent attachments revision", "مراجعة مرفقات الأصل الأب التي تمت مراجعتها"),
+                SectionHeading(posText(Res.string.pos_workflow_review_an_attachment_completion_retr_en, Res.string.pos_workflow_review_an_attachment_completion_retr_ar))
+                IdentifierText(posText(Res.string.pos_workflow_saved_child_document_id_en, Res.string.pos_workflow_saved_child_document_id_ar), retry.documentId.value)
+                IdentifierText(posText(Res.string.pos_workflow_immutable_refused_completion_operati_en, Res.string.pos_workflow_immutable_refused_completion_operati_ar), retry.refusedCompleteOperationId.value)
+                Notice(posText(Res.string.pos_workflow_enter_the_parent_s_current_attachmen_en, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_ar))
+                DocumentaryInput(retry.parentAttachmentsRevision, posText(Res.string.pos_workflow_reviewed_parent_attachments_revision_en, Res.string.pos_workflow_reviewed_parent_attachments_revision_ar),
                     ready && !retry.saveAttempted, integer = true,
                     error = documents.inputIssue?.field == LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION) {
                     controller.editPurchasingDocumentCompletionRevision(it, token)
                 }
                 documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true) }
-                if (retry.saveAttempted) Notice(documentaryText("The reviewed revision and original refusal identity are fixed for this save retry.",
-                    "ثبتت المراجعة التي تمت مراجعتها ومعرف الرفض الأصلي لإعادة محاولة الحفظ هذه."))
+                if (retry.saveAttempted) Notice(posText(Res.string.pos_workflow_the_reviewed_revision_and_original_r_en, Res.string.pos_workflow_the_reviewed_revision_and_original_r_ar))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { controller.savePurchasingDocumentCompletionRetry(token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(documentaryText("Save reviewed completion retry", "حفظ إعادة الإكمال التي تمت مراجعتها")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_save_reviewed_completion_retry_en, Res.string.pos_workflow_save_reviewed_completion_retry_ar)) }
                     OutlinedButton(onClick = { controller.discardPurchasingDocument(token) }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(documentaryText("Clear private retry form", "مسح نموذج إعادة المحاولة الخاص")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_clear_private_retry_form_en, Res.string.pos_workflow_clear_private_retry_form_ar)) }
                 }
             }
             documents.saveResult?.let { result -> DocumentaryPrivateSaveStatus(result, completion = false) }
             documents.completionSaveResult?.let { result -> DocumentaryPrivateSaveStatus(result, completion = true) }
 
-            SectionHeading(documentaryText("Saved private sources — transfer / resume", "المصادر الخاصة المحفوظة — نقل أو استئناف"))
-            Notice(documentaryText("At most $LOCAL_PURCHASING_DOCUMENT_SOURCE_LIMIT private sources can be retained for this employee on this device. Captured, refused and unresolved sources still occupy capacity. This list shows sources available under current access.",
-                "يمكن حفظ $LOCAL_PURCHASING_DOCUMENT_SOURCE_LIMIT مصادر خاصة كحد أقصى لهذا الموظف على هذا الجهاز. تستمر المصادر المحفوظة بالفرع والمرفوضة وغير المحسومة في شغل السعة. تعرض هذه القائمة المصادر المتاحة بالصلاحيات الحالية."))
+            SectionHeading(posText(Res.string.pos_workflow_saved_private_sources_transfer_resum_en, Res.string.pos_workflow_saved_private_sources_transfer_resum_ar))
+            Notice(posText(Res.string.pos_workflow_at_most_private_sources_can_be_retai_en, Res.string.pos_workflow_at_most_private_sources_can_be_retai_ar, LOCAL_PURCHASING_DOCUMENT_SOURCE_LIMIT))
             OutlinedButton(onClick = { controller.refreshPurchasingDocumentSources(token) }, enabled = ready,
-                modifier = Modifier.touchTarget()) { Text(documentaryText("Read saved private sources", "قراءة المصادر الخاصة المحفوظة")) }
+                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_read_saved_private_sources_en, Res.string.pos_workflow_read_saved_private_sources_ar)) }
             val sources = documents.sources
             when (sources) {
-                null -> Text(documentaryText("Saved private sources have not been read yet.", "لم تُقرأ المصادر الخاصة المحفوظة بعد."), style = MaterialTheme.typography.bodySmall)
+                null -> Text(posText(Res.string.pos_workflow_saved_private_sources_have_not_been_en, Res.string.pos_workflow_saved_private_sources_have_not_been_ar), style = MaterialTheme.typography.bodySmall)
                 is LocalPurchasingDocumentSourcesResult.Unavailable -> Notice(localProblem(sources.problem), caution = true)
                 is LocalPurchasingDocumentSourcesResult.Available -> {
-                    if (sources.sources.isEmpty()) Text(documentaryText("No private sources are available under current access.",
-                        "لا توجد مصادر خاصة متاحة بالصلاحيات الحالية."), style = MaterialTheme.typography.bodySmall)
+                    if (sources.sources.isEmpty()) Text(posText(Res.string.pos_workflow_no_private_sources_are_available_und_en, Res.string.pos_workflow_no_private_sources_are_available_und_ar), style = MaterialTheme.typography.bodySmall)
                     sources.sources.forEach { source -> key(source.documentId.value) {
                         Surface(shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Outline)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                IdentifierText(documentaryText("Saved document ID", "معرف المستند المحفوظ"), source.documentId.value)
+                                IdentifierText(posText(Res.string.pos_workflow_saved_document_id_en, Res.string.pos_workflow_saved_document_id_ar), source.documentId.value)
                                 Text(source.originalFileName)
-                                Text(documentaryText("Exact original size: ${source.originalByteLength} bytes", "حجم الأصل الدقيق: ${source.originalByteLength} بايت"),
+                                Text(posText(Res.string.pos_workflow_exact_original_size_bytes_en, Res.string.pos_workflow_exact_original_size_bytes_ar, source.originalByteLength),
                                     style = MaterialTheme.typography.bodySmall)
-                                source.parentOriginalId?.let { IdentifierText(documentaryText("Parent original ID", "معرف الأصل الأب"), it.value) }
+                                source.parentOriginalId?.let { IdentifierText(posText(Res.string.pos_workflow_parent_original_id_en, Res.string.pos_workflow_parent_original_id_ar), it.value) }
                                 val transfer = documents.transfers[source.documentId]
-                                if (transfer == null) Text(documentaryText("Saved privately; branch transfer status has not been read here.",
-                                    "محفوظ بشكل خاص؛ لم تُقرأ حالة نقله إلى الفرع هنا."), style = MaterialTheme.typography.bodySmall)
+                                if (transfer == null) Text(posText(Res.string.pos_workflow_saved_privately_branch_transfer_stat_en, Res.string.pos_workflow_saved_privately_branch_transfer_stat_ar), style = MaterialTheme.typography.bodySmall)
                                 else DocumentaryTransferStatus(transfer)
                                 documents.completionOriginalRefusals[source.documentId]?.let { operationId ->
-                                    IdentifierText(documentaryText("Retained original refused completion", "عملية الإكمال الأصلية المرفوضة المحفوظة"), operationId.value)
+                                    IdentifierText(posText(Res.string.pos_workflow_retained_original_refused_completion_en, Res.string.pos_workflow_retained_original_refused_completion_ar), operationId.value)
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(onClick = { controller.transferPurchasingDocument(source.documentId, token) }, enabled = ready && !documents.hasDraft,
-                                        modifier = Modifier.touchTarget()) { Text(documentaryText("Transfer / resume same original", "نقل أو استئناف الأصل نفسه")) }
+                                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_transfer_resume_same_original_en, Res.string.pos_workflow_transfer_resume_same_original_ar)) }
                                     val completionSaved = documents.completionSaveResult.let { it is LocalPurchasingDocumentSourceResult.Saved && it.documentId == source.documentId }
                                     if (source.parentOriginalId != null && transfer is LocalPurchasingDocumentTransferResult.Rejected &&
                                         transfer.code == "purchasing.document.stale_revision" && !completionSaved) {
                                         OutlinedButton(onClick = { controller.reviewPurchasingDocumentCompletion(source.documentId, token) },
                                             enabled = ready && !documents.hasDraft, modifier = Modifier.touchTarget()) {
-                                            Text(documentaryText("Review current parent revision", "مراجعة مراجعة الأصل الأب الحالية"))
+                                            Text(posText(Res.string.pos_workflow_review_current_parent_revision_en, Res.string.pos_workflow_review_current_parent_revision_ar))
                                         }
                                     }
                                 }
@@ -131,20 +125,18 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
             val shownIds = (sources as? LocalPurchasingDocumentSourcesResult.Available)?.sources?.map { it.documentId }.orEmpty().toSet()
             documents.transfers.filterKeys { it !in shownIds }.values.forEach { DocumentaryTransferStatus(it) }
 
-            SectionHeading(documentaryText("Download a captured original", "تنزيل أصل محفوظ بالفرع"))
+            SectionHeading(posText(Res.string.pos_workflow_download_a_captured_original_en, Res.string.pos_workflow_download_a_captured_original_ar))
             val targets = controller.purchasingDocumentDownloadTargets(token)
-            if (targets.isEmpty()) Text(documentaryText("Select a captured original in the document browser to download its exact file or a listed attachment.",
-                "اختر أصلًا محفوظًا في متصفح المستندات لتنزيل ملفه الدقيق أو مرفق مدرج له."), style = MaterialTheme.typography.bodySmall)
+            if (targets.isEmpty()) Text(posText(Res.string.pos_workflow_select_a_captured_original_in_the_do_en, Res.string.pos_workflow_select_a_captured_original_in_the_do_ar), style = MaterialTheme.typography.bodySmall)
             targets.forEach { target -> key("download-${target.reference.id.value}") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IdentifierText(documentaryText(if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) "Attachment ID" else "Original ID",
-                        if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) "معرف المرفق" else "معرف الأصل"), target.reference.id.value)
+                    IdentifierText((if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) posText(Res.string.pos_workflow_attachment_id_en, Res.string.pos_workflow_attachment_id_ar) else posText(Res.string.pos_workflow_original_id_en, Res.string.pos_workflow_original_id_ar)), target.reference.id.value)
                     Text(LocalAppLanguage.current.text(target.title))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { controller.previewPurchasingDocumentMedia(target.reference.id, token) }, enabled = ready && !documents.hasDraft,
-                            modifier = Modifier.touchTarget()) { Text(documentaryText("Preview captured media", "معاينة الوسائط المحفوظة")) }
+                            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_preview_captured_media_en, Res.string.pos_workflow_preview_captured_media_ar)) }
                         OutlinedButton(onClick = { controller.downloadPurchasingDocument(target.reference.id, token) }, enabled = ready && fileBound && !documents.hasDraft,
-                            modifier = Modifier.touchTarget()) { Text(documentaryText("Choose destination and download original bytes", "اختيار وجهة وتنزيل البايتات الأصلية")) }
+                            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_choose_destination_and_download_orig_en, Res.string.pos_workflow_choose_destination_and_download_orig_ar)) }
                     }
                 }
             } }
@@ -153,45 +145,33 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
                     Column(Modifier.fillMaxWidth().padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (preview) {
                             is LocalPurchasingDocumentMediaPreviewResult.Loaded -> {
-                                SectionHeading(documentaryText("Scoped session media preview", "معاينة وسائط الجلسة المحصورة"))
+                                SectionHeading(posText(Res.string.pos_workflow_scoped_session_media_preview_en, Res.string.pos_workflow_scoped_session_media_preview_ar))
                                 val thumbnail = controller.activePurchasingDocumentPreviewThumbnail(preview.documentId, token)
                                 if (thumbnail != null) {
                                     Image(
                                         bitmap = thumbnail.bitmap,
-                                        contentDescription = documentaryText(
-                                            "Scoped session media thumbnail (${thumbnail.thumbnailWidthPx}x${thumbnail.thumbnailHeightPx})",
-                                            "صورة مصغرة لوسائط الجلسة المحصورة (${thumbnail.thumbnailWidthPx}×${thumbnail.thumbnailHeightPx})",
-                                        ),
+                                        contentDescription = posText(Res.string.pos_workflow_scoped_session_media_thumbnail_x_en, Res.string.pos_workflow_scoped_session_media_thumbnail_x_ar, thumbnail.thumbnailWidthPx, thumbnail.thumbnailHeightPx),
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 220.dp),
                                     )
                                 }
-                                IdentifierText(documentaryText("Previewed document ID", "معرف المستند المعروض"), preview.documentId.value)
+                                IdentifierText(posText(Res.string.pos_workflow_previewed_document_id_en, Res.string.pos_workflow_previewed_document_id_ar), preview.documentId.value)
                                 Text(
-                                    documentaryText(
-                                        "Verified media: ${preview.mimeType} · ${preview.byteCount} bytes",
-                                        "الوسائط المتحققة: ${preview.mimeType} · ${preview.byteCount} بايت",
-                                    ),
+                                    posText(Res.string.pos_workflow_verified_media_bytes_en, Res.string.pos_workflow_verified_media_bytes_ar, preview.mimeType, preview.byteCount),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 Text(
-                                    documentaryText(
-                                        if (preview.cacheHit) "Loaded from session-scoped cache; cleared automatically on sign-out or lock."
-                                        else "Fetched from branch and cached for this session; cleared automatically on sign-out or lock.",
-                                        if (preview.cacheHit) "محمّلة من ذاكرة الجلسة المحصورة؛ تُمسح تلقائيًا عند تسجيل الخروج أو القفل."
-                                        else "مجلوبة من الفرع ومحفوظة لهذه الجلسة فقط؛ تُمسح تلقائيًا عند تسجيل الخروج أو القفل.",
-                                    ),
+                                    (if (preview.cacheHit) posText(Res.string.pos_workflow_loaded_from_session_scoped_cache_cle_en, Res.string.pos_workflow_loaded_from_session_scoped_cache_cle_ar) else posText(Res.string.pos_workflow_fetched_from_branch_and_cached_for_t_en, Res.string.pos_workflow_fetched_from_branch_and_cached_for_t_ar)),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 OutlinedButton(onClick = { controller.clearPurchasingDocumentPreview(token) }, enabled = ready,
-                                    modifier = Modifier.touchTarget()) { Text(documentaryText("Close media preview", "إغلاق المعاينة")) }
+                                    modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_close_media_preview_en, Res.string.pos_workflow_close_media_preview_ar)) }
                             }
                             is LocalPurchasingDocumentMediaPreviewResult.Unavailable -> {
-                                IdentifierText(documentaryText("Document ID", "معرف المستند"), preview.documentId.value)
-                                Notice(documentaryText("Scoped media preview is unavailable under current session access.",
-                                    "تعذرت معاينة الوسائط المحصورة بالصلاحيات الحالية للجلسة."), caution = true)
+                                IdentifierText(posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar), preview.documentId.value)
+                                Notice(posText(Res.string.pos_workflow_scoped_media_preview_is_unavailable_en, Res.string.pos_workflow_scoped_media_preview_is_unavailable_ar), caution = true)
                             }
                         }
                     }
@@ -201,14 +181,13 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                     when (result) {
                         is LocalPurchasingDocumentDownloadResult.Saved -> {
-                            IdentifierText(documentaryText("Downloaded document ID", "معرف المستند الذي تم تنزيله"), result.documentId.value)
-                            Notice(documentaryText("The original file was saved to the chosen destination.", "حُفظ الملف الأصلي في الوجهة التي اخترتها."))
+                            IdentifierText(posText(Res.string.pos_workflow_downloaded_document_id_en, Res.string.pos_workflow_downloaded_document_id_ar), result.documentId.value)
+                            Notice(posText(Res.string.pos_workflow_the_original_file_was_saved_to_the_c_en, Res.string.pos_workflow_the_original_file_was_saved_to_the_c_ar))
                         }
-                        is LocalPurchasingDocumentDownloadResult.Cancelled -> Text(documentaryText("Destination choice cancelled.", "أُلغي اختيار الوجهة."))
+                        is LocalPurchasingDocumentDownloadResult.Cancelled -> Text(posText(Res.string.pos_workflow_destination_choice_cancelled_en, Res.string.pos_workflow_destination_choice_cancelled_ar))
                         is LocalPurchasingDocumentDownloadResult.Unavailable -> {
-                            IdentifierText(documentaryText("Document ID", "معرف المستند"), result.documentId.value)
-                            Notice(documentaryText("Original download was not confirmed. Check the selected destination before retrying.",
-                                "لم يتأكد تنزيل الأصل. افحص الوجهة التي اخترتها قبل إعادة المحاولة."), caution = true)
+                            IdentifierText(posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar), result.documentId.value)
+                            Notice(posText(Res.string.pos_workflow_original_download_was_not_confirmed_en, Res.string.pos_workflow_original_download_was_not_confirmed_ar), caution = true)
                             Text(localProblem(result.problem), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -226,14 +205,14 @@ private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: Loca
     SectionHeading(documentaryKind(draft.kind))
     val issueField = documents.inputIssue?.field
     val edit: (LocalPurchasingDocumentField, String) -> Unit = { field, value -> controller.editPurchasingDocument(field, value, token) }
-    DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, "Document ID (lowercase UUID)", "معرف المستند (UUID بأحرف صغيرة)", editable, issueField, edit)
+    DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), editable, issueField, edit)
     if (draft.documentId.isEmpty()) OutlinedButton(onClick = { controller.newPurchasingDocumentId(token) }, enabled = editable,
-        modifier = Modifier.touchTarget()) { Text(documentaryText("Create a new document ID", "إنشاء معرف مستند جديد")) }
-    DocumentaryDraftField(draft.supplierId, LocalPurchasingDocumentField.SUPPLIER_ID, "Exact supplier ID", "معرف المورد الدقيق", editable, issueField, edit)
-    DocumentaryDraftField(draft.supplierRevision, LocalPurchasingDocumentField.SUPPLIER_REVISION, "Current supplier revision", "مراجعة المورد الحالية", editable, issueField, edit, integer = true)
-    DocumentaryDraftField(draft.supplierReferenceOriginal, LocalPurchasingDocumentField.SUPPLIER_REFERENCE, "Original supplier reference — retained exactly", "مرجع المورد الأصلي — يُحفظ حرفيًا", editable, issueField, edit, ltr = false)
-    DocumentaryDraftField(draft.documentDate, LocalPurchasingDocumentField.DOCUMENT_DATE, "Document date YYYY-MM-DD (optional)", "تاريخ المستند YYYY-MM-DD (اختياري)", editable, issueField, edit)
-    Text(documentaryText("Declared purpose", "الغرض المعلن"), style = MaterialTheme.typography.labelLarge)
+        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_create_a_new_document_id_en, Res.string.pos_workflow_create_a_new_document_id_ar)) }
+    DocumentaryDraftField(draft.supplierId, LocalPurchasingDocumentField.SUPPLIER_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), editable, issueField, edit)
+    DocumentaryDraftField(draft.supplierRevision, LocalPurchasingDocumentField.SUPPLIER_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), editable, issueField, edit, integer = true)
+    DocumentaryDraftField(draft.supplierReferenceOriginal, LocalPurchasingDocumentField.SUPPLIER_REFERENCE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_original_supplier_reference_retained_en, Res.string.pos_workflow_original_supplier_reference_retained_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_original_supplier_reference_retained_en, Res.string.pos_workflow_original_supplier_reference_retained_ar), editable, issueField, edit, ltr = false)
+    DocumentaryDraftField(draft.documentDate, LocalPurchasingDocumentField.DOCUMENT_DATE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_en, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_en, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_ar), editable, issueField, edit)
+    Text(posText(Res.string.pos_workflow_declared_purpose_en, Res.string.pos_workflow_declared_purpose_ar), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PurchasingEvidencePurposeV1.entries.forEach { purpose ->
             FilterChip(selected = draft.purpose == purpose, enabled = editable,
@@ -244,39 +223,34 @@ private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: Loca
     when (draft.kind) {
         LocalPurchasingDocumentKind.PRIMARY -> Unit
         LocalPurchasingDocumentKind.ATTACHMENT -> {
-            DocumentaryDraftField(draft.parentOriginalId, LocalPurchasingDocumentField.PARENT_ORIGINAL_ID, "Captured parent original ID", "معرف الأصل الأب المحفوظ", editable, issueField, edit)
-            DocumentaryDraftField(draft.parentAttachmentsRevision, LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION, "Current parent attachments revision", "مراجعة مرفقات الأصل الأب الحالية", editable, issueField, edit, integer = true)
+            DocumentaryDraftField(draft.parentOriginalId, LocalPurchasingDocumentField.PARENT_ORIGINAL_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), editable, issueField, edit)
+            DocumentaryDraftField(draft.parentAttachmentsRevision, LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), editable, issueField, edit, integer = true)
         }
         LocalPurchasingDocumentKind.CORRECTION -> {
-            DocumentaryDraftField(draft.correctionOf, LocalPurchasingDocumentField.CORRECTION_OF, "Original document ID being corrected", "معرف المستند الأصلي الذي يجري تصحيحه", editable, issueField, edit)
-            DocumentaryDraftField(draft.correctionReason, LocalPurchasingDocumentField.CORRECTION_REASON, "Correction reason", "سبب التصحيح", editable, issueField, edit, ltr = false)
-            Text(documentaryText("A correction is a distinct linked original. The earlier original remains retained.", "التصحيح أصل مستقل مرتبط. يبقى الأصل السابق محفوظًا."),
+            DocumentaryDraftField(draft.correctionOf, LocalPurchasingDocumentField.CORRECTION_OF, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), editable, issueField, edit)
+            DocumentaryDraftField(draft.correctionReason, LocalPurchasingDocumentField.CORRECTION_REASON, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_correction_reason_en, Res.string.pos_workflow_correction_reason_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_correction_reason_en, Res.string.pos_workflow_correction_reason_ar), editable, issueField, edit, ltr = false)
+            Text(posText(Res.string.pos_workflow_a_correction_is_a_distinct_linked_or_en, Res.string.pos_workflow_a_correction_is_a_distinct_linked_or_ar),
                 style = MaterialTheme.typography.bodySmall)
         }
     }
     OutlinedButton(onClick = { controller.importPurchasingDocument(token) }, enabled = editable && fileBound,
-        modifier = Modifier.touchTarget()) { Text(documentaryText("Choose original JPEG, PNG or PDF", "اختيار الأصل بصيغة JPEG أو PNG أو PDF")) }
+        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_choose_original_jpeg_png_or_pdf_en, Res.string.pos_workflow_choose_original_jpeg_png_or_pdf_ar)) }
     documents.selectedFile?.let { file ->
         OutlinedTextField(value = file.originalFileName, onValueChange = {}, readOnly = true, singleLine = true,
-            label = { Text(documentaryText("Original filename from chosen file", "اسم الملف الأصلي من الملف المختار")) }, modifier = Modifier.fillMaxWidth())
-        Text(documentaryText("Chosen original: ${file.media.name}, ${file.byteCount} exact bytes", "الأصل المختار: ${file.media.name}، ${file.byteCount} بايت دقيق"),
+            label = { Text(posText(Res.string.pos_workflow_original_filename_from_chosen_file_en, Res.string.pos_workflow_original_filename_from_chosen_file_ar)) }, modifier = Modifier.fillMaxWidth())
+        Text(posText(Res.string.pos_workflow_chosen_original_exact_bytes_en, Res.string.pos_workflow_chosen_original_exact_bytes_ar, file.media.name, file.byteCount),
             style = MaterialTheme.typography.bodySmall)
     }
-    Text(documentaryText(if (draft.kind == LocalPurchasingDocumentKind.ATTACHMENT) "Attachment limit: 256 KiB. The original bytes are retained without conversion."
-        else "Original file limit: 512 KiB. The original bytes are retained without conversion.",
-        if (draft.kind == LocalPurchasingDocumentKind.ATTACHMENT) "حد المرفق: 256 KiB. تُحفظ البايتات الأصلية دون تحويل."
-        else "حد الملف الأصلي: 512 KiB. تُحفظ البايتات الأصلية دون تحويل."), style = MaterialTheme.typography.bodySmall)
+    Text((if (draft.kind == LocalPurchasingDocumentKind.ATTACHMENT) posText(Res.string.pos_workflow_attachment_limit_256_kib_the_origina_en, Res.string.pos_workflow_attachment_limit_256_kib_the_origina_ar) else posText(Res.string.pos_workflow_original_file_limit_512_kib_the_orig_en, Res.string.pos_workflow_original_file_limit_512_kib_the_orig_ar)), style = MaterialTheme.typography.bodySmall)
     documents.fileProblem?.let { Notice(documentaryFileProblem(it), caution = true) }
-    if (documents.importCancelled) Text(documentaryText("File choice cancelled; no transfer was started.", "أُلغي اختيار الملف؛ لم يبدأ أي نقل."), style = MaterialTheme.typography.bodySmall)
+    if (documents.importCancelled) Text(posText(Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_en, Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_ar), style = MaterialTheme.typography.bodySmall)
     documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true) }
-    if (draft.saveAttempted) Notice(documentaryText("This save attempt fixes the metadata, document ID and chosen original bytes. Retry this same input or clear only the private form; saved sources are retained.",
-        "تثبت محاولة الحفظ هذه البيانات ومعرف المستند والبايتات الأصلية المختارة. أعد محاولة المدخل نفسه أو امسح النموذج الخاص فقط؛ تبقى المصادر المحفوظة محفوظة."))
+    if (draft.saveAttempted) Notice(posText(Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_en, Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_ar))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { controller.savePurchasingDocument(token) }, enabled = ready && documents.selectedFile != null,
-            modifier = Modifier.touchTarget()) { Text(documentaryText(if (draft.saveAttempted) "Retry private save of same ID and bytes" else "Save original privately — no transfer",
-                if (draft.saveAttempted) "إعادة الحفظ الخاص لنفس المعرف والبايتات" else "حفظ الأصل بشكل خاص — دون نقل")) }
+            modifier = Modifier.touchTarget()) { Text((if (draft.saveAttempted) posText(Res.string.pos_workflow_retry_private_save_of_same_id_and_by_en, Res.string.pos_workflow_retry_private_save_of_same_id_and_by_ar) else posText(Res.string.pos_workflow_save_original_privately_no_transfer_en, Res.string.pos_workflow_save_original_privately_no_transfer_ar))) }
         OutlinedButton(onClick = { controller.discardPurchasingDocument(token) }, enabled = ready,
-            modifier = Modifier.touchTarget()) { Text(documentaryText("Clear private form and file", "مسح النموذج والملف الخاصين")) }
+            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_clear_private_form_and_file_en, Res.string.pos_workflow_clear_private_form_and_file_ar)) }
     }
 }
 
@@ -284,7 +258,7 @@ private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: Loca
 private fun DocumentaryDraftField(value: String, field: LocalPurchasingDocumentField, english: String, arabic: String,
     enabled: Boolean, issueField: LocalPurchasingDocumentField?, edit: (LocalPurchasingDocumentField, String) -> Unit,
     integer: Boolean = false, ltr: Boolean = true) {
-    DocumentaryInput(value, documentaryText(english, arabic), enabled, integer = integer, ltr = ltr,
+    DocumentaryInput(value, LocalAppLanguage.current.text(LocalText(english, arabic)), enabled, integer = integer, ltr = ltr,
         error = issueField == field) { edit(field, it) }
 }
 
@@ -302,16 +276,13 @@ private fun DocumentaryPrivateSaveStatus(result: LocalPurchasingDocumentSourceRe
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         when (result) {
             is LocalPurchasingDocumentSourceResult.Saved -> {
-                IdentifierText(documentaryText("Privately saved document ID", "معرف المستند المحفوظ بشكل خاص"), result.documentId.value)
-                Notice(if (completion) documentaryText("Reviewed completion retry saved privately. The original source and recorded refusal remain retained. Use Transfer / resume separately.",
-                    "حُفظت إعادة الإكمال التي تمت مراجعتها بشكل خاص. يبقى المصدر الأصلي والرفض المسجل محفوظين. استخدم النقل أو الاستئناف بشكل منفصل.")
-                else documentaryText("The original source is saved privately on this device. Private save does not submit branch capture; read its transfer result separately.",
-                    "حُفظ المصدر الأصلي بشكل خاص على هذا الجهاز. لا يرسل الحفظ الخاص عملية حفظ إلى الفرع؛ اقرأ نتيجة النقل بشكل منفصل."))
+                IdentifierText(posText(Res.string.pos_workflow_privately_saved_document_id_en, Res.string.pos_workflow_privately_saved_document_id_ar), result.documentId.value)
+                Notice(if (completion) posText(Res.string.pos_workflow_reviewed_completion_retry_saved_priv_en, Res.string.pos_workflow_reviewed_completion_retry_saved_priv_ar)
+                else posText(Res.string.pos_workflow_the_original_source_is_saved_private_en, Res.string.pos_workflow_the_original_source_is_saved_private_ar))
             }
             is LocalPurchasingDocumentSourceResult.Unavailable -> {
-                IdentifierText(documentaryText("Original document ID", "معرف المستند الأصلي"), result.documentId.value)
-                Notice(documentaryText("Private saving was not confirmed. Retry the same fixed input or read saved sources; an unavailable result does not remove an original.",
-                    "لم يتأكد الحفظ الخاص. أعد محاولة المدخل الثابت نفسه أو اقرأ المصادر المحفوظة؛ لا تُزيل النتيجة غير المتاحة أصلًا."), caution = true)
+                IdentifierText(posText(Res.string.pos_workflow_original_document_id_en, Res.string.pos_workflow_original_document_id_ar), result.documentId.value)
+                Notice(posText(Res.string.pos_workflow_private_saving_was_not_confirmed_ret_en, Res.string.pos_workflow_private_saving_was_not_confirmed_ret_ar), caution = true)
                 Text(localProblem(result.problem), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -323,61 +294,53 @@ private fun DocumentaryTransferStatus(result: LocalPurchasingDocumentTransferRes
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         when (result) {
             is LocalPurchasingDocumentTransferResult.Captured -> {
-                StatusPill(documentaryText("Captured at branch — documentary only", "محفوظ بالفرع — مستندي فقط"))
-                IdentifierText(documentaryText("Complete operation ID", "معرف عملية الإكمال"), result.completeOperationId.value)
+                StatusPill(posText(Res.string.pos_workflow_captured_at_branch_documentary_only_en, Res.string.pos_workflow_captured_at_branch_documentary_only_ar))
+                IdentifierText(posText(Res.string.pos_workflow_complete_operation_id_en, Res.string.pos_workflow_complete_operation_id_ar), result.completeOperationId.value)
             }
             is LocalPurchasingDocumentTransferResult.Rejected -> {
-                StatusPill(documentaryText("Recorded refusal — original retained", "رفض مسجل — الأصل محفوظ"), caution = true)
-                IdentifierText(documentaryText("Immutable refused operation ID", "معرف العملية المرفوضة الثابت"), result.operationId.value)
+                StatusPill(posText(Res.string.pos_workflow_recorded_refusal_original_retained_en, Res.string.pos_workflow_recorded_refusal_original_retained_ar), caution = true)
+                IdentifierText(posText(Res.string.pos_workflow_immutable_refused_operation_id_en, Res.string.pos_workflow_immutable_refused_operation_id_ar), result.operationId.value)
                 Text(result.code, style = MaterialTheme.typography.bodySmall)
             }
             is LocalPurchasingDocumentTransferResult.Unresolved -> {
-                StatusPill(documentaryText("Transfer unresolved — resume same source", "النقل غير محسوم — استأنف المصدر نفسه"), caution = true)
-                IdentifierText(documentaryText("Original document ID", "معرف المستند الأصلي"), result.documentId.value)
-                result.operationId?.let { IdentifierText(documentaryText("Original unresolved operation ID", "معرف العملية الأصلية غير المحسومة"), it.value) }
+                StatusPill(posText(Res.string.pos_workflow_transfer_unresolved_resume_same_sour_en, Res.string.pos_workflow_transfer_unresolved_resume_same_sour_ar), caution = true)
+                IdentifierText(posText(Res.string.pos_workflow_original_document_id_en, Res.string.pos_workflow_original_document_id_ar), result.documentId.value)
+                result.operationId?.let { IdentifierText(posText(Res.string.pos_workflow_original_unresolved_operation_id_en, Res.string.pos_workflow_original_unresolved_operation_id_ar), it.value) }
                 Text(localProblem(result.problem), style = MaterialTheme.typography.bodySmall)
-                Text(documentaryText("No missing reply is treated as absence or rollback. Keep the saved source and resume its same original identities.",
-                    "لا يُعامل الرد المفقود كغياب أو تراجع. احتفظ بالمصدر المحفوظ واستأنف المعرفات الأصلية نفسها."), style = MaterialTheme.typography.bodySmall)
+                Text(posText(Res.string.pos_workflow_no_missing_reply_is_treated_as_absen_en, Res.string.pos_workflow_no_missing_reply_is_treated_as_absen_ar), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
 
 @Composable
-private fun documentaryKind(kind: LocalPurchasingDocumentKind): String = documentaryText(when (kind) {
-    LocalPurchasingDocumentKind.PRIMARY -> "New original"
-    LocalPurchasingDocumentKind.CORRECTION -> "New linked correction"
-    LocalPurchasingDocumentKind.ATTACHMENT -> "New attachment"
-}, when (kind) {
-    LocalPurchasingDocumentKind.PRIMARY -> "أصل جديد"
-    LocalPurchasingDocumentKind.CORRECTION -> "تصحيح جديد مرتبط"
-    LocalPurchasingDocumentKind.ATTACHMENT -> "مرفق جديد"
-})
+private fun documentaryKind(kind: LocalPurchasingDocumentKind): String = when (kind) {
+    LocalPurchasingDocumentKind.PRIMARY -> posText(Res.string.pos_workflow_doc_kind_primary_en, Res.string.pos_workflow_doc_kind_primary_ar)
+    LocalPurchasingDocumentKind.CORRECTION -> posText(Res.string.pos_workflow_doc_kind_correction_en, Res.string.pos_workflow_doc_kind_correction_ar)
+    LocalPurchasingDocumentKind.ATTACHMENT -> posText(Res.string.pos_workflow_doc_kind_attachment_en, Res.string.pos_workflow_doc_kind_attachment_ar)
+}
 
 private fun documentaryPurpose(purpose: PurchasingEvidencePurposeV1): LocalText = when (purpose) {
-    PurchasingEvidencePurposeV1.SUPPLIER_DELIVERY -> LocalText("Supplier delivery", "تسليم المورد")
-    PurchasingEvidencePurposeV1.OWNERSHIP_ATTESTATION -> LocalText("Ownership attestation", "إفادة الملكية")
-    PurchasingEvidencePurposeV1.INSPECTION -> LocalText("Inspection", "الفحص")
-    PurchasingEvidencePurposeV1.PURCHASE_AGREEMENT -> LocalText("Purchase agreement", "اتفاق الشراء")
-    PurchasingEvidencePurposeV1.SUPPLIER_INVOICE -> LocalText("Supplier invoice", "فاتورة المورد")
-    PurchasingEvidencePurposeV1.SUPPLIER_DISPATCH -> LocalText("Supplier dispatch", "إرسال المورد")
-    PurchasingEvidencePurposeV1.CLAIM_SUPPORT -> LocalText("Claim support", "دعم المطالبة")
+    PurchasingEvidencePurposeV1.SUPPLIER_DELIVERY -> posLocalText(Res.string.pos_workflow_supplier_delivery_en, Res.string.pos_workflow_supplier_delivery_ar)
+    PurchasingEvidencePurposeV1.OWNERSHIP_ATTESTATION -> posLocalText(Res.string.pos_workflow_ownership_attestation_en, Res.string.pos_workflow_ownership_attestation_ar)
+    PurchasingEvidencePurposeV1.INSPECTION -> posLocalText(Res.string.pos_workflow_inspection_en, Res.string.pos_workflow_inspection_ar)
+    PurchasingEvidencePurposeV1.PURCHASE_AGREEMENT -> posLocalText(Res.string.pos_workflow_purchase_agreement_en, Res.string.pos_workflow_purchase_agreement_ar)
+    PurchasingEvidencePurposeV1.SUPPLIER_INVOICE -> posLocalText(Res.string.pos_workflow_supplier_invoice_en, Res.string.pos_workflow_supplier_invoice_ar)
+    PurchasingEvidencePurposeV1.SUPPLIER_DISPATCH -> posLocalText(Res.string.pos_workflow_supplier_dispatch_en, Res.string.pos_workflow_supplier_dispatch_ar)
+    PurchasingEvidencePurposeV1.CLAIM_SUPPORT -> posLocalText(Res.string.pos_workflow_claim_support_en, Res.string.pos_workflow_claim_support_ar)
 }
 
 @Composable
 private fun documentaryFileProblem(problem: LocalPurchasingDocumentFileProblem): String = when (problem) {
-    LocalPurchasingDocumentFileProblem.NOT_BOUND -> documentaryText("Native file selection and download are unavailable on this platform.", "اختيار الملفات وتنزيلها محليًا غير متاحين على هذه المنصة.")
-    LocalPurchasingDocumentFileProblem.ACCESS_CHANGED -> documentaryText("Current file access ended before completion. Reload the session before choosing another file.", "انتهت صلاحية الوصول الحالية إلى الملف قبل الإكمال. أعد قراءة الجلسة قبل اختيار ملف آخر.")
-    LocalPurchasingDocumentFileProblem.BUSY -> documentaryText("A native file choice is already open. Finish or cancel it first.", "يوجد اختيار ملف محلي مفتوح بالفعل. أكمله أو ألغِه أولًا.")
-    LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME -> documentaryText("The original filename is unavailable or invalid.", "اسم الملف الأصلي غير متاح أو غير صالح.")
-    LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA -> documentaryText("Choose a complete original JPEG, PNG or PDF file.", "اختر ملفًا أصليًا كاملًا بصيغة JPEG أو PNG أو PDF.")
-    LocalPurchasingDocumentFileProblem.TOO_LARGE -> documentaryText("The chosen original exceeds the 512 KiB input limit. Attachments have a 256 KiB limit.", "يتجاوز الأصل المختار حد الإدخال 512 KiB. حد المرفقات 256 KiB.")
-    LocalPurchasingDocumentFileProblem.EMPTY_FILE -> documentaryText("The chosen original file is empty.", "الملف الأصلي المختار فارغ.")
-    LocalPurchasingDocumentFileProblem.PERMISSION_DENIED -> documentaryText("The native file provider denied access to the chosen file.", "رفض مزود الملفات المحلي الوصول إلى الملف المختار.")
+    LocalPurchasingDocumentFileProblem.NOT_BOUND -> posText(Res.string.pos_workflow_native_file_selection_and_download_a_en, Res.string.pos_workflow_native_file_selection_and_download_a_ar)
+    LocalPurchasingDocumentFileProblem.ACCESS_CHANGED -> posText(Res.string.pos_workflow_current_file_access_ended_before_com_en, Res.string.pos_workflow_current_file_access_ended_before_com_ar)
+    LocalPurchasingDocumentFileProblem.BUSY -> posText(Res.string.pos_workflow_a_native_file_choice_is_already_open_en, Res.string.pos_workflow_a_native_file_choice_is_already_open_ar)
+    LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME -> posText(Res.string.pos_workflow_the_original_filename_is_unavailable_en, Res.string.pos_workflow_the_original_filename_is_unavailable_ar)
+    LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA -> posText(Res.string.pos_workflow_choose_a_complete_original_jpeg_png_en, Res.string.pos_workflow_choose_a_complete_original_jpeg_png_ar)
+    LocalPurchasingDocumentFileProblem.TOO_LARGE -> posText(Res.string.pos_workflow_the_chosen_original_exceeds_the_512_en, Res.string.pos_workflow_the_chosen_original_exceeds_the_512_ar)
+    LocalPurchasingDocumentFileProblem.EMPTY_FILE -> posText(Res.string.pos_workflow_the_chosen_original_file_is_empty_en, Res.string.pos_workflow_the_chosen_original_file_is_empty_ar)
+    LocalPurchasingDocumentFileProblem.PERMISSION_DENIED -> posText(Res.string.pos_workflow_the_native_file_provider_denied_acce_en, Res.string.pos_workflow_the_native_file_provider_denied_acce_ar)
     LocalPurchasingDocumentFileProblem.IO_FAILED, LocalPurchasingDocumentFileProblem.CLOSE_FAILED,
     LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH, LocalPurchasingDocumentFileProblem.CLEANUP_FAILED,
-    LocalPurchasingDocumentFileProblem.ALREADY_USED -> documentaryText("Native file handling did not complete: ${problem.name}.", "لم تكتمل معالجة الملف المحلية: ${problem.name}.")
+    LocalPurchasingDocumentFileProblem.ALREADY_USED -> posText(Res.string.pos_workflow_native_file_handling_did_not_complet_en, Res.string.pos_workflow_native_file_handling_did_not_complet_ar, problem.name)
 }
-
-@Composable
-private fun documentaryText(english: String, arabic: String): String = LocalAppLanguage.current.text(LocalText(english, arabic))

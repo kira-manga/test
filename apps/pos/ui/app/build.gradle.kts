@@ -32,6 +32,7 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            api(project(":ui:design-system"))
             api(project(":core:types"))
             // Public local-administration UI contracts expose bounded security projections.
             api(project(":core:security"))
@@ -43,7 +44,7 @@ kotlin {
             api(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
-            implementation(compose.components.resources)
+            api(compose.components.resources)
             implementation(libs.serialization.json)
             implementation(libs.coroutines.core)
             implementation(libs.navigation3.ui)
@@ -75,7 +76,7 @@ kotlin {
 }
 
 compose.resources {
-    publicResClass = false
+    publicResClass = true
     packageOfResClass = "com.ukkera.pos.app.resources"
     generateResClass = always
 }

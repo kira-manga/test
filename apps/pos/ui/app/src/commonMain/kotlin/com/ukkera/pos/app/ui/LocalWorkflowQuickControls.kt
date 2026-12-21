@@ -40,6 +40,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import com.ukkera.pos.app.resources.*
 
 internal enum class CatalogPublicationStep {
     NONE,
@@ -80,15 +81,12 @@ internal fun LocalCatalogQuickGuideCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CardHeading(
-                title = language.text(LocalText("Product & Branch Pricing", "المنتجات وتسعير الفرع")),
-                subtitle = language.text(LocalText(
-                    "Create a product, set its selling price, and publish it to this branch.",
-                    "أضف منتجًا وحدد سعر بيعه وانشره لهذا الفرع.",
-                )),
+                title = posText(Res.string.pos_workflow_product_branch_pricing_en, Res.string.pos_workflow_product_branch_pricing_ar),
+                subtitle = posText(Res.string.pos_workflow_create_a_product_set_its_selling_pri_en, Res.string.pos_workflow_create_a_product_set_its_selling_pri_ar),
                 modifier = Modifier.weight(1f),
             )
             PosPrimaryButton(
-                text = language.text(LocalText("Add product", "إضافة منتج")),
+                text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
                 onClick = { onSelectStep(CatalogPublicationStep.PRODUCT_SKU) },
                 enabled = enabled,
                 glyph = Glyph.PLUS,
@@ -100,9 +98,9 @@ internal fun LocalCatalogQuickGuideCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val coreSteps = listOf(
-                Triple(CatalogPublicationStep.PRODUCT_SKU, 0, LocalText("Product & Barcode", "المنتج والباركود")),
-                Triple(CatalogPublicationStep.PRICE_POLICY, 1, LocalText("Selling Price", "سعر البيع")),
-                Triple(CatalogPublicationStep.CATALOG_RELEASE, 2, LocalText("Publish to Branch", "النشر للفرع")),
+                Triple(CatalogPublicationStep.PRODUCT_SKU, 0, posLocalText(Res.string.pos_workflow_product_barcode_en, Res.string.pos_workflow_product_barcode_ar)),
+                Triple(CatalogPublicationStep.PRICE_POLICY, 1, posLocalText(Res.string.pos_workflow_selling_price_en, Res.string.pos_workflow_selling_price_ar)),
+                Triple(CatalogPublicationStep.CATALOG_RELEASE, 2, posLocalText(Res.string.pos_workflow_publish_to_branch_en, Res.string.pos_workflow_publish_to_branch_ar)),
             )
             coreSteps.forEach { (step, index, label) ->
                 val selected = selectedStep == step
@@ -168,7 +166,7 @@ internal fun LocalCatalogQuickGuideCard(
                 selected = showMoreTools || selectedStep in extraSteps,
                 enabled = enabled,
                 onClick = { showMoreTools = !showMoreTools },
-                label = language.text(LocalText("More catalog tools", "أدوات كتالوج إضافية")),
+                label = posText(Res.string.pos_workflow_more_catalog_tools_en, Res.string.pos_workflow_more_catalog_tools_ar),
                 leadingGlyph = if (showMoreTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
             )
         }
@@ -183,25 +181,25 @@ internal fun LocalCatalogQuickGuideCard(
                         selected = selectedStep == CatalogPublicationStep.FOOD_CONFIG,
                         enabled = enabled,
                         onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.FOOD_CONFIG) CatalogPublicationStep.NONE else CatalogPublicationStep.FOOD_CONFIG) },
-                        label = language.text(LocalText("Food / Kitchen setup", "إعداد الطعام والمطبخ")),
+                        label = posText(Res.string.pos_workflow_food_kitchen_setup_en, Res.string.pos_workflow_food_kitchen_setup_ar),
                     )
                     PosChip(
                         selected = selectedStep == CatalogPublicationStep.RETURN_RIGHTS,
                         enabled = enabled,
                         onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.RETURN_RIGHTS) CatalogPublicationStep.NONE else CatalogPublicationStep.RETURN_RIGHTS) },
-                        label = language.text(LocalText("Return rights policy", "سياسة حقوق المرتجعات")),
+                        label = posText(Res.string.pos_workflow_return_rights_policy_en, Res.string.pos_workflow_return_rights_policy_ar),
                     )
                     PosChip(
                         selected = selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION,
                         enabled = enabled,
                         onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION) CatalogPublicationStep.NONE else CatalogPublicationStep.SERIAL_REGISTRATION) },
-                        label = language.text(LocalText("Serial registration", "تسجيل الأرقام التسلسلية")),
+                        label = posText(Res.string.pos_workflow_serial_registration_en, Res.string.pos_workflow_serial_registration_ar),
                     )
                     PosChip(
                         selected = selectedStep == CatalogPublicationStep.ALL,
                         enabled = enabled,
                         onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.ALL) CatalogPublicationStep.NONE else CatalogPublicationStep.ALL) },
-                        label = language.text(LocalText("Show all 6 panels", "عرض كل اللوحات الست")),
+                        label = posText(Res.string.pos_workflow_show_all_6_panels_en, Res.string.pos_workflow_show_all_6_panels_ar),
                     )
                 }
             }
@@ -272,9 +270,9 @@ internal fun LocalOrdersQuickControls(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val primaryTabs = listOf(
-                OrdersLookupMode.MY_OPEN_ORDERS to LocalText("My open orders", "طلباتي المفتوحة"),
-                OrdersLookupMode.INCOMING_HANDOFF to LocalText("Incoming handoff", "تسليم وارد"),
-                OrdersLookupMode.MANAGER_REVIEW to LocalText("Manager review", "مراجعة المدير"),
+                OrdersLookupMode.MY_OPEN_ORDERS to posLocalText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar),
+                OrdersLookupMode.INCOMING_HANDOFF to posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar),
+                OrdersLookupMode.MANAGER_REVIEW to posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar),
             )
             primaryTabs.forEach { (tab, label) ->
                 PosChip(
@@ -294,7 +292,7 @@ internal fun LocalOrdersQuickControls(
                 selected = showMoreOrderTools || mode in secondaryModes,
                 enabled = enabled,
                 onClick = { showMoreOrderTools = !showMoreOrderTools },
-                label = language.text(LocalText("More order tools", "أدوات طلبات أخرى")),
+                label = posText(Res.string.pos_workflow_more_order_tools_en, Res.string.pos_workflow_more_order_tools_ar),
                 leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
             )
         }
@@ -305,9 +303,9 @@ internal fun LocalOrdersQuickControls(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val secondaryTabs = listOf(
-                    OrdersLookupMode.REASSIGN_ORDER to LocalText("Reassign order", "إعادة إسناد طلب"),
-                    OrdersLookupMode.PAYMENT_CORRECTION to LocalText("Payment correction", "تصحيح الدفع"),
-                    OrdersLookupMode.GOODS_RECEIPT to LocalText("Goods receipt", "استلام البضاعة"),
+                    OrdersLookupMode.REASSIGN_ORDER to posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar),
+                    OrdersLookupMode.PAYMENT_CORRECTION to posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar),
+                    OrdersLookupMode.GOODS_RECEIPT to posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar),
                 )
                 secondaryTabs.forEach { (tab, label) ->
                     PosChip(
@@ -330,19 +328,16 @@ internal fun LocalOrdersQuickControls(
                     singleLine = true,
                     isError = targetId.isNotBlank() && selector == null,
                     label = {
-                        Text(language.text(if (isSaleMode) LocalText("Paid sale ID", "معرف البيع المدفوع")
-                            else LocalText("Order ID", "معرف الطلب")))
+                        Text(language.text(if (isSaleMode) posLocalText(Res.string.pos_workflow_paid_sale_id_en, Res.string.pos_workflow_paid_sale_id_ar)
+                            else posLocalText(Res.string.pos_workflow_order_id_en, Res.string.pos_workflow_order_id_ar)))
                     },
                     supportingText = {
-                        Text(language.text(LocalText(
-                            "Paste or tap an order/sale ID below — no command prefix needed.",
-                            "الصق أو اختر معرف الطلب أو البيع أدناه — دون الحاجة لكتابة أوامر خاصة.",
-                        )))
+                        Text(posText(Res.string.pos_workflow_paste_or_tap_an_order_sale_id_below_en, Res.string.pos_workflow_paste_or_tap_an_order_sale_id_below_ar))
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PosPrimaryButton(
-                    text = language.text(LocalText("Open selected view", "فتح العرض المحدد")),
+                    text = posText(Res.string.pos_workflow_open_selected_view_en, Res.string.pos_workflow_open_selected_view_ar),
                     onClick = { selector?.let(onApplySelector) },
                     enabled = enabled && selector != null,
                 )
@@ -371,13 +366,13 @@ internal fun LocalOrdersRecordQuickActions(
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
-                ) { Text(language.text(LocalText("Manager review", "مراجعة المدير"))) }
+                ) { Text(posText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)) }
                 OutlinedButton(
                     onClick = { onApplySelector("reassign:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
-                ) { Text(language.text(LocalText("Reassign", "إعادة إسناد"))) }
+                ) { Text(posText(Res.string.pos_workflow_reassign_en, Res.string.pos_workflow_reassign_ar)) }
             }
         }
         LocalRecordKind.SALE -> {
@@ -390,13 +385,13 @@ internal fun LocalOrdersRecordQuickActions(
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
-                ) { Text(language.text(LocalText("Payment correction", "تصحيح الدفع"))) }
+                ) { Text(posText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)) }
                 OutlinedButton(
                     onClick = { onApplySelector("customer-receipt:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
-                ) { Text(language.text(LocalText("Goods receipt", "استلام البضاعة"))) }
+                ) { Text(posText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar)) }
                 saleTrailingAction?.invoke()
             }
         }
@@ -485,7 +480,7 @@ internal fun LocalReceivingQuickControls(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             PosPrimaryButton(
-                text = language.text(LocalText("Receive delivery", "استلام شحنة")),
+                text = posText(Res.string.pos_workflow_receive_delivery_en, Res.string.pos_workflow_receive_delivery_ar),
                 onClick = {
                     mode = if (mode == ReceivingLookupMode.NEW_ARRIVAL) ReceivingLookupMode.ALL_DELIVERIES
                         else ReceivingLookupMode.NEW_ARRIVAL
@@ -494,10 +489,10 @@ internal fun LocalReceivingQuickControls(
                 glyph = Glyph.PLUS,
             )
             val tabs = listOf(
-                ReceivingLookupMode.ALL_DELIVERIES to LocalText("All deliveries", "كل الاستلامات"),
-                ReceivingLookupMode.UNPRICED_ARRIVALS to LocalText("Unpriced arrivals", "وصول غير مسعّر"),
-                ReceivingLookupMode.FIND_ARRIVAL to LocalText("Find arrival", "بحث عن وصول"),
-                ReceivingLookupMode.FIND_SERIAL to LocalText("Find serial", "بحث عن رقم تسلسلي"),
+                ReceivingLookupMode.ALL_DELIVERIES to posLocalText(Res.string.pos_workflow_all_deliveries_en, Res.string.pos_workflow_all_deliveries_ar),
+                ReceivingLookupMode.UNPRICED_ARRIVALS to posLocalText(Res.string.pos_workflow_unpriced_arrivals_en, Res.string.pos_workflow_unpriced_arrivals_ar),
+                ReceivingLookupMode.FIND_ARRIVAL to posLocalText(Res.string.pos_workflow_find_arrival_en, Res.string.pos_workflow_find_arrival_ar),
+                ReceivingLookupMode.FIND_SERIAL to posLocalText(Res.string.pos_workflow_find_serial_en, Res.string.pos_workflow_find_serial_ar),
             )
             tabs.forEach { (tab, label) ->
                 PosChip(
@@ -522,17 +517,17 @@ internal fun LocalReceivingQuickControls(
                 rawDocs.any { runCatching { DomainId(it) }.isFailure } ||
                 rawDocs.map { runCatching { DomainId(it).value }.getOrNull() }.distinct().size != rawDocs.size
             PosCard(padding = PaddingValues(14.dp)) {
-                Text(language.text(LocalText("Prepare unpriced supplier arrival", "تجهيز وصول مورد غير مسعّر")), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text(posText(Res.string.pos_workflow_prepare_unpriced_supplier_arrival_en, Res.string.pos_workflow_prepare_unpriced_supplier_arrival_ar), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                 OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true, isError = supplierInvalid,
-                    label = { Text(language.text(LocalText("Supplier ID (required)", "معرف المورد (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_supplier_id_required_en, Res.string.pos_workflow_supplier_id_required_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true, isError = warehouseInvalid,
-                    label = { Text(language.text(LocalText("Warehouse ID (required)", "معرف المخزن (مطلوب)"))) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_warehouse_id_required_en, Res.string.pos_workflow_warehouse_id_required_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true, isError = skuInvalid,
-                    label = { Text(language.text(LocalText("Item / SKU ID (optional)", "معرف الصنف (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_item_sku_id_optional_en, Res.string.pos_workflow_item_sku_id_optional_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(docsCsv, { docsCsv = it.take(128) }, enabled = enabled, singleLine = true, isError = docsInvalid,
-                    label = { Text(language.text(LocalText("Up to 2 unique supplier document IDs, comma-separated (optional)", "حتى معرفَين فريدين لمستندات المورد مفصولين بفواصل (اختياري)"))) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_up_to_2_unique_supplier_document_ids_en, Res.string.pos_workflow_up_to_2_unique_supplier_document_ids_ar)) }, modifier = Modifier.fillMaxWidth())
                 PosPrimaryButton(
-                    text = language.text(LocalText("Open arrival form", "فتح نموذج الوصول")),
+                    text = posText(Res.string.pos_workflow_open_arrival_form_en, Res.string.pos_workflow_open_arrival_form_ar),
                     onClick = { built?.let(onApplySelector) },
                     enabled = enabled && built != null,
                 )
@@ -547,13 +542,13 @@ internal fun LocalReceivingQuickControls(
                     singleLine = true,
                     isError = lookupId.isNotBlank() && built == null,
                     label = {
-                        Text(language.text(if (mode == ReceivingLookupMode.FIND_ARRIVAL) LocalText("Arrival ID", "معرف الوصول")
-                            else LocalText("Serial registration ID", "معرف الرقم التسلسلي")))
+                        Text(language.text(if (mode == ReceivingLookupMode.FIND_ARRIVAL) posLocalText(Res.string.pos_workflow_arrival_id_en, Res.string.pos_workflow_arrival_id_ar)
+                            else posLocalText(Res.string.pos_workflow_serial_registration_id_en, Res.string.pos_workflow_serial_registration_id_ar)))
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PosPrimaryButton(
-                    text = language.text(LocalText("Find", "بحث")),
+                    text = posText(Res.string.pos_workflow_find_en, Res.string.pos_workflow_find_ar),
                     onClick = { built?.let(onApplySelector) },
                     enabled = enabled && built != null,
                     glyph = Glyph.SEARCH,
@@ -621,17 +616,17 @@ internal fun LocalInventoryQuickControls(
                         }
                     },
                     label = language.text(when (target) {
-                        LocalInventorySection.QUANTITIES -> LocalText("Quantities", "الكميات")
-                        LocalInventorySection.COSTS -> LocalText("Costs", "التكاليف")
-                        LocalInventorySection.SETUP -> LocalText("Setup", "الإعداد")
-                        LocalInventorySection.OPENING -> LocalText("Opening count", "الجرد الافتتاحي")
+                        LocalInventorySection.QUANTITIES -> posLocalText(Res.string.pos_workflow_quantities_en, Res.string.pos_workflow_quantities_ar)
+                        LocalInventorySection.COSTS -> posLocalText(Res.string.pos_workflow_costs_en, Res.string.pos_workflow_costs_ar)
+                        LocalInventorySection.SETUP -> posLocalText(Res.string.pos_workflow_setup_en, Res.string.pos_workflow_setup_ar)
+                        LocalInventorySection.OPENING -> posLocalText(Res.string.pos_workflow_opening_count_en, Res.string.pos_workflow_opening_count_ar)
                     }),
                 )
             }
             if (supportsLookup) {
                 listOf(
-                    InventoryLookupMode.FIND_SKU to LocalText("Find item by ID", "بحث عن صنف"),
-                    InventoryLookupMode.FIND_TRANSFER to LocalText("Find transfer", "بحث عن نقل"),
+                    InventoryLookupMode.FIND_SKU to posLocalText(Res.string.pos_workflow_find_item_by_id_en, Res.string.pos_workflow_find_item_by_id_ar),
+                    InventoryLookupMode.FIND_TRANSFER to posLocalText(Res.string.pos_workflow_find_transfer_en, Res.string.pos_workflow_find_transfer_ar),
                 ).forEach { (tab, label) ->
                     PosChip(
                         selected = mode == tab,
@@ -653,10 +648,7 @@ internal fun LocalInventoryQuickControls(
         }
         if (section == LocalInventorySection.COSTS) {
             Text(
-                language.text(LocalText(
-                    "Viewing inventory costs requires active cost permission.",
-                    "يتطلب عرض تكاليف المخزون صلاحية تكلفة سارية.",
-                )),
+                posText(Res.string.pos_workflow_viewing_inventory_costs_requires_act_en, Res.string.pos_workflow_viewing_inventory_costs_requires_act_ar),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
@@ -671,13 +663,13 @@ internal fun LocalInventoryQuickControls(
                     singleLine = true,
                     isError = lookupId.isNotBlank() && built == null,
                     label = {
-                        Text(language.text(if (mode == InventoryLookupMode.FIND_SKU) LocalText("SKU ID", "معرف الصنف")
-                            else LocalText("Transfer ID", "معرف النقل")))
+                        Text(language.text(if (mode == InventoryLookupMode.FIND_SKU) posLocalText(Res.string.pos_workflow_sku_id_en, Res.string.pos_workflow_sku_id_ar)
+                            else posLocalText(Res.string.pos_workflow_transfer_id_en, Res.string.pos_workflow_transfer_id_ar)))
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PosPrimaryButton(
-                    text = language.text(LocalText("Look up", "بحث")),
+                    text = posText(Res.string.pos_workflow_look_up_en, Res.string.pos_workflow_look_up_ar),
                     onClick = { built?.let(onApplySelector) },
                     enabled = enabled && built != null,
                     glyph = Glyph.SEARCH,

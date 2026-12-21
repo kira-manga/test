@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
 /** Read-only table selection uses the existing controller and attachment lifetime. */
 internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
@@ -43,16 +44,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 language.text(
-                    if (assignment == null && foodTableAssignmentsOnly) LocalText(
-                        "Browse configured floors and tables; start assignment from your check's current table view.",
-                        "تصفح القاعات والطاولات المُعدّة؛ ابدأ التعيين من عرض الطاولة الحالية لطلبك.",
-                    ) else if (assignment == null) LocalText(
-                        "Open a floor or table to view your authorized occupancy, seats, and open checks.",
-                        "افتح قاعة أو طاولة لعرض الإشغال والمقاعد والفواتير المفتوحة المصرح بها.",
-                    ) else LocalText(
-                        "Choose an active destination table below, then confirm the assignment separately.",
-                        "اختر طاولة وجهة مفعّلة أدناه، ثم أكّد التعيين بصورة منفصلة.",
-                    ),
+                    if (assignment == null && foodTableAssignmentsOnly) posLocalText(Res.string.pos_food_browse_configured_floors_and_tables_en, Res.string.pos_food_browse_configured_floors_and_tables_ar) else if (assignment == null) posLocalText(Res.string.pos_food_open_a_floor_or_table_to_view_your_a_en, Res.string.pos_food_open_a_floor_or_table_to_view_your_a_ar) else posLocalText(Res.string.pos_food_choose_an_active_destination_table_b_en, Res.string.pos_food_choose_an_active_destination_table_b_ar),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
@@ -65,7 +57,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(language.text(LocalText("Review current assignment again", "مراجعة التعيين الحالي مجددًا")))
+                        Text(posResolvedText(language, Res.string.pos_food_review_current_assignment_again_en, Res.string.pos_food_review_current_assignment_again_ar))
                     }
                     OutlinedButton(
                         onClick = { onSelectFood(LocalFoodUiQuery.Check(assignment.orderId)) },
@@ -73,7 +65,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(language.text(LocalText("Back to check", "العودة إلى الطلب")))
+                        Text(posResolvedText(language, Res.string.pos_food_back_to_check_en, Res.string.pos_food_back_to_check_ar))
                     }
                 }
             }
@@ -84,8 +76,8 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
             if (body.floors.isEmpty()) item("food-floor-empty") {
                 PosEmptyState(
                     glyph = Glyph.GRID,
-                    title = LocalAppLanguage.current.text(LocalText("No floors configured", "لا توجد قاعات مُعدّة")),
-                    subtitle = LocalAppLanguage.current.text(LocalText("No floors were returned on this page.", "لم تُرجع قاعات في هذه الصفحة.")),
+                    title = posText(Res.string.pos_food_no_floors_configured_en, Res.string.pos_food_no_floors_configured_ar),
+                    subtitle = posText(Res.string.pos_food_no_floors_were_returned_on_this_page_en, Res.string.pos_food_no_floors_were_returned_on_this_page_ar),
                 )
             }
             items(body.floors, key = { "food-floor-${it.id.value}" }) { floor ->
@@ -102,9 +94,9 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                         modifier = Modifier.touchTarget(),
                     ) {
                         Text(language.text(if (assignment == null && foodTableAssignmentsOnly)
-                            LocalText("Browse tables in $displayName", "تصفح طاولات $displayName") else if (assignment == null)
-                            LocalText("Open $displayName configuration and tables", "فتح إعداد $displayName وطاولاتها") else
-                            LocalText("Choose a table in $displayName", "اختيار طاولة في $displayName")))
+                            posLocalText(Res.string.pos_food_browse_tables_in_en, Res.string.pos_food_browse_tables_in_ar, displayName) else if (assignment == null)
+                            posLocalText(Res.string.pos_food_open_configuration_and_tables_en, Res.string.pos_food_open_configuration_and_tables_ar, displayName) else
+                            posLocalText(Res.string.pos_food_choose_a_table_in_en, Res.string.pos_food_choose_a_table_in_ar, displayName)))
                     }
                 }
             }
@@ -118,8 +110,8 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
             if (body.tables.isEmpty()) item("food-table-empty") {
                 PosEmptyState(
                     glyph = Glyph.GRID,
-                    title = LocalAppLanguage.current.text(LocalText("No tables on this floor", "لا توجد طاولات في هذه القاعة")),
-                    subtitle = LocalAppLanguage.current.text(LocalText("No tables were returned on this page.", "لم تُرجع طاولات في هذه الصفحة.")),
+                    title = posText(Res.string.pos_food_no_tables_on_this_floor_en, Res.string.pos_food_no_tables_on_this_floor_ar),
+                    subtitle = posText(Res.string.pos_food_no_tables_were_returned_on_this_page_en, Res.string.pos_food_no_tables_were_returned_on_this_page_ar),
                 )
             }
             items(body.tables, key = { "food-table-${it.id.value}" }) { table ->
@@ -136,8 +128,8 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                         modifier = Modifier.touchTarget(),
                     ) {
                         Text(language.text(if (assignment == null)
-                            LocalText("Open table definition: $displayName", "فتح تعريف الطاولة: $displayName") else
-                            LocalText("Review destination table: $displayName", "مراجعة الطاولة الوجهة: $displayName")))
+                            posLocalText(Res.string.pos_food_open_table_definition_en, Res.string.pos_food_open_table_definition_ar, displayName) else
+                            posLocalText(Res.string.pos_food_review_destination_table_en, Res.string.pos_food_review_destination_table_ar, displayName)))
                     }
                 }
             }
@@ -158,23 +150,14 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             StatusPill(
-                                text = language.text(LocalText(
-                                    "Occupancy: ${state.occupancy}",
-                                    "الإشغال: ${BilingualRtlFormatting.isolateCode(state.occupancy.toString())}",
-                                )),
+                                text = posResolvedText(language, Res.string.pos_food_occupancy_en, Res.string.pos_food_occupancy_ar, state.occupancy, BilingualRtlFormatting.isolateCode(state.occupancy.toString())),
                                 info = true,
                             )
                             StatusPill(
-                                text = language.text(LocalText(
-                                    "Guests: ${state.guestCount}",
-                                    "الضيوف: $guestsIso",
-                                )),
+                                text = posResolvedText(language, Res.string.pos_food_guests_en, Res.string.pos_food_guests_ar, state.guestCount, guestsIso),
                             )
                             StatusPill(
-                                text = language.text(LocalText(
-                                    "Table rev ${state.revision.value}",
-                                    "مراجعة $revIso",
-                                )),
+                                text = posResolvedText(language, Res.string.pos_food_table_rev_en, Res.string.pos_food_table_rev_ar, state.revision.value, revIso),
                                 info = true,
                             )
                         }
@@ -189,34 +172,25 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        language.text(LocalText(
-                                            "Check $shortId",
-                                            "الفاتورة ${BilingualRtlFormatting.isolateCode(shortId)}",
-                                        )),
+                                        posResolvedText(language, Res.string.pos_food_check_en, Res.string.pos_food_check_ar, shortId, BilingualRtlFormatting.isolateCode(shortId)),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = TextPrimary,
                                         modifier = Modifier.weight(1f),
                                     )
                                     StatusPill(
-                                        text = language.text(if (check.paymentLocked) LocalText("Payment locked", "مقفل للدفع")
-                                            else LocalText("Unlocked", "غير مقفل")),
+                                        text = language.text(if (check.paymentLocked) posLocalText(Res.string.pos_food_payment_locked_en, Res.string.pos_food_payment_locked_ar)
+                                            else posLocalText(Res.string.pos_food_unlocked_en, Res.string.pos_food_unlocked_ar)),
                                         caution = check.paymentLocked,
                                     )
                                 }
                                 Text(
-                                    language.text(LocalText(
-                                        "${check.currencyCode} · ${check.portionIds.size} portions",
-                                        "$currencyIso · $portionsIso عناصر",
-                                    )),
+                                    posResolvedText(language, Res.string.pos_food_portions_en, Res.string.pos_food_portions_ar, check.currencyCode, check.portionIds.size, currencyIso, portionsIso),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Muted,
                                 )
                                 if (check.seats.isNotEmpty()) {
                                     Text(
-                                        language.text(LocalText(
-                                            "Seats: ${check.seats.joinToString { "#${it.seatNumber} ${it.guestLabel}" }}",
-                                            "المقاعد: ${check.seats.joinToString { "#${it.seatNumber} ${it.guestLabel}" }}",
-                                        )),
+                                        posResolvedText(language, Res.string.pos_food_seats_en, Res.string.pos_food_seats_ar, check.seats.joinToString { "#${it.seatNumber} ${it.guestLabel}" }),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextPrimary,
                                     )
@@ -228,36 +202,27 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                     modifier = Modifier.touchTarget(),
                                 ) {
                                     Text(
-                                        language.text(LocalText(
-                                            "Open check: $shortId",
-                                            "فتح الفاتورة: ${BilingualRtlFormatting.isolateCode(shortId)}",
-                                        )),
+                                        posResolvedText(language, Res.string.pos_food_open_check_en, Res.string.pos_food_open_check_ar, shortId, BilingualRtlFormatting.isolateCode(shortId)),
                                     )
                                 }
                             }
                         }
                     } else {
                         Text(
-                            language.text(LocalText(
-                                "No active floor seating recorded for your account on this table.",
-                                "لا يوجد جلوس نشط مسجل لحسابك على هذه الطاولة.",
-                            )),
+                            posResolvedText(language, Res.string.pos_food_no_active_floor_seating_recorded_for_en, Res.string.pos_food_no_active_floor_seating_recorded_for_ar),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Muted,
                         )
                     }
                 }
                 ExpandableDetailsSection(
-                    title = language.text(LocalText("Technical IDs & revisions", "المعرفات التقنية والمراجعات")),
+                    title = posResolvedText(language, Res.string.pos_food_technical_ids_revisions_en, Res.string.pos_food_technical_ids_revisions_ar),
                     initiallyExpanded = false,
                 ) {
-                    IdentifierText(language.text(LocalText("Floor ID", "معرف القاعة")), body.floor.id.value)
-                    IdentifierText(language.text(LocalText("Table ID", "معرف الطاولة")), body.table.id.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_floor_id_en, Res.string.pos_food_floor_id_ar), body.floor.id.value)
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_table_id_en, Res.string.pos_food_table_id_ar), body.table.id.value)
                     Text(
-                        language.text(LocalText(
-                            "Floor rev ${body.floor.storageRevision.value} · Table rev ${body.table.storageRevision.value}",
-                            "مراجعة القاعة ${BilingualRtlFormatting.isolateCode(body.floor.storageRevision.value.toString())} · مراجعة الطاولة ${BilingualRtlFormatting.isolateCode(body.table.storageRevision.value.toString())}",
-                        )),
+                        posResolvedText(language, Res.string.pos_food_floor_rev_table_rev_en, Res.string.pos_food_floor_rev_table_rev_ar, body.floor.storageRevision.value, body.table.storageRevision.value, BilingualRtlFormatting.isolateCode(body.floor.storageRevision.value.toString()), BilingualRtlFormatting.isolateCode(body.table.storageRevision.value.toString())),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -268,7 +233,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    Text(language.text(LocalText("Back to floor tables", "العودة إلى طاولات القاعة")))
+                    Text(posResolvedText(language, Res.string.pos_food_back_to_floor_tables_en, Res.string.pos_food_back_to_floor_tables_ar))
                 }
             }
         }
@@ -292,7 +257,7 @@ private fun FloorDefinition(floor: LocalFoodUiFloor) {
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
-                text = language.text(if (floor.active) LocalText("Active", "مُفعّل") else LocalText("Disabled", "مُعطّل")),
+                text = language.text(if (floor.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar) else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar)),
                 caution = !floor.active,
             )
         }
@@ -316,7 +281,7 @@ private fun TableDefinition(table: LocalFoodUiTable) {
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
-                text = language.text(if (table.active) LocalText("Active", "مُفعّل") else LocalText("Disabled", "مُعطّل")),
+                text = language.text(if (table.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar) else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar)),
                 caution = !table.active,
             )
         }
@@ -331,10 +296,7 @@ private fun ConfigurationMeta(id: String, revision: Long, order: Int) {
     val revIso = BilingualRtlFormatting.isolateCode(revision.toString())
     val shortIdIso = BilingualRtlFormatting.isolateCode(id.take(8))
     Text(
-        language.text(LocalText(
-            "Layout #$order · rev $revision · ${id.take(8)}",
-            "الترتيب $orderIso · مراجعة $revIso · $shortIdIso",
-        )),
+        posText(Res.string.pos_food_layout_rev_en, Res.string.pos_food_layout_rev_ar, order, revision, id.take(8), orderIso, revIso, shortIdIso),
         style = MaterialTheme.typography.bodySmall,
         color = Muted,
     )

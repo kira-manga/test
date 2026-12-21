@@ -32,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 
 /** Default remains explicitly unconfigured until trusted local composition supplies dependencies. */
 fun main(args: Array<String>) {
@@ -145,10 +147,10 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         }
     } }
     val arabic = presentation.language == AppLanguage.ARABIC
-    val title = if (arabic) "عُكّرة · نقاط البيع" else "Ukkera POS"
+    val title = posResolvedText(presentation.language, Res.string.pos_setup_ukkera_pos_en, Res.string.pos_setup_ukkera_pos_ar)
     val trainingTitle = trainingSlot?.takeIf { route == DesktopEntryRoute.MASTER }?.let { slot ->
         val number = slot.ordinal + 1
-        if (arabic) " · تدريب $number" else " · Training $number"
+        posResolvedText(presentation.language, Res.string.pos_platform_training_en, Res.string.pos_platform_training_ar, number)
     }.orEmpty()
     val workArea = remember {
         runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()

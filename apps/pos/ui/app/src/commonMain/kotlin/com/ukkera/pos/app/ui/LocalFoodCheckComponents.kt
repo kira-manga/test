@@ -1,0 +1,275 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.*
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.Quantity
+import com.ukkera.pos.types.UtcInstant
+import com.ukkera.pos.app.resources.*
+
+internal fun formatFoodObservedTime(observedAt: UtcInstant): String {
+    val iso = observedAt.canonicalString()
+    val short = if (iso.length >= 16 && iso[10] == 'T') "${iso.substring(11, 16)} UTC" else iso
+    return BilingualRtlFormatting.isolateCode(short)
+}
+
+@Composable
+internal fun FoodPanel(content: @Composable ColumnScope.() -> Unit) {
+    PosCard(padding = PaddingValues(18.dp), content = content)
+}
+
+@Composable
+internal fun FoodDeliveryDetails(details: LocalFoodUiDeliveryDetails) {
+    val language = LocalAppLanguage.current
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(posResolvedText(language, Res.string.pos_food_delivery_recipient_en, Res.string.pos_food_delivery_recipient_ar), style = MaterialTheme.typography.labelLarge)
+            Text(details.recipient, style = MaterialTheme.typography.bodyLarge)
+            Text(posResolvedText(language, Res.string.pos_food_contact_en, Res.string.pos_food_contact_ar), style = MaterialTheme.typography.labelLarge)
+            Text(details.contact, style = MaterialTheme.typography.bodyLarge)
+            Text(posResolvedText(language, Res.string.pos_food_delivery_address_en, Res.string.pos_food_delivery_address_ar), style = MaterialTheme.typography.labelLarge)
+            Text(details.address, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+private fun formatFoodItemCount(count: Int, language: AppLanguage): String =
+    when {
+        count <= 0 -> posResolvedText(language, Res.string.pos_food_s_0_items_en, Res.string.pos_food_s_0_items_ar)
+        count == 1 -> posResolvedText(language, Res.string.pos_register_s_1_item_en, Res.string.pos_register_s_1_item_ar)
+        count == 2 -> posResolvedText(language, Res.string.pos_register_items_en, Res.string.pos_register_items_ar, language.digits(count.toString()))
+        count % 100 in 3..10 -> posResolvedText(language, Res.string.pos_register_items_d64fd9_en, Res.string.pos_register_items_d64fd9_ar, language.digits(count.toString()))
+        else -> posResolvedText(language, Res.string.pos_register_items_b8998e_en, Res.string.pos_register_items_b8998e_ar, language.digits(count.toString()))
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) {
+    val language = LocalAppLanguage.current
+    val itemsCountLabel = if (compact) {
+        formatFoodItemCount(check.portionCount, language)
+    } else {
+        "${foodCopy(FoodCopy.PORTION_COUNT)}: ${language.digits(check.portionCount.toString())}"
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            isolateIdentifiersInRtl(check.service.reference, language),
+            style = MaterialTheme.typography.titleLarge,
+            color = TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
+        StatusPill(itemsCountLabel)
+    }
+    if (!compact) {
+        Text(foodCopy(FoodCopy.TABLE_REFERENCE), style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
+    if (check.service.seatNote.isNotEmpty()) {
+        val seatNoteDisplay = isolateIdentifiersInRtl(check.service.seatNote, language)
+        Text(
+            if (compact) seatNoteDisplay else "${foodCopy(FoodCopy.SEAT_NOTE)}: $seatNoteDisplay",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (compact) Muted else TextPrimary,
+        )
+    }
+    if (!compact) {
+        FoodDisclosure {
+            FoodIdentifier(foodCopy(FoodCopy.ORDER_ID), check.orderId.value)
+            FoodIdentifier(foodCopy(FoodCopy.OWNER_ID), check.ownerId.value)
+            check.handoffId?.let { FoodIdentifier(foodCopy(FoodCopy.HANDOFF_ID), it.value) }
+            check.recipientId?.let { FoodIdentifier(foodCopy(FoodCopy.RECIPIENT_ID), it.value) }
+            check.collectionId?.let { FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), it.value) }
+            Text("${foodCopy(FoodCopy.ORDER_STORAGE)}: ${language.digits(check.orderStorageRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+    }
+}
+
+@Composable
+internal fun FoodCurrentUnpaid(amount: Money?) {
+    val value = amount?.let { LocalAppLanguage.current.foodMoney(it) } ?: foodCopy(FoodCopy.CURRENT_UNPAID_UNKNOWN)
+    Text("${foodCopy(FoodCopy.CURRENT_UNPAID)}: $value", style = MaterialTheme.typography.titleMedium)
+    if (amount != null) Text(foodCopy(FoodCopy.CURRENT_UNPAID_WARNING), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+internal fun FoodQuote(total: Money, chargeDecision: Boolean) {
+    Text("${foodCopy(FoodCopy.QUOTE)}: ${LocalAppLanguage.current.foodMoney(total)}", style = MaterialTheme.typography.titleMedium)
+    Text(foodCopy(FoodCopy.QUOTE_WARNING), style = MaterialTheme.typography.bodySmall)
+    if (chargeDecision) Notice(foodCopy(FoodCopy.CHARGE_REQUIRED), caution = true)
+}
+
+@Composable
+internal fun FoodFinancialResponsibility(value: LocalFoodUiFinancial) {
+    val language = LocalAppLanguage.current
+    Text("${foodCopy(FoodCopy.COLLECTION_STATUS)}: ${language.text(foodCollectionStatusText(value.status))}",
+        style = MaterialTheme.typography.titleMedium)
+    Text("${foodCopy(FoodCopy.COLLECTED)}: ${language.foodMoney(value.collected)}")
+    Text("${foodCopy(FoodCopy.REMAINING)}: ${language.foodMoney(value.remaining)}")
+    value.refundDue?.let { Text("${foodCopy(FoodCopy.REFUND_DUE)}: ${language.foodMoney(it)}") }
+    if (value.pendingClaimCount > 0) Text("${foodCopy(FoodCopy.CLAIM_COUNT)}: ${language.digits(value.pendingClaimCount.toString())}")
+    if (value.paymentUnresolved) Notice(language.text(foodUnavailableText(LocalFoodUnavailable.PAYMENT_UNRESOLVED)), caution = true)
+    FoodDisclosure {
+        FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), value.collectionId.value)
+        Text("${foodCopy(FoodCopy.COLLECTION_REVISION)}: ${language.digits(value.collectionDomainRevision.value.toString())}")
+    }
+}
+
+@Composable
+internal fun FoodPortion(portion: LocalFoodUiPortion) {
+    val language = LocalAppLanguage.current
+    Text(portion.description, style = MaterialTheme.typography.titleMedium)
+    FoodQuantity(portion.quantity)
+    Text("${foodCopy(FoodCopy.PREPARATION)}: ${language.text(foodPreparationText(portion.preparation))}")
+    Text("${foodCopy(FoodCopy.FULFILLMENT)}: ${language.text(foodFulfillmentText(portion.fulfillment))}")
+    if (portion.started) Text(foodCopy(FoodCopy.STARTED))
+    if (portion.cancellationRequested) Text(foodCopy(FoodCopy.CANCEL_REQUESTED))
+    if (portion.itemNote.isNotEmpty()) Text("${foodCopy(FoodCopy.ITEM_NOTE)}: ${portion.itemNote}")
+    if (portion.seatNote.isNotEmpty()) Text("${posText(Res.string.pos_food_line_seat_note_en, Res.string.pos_food_line_seat_note_ar)}: ${isolateIdentifiersInRtl(portion.seatNote, language)}")
+    FoodDisclosure {
+        FoodIdentifier(posText(Res.string.pos_food_original_commercial_line_id_en, Res.string.pos_food_original_commercial_line_id_ar), portion.commercialLineId.value)
+        FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), portion.portionId.value)
+        Text("${foodCopy(FoodCopy.PORTION_DOMAIN)}: ${language.digits(portion.preparationDomainRevision.value.toString())}")
+    }
+}
+
+@Composable
+internal fun FoodQuantity(quantity: Quantity) {
+    Text(LocalAppLanguage.current.foodQuantity(quantity), style = MaterialTheme.typography.titleMedium)
+    FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), quantity.unitId.value)
+}
+
+@Composable
+internal fun FoodIdentifier(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        SelectionContainer { Text(value, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace,
+            textDirection = TextDirection.Ltr)) }
+    }
+}
+
+@Composable
+internal fun FoodDisclosure(content: @Composable ColumnScope.() -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val stateLabel = foodCopy(if (expanded) FoodCopy.EXPANDED else FoodCopy.COLLAPSED)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = SurfaceSubtle,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, Outline),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .touchTarget()
+                    .semantics { stateDescription = stateLabel }
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    foodCopy(if (expanded) FoodCopy.HIDE_DETAILS else FoodCopy.DETAILS),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                PosIcon(if (expanded) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT, tint = Muted)
+            }
+            if (expanded) {
+                HorizontalDivider(color = Outline)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+/** Read-only captured metadata is inspectable, not manually editable/replaced with a live name. */
+@Composable
+internal fun FoodDraftDetails(fields: List<LocalFormField.Scalar>, values: Map<LocalField, LocalDraftValue>, servingId: DomainId? = null) {
+    val language = LocalAppLanguage.current
+    FoodDisclosure {
+        servingId?.let { FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), it.value) }
+        fields.filter { it.readOnly }.forEach { field ->
+            val draft = values[field.field] ?: LocalDraftValue()
+            if (field.kind == LocalInputKind.IDENTIFIER || field.field == LocalField.MODIFIER_IDS)
+                FoodIdentifier(language.text(field.label), draft.text.ifEmpty { "—" })
+            else Text("${language.text(field.label)}: ${draft.text.ifEmpty { "—" }}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+internal fun FoodDraftSelectionHeader(line: LocalDraftLine) {
+    val language = LocalAppLanguage.current
+    val english = line.values[LocalField.NAME_ENGLISH]?.text.orEmpty()
+    val arabic = line.values[LocalField.NAME_ARABIC]?.text.orEmpty()
+    Text(language.text(LocalText(english, arabic)).ifBlank { if (language == AppLanguage.ARABIC) english else arabic },
+        style = MaterialTheme.typography.titleMedium)
+    Text(posText(Res.string.pos_food_configured_quantity_per_serving_en, Res.string.pos_food_configured_quantity_per_serving_ar, line.values[LocalField.QUANTITY]?.text.orEmpty(), language.digits(line.values[LocalField.QUANTITY]?.text.orEmpty())))
+    Text(posText(Res.string.pos_food_configured_serving_count_en, Res.string.pos_food_configured_serving_count_ar, line.values[LocalField.FOOD_SERVING_COUNT]?.text.orEmpty(), language.digits(line.values[LocalField.FOOD_SERVING_COUNT]?.text.orEmpty())))
+    FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), line.values[LocalField.UNIT]?.text.orEmpty())
+}
+
+@Composable
+internal fun FoodRecordedDetails(details: LocalFoodOperationDetails) {
+    val language = LocalAppLanguage.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FoodIdentifier(foodCopy(FoodCopy.RESULT_CODE), details.code)
+        details.orderId?.let { FoodIdentifier(foodCopy(FoodCopy.ORDER_ID), it.value) }
+        details.orderStorageRevision?.let { Text("${foodCopy(FoodCopy.ORDER_STORAGE)}: ${language.digits(it.value.toString())}") }
+        details.portions.forEach { portion ->
+            FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), portion.portionId.value)
+            Text(language.text(foodPreparationText(portion.preparation)))
+            Text("${foodCopy(FoodCopy.PORTION_DOMAIN)}: ${language.digits(portion.preparationDomainRevision.value.toString())}")
+            portion.originalIssueId?.let { FoodIdentifier(foodCopy(FoodCopy.ISSUE_ID), it.value) }
+        }
+    }
+}
+
+@Composable
+internal fun FoodUnavailableTraining() {
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeading(foodCopy(FoodCopy.TITLE))
+        Notice(foodCopy(FoodCopy.TRAINING_UNAVAILABLE), caution = true)
+    }
+}

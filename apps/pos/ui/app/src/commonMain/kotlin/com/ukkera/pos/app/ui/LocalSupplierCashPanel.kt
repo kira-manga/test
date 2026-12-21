@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import kotlinx.coroutines.delay
+import com.ukkera.pos.app.resources.*
 
 /** Purchasing-only payout and explicitly audited recovery of existing supplier evidence. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,78 +64,63 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
         state.progress != null ||
         state.pendingLoaded ||
         state.facts.isNotEmpty()
-    val panelTitle = if (arabic) "المدفوعات النقدية للموردين والاسترداد" else "Supplier cash payouts & recovery"
+    val panelTitle = posText(Res.string.pos_workflow_supplier_cash_payouts_recovery_en, Res.string.pos_workflow_supplier_cash_payouts_recovery_ar)
     val bodyContent: @Composable ColumnScope.() -> Unit = {
         Text(
-            retailText(
-                "Supplier cash payouts are recorded separately from invoice payables and prior advances; recovery inspects saved evidence without repeating a payout.",
-                "تُسجَّل المدفوعات النقدية للموردين منفصلةً عن مستحقات الفواتير والدفعات المقدمة؛ ويفحص الاسترداد الأدلة المحفوظة دون تكرار الصرف.",
-            ),
+            posText(Res.string.pos_workflow_supplier_cash_payouts_are_recorded_s_en, Res.string.pos_workflow_supplier_cash_payouts_are_recorded_s_ar),
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
         if (state.working) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(retailText("Waiting for the original supplier request. Lock/end remains available; durable evidence is not erased.",
-                "بانتظار طلب المورد الأصلي. يظل القفل أو الإنهاء متاحًا؛ ولا تُمحى الأدلة الدائمة."), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text(posText(Res.string.pos_workflow_waiting_for_the_original_supplier_re_en, Res.string.pos_workflow_waiting_for_the_original_supplier_re_ar), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         state.problem?.let { Notice(localProblem(it), caution = true) }
         if (!parent.purchasingQuery.includeCosts) Text(
-            retailText(
-                "Enable Include costs above to prepare a new cash payout. Existing payout evidence remains available below.",
-                "فعّل عرض التكلفة أعلاه لإعداد صرف نقدي جديد. تظل أدلة الصرف المحفوظة متاحة أدناه.",
-            ),
+            posText(Res.string.pos_workflow_enable_include_costs_above_to_prepar_en, Res.string.pos_workflow_enable_include_costs_above_to_prepar_ar),
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
-        if (state.inputProblem) Notice(retailText("Complete the exact selector/reason or choose and confirm the actual observation. Actual amount and currency have no default; signed/foreign/unsupported-precision evidence is retained literally, not rounded or posted as supported money.",
-            "أكمل المحدد والسبب الدقيقين أو اختر وأكد الإفادة الفعلية. لا قيمة افتراضية للمبلغ أو العملة الفعليين؛ يُحفظ الدليل السالب أو الأجنبي أو غير المدعوم الدقة حرفيًا دون تقريب أو ترحيل كمال مدعوم."), caution = true)
+        if (state.inputProblem) Notice(posText(Res.string.pos_workflow_complete_the_exact_selector_reason_o_en, Res.string.pos_workflow_complete_the_exact_selector_reason_o_ar), caution = true)
         state.notice?.let { Notice(language.text(it), caution = true) }
         if (live != null || state.busy == LocalSupplierBusy.STARTING) {
             if (live != null && controller.instructionCurrent(token)) {
-                Text(retailText("ONE LIVE SUPPLIER CASH-OUT INSTRUCTION", "تعليمات صرف نقدية واحدة سارية للمورد"),
+                Text(posText(Res.string.pos_workflow_one_live_supplier_cash_out_instructi_en, Res.string.pos_workflow_one_live_supplier_cash_out_instructi_ar),
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 SupplierInstructionDetails(live, live = true)
-                Notice(retailText("Pay only this exact instruction once. If any payout already happened, do NOT repeat it. Record the literal actual observation, even when amount, currency or tender does not match. Never replace actual evidence with the expected amount or NOT PAID.",
-                    "ادفع وفق هذه التعليمات الدقيقة مرة واحدة فقط. إن حدث أي صرف فلا تكرره. سجل الإفادة الفعلية الحرفية حتى عند اختلاف المبلغ أو العملة أو الوسيلة. لا تستبدل الدليل الفعلي بالمبلغ المتوقع أو بعدم الدفع."), caution = true)
+                Notice(posText(Res.string.pos_workflow_pay_only_this_exact_instruction_once_en, Res.string.pos_workflow_pay_only_this_exact_instruction_once_ar), caution = true)
                 SupplierObservationEditor(state.observation, parentReady && !state.working, resolution = false,
                     choose = { controller.chooseObservation(it, token) },
                     change = { field, value -> controller.changeInput(field, value, token) },
                     confirm = { controller.confirmObservation(it, token) })
                 Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget()) { Text(retailText("Capture this actual ORIGINAL now", "تسجيل هذه الإفادة الأصلية الفعلية الآن")) }
-            } else Notice(retailText("No live supplier instruction is available here. A missing response/display never proves that no human payout occurred.",
-                "لا توجد تعليمات مورد سارية هنا. لا يثبت غياب الرد أو العرض عدم حدوث صرف بشري."), caution = true)
+                    modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_capture_this_actual_original_now_en, Res.string.pos_workflow_capture_this_actual_original_now_ar)) }
+            } else Notice(posText(Res.string.pos_workflow_no_live_supplier_instruction_is_avai_en, Res.string.pos_workflow_no_live_supplier_instruction_is_avai_ar), caution = true)
             OutlinedButton(onClick = { controller.endInstruction(token) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                Text(retailText("End instruction / stop waiting — keep evidence", "إنهاء التعليمات أو الانتظار — مع حفظ الدليل"))
+                Text(posText(Res.string.pos_workflow_end_instruction_stop_waiting_keep_ev_en, Res.string.pos_workflow_end_instruction_stop_waiting_keep_ev_ar))
             }
         } else {
             state.capture?.let { capture ->
                 Notice(when (capture) {
-                    is LocalRetailPhysicalCapture.CapturedInMemory -> retailText("Supplier observation is in process memory ONLY. Durable native retention, SQL intake and financial application are not confirmed by this display. Do not pay again.",
-                        "إفادة المورد في ذاكرة العملية فقط. لا يؤكد هذا العرض الحفظ الأصلي الدائم أو الإدخال أو التطبيق المالي. لا تدفع مجددًا.")
-                    LocalRetailPhysicalCapture.InvalidInput -> retailText("No valid capture body was accepted. The old physical outcome is still unresolved; do not infer NOT PAID or repeat payout.",
-                        "لم تُقبل إفادة تسجيل صالحة. ما زالت نتيجة الصرف السابقة غير محسومة؛ لا تفترض عدم الدفع ولا تكرر الصرف.")
-                    LocalRetailPhysicalCapture.Rejected -> retailText("Original capture was not granted. Preserve the existing IDs and evidence; no physical outcome is inferred.",
-                        "لم يُمنح التسجيل الأصلي. احتفظ بالمعرفات والأدلة الموجودة؛ ولا تُستنتج نتيجة فعلية.")
-                    LocalRetailPhysicalCapture.Uncertain -> retailText("Capture disposition is UNCERTAIN. The native owner retains any candidate; do not retry capture or start a replacement payout.",
-                        "حالة التسجيل غير مؤكدة. يحتفظ المالك الأصلي بأي إفادة محتملة؛ لا تكرر التسجيل ولا تبدأ صرفًا بديلًا.")
+                    is LocalRetailPhysicalCapture.CapturedInMemory -> posText(Res.string.pos_workflow_supplier_observation_is_in_process_m_en, Res.string.pos_workflow_supplier_observation_is_in_process_m_ar)
+                    LocalRetailPhysicalCapture.InvalidInput -> posText(Res.string.pos_workflow_no_valid_capture_body_was_accepted_t_en, Res.string.pos_workflow_no_valid_capture_body_was_accepted_t_ar)
+                    LocalRetailPhysicalCapture.Rejected -> posText(Res.string.pos_workflow_original_capture_was_not_granted_pre_en, Res.string.pos_workflow_original_capture_was_not_granted_pre_ar)
+                    LocalRetailPhysicalCapture.Uncertain -> posText(Res.string.pos_workflow_capture_disposition_is_uncertain_the_en, Res.string.pos_workflow_capture_disposition_is_uncertain_the_ar)
                 }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
             }
             state.preview?.let { preview ->
                 Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium)
-                IdentifierText(retailText("Immutable supplier operation ID", "معرف عملية المورد الثابت"), preview.operationId.value)
+                IdentifierText(posText(Res.string.pos_workflow_immutable_supplier_operation_id_en, Res.string.pos_workflow_immutable_supplier_operation_id_ar), preview.operationId.value)
                 RetailValues(preview.summary)
-                Notice(retailText("Saving is not dispatch, native retention, accounting success or a payout instruction.",
-                    "الحفظ ليس إرسالًا أو حفظًا أصليًا أو نجاحًا محاسبيًا أو تعليمات صرف."))
+                Notice(posText(Res.string.pos_workflow_saving_is_not_dispatch_native_retent_en, Res.string.pos_workflow_saving_is_not_dispatch_native_retent_ar))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(onClick = { controller.stage(token) }, enabled = parentReady && !state.working, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(if (preview.saveAttempted) retailText("Retry saving SAME ID/body", "إعادة حفظ نفس المعرف والإفادة")
-                            else retailText("Durably save exact supplier request", "حفظ طلب المورد الدقيق بشكل دائم"))
+                        Text(if (preview.saveAttempted) posText(Res.string.pos_workflow_retry_saving_same_id_body_en, Res.string.pos_workflow_retry_saving_same_id_body_ar)
+                            else posText(Res.string.pos_workflow_durably_save_exact_supplier_request_en, Res.string.pos_workflow_durably_save_exact_supplier_request_ar))
                     }
                     if (!preview.saveAttempted) OutlinedButton(onClick = { controller.discardPreview(token) }, enabled = !state.working,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Discard unsaved preview", "إهمال المعاينة غير المحفوظة")) }
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_discard_unsaved_preview_en, Res.string.pos_workflow_discard_unsaved_preview_ar)) }
                 }
             }
             state.selected?.let { value -> SupplierSavedCard(value, ready,
@@ -143,89 +129,76 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
             state.progress?.let { value ->
                 SupplierProgressActions(value, controller, token, ready)
                 if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
-                    value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
-                    value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
+                    value.originalActorId?.let { IdentifierText(posText(Res.string.pos_workflow_original_paying_custodian_en, Res.string.pos_workflow_original_paying_custodian_ar), it.value) }
+                    value.recordingActorId?.let { IdentifierText(posText(Res.string.pos_workflow_actual_observation_recorder_en, Res.string.pos_workflow_actual_observation_recorder_ar), it.value) }
                     for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
                         OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                             Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
-                                retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
-                            else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
+                                posText(Res.string.pos_workflow_apply_original_outcome_en, Res.string.pos_workflow_apply_original_outcome_ar)
+                            else posText(Res.string.pos_workflow_apply_resolved_outcome_en, Res.string.pos_workflow_apply_resolved_outcome_ar))
                         }
                     }
                     OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(retailText("Review again", "المراجعة مجددًا"))
+                        Text(posText(Res.string.pos_workflow_review_again_en, Res.string.pos_workflow_review_again_ar))
                     }
                 }
                 if (controller.canResolve(value)) {
-                    CardHeading(retailText("Applied UNKNOWN — fixed resolution, OLD payout only", "نتيجة مجهولة مطبقة — تسوية ثابتة للصرف السابق فقط"))
+                    CardHeading(posText(Res.string.pos_workflow_applied_unknown_fixed_resolution_old_en, Res.string.pos_workflow_applied_unknown_fixed_resolution_old_ar))
                     value.reviewDisplay?.let { SupplierInstructionDetails(it, live = false) }
-                    Notice(retailText("This historical review is not a payout instruction or custody transfer. Record genuine evidence of the old action using its fixed resolution ID. The original paying cash session stays unchanged; the current resolver is recorded separately. Never pay again.",
-                        "هذه المراجعة التاريخية ليست تعليمات صرف أو نقل عهدة. سجل دليل الحركة السابقة الحقيقي باستخدام معرف تسويتها الثابت. تبقى جلسة النقدية الدافعة الأصلية دون تغيير ويُسجل المسوي الحالي منفصلًا. لا تدفع مجددًا."), caution = true)
+                    Notice(posText(Res.string.pos_workflow_this_historical_review_is_not_a_payo_en, Res.string.pos_workflow_this_historical_review_is_not_a_payo_ar), caution = true)
                     SupplierObservationEditor(state.observation, ready, resolution = true,
                         choose = { controller.chooseObservation(it, token) },
                         change = { field, amount -> controller.changeInput(field, amount, token) },
                         confirm = { controller.confirmObservation(it, token) })
                     Button(onClick = { controller.resolve(token) }, enabled = ready && state.observation.confirmed, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(retailText("Prepare fixed-ID old-payout resolution", "إعداد تسوية الصرف السابق بالمعرف الثابت"))
+                        Text(posText(Res.string.pos_workflow_prepare_fixed_id_old_payout_resoluti_en, Res.string.pos_workflow_prepare_fixed_id_old_payout_resoluti_ar))
                     }
                 }
                 if (state.selected?.recorded == true && state.selected?.operationId == value.operationId) OutlinedButton(
                     onClick = { controller.acknowledge(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(retailText("Acknowledge client result only — keep evidence", "إقرار نتيجة العميل فقط — مع حفظ الدليل"))
+                    Text(posText(Res.string.pos_workflow_acknowledge_client_result_only_keep_en, Res.string.pos_workflow_acknowledge_client_result_only_keep_ar))
                 }
             }
             if (state.preview == null && state.freshPayoutAllowed) {
                 CardHeading(
-                    retailText("Prepare supplier cash payout", "إعداد دفعة نقدية للمورد"),
-                    retailText(
-                        "Verify supplier, optional invoice, and cash amount before creating a payout instruction.",
-                        "تحقق من المورد والفاتورة الاختيارية والمبلغ النقدي قبل إنشاء تعليمات الصرف.",
-                    ),
+                    posText(Res.string.pos_workflow_prepare_supplier_cash_payout_en, Res.string.pos_workflow_prepare_supplier_cash_payout_ar),
+                    posText(Res.string.pos_workflow_verify_supplier_optional_invoice_and_en, Res.string.pos_workflow_verify_supplier_optional_invoice_and_ar),
                 )
-                RetailInput(state.supplierId, retailText("Actual supplier ID", "معرف المورد الفعلي"), ready) { controller.changeInput(LocalSupplierInput.SUPPLIER_ID, it, token) }
-                RetailInput(state.invoiceId, retailText("Posted invoice ID (leave empty for paid advance)", "معرف فاتورة مرحّلة (اتركه فارغًا لدفعة مقدمة)"), ready) {
+                RetailInput(state.supplierId, posText(Res.string.pos_workflow_actual_supplier_id_en, Res.string.pos_workflow_actual_supplier_id_ar), ready) { controller.changeInput(LocalSupplierInput.SUPPLIER_ID, it, token) }
+                RetailInput(state.invoiceId, posText(Res.string.pos_workflow_posted_invoice_id_leave_empty_for_pa_en, Res.string.pos_workflow_posted_invoice_id_leave_empty_for_pa_ar), ready) {
                     controller.changeInput(LocalSupplierInput.INVOICE_ID, it, token)
                 }
-                RetailInput(state.payout, retailText("Today's cash payout (EGP)", "الدفعة النقدية اليوم (ج.م)"), ready, decimal = true) {
+                RetailInput(state.payout, posText(Res.string.pos_workflow_today_s_cash_payout_egp_en, Res.string.pos_workflow_today_s_cash_payout_egp_ar), ready, decimal = true) {
                     controller.changeInput(LocalSupplierInput.PAYOUT, it, token)
                 }
-                RetailInput(state.reason, retailText("Payout reason code (letters/digits/._-)", "رمز سبب الصرف (أحرف أو أرقام أو ._- )"), ready, ltr = false) {
+                RetailInput(state.reason, posText(Res.string.pos_workflow_payout_reason_code_letters_digits_en, Res.string.pos_workflow_payout_reason_code_letters_digits_ar), ready, ltr = false) {
                     controller.changeInput(LocalSupplierInput.REASON, it, token)
                 }
                 PosPrimaryButton(
-                    text = retailText("Prepare payout", "إعداد الصرف"),
+                    text = posText(Res.string.pos_workflow_prepare_payout_en, Res.string.pos_workflow_prepare_payout_ar),
                     onClick = { controller.preparePayout(token) },
                     enabled = ready,
                 )
             }
             if (!state.freshPayoutAllowed && parent.purchasingQuery.includeCosts) Text(
-                retailText(
-                    "New supplier payout is unavailable for this capture-only or unread invoice; recovery tools remain available below.",
-                    "الصرف الجديد غير متاح لهذه الفاتورة المحفوظة فقط أو غير المقروءة؛ تظل أدوات الاسترداد متاحة أدناه.",
-                ),
+                posText(Res.string.pos_workflow_new_supplier_payout_is_unavailable_f_en, Res.string.pos_workflow_new_supplier_payout_is_unavailable_f_ar),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
             HorizontalDivider(color = Outline)
             CardHeading(
-                retailText("Pending payouts & recovery", "المدفوعات المعلقة والاسترداد"),
-                retailText(
-                    "Inspect saved supplier payouts or look up an existing operation by ID.",
-                    "افحص مدفوعات المورد المحفوظة أو ابحث عن عملية سابقة بالمعرف.",
-                ),
+                posText(Res.string.pos_workflow_pending_payouts_recovery_en, Res.string.pos_workflow_pending_payouts_recovery_ar),
+                posText(Res.string.pos_workflow_inspect_saved_supplier_payouts_or_lo_en, Res.string.pos_workflow_inspect_saved_supplier_payouts_or_lo_ar),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(retailText("Read saved supplier payouts", "قراءة مدفوعات المورد المحفوظة"))
+                    Text(posText(Res.string.pos_workflow_read_saved_supplier_payouts_en, Res.string.pos_workflow_read_saved_supplier_payouts_ar))
                 }
                 if (state.nextFactAfter != null) OutlinedButton(onClick = { controller.loadPending(token, next = true) }, enabled = ready,
-                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Next page", "الصفحة التالية")) }
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_next_page_en, Res.string.pos_workflow_next_page_ar)) }
             }
             if (state.pendingLoaded) Text(
-                retailText(
-                    "Scan cursor retained across pages; resolutions keep their fixed linked IDs.",
-                    "يُحتفظ بمؤشر المسح عبر الصفحات؛ وتحتفظ التسويات بمعرفاتها المرتبطة الثابتة.",
-                ),
+                posText(Res.string.pos_workflow_scan_cursor_retained_across_pages_re_en, Res.string.pos_workflow_scan_cursor_retained_across_pages_re_ar),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
@@ -236,29 +209,29 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
             state.facts.forEach { value -> key(value.originalRecordingOperationId?.value ?: value.operationId.value) {
                 SupplierProgressActions(value, controller, token, ready)
                 if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
-                    value.originalActorId?.let { IdentifierText(retailText("Original paying custodian", "موظف العهدة الدافع الأصلي"), it.value) }
-                    value.recordingActorId?.let { IdentifierText(retailText("Actual observation recorder", "مسجل الإفادة الفعلي"), it.value) }
+                    value.originalActorId?.let { IdentifierText(posText(Res.string.pos_workflow_original_paying_custodian_en, Res.string.pos_workflow_original_paying_custodian_ar), it.value) }
+                    value.recordingActorId?.let { IdentifierText(posText(Res.string.pos_workflow_actual_observation_recorder_en, Res.string.pos_workflow_actual_observation_recorder_ar), it.value) }
                     for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
                         OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                             Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
-                                retailText("Apply original outcome", "تطبيق النتيجة الأصلية")
-                            else retailText("Apply resolved outcome", "تطبيق نتيجة التسوية"))
+                                posText(Res.string.pos_workflow_apply_original_outcome_en, Res.string.pos_workflow_apply_original_outcome_ar)
+                            else posText(Res.string.pos_workflow_apply_resolved_outcome_en, Res.string.pos_workflow_apply_resolved_outcome_ar))
                         }
                     }
                     OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(retailText("Review again", "المراجعة مجددًا"))
+                        Text(posText(Res.string.pos_workflow_review_again_en, Res.string.pos_workflow_review_again_ar))
                     }
                 }
             } }
-            RetailInput(state.recoveryId, retailText("Existing supplier recording ID or saved operation ID", "معرف إفادة مورد أصلية أو عملية محفوظة"), ready) {
+            RetailInput(state.recoveryId, posText(Res.string.pos_workflow_existing_supplier_recording_id_or_sa_en, Res.string.pos_workflow_existing_supplier_recording_id_or_sa_ar), ready) {
                 controller.changeInput(LocalSupplierInput.RECOVERY_ID, it, token)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(retailText("Check recorded state", "فحص الحالة المسجلة"))
+                    Text(posText(Res.string.pos_workflow_check_recorded_state_en, Res.string.pos_workflow_check_recorded_state_ar))
                 }
                 OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(retailText("Review payout evidence", "مراجعة أدلة الصرف"))
+                    Text(posText(Res.string.pos_workflow_review_payout_evidence_en, Res.string.pos_workflow_review_payout_evidence_ar))
                 }
             }
         }
@@ -272,10 +245,7 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
     } else {
         ExpandableDetailsSection(
             title = panelTitle,
-            subtitle = retailText(
-                "Prepare supplier cash payouts, paid advances, or recover saved payout IDs",
-                "إعداد المدفوعات النقدية للموردين أو الدفعات المقدمة أو استرداد العمليات المحفوظة",
-            ),
+            subtitle = posText(Res.string.pos_workflow_prepare_supplier_cash_payouts_paid_a_en, Res.string.pos_workflow_prepare_supplier_cash_payouts_paid_a_ar),
             initiallyExpanded = false,
             tag = "supplier-cash-payout-disclosure",
             content = bodyContent,
@@ -288,41 +258,38 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
 private fun SupplierSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, start: () -> Unit, sql: () -> Unit, recover: () -> Unit) {
     var confirmation by remember(value.operationId) { mutableStateOf(false) }
     Text(LocalAppLanguage.current.text(value.label), style = MaterialTheme.typography.titleMedium)
-    IdentifierText(retailText("Saved supplier operation ID", "معرف عملية المورد المحفوظة"), value.operationId.value)
+    IdentifierText(posText(Res.string.pos_workflow_saved_supplier_operation_id_en, Res.string.pos_workflow_saved_supplier_operation_id_ar), value.operationId.value)
     RetailValues(value.summary)
     Notice(when {
-        value.recorded -> retailText("SQL result recorded. Recover the exact source; a Start result is NOT another payout instruction.", "سُجلت نتيجة قاعدة البيانات. استرد المصدر الدقيق؛ نتيجة البدء ليست تعليمات صرف أخرى.")
-        value.dispatched -> retailText("Previously dispatched and unresolved until recovery. Physical Starts are NEVER resent here.", "أُرسلت سابقًا وتظل غير محسومة حتى الاسترداد. لا يُعاد إرسال البدء الفعلي هنا مطلقًا.")
-        else -> retailText("Durably saved, not dispatched. Review the immutable source, amount and original IDs.", "حُفظت بشكل دائم ولم تُرسل. راجع المصدر والمبلغ والمعرفات الأصلية الثابتة.")
+        value.recorded -> posText(Res.string.pos_workflow_sql_result_recorded_recover_the_exac_en, Res.string.pos_workflow_sql_result_recorded_recover_the_exac_ar)
+        value.dispatched -> posText(Res.string.pos_workflow_previously_dispatched_and_unresolved_en, Res.string.pos_workflow_previously_dispatched_and_unresolved_ar)
+        else -> posText(Res.string.pos_workflow_durably_saved_not_dispatched_review_en, Res.string.pos_workflow_durably_saved_not_dispatched_review_ar)
     }, caution = value.dispatched && !value.recorded)
-    if (value.requiresNativeRetention && !value.recorded) Notice(retailText("Saved linked evidence is not native-retention success. Continue only this exact old-payout resolution ID/body; no new physical action.",
-        "حفظ الدليل المرتبط ليس نجاحًا للحفظ الأصلي. تابع معرف وإفادة تسوية الصرف السابق الدقيقة فقط؛ دون حركة فعلية جديدة."), caution = true)
+    if (value.requiresNativeRetention && !value.recorded) Notice(posText(Res.string.pos_workflow_saved_linked_evidence_is_not_native_en, Res.string.pos_workflow_saved_linked_evidence_is_not_native_ar), caution = true)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Recover same ID only", "استرداد نفس المعرف فقط")) }
+        OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_recover_same_id_only_en, Res.string.pos_workflow_recover_same_id_only_ar)) }
         if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true }, enabled = enabled && value.summary.isNotEmpty(),
-            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Start ONCE; await live supplier instruction", "ابدأ مرة واحدة وانتظر تعليمات المورد السارية")) }
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_start_once_await_live_supplier_instr_en, Res.string.pos_workflow_start_once_await_live_supplier_instr_ar)) }
         if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-            Text(if (value.requiresNativeRetention) retailText("Retain saved old-payout resolution", "حفظ تسوية الصرف السابق المحفوظة")
-                else retailText("Submit saved request", "إرسال الطلب المحفوظ"))
+            Text(if (value.requiresNativeRetention) posText(Res.string.pos_workflow_retain_saved_old_payout_resolution_en, Res.string.pos_workflow_retain_saved_old_payout_resolution_ar)
+                else posText(Res.string.pos_workflow_submit_saved_request_en, Res.string.pos_workflow_submit_saved_request_ar))
         }
     }
     if (confirmation) AlertDialog(onDismissRequest = { confirmation = false },
-        title = { Text(retailText("Start this exact saved supplier payout once?", "بدء صرف المورد المحفوظ الدقيق مرة واحدة؟")) },
-        text = { Text(retailText("This call alone is NOT a payout instruction. Wait for genuine live native instructions. Never repeat a human action because its result is missing.",
-            "هذا الاستدعاء وحده ليس تعليمات صرف. انتظر التعليمات الأصلية السارية. لا تكرر حركة بشرية بسبب غياب نتيجتها.")) },
-        confirmButton = { Button(onClick = { confirmation = false; start() }, enabled = enabled, modifier = Modifier.touchTarget()) { Text(retailText("Start exact saved request", "بدء الطلب المحفوظ الدقيق")) } },
-        dismissButton = { TextButton(onClick = { confirmation = false }, modifier = Modifier.touchTarget()) { Text(retailText("Cancel", "إلغاء")) } })
+        title = { Text(posText(Res.string.pos_workflow_start_this_exact_saved_supplier_payo_en, Res.string.pos_workflow_start_this_exact_saved_supplier_payo_ar)) },
+        text = { Text(posText(Res.string.pos_workflow_this_call_alone_is_not_a_payout_inst_en, Res.string.pos_workflow_this_call_alone_is_not_a_payout_inst_ar)) },
+        confirmButton = { Button(onClick = { confirmation = false; start() }, enabled = enabled, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_start_exact_saved_request_en, Res.string.pos_workflow_start_exact_saved_request_ar)) } },
+        dismissButton = { TextButton(onClick = { confirmation = false }, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar)) } })
 }
 
 @Composable
 private fun SupplierInstructionDetails(value: LocalRetailInstructionDisplay, live: Boolean) {
-    IdentifierText(retailText("Original supplier Start", "بدء المورد الأصلي"), value.operationId.value)
-    IdentifierText(retailText("Actual supplier/invoice source", "مصدر المورد أو الفاتورة الفعلي"), value.documentId.value)
-    IdentifierText(retailText("Original paying cash session — unchanged", "جلسة النقدية الدافعة الأصلية — دون تغيير"), value.cashSessionId.value)
-    IdentifierText(retailText("Original observation ID", "معرف الإفادة الأصلي"), value.recordingOperationId.value)
-    IdentifierText(retailText("Original pre-reserved resolution ID", "معرف التسوية الأصلي المحجوز مسبقًا"), value.resolutionOperationId.value)
-    Text(retailText(if (live) "Today's actual instructed payout: ${retailMoney(value.amount)}" else "Historical instructed amount — NOT another payout: ${retailMoney(value.amount)}",
-        if (live) "الصرف الفعلي الموجه اليوم: ${retailMoney(value.amount)}" else "مبلغ التعليمات التاريخي — ليس صرفًا آخر: ${retailMoney(value.amount)}"), style = MaterialTheme.typography.titleLarge)
+    IdentifierText(posText(Res.string.pos_workflow_original_supplier_start_en, Res.string.pos_workflow_original_supplier_start_ar), value.operationId.value)
+    IdentifierText(posText(Res.string.pos_workflow_actual_supplier_invoice_source_en, Res.string.pos_workflow_actual_supplier_invoice_source_ar), value.documentId.value)
+    IdentifierText(posText(Res.string.pos_workflow_original_paying_cash_session_unchang_en, Res.string.pos_workflow_original_paying_cash_session_unchang_ar), value.cashSessionId.value)
+    IdentifierText(posText(Res.string.pos_workflow_original_observation_id_en, Res.string.pos_workflow_original_observation_id_ar), value.recordingOperationId.value)
+    IdentifierText(posText(Res.string.pos_workflow_original_pre_reserved_resolution_id_en, Res.string.pos_workflow_original_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
+    Text((if (live) posText(Res.string.pos_workflow_today_s_actual_instructed_payout_en, Res.string.pos_workflow_today_s_actual_instructed_payout_ar, retailMoney(value.amount)) else posText(Res.string.pos_workflow_historical_instructed_amount_not_ano_en, Res.string.pos_workflow_historical_instructed_amount_not_ano_ar, retailMoney(value.amount))), style = MaterialTheme.typography.titleLarge)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -333,10 +300,10 @@ private fun SupplierProgressActions(value: LocalRetailPhysicalProgress, controll
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (controller.canPrepareOwnApplication(value)) OutlinedButton(onClick = { controller.prepareApply(value, token) }, enabled = enabled,
             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(if (value.phase == LocalRetailObservationPhase.RESOLUTION)
-                retailText("Prepare Apply of actual fixed resolution — SQL only", "إعداد تطبيق التسوية الثابتة الفعلية — قاعدة البيانات فقط")
-            else retailText("Prepare Apply of actual original — SQL only", "إعداد تطبيق الأصل الفعلي — قاعدة البيانات فقط")) }
+                posText(Res.string.pos_workflow_prepare_apply_of_actual_fixed_resolu_en, Res.string.pos_workflow_prepare_apply_of_actual_fixed_resolu_ar)
+            else posText(Res.string.pos_workflow_prepare_apply_of_actual_original_sql_en, Res.string.pos_workflow_prepare_apply_of_actual_original_sql_ar)) }
         if (value.originalRecordingOperationId != null && value.state != LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) OutlinedButton(onClick = { controller.readOriginal(value, token) }, enabled = enabled,
-            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(retailText("Read its exact own ORIGINAL source — no supervisor", "قراءة مصدره الأصلي الخاص الدقيق — دون مشرف")) }
+            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_read_its_exact_own_original_source_n_en, Res.string.pos_workflow_read_its_exact_own_original_source_n_ar)) }
     }
 }
 
@@ -344,8 +311,7 @@ private fun SupplierProgressActions(value: LocalRetailPhysicalProgress, controll
 @Composable
 private fun SupplierObservationEditor(draft: LocalSupplierObservationDraft, enabled: Boolean, resolution: Boolean,
     choose: (LocalSupplierObserved) -> Unit, change: (LocalSupplierInput, String) -> Unit, confirm: (Boolean) -> Unit) {
-    Text(retailText("What actually happened to the OLD/one original payout? No default outcome, amount or currency.",
-        "ماذا حدث فعليًا للصرف السابق أو الأصلي الواحد؟ لا نتيجة أو مبلغ أو عملة افتراضية."), style = MaterialTheme.typography.labelLarge)
+    Text(posText(Res.string.pos_workflow_what_actually_happened_to_the_old_on_en, Res.string.pos_workflow_what_actually_happened_to_the_old_on_ar), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LocalSupplierObserved.entries.filterNot { resolution && it == LocalSupplierObserved.UNKNOWN }.forEach { choice ->
             PosChip(
@@ -353,32 +319,31 @@ private fun SupplierObservationEditor(draft: LocalSupplierObservationDraft, enab
                 onClick = { choose(choice) },
                 enabled = enabled,
                 label = when (choice) {
-                    LocalSupplierObserved.UNKNOWN -> retailText("UNKNOWN", "غير معلوم")
-                    LocalSupplierObserved.NOT_PAID -> retailText("NOT PAID", "لم يُدفع")
-                    LocalSupplierObserved.CASH_PAID -> retailText("CASH actually paid — enter literal amount", "نقدية مدفوعة فعليًا — أدخل المبلغ الحرفي")
-                    LocalSupplierObserved.EXTERNAL_ATTESTED -> retailText("EXTERNAL actual attestation — stays held", "إفادة خارجية فعلية — تبقى معلقة")
+                    LocalSupplierObserved.UNKNOWN -> posText(Res.string.pos_workflow_unknown_en, Res.string.pos_workflow_unknown_ar)
+                    LocalSupplierObserved.NOT_PAID -> posText(Res.string.pos_workflow_not_paid_en, Res.string.pos_workflow_not_paid_ar)
+                    LocalSupplierObserved.CASH_PAID -> posText(Res.string.pos_workflow_cash_actually_paid_enter_literal_amo_en, Res.string.pos_workflow_cash_actually_paid_enter_literal_amo_ar)
+                    LocalSupplierObserved.EXTERNAL_ATTESTED -> posText(Res.string.pos_workflow_external_actual_attestation_stays_he_en, Res.string.pos_workflow_external_actual_attestation_stays_he_ar)
                 },
             )
         }
     }
     when (draft.selected) {
-        LocalSupplierObserved.NOT_PAID -> RetailInput(draft.nonpaymentReason, retailText("Actual non-payment reason code", "رمز سبب عدم الدفع الفعلي"), enabled, ltr = false) {
+        LocalSupplierObserved.NOT_PAID -> RetailInput(draft.nonpaymentReason, posText(Res.string.pos_workflow_actual_non_payment_reason_code_en, Res.string.pos_workflow_actual_non_payment_reason_code_ar), enabled, ltr = false) {
             change(LocalSupplierInput.NONPAYMENT_REASON, it)
         }
         LocalSupplierObserved.CASH_PAID, LocalSupplierObserved.EXTERNAL_ATTESTED -> {
-            RetailInput(draft.actualAmount, retailText("Literal actual amount — signed decimal, preserve precision; NO default", "المبلغ الفعلي الحرفي — عشري يقبل السالب ويحفظ الدقة؛ دون قيمة افتراضية"), enabled) {
+            RetailInput(draft.actualAmount, posText(Res.string.pos_workflow_literal_actual_amount_signed_decimal_en, Res.string.pos_workflow_literal_actual_amount_signed_decimal_ar), enabled) {
                 change(LocalSupplierInput.ACTUAL_AMOUNT, it)
             }
-            RetailInput(draft.actualCurrency, retailText("Exact observed currency identifier (EGP or foreign) — NO default", "معرف العملة المشاهد الدقيق — جنيه أو أجنبية؛ دون قيمة افتراضية"), enabled) {
+            RetailInput(draft.actualCurrency, posText(Res.string.pos_workflow_exact_observed_currency_identifier_e_en, Res.string.pos_workflow_exact_observed_currency_identifier_e_ar), enabled) {
                 change(LocalSupplierInput.ACTUAL_CURRENCY, it)
             }
             if (draft.selected == LocalSupplierObserved.EXTERNAL_ATTESTED) RetailInput(draft.externalReference,
-                retailText("Actual external reference, if present", "المرجع الخارجي الفعلي إن وجد"), enabled) { change(LocalSupplierInput.EXTERNAL_REFERENCE, it) }
+                posText(Res.string.pos_workflow_actual_external_reference_if_present_en, Res.string.pos_workflow_actual_external_reference_if_present_ar), enabled) { change(LocalSupplierInput.EXTERNAL_REFERENCE, it) }
         }
         else -> Unit
     }
-    Notice(retailText("Literal currency identifier and decimal precision are retained. Only exact supported EGP matching the original positive CASH amount may apply money; foreign/negative/zero/excess/unsupported precision and external tender stay pending with reservations. No clipping, FX, guessed currency, expected-amount substitution or extra payout.",
-        "يُحفظ معرف العملة الحرفي ودقة الكسور. لا يطبق المال إلا جنيه مدعوم مطابق تمامًا لمبلغ النقدية الأصلي الموجب؛ تبقى القيم الأجنبية أو السالبة أو الصفرية أو الزائدة أو غير المدعومة الدقة والوسائل الخارجية معلقة مع الحجوزات. دون قص أو تحويل عملة أو تخمينها أو استبدال المبلغ أو صرف إضافي."))
-    ConfirmRow(if (resolution) retailText("This is genuine evidence about the OLD payout. I will not pay money again.", "هذا دليل حقيقي عن الصرف السابق. لن أدفع مالًا مجددًا.")
-        else retailText("This is my literal actual observation of this one original payout, not permission to repeat it.", "هذه إفادتي الفعلية الحرفية عن هذا الصرف الأصلي الواحد، وليست إذنًا لتكراره."), draft.confirmed, enabled, confirm)
+    Notice(posText(Res.string.pos_workflow_literal_currency_identifier_and_deci_en, Res.string.pos_workflow_literal_currency_identifier_and_deci_ar))
+    ConfirmRow(if (resolution) posText(Res.string.pos_workflow_this_is_genuine_evidence_about_the_o_en, Res.string.pos_workflow_this_is_genuine_evidence_about_the_o_ar)
+        else posText(Res.string.pos_workflow_this_is_my_literal_actual_observatio_en, Res.string.pos_workflow_this_is_my_literal_actual_observatio_ar), draft.confirmed, enabled, confirm)
 }

@@ -1,0 +1,67 @@
+name: POS DarwinKit GHCR & x86sim probe (manual, auxiliary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.repository == 'kira-manga/test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Probe accessible GHCR packages via DARWINKIT_GHCR_TOKEN (names only, never secrets)
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GHCR_TOKEN:-}" ]]; then
+            echo "DARWINKIT_GHCR_TOKEN is empty"
+            exit 1
+          fi
+          echo "DARWINKIT_GHCR_TOKEN_PRESENT=true"
+          # Query user login & container packages accessible to this PAT (never echoing token)
+          USER_JSON="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/user || echo '{}')"
+          LOGIN="$(printf '%s' "$USER_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))')"
+          echo "PAT_OWNER_LOGIN=${LOGIN:-unknown}"
+          if [[ -n "$LOGIN" ]]; then
+            PKGS="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/users/$LOGIN/packages?package_type=container&per_page=50" 2>/dev/null || echo '[]')"
+            printf '%s' "$PKGS" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          if isinstance(data, list):
+              print(f"USER_PACKAGES_COUNT={len(data)}")
+              for p in data:
+                  print("  PKG:", p.get("name"), "visibility=", p.get("visibility"))
+          else:
+              print("USER_PACKAGES_RESP:", data.get("message", "non-list"))
+          '
+          fi
+          # Also probe ios-linux org public/accessible packages
+          ORG_PKGS="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/orgs/ios-linux/packages?package_type=container&per_page=50" 2>/dev/null || echo '[]')"
+          printf '%s' "$ORG_PKGS" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          if isinstance(data, list):
+              print(f"IOS_LINUX_ORG_PACKAGES_COUNT={len(data)}")
+              for p in data:
+                  print("  ORG_PKG:", p.get("name"), "visibility=", p.get("visibility"))
+          else:
+              print("IOS_LINUX_ORG_RESP:", data.get("message", "non-list"))
+          '
+          # Check if ghcr.io/ios-linux/darwinkit or ghcr.io/$LOGIN/* manifest is pullable
+          docker login ghcr.io -u "${LOGIN:-kira-manga}" --password-stdin <<< "$GHCR_TOKEN"
+          for img in \
+            "ghcr.io/ios-linux/darwinkit:latest" \
+            "ghcr.io/ios-linux/darwinkit:v1.1.11" \
+            "ghcr.io/ios-linux/xcode-sdk:latest" \
+            "ghcr.io/${LOGIN:-kira-manga}/darwinkit:latest" \
+            "ghcr.io/${LOGIN:-kira-manga}/xcode-sdk:latest" \
+            "ghcr.io/${LOGIN:-kira-manga}/ios-sdk:latest"; do
+            if docker manifest inspect "$img" >/dev/null 2>&1; then
+              echo "PULLABLE_IMAGE=$img"
+            fi
+          done

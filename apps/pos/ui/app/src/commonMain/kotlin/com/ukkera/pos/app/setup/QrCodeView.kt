@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 @Composable
 internal fun QrCodeCard(
@@ -43,10 +45,7 @@ internal fun QrCodeCard(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var copied by remember(copyableCode) { mutableStateOf(false) }
-    val a11yLabel = t(
-        "Branch LAN pairing QR code, verification ${invite.shortVerificationCode}",
-        "رمز QR للاقتران عبر الشبكة المحلية للفرع، التحقق ${invite.shortVerificationCode}",
-    )
+    val a11yLabel = posText(Res.string.pos_setup_branch_lan_pairing_qr_code_verificat_en, Res.string.pos_setup_branch_lan_pairing_qr_code_verificat_ar, invite.shortVerificationCode)
 
     Column(
         modifier = modifier,
@@ -78,7 +77,7 @@ internal fun QrCodeCard(
                 clipboardManager.setText(AnnotatedString(copyableCode))
                 copied = true
             }, modifier = Modifier.touchTarget()) {
-                Text(if (copied) t("Copied", "تم النسخ") else t("Copy", "نسخ"))
+                Text(if (copied) posText(Res.string.pos_setup_copied_en, Res.string.pos_setup_copied_ar) else posText(Res.string.pos_setup_copy_en, Res.string.pos_setup_copy_ar))
             }
         }
     }

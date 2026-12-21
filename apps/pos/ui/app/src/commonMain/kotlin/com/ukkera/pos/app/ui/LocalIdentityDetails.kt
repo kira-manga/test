@@ -25,6 +25,7 @@ import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionLimits
 import com.ukkera.pos.security.TenantScope
+import com.ukkera.pos.app.resources.*
 
 /** Shared read-only identity/policy presentation; it grants no authority or implicit defaults. */
 @Composable
@@ -38,7 +39,7 @@ internal fun GrantDetails(index: Int, grant: PermissionGrant) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                identityText("Grant", "الصلاحية") + " " + (index + 1),
+                posText(Res.string.pos_workflow_grant_en, Res.string.pos_workflow_grant_ar) + " " + (index + 1),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 modifier = Modifier.weight(1f).semantics { heading() },
@@ -54,28 +55,28 @@ internal fun GrantDetails(index: Int, grant: PermissionGrant) {
             color = Muted,
         )
         HorizontalDivider(color = Outline)
-        ReviewField(identityText("Action code", "رمز الإجراء"), grant.permission.action.name)
-        ReviewField(identityText("Verb", "نوع الإذن"), grant.permission.verb.name)
-        ReviewField(identityText("Effect", "الأثر"), grant.effect.name)
+        ReviewField(posText(Res.string.pos_setup_action_code_en, Res.string.pos_setup_action_code_ar), grant.permission.action.name)
+        ReviewField(posText(Res.string.pos_setup_verb_en, Res.string.pos_setup_verb_ar), grant.permission.verb.name)
+        ReviewField(posText(Res.string.pos_setup_effect_en, Res.string.pos_setup_effect_ar), grant.effect.name)
         ExpandableDetailsSection(
-            title = identityText("Tenant scope IDs", "معرّفات النطاق"),
+            title = posText(Res.string.pos_workflow_tenant_scope_ids_en, Res.string.pos_workflow_tenant_scope_ids_ar),
             initiallyExpanded = false,
         ) {
             ScopeDetails(grant.scope)
         }
         ExpandableDetailsSection(
-            title = identityText("Scope & limits", "النطاق والحدود"),
+            title = posText(Res.string.pos_workflow_scope_limits_en, Res.string.pos_workflow_scope_limits_ar),
             initiallyExpanded = true,
         ) {
-            ReviewField(identityText("Owner access", "وصول المالك"), grant.ownerAccess.name)
+            ReviewField(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), grant.ownerAccess.name)
             ReviewField(
-                identityText("Named subject", "الشخص المسمّى"),
-                grant.namedSubjectId?.value ?: identityText("Unspecified", "غير محدد"),
+                posText(Res.string.pos_workflow_named_subject_en, Res.string.pos_workflow_named_subject_ar),
+                grant.namedSubjectId?.value ?: posText(Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar),
             )
             ReviewField(
-                identityText("Exact target IDs", "معرّفات الأهداف الدقيقة"),
+                posText(Res.string.pos_workflow_exact_target_ids_en, Res.string.pos_workflow_exact_target_ids_ar),
                 grant.targetIds?.sortedBy { it.value }?.joinToString("\n") { it.value }
-                    ?: identityText("Unspecified", "غير محددة"),
+                    ?: posText(Res.string.pos_workflow_unspecified_en, Res.string.pos_workflow_unspecified_ar),
             )
             LimitsDetails(grant.limits)
             val ceiling = grant.delegationCeiling
@@ -85,19 +86,19 @@ internal fun GrantDetails(index: Int, grant: PermissionGrant) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        identityText("Delegation ceiling", "حدود التفويض"),
+                        posText(Res.string.pos_workflow_delegation_ceiling_en, Res.string.pos_workflow_delegation_ceiling_ar),
                         style = MaterialTheme.typography.labelMedium,
                         color = Muted,
                     )
                     Text(
-                        identityText("No ceiling record supplied", "لم يُقدّم سجل حدود"),
+                        posText(Res.string.pos_workflow_no_ceiling_record_supplied_en, Res.string.pos_workflow_no_ceiling_record_supplied_ar),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextPrimary,
                     )
                 }
             } else {
                 Text(
-                    identityText("Delegation ceiling", "حدود التفويض"),
+                    posText(Res.string.pos_workflow_delegation_ceiling_en, Res.string.pos_workflow_delegation_ceiling_ar),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                 )
@@ -115,27 +116,27 @@ private fun readableEnumLabel(raw: String): String =
 @Composable
 private fun LimitsDetails(limits: PermissionLimits) {
     ReviewField(
-        identityText("Maximum amount (minor units)", "أقصى مبلغ بوحداته الصغرى"),
+        posText(Res.string.pos_workflow_maximum_amount_minor_units_en, Res.string.pos_workflow_maximum_amount_minor_units_ar),
         limits.maximumAmount?.let { it.minor.toString() + " " + it.currency.name }
-            ?: identityText("Unspecified", "غير محدد"),
+            ?: posText(Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar),
     )
     ReviewField(
-        identityText("Maximum amount", "أقصى مبلغ"),
+        posText(Res.string.pos_workflow_maximum_amount_en, Res.string.pos_workflow_maximum_amount_ar),
         limits.maximumAmount?.let { it.currency.name + " " + identityFixedDecimal(it.minor, it.currency.fractionDigits) }
-            ?: identityText("Unspecified", "غير محدد"),
+            ?: posText(Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar),
     )
     ReviewField(
-        identityText("Maximum percentage (basis points)", "أقصى نسبة بنقاط الأساس"),
-        limits.maximumPercentageBasisPoints?.toString() ?: identityText("Unspecified", "غير محددة"),
+        posText(Res.string.pos_workflow_maximum_percentage_basis_points_en, Res.string.pos_workflow_maximum_percentage_basis_points_ar),
+        limits.maximumPercentageBasisPoints?.toString() ?: posText(Res.string.pos_workflow_unspecified_en, Res.string.pos_workflow_unspecified_ar),
     )
     ReviewField(
-        identityText("Maximum percentage", "أقصى نسبة"),
+        posText(Res.string.pos_workflow_maximum_percentage_en, Res.string.pos_workflow_maximum_percentage_ar),
         limits.maximumPercentageBasisPoints?.let { identityFixedDecimal(it.toLong(), 2) + "%" }
-            ?: identityText("Unspecified", "غير محددة"),
+            ?: posText(Res.string.pos_workflow_unspecified_en, Res.string.pos_workflow_unspecified_ar),
     )
     ReviewField(
-        identityText("Explicit no monetary ceiling (currency)", "عدم وجود حد نقدي صريح مع العملة"),
-        limits.noMonetaryCeiling?.currency?.name ?: identityText("Not declared", "غير معلن"),
+        posText(Res.string.pos_workflow_explicit_no_monetary_ceiling_currenc_en, Res.string.pos_workflow_explicit_no_monetary_ceiling_currenc_ar),
+        limits.noMonetaryCeiling?.currency?.name ?: posText(Res.string.pos_workflow_not_declared_en, Res.string.pos_workflow_not_declared_ar),
     )
 }
 
@@ -149,11 +150,11 @@ private fun identityFixedDecimal(scaled: Long, scale: Int): String {
 
 @Composable
 internal fun ScopeDetails(scope: TenantScope) {
-    ReviewField(identityText("Organization scope", "نطاق المؤسسة"), scope.organizationId.value)
-    ReviewField(identityText("Company scope", "نطاق الشركة"), scope.companyId.value)
+    ReviewField(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), scope.organizationId.value)
+    ReviewField(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), scope.companyId.value)
     ReviewField(
-        identityText("Branch scope", "نطاق الفرع"),
-        if (scope is BranchScope) scope.branchId.value else identityText("Company scope", "نطاق الشركة"),
+        posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar),
+        if (scope is BranchScope) scope.branchId.value else posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar),
     )
 }
 
@@ -171,6 +172,3 @@ internal fun ReviewField(label: String, value: String, code: Boolean = true) {
     }
 }
 
-@Composable
-private fun identityText(english: String, arabic: String): String =
-    LocalAppLanguage.current.text(LocalText(english, arabic))

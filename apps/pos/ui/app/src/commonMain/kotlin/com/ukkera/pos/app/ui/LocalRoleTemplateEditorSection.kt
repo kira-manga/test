@@ -50,6 +50,7 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.resources.*
 
 /**
  * Branch-Manager-customizable role templates section (#730 / #715).
@@ -98,15 +99,12 @@ internal fun LocalRoleTemplatesSection(
 
     PosCard {
         CardHeading(
-            title = roleText("Role templates", "قوالب الأدوار"),
-            subtitle = roleText(
-                "Set permissions and spending limits for each role.",
-                "حدد صلاحيات كل دور وحدود الإنفاق.",
-            ),
+            title = posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar),
+            subtitle = posText(Res.string.pos_admin_set_permissions_and_spending_limits_en, Res.string.pos_admin_set_permissions_and_spending_limits_ar),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PosPrimaryButton(
-                text = roleText("New custom template", "قالب مخصص جديد"),
+                text = posText(Res.string.pos_admin_new_custom_template_en, Res.string.pos_admin_new_custom_template_ar),
                 glyph = Glyph.PLUS,
                 onClick = { openEditorFrom(null, existing = false) },
                 enabled = enabled,
@@ -116,19 +114,19 @@ internal fun LocalRoleTemplatesSection(
                 enabled = enabled,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
-            ) { Text(roleText("Start from Cashier", "بدء من قالب الكاشير")) }
+            ) { Text(posText(Res.string.pos_admin_start_from_cashier_en, Res.string.pos_admin_start_from_cashier_ar)) }
             OutlinedButton(
                 onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random()), existing = false) },
                 enabled = enabled,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
-            ) { Text(roleText("Start from Manager", "بدء من قالب المدير")) }
+            ) { Text(posText(Res.string.pos_admin_start_from_manager_en, Res.string.pos_admin_start_from_manager_ar)) }
             OutlinedButton(
                 onClick = { controller.refreshRoleTemplates(token, ws.includeArchived) },
                 enabled = enabled,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
-            ) { Text(roleText("Refresh templates", "تحديث القوالب")) }
+            ) { Text(posText(Res.string.pos_admin_refresh_templates_en, Res.string.pos_admin_refresh_templates_ar)) }
             OutlinedButton(
                 onClick = { controller.refreshRoleTemplates(token, !ws.includeArchived) },
                 enabled = enabled,
@@ -136,8 +134,8 @@ internal fun LocalRoleTemplatesSection(
                 modifier = Modifier.touchTarget(),
             ) {
                 Text(
-                    if (ws.includeArchived) roleText("Hide archived", "إخفاء المؤرشفة")
-                    else roleText("Show archived", "عرض المؤرشفة"),
+                    if (ws.includeArchived) posText(Res.string.pos_admin_hide_archived_en, Res.string.pos_admin_hide_archived_ar)
+                    else posText(Res.string.pos_admin_show_archived_en, Res.string.pos_admin_show_archived_ar),
                 )
             }
         }
@@ -161,10 +159,7 @@ internal fun LocalRoleTemplatesSection(
         }
         ws.lastSavedTemplateId?.let { savedId ->
             Notice(
-                roleText(
-                    "Saved role template ${savedId.value}.",
-                    "تم حفظ قالب الدور ${BilingualRtlFormatting.isolateCode(savedId.value)}.",
-                ),
+                posText(Res.string.pos_admin_saved_role_template_en, Res.string.pos_admin_saved_role_template_ar, savedId.value, BilingualRtlFormatting.isolateCode(savedId.value)),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -172,11 +167,8 @@ internal fun LocalRoleTemplatesSection(
         if (ws.loaded && ws.templates.isEmpty()) {
             PosEmptyState(
                 glyph = Glyph.SHIELD,
-                title = roleText("No role templates saved yet", "لا توجد قوالب أدوار محفوظة بعد"),
-                subtitle = roleText(
-                    "Start from Cashier or Manager starter templates, or create a custom template.",
-                    "ابدأ بقالب الكاشير أو المدير الابتدائي أو أنشئ قالبًا مخصصًا.",
-                ),
+                title = posText(Res.string.pos_admin_no_role_templates_saved_yet_en, Res.string.pos_admin_no_role_templates_saved_yet_ar),
+                subtitle = posText(Res.string.pos_admin_start_from_cashier_or_manager_starte_en, Res.string.pos_admin_start_from_cashier_or_manager_starte_ar),
             )
         }
 
@@ -194,22 +186,19 @@ internal fun LocalRoleTemplatesSection(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         StatusPill(
-                            text = "${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())}",
+                            text = "${posText(Res.string.pos_admin_rev_en, Res.string.pos_admin_rev_ar)} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())}",
                             info = true,
                         )
                         if (template.archived) {
                             StatusPill(
-                                text = roleText("Archived", "مؤرشف"),
+                                text = posText(Res.string.pos_admin_archived_en, Res.string.pos_admin_archived_ar),
                                 caution = true,
                             )
                         }
                     }
                 }
                 Text(
-                    roleText(
-                        "${template.grants.size} grants · max sessions ${template.maximumConcurrentSessions} · approval ${template.approvalValidityMillis / 1000}s",
-                        "${BilingualRtlFormatting.isolateCode(template.grants.size.toString())} صلاحية · أقصى جلسات ${BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString())} · صلاحية الاعتماد ${BilingualRtlFormatting.isolateCode("${template.approvalValidityMillis / 1000}s")}",
-                    ),
+                    posText(Res.string.pos_admin_grants_max_sessions_approval_s_en, Res.string.pos_admin_grants_max_sessions_approval_s_ar, template.grants.size, template.maximumConcurrentSessions, template.approvalValidityMillis / 1000, BilingualRtlFormatting.isolateCode(template.grants.size.toString()), BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()), BilingualRtlFormatting.isolateCode("${template.approvalValidityMillis / 1000}s")),
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
@@ -220,13 +209,13 @@ internal fun LocalRoleTemplatesSection(
                             enabled = enabled,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
-                        ) { Text(roleText("Edit template", "تعديل القالب")) }
+                        ) { Text(posText(Res.string.pos_admin_edit_template_en, Res.string.pos_admin_edit_template_ar)) }
                         OutlinedButton(
                             onClick = { controller.archiveRoleTemplate(token, template.templateId, template.revision) },
                             enabled = enabled,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
-                        ) { Text(roleText("Archive", "أرشفة")) }
+                        ) { Text(posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar)) }
                     }
                 }
             }
@@ -236,9 +225,9 @@ internal fun LocalRoleTemplatesSection(
             PosCard(padding = PaddingValues(16.dp)) {
                 CardHeading(
                     title = if (editingExisting != null) {
-                        roleText("Edit role template", "تعديل قالب الدور")
+                        posText(Res.string.pos_admin_edit_role_template_en, Res.string.pos_admin_edit_role_template_ar)
                     } else {
-                        roleText("New role template", "قالب دور جديد")
+                        posText(Res.string.pos_admin_new_role_template_en, Res.string.pos_admin_new_role_template_ar)
                     },
                 )
                 OutlinedTextField(
@@ -246,7 +235,7 @@ internal fun LocalRoleTemplatesSection(
                     onValueChange = { if (it.length <= 128) draftName = it },
                     singleLine = true,
                     enabled = enabled,
-                    label = { Text(roleText("Template name", "اسم القالب")) },
+                    label = { Text(posText(Res.string.pos_admin_template_name_en, Res.string.pos_admin_template_name_ar)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -255,7 +244,7 @@ internal fun LocalRoleTemplatesSection(
                         onValueChange = { if (it.length <= 2) draftSessions = it.filter(Char::isDigit) },
                         singleLine = true,
                         enabled = enabled,
-                        label = { Text(roleText("Max sessions (1–16)", "أقصى جلسات (${BilingualRtlFormatting.isolateCode("1–16")})")) },
+                        label = { Text(posText(Res.string.pos_admin_max_sessions_1_16_en, Res.string.pos_admin_max_sessions_1_16_ar)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
@@ -264,7 +253,7 @@ internal fun LocalRoleTemplatesSection(
                         onValueChange = { if (it.length <= 6) draftApprovalMs = it.filter(Char::isDigit) },
                         singleLine = true,
                         enabled = enabled,
-                        label = { Text(roleText("Approval validity (ms)", "صلاحية الاعتماد (مللي ثانية)")) },
+                        label = { Text(posText(Res.string.pos_admin_approval_validity_ms_ae15af_en, Res.string.pos_admin_approval_validity_ms_ae15af_ar)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
@@ -272,14 +261,14 @@ internal fun LocalRoleTemplatesSection(
 
                 HorizontalDivider(color = Outline)
                 Text(
-                    roleText("Add or replace permission grant", "إضافة أو استبدال صلاحية"),
+                    posText(Res.string.pos_admin_add_or_replace_permission_grant_en, Res.string.pos_admin_add_or_replace_permission_grant_ar),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                 )
 
                 // Group 1: Action
                 PosCard(subtle = true, padding = PaddingValues(12.dp)) {
-                    Text(roleText("Action", "الإجراء"), style = MaterialTheme.typography.labelMedium, color = Muted)
+                    Text(posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         localActions.forEach { action ->
                             PosChip(
@@ -292,7 +281,7 @@ internal fun LocalRoleTemplatesSection(
                     }
 
                     HorizontalDivider(color = Outline)
-                    Text(roleText("Verb, effect & ownership scope", "العملية والأثر ونطاق الملكية"), style = MaterialTheme.typography.labelMedium, color = Muted)
+                    Text(posText(Res.string.pos_admin_verb_effect_ownership_scope_en, Res.string.pos_admin_verb_effect_ownership_scope_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         PermissionVerb.entries.forEach { verb ->
                             PosChip(
@@ -326,10 +315,7 @@ internal fun LocalRoleTemplatesSection(
                     if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
                         HorizontalDivider(color = Outline)
                         RoleCheckRow(
-                            label = roleText(
-                                "Explicit no monetary ceiling (EGP)",
-                                "سقف مالي غير محدود صراحةً (${BilingualRtlFormatting.isolateCode("EGP")})",
-                            ),
+                            label = posText(Res.string.pos_admin_explicit_no_monetary_ceiling_egp_en, Res.string.pos_admin_explicit_no_monetary_ceiling_egp_ar),
                             checked = useNoCeiling,
                             enabled = enabled,
                         ) { useNoCeiling = it }
@@ -340,7 +326,7 @@ internal fun LocalRoleTemplatesSection(
                                     onValueChange = { if (it.length <= 12) maxAmountMinorText = it.filter(Char::isDigit) },
                                     singleLine = true,
                                     enabled = enabled,
-                                    label = { Text(roleText("Max amount (minor EGP)", "أقصى مبلغ (قرش)")) },
+                                    label = { Text(posText(Res.string.pos_admin_max_amount_minor_egp_en, Res.string.pos_admin_max_amount_minor_egp_ar)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -351,7 +337,7 @@ internal fun LocalRoleTemplatesSection(
                                     onValueChange = { if (it.length <= 5) maxPercentBpsText = it.filter(Char::isDigit) },
                                     singleLine = true,
                                     enabled = enabled,
-                                    label = { Text(roleText("Max % (basis points, 0–10000)", "أقصى نسبة (نقطة أساس ${BilingualRtlFormatting.isolateCode("0–10000")})")) },
+                                    label = { Text(posText(Res.string.pos_admin_max_basis_points_0_10000_en, Res.string.pos_admin_max_basis_points_0_10000_ar)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -385,14 +371,11 @@ internal fun LocalRoleTemplatesSection(
                         enabled = enabled,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
-                    ) { Text(roleText("Add / update grant", "إضافة / تحديث الصلاحية")) }
+                    ) { Text(posText(Res.string.pos_admin_add_update_grant_en, Res.string.pos_admin_add_update_grant_ar)) }
                 }
 
                 Text(
-                    roleText(
-                        "Template grants (${draftGrants.size})",
-                        "صلاحيات القالب (${BilingualRtlFormatting.isolateCode(draftGrants.size.toString())})",
-                    ),
+                    posText(Res.string.pos_admin_template_grants_en, Res.string.pos_admin_template_grants_ar, draftGrants.size, BilingualRtlFormatting.isolateCode(draftGrants.size.toString())),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                 )
@@ -405,10 +388,7 @@ internal fun LocalRoleTemplatesSection(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 val ceilingLabel = when {
-                                    grant.noMonetaryCeilingCurrency != null -> roleText(
-                                        "NO_CEILING(${grant.noMonetaryCeilingCurrency})",
-                                        "بدون سقف (${BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString())})",
-                                    )
+                                    grant.noMonetaryCeilingCurrency != null -> posText(Res.string.pos_admin_no_ceiling_en, Res.string.pos_admin_no_ceiling_ar, grant.noMonetaryCeilingCurrency, BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString()))
                                     grant.maximumAmountMinor != null -> BilingualRtlFormatting.isolateCode(
                                         "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}",
                                     )
@@ -428,7 +408,7 @@ internal fun LocalRoleTemplatesSection(
                                     enabled = enabled,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
-                                ) { Text(roleText("Remove", "إزالة")) }
+                                ) { Text(posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar)) }
                             }
                         }
                     }
@@ -442,20 +422,14 @@ internal fun LocalRoleTemplatesSection(
                     )
                 }
 
-                val invalidSessionsText = roleText(
-                    "Max sessions must be between 1 and 16.",
-                    "يجب أن يكون أقصى عدد جلسات بين ${BilingualRtlFormatting.isolateCode("1")} و${BilingualRtlFormatting.isolateCode("16")}.",
-                )
-                val invalidApprovalText = roleText(
-                    "Approval validity must be between 1 and 600000 ms.",
-                    "يجب أن تكون صلاحية الاعتماد بين ${BilingualRtlFormatting.isolateCode("1")} و${BilingualRtlFormatting.isolateCode("600000")} مللي ثانية.",
-                )
+                val invalidSessionsText = posText(Res.string.pos_admin_max_sessions_must_be_between_1_and_1_en, Res.string.pos_admin_max_sessions_must_be_between_1_and_1_ar)
+                val invalidApprovalText = posText(Res.string.pos_admin_approval_validity_must_be_between_1_en, Res.string.pos_admin_approval_validity_must_be_between_1_ar)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
                         text = if (editingExisting != null) {
-                            roleText("Save template update", "حفظ تحديث القالب")
+                            posText(Res.string.pos_admin_save_template_update_en, Res.string.pos_admin_save_template_update_ar)
                         } else {
-                            roleText("Create role template", "إنشاء قالب الدور")
+                            posText(Res.string.pos_admin_create_role_template_en, Res.string.pos_admin_create_role_template_ar)
                         },
                         glyph = Glyph.CHECK,
                         onClick = {
@@ -490,7 +464,7 @@ internal fun LocalRoleTemplatesSection(
                         enabled = enabled,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
-                    ) { Text(roleText("Cancel", "إلغاء")) }
+                    ) { Text(posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar)) }
                 }
             }
         }
@@ -516,10 +490,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
 ) {
     if (detail.account.actorId == controller.operatorId) {
         Notice(
-            roleText(
-                "You cannot edit your own permissions (Master non-escalation protection).",
-                "لا يمكنك تعديل صلاحياتك بنفسك (حماية عدم التصعيد على الجهاز الرئيسي).",
-            ),
+            posText(Res.string.pos_admin_you_cannot_edit_your_own_permissions_en, Res.string.pos_admin_you_cannot_edit_your_own_permissions_ar),
             info = true,
         )
         return
@@ -543,18 +514,12 @@ internal fun LocalLiveEmployeePolicyEditorCard(
 
     PosCard {
         CardHeading(
-            title = roleText("Edit employee permissions", "تعديل صلاحيات الموظف"),
-            subtitle = roleText(
-                "Pick a role preset for @${detail.account.login.value} and toggle individual permissions. Policy version updates automatically.",
-                "اختر دورًا جاهزًا للموظف ${BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")} وعدّل الصلاحيات الفردية. يتحدّث إصدار السياسة تلقائيًا.",
-            ),
+            title = posText(Res.string.pos_setup_edit_employee_permissions_en, Res.string.pos_setup_edit_employee_permissions_ar),
+            subtitle = posText(Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_en, Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_ar, detail.account.login.value, BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")),
         )
         if (ws.lastPolicyUpdateActorId == detail.account.actorId && ws.lastPolicyUpdateEventId != null) {
             Notice(
-                roleText(
-                    "Permissions saved for @${detail.account.login.value}.",
-                    "تم حفظ الصلاحيات للموظف ${BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")}.",
-                ),
+                posText(Res.string.pos_admin_permissions_saved_for_en, Res.string.pos_admin_permissions_saved_for_ar, detail.account.login.value, BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -575,7 +540,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         }
 
         Text(
-            roleText("Role preset", "الدور الجاهز"),
+            posText(Res.string.pos_admin_role_preset_en, Res.string.pos_admin_role_preset_ar),
             style = MaterialTheme.typography.labelMedium,
             color = Muted,
         )
@@ -595,7 +560,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
             if (allowGrants.isNotEmpty()) {
                 PosCard(subtle = true, padding = PaddingValues(12.dp)) {
                     Text(
-                        roleText("Included permissions", "الصلاحيات المضمنة"),
+                        posText(Res.string.pos_admin_included_permissions_en, Res.string.pos_admin_included_permissions_ar),
                         style = MaterialTheme.typography.labelMedium,
                         color = Muted,
                     )
@@ -630,16 +595,13 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                 }.getOrNull()
             }
             Text(
-                roleText(
-                    "${previewCount ?: 0} active permissions selected · max ${selectedTemplate.maximumConcurrentSessions} concurrent device(s)",
-                    "${BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString())} صلاحية نشطة · بحد أقصى ${BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())} جهاز متزامن",
-                ),
+                posText(Res.string.pos_admin_active_permissions_selected_max_conc_en, Res.string.pos_admin_active_permissions_selected_max_conc_ar, previewCount ?: 0, selectedTemplate.maximumConcurrentSessions, BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString()), BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
 
             PosPrimaryButton(
-                text = roleText("Save permissions", "حفظ الصلاحيات"),
+                text = posText(Res.string.pos_admin_save_permissions_en, Res.string.pos_admin_save_permissions_ar),
                 glyph = Glyph.CHECK,
                 onClick = {
                     controller.applyRoleTemplateToSelectedEmployee(
@@ -659,43 +621,43 @@ internal fun LocalLiveEmployeePolicyEditorCard(
 @Composable
 private fun humanRolePermissionLabel(action: SecurityAction, verb: PermissionVerb): String {
     val base = when (action) {
-        SecurityAction.CATALOG_READ -> roleText("View products & prices", "عرض المنتجات والأسعار")
-        SecurityAction.CATALOG_ACTIVATE -> roleText("Publish catalog & prices", "نشر الكتالوج والأسعار")
-        SecurityAction.ORDER_CREATE -> roleText("Create & ring up sales", "إنشاء الطلبات والبيع")
-        SecurityAction.ORDER_READ -> roleText("View orders", "عرض الطلبات")
-        SecurityAction.ORDER_EDIT -> roleText("Edit & modify orders", "تعديل الطلبات")
-        SecurityAction.CASH_READ -> roleText("View cash drawer", "عرض درج النقدية")
-        SecurityAction.CASH_OPEN -> roleText("Open cash drawer shift", "فتح وردية درج النقدية")
-        SecurityAction.CASH_MOVE -> roleText("Record cash in / out", "تسجيل حركة النقد")
-        SecurityAction.CASH_TRANSFER -> roleText("Transfer cash", "تحويل النقد")
-        SecurityAction.CASH_RECEIVE -> roleText("Receive cash transfer", "استلام تحويل نقدي")
-        SecurityAction.CASH_CLOSE -> roleText("Close cash drawer shift", "إغلاق وردية الدرج")
-        SecurityAction.CASH_CONFIGURE -> roleText("Configure cash drawer rules", "إعداد قواعد الدرج")
-        SecurityAction.TENDER_CONFIGURE -> roleText("Manage payment methods", "إدارة طرق الدفع")
-        SecurityAction.COLLECTION_BEGIN -> roleText("Take customer payments", "تحصيل المدفوعات")
-        SecurityAction.COLLECTION_ATTEST -> roleText("Confirm card / terminal payments", "تأكيد مدفوعات البطاقة")
-        SecurityAction.COLLECTION_FINALIZE -> roleText("Finalize paid sales", "إتمام البيع المدفوع")
-        SecurityAction.COLLECTION_FINALIZE_ZERO -> roleText("Complete zero-balance orders", "إتمام الطلبات المجانية")
-        SecurityAction.OPERATION_RESULT_RECOVERY -> roleText("Recover interrupted sales", "استعادة العمليات المعلّقة")
-        SecurityAction.INVENTORY_QUANTITY_READ -> roleText("View stock quantities", "عرض كميات المخزون")
-        SecurityAction.INVENTORY_COST_READ -> roleText("View item cost prices", "عرض أسعار التكلفة")
-        SecurityAction.INVENTORY_ADJUST -> roleText("Adjust stock counts", "تسوية وجرد المخزون")
-        SecurityAction.OPENING_INVENTORY_APPROVE -> roleText("Approve opening stock", "اعتماد الرصيد الافتتاحي")
-        SecurityAction.WAREHOUSE_CONFIGURE -> roleText("Manage stock locations", "إدارة المخازن")
-        SecurityAction.PURCHASING_READ -> roleText("View purchase orders", "عرض المشتريات")
-        SecurityAction.RETURN_CLAIM -> roleText("Request customer returns", "طلب مرتجعات العملاء")
-        SecurityAction.RETURN_RECEIPT_LOOKUP -> roleText("Look up sales receipts", "البحث عن الإيصالات")
-        SecurityAction.RETURN_ACCEPT -> roleText("Approve customer returns", "اعتماد المرتجعات")
-        SecurityAction.REFUND_RECORD -> roleText("Issue customer refunds", "صرف المبالغ المستردة")
-        SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION -> roleText("Manage branch employees", "إدارة موظفي الفرع")
-        SecurityAction.DEVICE_ADMINISTRATION -> roleText("Manage branch devices", "إدارة أجهزة الفرع")
-        SecurityAction.MASTER_LIFECYCLE -> roleText("Control Master service", "التحكم في الخادم الرئيسي")
+        SecurityAction.CATALOG_READ -> posText(Res.string.pos_admin_view_products_prices_en, Res.string.pos_admin_view_products_prices_ar)
+        SecurityAction.CATALOG_ACTIVATE -> posText(Res.string.pos_admin_publish_catalog_prices_en, Res.string.pos_admin_publish_catalog_prices_ar)
+        SecurityAction.ORDER_CREATE -> posText(Res.string.pos_admin_create_ring_up_sales_en, Res.string.pos_admin_create_ring_up_sales_ar)
+        SecurityAction.ORDER_READ -> posText(Res.string.pos_setup_view_orders_en, Res.string.pos_setup_view_orders_ar)
+        SecurityAction.ORDER_EDIT -> posText(Res.string.pos_admin_edit_modify_orders_en, Res.string.pos_admin_edit_modify_orders_ar)
+        SecurityAction.CASH_READ -> posText(Res.string.pos_admin_view_cash_drawer_en, Res.string.pos_admin_view_cash_drawer_ar)
+        SecurityAction.CASH_OPEN -> posText(Res.string.pos_admin_open_cash_drawer_shift_en, Res.string.pos_admin_open_cash_drawer_shift_ar)
+        SecurityAction.CASH_MOVE -> posText(Res.string.pos_admin_record_cash_in_out_en, Res.string.pos_admin_record_cash_in_out_ar)
+        SecurityAction.CASH_TRANSFER -> posText(Res.string.pos_setup_transfer_cash_en, Res.string.pos_setup_transfer_cash_ar)
+        SecurityAction.CASH_RECEIVE -> posText(Res.string.pos_admin_receive_cash_transfer_en, Res.string.pos_admin_receive_cash_transfer_ar)
+        SecurityAction.CASH_CLOSE -> posText(Res.string.pos_admin_close_cash_drawer_shift_en, Res.string.pos_admin_close_cash_drawer_shift_ar)
+        SecurityAction.CASH_CONFIGURE -> posText(Res.string.pos_admin_configure_cash_drawer_rules_en, Res.string.pos_admin_configure_cash_drawer_rules_ar)
+        SecurityAction.TENDER_CONFIGURE -> posText(Res.string.pos_setup_manage_payment_methods_en, Res.string.pos_setup_manage_payment_methods_ar)
+        SecurityAction.COLLECTION_BEGIN -> posText(Res.string.pos_admin_take_customer_payments_en, Res.string.pos_admin_take_customer_payments_ar)
+        SecurityAction.COLLECTION_ATTEST -> posText(Res.string.pos_admin_confirm_card_terminal_payments_en, Res.string.pos_admin_confirm_card_terminal_payments_ar)
+        SecurityAction.COLLECTION_FINALIZE -> posText(Res.string.pos_admin_finalize_paid_sales_en, Res.string.pos_admin_finalize_paid_sales_ar)
+        SecurityAction.COLLECTION_FINALIZE_ZERO -> posText(Res.string.pos_admin_complete_zero_balance_orders_en, Res.string.pos_admin_complete_zero_balance_orders_ar)
+        SecurityAction.OPERATION_RESULT_RECOVERY -> posText(Res.string.pos_admin_recover_interrupted_sales_en, Res.string.pos_admin_recover_interrupted_sales_ar)
+        SecurityAction.INVENTORY_QUANTITY_READ -> posText(Res.string.pos_admin_view_stock_quantities_en, Res.string.pos_admin_view_stock_quantities_ar)
+        SecurityAction.INVENTORY_COST_READ -> posText(Res.string.pos_admin_view_item_cost_prices_en, Res.string.pos_admin_view_item_cost_prices_ar)
+        SecurityAction.INVENTORY_ADJUST -> posText(Res.string.pos_admin_adjust_stock_counts_en, Res.string.pos_admin_adjust_stock_counts_ar)
+        SecurityAction.OPENING_INVENTORY_APPROVE -> posText(Res.string.pos_setup_approve_opening_stock_en, Res.string.pos_setup_approve_opening_stock_ar)
+        SecurityAction.WAREHOUSE_CONFIGURE -> posText(Res.string.pos_admin_manage_stock_locations_en, Res.string.pos_admin_manage_stock_locations_ar)
+        SecurityAction.PURCHASING_READ -> posText(Res.string.pos_admin_view_purchase_orders_en, Res.string.pos_admin_view_purchase_orders_ar)
+        SecurityAction.RETURN_CLAIM -> posText(Res.string.pos_admin_request_customer_returns_en, Res.string.pos_admin_request_customer_returns_ar)
+        SecurityAction.RETURN_RECEIPT_LOOKUP -> posText(Res.string.pos_admin_look_up_sales_receipts_en, Res.string.pos_admin_look_up_sales_receipts_ar)
+        SecurityAction.RETURN_ACCEPT -> posText(Res.string.pos_admin_approve_customer_returns_en, Res.string.pos_admin_approve_customer_returns_ar)
+        SecurityAction.REFUND_RECORD -> posText(Res.string.pos_admin_issue_customer_refunds_en, Res.string.pos_admin_issue_customer_refunds_ar)
+        SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION -> posText(Res.string.pos_admin_manage_branch_employees_en, Res.string.pos_admin_manage_branch_employees_ar)
+        SecurityAction.DEVICE_ADMINISTRATION -> posText(Res.string.pos_admin_manage_branch_devices_en, Res.string.pos_admin_manage_branch_devices_ar)
+        SecurityAction.MASTER_LIFECYCLE -> posText(Res.string.pos_admin_control_master_service_en, Res.string.pos_admin_control_master_service_ar)
         else -> action.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
     }
     return when (verb) {
-        PermissionVerb.APPROVE -> "$base (${roleText("Approve", "اعتماد")})"
-        PermissionVerb.ADMINISTER -> "$base (${roleText("Admin", "إدارة")})"
-        PermissionVerb.EXPORT -> "$base (${roleText("Export", "تصدير")})"
+        PermissionVerb.APPROVE -> "$base (${posText(Res.string.pos_admin_approve_en, Res.string.pos_admin_approve_ar)})"
+        PermissionVerb.ADMINISTER -> "$base (${posText(Res.string.pos_admin_admin_en, Res.string.pos_admin_admin_ar)})"
+        PermissionVerb.EXPORT -> "$base (${posText(Res.string.pos_admin_export_en, Res.string.pos_admin_export_ar)})"
         else -> base
     }
 }
@@ -712,46 +674,34 @@ private fun RoleCheckRow(label: String, checked: Boolean, enabled: Boolean, onCh
     }
 }
 
-@Composable
-private fun roleText(english: String, arabic: String): String =
-    LocalAppLanguage.current.text(LocalText(english, arabic))
 
 @Composable
 private fun verbLabel(verb: PermissionVerb): String = when (verb) {
-    PermissionVerb.PERFORM -> roleText("Perform", "تنفيذ")
-    PermissionVerb.REQUEST -> roleText("Request", "طلب")
-    PermissionVerb.APPROVE -> roleText("Approve", "اعتماد")
-    PermissionVerb.ADMINISTER -> roleText("Administer", "إدارة")
-    PermissionVerb.EXPORT -> roleText("Export", "تصدير")
+    PermissionVerb.PERFORM -> posText(Res.string.pos_admin_perform_en, Res.string.pos_admin_perform_ar)
+    PermissionVerb.REQUEST -> posText(Res.string.pos_admin_request_en, Res.string.pos_admin_request_ar)
+    PermissionVerb.APPROVE -> posText(Res.string.pos_admin_approve_en, Res.string.pos_admin_approve_ar)
+    PermissionVerb.ADMINISTER -> posText(Res.string.pos_admin_administer_en, Res.string.pos_admin_administer_ar)
+    PermissionVerb.EXPORT -> posText(Res.string.pos_admin_export_en, Res.string.pos_admin_export_ar)
 }
 
 @Composable
 private fun effectLabel(effect: GrantEffect): String = when (effect) {
-    GrantEffect.ALLOW -> roleText("Allow", "سماح")
-    GrantEffect.DENY -> roleText("Deny", "منع")
+    GrantEffect.ALLOW -> posText(Res.string.pos_admin_allow_en, Res.string.pos_admin_allow_ar)
+    GrantEffect.DENY -> posText(Res.string.pos_admin_deny_en, Res.string.pos_admin_deny_ar)
 }
 
 @Composable
 private fun ownerAccessLabel(access: OwnerAccess): String = when (access) {
-    OwnerAccess.OWN_ONLY -> roleText("Own only", "خاص فقط")
-    OwnerAccess.ANY_OWNER -> roleText("Any owner", "الجميع")
+    OwnerAccess.OWN_ONLY -> posText(Res.string.pos_admin_own_only_en, Res.string.pos_admin_own_only_ar)
+    OwnerAccess.ANY_OWNER -> posText(Res.string.pos_admin_any_owner_en, Res.string.pos_admin_any_owner_ar)
 }
 
 @Composable
 private fun roleRejectionMessage(code: String): String {
     val isolated = BilingualRtlFormatting.isolateCode(code)
     return when {
-        code.contains("REVISION", ignoreCase = true) || code.contains("CONFLICT", ignoreCase = true) -> roleText(
-            "Role template was modified elsewhere ($code). Refresh templates and retry.",
-            "تم تعديل قالب الدور من جلسة أخرى ($isolated). حدّث القوالب وأعد المحاولة.",
-        )
-        code.contains("ESCALATION", ignoreCase = true) || code.contains("SELF", ignoreCase = true) -> roleText(
-            "Policy change refused by Master non-escalation guard ($code).",
-            "رفض الجهاز الرئيسي التعديل بموجب قاعدة عدم التصعيد ($isolated).",
-        )
-        else -> roleText(
-            "Role template change rejected by Master ($code).",
-            "رفض الجهاز الرئيسي تعديل قالب الدور ($isolated).",
-        )
+        code.contains("REVISION", ignoreCase = true) || code.contains("CONFLICT", ignoreCase = true) -> posText(Res.string.pos_admin_role_template_was_modified_elsewhere_en, Res.string.pos_admin_role_template_was_modified_elsewhere_ar, code, isolated)
+        code.contains("ESCALATION", ignoreCase = true) || code.contains("SELF", ignoreCase = true) -> posText(Res.string.pos_admin_policy_change_refused_by_master_non_en, Res.string.pos_admin_policy_change_refused_by_master_non_ar, code, isolated)
+        else -> posText(Res.string.pos_admin_role_template_change_rejected_by_mas_en, Res.string.pos_admin_role_template_change_rejected_by_mas_ar, code, isolated)
     }
 }

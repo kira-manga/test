@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 /**
  * Composed setup-closure presentation. Manifests held here are explicit operator input for the
@@ -335,9 +337,7 @@ internal class LocalSetupClosureController(
         when (val result = observe(token) { gateway.acknowledgeRecorded(operationId) }) {
             is LocalAcknowledgementResult.Acknowledged -> {
                 if (!current(token)) return@launch
-                mutableState.value = state.value.copy(lastMessage = LocalText(
-                    "The reviewed client result was archived. It remains retained by the master.",
-                    "أُرشف نتيجة العميل التي تمت مراجعتها. تبقى محفوظة لدى الجهاز الرئيسي."))
+                mutableState.value = state.value.copy(lastMessage = posLocalText(Res.string.pos_setup_the_reviewed_client_result_was_archi_en, Res.string.pos_setup_the_reviewed_client_result_was_archi_ar))
                 loadPendingLocked(token)
             }
             is LocalAcknowledgementResult.Unresolved -> mutableState.value = state.value.copy(lastProblem = result.problem)
@@ -518,7 +518,5 @@ internal class LocalSetupClosureController(
         return value
     }
 
-    private fun sameOriginalMessage(): LocalText = LocalText(
-        "No terminal result was observed. Keep this original operation ID and look it up or resume the same original; do not start a replacement attempt.",
-        "لم تُرصد نتيجة نهائية. احتفظ بمعرف العملية الأصلية هذا وابحث عنه أو استأنف الأصل نفسه؛ لا تبدأ محاولة بديلة.")
+    private fun sameOriginalMessage(): LocalText = posLocalText(Res.string.pos_setup_no_terminal_result_was_observed_keep_en, Res.string.pos_setup_no_terminal_result_was_observed_keep_ar)
 }

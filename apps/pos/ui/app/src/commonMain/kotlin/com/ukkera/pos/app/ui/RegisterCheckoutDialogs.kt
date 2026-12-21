@@ -1,0 +1,458 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.*
+import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
+import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.app.resources.*
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RegisterPaymentConfirmationDialog(
+    confirm: RegisterPhase.ConfirmPayment,
+    onDismiss: () -> Unit,
+    onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+
+    val scalars = remember(confirm.atomicForm) {
+        confirm.atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
+    }
+    val methods = remember(scalars) {
+        scalars.firstOrNull { it.field == LocalField.PAYMENT_METHOD }?.choices
+            ?: listOf(LocalChoice("CASH", posLocalText(Res.string.pos_register_cash_en, Res.string.pos_register_cash_ar)))
+    }
+    val externalTenders = remember(scalars) {
+        scalars.firstOrNull { it.field == LocalField.TENDER_ID }?.choices.orEmpty()
+    }
+    var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
+    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, language) {
+        mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language))
+    }
+    var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
+    var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+    var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+
+    val tenderedMinor = parseEgpMinor(tenderedText)
+    val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
+    val externalReady = !confirm.requiresPayment || method != "EXTERNAL" || !selectedTenderId.isNullOrBlank()
+    val changeMinor = if (confirm.requiresPayment && method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
+        tenderedMinor - confirm.payableMinor
+    } else 0L
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                posText(Res.string.pos_register_confirm_payment_en, Res.string.pos_register_confirm_payment_ar),
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+            )
+        },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFECFDF5),
+                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = OnMint)
+                        Text(
+                            formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language),
+                            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                            color = Forest,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                if (!confirm.requiresPayment) {
+                    Notice(
+                        posText(Res.string.pos_register_no_payment_due_confirm_to_finalize_t_en, Res.string.pos_register_no_payment_due_confirm_to_finalize_t_ar, formatMoneyGrouped(Money(Currency.EGP, 0L), language)),
+                    )
+                } else {
+                    if (methods.size > 1) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            methods.forEach { choice ->
+                                PosChip(
+                                    selected = method == choice.code,
+                                    onClick = { method = choice.code },
+                                    label = language.text(choice.label),
+                                )
+                            }
+                        }
+                    }
+                    if (method == "CASH") {
+                        val cashSupportingText: (@Composable () -> Unit)? = if (!cashSufficient) {
+                            @Composable {
+                                Text(
+                                    posText(Res.string.pos_register_enter_at_least_en, Res.string.pos_register_enter_at_least_ar, formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = ErrorText,
+                                )
+                            }
+                        } else if (language == AppLanguage.ARABIC && tenderedMinor != null) {
+                            @Composable {
+                                Text(
+                                    "المستلم: ${formatMoneyGrouped(Money(Currency.EGP, tenderedMinor), language)}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = Muted,
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                        OutlinedTextField(
+                            value = tenderedText,
+                            onValueChange = { raw ->
+                                tenderedText = raw.filter { ch ->
+                                    ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9' || ch == '.' || ch == '٫'
+                                }.take(16)
+                            },
+                            singleLine = true,
+                            isError = !cashSufficient,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SurfaceWhite,
+                                unfocusedContainerColor = SurfaceWhite,
+                                focusedBorderColor = PrimaryEmerald,
+                                unfocusedBorderColor = Outline,
+                            ),
+                            label = { Text(posText(Res.string.pos_register_cash_received_egp_en, Res.string.pos_register_cash_received_egp_ar)) },
+                            supportingText = cashSupportingText,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                textDirection = TextDirection.Ltr,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { tenderedText = formatTenderInputForLocale(confirm.payableMinor, language) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(
+                                    posText(Res.string.pos_register_exact_en, Res.string.pos_register_exact_ar),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                )
+                            }
+                            listOf(
+                                1000L to "+${language.digits("10")}",
+                                2000L to "+${language.digits("20")}",
+                                5000L to "+${language.digits("50")}",
+                                10000L to "+${language.digits("100")}",
+                            ).forEach { (addMinor, label) ->
+                                OutlinedButton(
+                                    onClick = {
+                                        val base = tenderedMinor ?: confirm.payableMinor
+                                        val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
+                                        tenderedText = formatTenderInputForLocale(next, language)
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, Outline),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = PrimaryEmerald),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    // Explicit LTR direction prevents RTL reordering (+50 -> 50+) while keeping exact "+50" text semantics.
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            textDirection = TextDirection.Ltr,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        if (cashSufficient && changeMinor > 0L) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Mint,
+                                border = BorderStroke(1.5.dp, PrimaryEmerald),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        posText(Res.string.pos_register_change_due_en, Res.string.pos_register_change_due_ar),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnMint,
+                                    )
+                                    Text(
+                                        formatMoneyGrouped(Money(Currency.EGP, changeMinor), language),
+                                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Forest,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            posText(Res.string.pos_register_select_card_external_tender_en, Res.string.pos_register_select_card_external_tender_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            externalTenders.forEach { choice ->
+                                PosChip(
+                                    selected = selectedTenderId == choice.code,
+                                    onClick = { selectedTenderId = choice.code },
+                                    label = language.text(choice.label),
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = terminal,
+                            onValueChange = { terminal = it.take(128) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            label = { Text(posText(Res.string.pos_register_terminal_id_optional_en, Res.string.pos_register_terminal_id_optional_ar)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = externalRef,
+                            onValueChange = { externalRef = it.take(128) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            label = { Text(posText(Res.string.pos_register_approval_reference_optional_en, Res.string.pos_register_approval_reference_optional_ar)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_register_complete_sale_en, Res.string.pos_register_complete_sale_ar),
+                onClick = {
+                    val commitMethod = if (!confirm.requiresPayment) "NONE" else method
+                    val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
+                    onCommit(commitMethod, paidMinor, selectedTenderId, terminal, externalRef)
+                },
+                enabled = cashSufficient && externalReady,
+                glyph = Glyph.CHECK,
+                modifier = Modifier.heightIn(min = 52.dp),
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
+                Text(copy(Copy.CLOSE), color = Muted)
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RegisterCompletedReceiptCard(
+    completed: RegisterPhase.Completed,
+    onReprint: () -> Unit,
+    onNewSale: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val receipt = completed.receipt
+
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = Mint, shape = CircleShape) {
+                    PosIcon(Glyph.CHECK, tint = PrimaryEmerald, modifier = Modifier.padding(14.dp).size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusPill(posText(Res.string.pos_register_sale_completed_en, Res.string.pos_register_sale_completed_ar))
+                    CardHeading(
+                        posText(Res.string.pos_register_receipt_en, Res.string.pos_register_receipt_ar, receipt.receiptNumber, BilingualRtlFormatting.isolateCode(receipt.receiptNumber)),
+                        "${receipt.branchNameEn} · ${receipt.cashierName}",
+                    )
+                }
+            }
+            Surface(
+                color = Color(0xFFECFDF5),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(posText(Res.string.pos_register_total_en, Res.string.pos_register_total_ar), style = MaterialTheme.typography.titleMedium, color = OnMint)
+                        Text(
+                            formatAmountForLocale(receipt.totalText, language),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = Forest,
+                        )
+                    }
+                    receipt.paidText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_paid_en, Res.string.pos_register_paid_ar), formatAmountForLocale(it, language)) }
+                    receipt.changeText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_change_en, Res.string.pos_register_change_ar), formatAmountForLocale(it, language), prominent = true) }
+                }
+            }
+            if (receipt.lines.isNotEmpty()) {
+                val showLineAmounts = receipt.lines.all { line ->
+                    val trimmed = line.amountText.trim()
+                    trimmed.isNotEmpty() && trimmed != "—" && trimmed != "-"
+                }
+                Surface(
+                    color = SurfaceSubtle,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Outline),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        receipt.lines.forEachIndexed { idx, line ->
+                            val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
+                            val qtyDisplay = if (language == AppLanguage.ARABIC) {
+                                BilingualRtlFormatting.isolateCode(language.digits(line.quantityText.replace('.', '٫')))
+                            } else {
+                                line.quantityText
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "$qtyDisplay × $displayName",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (showLineAmounts) {
+                                    Text(
+                                        formatAmountForLocale(line.amountText, language),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Medium,
+                                        color = TextPrimary,
+                                    )
+                                }
+                            }
+                            if (idx < receipt.lines.lastIndex) {
+                                HorizontalDivider(color = Outline)
+                            }
+                        }
+                    }
+                }
+            }
+            if (completed.hardwareBusy) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = PrimaryEmerald,
+                    trackColor = Mint,
+                )
+                Text(
+                    posText(Res.string.pos_register_sending_receipt_to_thermal_printer_en, Res.string.pos_register_sending_receipt_to_thermal_printer_ar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
+            completed.hardwareStatus?.let { hw ->
+                val noticeText = when (hw) {
+                    is LocalReceiptDispatchStatus.Dispatched -> when {
+                        completed.reprintCount > 0 -> posResolvedText(language, Res.string.pos_register_receipt_copy_printed_en, Res.string.pos_register_receipt_copy_printed_ar, completed.reprintCount, language.digits(completed.reprintCount.toString()))
+                        hw.message.english.contains("drawer", ignoreCase = true) -> posResolvedText(language, Res.string.pos_register_receipt_printed_cash_drawer_opened_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_ar)
+                        else -> posResolvedText(language, Res.string.pos_register_receipt_printed_en, Res.string.pos_register_receipt_printed_ar)
+                    }
+                    is LocalReceiptDispatchStatus.NotConfigured,
+                    is LocalReceiptDispatchStatus.HardwareFault,
+                    -> language.text(hw.message)
+                }
+                Notice(noticeText, caution = hw.caution)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_register_new_sale_en, Res.string.pos_register_new_sale_ar),
+                    onClick = onNewSale,
+                    glyph = Glyph.PLUS,
+                    modifier = Modifier.heightIn(min = 52.dp),
+                )
+                OutlinedButton(
+                    onClick = onReprint,
+                    enabled = !completed.hardwareBusy,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Outline),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                    modifier = Modifier.heightIn(min = 52.dp).touchTarget(),
+                ) {
+                    PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
+                        else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Pure exact-decimal & receipt formatting helpers (ZERO floating-point math) ---

@@ -39,6 +39,8 @@ import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.delay
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 internal const val MAX_BUSY_ADMISSION_LOOKUPS: Int = 6
 private const val BUSY_ADMISSION_LOOKUP_DELAY_MILLIS: Long = 450L
@@ -291,7 +293,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                     TextButton(onClick = {
                         if (selected?.stage == Stage.MASTER_IDENTITY_IMPORT) journey.openMaster() else journey.reset()
                     }, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                        Text(if (language == AppLanguage.ARABIC) "العودة إلى الربط الموجّه" else "Return to guided pairing")
+                        Text(posText(Res.string.pos_setup_return_to_guided_pairing_en, Res.string.pos_setup_return_to_guided_pairing_ar))
                     }
                 }
                 LocalSetupFreshDevicePairingScreen(controller, view, language, change, Modifier.weight(1f), back,
@@ -309,7 +311,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                         language = language,
                         change = change,
                         back = back,
-                        title = if (journey.master) t("Pair New Device", "ربط جهاز جديد") else t("Pair This Device", "ربط هذا الجهاز"),
+                        title = if (journey.master) posText(Res.string.pos_setup_pair_new_device_en, Res.string.pos_setup_pair_new_device_ar) else posText(Res.string.pos_setup_pair_this_device_en, Res.string.pos_setup_pair_this_device_ar),
                     )
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val wide = maxWidth >= 840.dp
@@ -325,34 +327,33 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                         val approval = view.deviceAdmission
                         when {
                             connected -> PosCard {
-                                SectionHeading(t("Connected ✓", "تم الاتصال ✓"))
-                                openRegister?.let { PosPrimaryButton(t("Sign in as Employee", "دخول الموظف"), it,
+                                SectionHeading(posText(Res.string.pos_setup_connected_en, Res.string.pos_setup_connected_ar))
+                                openRegister?.let { PosPrimaryButton(posText(Res.string.pos_setup_sign_in_as_employee_en, Res.string.pos_setup_sign_in_as_employee_ar), it,
                                     Modifier.fillMaxWidth(), idle) }
                             }
                             published -> PosCard {
-                                SectionHeading(t("Device approved ✓", "تم اعتماد الجهاز ✓"),
-                                    t("Wait for the new device to connect before closing.", "انتظر اتصال الجهاز الجديد قبل الإغلاق."))
-                                SetupAction(t("Done", "تم"), idle) {
+                                SectionHeading(posText(Res.string.pos_setup_device_approved_en, Res.string.pos_setup_device_approved_ar),
+                                    posText(Res.string.pos_setup_wait_for_the_new_device_to_connect_b_en, Res.string.pos_setup_wait_for_the_new_device_to_connect_b_ar))
+                                SetupAction(posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar), idle) {
                                     journey.reset()
                                     controller.closeFreshDevicePairing()
                                 }
                             }
                             expired || needsRecovery -> PosCard {
-                                SectionHeading(if (expired) t("QR code expired", "انتهت صلاحية الرمز")
-                                    else t("Continue an earlier pairing", "متابعة ربط سابق"))
+                                SectionHeading(if (expired) posText(Res.string.pos_setup_qr_code_expired_en, Res.string.pos_setup_qr_code_expired_ar)
+                                    else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
                                 if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
-                                    SetupAction(t("New QR code", "رمز جديد"), idle) { journey.openMaster() }
-                                } else Text(t("Open advanced pairing to review this device.",
-                                    "افتح خيارات الربط المتقدمة لمراجعة هذا الجهاز."))
+                                    SetupAction(posText(Res.string.pos_setup_new_qr_code_en, Res.string.pos_setup_new_qr_code_ar), idle) { journey.openMaster() }
+                                } else Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
                                 if (canCloseIdlePairing) {
-                                    SetupAction(t("Back to Store Ready", "العودة إلى المتجر"), idle) {
+                                    SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
                                         journey.reset()
                                         controller.closeFreshDevicePairing()
                                     }
                                 }
                             }
                             !permission && requestPermission != null ->
-                                SetupAction(t("Allow local network access", "السماح بالشبكة المحلية"), idle, requestPermission)
+                                SetupAction(posText(Res.string.pos_setup_allow_local_network_access_en, Res.string.pos_setup_allow_local_network_access_ar), idle, requestPermission)
                             selected?.stage == Stage.TARGET_INPUT && journey.input == null ->
                                 ConnectDevice(controller, journey, idle && permission, scan)
                             journey.master && invite != null -> {
@@ -366,11 +367,11 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                             }
                                         } else {
                                             StatusPill(if (courier?.identityReceivedOnLan == false)
-                                                t("Waiting for device to scan…", "بانتظار مسح الرمز…")
-                                            else t("Checking device…", "جارٍ التحقق من الجهاز…"))
+                                                posText(Res.string.pos_setup_waiting_for_device_to_scan_en, Res.string.pos_setup_waiting_for_device_to_scan_ar)
+                                            else posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar))
                                             Text(invite.shortVerificationCode, style = MaterialTheme.typography.headlineSmall)
                                             if (canCloseIdlePairing) {
-                                                SetupAction(t("Cancel & Back", "إلغاء والعودة"), idle) {
+                                                SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
                                                     journey.reset()
                                                     controller.closeFreshDevicePairing()
                                                 }
@@ -391,25 +392,22 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             }
                             else -> PosCard {
                                 SectionHeading(when {
-                                    journey.master -> t("Preparing QR code…", "جارٍ تجهيز رمز QR…")
+                                    journey.master -> posText(Res.string.pos_setup_preparing_qr_code_en, Res.string.pos_setup_preparing_qr_code_ar)
                                     selected?.stage == Stage.TARGET_POSSESSION_READY ->
-                                        t("Waiting for store approval…", "بانتظار موافقة المتجر…")
-                                    else -> t("Connecting to store…", "جارٍ الاتصال بالمتجر…")
+                                        posText(Res.string.pos_setup_waiting_for_store_approval_en, Res.string.pos_setup_waiting_for_store_approval_ar)
+                                    else -> posText(Res.string.pos_setup_connecting_to_store_en, Res.string.pos_setup_connecting_to_store_ar)
                                 }, invite?.shortVerificationCode)
                                 selected?.identity?.target?.admission?.deviceId?.value?.takeLast(8)?.let { id ->
-                                    Text(t("Device $id", "الجهاز $id"))
+                                    Text(posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, id))
                                 }
                                 if (journey.master && view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
                                     Text(
-                                        t(
-                                            "Local network is unavailable in this session. Reopen setup or use Offline (.bin) Pairing.",
-                                            "الشبكة المحلية غير متاحة في هذه الجلسة. أعد فتح الإعداد أو استخدم الربط بملفات ‎.bin.",
-                                        ),
+                                        posText(Res.string.pos_setup_local_network_is_unavailable_in_this_en, Res.string.pos_setup_local_network_is_unavailable_in_this_ar),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
                                 if (canCloseIdlePairing) {
-                                    SetupAction(t("Cancel & Back", "إلغاء والعودة"), idle) {
+                                    SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
                                         journey.reset()
                                         controller.closeFreshDevicePairing()
                                     }
@@ -418,14 +416,13 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                         }
                         view.problem?.let { Notice(problemText(it), caution = true) }
                         if (journey.stalled || courier?.statusCaution == true || view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
-                            Notice(t("Check your network or continue in advanced pairing.",
-                                "تحقق من الشبكة أو تابع من خيارات الربط المتقدمة."), caution = true)
+                            Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true)
                         }
                         if (!published && !connected) TextButton(enabled = idle, onClick = {
                             journey.manual = true
                             journey.action = null
                         }, modifier = Modifier.touchTarget()) {
-                            Text(t("Advanced / Offline (.bin) Pairing", "خيارات متقدمة / الربط بملفات ‎.bin"))
+                            Text(posText(Res.string.pos_setup_advanced_offline_bin_pairing_en, Res.string.pos_setup_advanced_offline_bin_pairing_ar))
                         }
                         }
                     }
@@ -448,18 +445,17 @@ private fun ConnectDevice(controller: LocalSetupController, journey: PairingJour
         }.getOrNull()
     }
     PosCard {
-        SectionHeading(t("Pair this device", "ربط هذا الجهاز"), invite?.shortVerificationCode)
+        SectionHeading(posText(Res.string.pos_setup_pair_this_device_4c4b33_en, Res.string.pos_setup_pair_this_device_4c4b33_ar), invite?.shortVerificationCode)
         scan?.let {
-            SetupAction(t("Scan Master QR", "مسح رمز الجهاز الرئيسي"), enabled) { it { raw -> code = raw.take(512) } }
+            SetupAction(posText(Res.string.pos_setup_scan_master_qr_en, Res.string.pos_setup_scan_master_qr_ar), enabled) { it { raw -> code = raw.take(512) } }
         }
-        SetupInput(code, { code = it }, t("Paste UKK1-… code", "ألصق رمز UKK1-…"), enabled, 512,
-            if (code.isNotEmpty() && invite == null) t("Check the pairing code", "تحقق من رمز الربط") else null)
-        SetupInput(name, { name = it }, t("Device name", "اسم الجهاز"), enabled, 255,
+        SetupInput(code, { code = it }, posText(Res.string.pos_setup_paste_ukk1_code_en, Res.string.pos_setup_paste_ukk1_code_ar), enabled, 512,
+            if (code.isNotEmpty() && invite == null) posText(Res.string.pos_setup_check_the_pairing_code_en, Res.string.pos_setup_check_the_pairing_code_ar) else null)
+        SetupInput(name, { name = it }, posText(Res.string.pos_setup_device_name_en, Res.string.pos_setup_device_name_ar), enabled, 255,
             if (name.isNotEmpty() && (name.isBlank() || name.trim().encodeToByteArray().size > 255))
-                t("Enter a short device name", "أدخل اسمًا قصيرًا للجهاز") else null)
-        Text(t("Connect and set up employee sign-in and sales on this device.",
-            "الاتصال وإعداد دخول الموظفين والمبيعات على هذا الجهاز."), style = MaterialTheme.typography.bodySmall)
-        PosPrimaryButton(t("Connect to Store", "الاتصال بالمتجر"), {
+                posText(Res.string.pos_setup_enter_a_short_device_name_en, Res.string.pos_setup_enter_a_short_device_name_ar) else null)
+        Text(posText(Res.string.pos_setup_connect_and_set_up_employee_sign_in_en, Res.string.pos_setup_connect_and_set_up_employee_sign_in_ar), style = MaterialTheme.typography.bodySmall)
+        PosPrimaryButton(posText(Res.string.pos_setup_connect_to_store_en, Res.string.pos_setup_connect_to_store_ar), {
             journey.input = input
             journey.invite = invite
             controller.acceptLanPairingInvite(code)
@@ -476,12 +472,12 @@ private fun DeviceApproval(review: LocalSetupDeviceAdmissionView, invite: LocalL
         onDispose { password = "" }
     }
     val device = review.deviceId.value.takeLast(8)
-    SectionHeading(t("Approve device $device", "اعتماد الجهاز $device"), invite.shortVerificationCode)
-    SetupInput(login, { login = it }, t("Company head login", "معرّف رئيس الشركة"), enabled, 64,
-        if (login.isNotEmpty() && login != review.headLogin) t("Check the login", "تحقق من المعرّف") else null)
-    SetupSecret(password, { password = it }, t("Company head password", "كلمة مرور رئيس الشركة"),
+    SectionHeading(posText(Res.string.pos_setup_approve_device_en, Res.string.pos_setup_approve_device_ar, device), invite.shortVerificationCode)
+    SetupInput(login, { login = it }, posText(Res.string.pos_setup_company_head_login_en, Res.string.pos_setup_company_head_login_ar), enabled, 64,
+        if (login.isNotEmpty() && login != review.headLogin) posText(Res.string.pos_setup_check_the_login_en, Res.string.pos_setup_check_the_login_ar) else null)
+    SetupSecret(password, { password = it }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
         enabled, error = passwordError(password))
-    PosPrimaryButton(t("Approve & Connect", "اعتماد وربط"), {
+    PosPrimaryButton(posText(Res.string.pos_setup_approve_connect_en, Res.string.pos_setup_approve_connect_ar), {
         val owned = password.toCharArray()
         password = ""
         try { approve(owned) } finally { owned.fill('\u0000') }

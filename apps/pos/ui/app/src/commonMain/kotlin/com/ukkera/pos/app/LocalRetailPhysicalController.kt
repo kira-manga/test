@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 internal enum class LocalRetailBusy { NONE, READING, PREPARING, STAGING, STARTING, SQL, RECOVERING, ACKNOWLEDGING }
 internal enum class LocalRetailObserved { UNKNOWN, NOT_PAID, CASH_RECEIVED, CASH_PAID, EXTERNAL_ATTESTED }
@@ -136,8 +138,7 @@ internal class LocalRetailPhysicalController(
             value.foodCollectionId != state.value.foodCollectionId || value.foodRefundId != state.value.foodRefundId) return
         update(state.value.copy(paymentAmount = value.paymentAmount, tenderId = value.tenderId,
             observation = value.observation, recoveryId = value.recoveryId, operationId = value.operationId,
-            notice = LocalText("Session renewed. Previous physical instructions ended. Read the original saved operation before any continuation; no payment or refund was repeated.",
-                "جُددت الجلسة وانتهت التعليمات المادية السابقة. اقرأ العملية الأصلية المحفوظة قبل المتابعة؛ لم يتكرر أي دفع أو رد مبلغ.")))
+            notice = posLocalText(Res.string.pos_workflow_session_renewed_previous_physical_in_en, Res.string.pos_workflow_session_renewed_previous_physical_in_ar)))
     }
 
     /** Parent calls this BEFORE changing activation/workflow/reference or cancelling its scope. */
@@ -559,8 +560,7 @@ internal class LocalRetailPhysicalController(
         work?.cancel()
         work = null
         update(state.value.copy(busy = LocalRetailBusy.NONE, instruction = null, observation = LocalRetailObservationDraft(),
-            notice = LocalText("Instruction ended. This is NOT a cancellation of the saved attempt or proof of no human action. Recover its original IDs; do not repeat the physical action.",
-                "انتهت التعليمات. هذا ليس إلغاءً للمحاولة المحفوظة أو إثباتًا لعدم حدوث حركة بشرية. استرد المعرفات الأصلية ولا تكرر الحركة الفعلية.")))
+            notice = posLocalText(Res.string.pos_workflow_instruction_ended_this_is_not_a_canc_en, Res.string.pos_workflow_instruction_ended_this_is_not_a_canc_ar)))
     }
 
     fun capture(token: NavigationToken) {
@@ -619,8 +619,7 @@ internal class LocalRetailPhysicalController(
                 is LocalAcknowledgementResult.Acknowledged -> {
                     if (result.operationId != saved.operationId) { unavailable(LocalServiceProblem.UNAVAILABLE); return@run }
                     update(state.value.copy(selected = null, saved = state.value.saved.filterNot { it.operationId == saved.operationId },
-                        pendingLoaded = false, notice = LocalText("Client result acknowledged only. Native, SQL, cash and audit evidence are NOT removed; unresolved observations still require reconciliation.",
-                            "أُقرّت نتيجة العميل فقط. لم تُحذف أدلة التخزين الأصلي وقاعدة البيانات والنقدية والتدقيق؛ ما زالت الإفادات غير المحسومة تتطلب تسوية.")))
+                        pendingLoaded = false, notice = posLocalText(Res.string.pos_workflow_client_result_acknowledged_only_nati_en, Res.string.pos_workflow_client_result_acknowledged_only_nati_ar)))
                 }
                 is LocalAcknowledgementResult.Unresolved -> unavailable(result.problem)
             }

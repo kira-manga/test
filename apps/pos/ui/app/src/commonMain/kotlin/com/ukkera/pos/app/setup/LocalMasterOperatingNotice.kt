@@ -16,6 +16,8 @@ import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Shown for actual master publication, never client-only use or a saved startup hint. */
 @Composable
@@ -27,43 +29,36 @@ public fun LocalMasterOperatingNotice(
     if (!hosting) return
     var acknowledged by remember { mutableStateOf(false) }
     if (acknowledged) return
-    fun text(english: String, arabic: String): String = if (language == AppLanguage.ARABIC) arabic else english
-    val body = if (iosForegroundOnly) {
-        val iphone = BilingualRtlFormatting.isolateCode("iPhone")
-        val ipad = BilingualRtlFormatting.isolateCode("iPad")
-        val app = BilingualRtlFormatting.isolateCode("Ukkera POS")
-        val win = BilingualRtlFormatting.isolateCode("Windows")
-        val mac = BilingualRtlFormatting.isolateCode("macOS")
-        val linux = BilingualRtlFormatting.isolateCode("Linux")
-        val android = BilingualRtlFormatting.isolateCode("Android")
-        text(
-            "iPhone and iPad run the local Master strictly while Ukkera POS stays open in the foreground. Employee logout does not stop foreground hosting while the app remains open. Keep this device plugged in with auto-lock disabled during branch hours; switching apps or locking the screen pauses Master hosting until you return. For dedicated or background-service Master hosting (subject to OS power management), use a Windows, macOS, Linux, or Android Master device.",
-            "يعمل الخادم الرئيسي المحلي على $iphone و$ipad فقط طالما بقي تطبيق $app مفتوحًا في الواجهة الأمامية. خروج الموظف لا يوقف الاستضافة طالما بقي التطبيق مفتوحًا. أبقِ الجهاز متصلًا بالشاحن مع إيقاف القفل التلقائي أثناء ساعات العمل؛ فالتبديل لتطبيق آخر أو قفل الشاشة يوقف استضافة الخادم الرئيسي مؤقتًا حتى العودة للتطبيق. للاستضافة المخصّصة أو عبر خدمة خلفية (وفق إدارة الطاقة في نظام التشغيل)، استخدم جهاز $win أو $mac أو $linux أو $android.",
-        )
-    } else {
-        text(
-            "Keep this device powered and the app open while the branch is operating. Employee logout does not stop the master. The operating system can still suspend or stop the service; this notice is not a guarantee of background availability.",
-            "أبقِ الجهاز متصلًا بالطاقة والتطبيق مفتوحًا أثناء عمل الفرع. خروج الموظف لا يوقف الجهاز الرئيسي. قد يعلّق نظام التشغيل الخدمة أو يوقفها؛ هذا التنبيه لا يضمن استمرارها في الخلفية.",
-        )
-    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
+            val body = if (iosForegroundOnly) {
+                val iphone = BilingualRtlFormatting.isolateCode("iPhone")
+                val ipad = BilingualRtlFormatting.isolateCode("iPad")
+                val app = BilingualRtlFormatting.isolateCode("Ukkera POS")
+                val win = BilingualRtlFormatting.isolateCode("Windows")
+                val mac = BilingualRtlFormatting.isolateCode("macOS")
+                val linux = BilingualRtlFormatting.isolateCode("Linux")
+                val android = BilingualRtlFormatting.isolateCode("Android")
+                posText(Res.string.pos_setup_iphone_and_ipad_run_the_local_master_en, Res.string.pos_setup_iphone_and_ipad_run_the_local_master_ar, iphone, ipad, app, win, mac, linux, android)
+            } else {
+                posText(Res.string.pos_setup_keep_this_device_powered_and_the_app_en, Res.string.pos_setup_keep_this_device_powered_and_the_app_ar)
+            }
             AlertDialog(
                 onDismissRequest = { acknowledged = true },
                 title = {
                     Text(
                         if (iosForegroundOnly) {
                             val ios = BilingualRtlFormatting.isolateCode("iOS")
-                            text("Foreground-only local Master (iOS)", "خادم رئيسي محلي في الواجهة الأمامية فقط ($ios)")
+                            posText(Res.string.pos_setup_foreground_only_local_master_ios_en, Res.string.pos_setup_foreground_only_local_master_ios_ar, ios)
                         } else {
-                            text("This device is the local master", "هذا الجهاز هو الجهاز الرئيسي المحلي")
+                            posText(Res.string.pos_setup_this_device_is_the_local_master_en, Res.string.pos_setup_this_device_is_the_local_master_ar)
                         },
                     )
                 },
                 text = { Text(body) },
                 confirmButton = {
                     TextButton(onClick = { acknowledged = true }, modifier = Modifier.touchTarget()) {
-                        Text(text("Understood", "فهمت"))
+                        Text(posText(Res.string.pos_setup_understood_en, Res.string.pos_setup_understood_ar))
                     }
                 },
             )

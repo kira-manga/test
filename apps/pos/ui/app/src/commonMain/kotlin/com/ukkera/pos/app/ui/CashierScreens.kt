@@ -83,6 +83,7 @@ import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Money
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation,
@@ -107,19 +108,13 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                 }
                 is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                     scaleScanNotice = language.text(
-                        LocalText(
-                            "Scale label decoded: PLU ${decoded.itemCode} · ${formatMicroKg(decoded.weightKg.scaled)} kg",
-                            "تمت قراءة ملصق الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${formatMicroKg(decoded.weightKg.scaled)} kg\u2069",
-                        ),
+                        posLocalText(Res.string.pos_register_scale_label_decoded_plu_kg_en, Res.string.pos_register_scale_label_decoded_plu_kg_ar, decoded.itemCode, formatMicroKg(decoded.weightKg.scaled)),
                     )
                     decoded.itemCode
                 }
                 is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                     scaleScanNotice = language.text(
-                        LocalText(
-                            "Scale price label decoded: PLU ${decoded.itemCode} · minor ${decoded.priceMinor}",
-                            "تمت قراءة ملصق سعر الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${decoded.priceMinor}\u2069",
-                        ),
+                        posLocalText(Res.string.pos_register_scale_price_label_decoded_plu_minor_en, Res.string.pos_register_scale_price_label_decoded_plu_minor_ar, decoded.itemCode, decoded.priceMinor),
                     )
                     decoded.itemCode
                 }

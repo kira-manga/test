@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,17 +22,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,7 +48,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -66,17 +59,12 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
@@ -93,24 +81,17 @@ import com.ukkera.pos.app.LocalFoodUiQuery
 import com.ukkera.pos.app.canAppearIn
 import com.ukkera.pos.app.foodSelectionActions
 import com.ukkera.pos.app.foodDraftFields
-import com.ukkera.pos.app.foodUnavailableReason
 import com.ukkera.pos.app.LocalFormField
-import com.ukkera.pos.app.LocalInputKind
 import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalOpeningAllocationPage
 import com.ukkera.pos.app.LocalOperationResult
 import com.ukkera.pos.app.LocalPendingOperation
-import com.ukkera.pos.app.LocalPendingPhase
-import com.ukkera.pos.app.LocalPricePreviewDraft
 import com.ukkera.pos.app.LocalPurchasingSection
 import com.ukkera.pos.app.LocalReturnSection
-import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordReference
-import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalRetailBusy
-import com.ukkera.pos.app.LocalScalarValue
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.LocalSupplierBusy
@@ -132,219 +113,9 @@ import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
-import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.launch
-
-internal data class CustomerReceiptLookupParse(
-    val saleId: DomainId?,
-    val operationId: DomainId?,
-    val saleIdInvalid: Boolean,
-    val operationIdInvalid: Boolean,
-) {
-    val selector: String?
-        get() = when {
-            saleId == null || saleIdInvalid || operationIdInvalid -> null
-            operationId == null -> "customer-receipt:${saleId.value}"
-            else -> "customer-receipt-event:${saleId.value}:${operationId.value}"
-        }
-}
-
-internal fun parseCustomerReceiptLookup(saleInput: String, operationInput: String): CustomerReceiptLookupParse {
-    val trimmedSale = saleInput.trim()
-    val trimmedOp = operationInput.trim()
-    val saleId = if (trimmedSale.isEmpty()) null else runCatching { DomainId(trimmedSale) }.getOrNull()
-    val opId = if (trimmedOp.isEmpty()) null else runCatching { DomainId(trimmedOp) }.getOrNull()
-    return CustomerReceiptLookupParse(
-        saleId = saleId,
-        operationId = opId,
-        saleIdInvalid = trimmedSale.isNotEmpty() && saleId == null,
-        operationIdInvalid = trimmedOp.isNotEmpty() && opId == null,
-    )
-}
-
-internal fun extractCustomerReceiptLookupInputs(search: String): Pair<String, String>? {
-    val trimmed = search.trim()
-    return when {
-        trimmed.startsWith("customer-receipt:") -> trimmed.removePrefix("customer-receipt:") to ""
-        trimmed.startsWith("customer-receipt-event:") -> {
-            val parts = trimmed.removePrefix("customer-receipt-event:").split(':')
-            if (parts.size == 2) parts[0] to parts[1] else null
-        }
-        else -> null
-    }
-}
-
-@Composable
-internal fun CustomerReceiptLookupFields(
-    currentSearch: String,
-    enabled: Boolean,
-    onLookup: (String) -> Unit,
-) {
-    val language = LocalAppLanguage.current
-    var saleInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.first.orEmpty()) }
-    var operationInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.second.orEmpty()) }
-    LaunchedEffect(currentSearch) {
-        extractCustomerReceiptLookupInputs(currentSearch)?.let { (sale, op) ->
-            if (sale != saleInput) saleInput = sale
-            if (op != operationInput) operationInput = op
-        }
-    }
-    val parsed = parseCustomerReceiptLookup(saleInput, operationInput)
-    val invalidIdMessage = language.text(LocalText(
-        "Enter a valid UUID (for example 00000000-0000-4000-8000-000000000001).",
-        "أدخل معرف UUID صالحًا (على سبيل المثال 00000000-0000-4000-8000-000000000001)."))
-    PosCard(padding = PaddingValues(16.dp)) {
-        CardHeading(
-            language.text(LocalText(
-                "Find original receipt",
-                "البحث عن الإيصال الأصلي",
-            )),
-            language.text(LocalText(
-                "Enter a paid sale ID to inspect the original receipt. Read-only lookup; eligibility is verified before any refund is issued.",
-                "أدخل معرف بيع مدفوع لمراجعة الإيصال الأصلي. بحث للقراءة فقط؛ يتم التحقق من الأهلية قبل صرف أي مبلغ مسترد.",
-            )),
-        )
-        OutlinedTextField(
-            value = saleInput,
-            onValueChange = { saleInput = it.take(64) },
-            enabled = enabled,
-            singleLine = true,
-            isError = parsed.saleIdInvalid,
-            label = { Text(language.text(LocalText("Sale ID", "معرف البيع"))) },
-            supportingText = {
-                Text(if (parsed.saleIdInvalid) invalidIdMessage else language.text(LocalText(
-                    "Required paid sale UUID.",
-                    "معرف البيع المدفوع المطلوب (UUID).")))
-            },
-            modifier = Modifier.fillMaxWidth().semantics {
-                if (parsed.saleIdInvalid) error(invalidIdMessage)
-            },
-        )
-        OutlinedTextField(
-            value = operationInput,
-            onValueChange = { operationInput = it.take(64) },
-            enabled = enabled,
-            singleLine = true,
-            isError = parsed.operationIdInvalid,
-            label = { Text(language.text(LocalText("Original operation ID (optional)", "معرف العملية الأصلية (اختياري)"))) },
-            supportingText = {
-                Text(if (parsed.operationIdInvalid) invalidIdMessage else language.text(LocalText(
-                    "Optional original observation operation UUID.",
-                    "معرف عملية الملاحظة الأصلية الاختياري (UUID).")))
-            },
-            modifier = Modifier.fillMaxWidth().semantics {
-                if (parsed.operationIdInvalid) error(invalidIdMessage)
-            },
-        )
-        PosPrimaryButton(
-            text = language.text(LocalText("Look up original receipt", "البحث عن الإيصال الأصلي")),
-            onClick = { parsed.selector?.let(onLookup) },
-            enabled = enabled && parsed.selector != null,
-            glyph = Glyph.SEARCH,
-        )
-    }
-}
-
-/** Areas are presentation grouping, never a replacement for the service's per-action policy. */
-internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED): List<LocalWorkflow> =
-    if (workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY || workspaceMode.invoiceUiAction() != null) {
-        if (area == AppArea.PURCHASING) listOf(LocalWorkflow.PURCHASING) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY) {
-        if (area == AppArea.SETUP) listOf(LocalWorkflow.SETUP) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY) {
-        if (area == AppArea.REPORTS) listOf(LocalWorkflow.REPORTS) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY) {
-        if (area == AppArea.STOCK) listOf(LocalWorkflow.INVENTORY) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) {
-        if (area == AppArea.ORDERS) listOf(LocalWorkflow.KITCHEN) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY ||
-        workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY ||
-        workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY) {
-        if (area == AppArea.ORDERS) listOf(LocalWorkflow.FOOD) else emptyList()
-    } else if (workspaceMode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY) {
-        when (area) {
-            AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
-            AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS)
-            else -> emptyList()
-        }
-    } else if (workspaceMode == LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY ||
-        workspaceMode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY) {
-        when (area) {
-            AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
-            AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS)
-            else -> emptyList()
-        }
-    } else when (area) {
-    AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
-    AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.FULFILLMENT, LocalWorkflow.EXCEPTIONS)
-    AppArea.DRAWER -> listOf(LocalWorkflow.CASH)
-    AppArea.STOCK -> listOf(LocalWorkflow.INVENTORY, LocalWorkflow.RECEIVING)
-    AppArea.CATALOG -> listOf(LocalWorkflow.CATALOG)
-    AppArea.PURCHASING -> listOf(LocalWorkflow.PURCHASING, LocalWorkflow.RECEIVING)
-    AppArea.REPORTS -> listOf(LocalWorkflow.REPORTS)
-    AppArea.PEOPLE -> listOf(LocalWorkflow.PEOPLE)
-    AppArea.DEVICES -> listOf(LocalWorkflow.DEVICES)
-    else -> listOf(LocalWorkflow.SETUP)
-}
-
-@Composable
-internal fun localProblem(problem: LocalServiceProblem): String = when (problem) {
-    LocalServiceProblem.NOT_CONFIGURED -> copy(Copy.LOCAL_NOT_CONFIGURED)
-    LocalServiceProblem.NOT_IMPLEMENTED -> copy(Copy.LOCAL_NOT_IMPLEMENTED)
-    LocalServiceProblem.DENIED -> copy(Copy.LOCAL_DENIED)
-    LocalServiceProblem.SESSION_ENDED -> copy(Copy.LOCAL_SESSION_ENDED)
-    LocalServiceProblem.UNAVAILABLE -> copy(Copy.LOCAL_UNAVAILABLE)
-    LocalServiceProblem.STORAGE_UNCERTAIN -> copy(Copy.LOCAL_STORAGE_UNCERTAIN)
-    LocalServiceProblem.INVALID_INPUT -> copy(Copy.LOCAL_INVALID_INPUT)
-    LocalServiceProblem.RETRY_LATER -> copy(Copy.LOCAL_RETRY_LATER)
-    LocalServiceProblem.RETURN_CAPACITY_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The complete return record does not fit this read. No claim, entitlement or refund was shown as absent or zero.",
-        "لا يتسع هذا الفحص لسجل المرتجع الكامل. لم تُعرض المطالبة أو الاستحقاق أو المبالغ المستردة كغائبة أو صفرية."))
-    LocalServiceProblem.RETURN_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The return history or entitlement changed. Refresh from the first page; no different revisions were combined.",
-        "تغير سجل المرتجع أو الاستحقاق. حدّث القراءة من الصفحة الأولى؛ لم تُدمج مراجعات مختلفة."))
-    LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The complete purchasing history does not fit this read. Nothing was shown as empty, zero or matched. A bounded history/paging extension is required.",
-        "لا يتسع هذا الفحص لسجل الشراء الكامل. لم تُعرض البيانات كفارغة أو صفرية أو مطابقة. يلزم دعم قراءة السجل على أجزاء محدودة."))
-    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> LocalAppLanguage.current.text(LocalText(
-        "The invoice match source is unavailable. Retry the saved request when the source is available.",
-        "مصدر مطابقة الفاتورة غير متاح. أعد محاولة الطلب المحفوظ عند توفر المصدر."))
-    LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
-    LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
-    LocalServiceProblem.REPORT_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The branch read revision changed. This page was discarded; restart from the first page. No pages were combined.",
-        "تغيرت مراجعة قراءة الفرع. أُهملت هذه الصفحة؛ ابدأ من الصفحة الأولى. لم تُدمج الصفحات."))
-    LocalServiceProblem.CASH_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The cash-session revision changed. Refresh from the first page before continuing; no count or revision was guessed or combined.",
-        "تغيرت مراجعة الجلسة النقدية. حدّث القراءة من الصفحة الأولى قبل المتابعة؛ لم يُفترض أو يُدمج عد أو مراجعة."))
-    LocalServiceProblem.READ_RESTART_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The shared data changed. The view is restarting from its first page.",
-        "تغيرت البيانات المشتركة. يُعاد فتح العرض من صفحته الأولى."))
-    LocalServiceProblem.READ_CAPACITY_REQUIRED -> LocalAppLanguage.current.text(LocalText(
-        "The complete view exceeds the supported read capacity. Narrow the selection; no partial view was accepted.",
-        "يتجاوز العرض الكامل سعة القراءة المدعومة. حدد اختيارًا أضيق؛ لم يُقبل عرض جزئي."))
-}
-
-@Composable
-private fun workflowTitle(workflow: LocalWorkflow): String = when (workflow) {
-    LocalWorkflow.CHECKOUT -> copy(Copy.CASHIER)
-    LocalWorkflow.ORDERS -> copy(Copy.ORDERS)
-    LocalWorkflow.CASH -> copy(Copy.DRAWER)
-    LocalWorkflow.CATALOG -> copy(Copy.CATALOG)
-    LocalWorkflow.RECEIVING -> copy(Copy.RECEIVING)
-    LocalWorkflow.INVENTORY -> copy(Copy.STOCK)
-    LocalWorkflow.PURCHASING -> copy(Copy.PURCHASING)
-    LocalWorkflow.KITCHEN -> copy(Copy.KITCHEN_WORKFLOW)
-    LocalWorkflow.FULFILLMENT -> copy(Copy.FULFILLMENT)
-    LocalWorkflow.EXCEPTIONS -> copy(Copy.EXCEPTIONS)
-    LocalWorkflow.REPORTS -> copy(Copy.REPORTS)
-    LocalWorkflow.PEOPLE -> copy(Copy.PEOPLE)
-    LocalWorkflow.DEVICES -> copy(Copy.DEVICES)
-    LocalWorkflow.SETUP -> copy(Copy.SETUP)
-    LocalWorkflow.FOOD -> foodCopy(FoodCopy.TITLE)
-    LocalWorkflow.RETURNS -> LocalAppLanguage.current.text(LocalText("Returns & refunds", "المرتجعات والاسترداد"))
-}
+import com.ukkera.pos.app.resources.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -411,9 +182,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                 page.priceControls != null || page.food != null || page.openingAllocations != null ||
                 page.managerQuoteDetails != null || page.returnRights != null } == true) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Notice(LocalAppLanguage.current.text(LocalText(
-                    "This reports-only connection cannot continue an unrelated retained selection or operation. Review it through its compatible original workflow; its evidence has not been replaced or acknowledged.",
-                    "لا يمكن لاتصال التقارير فقط متابعة اختيار أو عملية محفوظة غير مرتبطة بالتقارير. راجعها عبر مسارها الأصلي المتوافق؛ لم يُستبدل دليلها أو يُؤكد استلام نتيجتها.")), caution = true)
+                Notice(posText(Res.string.pos_workflow_this_reports_only_connection_cannot_en, Res.string.pos_workflow_this_reports_only_connection_cannot_ar), caution = true)
                 LocalSessionAccessScreen(runtime, token)
             }
             return
@@ -503,47 +272,35 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     if (!active) return
     if (invoiceOnly && !controller.invoiceWorkspaceCompatible()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(if (invoiceMatchingOnly) LocalText(
-                "This matching-only connection cannot continue the retained selection, draft or other original work. Review it through its compatible original workflow. Its original identity and evidence remain retained; nothing was submitted or acknowledged here.",
-                "لا يمكن لاتصال المطابقة فقط متابعة الاختيار أو المسودة المحفوظة أو العمل الأصلي الآخر. راجعه عبر مساره الأصلي المتوافق. تبقى هويته وأدلته الأصلية محفوظة؛ ولم يُرسل شيء أو يُؤكد استلام نتيجة هنا.") else LocalText(
-                "This capture-only connection cannot continue the retained selection, draft or other original work. Review it through its compatible original workflow. Its original identity and evidence remain retained; nothing was submitted or acknowledged here.",
-                "لا يمكن لاتصال الحفظ فقط متابعة الاختيار أو المسودة المحفوظة أو العمل الأصلي الآخر. راجعه عبر مساره الأصلي المتوافق. تبقى هويته وأدلته الأصلية محفوظة؛ ولم يُرسل شيء أو يُؤكد استلام نتيجة هنا.")), caution = true)
+            Notice(LocalAppLanguage.current.text(if (invoiceMatchingOnly) posLocalText(Res.string.pos_workflow_this_matching_only_connection_cannot_en, Res.string.pos_workflow_this_matching_only_connection_cannot_ar) else posLocalText(Res.string.pos_workflow_this_capture_only_connection_cannot_en, Res.string.pos_workflow_this_capture_only_connection_cannot_ar)), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
     }
     if (foodTableAssignmentsOnly && !controller.foodTableAssignmentWorkspaceCompatible()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or request through its compatible original workflow. This table-assignment connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال تعيين الطاولات هذا متابعته. يبقى دليله الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_re_en, Res.string.pos_workflow_review_this_retained_selection_or_re_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
     }
     if (foodChecksOnly && !controller.foodCheckWorkspaceCompatible()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or request through its compatible original workflow. This food-check connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال طلبات الطعام هذا متابعته. يبقى دليله الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_re_44a97d_en, Res.string.pos_workflow_review_this_retained_selection_or_re_44a97d_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
     }
     if (foodCashFinancialOnly && !controller.foodCashFinancialWorkspaceCompatible()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "This financial-only connection cannot continue the retained selection, physical action or incompatible original request. Review it through its compatible original workflow. Its original identity and evidence remain retained; nothing was submitted or acknowledged here.",
-                "لا يمكن لاتصال الإجراءات المالية فقط متابعة الاختيار المحفوظ أو الإجراء الفعلي أو الطلب الأصلي غير المتوافق. راجعه عبر مساره الأصلي المتوافق. تبقى هويته وأدلته الأصلية محفوظة؛ ولم يُرسل شيء أو يُؤكد استلام نتيجة هنا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_this_financial_only_connection_canno_en, Res.string.pos_workflow_this_financial_only_connection_canno_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
     }
     if (paymentCorrectionsOnly && !controller.paymentCorrectionWorkspaceCompatible()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or request through its compatible original workflow. This historical payment correction connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال تصحيح تصنيف المدفوعات التاريخية هذا متابعته. يبقى دليله الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_en, Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
@@ -566,9 +323,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             state.pricePreview != null || state.foodPricePreview != null || state.actionApproval != null ||
             state.purchasingDocuments.hasDraft)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or request through its compatible original workflow. This kitchen connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال المطبخ هذا متابعته. يبقى دليله الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_re_969c24_en, Res.string.pos_workflow_review_this_retained_selection_or_re_969c24_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
@@ -582,9 +337,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         // Do not reinterpret a retained unrelated editor/selection as a new supplier request.
         // Its input and durable originals remain with their owners; no replacement is minted.
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "The retained selection or draft is outside this supplier-only connection. It cannot be continued here; its evidence has not been replaced or acknowledged. Use a compatible original workflow to review it.",
-                "الاختيار أو المسودة المحفوظة خارج نطاق اتصال الموردين فقط. لا يمكن متابعتها هنا؛ لم يُستبدل دليلها أو يُؤكد استلام نتيجتها. استخدم المسار الأصلي المتوافق لمراجعتها.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_the_retained_selection_or_draft_is_o_en, Res.string.pos_workflow_the_retained_selection_or_draft_is_o_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
@@ -602,9 +355,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             state.referencePicker?.source?.kind?.let { it != LocalRecordKind.WAREHOUSE } == true ||
             state.actionApproval != null || state.purchasingDocuments.hasDraft)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or draft through its compatible original workflow. This warehouse connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو المسودة المحفوظة عبر مسارها الأصلي المتوافق. لا يمكن لاتصال المخازن هذا متابعتها. يبقى دليلها الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_dr_en, Res.string.pos_workflow_review_this_retained_selection_or_dr_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
@@ -631,9 +382,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             state.referencePicker?.source?.let { it.kind != LocalRecordKind.WAREHOUSE || it.excludedId == null } == true ||
             state.actionApproval != null || state.purchasingDocuments.hasDraft || state.openingCounts != null)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Notice(LocalAppLanguage.current.text(LocalText(
-                "Review this retained selection or request through its compatible original workflow. This stock-transfer connection cannot continue it. Its original evidence remains retained.",
-                "راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال نقل المخزون هذا متابعته. يبقى دليله الأصلي محفوظًا.")), caution = true)
+            Notice(posText(Res.string.pos_workflow_review_this_retained_selection_or_re_edb5a2_en, Res.string.pos_workflow_review_this_retained_selection_or_re_edb5a2_ar), caution = true)
             LocalSessionAccessScreen(runtime, token)
         }
         return
@@ -769,26 +518,17 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                         val kgText = formatMicroKg(decoded.weightKg.scaled)
-                        workflowScanBanner = language.text(LocalText(
-                            "Scale weight label decoded: PLU ${decoded.itemCode} · $kgText kg (${decoded.weightGrams} g)",
-                            "تمت قراءة ملصق وزن الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066$kgText kg\u2069",
-                        )) to false
+                        workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_en, Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_ar, decoded.itemCode, kgText, decoded.weightGrams) to false
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
-                        workflowScanBanner = language.text(LocalText(
-                            "Scale price label decoded: PLU ${decoded.itemCode} · minor units ${decoded.priceMinor}",
-                            "تمت قراءة ملصق سعر الميزان: رمز الصنف \u2066${decoded.itemCode}\u2069 · \u2066${decoded.priceMinor}\u2069",
-                        )) to false
+                        workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_scale_price_label_decoded_plu_minor_en, Res.string.pos_workflow_scale_price_label_decoded_plu_minor_ar, decoded.itemCode, decoded.priceMinor) to false
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.Rejected -> {
-                        workflowScanBanner = language.text(LocalText(
-                            "Barcode / scale label rejected (${decoded.code}): ${decoded.detail}",
-                            "تم رفض الباركود أو ملصق الميزان (\u2066${decoded.code}\u2069): ${decoded.detail}",
-                        )) to true
+                        workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_barcode_scale_label_rejected_en, Res.string.pos_workflow_barcode_scale_label_rejected_ar, decoded.code, decoded.detail) to true
                     }
                 }
             } else {
@@ -861,9 +601,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val savedOperationsBody: @Composable ColumnScope.() -> Unit = {
         if (state.recoveryRequired) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true)
         state.pendingProblem?.let { Notice(localProblem(it), caution = true) }
-        if (invoiceOnly && state.pendingProblem != null) Notice(language.text(LocalText(
-            "Saved-history availability is unresolved. Other original work must be recovered through its compatible workflow; this profile does not discard it or report an empty successful scan.",
-            "توفر السجل المحفوظ غير محسوم. يجب استرداد العمل الأصلي الآخر عبر مساره المتوافق؛ ولا يتجاهله هذا النمط أو يعرض فحصًا ناجحًا فارغًا.")), caution = true)
+        if (invoiceOnly && state.pendingProblem != null) Notice(posText(Res.string.pos_workflow_saved_history_availability_is_unreso_en, Res.string.pos_workflow_saved_history_availability_is_unreso_ar), caution = true)
         if (state.pendingLoaded && state.pending.isEmpty() && state.pendingCursor == null && state.pendingPageIsFirst)
             Text(copy(Copy.NO_PENDING), style = MaterialTheme.typography.bodySmall, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -880,12 +618,12 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         }
         OutlinedTextField(value = state.originalLookupInput,
             onValueChange = { controller.changeOriginalOperationId(it, token) },
-            label = { Text(language.text(LocalText("Original operation ID", "معرّف العملية الأصلية"))) },
+            label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
             enabled = !localBusy, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = { controller.lookupOriginal(token) },
             enabled = !localBusy && state.canLookupOriginal,
             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-            Text(language.text(LocalText("Look up original result", "استرجاع النتيجة الأصلية")))
+            Text(posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar))
         }
         state.originalLookupProblem?.let { Notice(localProblem(it), caution = true) }
     }
@@ -908,18 +646,16 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeading(when {
-                        invoiceMatchingOnly -> language.text(LocalText("Captured invoice matching and payable recognition", "مطابقة الفاتورة المحفوظة وإثبات المستحق"))
-                        invoiceCaptureOnly -> language.text(LocalText("Supplier invoice claim capture", "حفظ مطالبة فاتورة المورد"))
-                        supplierOnly -> language.text(LocalText("Suppliers", "الموردون"))
-                        warehouseOnly -> language.text(LocalText("Warehouses", "المخازن"))
-                        stockTransfersOnly -> language.text(LocalText("Same-branch stock transfers", "نقل المخزون داخل الفرع"))
-                        paymentCorrectionsOnly -> language.text(LocalText("Historical payment classification", "تصنيف المدفوعات التاريخية"))
-                        foodCashFinancialOnly -> language.text(LocalText("Food collection accounting and original recovery", "محاسبة تحصيل الطعام واسترداد النتائج الأصلية"))
-                        foodTableAssignmentsOnly -> language.text(LocalText("Managed table assignment", "تعيين الطاولة المُدارة"))
+                        invoiceMatchingOnly -> posText(Res.string.pos_workflow_captured_invoice_matching_and_payabl_en, Res.string.pos_workflow_captured_invoice_matching_and_payabl_ar)
+                        invoiceCaptureOnly -> posText(Res.string.pos_workflow_supplier_invoice_claim_capture_en, Res.string.pos_workflow_supplier_invoice_claim_capture_ar)
+                        supplierOnly -> posText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
+                        warehouseOnly -> posText(Res.string.pos_workflow_warehouses_en, Res.string.pos_workflow_warehouses_ar)
+                        stockTransfersOnly -> posText(Res.string.pos_workflow_same_branch_stock_transfers_en, Res.string.pos_workflow_same_branch_stock_transfers_ar)
+                        paymentCorrectionsOnly -> posText(Res.string.pos_workflow_historical_payment_classification_en, Res.string.pos_workflow_historical_payment_classification_ar)
+                        foodCashFinancialOnly -> posText(Res.string.pos_workflow_food_collection_accounting_and_origi_en, Res.string.pos_workflow_food_collection_accounting_and_origi_ar)
+                        foodTableAssignmentsOnly -> posText(Res.string.pos_workflow_managed_table_assignment_en, Res.string.pos_workflow_managed_table_assignment_ar)
                         else -> workflowTitle(state.workflow)
-                    }, if (paymentCorrectionsOnly) language.text(LocalText(
-                        "Look up the original sale, select its payment and review linked historical classifications.",
-                        "ابحث عن البيع الأصلي واختر دفعه وراجع التصنيفات التاريخية المرتبطة.")) else null)
+                    }, if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_look_up_the_original_sale_select_its_en, Res.string.pos_workflow_look_up_the_original_sale_select_its_ar) else null)
                     if (area == AppArea.CASHIER && advancedCheckoutMode &&
                         runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED) {
                         OutlinedButton(
@@ -931,7 +667,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) {
-                            Text(language.text(LocalText("Back to fast register", "العودة إلى الكاشير السريع")))
+                            Text(posText(Res.string.pos_workflow_back_to_fast_register_en, Res.string.pos_workflow_back_to_fast_register_ar))
                         }
                     }
                     if (area == AppArea.SETUP && !warehouseOnly) OutlinedButton(
@@ -939,58 +675,30 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(language.text(LocalText(
-                            "Installed setup acknowledgement, checkpoints and go-live",
-                            "تأكيد الإعداد المثبت ونقاط التحقق وبدء العمل")))
+                        Text(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar))
                     }
-                    if (paymentCorrectionsOnly) Notice(language.text(LocalText(
-                        "Enter payment-correction:SALE_UUID, then select the original payment to review its history. The correction records a historical classification with exact original identifiers, amount, reason and evidence. Save and submit separately, then recover and acknowledge the original result. Current Master permission is required for every read and operation.",
-                        "أدخل payment-correction:SALE_UUID ثم اختر الدفع الأصلي لمراجعة سجله. يسجل التصحيح تصنيفًا تاريخيًا بالمعرفات والمبلغ والسبب والإثبات الأصلية الدقيقة. احفظ وأرسل في خطوتين منفصلتين ثم استرد النتيجة الأصلية وأكد استلامها. تتطلب كل قراءة وعملية إذنًا حاليًا من الجهاز الرئيسي.")))
-                    if (supplierOnly) Notice(language.text(LocalText(
-                        "Supplier directory only. Each page is a fresh current read; changes, original recovery and acknowledgement require their own current Master authorization. Other purchasing and physical workflows are unavailable on this connection.",
-                        "دليل الموردين فقط. كل صفحة قراءة حالية جديدة؛ ويتطلب التعديل واستعادة العملية الأصلية وتأكيد استلام النتيجة إذنًا ساريًا خاصًا من الجهاز الرئيسي. لا تتوفر مسارات الشراء الأخرى أو الإجراءات الفعلية على هذا الاتصال.")))
-                    if (invoiceCaptureOnly) Notice(language.text(LocalText(
-                        "Capture the supplier's actual goods, amounts and literal references. An existing purchase order is optional context. Review and save, then submit separately; recover and acknowledge the same original result. Captured claims remain unmatched and unapproved and create no receipt, stock, recognized payable or payment. Reads, costs, capture and recovery each require current Master permission. Other purchasing, configuration and physical workflows are unavailable on this connection.",
-                        "احفظ بضاعة المورد ومبالغه ومراجعه النصية الفعلية. أمر الشراء الموجود سياق اختياري. راجع واحفظ ثم أرسل في خطوة منفصلة؛ واستعد النتيجة الأصلية نفسها وأكد استلامها. تبقى المطالبة غير مطابقة وغير معتمدة ولا تنشئ استلامًا أو مخزونًا أو مستحقًا معترفًا به أو دفعًا. تتطلب القراءة والتكلفة والحفظ والاسترداد إذنًا حاليًا من الجهاز الرئيسي لكل منها. لا تتوفر مسارات الشراء الأخرى أو الإعداد أو الإجراءات الفعلية على هذا الاتصال.")))
-                    if (invoiceMatchingOnly) Notice(language.text(LocalText(
-                        "Select a captured invoice and the exact accepted goods from its approved purchase order and receipt. Review and save the original request, then submit separately; recover and acknowledge the same original result. Matching authority is checked against the full original supplier claim, not only this slice. Reads, costs, matching and recovery each need current Master permission. This does not alter the original claim, approve discrepancies, move stock or pay the supplier. Capture, legacy matching, credit, settlement, configuration and physical workflows are unavailable on this connection.",
-                        "اختر فاتورة محفوظة والبضاعة المقبولة الدقيقة من أمر شرائها المعتمد والاستلام. راجع الطلب الأصلي واحفظه ثم أرسله في خطوة منفصلة؛ واستعد نتيجته الأصلية نفسها وأكد استلامها. تُفحص صلاحية المطابقة مقابل مطالبة المورد الأصلية كاملة، لا هذا الجزء فقط. تتطلب القراءة والتكلفة والمطابقة والاسترداد إذنًا حاليًا من الجهاز الرئيسي لكل منها. لا يغير ذلك المطالبة الأصلية ولا يعتمد فروقًا ولا ينقل مخزونًا ولا يدفع للمورد. لا يتوفر على هذا الاتصال الحفظ أو المطابقة القديمة أو إشعارات الدائن أو التسوية أو الإعداد أو الإجراءات الفعلية.")))
-                    if (warehouseOnly) Notice(language.text(LocalText(
-                        "Browse the warehouse directory, create a warehouse or rename the selected warehouse. Each page and operation requires current Master permission. Recover and acknowledge the saved original result before starting another change. Warehouse retirement requires a separate procedure.",
-                        "تصفح دليل المخازن وأنشئ مخزنًا أو أعد تسمية المخزن المختار. تتطلب كل صفحة وعملية إذنًا ساريًا من الجهاز الرئيسي. استعد النتيجة الأصلية المحفوظة وأكد استلامها قبل بدء تعديل آخر. يتطلب إيقاف المخزن إجراءً منفصلًا.")))
-                    if (stockTransfersOnly) Notice(language.text(LocalText(
-                        "Select an item, then its exact position and an active destination warehouse. Review quantity and reason before saving the immutable transfer. Recover and acknowledge its original result before starting another transfer. Costs and value history require separate permission.",
-                        "اختر صنفًا ثم موضعه الدقيق ومخزنًا وجهة نشطًا. راجع الكمية والسبب قبل حفظ طلب النقل غير القابل للتعديل. استعد نتيجته الأصلية وأكد استلامها قبل بدء نقل آخر. تتطلب التكاليف وتاريخ القيمة صلاحية منفصلة.")))
-                    if (kitchenOnly) Notice(language.text(LocalText(
-                        "Choose your station and a task. Review Start or Ready, then separately Stage and Submit the original request. Recover and acknowledge its original result before starting another operation. Station discovery and task access require separate current Master permissions.",
-                        "اختر محطتك ومهمة. راجع بدء التحضير أو الجاهزية، ثم احفظ الطلب الأصلي وأرسله في خطوتين منفصلتين. استعد نتيجته الأصلية وأكد استلامها قبل بدء عملية أخرى. يتطلب اكتشاف المحطات والوصول إلى المهام صلاحيات حالية مستقلة من الجهاز الرئيسي.")))
-                    if (foodChecksOnly) Notice(language.text(LocalText(
-                        "Browse your own checks, open an empty unpaid draft and add quoted menu selections to the selected check. Review and save before a separate submission; recover and acknowledge the saved original result. Draft/Add can remain available when kitchen sending is unavailable, subject to current Master permission and source checks. Saving does not reserve or issue stock, start kitchen work or take payment.",
-                        "تصفح طلباتك وافتح مسودة فارغة غير مدفوعة وأضف اختيارات القائمة بعرض سعر إلى الطلب المختار. راجع الطلب واحفظه قبل إرساله في خطوة منفصلة، ثم استعد نتيجته الأصلية المحفوظة وأكد استلامها. قد تتاح المسودة والإضافة عند تعذر الإرسال للمطبخ، وفقًا للإذن الحالي وفحص المصادر من الجهاز الرئيسي. لا يحجز الحفظ مخزونًا أو يصرفه ولا يبدأ عمل المطبخ أو يستلم مدفوعات.")))
-                    if (foodCashFinancialOnly) Notice(language.text(LocalText(
-                        "Use an explicitly selected new financial connection to begin a collection, apply an already retained native payment original, or finalize exact paid coverage. Review and save before separate Submit; recover and acknowledge the same original result. Current Master order, stock discovery, payment-original, monetary and receipt permissions remain independent. This does not upgrade a FOOD_CHECKS connection or provide a fresh physical cash instruction.",
-                        "استخدم اتصالًا ماليًا جديدًا مختارًا صراحةً لبدء تحصيل أو تطبيق واقعة دفع أصلية محفوظة بالفعل من المصدر الأصلي أو إتمام التغطية المدفوعة الدقيقة. راجع واحفظ قبل الإرسال المنفصل، ثم استعد النتيجة الأصلية نفسها وأكد استلامها. تبقى صلاحيات الطلب واكتشاف المخزون وواقعة الدفع الأصلية والإجراءات المالية والإيصال الحالية من الجهاز الرئيسي مستقلة. لا يرقي هذا اتصال FOOD_CHECKS ولا يوفر تعليمات لتحصيل نقدي فعلي جديد.")))
-                    if (foodTableAssignmentsOnly) Notice(language.text(LocalText(
-                        "Read your own check and its current managed table assignment, then choose an active destination. Review and save the exact assignment before submitting separately. Recover and acknowledge its original result before starting another change. Check reads, directory reads, assignment and recovery each require current Master permission.",
-                        "اقرأ طلبك وتعيين طاولته المُدارة الحالي، ثم اختر وجهة مفعّلة. راجع التعيين الدقيق واحفظه قبل الإرسال في خطوة منفصلة. استعد نتيجته الأصلية وأكد استلامها قبل بدء تعديل آخر. تتطلب قراءة الطلب والدليل والتعيين والاسترداد صلاحيات حالية من الجهاز الرئيسي لكل منها.")))
+                    if (paymentCorrectionsOnly) Notice(posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar))
+                    if (supplierOnly) Notice(posText(Res.string.pos_workflow_supplier_directory_only_each_page_is_en, Res.string.pos_workflow_supplier_directory_only_each_page_is_ar))
+                    if (invoiceCaptureOnly) Notice(posText(Res.string.pos_workflow_capture_the_supplier_s_actual_goods_en, Res.string.pos_workflow_capture_the_supplier_s_actual_goods_ar))
+                    if (invoiceMatchingOnly) Notice(posText(Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_en, Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_ar))
+                    if (warehouseOnly) Notice(posText(Res.string.pos_workflow_browse_the_warehouse_directory_creat_en, Res.string.pos_workflow_browse_the_warehouse_directory_creat_ar))
+                    if (stockTransfersOnly) Notice(posText(Res.string.pos_workflow_select_an_item_then_its_exact_positi_en, Res.string.pos_workflow_select_an_item_then_its_exact_positi_ar))
+                    if (kitchenOnly) Notice(posText(Res.string.pos_workflow_choose_your_station_and_a_task_revie_en, Res.string.pos_workflow_choose_your_station_and_a_task_revie_ar))
+                    if (foodChecksOnly) Notice(posText(Res.string.pos_workflow_browse_your_own_checks_open_an_empty_en, Res.string.pos_workflow_browse_your_own_checks_open_an_empty_ar))
+                    if (foodCashFinancialOnly) Notice(posText(Res.string.pos_workflow_use_an_explicitly_selected_new_finan_en, Res.string.pos_workflow_use_an_explicitly_selected_new_finan_ar))
+                    if (foodTableAssignmentsOnly) Notice(posText(Res.string.pos_workflow_read_your_own_check_and_its_current_en, Res.string.pos_workflow_read_your_own_check_and_its_current_ar))
                     if (state.attachmentReviewRequired) {
-                        Notice(language.text(if (state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS) LocalText(
-                            "Session renewed. Private unsaved document form and file data were cleared. Durable saved sources remain with the original actor. Reload current access, then explicitly resume the same saved source; no transfer was started automatically.",
-                            "جُددت الجلسة ومُسحت بيانات النموذج والملف الخاصة غير المحفوظة. تبقى المصادر المحفوظة بشكل دائم مع الموظف الأصلي. أعد قراءة الصلاحيات الحالية ثم استأنف المصدر المحفوظ نفسه صراحةً؛ لم يبدأ أي نقل تلقائيًا.") else LocalText(
-                            "Session renewed. Your draft and original request IDs were kept, but old instructions and read results were retired. Reload current access, review the draft, then explicitly continue the SAME saved request. Nothing was submitted automatically.",
-                            "جُددت الجلسة وحُفظت المسودة ومعرفات الطلبات الأصلية، لكن انتهت التعليمات ونتائج القراءة القديمة. أعد قراءة الصلاحيات الحالية وراجع المسودة، ثم تابع الطلب المحفوظ نفسه صراحةً. لم يُرسل أي طلب تلقائيًا.")), caution = true)
+                        Notice(language.text(if (state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS) posLocalText(Res.string.pos_workflow_session_renewed_private_unsaved_docu_en, Res.string.pos_workflow_session_renewed_private_unsaved_docu_ar) else posLocalText(Res.string.pos_workflow_session_renewed_your_draft_and_origi_en, Res.string.pos_workflow_session_renewed_your_draft_and_origi_ar)), caution = true)
                         OutlinedButton(onClick = { controller.reviewAttachment(token) }, enabled = !state.working,
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                            Text(language.text(LocalText("Reload current access and saved requests", "إعادة قراءة الصلاحيات الحالية والطلبات المحفوظة")))
+                            Text(posText(Res.string.pos_workflow_reload_current_access_and_saved_requ_en, Res.string.pos_workflow_reload_current_access_and_saved_requ_ar))
                         }
                         state.formInput?.let { input ->
-                            if (state.readProblem == LocalServiceProblem.INVALID_INPUT) Notice(language.text(LocalText(
-                                "The current form or its source rows cannot be safely rebound. Your editable unsaved input and original line IDs were kept separately; old read-only values will not be reused. Reload compatible current data, or explicitly discard this input.",
-                                "لا يمكن ربط النموذج الحالي أو أسطر مصادره بأمان. حُفظت المدخلات القابلة للتحرير ومعرفات الأسطر الأصلية منفصلةً؛ ولن تُستخدم القيم القديمة للقراءة فقط. أعد قراءة بيانات حالية متوافقة، أو احذف هذه المدخلات صراحةً.")), caution = true)
+                            if (state.readProblem == LocalServiceProblem.INVALID_INPUT) Notice(posResolvedText(language, Res.string.pos_workflow_the_current_form_or_its_source_rows_en, Res.string.pos_workflow_the_current_form_or_its_source_rows_ar), caution = true)
                             OutlinedButton(onClick = {
                                 if (input.dirty) discardForm = true else controller.discardForm(token)
                             }, enabled = !state.working && state.operationId == null, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                                Text(language.text(LocalText("Discard unsaved input", "حذف المدخلات غير المحفوظة")))
+                                Text(posResolvedText(language, Res.string.pos_workflow_discard_unsaved_input_en, Res.string.pos_workflow_discard_unsaved_input_ar))
                             }
                         }
                     }
@@ -1000,12 +708,12 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                 runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
                             ) {
                                 language.text(when {
-                                    state.search.startsWith("handoff:") -> LocalText("Incoming handoff", "تسليم وارد")
-                                    state.search.startsWith("manager:") -> LocalText("Manager review", "مراجعة المدير")
-                                    state.search.startsWith("reassign:") -> LocalText("Reassign order", "إعادة إسناد طلب")
-                                    state.search.startsWith("payment-correction:") -> LocalText("Payment correction", "تصحيح الدفع")
-                                    state.search.startsWith("customer-receipt:") -> LocalText("Goods receipt", "استلام البضاعة")
-                                    else -> LocalText("My open orders", "طلباتي المفتوحة")
+                                    state.search.startsWith("handoff:") -> posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar)
+                                    state.search.startsWith("manager:") -> posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)
+                                    state.search.startsWith("reassign:") -> posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar)
+                                    state.search.startsWith("payment-correction:") -> posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)
+                                    state.search.startsWith("customer-receipt:") -> posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar)
+                                    else -> posLocalText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar)
                                 })
                             } else {
                                 workflowTitle(state.workflow)
@@ -1025,7 +733,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     selected = showCompactSections,
                                     enabled = !localBusy && state.form == null && !state.formFrozen,
                                     onClick = { showCompactSections = !showCompactSections },
-                                    label = language.text(LocalText("More filters & sections", "الأقسام والفلاتر")),
+                                    label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
                                     leadingGlyph = if (showCompactSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                                 )
                             }
@@ -1177,22 +885,19 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     enabled = !localBusy && !state.formFrozen,
                                     onClick = { controller.selectReturns(state.returnQuery.copy(section = section), token) },
                                     label = language.text(when (section) {
-                                        LocalReturnSection.CASES -> LocalText("My returns", "مرتجعاتي")
+                                        LocalReturnSection.CASES -> posLocalText(Res.string.pos_workflow_my_returns_en, Res.string.pos_workflow_my_returns_ar)
                                         LocalReturnSection.RECEIPTS -> if (customerReceiptsOnly)
-                                            LocalText("Original goods-receipt observations", "ملاحظات استلام البضاعة الأصلية")
-                                        else LocalText("Find receipt", "البحث عن إيصال")
+                                            posLocalText(Res.string.pos_workflow_original_goods_receipt_observations_en, Res.string.pos_workflow_original_goods_receipt_observations_ar)
+                                        else posLocalText(Res.string.pos_workflow_find_receipt_en, Res.string.pos_workflow_find_receipt_ar)
                                     }),
                                 )
                             }
                         }
                         Text(language.text(if (customerReceiptsOnly)
-                            LocalText("Inspect original counter receipt records by paid sale ID below. Read-only evidence; eligibility is verified before any refund is issued.",
-                                "اعرض سجلات استلام البضاعة الأصلية بمعرف البيع المدفوع أدناه. دليل للقراءة فقط؛ يتم التحقق من الأهلية قبل صرف أي مبلغ مسترد.")
+                            posLocalText(Res.string.pos_workflow_inspect_original_counter_receipt_rec_en, Res.string.pos_workflow_inspect_original_counter_receipt_rec_ar)
                         else if (state.returnQuery.section == LocalReturnSection.RECEIPTS)
-                            LocalText("Enter the original sale ID below to review receipt details. Eligibility is verified before any refund is issued.",
-                                "أدخل معرف البيع الأصلي أدناه لمراجعة تفاصيل الإيصال. يتم التحقق من الأهلية قبل صرف أي مبلغ مسترد.")
-                        else LocalText("Eligibility is verified before any refund is issued.",
-                            "يتم التحقق من الأهلية قبل صرف أي مبلغ مسترد.")),
+                            posLocalText(Res.string.pos_workflow_enter_the_original_sale_id_below_to_en, Res.string.pos_workflow_enter_the_original_sale_id_below_to_ar)
+                        else posLocalText(Res.string.pos_workflow_eligibility_is_verified_before_any_r_en, Res.string.pos_workflow_eligibility_is_verified_before_any_r_ar)),
                             style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     if (customerReceiptsOnly || (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS)) {
@@ -1259,20 +964,20 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         val secondaryPurchasingSections = purchasingSections.filter { it !in primaryPurchasingSections }
                         val purchasingSectionLabel: (LocalPurchasingSection) -> String = { section ->
                             language.text(when (section) {
-                                LocalPurchasingSection.SUPPLIERS -> LocalText("Suppliers", "الموردون")
-                                LocalPurchasingSection.RECEIVING_ALLOWANCES -> LocalText("Allowances", "سماح الاستلام")
-                                LocalPurchasingSection.REQUISITIONS -> LocalText("Requisitions", "طلبات الشراء")
+                                LocalPurchasingSection.SUPPLIERS -> posLocalText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
+                                LocalPurchasingSection.RECEIVING_ALLOWANCES -> posLocalText(Res.string.pos_workflow_allowances_en, Res.string.pos_workflow_allowances_ar)
+                                LocalPurchasingSection.REQUISITIONS -> posLocalText(Res.string.pos_workflow_requisitions_en, Res.string.pos_workflow_requisitions_ar)
                                 LocalPurchasingSection.ORDERS -> if (invoiceCaptureOnly)
-                                    LocalText("Existing PO context", "سياق أمر شراء موجود")
-                                else if (invoiceMatchingOnly) LocalText("Purchase orders (read only)", "أوامر الشراء (قراءة فقط)")
-                                else LocalText("Purchase orders", "أوامر الشراء")
-                                LocalPurchasingSection.INVOICES -> LocalText("Supplier invoices", "فواتير الموردين")
-                                LocalPurchasingSection.PAYABLES -> LocalText("Payables", "المستحقات")
-                                LocalPurchasingSection.NON_CASH_SETTLEMENTS -> LocalText("Bank & cheques", "شيكات وتحويلات")
-                                LocalPurchasingSection.ADVANCES -> LocalText("Advances", "الدفعات المقدمة")
-                                LocalPurchasingSection.OPENING_OBLIGATIONS -> LocalText("Opening debt", "ديون افتتاحية")
-                                LocalPurchasingSection.SUPPLIER_RETURNS -> LocalText("Supplier returns", "مرتجعات الموردين")
-                                LocalPurchasingSection.DOCUMENTS -> LocalText("Original supplier documents", "مستندات المورد الأصلية")
+                                    posLocalText(Res.string.pos_workflow_existing_po_context_en, Res.string.pos_workflow_existing_po_context_ar)
+                                else if (invoiceMatchingOnly) posLocalText(Res.string.pos_workflow_purchase_orders_read_only_en, Res.string.pos_workflow_purchase_orders_read_only_ar)
+                                else posLocalText(Res.string.pos_workflow_purchase_orders_en, Res.string.pos_workflow_purchase_orders_ar)
+                                LocalPurchasingSection.INVOICES -> posLocalText(Res.string.pos_workflow_supplier_invoices_en, Res.string.pos_workflow_supplier_invoices_ar)
+                                LocalPurchasingSection.PAYABLES -> posLocalText(Res.string.pos_workflow_payables_en, Res.string.pos_workflow_payables_ar)
+                                LocalPurchasingSection.NON_CASH_SETTLEMENTS -> posLocalText(Res.string.pos_workflow_bank_cheques_en, Res.string.pos_workflow_bank_cheques_ar)
+                                LocalPurchasingSection.ADVANCES -> posLocalText(Res.string.pos_workflow_advances_en, Res.string.pos_workflow_advances_ar)
+                                LocalPurchasingSection.OPENING_OBLIGATIONS -> posLocalText(Res.string.pos_workflow_opening_debt_en, Res.string.pos_workflow_opening_debt_ar)
+                                LocalPurchasingSection.SUPPLIER_RETURNS -> posLocalText(Res.string.pos_workflow_supplier_returns_en, Res.string.pos_workflow_supplier_returns_ar)
+                                LocalPurchasingSection.DOCUMENTS -> posLocalText(Res.string.pos_workflow_original_supplier_documents_en, Res.string.pos_workflow_original_supplier_documents_ar)
                             })
                         }
                         FlowRow(
@@ -1295,12 +1000,9 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     enabled = !localBusy && !state.formFrozen,
                                     onClick = { showAllPurchasingSections = !showAllPurchasingSections },
                                     label = if (showAllPurchasingSections) {
-                                        language.text(LocalText("Fewer purchasing", "أدوات أقل"))
+                                        posText(Res.string.pos_workflow_fewer_purchasing_en, Res.string.pos_workflow_fewer_purchasing_ar)
                                     } else {
-                                        language.text(LocalText(
-                                            "More purchasing ($remainingCount)",
-                                            "أدوات مشتريات أخرى (${language.digits(remainingCount.toString())})",
-                                        ))
+                                        posText(Res.string.pos_workflow_more_purchasing_en, Res.string.pos_workflow_more_purchasing_ar, remainingCount, language.digits(remainingCount.toString()))
                                     },
                                     leadingGlyph = if (showAllPurchasingSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                                 )
@@ -1335,7 +1037,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        language.text(LocalText("Display filter", "خيار العرض")),
+                                        posText(Res.string.pos_workflow_display_filter_en, Res.string.pos_workflow_display_filter_ar),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Muted,
                                     )
@@ -1348,7 +1050,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                                 token,
                                             )
                                         },
-                                        label = language.text(LocalText("Include costs", "عرض التكلفة")),
+                                        label = posText(Res.string.pos_workflow_include_costs_en, Res.string.pos_workflow_include_costs_ar),
                                     )
                                 }
                             }
@@ -1362,10 +1064,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             val filters = listOf(
-                                "" to LocalText("All exceptions", "جميع الاستثناءات"),
-                                "cash" to LocalText("Cash & variances", "النقدية والفروقات"),
-                                "payments" to LocalText("Payments & refunds", "المدفوعات والمرتجعات"),
-                                "orders" to LocalText("Orders & claims", "الطلبات والمطالبات"),
+                                "" to posLocalText(Res.string.pos_workflow_all_exceptions_en, Res.string.pos_workflow_all_exceptions_ar),
+                                "cash" to posLocalText(Res.string.pos_workflow_cash_variances_en, Res.string.pos_workflow_cash_variances_ar),
+                                "payments" to posLocalText(Res.string.pos_workflow_payments_refunds_en, Res.string.pos_workflow_payments_refunds_ar),
+                                "orders" to posLocalText(Res.string.pos_workflow_orders_claims_en, Res.string.pos_workflow_orders_claims_ar),
                             )
                             filters.forEach { (code, label) ->
                                 PosChip(
@@ -1381,25 +1083,25 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         }
                     }
                     val searchLabel = when (state.workflow) {
-                        LocalWorkflow.CASH -> language.text(LocalText("Search drawers or shifts", "ابحث عن درج أو وردية"))
-                        LocalWorkflow.RECEIVING -> language.text(LocalText("Search deliveries, suppliers or serials", "ابحث عن تسليم أو مورد أو رقم تسلسلي"))
-                        LocalWorkflow.RETURNS -> language.text(LocalText("Search by receipt or return number", "ابحث برقم الإيصال أو الإرجاع"))
-                        LocalWorkflow.INVENTORY -> language.text(LocalText("Search stock, SKU or warehouse", "ابحث عن مخزون أو صنف أو مخزن"))
-                        LocalWorkflow.PURCHASING -> language.text(LocalText("Search suppliers, POs or invoices", "ابحث عن مورد أو أمر شراء أو فاتورة"))
-                        LocalWorkflow.EXCEPTIONS -> language.text(LocalText("Search exceptions, variances or IDs", "ابحث عن استثناء أو فارق أو معرّف"))
+                        LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
+                        LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
+                        LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
+                        LocalWorkflow.INVENTORY -> posText(Res.string.pos_workflow_search_stock_sku_or_warehouse_en, Res.string.pos_workflow_search_stock_sku_or_warehouse_ar)
+                        LocalWorkflow.PURCHASING -> posText(Res.string.pos_workflow_search_suppliers_pos_or_invoices_en, Res.string.pos_workflow_search_suppliers_pos_or_invoices_ar)
+                        LocalWorkflow.EXCEPTIONS -> posText(Res.string.pos_workflow_search_exceptions_variances_or_ids_en, Res.string.pos_workflow_search_exceptions_variances_or_ids_ar)
                         else -> copy(Copy.LOCAL_SEARCH)
                     }
                     val searchPlaceholder = language.text(when (state.workflow) {
-                        LocalWorkflow.ORDERS -> LocalText("Order number or customer", "رقم الطلب أو العميل")
-                        LocalWorkflow.RETURNS -> LocalText("Receipt or return number", "رقم الإيصال أو الإرجاع")
-                        LocalWorkflow.RECEIVING -> LocalText("Delivery or serial number", "رقم التسليم أو الرقم التسلسلي")
-                        LocalWorkflow.PURCHASING -> LocalText("Supplier name or invoice", "اسم المورد أو الفاتورة")
-                        LocalWorkflow.INVENTORY -> LocalText("Item name, barcode, or SKU", "اسم الصنف أو الباركود أو الرمز")
-                        LocalWorkflow.CATALOG -> LocalText("Product name or barcode", "اسم المنتج أو الباركود")
-                        LocalWorkflow.CASH -> LocalText("Shift or register ID", "معرف الوردية أو الصندوق")
-                        LocalWorkflow.EXCEPTIONS -> LocalText("Exception ID, status, or amount", "معرف الاستثناء أو الحالة أو المبلغ")
-                        LocalWorkflow.CHECKOUT -> LocalText("Product barcode or order number", "باركود المنتج أو رقم الطلب")
-                        else -> LocalText("Search records", "بحث في السجلات")
+                        LocalWorkflow.ORDERS -> posLocalText(Res.string.pos_workflow_order_number_or_customer_en, Res.string.pos_workflow_order_number_or_customer_ar)
+                        LocalWorkflow.RETURNS -> posLocalText(Res.string.pos_workflow_receipt_or_return_number_en, Res.string.pos_workflow_receipt_or_return_number_ar)
+                        LocalWorkflow.RECEIVING -> posLocalText(Res.string.pos_workflow_delivery_or_serial_number_en, Res.string.pos_workflow_delivery_or_serial_number_ar)
+                        LocalWorkflow.PURCHASING -> posLocalText(Res.string.pos_workflow_supplier_name_or_invoice_en, Res.string.pos_workflow_supplier_name_or_invoice_ar)
+                        LocalWorkflow.INVENTORY -> posLocalText(Res.string.pos_workflow_item_name_barcode_or_sku_en, Res.string.pos_workflow_item_name_barcode_or_sku_ar)
+                        LocalWorkflow.CATALOG -> posLocalText(Res.string.pos_workflow_product_name_or_barcode_en, Res.string.pos_workflow_product_name_or_barcode_ar)
+                        LocalWorkflow.CASH -> posLocalText(Res.string.pos_workflow_shift_or_register_id_en, Res.string.pos_workflow_shift_or_register_id_ar)
+                        LocalWorkflow.EXCEPTIONS -> posLocalText(Res.string.pos_workflow_exception_id_status_or_amount_en, Res.string.pos_workflow_exception_id_status_or_amount_ar)
+                        LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
+                        else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
                     })
                     val refreshText = copy(Copy.REFRESH)
                     Row(
@@ -1414,21 +1116,13 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             placeholder = { Text(searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { PosIcon(Glyph.SEARCH) },
                             supportingText = if (invoiceMatchingOnly) ({
-                                Text(language.text(LocalText(
-                                    "Select a captured invoice before matching its remaining goods. Purchase orders provide read-only context.",
-                                    "اختر فاتورة محفوظة قبل مطابقة البضاعة المتبقية بها. توفر أوامر الشراء سياقًا للقراءة فقط.")))
+                                Text(posText(Res.string.pos_workflow_select_a_captured_invoice_before_mat_en, Res.string.pos_workflow_select_a_captured_invoice_before_mat_ar))
                             }) else if (invoiceCaptureOnly) ({
-                                Text(language.text(LocalText(
-                                    "Browse invoices to capture without a selected PO, or select an existing purchase order as context.",
-                                    "تصفح الفواتير للحفظ دون أمر شراء مختار، أو اختر أمر شراء موجودًا كسياق.")))
+                                Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
                             }) else if (customerReceiptsOnly) ({
-                                Text(language.text(LocalText(
-                                    "Enter customer-receipt:SALE_UUID or customer-receipt-event:SALE_UUID:ORIGINAL_OPERATION_UUID, then Refresh.",
-                                    "أدخل customer-receipt:SALE_UUID أو customer-receipt-event:SALE_UUID:ORIGINAL_OPERATION_UUID ثم حدّث.")))
+                                Text(posText(Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_en, Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_ar))
                             }) else if (paymentCorrectionsOnly) ({
-                                Text(language.text(LocalText(
-                                    "Enter payment-correction:SALE_UUID, then choose Refresh.",
-                                    "أدخل payment-correction:SALE_UUID ثم اختر تحديث.")))
+                                Text(posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_ar))
                             }) else null,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
@@ -1487,8 +1181,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
-                                    Text(if (paymentCorrectionsOnly) language.text(LocalText("Clear selection", "مسح الاختيار"))
-                                        else if (state.managerOrderContext) language.text(LocalText("Clear target", "مسح الهدف"))
+                                    Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                                        else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
                                         else copy(Copy.ALL_RECORDS))
                                 }
                             }
@@ -1501,8 +1195,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) {
-                            Text(if (paymentCorrectionsOnly) language.text(LocalText("Clear selection", "مسح الاختيار"))
-                                else if (state.managerOrderContext) language.text(LocalText("Clear target", "مسح الهدف"))
+                            Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                                else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
                                 else copy(Copy.ALL_RECORDS))
                         }
                     }
@@ -1518,9 +1212,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                 }
             }
             if (state.liveUpdatesDeferred) item {
-                Notice(language.text(LocalText(
-                    "Shared updates are ready. Your current form or operation will be kept until you finish it.",
-                    "التحديثات المشتركة جاهزة. سيُحتفظ بالنموذج أو العملية الحالية حتى تنتهي منها.")), caution = true)
+                Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), caution = true)
             }
             state.readProblem?.let { problem -> item {
                 val foodReason = state.foodUnavailable
@@ -1577,15 +1269,11 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         approve = { controller.reviewActionApproval(result.operation.operationId, token) })
                     is LocalOperationResult.Unresolved -> PosCard(padding = PaddingValues(18.dp)) {
                         val read = state.operationRead?.takeIf { state.operationId == result.operationId }
-                        Notice(if (read?.recorded == true) language.text(LocalText(
-                            "The original outcome was recorded earlier. Read its details with current access. An unavailable read does not undo that outcome or repeat the operation.",
-                            "سُجلت النتيجة الأصلية سابقًا. اقرأ تفاصيلها بالصلاحيات الحالية. تعذر القراءة لا يلغي تلك النتيجة ولا يكرر العملية."))
+                        Notice(if (read?.recorded == true) posText(Res.string.pos_workflow_the_original_outcome_was_recorded_ea_en, Res.string.pos_workflow_the_original_outcome_was_recorded_ea_ar)
                         else copy(Copy.OPERATION_UNKNOWN), caution = true,
                             modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive })
                         IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
-                        if (read != null && !read.recorded) Notice(language.text(LocalText(
-                            "Read the original request with current access before continuing. Earlier details were cleared; no payment, refund or acknowledgement was repeated.",
-                            "اقرأ الطلب الأصلي بالصلاحيات الحالية قبل المتابعة. مُسحت التفاصيل السابقة؛ ولم يتكرر دفع أو رد مبلغ أو إقرار.")), caution = true)
+                        if (read != null && !read.recorded) Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), caution = true)
                         if (read == null) Notice(localProblem(result.problem), caution = true)
                         else read.problem?.let { Notice(localProblem(it), caution = true) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1660,37 +1348,25 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                 }
                 if (openingSource != null) {
                     item {
-                        SectionHeading(language.text(LocalText("Count every allocation", "عدّ كل تخصيص")))
-                        Text(language.text(LocalText("Unsaved counts stay only in this screen; leaving or locking clears them. Saved requests keep their original identity for recovery.",
-                            "تبقى الكميات غير المحفوظة في هذه الشاشة فقط؛ تُمسح عند مغادرتها أو قفلها. تحتفظ الطلبات المحفوظة بهويتها الأصلية لاسترجاع نتيجتها.")), style = MaterialTheme.typography.bodySmall)
+                        SectionHeading(posText(Res.string.pos_workflow_count_every_allocation_en, Res.string.pos_workflow_count_every_allocation_ar))
+                        Text(posText(Res.string.pos_workflow_unsaved_counts_stay_only_in_this_scr_en, Res.string.pos_workflow_unsaved_counts_stay_only_in_this_scr_ar), style = MaterialTheme.typography.bodySmall)
                         state.openingCountProgress?.let { progress ->
-                            Text(language.text(LocalText(
-                                "Counts reviewed: ${progress.totalAllocations - progress.unfinishedAllocations}/${progress.totalAllocations}; actual ZERO: ${progress.zeroAllocations}; positive physical slices: ${progress.positiveSlices}.",
-                                "التخصيصات المعدودة المراجعة: ${progress.totalAllocations - progress.unfinishedAllocations}/${progress.totalAllocations}؛ الصفر الفعلي: ${progress.zeroAllocations}؛ الأجزاء الفعلية الموجبة: ${progress.positiveSlices}.")))
-                            if (progress.positiveSlices > LocalOpeningAllocationPage.MAX_POSITIVE_LINES) Notice(language.text(LocalText(
-                                "This count has more than 16 positive physical slices. Posting is unavailable and your draft is kept. Do not hide positive stock or use another receipt to complete this first entry. Larger receiving is still required.",
-                                "يحتوي هذا العد على أكثر من 16 جزءًا فعليًا موجبًا. الترحيل غير متاح وتبقى مسودتك محفوظة هنا. لا تخف مخزونًا موجبًا ولا تستخدم إيصالًا آخر لإكمال هذا القيد الأول. يبقى الاستلام الأكبر مطلوبًا.")), caution = true)
-                            else if (progress.unfinishedAllocations > 0) Text(language.text(LocalText(
-                                "${progress.unfinishedAllocations} allocations still need all actual counts or an explicit ZERO count. A blank count or removed slice is not zero.",
-                                "لا يزال ${progress.unfinishedAllocations} تخصيصًا يحتاج جميع كمياته الفعلية أو عدًا صفريًا صريحًا. العد الفارغ أو الجزء المحذوف ليس صفرًا.")))
-                            else if (progress.positiveSlices == 0) Notice(language.text(LocalText(
-                                "Every allocation was counted ZERO. There is no positive stock to post; no stock item is initialized. Your count review remains here.",
-                                "عُدّت كل التخصيصات صفرًا. لا يوجد مخزون موجب لترحيله؛ لا تتم تهيئة سجل مخزون. تبقى مراجعة عدك هنا.")), caution = true)
+                            Text(posResolvedText(language, Res.string.pos_workflow_counts_reviewed_actual_zero_positive_en, Res.string.pos_workflow_counts_reviewed_actual_zero_positive_ar, progress.totalAllocations - progress.unfinishedAllocations, progress.totalAllocations, progress.zeroAllocations, progress.positiveSlices))
+                            if (progress.positiveSlices > LocalOpeningAllocationPage.MAX_POSITIVE_LINES) Notice(posResolvedText(language, Res.string.pos_workflow_this_count_has_more_than_16_positive_en, Res.string.pos_workflow_this_count_has_more_than_16_positive_ar), caution = true)
+                            else if (progress.unfinishedAllocations > 0) Text(posResolvedText(language, Res.string.pos_workflow_allocations_still_need_all_actual_co_en, Res.string.pos_workflow_allocations_still_need_all_actual_co_ar, progress.unfinishedAllocations))
+                            else if (progress.positiveSlices == 0) Notice(posResolvedText(language, Res.string.pos_workflow_every_allocation_was_counted_zero_th_en, Res.string.pos_workflow_every_allocation_was_counted_zero_th_ar), caution = true)
                         }
                         openingCounts?.sourceProblem?.let { problem ->
                             Notice(localProblem(problem), caution = true)
-                            Text(language.text(LocalText("Your counts are kept. Read the allocation page again before saving; unavailable information is not zero stock.",
-                                "تبقى كمياتك المعدودة هنا. أعد قراءة صفحة التخصيص قبل الحفظ؛ المعلومات غير المتاحة ليست مخزونًا صفريًا.")))
+                            Text(posResolvedText(language, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_en, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_ar))
                         }
-                        Text(language.text(LocalText(
-                            "Approved quantities and values below are ceilings, not actual counts. Count each allocation even if you need several pages. Later opening and bulk/resumable import remain unfinished.",
-                            "الكميات والقيم المعتمدة أدناه حدود وليست عدًا فعليًا. عدّ كل تخصيص ولو احتجت عدة صفحات. يبقى الافتتاحي اللاحق والاستيراد الكبير القابل للاستئناف غير مكتملين.")))
+                        Text(posText(Res.string.pos_workflow_approved_quantities_and_values_below_en, Res.string.pos_workflow_approved_quantities_and_values_below_ar))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { controller.readOpeningAllocations(token) }, enabled = !localBusy && !state.formFrozen,
-                                modifier = Modifier.touchTarget()) { Text(language.text(LocalText("First allocation page / retry", "أول صفحة تخصيصات / إعادة القراءة"))) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_first_allocation_page_retry_en, Res.string.pos_workflow_first_allocation_page_retry_ar)) }
                             OutlinedButton(onClick = { controller.readOpeningAllocations(token, nextPage = true) },
                                 enabled = !localBusy && !state.formFrozen && openingSource.nextCursor != null,
-                                modifier = Modifier.touchTarget()) { Text(language.text(LocalText("Next allocations", "التخصيصات التالية"))) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_next_allocations_en, Res.string.pos_workflow_next_allocations_ar)) }
                         }
                     }
                     val sliceAllocationIds = form.lines.mapNotNull { it.values[LocalField.ALLOCATION_ID]?.text }.toSet()
@@ -1701,18 +1377,16 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         PosCard(padding = PaddingValues(18.dp)) {
                             RecordContents(row.record)
                             Text(language.text(when {
-                                zero -> LocalText("Actual count: ZERO", "العد الفعلي: صفر")
-                                hasSlices -> LocalText("Count entry started. Complete every actual physical slice and owned value below.", "بدأ إدخال العد. أكمل كل جزء فعلي وقيمته المملوكة أدناه.")
-                                else -> LocalText("Actual count not entered yet", "لم يُدخل العد الفعلي بعد")
+                                zero -> posLocalText(Res.string.pos_workflow_actual_count_zero_en, Res.string.pos_workflow_actual_count_zero_ar)
+                                hasSlices -> posLocalText(Res.string.pos_workflow_count_entry_started_complete_every_a_en, Res.string.pos_workflow_count_entry_started_complete_every_a_ar)
+                                else -> posLocalText(Res.string.pos_workflow_actual_count_not_entered_yet_en, Res.string.pos_workflow_actual_count_not_entered_yet_ar)
                             }), style = MaterialTheme.typography.bodySmall, color = Muted)
                             OutlinedButton(onClick = { controller.countOpeningAllocation(row.allocationId, token) },
                                 enabled = editable && !hasSlices && group != null && form.lines.size < group.maximumLines,
-                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(language.text(LocalText("Count stock here", "عدّ المخزون هنا"))) }
-                            ConfirmRow(language.text(LocalText("I physically counted ZERO stock for this allocation", "عددت فعليًا مخزون هذا التخصيص وكان صفرًا")),
+                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_count_stock_here_en, Res.string.pos_workflow_count_stock_here_ar)) }
+                            ConfirmRow(posText(Res.string.pos_workflow_i_physically_counted_zero_stock_for_en, Res.string.pos_workflow_i_physically_counted_zero_stock_for_ar),
                                 zero, editable && !hasSlices) { controller.confirmOpeningZero(row.allocationId, it, token) }
-                            if (hasSlices) Text(language.text(LocalText(
-                                "Remove all its physical slices first if correcting this allocation to ZERO, then explicitly confirm the zero count. Removing them alone does not record zero.",
-                                "إذا صححت هذا التخصيص إلى صفر، احذف جميع أجزائه أولًا ثم أكد العد الصفري صراحةً. حذفها وحده لا يسجل صفرًا.")), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            if (hasSlices) Text(posText(Res.string.pos_workflow_remove_all_its_physical_slices_first_en, Res.string.pos_workflow_remove_all_its_physical_slices_first_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                     }
                 }
@@ -1737,12 +1411,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { controller.removeLine(line.lineId, token) },
                                     enabled = !localBusy && !state.formFrozen && form.lines.size > group.minimumLines,
-                                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text((if (openingSource != null) language.text(LocalText(
-                                        "Remove physical slice", "حذف الجزء الفعلي")) else copy(Copy.REMOVE_LINE)) + " · " + number) }
+                                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text((if (openingSource != null) posText(Res.string.pos_workflow_remove_physical_slice_en, Res.string.pos_workflow_remove_physical_slice_ar) else copy(Copy.REMOVE_LINE)) + " · " + number) }
                                 if (group.allowDuplicateLines) OutlinedButton(onClick = { controller.duplicateLine(line.lineId, token) },
                                     enabled = !localBusy && !state.formFrozen && form.lines.size < group.maximumLines,
-                                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text((if (openingSource != null) language.text(LocalText(
-                                        "Add another physical slice", "إضافة جزء فعلي آخر")) else copy(Copy.DUPLICATE_LINE)) + " · " + number) }
+                                    shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text((if (openingSource != null) posText(Res.string.pos_workflow_add_another_physical_slice_en, Res.string.pos_workflow_add_another_physical_slice_ar) else copy(Copy.DUPLICATE_LINE)) + " · " + number) }
                             }
                         }
                     }
@@ -1750,14 +1422,12 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { controller.pageOpeningSlices(token, nextPage = false) },
                                 enabled = !localBusy && !state.formFrozen && lineOffset != 0,
-                                modifier = Modifier.touchTarget()) { Text(language.text(LocalText("First counted slices", "أول الأجزاء المعدودة"))) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_first_counted_slices_en, Res.string.pos_workflow_first_counted_slices_ar)) }
                             OutlinedButton(onClick = { controller.pageOpeningSlices(token, nextPage = true) },
                                 enabled = !localBusy && !state.formFrozen && lineOffset + visibleLines.size < form.lines.size,
-                                modifier = Modifier.touchTarget()) { Text(language.text(LocalText("Next counted slices", "الأجزاء المعدودة التالية"))) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_next_counted_slices_en, Res.string.pos_workflow_next_counted_slices_ar)) }
                         }
-                        if (form.lines.size >= group.maximumLines) Notice(language.text(LocalText(
-                            "This draft has reached its entry limit; existing counts are kept. Do not leave positive stock out to fit the form. Larger receiving remains required.",
-                            "بلغت المسودة حد إدخالها؛ تبقى الكميات الحالية هنا. لا تستبعد مخزونًا موجبًا ليتسع النموذج. يبقى الاستلام الأكبر مطلوبًا.")), caution = true)
+                        if (form.lines.size >= group.maximumLines) Notice(posText(Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_en, Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_ar), caution = true)
                     }
                     if (group.allowBlankLines) item { OutlinedButton(onClick = { controller.addLine(token) },
                         enabled = !localBusy && !state.formFrozen && form.lines.size < group.maximumLines,
@@ -1798,9 +1468,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     page.returnRights?.let { rights ->
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                SectionHeading(language.text(LocalText(
-                                    if (rights.historical) "Historical return-rights policy" else "Current return-rights policy",
-                                    if (rights.historical) "سياسة حقوق مرتجعات تاريخية" else "سياسة حقوق المرتجعات الحالية")))
+                                SectionHeading((if (rights.historical) posText(Res.string.pos_workflow_historical_return_rights_policy_en, Res.string.pos_workflow_historical_return_rights_policy_ar) else posText(Res.string.pos_workflow_current_return_rights_policy_en, Res.string.pos_workflow_current_return_rights_policy_ar)))
                                 RecordValues(rights.attribution)
                                 Text(language.text(rights.continuingRights))
                             }
@@ -1831,20 +1499,14 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             if (paymentCorrectionsOnly) {
                                 PosEmptyState(
                                     glyph = Glyph.SEARCH,
-                                    title = language.text(LocalText("Look up an original sale", "ابحث عن بيع أصلي")),
-                                    subtitle = language.text(LocalText(
-                                        "Enter payment-correction:SALE_UUID and choose Refresh to read the original payment and linked history.",
-                                        "أدخل payment-correction:SALE_UUID واختر تحديث لقراءة الدفع الأصلي والسجل المرتبط.",
-                                    )),
+                                    title = posText(Res.string.pos_workflow_look_up_an_original_sale_en, Res.string.pos_workflow_look_up_an_original_sale_ar),
+                                    subtitle = posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_ar),
                                 )
                             } else {
                                 PosEmptyState(
                                     glyph = areaGlyph(area),
                                     title = copy(Copy.NO_RECORDS),
-                                    subtitle = language.text(LocalText(
-                                        "Try adjusting your search filter or refreshing the view.",
-                                        "جرّب تعديل الفلتر أو تحديث العرض.",
-                                    )),
+                                    subtitle = posText(Res.string.pos_workflow_try_adjusting_your_search_filter_or_en, Res.string.pos_workflow_try_adjusting_your_search_filter_or_ar),
                                     actionLabel = copy(Copy.REFRESH),
                                     onAction = if (!localBusy && !state.formFrozen) ({ controller.refresh(token) }) else null,
                                 )
@@ -1858,10 +1520,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             val actionHint = if (record.selectable) {
                                 language.text(when (state.workflow) {
                                     LocalWorkflow.RECEIVING, LocalWorkflow.INVENTORY, LocalWorkflow.CASH ->
-                                        LocalText("Inspect", "فحص")
+                                        posLocalText(Res.string.pos_workflow_inspect_en, Res.string.pos_workflow_inspect_ar)
                                     LocalWorkflow.EXCEPTIONS, LocalWorkflow.RETURNS, LocalWorkflow.ORDERS ->
-                                        LocalText("Review", "مراجعة")
-                                    else -> LocalText("Open", "فتح")
+                                        posLocalText(Res.string.pos_workflow_review_en, Res.string.pos_workflow_review_ar)
+                                    else -> posLocalText(Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar)
                                 })
                             } else null
                             Surface(
@@ -1912,10 +1574,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             details.originalQuote?.let { original ->
                                 item(key = "manager-original-quote") {
                                     PosCard(padding = PaddingValues(18.dp)) {
-                                        CardHeading(language.text(LocalText("Original pricing snapshot", "لقطة التسعير الأصلية")))
-                                        Notice(language.text(LocalText(
-                                            "Exact amounts are stored ratios, not newly rounded prices. Discount allocations explain already-discounted postings; do not deduct them again. Original human-readable item selections, previous collectors, cash custody and unresolved-payment facts are not supplied. This is not reassignment eligibility or fiscal certification.",
-                                            "المبالغ الدقيقة نسب محفوظة وليست أسعارًا مقربة من جديد. توزيعات الخصم تفسر مبالغ مرحّلة بعد الخصم؛ لا تخصمها مرة أخرى. لا تتوفر أوصاف اختيار الأصناف الأصلية أو المحصلون السابقون أو عهدة النقد أو حقائق الدفع غير المحسوم. ليست هذه أهلية لنقل المسؤولية أو اعتمادًا ضريبيًا.")))
+                                        CardHeading(posText(Res.string.pos_workflow_original_pricing_snapshot_en, Res.string.pos_workflow_original_pricing_snapshot_ar))
+                                        Notice(posText(Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_en, Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_ar))
                                         RecordValues(original.values)
                                     }
                                 }
@@ -1928,16 +1588,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             }
                             item(key = "manager-quote-components") {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    CardHeading(language.text(LocalText("Recorded pricing components", "مكوّنات التسعير المسجلة")))
-                                    Notice(language.text(if (details.components.isEmpty()) LocalText(
-                                        "Component allocations were not supplied. Do not infer a zero net amount or tax, or a complete original quote.",
-                                        "لم تُزوَّد توزيعات المكوّنات. لا تستنتج أن الصافي أو الضريبة صفر، أو أن عرض السعر الأصلي كامل.")
-                                    else if (details.originalQuote != null) LocalText(
-                                        "Original posted component amounts after discounts, with their stored tax policy and exact allocation. No fresh repricing or additional deduction is performed.",
-                                        "مبالغ المكوّنات الأصلية المرحّلة بعد الخصم، مع سياسة الضريبة والتوزيع الدقيق المحفوظين. لا إعادة تسعير جديدة ولا خصم إضافي.")
-                                    else LocalText(
-                                        "These are the original posted component amounts after discounts. Do not subtract the advertised discount again. Original names, unit prices and merchandise-net discount allocations are not supplied.",
-                                        "هذه مبالغ المكوّنات الأصلية المرحّلة بعد الخصم. لا تخصم الخصم المعلن مرة أخرى. لا تتوفر الأسماء الأصلية أو أسعار الوحدات أو توزيعات الخصم على صافي الأصناف.")))
+                                    CardHeading(posText(Res.string.pos_workflow_recorded_pricing_components_en, Res.string.pos_workflow_recorded_pricing_components_ar))
+                                    Notice(language.text(if (details.components.isEmpty()) posLocalText(Res.string.pos_workflow_component_allocations_were_not_suppl_en, Res.string.pos_workflow_component_allocations_were_not_suppl_ar)
+                                    else if (details.originalQuote != null) posLocalText(Res.string.pos_workflow_original_posted_component_amounts_af_en, Res.string.pos_workflow_original_posted_component_amounts_af_ar)
+                                    else posLocalText(Res.string.pos_workflow_these_are_the_original_posted_compon_en, Res.string.pos_workflow_these_are_the_original_posted_compon_ar)))
                                 }
                             }
                             items(details.components, key = { "manager-component-${it.key}" }) { component ->
@@ -1961,10 +1615,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             if (!state.managerOrderReview && !hasActiveSavedOperations) item(key = "workflow-saved-operations-idle") {
                 ExpandableDetailsSection(
                     title = copy(Copy.PENDING_OPERATIONS),
-                    subtitle = language.text(LocalText(
-                        "Check or look up a saved operation by ID",
-                        "فحص أو استعلام عن عملية محفوظة بالمعرف",
-                    )),
+                    subtitle = posText(Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_en, Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_ar),
                     initiallyExpanded = false,
                     tag = "workflow-saved-operations-disclosure",
                     content = savedOperationsBody,
@@ -1998,457 +1649,4 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             enabled = !localBusy, modifier = Modifier.touchTarget()) { Text(copy(Copy.CONFIRM_SUBMIT)) } },
         dismissButton = { TextButton(onClick = { review = null }, modifier = Modifier.touchTarget()) { Text(copy(Copy.CLOSE)) } },
     ) }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PricePreviewControls(draft: LocalPricePreviewDraft, enabled: Boolean, changeQuantity: (String) -> Unit,
-                                 changeChannel: (String) -> Unit, preview: () -> Unit) {
-    val language = LocalAppLanguage.current
-    PosCard(padding = PaddingValues(18.dp)) {
-        CardHeading(
-            language.text(LocalText("Read-only price preview", "معاينة السعر للقراءة فقط")),
-            language.text(LocalText(
-                "Choose a channel and exact quantity, then Preview. Editing these controls does not change the last displayed result. No quote or stock is locked.",
-                "اختر القناة والكمية الدقيقة ثم اضغط معاينة. تعديل هذه المدخلات لا يغير آخر نتيجة معروضة. لا يُثبت عرض سعر أو مخزون.",
-            )),
-        )
-        IdentifierText(language.text(LocalText("SKU", "الصنف")), draft.controls.skuId.value)
-        IdentifierText(language.text(LocalText("Base unit · quantity scale", "الوحدة الأساسية · دقة الكمية")),
-            "${draft.controls.unitId.value} · ${draft.controls.quantityScale}")
-        val quantityError = if (draft.issue == LocalField.QUANTITY) copy(Copy.INPUT_INVALID) else null
-        OutlinedTextField(value = draft.quantity, onValueChange = { if (it.length <= 32) changeQuantity(it) },
-            enabled = enabled, singleLine = true, isError = quantityError != null,
-            label = { Text(language.text(LocalText("Exact quantity", "الكمية الدقيقة"))) },
-            supportingText = { quantityError?.let { Text(it) } },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { preview() }),
-            modifier = Modifier.fillMaxWidth().semantics { quantityError?.let { error(it) } })
-        Text(language.text(LocalText("Channel", "القناة")), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("COUNTER" to LocalText("Counter", "الكاونتر"), "DINE_IN" to LocalText("Dine in", "داخل المكان"),
-                "TAKEAWAY" to LocalText("Takeaway", "سفري"), "DELIVERY" to LocalText("Delivery", "توصيل")).forEach { (code, label) ->
-                PosChip(
-                    selected = draft.channel == code,
-                    enabled = enabled,
-                    onClick = { changeChannel(code) },
-                    label = language.text(label),
-                )
-            }
-        }
-        if (draft.issue == LocalField.CHANNEL) Text(copy(Copy.INPUT_INVALID), color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        PosPrimaryButton(
-            text = language.text(LocalText("Preview current price", "معاينة السعر الحالي")),
-            onClick = preview,
-            enabled = enabled,
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SavedOperationCard(operation: LocalPendingOperation, canWork: Boolean, canReview: Boolean, lookup: () -> Unit, submit: () -> Unit, approve: () -> Unit) {
-    val language = LocalAppLanguage.current
-    PosCard(padding = PaddingValues(18.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(language.text(operation.label), style = MaterialTheme.typography.titleMedium, color = TextPrimary, modifier = Modifier.weight(1f))
-            operation.recordedDecision?.let { decision ->
-                StatusPill(
-                    text = recordedStatus(decision),
-                    error = decision == LocalRecordedDecision.REJECTED,
-                    caution = decision == LocalRecordedDecision.RECORDED_ONLY,
-                )
-            }
-        }
-        IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
-        Notice(copy(when (operation.phase) {
-            LocalPendingPhase.STAGED -> Copy.SAVED_NOT_SUBMITTED
-            LocalPendingPhase.DISPATCH_UNRESOLVED -> Copy.OPERATION_UNKNOWN
-            LocalPendingPhase.RECORDED_UNACKNOWLEDGED -> Copy.RESULT_AWAITING_ACK
-        }), caution = operation.phase == LocalPendingPhase.DISPATCH_UNRESOLVED)
-        RecordValues(operation.listSummary())
-        if (!canReview && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
-            Text(copy(Copy.SAVED_REVIEW_UNAVAILABLE), style = MaterialTheme.typography.bodySmall, color = Muted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = lookup, enabled = canWork, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(copy(Copy.CHECK_OUTCOME)) }
-            if (operation.actionApproval != null && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
-                OutlinedButton(onClick = approve, enabled = canWork && operation.summary.isNotEmpty(), shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(language.text(LocalText("Review original approval", "مراجعة الموافقة الأصلية")))
-                }
-            if (operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
-                PosPrimaryButton(text = copy(Copy.SAVED_SUBMIT), onClick = submit, enabled = canWork && canReview)
-        }
-    }
-}
-
-@Composable
-private fun recordedStatus(decision: LocalRecordedDecision): String = when (decision) {
-    LocalRecordedDecision.APPLIED -> copy(Copy.RECORDED_APPLIED)
-    LocalRecordedDecision.REJECTED -> copy(Copy.RECORDED_REJECTED)
-    LocalRecordedDecision.RECORDED_ONLY -> LocalAppLanguage.current.text(LocalText(
-        "Recorded — review the exact workflow state; not payment success", "سُجلت — راجع حالة سير العمل الدقيقة؛ هذا ليس نجاح دفع"))
-}
-
-@Composable
-internal fun IdentifierText(label: String, identifier: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        SelectionContainer {
-            Text(
-                identifier,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    textDirection = TextDirection.Ltr,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecordContents(record: LocalRecord, selected: Boolean = false, actionHint: String? = null) {
-    val language = LocalAppLanguage.current
-    val rawTitle = language.text(record.title)
-    val polishedTitle = if (language == AppLanguage.ARABIC) {
-        rawTitle
-            .replace("المطالبة بمرتجع", "طلب إرجاع")
-            .replace("مطالبة مرتجع", "طلب إرجاع")
-    } else {
-        rawTitle
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                isolateIdentifiersInRtl(polishedTitle, language),
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            record.status?.let { status ->
-                val humanized = humanizeRecordStatus(status.english, language)
-                val pillLabel = if (language == AppLanguage.ARABIC &&
-                    humanized.label.equals(status.english.trim(), ignoreCase = true) &&
-                    status.arabic.isNotBlank()
-                ) {
-                    status.arabic
-                } else {
-                    humanized.label
-                }
-                StatusPill(
-                    text = pillLabel,
-                    caution = humanized.caution,
-                    error = humanized.error,
-                    info = humanized.info,
-                )
-            }
-        }
-        RecordValues(record.values)
-        if (selected || actionHint != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selected) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PosIcon(Glyph.CHECK, tint = PrimaryEmerald, modifier = Modifier.size(16.dp))
-                        Text(
-                            language.text(LocalText("Selected", "محدد")),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OnMint,
-                        )
-                    }
-                } else if (actionHint != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            actionHint,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PrimaryEmerald,
-                        )
-                        PosIcon(Glyph.CHEVRON_RIGHT, tint = PrimaryEmerald, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val signedNumericPattern = Regex("""(?<![A-Za-z0-9_\u2066\u2067\u2068])[+\-\u2212]\s*[\d\u0660-\u0669\u06F0-\u06F9][0-9\u0660-\u0669\u06F0-\u06F9.,\u066B\u066C]*(?![\u2069])""")
-private val decimalDotBetweenDigitsPattern = Regex("""(\d)\.(\d)""")
-private val isoDateOrUuidPattern = Regex("""\d{4}-\d{2}-\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-""")
-
-@Composable
-internal fun RecordValues(values: List<LocalRecordValue>) {
-    if (values.isEmpty()) return
-    val language = LocalAppLanguage.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 520.dp && values.size >= 2) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                values.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        pair.forEach { entry ->
-                            RecordValueCell(entry, language, Modifier.weight(1f))
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                values.forEach { entry ->
-                    RecordValueCell(entry, language, Modifier.fillMaxWidth())
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecordValueCell(entry: LocalRecordValue, language: AppLanguage, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val displayLabel = if (entry.label.english.equals("Refund ceiling", ignoreCase = true)) {
-            language.text(LocalText("Maximum refund", "الحد الأقصى للاسترداد"))
-        } else {
-            language.text(entry.label)
-        }
-        Text(displayLabel, style = MaterialTheme.typography.labelMedium, color = Muted)
-        val literal = entry.value.english == entry.value.arabic
-        val rawValue = language.text(entry.value)
-        val polishedValue = if (!literal && language == AppLanguage.ARABIC) {
-            rawValue
-                .replace("المطالبة بمرتجع", "طلب إرجاع")
-                .replace("مطالبة مرتجع", "طلب إرجاع")
-        } else {
-            rawValue
-        }
-        val formatted = formatLocalizedMoneyText(polishedValue, language)
-        val isFormattedMoney = isFormattedGroupedMoney(formatted)
-        val localizedFormatted = if (!literal &&
-            !isFormattedMoney &&
-            language == AppLanguage.ARABIC &&
-            formatted.any { it in '\u0600'..'\u06FF' } &&
-            '#' !in formatted &&
-            ':' !in formatted &&
-            !formatted.any { it in 'A'..'Z' || it in 'a'..'z' } &&
-            !isoDateOrUuidPattern.containsMatchIn(formatted) &&
-            formatted.any { it in '0'..'9' }
-        ) {
-            language.digits(decimalDotBetweenDigitsPattern.replace(formatted, "$1\u066B$2"))
-        } else {
-            formatted
-        }
-        val trimmedValue = localizedFormatted.trimStart()
-        val startsSignedNumeric = trimmedValue.isNotEmpty() &&
-            (trimmedValue[0] == '-' || trimmedValue[0] == '+' || trimmedValue[0] == '\u2212') &&
-            trimmedValue.any { it.isDigit() || it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' }
-        val displayValue = when {
-            isFormattedMoney -> formatted
-            literal -> BilingualRtlFormatting.isolateCode(rawValue)
-            language == AppLanguage.ARABIC && startsSignedNumeric -> BilingualRtlFormatting.isolateCode(localizedFormatted)
-            language == AppLanguage.ARABIC && signedNumericPattern.containsMatchIn(localizedFormatted) ->
-                signedNumericPattern.replace(localizedFormatted) { match -> BilingualRtlFormatting.isolateCode(match.value) }
-            else -> localizedFormatted
-        }
-        // Display isolation only. Exact identifiers and serial codes are never normalized.
-        Text(
-            displayValue,
-            color = TextPrimary,
-            style = MaterialTheme.typography.bodyMedium.let { if (literal && !isFormattedMoney) it.copy(textDirection = TextDirection.Ltr) else it },
-        )
-    }
-}
-
-@Composable
-internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    ConfirmRow(label, checked, enabled, validationError = null, change)
-}
-
-@Composable
-private fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, validationError: String?,
-    change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().touchTarget().semantics { validationError?.let { error(it) } }
-        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
-    chooseReference: () -> Unit, change: (LocalDraftValue) -> Unit) {
-    val language = LocalAppLanguage.current
-    val focusManager = LocalFocusManager.current
-    val focus = remember(field.field) { FocusRequester() }
-    val editable = enabled && !field.readOnly
-    var choosing by remember(field.field) { mutableStateOf(false) }
-    LaunchedEffect(enabled, field.readOnly) { if (!editable) choosing = false }
-    val label = language.text(field.label)
-    val validationError = if (isError) copy(Copy.INPUT_INVALID) else null
-    when (field.kind) {
-        LocalInputKind.CHECKBOX -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ConfirmRow(label, (input.selected as? LocalScalarValue.Flag)?.value ?: false, editable, validationError) {
-                change(LocalDraftValue(selected = LocalScalarValue.Flag(it)))
-            }
-            validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
-        }
-        LocalInputKind.CHOICE, LocalInputKind.REFERENCE, LocalInputKind.MULTI_CHOICE, LocalInputKind.MULTI_REFERENCE -> {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge)
-                OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
-                    modifier = Modifier.fillMaxWidth().touchTarget().semantics {
-                        contentDescription = label
-                        validationError?.let { error(it) }
-                    }) {
-                    val chosen = selectedLabels(field, input).map(language::text)
-                    Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
-                }
-                validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
-                if (field.referenceSource != null && !field.required && input.selected != null)
-                    TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
-                        Text(language.text(LocalText("Clear selection", "مسح الاختيار")))
-                    }
-            }
-            if (choosing) ScalarSelectionDialog(field, input, close = { choosing = false }, change = change)
-        }
-        else -> {
-            LaunchedEffect(isError) { if (isError && editable) focus.requestFocus() }
-            val numeric = field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE, LocalInputKind.IDENTIFIER)
-            val technical = numeric || field.field == LocalField.SERIAL_CODE
-            OutlinedTextField(value = input.text, onValueChange = { if (it.length <= field.maximumCharacters) change(LocalDraftValue(it)) },
-                enabled = enabled, readOnly = field.readOnly, label = { Text(label + if (field.required) " *" else "") },
-                singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
-                isError = isError, supportingText = {
-                    if (validationError != null) Text(validationError)
-                    else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
-                },
-                textStyle = MaterialTheme.typography.bodyLarge.let { if (technical) it.copy(textDirection = TextDirection.Ltr) else it },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = if (field.field == LocalField.SERIAL_CODE) false else null, keyboardType = when (field.kind) {
-                    LocalInputKind.DECIMAL -> KeyboardType.Decimal
-                    LocalInputKind.INTEGER -> KeyboardType.Number
-                    else -> KeyboardType.Text
-                }, imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
-        }
-    }
-}
-
-private fun selectedLabels(field: LocalFormField.Scalar, input: LocalDraftValue) = when (val selected = input.selected) {
-    is LocalScalarValue.Choice -> field.choices.filter { it.code == selected.code }.map { it.label }
-    is LocalScalarValue.Reference -> field.references.filter { it.reference == selected.value }.map { it.label }.ifEmpty {
-        listOf(input.referenceLabel ?: LocalText("\u2066${selected.value.id.value}\u2069", "\u2066${selected.value.id.value}\u2069"))
-    }
-    is LocalScalarValue.Choices -> field.choices.filter { it.code in selected.codes }.map { it.label }
-    is LocalScalarValue.References -> if (field.field == LocalField.ARRIVAL_ORIGINAL_DOCUMENTS)
-        selected.values.mapNotNull { reference -> field.references.singleOrNull { it.reference == reference }?.label }
-    else field.references.filter { it.reference in selected.values }.map { it.label }
-    else -> emptyList()
-}
-
-@Composable
-private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraftValue, close: () -> Unit, change: (LocalDraftValue) -> Unit) {
-    val language = LocalAppLanguage.current
-    var search by remember(field.field) { mutableStateOf("") }
-    val multiple = field.kind == LocalInputKind.MULTI_CHOICE || field.kind == LocalInputKind.MULTI_REFERENCE
-    val filteredChoices = remember(field.choices, search, language) {
-        field.choices.filter { language.text(it.label).contains(search, ignoreCase = true) }
-    }
-    val filteredReferences = remember(field.references, search, language) {
-        field.references.filter { language.text(it.label).contains(search, ignoreCase = true) }
-    }
-    AlertDialog(
-        onDismissRequest = close,
-        shape = RoundedCornerShape(20.dp),
-        containerColor = SurfaceWhite,
-        title = { Text(language.text(field.label)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = search, onValueChange = { if (it.length <= 256) search = it }, singleLine = true,
-                    label = { Text(copy(Copy.SELECTION_SEARCH)) }, modifier = Modifier.fillMaxWidth())
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(filteredChoices, key = { "choice-${it.code}" }) { choice ->
-                        val selected = when (val value = input.selected) {
-                            is LocalScalarValue.Choice -> value.code == choice.code
-                            is LocalScalarValue.Choices -> choice.code in value.codes
-                            else -> false
-                        }
-                        FilterChip(
-                            selected = selected,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = posFilterChipColors(),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = Outline,
-                                selectedBorderColor = PrimaryEmerald,
-                                borderWidth = 1.dp,
-                                selectedBorderWidth = 1.5.dp,
-                            ),
-                            modifier = Modifier.fillMaxWidth().touchTarget(),
-                            label = { Text(language.text(choice.label)) },
-                            onClick = {
-                                if (multiple) {
-                                    val before = (input.selected as? LocalScalarValue.Choices)?.codes.orEmpty()
-                                    val next = if (selected) before - choice.code else before + choice.code
-                                    if (next.size <= 32) change(LocalDraftValue(selected = LocalScalarValue.Choices(next)))
-                                } else { change(LocalDraftValue(selected = LocalScalarValue.Choice(choice.code))); close() }
-                            },
-                        )
-                    }
-                    items(filteredReferences,
-                        key = { "reference-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" }) { choice ->
-                        val selected = when (val value = input.selected) {
-                            is LocalScalarValue.Reference -> value.value == choice.reference
-                            is LocalScalarValue.References -> choice.reference in value.values
-                            else -> false
-                        }
-                        FilterChip(
-                            selected = selected,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = posFilterChipColors(),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = Outline,
-                                selectedBorderColor = PrimaryEmerald,
-                                borderWidth = 1.dp,
-                                selectedBorderWidth = 1.5.dp,
-                            ),
-                            modifier = Modifier.fillMaxWidth().touchTarget(),
-                            label = { Text(language.text(choice.label)) },
-                            onClick = {
-                                if (multiple) {
-                                    val before = (input.selected as? LocalScalarValue.References)?.values.orEmpty()
-                                    val next = if (selected) before - choice.reference else before + choice.reference
-                                    if (next.size <= 32) change(LocalDraftValue(selected = LocalScalarValue.References(next)))
-                                } else { change(LocalDraftValue(selected = LocalScalarValue.Reference(choice.reference))); close() }
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = close, modifier = Modifier.touchTarget()) { Text(copy(Copy.DONE_SELECTION)) } },
-        dismissButton = { if (!field.required) TextButton(onClick = { change(LocalDraftValue()); close() },
-            modifier = Modifier.touchTarget()) { Text(copy(Copy.CLEAR_SELECTION)) } },
-    )
 }

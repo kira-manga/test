@@ -66,6 +66,7 @@ import com.ukkera.pos.app.localSignInInputSupported
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun WelcomeScreen(runtime: UkkeraRuntime, token: NavigationToken, onLocalSetupRequest: (() -> Unit)? = null) {
@@ -122,16 +123,16 @@ private fun WelcomeBrandPanel(modifier: Modifier) {
             HorizontalDivider(color = Color(0xFF284844))
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 BrandCapabilityItem(
-                    title = if (arabic) "بيع سريع ومسح باركود فوري" else "Fast register & barcode checkout",
-                    subtitle = if (arabic) "مناسب للتجزئة والمطاعم والمقاهي والسوبرماركت." else "Built for retail counters, cafés, restaurants, and markets.",
+                    title = posText(Res.string.pos_setup_fast_register_barcode_checkout_en, Res.string.pos_setup_fast_register_barcode_checkout_ar),
+                    subtitle = posText(Res.string.pos_setup_built_for_retail_counters_caf_s_rest_en, Res.string.pos_setup_built_for_retail_counters_caf_s_rest_ar),
                 )
                 BrandCapabilityItem(
-                    title = if (arabic) "مساءلة صندوق النقد والورديات" else "Cash drawer & shift accountability",
-                    subtitle = if (arabic) "فتح وإغلاق موثّق للصندوق وسجلات دقيقة لكل موظف." else "Counted drawer closes, role-based access, and auditable records.",
+                    title = posText(Res.string.pos_setup_cash_drawer_shift_accountability_en, Res.string.pos_setup_cash_drawer_shift_accountability_ar),
+                    subtitle = posText(Res.string.pos_setup_counted_drawer_closes_role_based_acc_en, Res.string.pos_setup_counted_drawer_closes_role_based_acc_ar),
                 )
                 BrandCapabilityItem(
-                    title = if (arabic) "عمل محلي موثوق داخل الفرع" else "Local-first branch reliability",
-                    subtitle = if (arabic) "يعمل محليًا على شبكة فرعك دون الاعتماد على الإنترنت." else "Runs locally on your branch network without internet dependency.",
+                    title = posText(Res.string.pos_setup_local_first_branch_reliability_en, Res.string.pos_setup_local_first_branch_reliability_ar),
+                    subtitle = posText(Res.string.pos_setup_runs_locally_on_your_branch_network_en, Res.string.pos_setup_runs_locally_on_your_branch_network_ar),
                 )
             }
         }
@@ -180,14 +181,13 @@ private fun WorkspaceChoices(
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(
-                            if (arabic) "إعداد الجهاز" else "Device setup",
+                            posText(Res.string.pos_setup_device_setup_en, Res.string.pos_setup_device_setup_ar),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(
-                        if (arabic) "ربط الجهاز بالفرع."
-                        else "Connect this device to your branch.",
+                        posText(Res.string.pos_setup_connect_this_device_to_your_branch_en, Res.string.pos_setup_connect_this_device_to_your_branch_ar),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -221,7 +221,7 @@ private fun WorkspaceChoices(
         LockedClientCleanup(runtime, token)
 
         ExpandableDetailsSection(
-            title = if (arabic) "حول هذا الجهاز" else "About this device",
+            title = posText(Res.string.pos_setup_about_this_device_en, Res.string.pos_setup_about_this_device_ar),
         ) {
             Notice(copy(Copy.BOOTSTRAP_NOTICE))
             if (!runtime.dependencies.centralServicesEnabled) {
@@ -381,7 +381,7 @@ internal fun SignInScreen(
                     HorizontalDivider(color = Outline)
                     if (onMasterServiceRequest != null && !company) {
                         PosPrimaryButton(
-                            text = if (arabic) "فتح نقطة بيع الجهاز الرئيسي" else "Open Master POS",
+                            text = posText(Res.string.pos_setup_open_master_pos_en, Res.string.pos_setup_open_master_pos_ar),
                             onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onMasterServiceRequest() },
                             glyph = Glyph.BAG,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -389,8 +389,7 @@ internal fun SignInScreen(
                     }
                     if (onLocalSetupRequest != null && !company) {
                         Text(
-                            if (arabic) "اربط هذا الجهاز بخدمة الفرع المحلي من إعداد الجهاز، أو عُد لاختيار مساحة عمل أخرى."
-                            else "Connect this device to your local branch in device setup, or return to choose another workspace.",
+                            posText(Res.string.pos_setup_connect_this_device_to_your_local_br_en, Res.string.pos_setup_connect_this_device_to_your_local_br_ar),
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,
                         )
@@ -402,11 +401,11 @@ internal fun SignInScreen(
                             ) {
                                 PosIcon(Glyph.SETTINGS, tint = TextPrimary, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (arabic) "ربط هذا الجهاز كطرفية" else "Pair this PC as a Client", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(posText(Res.string.pos_setup_pair_this_pc_as_a_client_84eb53_en, Res.string.pos_setup_pair_this_pc_as_a_client_84eb53_ar), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         } else {
                             PosPrimaryButton(
-                                text = if (arabic) "فتح إعداد الجهاز" else "Open device setup",
+                                text = posText(Res.string.pos_setup_open_device_setup_en, Res.string.pos_setup_open_device_setup_ar),
                                 onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onLocalSetupRequest() },
                                 glyph = Glyph.SETTINGS,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -414,8 +413,7 @@ internal fun SignInScreen(
                         }
                     } else {
                         Text(
-                            if (arabic) "اطلب من مالك الفرع أو مسؤول التثبيت ربط هذا الجهاز من الإعداد."
-                            else "Ask your branch owner or installer to connect this device in Setup.",
+                            posText(Res.string.pos_setup_ask_your_branch_owner_or_installer_t_en, Res.string.pos_setup_ask_your_branch_owner_or_installer_t_ar),
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,
                         )

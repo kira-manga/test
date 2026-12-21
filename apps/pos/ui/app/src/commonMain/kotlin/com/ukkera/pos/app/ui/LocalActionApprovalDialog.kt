@@ -23,28 +23,26 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
-@Composable
-private fun approvalText(english: String, arabic: String): String =
-    LocalAppLanguage.current.text(LocalText(english, arabic))
 
 @Composable
 private fun approvalPhaseText(phase: LocalActionApprovalPhase): String = when (phase) {
-    LocalActionApprovalPhase.PREVIEW_REQUIRED -> approvalText("Review required", "المراجعة مطلوبة")
-    LocalActionApprovalPhase.READY_TO_CONFIRM -> approvalText("Ready for explicit confirmation", "جاهزة للتأكيد الصريح")
-    LocalActionApprovalPhase.ISSUE_UNRESOLVED -> approvalText("Issuance unresolved — lookup only", "الإصدار غير محسوم — تحقق فقط")
-    LocalActionApprovalPhase.ATTACHED -> approvalText("Issued — separate business submission required", "صادرة — يلزم إرسال العملية التجارية منفصلًا")
-    LocalActionApprovalPhase.CONSUMED -> approvalText("Consumed — recover the original business result", "مستخدمة — استرجع نتيجة العملية التجارية الأصلية")
-    LocalActionApprovalPhase.REFUSED -> approvalText("Approval refused", "رُفضت الموافقة")
-    LocalActionApprovalPhase.RETIRE_UNRESOLVED -> approvalText("Retirement unresolved — lookup only", "الإلغاء النهائي غير محسوم — تحقق فقط")
-    LocalActionApprovalPhase.RETIRED -> approvalText("Permanently retired", "ملغاة نهائيًا")
-    LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED -> approvalText("Retirement request not accepted — explicit retry only", "لم يُقبل طلب الإلغاء النهائي — تكرار صريح فقط")
+    LocalActionApprovalPhase.PREVIEW_REQUIRED -> posText(Res.string.pos_workflow_review_required_en, Res.string.pos_workflow_review_required_ar)
+    LocalActionApprovalPhase.READY_TO_CONFIRM -> posText(Res.string.pos_workflow_ready_for_explicit_confirmation_en, Res.string.pos_workflow_ready_for_explicit_confirmation_ar)
+    LocalActionApprovalPhase.ISSUE_UNRESOLVED -> posText(Res.string.pos_workflow_issuance_unresolved_lookup_only_en, Res.string.pos_workflow_issuance_unresolved_lookup_only_ar)
+    LocalActionApprovalPhase.ATTACHED -> posText(Res.string.pos_workflow_issued_separate_business_submission_en, Res.string.pos_workflow_issued_separate_business_submission_ar)
+    LocalActionApprovalPhase.CONSUMED -> posText(Res.string.pos_workflow_consumed_recover_the_original_busine_en, Res.string.pos_workflow_consumed_recover_the_original_busine_ar)
+    LocalActionApprovalPhase.REFUSED -> posText(Res.string.pos_workflow_approval_refused_en, Res.string.pos_workflow_approval_refused_ar)
+    LocalActionApprovalPhase.RETIRE_UNRESOLVED -> posText(Res.string.pos_workflow_retirement_unresolved_lookup_only_en, Res.string.pos_workflow_retirement_unresolved_lookup_only_ar)
+    LocalActionApprovalPhase.RETIRED -> posText(Res.string.pos_workflow_permanently_retired_en, Res.string.pos_workflow_permanently_retired_ar)
+    LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED -> posText(Res.string.pos_workflow_retirement_request_not_accepted_expl_en, Res.string.pos_workflow_retirement_request_not_accepted_expl_ar)
 }
 
 @Composable
 private fun retirementNoAdmissionText(reason: LocalActionApprovalRetirementNoAdmissionReason): String = when (reason) {
-    LocalActionApprovalRetirementNoAdmissionReason.QUEUE_FULL -> approvalText("Master endpoint queue full", "طابور الطلبات بالجهاز الرئيسي ممتلئ")
-    LocalActionApprovalRetirementNoAdmissionReason.ENDPOINT_UNAVAILABLE -> approvalText("Master endpoint unavailable", "واجهة الجهاز الرئيسي غير متاحة")
+    LocalActionApprovalRetirementNoAdmissionReason.QUEUE_FULL -> posText(Res.string.pos_workflow_master_endpoint_queue_full_en, Res.string.pos_workflow_master_endpoint_queue_full_ar)
+    LocalActionApprovalRetirementNoAdmissionReason.ENDPOINT_UNAVAILABLE -> posText(Res.string.pos_workflow_master_endpoint_unavailable_en, Res.string.pos_workflow_master_endpoint_unavailable_ar)
 }
 
 /** Separate local authentication, never a manager sign-in or a replacement cashier session. */
@@ -60,108 +58,95 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
         return
     }
     AlertDialog(onDismissRequest = { if (!working) controller.closeActionApproval(token) },
-        title = { Text(approvalText("Approval for the saved original", "موافقة على العملية الأصلية المحفوظة")) },
+        title = { Text(posText(Res.string.pos_workflow_approval_for_the_saved_original_en, Res.string.pos_workflow_approval_for_the_saved_original_ar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 IdentifierText(copy(Copy.OPERATION_ID), presentation.operationId.value)
-                Text(approvalText(
-                    "Approval does not submit the operation. The requester and drawer remain unchanged; the Master checks current permissions again at commit.",
-                    "الموافقة لا ترسل العملية. يبقى مقدم الطلب والدرج دون تغيير؛ يتحقق الجهاز الرئيسي مجددًا من الصلاحيات الحالية عند الحفظ."))
+                Text(posText(Res.string.pos_workflow_approval_does_not_submit_the_operati_en, Res.string.pos_workflow_approval_does_not_submit_the_operati_ar))
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
                 presentation.problem?.let { Notice(localProblem(it), caution = true) }
                 approval?.let {
-                    Text(approvalText("Status", "الحالة") + ": " + approvalPhaseText(it.phase))
-                    it.approvalId?.let { id -> IdentifierText(approvalText("Original approval ID", "معرف الموافقة الأصلية"), id.value) }
-                    it.approverId?.let { id -> IdentifierText(approvalText("Actual approver", "الموافق الفعلي"), id.value) }
-                    it.issuedAt?.let { time -> IdentifierText(approvalText("Issuing boot / elapsed milliseconds", "إقلاع الإصدار / الملّي ثانية المنقضية"),
+                    Text(posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar) + ": " + approvalPhaseText(it.phase))
+                    it.approvalId?.let { id -> IdentifierText(posText(Res.string.pos_workflow_original_approval_id_en, Res.string.pos_workflow_original_approval_id_ar), id.value) }
+                    it.approverId?.let { id -> IdentifierText(posText(Res.string.pos_workflow_actual_approver_en, Res.string.pos_workflow_actual_approver_ar), id.value) }
+                    it.issuedAt?.let { time -> IdentifierText(posText(Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_en, Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_ar),
                         "${time.bootId.value} / ${time.elapsedMillis}") }
-                    it.expiresAt?.let { time -> IdentifierText(approvalText("Expiry boot / elapsed milliseconds", "إقلاع الانتهاء / الملّي ثانية المنقضية"),
+                    it.expiresAt?.let { time -> IdentifierText(posText(Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_en, Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_ar),
                         "${time.bootId.value} / ${time.elapsedMillis}") }
                     it.retirementAttempt?.let { attempt ->
-                        IdentifierText(approvalText("Retirement invocation / sequence", "طلب الإلغاء النهائي / الرقم المتسلسل"),
+                        IdentifierText(posText(Res.string.pos_workflow_retirement_invocation_sequence_en, Res.string.pos_workflow_retirement_invocation_sequence_ar),
                             "${attempt.attemptId.value} / ${attempt.sequence}")
                         if (it.phase == LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED) {
                             attempt.noAdmissionReason?.let { reason -> Text(retirementNoAdmissionText(reason)) }
-                            Notice(approvalText(
-                                "This retirement request was not accepted by the Master endpoint and cannot run later. This does not establish approval usability, permanent retirement or business absence. Only status lookup or a separate explicit retirement retry is available; it does not allow business submission or replacement.",
-                                "لم تقبل واجهة الجهاز الرئيسي طلب الإلغاء النهائي هذا ولا يمكن تنفيذه لاحقًا. ولا يثبت ذلك صلاحية الموافقة أو إلغاءها نهائيًا أو عدم حدوث العملية التجارية. المتاح فقط هو التحقق من الحالة أو طلب إلغاء نهائي جديد وصريح؛ ولا يسمح ذلك بإرسال العملية التجارية أو الاستبدال."), caution = true)
-                            if (attempt.sequence == Long.MAX_VALUE) Notice(approvalText(
-                                "No further retirement invocation can be allocated. Status lookup remains available.",
-                                "لا يمكن تخصيص طلب إلغاء نهائي آخر. يظل التحقق من الحالة متاحًا."), caution = true)
+                            Notice(posText(Res.string.pos_workflow_this_retirement_request_was_not_acce_en, Res.string.pos_workflow_this_retirement_request_was_not_acce_ar), caution = true)
+                            if (attempt.sequence == Long.MAX_VALUE) Notice(posText(Res.string.pos_workflow_no_further_retirement_invocation_can_en, Res.string.pos_workflow_no_further_retirement_invocation_can_ar), caution = true)
                         }
                     }
                     it.retirement?.let { retired ->
-                        IdentifierText(approvalText("Master retirement ID", "معرف الإلغاء الدائم بالجهاز الرئيسي"), retired.retirementId.value)
-                        IdentifierText(approvalText("Retired original digest", "بصمة الموافقة الأصلية الملغاة"), retired.originalApprovalDigest.value)
-                        Text(approvalText("This original approval is permanently retired. Replacement requires a new explicit review and authentication; it does not submit the business operation.",
-                            "أُلغيت هذه الموافقة الأصلية نهائيًا. يتطلب الاستبدال مراجعة ومصادقة جديدتين وصريحتين؛ ولا يرسل العملية التجارية."))
+                        IdentifierText(posText(Res.string.pos_workflow_master_retirement_id_en, Res.string.pos_workflow_master_retirement_id_ar), retired.retirementId.value)
+                        IdentifierText(posText(Res.string.pos_workflow_retired_original_digest_en, Res.string.pos_workflow_retired_original_digest_ar), retired.originalApprovalDigest.value)
+                        Text(posText(Res.string.pos_workflow_this_original_approval_is_permanentl_en, Res.string.pos_workflow_this_original_approval_is_permanentl_ar))
                     }
                     it.retiredApprovals.forEach { previous ->
-                        IdentifierText(approvalText("Previous retired approval / actual approver", "الموافقة الملغاة السابقة / الموافق الفعلي"),
+                        IdentifierText(posText(Res.string.pos_workflow_previous_retired_approval_actual_app_en, Res.string.pos_workflow_previous_retired_approval_actual_app_ar),
                             "${previous.approvalId.value} / ${previous.approverId.value}")
-                        IdentifierText(approvalText("Previous retirement ID", "معرف الإلغاء السابق"), previous.retirement.retirementId.value)
+                        IdentifierText(posText(Res.string.pos_workflow_previous_retirement_id_en, Res.string.pos_workflow_previous_retirement_id_ar), previous.retirement.retirementId.value)
                         previous.retirementAttempt?.let { attempt -> IdentifierText(
-                            approvalText("Previous retirement invocation / sequence", "طلب الإلغاء النهائي السابق / الرقم المتسلسل"),
+                            posText(Res.string.pos_workflow_previous_retirement_invocation_seque_en, Res.string.pos_workflow_previous_retirement_invocation_seque_ar),
                             "${attempt.attemptId.value} / ${attempt.sequence}") }
                     }
                     if (it.phase == LocalActionApprovalPhase.RETIRED && it.retiredApprovals.size >= 16)
-                        Notice(approvalText(
-                            "The 16 previous-approval limit has been reached. This retirement and all previous approvals remain saved; another replacement review is unavailable.",
-                            "تم الوصول إلى حد ١٦ موافقة سابقة. يظل هذا الإلغاء وجميع الموافقات السابقة محفوظة؛ ولا تتوفر مراجعة استبدال أخرى."), caution = true)
-                    it.refusal?.let { reason -> Text(approvalText("Approval refused", "رُفضت الموافقة") + ": " + reason.name) }
+                        Notice(posText(Res.string.pos_workflow_the_16_previous_approval_limit_has_b_en, Res.string.pos_workflow_the_16_previous_approval_limit_has_b_ar), caution = true)
+                    it.refusal?.let { reason -> Text(posText(Res.string.pos_workflow_approval_refused_en, Res.string.pos_workflow_approval_refused_ar) + ": " + reason.name) }
                 }
                 review?.let {
-                    IdentifierText(approvalText("Original requester / policy revision", "مقدم الطلب الأصلي / مراجعة السياسة"),
+                    IdentifierText(posText(Res.string.pos_workflow_original_requester_policy_revision_en, Res.string.pos_workflow_original_requester_policy_revision_ar),
                         "${it.requestorId.value} / ${it.requestorPolicyRevision.value}")
-                    IdentifierText(approvalText("Exact action", "الإجراء الدقيق"), it.requirement.permission.action.name)
+                    IdentifierText(posText(Res.string.pos_workflow_exact_action_en, Res.string.pos_workflow_exact_action_ar), it.requirement.permission.action.name)
                     it.requirement.binding?.let { binding ->
-                        IdentifierText(approvalText("Target / expected revision", "الهدف / المراجعة المتوقعة"),
+                        IdentifierText(posText(Res.string.pos_workflow_target_expected_revision_en, Res.string.pos_workflow_target_expected_revision_ar),
                             "${binding.documentId.value} / ${binding.revision.value}")
-                        IdentifierText(approvalText("Original content digest", "بصمة المحتوى الأصلي"), binding.payloadDigest.value)
-                        IdentifierText(approvalText("Reason code", "رمز السبب"), binding.reasonCode)
+                        IdentifierText(posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar), binding.payloadDigest.value)
+                        IdentifierText(posText(Res.string.pos_workflow_reason_code_en, Res.string.pos_workflow_reason_code_ar), binding.reasonCode)
                     }
-                    IdentifierText(approvalText("Server confirmation digest", "بصمة التأكيد من الجهاز الرئيسي"), it.confirmationDigest.value)
+                    IdentifierText(posText(Res.string.pos_workflow_server_confirmation_digest_en, Res.string.pos_workflow_server_confirmation_digest_ar), it.confirmationDigest.value)
                     ArrivalApprovalRule(it.rule)
                     RecordValues(it.summary)
-                    if (presentation.canConfirm) ConfirmRow(approvalText(
-                        "I reviewed this exact requester, action, target, rule and stored content.",
-                        "راجعت مقدم الطلب والإجراء والهدف والقاعدة والمحتوى المحفوظ المحددين."),
+                    if (presentation.canConfirm) ConfirmRow(posText(Res.string.pos_workflow_i_reviewed_this_exact_requester_acti_en, Res.string.pos_workflow_i_reviewed_this_exact_requester_acti_ar),
                         presentation.confirmed, !working) { checked -> controller.confirmActionApproval(checked, token) }
                 }
-                if (presentation.lookupRequired) Notice(approvalText(
-                    "The issuance or retirement outcome is unknown. Look up this original approval; do not authenticate again, repeat retirement or create another issuance.",
-                    "نتيجة إصدار الموافقة أو إلغائها غير معروفة. تحقق من الموافقة الأصلية؛ لا تعِد المصادقة أو الإلغاء ولا تنشئ إصدارًا آخر."), caution = true)
+                if (presentation.lookupRequired) Notice(posText(Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_en, Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_ar), caution = true)
             }
         },
         confirmButton = {
             if (presentation.confirmed) TextButton(onClick = { controller.openActionApproverPassword(token) }, enabled = !working,
-                modifier = Modifier.touchTarget()) { Text(approvalText("Approver authentication", "مصادقة الموافق")) }
+                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_approver_authentication_en, Res.string.pos_workflow_approver_authentication_ar)) }
             else if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.ATTACHED)
                 Column {
                     TextButton(onClick = { controller.retireActionApproval(token) }, enabled = !working,
-                        modifier = Modifier.touchTarget()) { Text(approvalText("Permanently retire this approval", "إلغاء هذه الموافقة نهائيًا")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_permanently_retire_this_approval_en, Res.string.pos_workflow_permanently_retire_this_approval_ar)) }
                     TextButton(onClick = { controller.lookupActionApproval(presentation.operationId, token) }, enabled = lookupEnabled,
-                        modifier = Modifier.touchTarget()) { Text(approvalText("Look up original approval", "التحقق من الموافقة الأصلية")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar)) }
                 }
             else if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED)
                 Column {
                     TextButton(onClick = { controller.retryActionApprovalRetirement(token) },
                         enabled = !working && presentation.canRetryRetirement,
-                        modifier = Modifier.touchTarget()) { Text(approvalText("Retry retirement", "تكرار طلب الإلغاء النهائي")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_retry_retirement_en, Res.string.pos_workflow_retry_retirement_ar)) }
                     TextButton(onClick = { controller.lookupActionApproval(presentation.operationId, token) }, enabled = lookupEnabled,
-                        modifier = Modifier.touchTarget()) { Text(approvalText("Look up original approval", "التحقق من الموافقة الأصلية")) }
+                        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar)) }
                 }
             else if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.RETIRED)
                 TextButton(onClick = { controller.beginActionApprovalReplacement(token) }, enabled = !working,
-                    modifier = Modifier.touchTarget()) { Text(approvalText("Start a separate replacement review", "بدء مراجعة استبدال منفصلة")) }
+                    modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_start_a_separate_replacement_review_en, Res.string.pos_workflow_start_a_separate_replacement_review_ar)) }
             else if (!presentation.lookupRequired && (approval == null || approval.phase == LocalActionApprovalPhase.REFUSED ||
                     approval.phase == LocalActionApprovalPhase.PREVIEW_REQUIRED ||
                     approval.phase == LocalActionApprovalPhase.READY_TO_CONFIRM && presentation.problem != null))
                 TextButton(onClick = { controller.refreshActionApproval(token) }, enabled = !working,
-                    modifier = Modifier.touchTarget()) { Text(approvalText("Refresh approval review", "تحديث مراجعة الموافقة")) }
+                    modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_refresh_approval_review_en, Res.string.pos_workflow_refresh_approval_review_ar)) }
             else if (approval != null || presentation.lookupRequired) TextButton(
                 onClick = { controller.lookupActionApproval(presentation.operationId, token) }, enabled = lookupEnabled,
-                modifier = Modifier.touchTarget()) { Text(approvalText("Look up original approval", "التحقق من الموافقة الأصلية")) }
+                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar)) }
         },
         dismissButton = { TextButton(onClick = { controller.closeActionApproval(token) }, enabled = !working,
             modifier = Modifier.touchTarget()) { Text(copy(Copy.CLOSE)) } })
@@ -169,26 +154,24 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
 
 @Composable
 private fun ArrivalApprovalRule(rule: LocalArrivalRuleOptionV2) {
-    IdentifierText(approvalText("Selected rule", "القاعدة المختارة"), rule.ruleId.value)
+    IdentifierText(posText(Res.string.pos_workflow_selected_rule_en, Res.string.pos_workflow_selected_rule_ar), rule.ruleId.value)
     rule.ruleDetails?.let { details -> Text(details) }
     val route = rule.approvalRoute ?: return
-    Text(approvalText("Approval mode", "نمط الموافقة") + ": " + route.mode.name)
-    if (route.mode == LocalArrivalApprovalModeV2.NAMED_SELF) Text(approvalText(
-        "Requester/approver equality is allowed only for the listed employees. A distinct eligible approver is still allowed.",
-        "يُسمح بتطابق مقدم الطلب والموافق فقط للموظفين المذكورين. ويظل الموافق المؤهل المختلف مسموحًا."))
+    Text(posText(Res.string.pos_workflow_approval_mode_en, Res.string.pos_workflow_approval_mode_ar) + ": " + route.mode.name)
+    if (route.mode == LocalArrivalApprovalModeV2.NAMED_SELF) Text(posText(Res.string.pos_workflow_requester_approver_equality_is_allow_en, Res.string.pos_workflow_requester_approver_equality_is_allow_ar))
     fun selector(value: LocalArrivalActorSelectionV2): String = when (value.mode) {
         LocalArrivalActorSelectionModeV2.CURRENT_BRANCH_GRANTEES -> "CURRENT_BRANCH_GRANTEES"
         LocalArrivalActorSelectionModeV2.NAMED_EMPLOYEES -> value.employeeIds.joinToString { it.value }
     }
-    route.performers?.let { IdentifierText(approvalText("Performers", "المنفذون"), selector(it)) }
-    route.requesters?.let { IdentifierText(approvalText("Requesters", "مقدمو الطلبات"), selector(it)) }
-    route.approvers?.let { IdentifierText(approvalText("Approvers", "الموافقون"), selector(it)) }
-    if (route.namedEmployeeIds.isNotEmpty()) IdentifierText(approvalText("Named equality exception", "استثناء التطابق المحدد بالاسم"),
+    route.performers?.let { IdentifierText(posText(Res.string.pos_workflow_performers_en, Res.string.pos_workflow_performers_ar), selector(it)) }
+    route.requesters?.let { IdentifierText(posText(Res.string.pos_workflow_requesters_en, Res.string.pos_workflow_requesters_ar), selector(it)) }
+    route.approvers?.let { IdentifierText(posText(Res.string.pos_workflow_approvers_en, Res.string.pos_workflow_approvers_ar), selector(it)) }
+    if (route.namedEmployeeIds.isNotEmpty()) IdentifierText(posText(Res.string.pos_workflow_named_equality_exception_en, Res.string.pos_workflow_named_equality_exception_ar),
         route.namedEmployeeIds.joinToString { it.value })
-    Text(approvalText("Document count", "عدد المستندات") + ": ${rule.minimumDocuments}–${rule.maximumDocuments}")
-    Text(approvalText("Allowed media / purposes", "الوسائط / الأغراض المسموحة") +
+    Text(posText(Res.string.pos_workflow_document_count_en, Res.string.pos_workflow_document_count_ar) + ": ${rule.minimumDocuments}–${rule.maximumDocuments}")
+    Text(posText(Res.string.pos_workflow_allowed_media_purposes_en, Res.string.pos_workflow_allowed_media_purposes_ar) +
         ": ${rule.media.joinToString { it.name }} / ${rule.purposes.joinToString { it.name }}")
-    IdentifierText(approvalText("Retention class / revision", "فئة الاحتفاظ / المراجعة"), rule.retention.choiceCode)
+    IdentifierText(posText(Res.string.pos_workflow_retention_class_revision_en, Res.string.pos_workflow_retention_class_revision_ar), rule.retention.choiceCode)
 }
 
 @Composable
@@ -200,16 +183,15 @@ private fun ActionApproverPassword(presentation: LocalActionApprovalPresentation
     fun clear() { login = ""; password = "" }
     DisposableEffect(presentation.operationId) { onDispose { clear() } }
     AlertDialog(onDismissRequest = { clear(); controller.closeActionApproverPassword(token) },
-        title = { Text(approvalText("Approver's own local account", "الحساب المحلي الخاص بالموافق")) },
+        title = { Text(posText(Res.string.pos_workflow_approver_s_own_local_account_en, Res.string.pos_workflow_approver_s_own_local_account_ar)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(approvalText("No session or drawer is switched. Credentials are used only for this exact approval.",
-                    "لا تتغير الجلسة أو الدرج. تُستخدم بيانات الدخول فقط لهذه الموافقة المحددة."))
+                Text(posText(Res.string.pos_workflow_no_session_or_drawer_is_switched_cre_en, Res.string.pos_workflow_no_session_or_drawer_is_switched_cre_ar))
                 OutlinedTextField(login, { if (it.length <= 128) login = it }, singleLine = true,
-                    label = { Text(approvalText("Exact local login", "اسم الدخول المحلي الدقيق")) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_exact_local_login_en, Res.string.pos_workflow_exact_local_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(password, { if (it.length <= 1024) password = it }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    label = { Text(approvalText("Password", "كلمة المرور")) }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(posText(Res.string.pos_workflow_password_en, Res.string.pos_workflow_password_ar)) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { TextButton(onClick = {
@@ -218,7 +200,7 @@ private fun ActionApproverPassword(presentation: LocalActionApprovalPresentation
             clear()
             try { controller.issueActionApproval(exactLogin, input, token) } finally { input.fill('\u0000') }
         }, enabled = login.isNotEmpty() && password.length in 4..1024, modifier = Modifier.touchTarget()) {
-            Text(approvalText("Issue this approval", "إصدار هذه الموافقة"))
+            Text(posText(Res.string.pos_workflow_issue_this_approval_en, Res.string.pos_workflow_issue_this_approval_ar))
         } },
         dismissButton = { TextButton(onClick = { clear(); controller.closeActionApproverPassword(token) }, modifier = Modifier.touchTarget()) {
             Text(copy(Copy.CLOSE))

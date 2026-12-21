@@ -22,6 +22,7 @@ import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.LocalEmployeeCreationObservation
 import com.ukkera.pos.app.LocalEmployeeCreationPhase
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
 /** The navigation entry owns the request and asynchronous work. This card owns no originals,
  * passwords or saved state, and cannot turn an observed absence into a fresh submission. */
@@ -33,104 +34,84 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
     val selected = creation.displayed
     val enabled = !state.working && !state.passwordEntryOpen && !creation.passwordEntryOpen && creation.target == null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        SectionHeading(creationText("Employee-creation recovery", "استعادة طلب إنشاء موظف"))
-        Text(creationText(
-            "This device retains the exact original request. Looking it up does not sign in the employee, submit it again or replace its identity.",
-            "يحتفظ هذا الجهاز بالطلب الأصلي الدقيق. لا يؤدي البحث عن نتيجته إلى تسجيل دخول الموظف أو إعادة إرساله أو استبدال هويته."),
+        SectionHeading(posText(Res.string.pos_admin_employee_creation_recovery_en, Res.string.pos_admin_employee_creation_recovery_ar))
+        Text(posText(Res.string.pos_admin_this_device_retains_the_exact_origin_en, Res.string.pos_admin_this_device_retains_the_exact_origin_ar),
             style = MaterialTheme.typography.bodySmall)
         creation.problem?.let { Notice(localProblem(it), caution = true) }
         when (creation.observation) {
-            LocalEmployeeCreationObservation.NOT_OBSERVED -> Notice(creationText(
-                "No result was observed at the protected read. Keep this original; this does not prove rollback or permit another submission.",
-                "لم تُرصد نتيجة أثناء القراءة المحمية. احتفظ بهذا الطلب الأصلي؛ فهذا لا يثبت التراجع ولا يسمح بإرسال آخر."), caution = true)
-            LocalEmployeeCreationObservation.PREPARED_REMOVED -> Notice(creationText(
-                "The prepared request was removed locally before dispatch. No server cancellation was recorded by this action.",
-                "أُزيل الطلب المحضّر محليًا قبل الإرسال. لم يسجّل هذا الإجراء إلغاءً على الجهاز الرئيسي."))
-            LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED -> Notice(creationText(
-                "The terminal local record was acknowledged. The Master's original and audit remain retained.",
-                "تم الإقرار بالسجل المحلي المنتهي. يبقى الطلب الأصلي وتدقيقه محفوظين على الجهاز الرئيسي."))
+            LocalEmployeeCreationObservation.NOT_OBSERVED -> Notice(posText(Res.string.pos_admin_no_result_was_observed_at_the_protec_en, Res.string.pos_admin_no_result_was_observed_at_the_protec_ar), caution = true)
+            LocalEmployeeCreationObservation.PREPARED_REMOVED -> Notice(posText(Res.string.pos_admin_the_prepared_request_was_removed_loc_en, Res.string.pos_admin_the_prepared_request_was_removed_loc_ar))
+            LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED -> Notice(posText(Res.string.pos_admin_the_terminal_local_record_was_acknow_en, Res.string.pos_admin_the_terminal_local_record_was_acknow_ar))
             null -> Unit
         }
         if (selected != null) {
             val original = selected.original
             val requested = original.copyRequestedDefinition()
             ScopeDetails(original.scope)
-            ReviewField(creationText("Original request", "الطلب الأصلي"), original.requestId.value)
-            ReviewField(creationText("Original creator", "منشئ الطلب الأصلي"), original.operatorId.value)
-            ReviewField(creationText("Employee ID", "معرّف الموظف"), original.actorId.value)
-            ReviewField(creationText("Requested login", "معرّف الدخول المطلوب"), requested.definition.login.value)
-            ReviewField(creationText("Original content digest", "بصمة المحتوى الأصلي"), original.contentDigest.value)
-            ReviewField(creationText("Retained phase", "المرحلة المحفوظة"), creationPhase(selected.phase))
-            ReviewField(creationText("Stop requested", "طُلب الإيقاف"),
-                if (selected.stopRequested) creationText("Yes", "نعم") else creationText("No", "لا"))
+            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.requestId.value)
+            ReviewField(posText(Res.string.pos_admin_original_creator_en, Res.string.pos_admin_original_creator_ar), original.operatorId.value)
+            ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+            ReviewField(posText(Res.string.pos_admin_requested_login_en, Res.string.pos_admin_requested_login_ar), requested.definition.login.value)
+            ReviewField(posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar), original.contentDigest.value)
+            ReviewField(posText(Res.string.pos_admin_retained_phase_en, Res.string.pos_admin_retained_phase_ar), creationPhase(selected.phase))
+            ReviewField(posText(Res.string.pos_admin_stop_requested_en, Res.string.pos_admin_stop_requested_ar),
+                if (selected.stopRequested) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar))
             if (selected.phase == LocalEmployeeCreationPhase.PREPARED) {
                 val definition = requested.definition
-                ReviewField(creationText("All admitted employee devices", "جميع أجهزة الموظف المقبولة"),
+                ReviewField(posText(Res.string.pos_admin_all_admitted_employee_devices_en, Res.string.pos_admin_all_admitted_employee_devices_ar),
                     definition.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
                 definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
-                if (definition.policy.grants.isEmpty()) Notice(creationText("No business grants requested.", "لا توجد صلاحيات أعمال مطلوبة."), caution = true)
+                if (definition.policy.grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_business_grants_requested_en, Res.string.pos_admin_no_business_grants_requested_ar), caution = true)
                 PolicyConfigurationDetails(definition.policy, definition.tokenPolicy)
-                ReviewField(creationText("Initial password requested", "تقديم كلمة مرور أولى"),
-                    if (requested.credentialWasProvided) creationText("Yes; transient entry at confirmation", "نعم؛ إدخال مؤقت عند التأكيد")
-                    else creationText("No initial password", "دون كلمة مرور أولى"))
+                ReviewField(posText(Res.string.pos_admin_initial_password_requested_en, Res.string.pos_admin_initial_password_requested_ar),
+                    if (requested.credentialWasProvided) posText(Res.string.pos_admin_yes_transient_entry_at_confirmation_en, Res.string.pos_admin_yes_transient_entry_at_confirmation_ar)
+                    else posText(Res.string.pos_admin_no_initial_password_en, Res.string.pos_admin_no_initial_password_ar))
                 var confirmed by remember(selected) { mutableStateOf(false) }
-                Consent(creationText("I reviewed this complete saved definition for first submission", "راجعت هذا التعريف المحفوظ الكامل للإرسال الأول"),
+                Consent(posText(Res.string.pos_admin_i_reviewed_this_complete_saved_defin_en, Res.string.pos_admin_i_reviewed_this_complete_saved_defin_ar),
                     confirmed, enabled) { confirmed = it }
                 Button(onClick = {
                     confirmed = false
                     if (requested.credentialWasProvided) controller.openCreationPasswordEntry(token)
                     else controller.submitCreation(token)
                 }, enabled = enabled && creation.canSubmit && confirmed, modifier = Modifier.touchTarget()) {
-                    Text(if (requested.credentialWasProvided) creationText("Enter initial password and confirm", "إدخال كلمة المرور الأولى والتأكيد")
-                    else creationText("Submit this original once without a password", "إرسال هذا الطلب الأصلي مرة واحدة دون كلمة مرور"))
+                    Text(if (requested.credentialWasProvided) posText(Res.string.pos_admin_enter_initial_password_and_confirm_en, Res.string.pos_admin_enter_initial_password_and_confirm_ar)
+                    else posText(Res.string.pos_admin_submit_this_original_once_without_a_en, Res.string.pos_admin_submit_this_original_once_without_a_ar))
                 }
             }
             when (selected.phase) {
-                LocalEmployeeCreationPhase.PREPARED -> Notice(creationText(
-                    "This request is prepared locally. Removing it here is different from cancelling dispatched work on the Master.",
-                    "هذا الطلب محضّر محليًا. تختلف إزالته هنا عن إلغاء عمل أُرسل إلى الجهاز الرئيسي."))
-                LocalEmployeeCreationPhase.DISPATCHED -> Notice(creationText(
-                    "Dispatch was attempted. Keep the original even when the reply is missing. First request a durable stop, then explicitly request cancellation on the Master; an earlier applied result wins unchanged.",
-                    "جرت محاولة الإرسال. احتفظ بالطلب الأصلي حتى عند فقد الرد. اطلب إيقافًا محفوظًا أولًا ثم اطلب صراحة الإلغاء على الجهاز الرئيسي؛ تبقى النتيجة السابقة المنفّذة كما هي."), caution = true)
-                LocalEmployeeCreationPhase.APPLIED -> Notice(creationText(
-                    "The retained original was applied. This recovery did not install a new password or create an employee session. The employee signs in separately.",
-                    "نُفّذ الطلب الأصلي المحفوظ. لم تثبّت هذه الاستعادة كلمة مرور جديدة ولم تنشئ جلسة موظف. يسجّل الموظف دخوله منفصلًا."))
-                LocalEmployeeCreationPhase.CANCELLED -> Notice(creationText(
-                    "The Master retained a cancellation for this exact original. This is not an instruction to recreate the request.",
-                    "حفظ الجهاز الرئيسي إلغاءً لهذا الطلب الأصلي الدقيق. هذه ليست تعليمات لإعادة إنشاء الطلب."))
-                LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> Notice(creationText(
-                    "The original identity conflicts with retained history. Acknowledging this local record does not resolve or replace the Master's original.",
-                    "تتعارض الهوية الأصلية مع السجل المحفوظ. لا يحل الإقرار بهذا السجل المحلي التعارض ولا يستبدل الطلب الأصلي على الجهاز الرئيسي."), caution = true)
+                LocalEmployeeCreationPhase.PREPARED -> Notice(posText(Res.string.pos_admin_this_request_is_prepared_locally_rem_en, Res.string.pos_admin_this_request_is_prepared_locally_rem_ar))
+                LocalEmployeeCreationPhase.DISPATCHED -> Notice(posText(Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_en, Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_ar), caution = true)
+                LocalEmployeeCreationPhase.APPLIED -> Notice(posText(Res.string.pos_admin_the_retained_original_was_applied_th_en, Res.string.pos_admin_the_retained_original_was_applied_th_ar))
+                LocalEmployeeCreationPhase.CANCELLED -> Notice(posText(Res.string.pos_admin_the_master_retained_a_cancellation_f_en, Res.string.pos_admin_the_master_retained_a_cancellation_f_ar))
+                LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> Notice(posText(Res.string.pos_admin_the_original_identity_conflicts_with_en, Res.string.pos_admin_the_original_identity_conflicts_with_ar), caution = true)
             }
         } else if (creation.loaded && creation.original == null && creation.problem == null) {
-            Text(creationText("No saved employee-creation request on this device.", "لا يوجد طلب محفوظ لإنشاء موظف على هذا الجهاز."))
+            Text(posText(Res.string.pos_admin_no_saved_employee_creation_request_o_en, Res.string.pos_admin_no_saved_employee_creation_request_o_ar))
         } else if (creation.original != null) {
-            Notice(creationText(
-                "An original is retained for recovery. Its private details are hidden until an authorized read succeeds. Missing local data does not establish the server outcome.",
-                "يُحتفظ بطلب أصلي للاستعادة. تُخفى تفاصيله الخاصة حتى تنجح قراءة مصرّح بها. لا يثبت غياب البيانات المحلية نتيجة الجهاز الرئيسي."), caution = true)
+            Notice(posText(Res.string.pos_admin_an_original_is_retained_for_recovery_en, Res.string.pos_admin_an_original_is_retained_for_recovery_ar), caution = true)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { controller.reloadCreation(token) }, enabled = enabled,
-                modifier = Modifier.touchTarget()) { Text(creationText("Reload saved request", "إعادة قراءة الطلب المحفوظ")) }
+                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_reload_saved_request_en, Res.string.pos_admin_reload_saved_request_ar)) }
             if (creation.original != null && selected == null) OutlinedButton(
                 onClick = { controller.retryCreationPreparation(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(creationText("Reconcile local preparation of this original", "تسوية التحضير المحلي لهذا الطلب الأصلي"))
+                Text(posText(Res.string.pos_admin_reconcile_local_preparation_of_this_en, Res.string.pos_admin_reconcile_local_preparation_of_this_ar))
             }
             if (creation.original != null) OutlinedButton(onClick = { controller.recoverCreation(token) }, enabled = enabled,
-                modifier = Modifier.touchTarget()) { Text(creationText("Look up original result", "البحث عن نتيجة الطلب الأصلي")) }
+                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_look_up_original_result_en, Res.string.pos_admin_look_up_original_result_ar)) }
             if (selected != null && !selected.terminal && !selected.stopRequested) OutlinedButton(
                 onClick = { controller.stopCreation(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
                 Text(if (selected.phase == LocalEmployeeCreationPhase.PREPARED)
-                    creationText("Remove prepared request locally", "إزالة الطلب المحضّر محليًا")
-                else creationText("Save stop request", "حفظ طلب الإيقاف"))
+                    posText(Res.string.pos_admin_remove_prepared_request_locally_en, Res.string.pos_admin_remove_prepared_request_locally_ar)
+                else posText(Res.string.pos_admin_save_stop_request_en, Res.string.pos_admin_save_stop_request_ar))
             }
             if (selected != null && selected.phase == LocalEmployeeCreationPhase.DISPATCHED && selected.stopRequested) OutlinedButton(
                 onClick = { controller.cancelCreation(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(creationText("Request cancellation on Master", "طلب الإلغاء على الجهاز الرئيسي"))
+                Text(posText(Res.string.pos_admin_request_cancellation_on_master_en, Res.string.pos_admin_request_cancellation_on_master_ar))
             }
             if (selected?.terminal == true) OutlinedButton(onClick = { controller.acknowledgeCreation(token) },
                 enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(creationText("Acknowledge terminal local record", "الإقرار بالسجل المحلي المنتهي"))
+                Text(posText(Res.string.pos_admin_acknowledge_terminal_local_record_en, Res.string.pos_admin_acknowledge_terminal_local_record_ar))
             }
         }
     }
@@ -138,12 +119,10 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
 
 @Composable
 private fun creationPhase(phase: LocalEmployeeCreationPhase): String = when (phase) {
-    LocalEmployeeCreationPhase.PREPARED -> creationText("Prepared locally", "محضّر محليًا")
-    LocalEmployeeCreationPhase.DISPATCHED -> creationText("Dispatch attempted; original retained", "جرت محاولة الإرسال؛ الطلب الأصلي محفوظ")
-    LocalEmployeeCreationPhase.APPLIED -> creationText("Applied original", "طلب أصلي منفّذ")
-    LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> creationText("Original identity conflict", "تعارض الهوية الأصلية")
-    LocalEmployeeCreationPhase.CANCELLED -> creationText("Cancellation retained by Master", "إلغاء محفوظ على الجهاز الرئيسي")
+    LocalEmployeeCreationPhase.PREPARED -> posText(Res.string.pos_admin_prepared_locally_en, Res.string.pos_admin_prepared_locally_ar)
+    LocalEmployeeCreationPhase.DISPATCHED -> posText(Res.string.pos_admin_dispatch_attempted_original_retained_en, Res.string.pos_admin_dispatch_attempted_original_retained_ar)
+    LocalEmployeeCreationPhase.APPLIED -> posText(Res.string.pos_admin_applied_original_en, Res.string.pos_admin_applied_original_ar)
+    LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> posText(Res.string.pos_admin_original_identity_conflict_en, Res.string.pos_admin_original_identity_conflict_ar)
+    LocalEmployeeCreationPhase.CANCELLED -> posText(Res.string.pos_admin_cancellation_retained_by_master_en, Res.string.pos_admin_cancellation_retained_by_master_ar)
 }
 
-@Composable
-private fun creationText(english: String, arabic: String): String = if (LocalAppLanguage.current == AppLanguage.ARABIC) arabic else english

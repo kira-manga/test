@@ -58,6 +58,8 @@ import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /**
  * Master console from the UI process: setup and existing employee administration screens over
@@ -215,9 +217,7 @@ internal fun DesktopMasterConsole(
                                     Column(Modifier.fillMaxWidth()) {
                                         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(
-                                                if (language == AppLanguage.ARABIC)
-                                                    "أعد تشغيل خدمة الخادم الرئيسي بعد تحديث التطبيق لإتاحة إدارة الموظف."
-                                                else "Restart the Master service after updating the app to enable employee administration.",
+                                                posText(Res.string.pos_platform_restart_the_master_service_after_upd_en, Res.string.pos_platform_restart_the_master_service_after_upd_ar),
                                                 style = MaterialTheme.typography.bodyMedium,
                                             )
                                             if (Platform.isMac()) MacServiceAgentActions(
@@ -318,7 +318,7 @@ private fun MacServiceAgentActions(
                     onChanged()
                 }
             },
-        ) { Text(if (arabic) "تثبيت خدمة الخادم الرئيسي" else "Install Master service") }
+        ) { Text(posText(Res.string.pos_platform_install_master_service_en, Res.string.pos_platform_install_master_service_ar)) }
         else OutlinedButton(
             enabled = !busy,
             shape = RoundedCornerShape(10.dp),
@@ -337,7 +337,7 @@ private fun MacServiceAgentActions(
                     onChanged()
                 }
             },
-        ) { Text(if (arabic) "إزالة خدمة الخادم الرئيسي" else "Remove Master service") }
+        ) { Text(posText(Res.string.pos_platform_remove_master_service_en, Res.string.pos_platform_remove_master_service_ar)) }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }
@@ -381,7 +381,7 @@ private fun LinuxServiceAgentActions(
                     onChanged()
                 }
             },
-        ) { Text(if (arabic) "تشغيل خدمة الخادم الرئيسي" else "Install & start Master service") }
+        ) { Text(posText(Res.string.pos_platform_install_start_master_service_en, Res.string.pos_platform_install_start_master_service_ar)) }
         else OutlinedButton(
             enabled = !busy,
             shape = RoundedCornerShape(10.dp),
@@ -400,7 +400,7 @@ private fun LinuxServiceAgentActions(
                     onChanged()
                 }
             },
-        ) { Text(if (arabic) "إيقاف وإزالة خدمة الخادم الرئيسي" else "Stop & remove Master service") }
+        ) { Text(posText(Res.string.pos_platform_stop_remove_master_service_en, Res.string.pos_platform_stop_remove_master_service_ar)) }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }

@@ -8,6 +8,8 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
 import com.ukkera.pos.app.LocalBranchReportFilePhase
 import com.ukkera.pos.app.LocalBranchReportFileReceipt
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posCombinedBilingual
 import com.ukkera.pos.types.DomainId
 import java.io.FileNotFoundException
 
@@ -20,8 +22,8 @@ import java.io.FileNotFoundException
 open class AndroidLocalBranchReportDocumentsProvider : DocumentsProvider() {
     protected open val storage: AndroidLocalBranchReportStorageV1 = AndroidLocalBranchReportStorageV1.LIVE
     protected open val rootId: String = "ukkera-local-published-reports-v1"
-    protected open val title: String = "Ukkera POS · Local reports / تقارير محلية"
-    protected open val summary: String = "Published local CSV files only / ملفات CSV المحلية المنشورة فقط"
+    protected open val title: String get() = posCombinedBilingual(Res.string.pos_reports_provider_live_title_en, Res.string.pos_reports_provider_live_title_ar)
+    protected open val summary: String get() = posCombinedBilingual(Res.string.pos_reports_provider_live_summary_en, Res.string.pos_reports_provider_live_summary_ar)
     override fun onCreate(): Boolean = true
 
     override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(projection ?: ROOT_COLUMNS).apply {
@@ -103,6 +105,6 @@ open class AndroidLocalBranchReportDocumentsProvider : DocumentsProvider() {
 class AndroidTrainingBranchReportDocumentsProvider : AndroidLocalBranchReportDocumentsProvider() {
     override val storage: AndroidLocalBranchReportStorageV1 = AndroidLocalBranchReportStorageV1.TRAINING
     override val rootId: String = "ukkera-training-published-reports-v1"
-    override val title: String = "Ukkera POS · SYNTHETIC TRAINING reports · NOT LIVE / تقارير تدريب اصطناعي"
-    override val summary: String = "Synthetic training CSV exports only · NOT LIVE / ملفات CSV تدريب اصطناعي فقط"
+    override val title: String get() = posCombinedBilingual(Res.string.pos_reports_provider_training_title_en, Res.string.pos_reports_provider_training_title_ar)
+    override val summary: String get() = posCombinedBilingual(Res.string.pos_reports_provider_training_summary_en, Res.string.pos_reports_provider_training_summary_ar)
 }

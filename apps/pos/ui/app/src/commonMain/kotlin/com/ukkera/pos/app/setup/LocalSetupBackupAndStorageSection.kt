@@ -1,0 +1,433 @@
+package com.ukkera.pos.app.setup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
+import com.ukkera.pos.app.ui.CardHeading
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
+import com.ukkera.pos.app.ui.KpiMetricTile
+import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.app.ui.TextPrimary
+import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Instant
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
+
+/**
+ * Encrypted full-state Master backups. Create runs only through the operational Master; restore is
+ * offered only while explicitly STOPPED and the Master itself re-checks the authenticated STOP
+ * binding. A restore yields a separate HELD candidate, never live state or writer admission.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean, restore: Boolean) {
+    PosCard {
+        CardHeading(
+            posText(Res.string.pos_setup_encrypted_master_backups_en, Res.string.pos_setup_encrypted_master_backups_ar),
+            if (restore) {
+                posText(Res.string.pos_setup_restore_a_verified_archive_into_a_se_en, Res.string.pos_setup_restore_a_verified_archive_into_a_se_ar)
+            } else {
+                posText(Res.string.pos_setup_encrypted_full_state_backups_sealed_en, Res.string.pos_setup_encrypted_full_state_backups_sealed_ar)
+            },
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = controller::refreshMasterBackups,
+                enabled = enabled,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) {
+                Text(posText(Res.string.pos_setup_read_backups_en, Res.string.pos_setup_read_backups_ar))
+            }
+            if (!restore) {
+                Button(
+                    onClick = controller::createMasterBackup,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_setup_back_up_now_en, Res.string.pos_setup_back_up_now_ar))
+                }
+            }
+        }
+        val backups = view.masterBackups
+        if (backups != null) {
+            backups.chainIntact?.let { intact ->
+                Notice(
+                    if (intact) posText(Res.string.pos_setup_backup_chain_authenticated_en, Res.string.pos_setup_backup_chain_authenticated_ar)
+                    else posText(Res.string.pos_setup_backup_chain_is_not_intact_keep_ever_en, Res.string.pos_setup_backup_chain_is_not_intact_keep_ever_ar),
+                    caution = !intact,
+                )
+            }
+            backups.outcome?.let { outcome ->
+                val text = when (outcome) {
+                    LocalSetupMasterBackupOutcome.CREATED -> posText(Res.string.pos_setup_backup_created_en, Res.string.pos_setup_backup_created_ar)
+                    LocalSetupMasterBackupOutcome.NOT_DUE -> posText(Res.string.pos_setup_no_backup_was_due_en, Res.string.pos_setup_no_backup_was_due_ar)
+                    LocalSetupMasterBackupOutcome.CREATE_FAILED -> posText(Res.string.pos_setup_backup_was_not_created_en, Res.string.pos_setup_backup_was_not_created_ar)
+                    LocalSetupMasterBackupOutcome.VERIFIED -> posText(Res.string.pos_setup_backup_verified_en, Res.string.pos_setup_backup_verified_ar)
+                    LocalSetupMasterBackupOutcome.VERIFY_REFUSED -> posText(Res.string.pos_setup_backup_verification_refused_en, Res.string.pos_setup_backup_verification_refused_ar)
+                    LocalSetupMasterBackupOutcome.RESTORE_HELD -> posText(Res.string.pos_setup_restored_into_a_separate_held_candid_en, Res.string.pos_setup_restored_into_a_separate_held_candid_ar)
+                    LocalSetupMasterBackupOutcome.RESTORE_REFUSED -> posText(Res.string.pos_setup_restore_refused_en, Res.string.pos_setup_restore_refused_ar)
+                    LocalSetupMasterBackupOutcome.RESTORE_QUARANTINED -> posText(Res.string.pos_setup_restore_candidate_quarantined_en, Res.string.pos_setup_restore_candidate_quarantined_ar)
+                }
+                val failed = outcome in setOf(
+                    LocalSetupMasterBackupOutcome.CREATE_FAILED,
+                    LocalSetupMasterBackupOutcome.VERIFY_REFUSED,
+                    LocalSetupMasterBackupOutcome.RESTORE_REFUSED,
+                    LocalSetupMasterBackupOutcome.RESTORE_QUARANTINED,
+                )
+                Notice(text + (backups.reason?.let { " ($it)" } ?: ""), caution = failed)
+            }
+            if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
+            backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
+                val formattedTimestamp = BilingualRtlFormatting.isolateCode(
+                    runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
+                        .getOrElse { entry.createdAtEpochMillis.toString() },
+                )
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "#${entry.sequence} · $formattedTimestamp · " +
+                            (if (entry.scheduled) posText(Res.string.pos_setup_scheduled_en, Res.string.pos_setup_scheduled_ar) else posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)) +
+                            " · ${entry.snapshotBytes} B",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { controller.verifyMasterBackup(entry.backupId) },
+                            enabled = enabled,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) { Text(posText(Res.string.pos_setup_verify_en, Res.string.pos_setup_verify_ar)) }
+                        if (restore) {
+                            Button(
+                                onClick = { controller.restoreMasterBackup(entry.backupId) },
+                                enabled = enabled,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) { Text(posText(Res.string.pos_setup_restore_to_held_candidate_en, Res.string.pos_setup_restore_to_held_candidate_ar)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 90-day storage compaction & client archive maintenance UI (#730 / Decision #6).
+ * Strictly enforces >= 90 days retention, >= 4,096 positions, >= 4 MiB trailing window,
+ * verified encrypted backup proof, and protection of active holds & open operational records.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
+    val language = LocalAppLanguage.current
+    val maintenance = view.storageMaintenance
+    val retentionDays = maintenance?.retentionDays ?: 90
+    val pruneSupported = maintenance?.clientArchivePruneSupported != false
+    val pruneEnabled = enabled && pruneSupported
+    val needsAttention = maintenance != null && (
+        maintenance.hasActiveHolds ||
+            maintenance.backupChainIntact == false ||
+            maintenance.outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
+        )
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // --- 1. Routine Storage Maintenance ---
+        PosCard(padding = PaddingValues(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CardHeading(
+                    posText(Res.string.pos_setup_storage_compaction_maintenance_en, Res.string.pos_setup_storage_compaction_maintenance_ar),
+                    posText(Res.string.pos_setup_protects_recent_branch_history_and_o_en, Res.string.pos_setup_protects_recent_branch_history_and_o_ar),
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (needsAttention) posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar) else posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar),
+                    caution = needsAttention,
+                )
+            }
+
+            if (maintenance != null) {
+                val eligibleSizeText = formatStorageBytes(maintenance.eligibleRawBytes, language)
+                val protectedTailText = formatStorageBytes(maintenance.minimumCursorLagBytes, language)
+                val statusCaption = if (maintenance.eligibleRawBytes > 0L) {
+                    posText(Res.string.pos_setup_ready_to_compact_en, Res.string.pos_setup_ready_to_compact_ar, eligibleSizeText)
+                } else {
+                    posText(Res.string.pos_setup_backup_verified_compaction_en, Res.string.pos_setup_backup_verified_compaction_ar)
+                }
+                val openValue = if (language == AppLanguage.ARABIC) {
+                    BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())
+                } else {
+                    maintenance.openOperationalRecordCount.toString()
+                }
+                val openCaption = openRecordsCaption(maintenance.openOperationalRecordCount)
+
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 520.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar),
+                                value = if (needsAttention) posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar) else posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar),
+                                caption = statusCaption,
+                                accent = !needsAttention,
+                                modifier = Modifier.weight(1f),
+                            )
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_protected_history_en, Res.string.pos_setup_protected_history_ar),
+                                value = posText(Res.string.pos_setup_days_en, Res.string.pos_setup_days_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())),
+                                caption = posText(Res.string.pos_setup_min_tail_kept_en, Res.string.pos_setup_min_tail_kept_ar, protectedTailText),
+                                modifier = Modifier.weight(1f),
+                            )
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_open_records_en, Res.string.pos_setup_open_records_ar),
+                                value = openValue,
+                                caption = openCaption,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar),
+                                value = if (needsAttention) posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar) else posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar),
+                                caption = statusCaption,
+                                accent = !needsAttention,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_protected_history_en, Res.string.pos_setup_protected_history_ar),
+                                value = posText(Res.string.pos_setup_days_en, Res.string.pos_setup_days_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())),
+                                caption = posText(Res.string.pos_setup_min_tail_kept_en, Res.string.pos_setup_min_tail_kept_ar, protectedTailText),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            KpiMetricTile(
+                                label = posText(Res.string.pos_setup_open_records_en, Res.string.pos_setup_open_records_ar),
+                                value = openValue,
+                                caption = openCaption,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = controller::refreshStorageMaintenance,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_setup_check_storage_status_en, Res.string.pos_setup_check_storage_status_ar))
+                }
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_setup_run_safe_compaction_en, Res.string.pos_setup_run_safe_compaction_ar),
+                    onClick = controller::runStorageCompactionNow,
+                    enabled = enabled,
+                )
+            }
+
+            if (maintenance != null) {
+                if (maintenance.hasActiveHolds) {
+                    val holdsWord = posText(Res.string.pos_setup_yes_en, Res.string.pos_setup_yes_ar)
+                    Notice(
+                        posText(Res.string.pos_setup_protection_active_active_holds_open_en, Res.string.pos_setup_protection_active_active_holds_open_ar, holdsWord, maintenance.openOperationalRecordCount, BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())),
+                        caution = true,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+
+                maintenance.outcome?.let { outcome ->
+                    val label = when (outcome) {
+                        LocalSetupMaintenanceOutcome.INSPECTED -> posText(Res.string.pos_setup_storage_status_refreshed_en, Res.string.pos_setup_storage_status_refreshed_ar)
+                        LocalSetupMaintenanceOutcome.COMPACTED -> posText(Res.string.pos_setup_sealed_and_saved_archive_for_histori_en, Res.string.pos_setup_sealed_and_saved_archive_for_histori_ar, maintenance.compactedOperations ?: 0, BilingualRtlFormatting.isolateCode((maintenance.compactedOperations ?: 0).toString()))
+                        LocalSetupMaintenanceOutcome.NOTHING_ELIGIBLE -> posText(Res.string.pos_setup_no_historical_operations_older_than_en, Res.string.pos_setup_no_historical_operations_older_than_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()))
+                        LocalSetupMaintenanceOutcome.REFUSED -> posText(Res.string.pos_setup_compaction_refused_by_safety_guard_en, Res.string.pos_setup_compaction_refused_by_safety_guard_ar)
+                        LocalSetupMaintenanceOutcome.BUSY -> posText(Res.string.pos_setup_master_is_currently_busy_maintenance_en, Res.string.pos_setup_master_is_currently_busy_maintenance_ar)
+                        LocalSetupMaintenanceOutcome.UNAVAILABLE -> posText(Res.string.pos_setup_storage_maintenance_is_unavailable_f_en, Res.string.pos_setup_storage_maintenance_is_unavailable_f_ar)
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> posText(Res.string.pos_setup_pruned_sealed_client_archive_segment_en, Res.string.pos_setup_pruned_sealed_client_archive_segment_ar, maintenance.prunedClientSegments ?: 0, formatStorageBytes(maintenance.reclaimedClientBytes ?: 0L, language), BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString()))
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> posText(Res.string.pos_setup_no_sealed_client_archive_segments_ol_en, Res.string.pos_setup_no_sealed_client_archive_segments_ol_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()))
+                    }
+                    val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
+                    val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let {
+                        " (${BilingualRtlFormatting.isolateCode(it)})"
+                    }.orEmpty()
+                    Notice(
+                        label + reasonSuffix,
+                        caution = caution,
+                        modifier = Modifier.semantics {
+                            liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                        },
+                    )
+                }
+
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_setup_technical_storage_details_en, Res.string.pos_setup_technical_storage_details_ar),
+                    subtitle = posText(Res.string.pos_setup_journal_head_protected_floor_wal_che_en, Res.string.pos_setup_journal_head_protected_floor_wal_che_ar),
+                    initiallyExpanded = false,
+                ) {
+                    val lagMiB = maintenance.minimumCursorLagBytes / (1024 * 1024)
+                    Text(
+                        posText(Res.string.pos_setup_policy_floor_days_positions_mib_trai_en, Res.string.pos_setup_policy_floor_days_positions_mib_trai_ar, maintenance.retentionDays, maintenance.minimumCursorLagPositions, lagMiB, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()), BilingualRtlFormatting.isolateCode(maintenance.minimumCursorLagPositions.toString()), BilingualRtlFormatting.isolateCode("$lagMiB MiB")),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                    maintenance.headSequence?.let { head ->
+                        val floor = maintenance.effectiveProtectedFloor ?: 1L
+                        val eligibleFmt = formatStorageBytes(maintenance.eligibleRawBytes, language)
+                        Text(
+                            posText(Res.string.pos_setup_journal_head_protected_floor_eligibl_en, Res.string.pos_setup_journal_head_protected_floor_eligibl_ar, head, floor, maintenance.eligibleOperationCount, eligibleFmt, maintenance.eligibleRawBytes, BilingualRtlFormatting.isolateCode("#$head"), BilingualRtlFormatting.isolateCode("#$floor"), BilingualRtlFormatting.isolateCode(maintenance.eligibleOperationCount.toString())),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                        )
+                    }
+                    Text(
+                        posText(Res.string.pos_setup_active_holds_open_operational_record_en, Res.string.pos_setup_active_holds_open_operational_record_ar, if (maintenance.hasActiveHolds) "yes" else "no", maintenance.openOperationalRecordCount, if (maintenance.hasActiveHolds) "نعم" else "لا", BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                }
+            }
+        }
+
+        // --- 2. Separate Archive Cleanup Card ---
+        PosCard(padding = PaddingValues(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CardHeading(
+                    posText(Res.string.pos_setup_archive_cleanup_en, Res.string.pos_setup_archive_cleanup_ar),
+                    posText(Res.string.pos_setup_reclaim_local_disk_space_by_removing_en, Res.string.pos_setup_reclaim_local_disk_space_by_removing_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = posText(Res.string.pos_setup_local_cache_only_en, Res.string.pos_setup_local_cache_only_ar),
+                    caution = true,
+                )
+            }
+            Notice(
+                posText(Res.string.pos_setup_only_sealed_local_client_archive_seg_en, Res.string.pos_setup_only_sealed_local_client_archive_seg_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
+                caution = true,
+            )
+            OutlinedButton(
+                onClick = controller::pruneClientArchiveNow,
+                enabled = pruneEnabled,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) {
+                Text(
+                    posText(Res.string.pos_setup_remove_archive_copies_older_than_day_en, Res.string.pos_setup_remove_archive_copies_older_than_day_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
+                )
+            }
+            if (!pruneSupported) {
+                Text(
+                    posText(Res.string.pos_setup_client_archive_pruning_is_unavailabl_en, Res.string.pos_setup_client_archive_pruning_is_unavailabl_ar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
+        }
+    }
+}
+
+private fun formatStorageBytes(bytes: Long, language: AppLanguage): String {
+    val safe = bytes.coerceAtLeast(0L)
+    val raw = when {
+        safe >= 1_073_741_824L -> {
+            val tenths = (safe * 10L + 536_870_912L) / 1_073_741_824L
+            "${tenths / 10}.${tenths % 10} GB"
+        }
+        safe >= 1_048_576L -> {
+            val tenths = (safe * 10L + 524_288L) / 1_048_576L
+            "${tenths / 10}.${tenths % 10} MB"
+        }
+        safe >= 1_024L -> {
+            val tenths = (safe * 10L + 512L) / 1_024L
+            "${tenths / 10}.${tenths % 10} KB"
+        }
+        else -> "$safe B"
+    }
+    return if (language == AppLanguage.ARABIC) BilingualRtlFormatting.isolateCode(raw) else raw
+}
+
+@Composable
+private fun openRecordsCaption(count: Int): String = when (count) {
+    0 -> posText(Res.string.pos_setup_no_open_records_en, Res.string.pos_setup_no_open_records_ar)
+    1 -> posText(Res.string.pos_setup_s_1_open_record_protected_en, Res.string.pos_setup_s_1_open_record_protected_ar)
+    2 -> posText(Res.string.pos_setup_s_2_open_records_protected_en, Res.string.pos_setup_s_2_open_records_protected_ar)
+    else -> posText(Res.string.pos_setup_open_records_protected_en, Res.string.pos_setup_open_records_protected_ar, count, BilingualRtlFormatting.isolateCode(count.toString()))
+}
+
+@Composable
+internal fun LifecycleAuthorityForm(
+    title: String,
+    submit: (String, CharArray) -> Unit,
+    enabled: Boolean,
+) {
+    var login by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    DisposableEffect(Unit) { onDispose { login = ""; password = "" } }
+    PosCard {
+        CardHeading(title)
+        Notice(
+            posText(Res.string.pos_setup_this_action_requires_the_employee_s_en, Res.string.pos_setup_this_action_requires_the_employee_s_ar),
+            caution = true,
+        )
+        SetupInput(login, { login = it }, posText(Res.string.pos_setup_current_employee_login_en, Res.string.pos_setup_current_employee_login_ar), enabled, 128)
+        SetupSecret(password, { password = it }, posText(Res.string.pos_setup_current_employee_password_en, Res.string.pos_setup_current_employee_password_ar), enabled)
+        PosPrimaryButton(
+            text = posText(Res.string.pos_setup_authenticate_and_continue_en, Res.string.pos_setup_authenticate_and_continue_ar),
+            onClick = {
+                if (enabled && login.isNotBlank() && password.length >= 4) {
+                    val selected = login
+                    val owned = password.toCharArray()
+                    login = ""; password = ""
+                    submit(selected, owned)
+                }
+            },
+            enabled = enabled && login.isNotBlank() && password.length >= 4,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}

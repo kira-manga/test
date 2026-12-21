@@ -58,6 +58,7 @@ import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 /**
  * Bilingual English + Arabic RTL Station Peripherals Settings & Hardware Test section (#731).
@@ -76,7 +77,6 @@ internal fun LocalPeripheralsSettingsSection(
     actorName: String?,
 ) {
     val language = LocalAppLanguage.current
-    fun t(en: String, ar: String): String = language.text(LocalText(en, ar))
 
     val currentConfig by gateway.config.collectAsState()
     val caps = gateway.capabilities
@@ -113,18 +113,12 @@ internal fun LocalPeripheralsSettingsSection(
         val parsedPort = portInput.trim().toIntOrNull()
         val parsedBaud = baudInput.trim().toIntOrNull()
         if (parsedPort == null) {
-            saveError = t(
-                "Printer port must be a valid integer (1–65535).",
-                "يجب أن يكون منفذ الطابعة رقمًا صحيحًا (${BilingualRtlFormatting.isolateCode("1–65535")}).",
-            )
+            saveError = posResolvedText(language, Res.string.pos_platform_printer_port_must_be_a_valid_integer_en, Res.string.pos_platform_printer_port_must_be_a_valid_integer_ar)
             saveFeedback = null
             return false
         }
         if (parsedBaud == null) {
-            saveError = t(
-                "Scale baud rate must be a valid integer (e.g. 9600).",
-                "يجب أن يكون معدل البود رقمًا صحيحًا (مثل ${BilingualRtlFormatting.isolateCode("9600")}).",
-            )
+            saveError = posResolvedText(language, Res.string.pos_platform_scale_baud_rate_must_be_a_valid_inte_en, Res.string.pos_platform_scale_baud_rate_must_be_a_valid_inte_ar)
             saveFeedback = null
             return false
         }
@@ -141,10 +135,10 @@ internal fun LocalPeripheralsSettingsSection(
         return if (result.isSuccess) {
             draft = candidate
             saveError = null
-            saveFeedback = t("Station peripheral settings saved.", "تم حفظ إعدادات الأجهزة الطرفية للمحطة.")
+            saveFeedback = posResolvedText(language, Res.string.pos_platform_station_peripheral_settings_saved_en, Res.string.pos_platform_station_peripheral_settings_saved_ar)
             true
         } else {
-            saveError = result.exceptionOrNull()?.message ?: t("Invalid peripheral configuration.", "إعدادات الأجهزة الطرفية غير صالحة.")
+            saveError = result.exceptionOrNull()?.message ?: posResolvedText(language, Res.string.pos_platform_invalid_peripheral_configuration_en, Res.string.pos_platform_invalid_peripheral_configuration_ar)
             saveFeedback = null
             hardwareTestFeedback = null
             false
@@ -152,38 +146,29 @@ internal fun LocalPeripheralsSettingsSection(
     }
 
     fun uncertainCauseLabel(cause: LocalPeripheralUncertainCause): String = when (cause) {
-        LocalPeripheralUncertainCause.PAPER_OUT -> t("Paper out", "نفاد الورق")
-        LocalPeripheralUncertainCause.CUTTER_FAULT -> t("Cutter fault", "عطل القاطع")
-        LocalPeripheralUncertainCause.DISCONNECTED -> t("Device disconnected", "انقطع اتصال الجهاز")
-        LocalPeripheralUncertainCause.LOST_RESPONSE -> t("No confirmation after dispatch", "لم يصل تأكيد بعد الإرسال")
+        LocalPeripheralUncertainCause.PAPER_OUT -> posResolvedText(language, Res.string.pos_platform_paper_out_en, Res.string.pos_platform_paper_out_ar)
+        LocalPeripheralUncertainCause.CUTTER_FAULT -> posResolvedText(language, Res.string.pos_platform_cutter_fault_en, Res.string.pos_platform_cutter_fault_ar)
+        LocalPeripheralUncertainCause.DISCONNECTED -> posResolvedText(language, Res.string.pos_platform_device_disconnected_en, Res.string.pos_platform_device_disconnected_ar)
+        LocalPeripheralUncertainCause.LOST_RESPONSE -> posResolvedText(language, Res.string.pos_platform_no_confirmation_after_dispatch_en, Res.string.pos_platform_no_confirmation_after_dispatch_ar)
     }
 
     fun scaleFailureLabel(reason: ScaleDecodeFailureV1): String = when (reason) {
-        ScaleDecodeFailureV1.EMPTY_FRAME -> t("Empty scale frame", "إطار ميزان فارغ")
-        ScaleDecodeFailureV1.FRAME_TOO_LONG -> t("Scale frame too long", "إطار الميزان طويل جدًا")
-        ScaleDecodeFailureV1.INVALID_UTF8 -> t("Invalid scale encoding", "ترميز ميزان غير صالح")
-        ScaleDecodeFailureV1.MALFORMED_FRAME -> t("Malformed scale reading", "قراءة ميزان غير مفهومة")
-        ScaleDecodeFailureV1.UNSTABLE_WEIGHT -> t("Weight not yet stable", "الوزن غير مستقر بعد")
-        ScaleDecodeFailureV1.OVERLOAD -> t("Scale overload", "حمل زائد على الميزان")
-        ScaleDecodeFailureV1.UNDERLOAD -> t("Scale underload", "حمل أقل من الصفر")
-        ScaleDecodeFailureV1.SCALE_NOT_EXECUTABLE -> t("Scale busy or not ready", "الميزان غير جاهز")
-        ScaleDecodeFailureV1.NON_POSITIVE_SALE_WEIGHT -> t("Weight must be greater than zero", "يجب أن يكون الوزن أكبر من الصفر")
-        ScaleDecodeFailureV1.UNSUPPORTED_UNIT -> t("Unsupported weight unit", "وحدة وزن غير مدعومة")
+        ScaleDecodeFailureV1.EMPTY_FRAME -> posResolvedText(language, Res.string.pos_platform_empty_scale_frame_en, Res.string.pos_platform_empty_scale_frame_ar)
+        ScaleDecodeFailureV1.FRAME_TOO_LONG -> posResolvedText(language, Res.string.pos_platform_scale_frame_too_long_en, Res.string.pos_platform_scale_frame_too_long_ar)
+        ScaleDecodeFailureV1.INVALID_UTF8 -> posResolvedText(language, Res.string.pos_platform_invalid_scale_encoding_en, Res.string.pos_platform_invalid_scale_encoding_ar)
+        ScaleDecodeFailureV1.MALFORMED_FRAME -> posResolvedText(language, Res.string.pos_platform_malformed_scale_reading_en, Res.string.pos_platform_malformed_scale_reading_ar)
+        ScaleDecodeFailureV1.UNSTABLE_WEIGHT -> posResolvedText(language, Res.string.pos_platform_weight_not_yet_stable_en, Res.string.pos_platform_weight_not_yet_stable_ar)
+        ScaleDecodeFailureV1.OVERLOAD -> posResolvedText(language, Res.string.pos_platform_scale_overload_en, Res.string.pos_platform_scale_overload_ar)
+        ScaleDecodeFailureV1.UNDERLOAD -> posResolvedText(language, Res.string.pos_platform_scale_underload_en, Res.string.pos_platform_scale_underload_ar)
+        ScaleDecodeFailureV1.SCALE_NOT_EXECUTABLE -> posResolvedText(language, Res.string.pos_platform_scale_busy_or_not_ready_en, Res.string.pos_platform_scale_busy_or_not_ready_ar)
+        ScaleDecodeFailureV1.NON_POSITIVE_SALE_WEIGHT -> posResolvedText(language, Res.string.pos_platform_weight_must_be_greater_than_zero_en, Res.string.pos_platform_weight_must_be_greater_than_zero_ar)
+        ScaleDecodeFailureV1.UNSUPPORTED_UNIT -> posResolvedText(language, Res.string.pos_platform_unsupported_weight_unit_en, Res.string.pos_platform_unsupported_weight_unit_ar)
     }
 
     fun formatActionResult(result: LocalPeripheralActionResult): Pair<String, Boolean> = when (result) {
-        is LocalPeripheralActionResult.Acknowledged -> t(
-            "Acknowledged by ${result.transportSummary} (${result.bytesTransferred} bytes sent).",
-            "تم التأكيد عبر ${BilingualRtlFormatting.isolateCode(result.transportSummary)} (تم إرسال ${BilingualRtlFormatting.isolateCode(result.bytesTransferred.toString())} بايت).",
-        ) to false
-        is LocalPeripheralActionResult.Uncertain -> t(
-            "Uncertain hardware outcome (${uncertainCauseLabel(result.cause)}): ${result.detail}. Check the printer/drawer physically before retrying.",
-            "نتيجة جهاز غير مؤكدة (${uncertainCauseLabel(result.cause)}): ${BilingualRtlFormatting.isolateCode(result.detail)}. افحص الطابعة أو الدرج فعليًا قبل إعادة المحاولة.",
-        ) to true
-        is LocalPeripheralActionResult.FailedBeforeDispatch -> t(
-            "Failed before dispatch: ${result.reason}",
-            "فشل قبل الإرسال: ${BilingualRtlFormatting.isolateCode(result.reason)}",
-        ) to true
+        is LocalPeripheralActionResult.Acknowledged -> posResolvedText(language, Res.string.pos_platform_acknowledged_by_bytes_sent_en, Res.string.pos_platform_acknowledged_by_bytes_sent_ar, result.transportSummary, result.bytesTransferred, BilingualRtlFormatting.isolateCode(result.transportSummary), BilingualRtlFormatting.isolateCode(result.bytesTransferred.toString())) to false
+        is LocalPeripheralActionResult.Uncertain -> posResolvedText(language, Res.string.pos_platform_uncertain_hardware_outcome_check_the_en, Res.string.pos_platform_uncertain_hardware_outcome_check_the_ar, uncertainCauseLabel(result.cause), result.detail, BilingualRtlFormatting.isolateCode(result.detail)) to true
+        is LocalPeripheralActionResult.FailedBeforeDispatch -> posResolvedText(language, Res.string.pos_platform_failed_before_dispatch_en, Res.string.pos_platform_failed_before_dispatch_ar, result.reason, BilingualRtlFormatting.isolateCode(result.reason)) to true
     }
 
     fun runScanTest() {
@@ -191,32 +176,20 @@ internal fun LocalPeripheralsSettingsSection(
         when (val decoded = scanCoordinator.decodeSubmittedInput(scanTestInput)) {
             is LocalDecodedScanV1.StandardBarcode -> {
                 scanTestCaution = false
-                scanTestFeedback = t(
-                    "Standard barcode decoded (leading zeros preserved): ${decoded.barcode.original}",
-                    "تمت قراءة الباركود القياسي (مع حفظ الأصفار الأولى): ${BilingualRtlFormatting.isolateCode(decoded.barcode.original)}",
-                )
+                scanTestFeedback = posResolvedText(language, Res.string.pos_platform_standard_barcode_decoded_leading_zer_en, Res.string.pos_platform_standard_barcode_decoded_leading_zer_ar, decoded.barcode.original, BilingualRtlFormatting.isolateCode(decoded.barcode.original))
             }
             is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                 scanTestCaution = false
                 val kgText = formatMicroKg(decoded.weightKg.scaled)
-                scanTestFeedback = t(
-                    "EAN-13 weight label (prefix ${decoded.prefixDigits}): PLU ${decoded.itemCode} · $kgText kg (${decoded.weightGrams} g)",
-                    "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")} (البادئة ${BilingualRtlFormatting.isolateCode(decoded.prefixDigits)}): رمز الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · ${BilingualRtlFormatting.isolateCode("$kgText kg")}",
-                )
+                scanTestFeedback = posResolvedText(language, Res.string.pos_platform_ean_13_weight_label_prefix_plu_kg_g_en, Res.string.pos_platform_ean_13_weight_label_prefix_plu_kg_g_ar, decoded.prefixDigits, decoded.itemCode, kgText, decoded.weightGrams, BilingualRtlFormatting.isolateCode(decoded.prefixDigits), BilingualRtlFormatting.isolateCode(decoded.itemCode), BilingualRtlFormatting.isolateCode("$kgText kg"))
             }
             is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                 scanTestCaution = false
-                scanTestFeedback = t(
-                    "EAN-13 price label (prefix ${decoded.prefixDigits}): PLU ${decoded.itemCode} · minor units ${decoded.priceMinor}",
-                    "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")} (البادئة ${BilingualRtlFormatting.isolateCode(decoded.prefixDigits)}): رمز الصنف ${BilingualRtlFormatting.isolateCode(decoded.itemCode)} · القيمة الصغرى ${BilingualRtlFormatting.isolateCode(decoded.priceMinor.toString())}",
-                )
+                scanTestFeedback = posResolvedText(language, Res.string.pos_platform_ean_13_price_label_prefix_plu_minor_en, Res.string.pos_platform_ean_13_price_label_prefix_plu_minor_ar, decoded.prefixDigits, decoded.itemCode, decoded.priceMinor, BilingualRtlFormatting.isolateCode(decoded.prefixDigits), BilingualRtlFormatting.isolateCode(decoded.itemCode), BilingualRtlFormatting.isolateCode(decoded.priceMinor.toString()))
             }
             is LocalDecodedScanV1.Rejected -> {
                 scanTestCaution = true
-                scanTestFeedback = t(
-                    "Scan rejected (${decoded.code}): ${decoded.detail}",
-                    "تم رفض المسح (${BilingualRtlFormatting.isolateCode(decoded.code)}): ${BilingualRtlFormatting.isolateCode(decoded.detail)}",
-                )
+                scanTestFeedback = posResolvedText(language, Res.string.pos_platform_scan_rejected_en, Res.string.pos_platform_scan_rejected_ar, decoded.code, decoded.detail, BilingualRtlFormatting.isolateCode(decoded.code), BilingualRtlFormatting.isolateCode(decoded.detail))
             }
         }
     }
@@ -228,21 +201,18 @@ internal fun LocalPeripheralsSettingsSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CardHeading(
-                title = t("Station peripherals & hardware tests", "الأجهزة الطرفية للمحطة واختبارات العتاد"),
-                subtitle = t(
-                    "Connect receipt printers, cash drawers, barcode scanners, and weighing scales for this station.",
-                    "إعداد طابعات الإيصالات ودرج النقدية وماسحات الباركود والموازين لهذه المحطة.",
-                ),
+                title = posText(Res.string.pos_platform_station_peripherals_hardware_tests_en, Res.string.pos_platform_station_peripherals_hardware_tests_ar),
+                subtitle = posText(Res.string.pos_platform_connect_receipt_printers_cash_drawer_en, Res.string.pos_platform_connect_receipt_printers_cash_drawer_ar),
             )
             StatusPill(
-                text = t("Hardware tests only", "اختبارات العتاد فقط"),
+                text = posText(Res.string.pos_platform_hardware_tests_only_en, Res.string.pos_platform_hardware_tests_only_ar),
                 info = true,
             )
         }
 
         if (!showIosMfiNotice) {
             ExpandableDetailsSection(
-                title = t("Supported drivers & protocols", "برامج التشغيل والبروتوكولات المدعومة"),
+                title = posText(Res.string.pos_platform_supported_drivers_protocols_en, Res.string.pos_platform_supported_drivers_protocols_ar),
                 initiallyExpanded = false,
             ) {
                 Text(
@@ -260,18 +230,12 @@ internal fun LocalPeripheralsSettingsSection(
             val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
             val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
             ExpandableDetailsSection(
-                title = t("iOS hardware compatibility", "توافق العتاد على $ios"),
-                subtitle = t(
-                    "LAN TCP/IP 9100 printers, HID scanners & EAN-13 scales",
-                    "طابعات $tcp وماسحات $hid وملصقات $ean13",
-                ),
+                title = posText(Res.string.pos_platform_ios_hardware_compatibility_en, Res.string.pos_platform_ios_hardware_compatibility_ar, ios),
+                subtitle = posText(Res.string.pos_platform_lan_tcp_ip_9100_printers_hid_scanner_en, Res.string.pos_platform_lan_tcp_ip_9100_printers_hid_scanner_ar, tcp, hid, ean13),
                 initiallyExpanded = false,
             ) {
                 Notice(
-                    t(
-                        "iOS hardware note: use LAN TCP/IP 9100 ESC/POS printers, HID USB/Bluetooth barcode scanners, and EAN-13 scale labels. Direct USB/Bluetooth raw thermal printing requires Apple MFi ExternalAccessory bridges.",
-                        "ملاحظة عتاد $ios: استخدم طابعات الشبكة $tcp وماسحات $hid وملصقات الميزان $ean13. تتطلب الطباعة الحرارية المباشرة ملحقات $mfi المعتمدة.",
-                    ),
+                    posText(Res.string.pos_platform_ios_hardware_note_use_lan_tcp_ip_910_en, Res.string.pos_platform_ios_hardware_note_use_lan_tcp_ip_910_ar, ios, tcp, hid, ean13, mfi),
                     info = true,
                 )
             }
@@ -285,18 +249,18 @@ internal fun LocalPeripheralsSettingsSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    t("Thermal receipt / kitchen printer & cash drawer", "طابعة الإيصالات / المطبخ الحرارية ودرج النقدية"),
+                    posText(Res.string.pos_platform_thermal_receipt_kitchen_printer_cash_en, Res.string.pos_platform_thermal_receipt_kitchen_printer_cash_ar),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill(
-                    text = if (draft.printerEnabled) t("Enabled", "مفعّلة") else t("Off", "متوقفة"),
+                    text = if (draft.printerEnabled) posText(Res.string.pos_platform_enabled_en, Res.string.pos_platform_enabled_ar) else posText(Res.string.pos_platform_off_en, Res.string.pos_platform_off_ar),
                     caution = !draft.printerEnabled,
                 )
             }
             PeripheralCheckRow(
-                label = t("Enable thermal printer on this station", "تفعيل الطابعة الحرارية على هذه المحطة"),
+                label = posText(Res.string.pos_platform_enable_thermal_printer_on_this_stati_en, Res.string.pos_platform_enable_thermal_printer_on_this_stati_ar),
                 checked = draft.printerEnabled,
                 enabled = !busyAction,
                 onCheckedChange = { checked ->
@@ -308,7 +272,7 @@ internal fun LocalPeripheralsSettingsSection(
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    t("Printer connection", "اتصال الطابعة"),
+                    posText(Res.string.pos_platform_printer_connection_en, Res.string.pos_platform_printer_connection_ar),
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
@@ -322,10 +286,10 @@ internal fun LocalPeripheralsSettingsSection(
                             LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> caps.supportsBluetoothEscPos
                         }
                         val label = when (proto) {
-                            LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> t("TCP/IP 9100 (ESC/POS)", "شبكة ${BilingualRtlFormatting.isolateCode("TCP/IP 9100")}")
-                            LocalPrinterTransportProtocol.ESC_POS_USB -> t("USB (ESC/POS)", BilingualRtlFormatting.isolateCode("USB (ESC/POS)"))
-                            LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> t("Bluetooth SPP", "بلوتوث ${BilingualRtlFormatting.isolateCode("SPP")}")
-                            LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> t("LAN Kitchen / KDS", "مطبخ / ${BilingualRtlFormatting.isolateCode("KDS")} شبكي")
+                            LocalPrinterTransportProtocol.ESC_POS_TCP_9100 -> posResolvedText(language, Res.string.pos_platform_tcp_ip_9100_esc_pos_en, Res.string.pos_platform_tcp_ip_9100_esc_pos_ar)
+                            LocalPrinterTransportProtocol.ESC_POS_USB -> posText(Res.string.pos_platform_usb_esc_pos_en, Res.string.pos_platform_usb_esc_pos_ar)
+                            LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH -> posResolvedText(language, Res.string.pos_platform_bluetooth_spp_en, Res.string.pos_platform_bluetooth_spp_ar)
+                            LocalPrinterTransportProtocol.LAN_KITCHEN_KDS -> posResolvedText(language, Res.string.pos_platform_lan_kitchen_kds_en, Res.string.pos_platform_lan_kitchen_kds_ar)
                         }
                         PosChip(
                             selected = draft.printerProtocol == proto,
@@ -350,7 +314,7 @@ internal fun LocalPeripheralsSettingsSection(
                         value = draft.printerHost,
                         onValueChange = { draft = draft.copy(printerHost = it.take(253)) },
                         enabled = !busyAction,
-                        label = { Text(t("Printer IP / Hostname", "عنوان ${BilingualRtlFormatting.isolateCode("IP")} أو اسم الطابعة")) },
+                        label = { Text(posText(Res.string.pos_platform_printer_ip_hostname_en, Res.string.pos_platform_printer_ip_hostname_ar)) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -360,7 +324,7 @@ internal fun LocalPeripheralsSettingsSection(
                         value = portInput,
                         onValueChange = { portInput = it.filter { ch -> ch.isDigit() }.take(5) },
                         enabled = !busyAction,
-                        label = { Text(t("Port", "المنفذ")) },
+                        label = { Text(posText(Res.string.pos_platform_port_en, Res.string.pos_platform_port_ar)) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
@@ -375,24 +339,15 @@ internal fun LocalPeripheralsSettingsSection(
                     label = {
                         Text(
                             if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_USB) {
-                                t(
-                                    "USB device path or VID:PID (e.g. /dev/usb/lp0 or 04B8:0202)",
-                                    "مسار جهاز ${BilingualRtlFormatting.isolateCode("USB")} أو ${BilingualRtlFormatting.isolateCode("VID:PID")}",
-                                )
+                                posText(Res.string.pos_platform_usb_device_path_or_vid_pid_e_g_dev_u_en, Res.string.pos_platform_usb_device_path_or_vid_pid_e_g_dev_u_ar)
                             } else if (caps.platformFamily == PlatformFamily.DESKTOP) {
                                 val spp = BilingualRtlFormatting.isolateCode("SPP")
                                 val rfcomm0 = BilingualRtlFormatting.isolateCode("/dev/rfcomm0")
                                 val macCu = BilingualRtlFormatting.isolateCode("/dev/cu.*")
                                 val com3 = BilingualRtlFormatting.isolateCode("COM3")
-                                t(
-                                    "Bluetooth SPP OS serial port (e.g. /dev/rfcomm0, /dev/cu.*, or COM3)",
-                                    "منفذ بلوتوث $spp التسلسلي (مثل $rfcomm0 أو $macCu أو $com3)",
-                                )
+                                posText(Res.string.pos_platform_bluetooth_spp_os_serial_port_e_g_dev_en, Res.string.pos_platform_bluetooth_spp_os_serial_port_e_g_dev_ar, spp, rfcomm0, macCu, com3)
                             } else {
-                                t(
-                                    "Bluetooth MAC address (e.g. 00:11:22:33:44:55)",
-                                    "عنوان ${BilingualRtlFormatting.isolateCode("MAC")} للبلوتوث",
-                                )
+                                posText(Res.string.pos_platform_bluetooth_mac_address_e_g_00_11_22_3_en, Res.string.pos_platform_bluetooth_mac_address_e_g_00_11_22_3_ar)
                             },
                         )
                     },
@@ -404,16 +359,16 @@ internal fun LocalPeripheralsSettingsSection(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    t("Paper width", "عرض الورق"),
+                    posText(Res.string.pos_platform_paper_width_en, Res.string.pos_platform_paper_width_ar),
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(32, 42, 48).forEach { cols ->
                         val label = when (cols) {
-                            32 -> t("58 mm (32 cols)", "${BilingualRtlFormatting.isolateCode("58 mm")} (${BilingualRtlFormatting.isolateCode("32")} عمود)")
-                            42 -> t("80 mm (42 cols)", "${BilingualRtlFormatting.isolateCode("80 mm")} (${BilingualRtlFormatting.isolateCode("42")} عمود)")
-                            else -> t("80 mm wide (48 cols)", "${BilingualRtlFormatting.isolateCode("80 mm")} عريض (${BilingualRtlFormatting.isolateCode("48")} عمود)")
+                            32 -> posResolvedText(language, Res.string.pos_platform_s_58_mm_32_cols_en, Res.string.pos_platform_s_58_mm_32_cols_ar)
+                            42 -> posResolvedText(language, Res.string.pos_platform_s_80_mm_42_cols_en, Res.string.pos_platform_s_80_mm_42_cols_ar)
+                            else -> posResolvedText(language, Res.string.pos_platform_s_80_mm_wide_48_cols_en, Res.string.pos_platform_s_80_mm_wide_48_cols_ar)
                         }
                         PosChip(
                             selected = draft.printerColumns == cols,
@@ -427,7 +382,7 @@ internal fun LocalPeripheralsSettingsSection(
             }
 
             PeripheralCheckRow(
-                label = t("Enable RJ-11 cash drawer kick via ESC/POS printer", "تفعيل فتح درج النقدية ${BilingualRtlFormatting.isolateCode("RJ-11")} عبر طابعة ${BilingualRtlFormatting.isolateCode("ESC/POS")}"),
+                label = posText(Res.string.pos_platform_enable_rj_11_cash_drawer_kick_via_es_en, Res.string.pos_platform_enable_rj_11_cash_drawer_kick_via_es_ar),
                 checked = draft.drawerEnabled,
                 enabled = !busyAction && draft.printerEnabled && draft.printerProtocol != LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
                 onCheckedChange = { draft = draft.copy(drawerEnabled = it) },
@@ -435,7 +390,7 @@ internal fun LocalPeripheralsSettingsSection(
             if (draft.drawerEnabled) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        t("Drawer pin", "منفذ الدرج"),
+                        posText(Res.string.pos_platform_drawer_pin_en, Res.string.pos_platform_drawer_pin_ar),
                         style = MaterialTheme.typography.labelMedium,
                         color = Muted,
                     )
@@ -446,9 +401,9 @@ internal fun LocalPeripheralsSettingsSection(
                                 enabled = !busyAction,
                                 onClick = { draft = draft.copy(drawerPin = pin) },
                                 label = if (pin == LocalDrawerPin.PIN_2) {
-                                    t("RJ-11 Pin 2", "الطرف ٢")
+                                    posResolvedText(language, Res.string.pos_platform_rj_11_pin_2_en, Res.string.pos_platform_rj_11_pin_2_ar)
                                 } else {
-                                    t("RJ-11 Pin 5", "الطرف ٥")
+                                    posResolvedText(language, Res.string.pos_platform_rj_11_pin_5_en, Res.string.pos_platform_rj_11_pin_5_ar)
                                 },
                                 modifier = Modifier.heightIn(min = 48.dp),
                             )
@@ -466,25 +421,25 @@ internal fun LocalPeripheralsSettingsSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    t("Barcode scanner", "ماسح الباركود"),
+                    posText(Res.string.pos_platform_barcode_scanner_en, Res.string.pos_platform_barcode_scanner_ar),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill(
-                    text = if (draft.scannerEnabled) t("Enabled", "مفعّل") else t("Off", "متوقف"),
+                    text = if (draft.scannerEnabled) posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar) else posText(Res.string.pos_platform_off_f0264a_en, Res.string.pos_platform_off_f0264a_ar),
                     caution = !draft.scannerEnabled,
                 )
             }
             PeripheralCheckRow(
-                label = t("Enable barcode scanner decoding (preserves leading zeros)", "تفعيل قراءة ماسح الباركود (مع حفظ الأصفار الأولى)"),
+                label = posText(Res.string.pos_platform_enable_barcode_scanner_decoding_pres_en, Res.string.pos_platform_enable_barcode_scanner_decoding_pres_ar),
                 checked = draft.scannerEnabled,
                 enabled = !busyAction,
                 onCheckedChange = { draft = draft.copy(scannerEnabled = it) },
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    t("Scanner connection", "اتصال الماسح"),
+                    posText(Res.string.pos_platform_scanner_connection_en, Res.string.pos_platform_scanner_connection_ar),
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
@@ -496,9 +451,9 @@ internal fun LocalPeripheralsSettingsSection(
                             enabled = !busyAction && (supported || draft.scannerProtocol == proto),
                             onClick = { draft = draft.copy(scannerProtocol = proto) },
                             label = if (proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE) {
-                                t("HID Keyboard Wedge (USB/BT)", "لوحة مفاتيح ${BilingualRtlFormatting.isolateCode("HID")} (${BilingualRtlFormatting.isolateCode("USB")}/بلوتوث)")
+                                posResolvedText(language, Res.string.pos_platform_hid_keyboard_wedge_usb_bt_en, Res.string.pos_platform_hid_keyboard_wedge_usb_bt_ar)
                             } else {
-                                t("Serial ASCII / USB-CDC", "تسلسلي ${BilingualRtlFormatting.isolateCode("ASCII / USB-CDC")}")
+                                posResolvedText(language, Res.string.pos_platform_serial_ascii_usb_cdc_en, Res.string.pos_platform_serial_ascii_usb_cdc_ar)
                             },
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
@@ -507,18 +462,18 @@ internal fun LocalPeripheralsSettingsSection(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    t("Scan terminator", "نهاية المسح"),
+                    posText(Res.string.pos_platform_scan_terminator_en, Res.string.pos_platform_scan_terminator_ar),
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ScannerLineTerminatorV1.entries.forEach { term ->
                         val termLabel = when (term) {
-                            ScannerLineTerminatorV1.CR -> t("CR (Enter)", "${BilingualRtlFormatting.isolateCode("CR")} (إدخال)")
-                            ScannerLineTerminatorV1.LF -> t("LF (Newline)", "${BilingualRtlFormatting.isolateCode("LF")} (سطر جديد)")
-                            ScannerLineTerminatorV1.CRLF -> t("CR+LF", BilingualRtlFormatting.isolateCode("CR+LF"))
-                            ScannerLineTerminatorV1.CR_OR_LF -> t("CR or LF (auto)", "${BilingualRtlFormatting.isolateCode("CR / LF")} (تلقائي)")
-                            ScannerLineTerminatorV1.TAB -> t("Tab", "${BilingualRtlFormatting.isolateCode("Tab")} (جدولة)")
+                            ScannerLineTerminatorV1.CR -> posResolvedText(language, Res.string.pos_platform_cr_enter_en, Res.string.pos_platform_cr_enter_ar)
+                            ScannerLineTerminatorV1.LF -> posResolvedText(language, Res.string.pos_platform_lf_newline_en, Res.string.pos_platform_lf_newline_ar)
+                            ScannerLineTerminatorV1.CRLF -> posText(Res.string.pos_platform_cr_lf_en, Res.string.pos_platform_cr_lf_ar)
+                            ScannerLineTerminatorV1.CR_OR_LF -> posResolvedText(language, Res.string.pos_platform_cr_or_lf_auto_en, Res.string.pos_platform_cr_or_lf_auto_ar)
+                            ScannerLineTerminatorV1.TAB -> posResolvedText(language, Res.string.pos_platform_tab_en, Res.string.pos_platform_tab_ar)
                         }
                         PosChip(
                             selected = draft.scannerTerminator == term,
@@ -535,7 +490,7 @@ internal fun LocalPeripheralsSettingsSection(
                     value = draft.scannerPrefix,
                     onValueChange = { draft = draft.copy(scannerPrefix = it.take(16)) },
                     enabled = !busyAction,
-                    label = { Text(t("Optional prefix", "بادئة اختيارية")) },
+                    label = { Text(posText(Res.string.pos_platform_optional_prefix_en, Res.string.pos_platform_optional_prefix_ar)) },
                     singleLine = true,
                     textStyle = ltrTextStyle,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -545,7 +500,7 @@ internal fun LocalPeripheralsSettingsSection(
                     value = draft.scannerSuffix,
                     onValueChange = { draft = draft.copy(scannerSuffix = it.take(16)) },
                     enabled = !busyAction,
-                    label = { Text(t("Optional suffix", "لاحقة اختيارية")) },
+                    label = { Text(posText(Res.string.pos_platform_optional_suffix_en, Res.string.pos_platform_optional_suffix_ar)) },
                     singleLine = true,
                     textStyle = ltrTextStyle,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -557,7 +512,7 @@ internal fun LocalPeripheralsSettingsSection(
                     value = draft.scannerSerialDevice,
                     onValueChange = { draft = draft.copy(scannerSerialDevice = it.take(160)) },
                     enabled = !busyAction,
-                    label = { Text(t("Scanner serial / USB-CDC device path", "مسار منفذ الماسح التسلسلي / ${BilingualRtlFormatting.isolateCode("USB-CDC")}")) },
+                    label = { Text(posText(Res.string.pos_platform_scanner_serial_usb_cdc_device_path_en, Res.string.pos_platform_scanner_serial_usb_cdc_device_path_ar)) },
                     singleLine = true,
                     textStyle = ltrTextStyle,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -574,28 +529,25 @@ internal fun LocalPeripheralsSettingsSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    t(
-                        "Weighing scale & EAN-13 20–29 labels",
-                        "الميزان وملصقات ${BilingualRtlFormatting.isolateCode("EAN-13")} (بادئة ${BilingualRtlFormatting.isolateCode("20–29")})",
-                    ),
+                    posText(Res.string.pos_platform_weighing_scale_ean_13_20_29_labels_en, Res.string.pos_platform_weighing_scale_ean_13_20_29_labels_ar),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill(
-                    text = if (draft.scaleEnabled) t("Enabled", "مفعّل") else t("Off", "متوقف"),
+                    text = if (draft.scaleEnabled) posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar) else posText(Res.string.pos_platform_off_f0264a_en, Res.string.pos_platform_off_f0264a_ar),
                     caution = !draft.scaleEnabled,
                 )
             }
             PeripheralCheckRow(
-                label = t("Enable scale integration", "تفعيل ربط الميزان"),
+                label = posText(Res.string.pos_platform_enable_scale_integration_en, Res.string.pos_platform_enable_scale_integration_ar),
                 checked = draft.scaleEnabled,
                 enabled = !busyAction,
                 onCheckedChange = { draft = draft.copy(scaleEnabled = it) },
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    t("Scale mode", "وضع الميزان"),
+                    posText(Res.string.pos_platform_scale_mode_en, Res.string.pos_platform_scale_mode_ar),
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
@@ -605,10 +557,10 @@ internal fun LocalPeripheralsSettingsSection(
                             proto == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ||
                             caps.supportsSerialScale
                         val label = when (proto) {
-                            ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> t("EAN-13 Weight Label", "ملصق وزن ${BilingualRtlFormatting.isolateCode("EAN-13")}")
-                            ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> t("EAN-13 Price Label", "ملصق سعر ${BilingualRtlFormatting.isolateCode("EAN-13")}")
-                            ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> t("RS-232 CAS", "ميزان ${BilingualRtlFormatting.isolateCode("CAS")} تسلسلي")
-                            ScaleProtocolV1.SERIAL_TOLEDO_SICS -> t("Mettler-Toledo SICS", "ميزان ${BilingualRtlFormatting.isolateCode("Mettler-Toledo SICS")}")
+                            ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> posResolvedText(language, Res.string.pos_platform_ean_13_weight_label_en, Res.string.pos_platform_ean_13_weight_label_ar)
+                            ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> posResolvedText(language, Res.string.pos_platform_ean_13_price_label_en, Res.string.pos_platform_ean_13_price_label_ar)
+                            ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> posResolvedText(language, Res.string.pos_platform_rs_232_cas_en, Res.string.pos_platform_rs_232_cas_ar)
+                            ScaleProtocolV1.SERIAL_TOLEDO_SICS -> posResolvedText(language, Res.string.pos_platform_mettler_toledo_sics_en, Res.string.pos_platform_mettler_toledo_sics_ar)
                         }
                         PosChip(
                             selected = draft.scaleProtocol == proto,
@@ -632,14 +584,14 @@ internal fun LocalPeripheralsSettingsSection(
                         value = draft.scaleLabelPrefix,
                         onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
                         enabled = !busyAction,
-                        label = { Text(t("Prefix (20–29)", "البادئة (${BilingualRtlFormatting.isolateCode("20–29")})")) },
+                        label = { Text(posText(Res.string.pos_platform_prefix_20_29_en, Res.string.pos_platform_prefix_20_29_ar)) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                         modifier = Modifier.weight(1f),
                     )
                     PeripheralCheckRow(
-                        label = t("Internal payload check digit", "رقم تحقق داخلي للقيمة"),
+                        label = posText(Res.string.pos_platform_internal_payload_check_digit_en, Res.string.pos_platform_internal_payload_check_digit_ar),
                         checked = draft.scaleLabelHasInternalCheckDigit,
                         enabled = !busyAction,
                         onCheckedChange = { draft = draft.copy(scaleLabelHasInternalCheckDigit = it) },
@@ -652,7 +604,7 @@ internal fun LocalPeripheralsSettingsSection(
                         value = draft.scaleSerialDevice,
                         onValueChange = { draft = draft.copy(scaleSerialDevice = it.take(160)) },
                         enabled = !busyAction,
-                        label = { Text(t("Scale serial device path", "مسار المنفذ التسلسلي للميزان")) },
+                        label = { Text(posText(Res.string.pos_platform_scale_serial_device_path_en, Res.string.pos_platform_scale_serial_device_path_ar)) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -662,7 +614,7 @@ internal fun LocalPeripheralsSettingsSection(
                         value = baudInput,
                         onValueChange = { baudInput = it.filter { ch -> ch.isDigit() }.take(6) },
                         enabled = !busyAction,
-                        label = { Text(t("Baud", "معدل البود")) },
+                        label = { Text(posText(Res.string.pos_platform_baud_en, Res.string.pos_platform_baud_ar)) },
                         singleLine = true,
                         textStyle = ltrTextStyle,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
@@ -675,7 +627,7 @@ internal fun LocalPeripheralsSettingsSection(
         // --- 4. Save & Hardware Tests ---
         PosCard(subtle = true, padding = PaddingValues(14.dp)) {
             Text(
-                t("Save & hardware tests", "الحفظ واختبارات العتاد"),
+                posText(Res.string.pos_platform_save_hardware_tests_en, Res.string.pos_platform_save_hardware_tests_ar),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
@@ -697,7 +649,7 @@ internal fun LocalPeripheralsSettingsSection(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
-                    text = t("Save peripheral settings", "حفظ إعدادات الأجهزة الطرفية"),
+                    text = posText(Res.string.pos_platform_save_peripheral_settings_en, Res.string.pos_platform_save_peripheral_settings_ar),
                     glyph = Glyph.CHECK,
                     onClick = { applyConfig() },
                     enabled = !busyAction,
@@ -725,7 +677,7 @@ internal fun LocalPeripheralsSettingsSection(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    Text(t("Print bilingual test receipt", "طباعة إيصال اختبار ثنائي اللغة"))
+                    Text(posText(Res.string.pos_platform_print_bilingual_test_receipt_en, Res.string.pos_platform_print_bilingual_test_receipt_ar))
                 }
                 OutlinedButton(
                     onClick = {
@@ -748,7 +700,7 @@ internal fun LocalPeripheralsSettingsSection(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    Text(t("Test cash drawer kick", "اختبار فتح درج النقدية"))
+                    Text(posText(Res.string.pos_platform_test_cash_drawer_kick_en, Res.string.pos_platform_test_cash_drawer_kick_ar))
                 }
                 if (draft.scaleEnabled && (draft.scaleProtocol == ScaleProtocolV1.SERIAL_CAS_CONTINUOUS ||
                         draft.scaleProtocol == ScaleProtocolV1.SERIAL_TOLEDO_SICS)
@@ -764,24 +716,15 @@ internal fun LocalPeripheralsSettingsSection(
                                         is LocalLiveScaleReadResult.StableWeight -> {
                                             hardwareTestCaution = false
                                             val kgText = formatMicroKg(read.reading.canonicalKgQuantity.scaled)
-                                            hardwareTestFeedback = t(
-                                                "Stable scale weight: $kgText kg (${read.reading.protocol.name})",
-                                                "وزن مستقر من الميزان: ${BilingualRtlFormatting.isolateCode("$kgText kg")}",
-                                            )
+                                            hardwareTestFeedback = posResolvedText(language, Res.string.pos_platform_stable_scale_weight_kg_en, Res.string.pos_platform_stable_scale_weight_kg_ar, kgText, read.reading.protocol.name, BilingualRtlFormatting.isolateCode("$kgText kg"))
                                         }
                                         is LocalLiveScaleReadResult.Rejected -> {
                                             hardwareTestCaution = true
-                                            hardwareTestFeedback = t(
-                                                "Scale reading rejected (${scaleFailureLabel(read.reason)}): ${read.detail}",
-                                                "تم رفض قراءة الميزان (${scaleFailureLabel(read.reason)}): ${BilingualRtlFormatting.isolateCode(read.detail)}",
-                                            )
+                                            hardwareTestFeedback = posResolvedText(language, Res.string.pos_platform_scale_reading_rejected_en, Res.string.pos_platform_scale_reading_rejected_ar, scaleFailureLabel(read.reason), read.detail, BilingualRtlFormatting.isolateCode(read.detail))
                                         }
                                         is LocalLiveScaleReadResult.Unavailable -> {
                                             hardwareTestCaution = true
-                                            hardwareTestFeedback = t(
-                                                "Scale unavailable: ${read.reason}",
-                                                "الميزان غير متاح: ${BilingualRtlFormatting.isolateCode(read.reason)}",
-                                            )
+                                            hardwareTestFeedback = posResolvedText(language, Res.string.pos_platform_scale_unavailable_en, Res.string.pos_platform_scale_unavailable_ar, read.reason, BilingualRtlFormatting.isolateCode(read.reason))
                                         }
                                     }
                                 } finally {
@@ -793,7 +736,7 @@ internal fun LocalPeripheralsSettingsSection(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(t("Read live scale weight", "قراءة وزن الميزان المباشر"))
+                        Text(posText(Res.string.pos_platform_read_live_scale_weight_en, Res.string.pos_platform_read_live_scale_weight_ar))
                     }
                 }
             }
@@ -809,10 +752,7 @@ internal fun LocalPeripheralsSettingsSection(
 
             // Interactive Scanner & Scale Label Test Box
             Text(
-                t(
-                    "Live scanner / EAN-13 scale label test",
-                    "اختبار مباشر للماسح وملصقات الوزن ${BilingualRtlFormatting.isolateCode("EAN-13")}",
-                ),
+                posText(Res.string.pos_platform_live_scanner_ean_13_scale_label_test_en, Res.string.pos_platform_live_scanner_ean_13_scale_label_test_ar),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
@@ -821,10 +761,7 @@ internal fun LocalPeripheralsSettingsSection(
                 onValueChange = { scanTestInput = it.take(160) },
                 label = {
                     Text(
-                        t(
-                            "Scan barcode or EAN-13 scale label (Enter to decode)",
-                            "امسح الباركود أو ملصق الميزان ${BilingualRtlFormatting.isolateCode("EAN-13")} ثم اضغط ${BilingualRtlFormatting.isolateCode("Enter")}",
-                        ),
+                        posText(Res.string.pos_platform_scan_barcode_or_ean_13_scale_label_e_en, Res.string.pos_platform_scan_barcode_or_ean_13_scale_label_e_ar),
                     )
                 },
                 singleLine = true,
@@ -860,7 +797,7 @@ internal fun LocalPeripheralsSettingsSection(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) {
-                Text(t("Decode scan input", "فك ترميز المسح"))
+                Text(posText(Res.string.pos_platform_decode_scan_input_en, Res.string.pos_platform_decode_scan_input_ar))
             }
             scanTestFeedback?.let { feedback ->
                 Notice(

@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 internal enum class LocalSupplierBusy { NONE, READING, PREPARING, STAGING, STARTING, SQL, RECOVERING, ACKNOWLEDGING }
 internal enum class LocalSupplierObserved { UNKNOWN, NOT_PAID, CASH_PAID, EXTERNAL_ATTESTED }
@@ -113,8 +115,7 @@ internal class LocalSupplierCashController(
         if (!current() || value.reference != state.value.reference || value.query != state.value.purchasingQuery) return
         update(state.value.copy(supplierId = value.supplierId, invoiceId = value.invoiceId, payout = value.payout,
             reason = value.reason, observation = value.observation, recoveryId = value.recoveryId, operationId = value.operationId,
-            notice = LocalText("Session renewed. Previous cash instructions ended. Read the original saved operation; no supplier payout was repeated.",
-                "جُددت الجلسة وانتهت تعليمات النقد السابقة. اقرأ العملية الأصلية المحفوظة؛ لم يتكرر أي دفع للمورد.")))
+            notice = posLocalText(Res.string.pos_workflow_session_renewed_previous_cash_instru_en, Res.string.pos_workflow_session_renewed_previous_cash_instru_ar)))
     }
 
     /** Negative-only lifetime end comes before any state, generation or cancellation write. */
@@ -362,8 +363,7 @@ internal class LocalSupplierCashController(
         work?.cancel()
         work = null
         update(state.value.copy(busy = LocalSupplierBusy.NONE, instruction = null, observation = LocalSupplierObservationDraft(),
-            notice = LocalText("Supplier instruction ended, not the durable attempt or native custody. Recover its original IDs; absence is never proof of NOT PAID or permission to pay again.",
-                "انتهت تعليمات المورد، لا المحاولة الدائمة أو العهدة الأصلية. استرد المعرفات الأصلية؛ لا يثبت الغياب عدم الدفع ولا يجيز الدفع مجددًا.")))
+            notice = posLocalText(Res.string.pos_workflow_supplier_instruction_ended_not_the_d_en, Res.string.pos_workflow_supplier_instruction_ended_not_the_d_ar)))
     }
 
     fun capture(token: NavigationToken) {
@@ -412,8 +412,7 @@ internal class LocalSupplierCashController(
                 is LocalAcknowledgementResult.Acknowledged -> {
                     if (result.operationId != saved.operationId) { unavailable(LocalServiceProblem.UNAVAILABLE); return@run }
                     update(state.value.copy(selected = null, saved = state.value.saved.filterNot { it.operationId == saved.operationId }, pendingLoaded = false,
-                        notice = LocalText("Client result acknowledged only. Supplier native, cash, invoice, allocation and audit evidence stays retained; unresolved observations still require genuine reconciliation.",
-                            "أُقرّت نتيجة العميل فقط. تبقى أدلة المورد الأصلية والنقدية والفاتورة والتخصيص والتدقيق محفوظة؛ وما زالت الإفادات المعلقة تتطلب تسوية حقيقية.")))
+                        notice = posLocalText(Res.string.pos_workflow_client_result_acknowledged_only_supp_en, Res.string.pos_workflow_client_result_acknowledged_only_supp_ar)))
                 }
                 is LocalAcknowledgementResult.Unresolved -> unavailable(result.problem)
             }

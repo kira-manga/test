@@ -31,6 +31,7 @@ import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ukkera.pos.app.resources.*
 
 /** Read controls stay under the entry controller's actor, pending-result and leave guards. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,11 +69,11 @@ internal fun LocalCashControls(
         LocalCashSection.OWN_SESSION,
     )
     val activeSectionLabel = when (query.section) {
-        LocalCashSection.MY_CASH -> LocalText("My cash", "عهدتي النقدية")
-        LocalCashSection.CLOSED_REVIEW -> LocalText("Closed review", "مراجعة الإغلاق")
-        LocalCashSection.OWN_SESSION -> LocalText("My session by ID", "جلستي بالمعرف")
-        LocalCashSection.TRANSFER -> LocalText("Transfer by ID", "التحويل بالمعرف")
-        LocalCashSection.SAFE_BALANCE -> LocalText("My safe by ID", "خزنتي بالمعرف")
+        LocalCashSection.MY_CASH -> posLocalText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar)
+        LocalCashSection.CLOSED_REVIEW -> posLocalText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar)
+        LocalCashSection.OWN_SESSION -> posLocalText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar)
+        LocalCashSection.TRANSFER -> posLocalText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar)
+        LocalCashSection.SAFE_BALANCE -> posLocalText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar)
     }
     val drawerKickButton: @Composable (LocalPeripheralHardwareGateway) -> Unit = { gateway ->
         OutlinedButton(
@@ -80,10 +81,7 @@ internal fun LocalCashControls(
                 if (!kicking) {
                     if (!verifySessionCurrent()) {
                         drawerFeedback = LocalReceiptDispatchStatus.HardwareFault(
-                            LocalText(
-                                "Active cash session could not be verified — sign in again before opening the drawer.",
-                                "تعذر التحقق من الجلسة النشطة — سجّل الدخول مجددًا قبل فتح الدرج.",
-                            ),
+                            posLocalText(Res.string.pos_workflow_active_cash_session_could_not_be_ver_en, Res.string.pos_workflow_active_cash_session_could_not_be_ver_ar),
                         )
                     } else {
                         kicking = true
@@ -108,7 +106,7 @@ internal fun LocalCashControls(
         ) {
             PosIcon(Glyph.WALLET, tint = Muted, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(language.text(LocalText("Open cash drawer (No Sale)", "فتح درج النقدية (دون بيع)")))
+            Text(posText(Res.string.pos_workflow_open_cash_drawer_no_sale_en, Res.string.pos_workflow_open_cash_drawer_no_sale_ar))
         }
     }
 
@@ -129,7 +127,7 @@ internal fun LocalCashControls(
                     selected = showCompactControls,
                     enabled = enabled,
                     onClick = { showCompactControls = !showCompactControls },
-                    label = language.text(LocalText("More filters & sections", "الأقسام والفلاتر")),
+                    label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
                     leadingGlyph = if (showCompactControls) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                 )
             }
@@ -146,20 +144,20 @@ internal fun LocalCashControls(
                         selected = query.section == LocalCashSection.MY_CASH,
                         enabled = enabled,
                         onClick = { select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false)) },
-                        label = language.text(LocalText("My cash", "عهدتي النقدية")),
+                        label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
                     )
                     PosChip(
                         selected = query.section == LocalCashSection.CLOSED_REVIEW,
                         enabled = enabled,
                         onClick = { select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false)) },
-                        label = language.text(LocalText("Closed review", "مراجعة الإغلاق")),
+                        label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
                     )
                     if (showCountsToggle) {
                         PosChip(
                             selected = query.showCounts,
                             enabled = enabled,
                             onClick = { select(query.copy(showCounts = !query.showCounts)) },
-                            label = language.text(LocalText("Count history", "سجل العد")),
+                            label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
                         )
                     }
                     if (showSessionActions) {
@@ -167,7 +165,7 @@ internal fun LocalCashControls(
                             selected = query.closeToSafe,
                             enabled = enabled,
                             onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
-                            label = language.text(LocalText("Close to safe", "تسليم للخزنة")),
+                            label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
                         )
                         OutlinedButton(
                             onClick = destinations,
@@ -175,14 +173,14 @@ internal fun LocalCashControls(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) {
-                            Text(language.text(LocalText("Safe destinations", "وجهات الخزنة")))
+                            Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
                         }
                     }
                     PosChip(
                         selected = showIdLookups || query.section in idLookupSections,
                         enabled = enabled,
                         onClick = { showIdLookups = !showIdLookups },
-                        label = language.text(LocalText("Lookup by ID", "بحث بالمعرّف")),
+                        label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
                         leadingGlyph = Glyph.SEARCH,
                     )
                 }
@@ -198,20 +196,20 @@ internal fun LocalCashControls(
                     selected = query.section == LocalCashSection.MY_CASH,
                     enabled = enabled,
                     onClick = { select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false)) },
-                    label = language.text(LocalText("My cash", "عهدتي النقدية")),
+                    label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
                 )
                 PosChip(
                     selected = query.section == LocalCashSection.CLOSED_REVIEW,
                     enabled = enabled,
                     onClick = { select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false)) },
-                    label = language.text(LocalText("Closed review", "مراجعة الإغلاق")),
+                    label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
                 )
                 if (showCountsToggle) {
                     PosChip(
                         selected = query.showCounts,
                         enabled = enabled,
                         onClick = { select(query.copy(showCounts = !query.showCounts)) },
-                        label = language.text(LocalText("Count history", "سجل العد")),
+                        label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
                     )
                 }
                 if (showSessionActions) {
@@ -219,7 +217,7 @@ internal fun LocalCashControls(
                         selected = query.closeToSafe,
                         enabled = enabled,
                         onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
-                        label = language.text(LocalText("Close to safe", "تسليم للخزنة")),
+                        label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
                     )
                     OutlinedButton(
                         onClick = destinations,
@@ -227,7 +225,7 @@ internal fun LocalCashControls(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
                     ) {
-                        Text(language.text(LocalText("Safe destinations", "وجهات الخزنة")))
+                        Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
                     }
                     if (peripherals != null && canKickDrawer) {
                         drawerKickButton(peripherals)
@@ -237,7 +235,7 @@ internal fun LocalCashControls(
                     selected = showIdLookups || query.section in idLookupSections,
                     enabled = enabled,
                     onClick = { showIdLookups = !showIdLookups },
-                    label = language.text(LocalText("Lookup by ID", "بحث بالمعرّف")),
+                    label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
                     leadingGlyph = Glyph.SEARCH,
                 )
             }
@@ -250,9 +248,9 @@ internal fun LocalCashControls(
                 verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
             ) {
                 listOf(
-                    LocalCashSection.OWN_SESSION to LocalText("My session by ID", "جلستي بالمعرف"),
-                    LocalCashSection.TRANSFER to LocalText("Transfer by ID", "التحويل بالمعرف"),
-                    LocalCashSection.SAFE_BALANCE to LocalText("My safe by ID", "خزنتي بالمعرف"),
+                    LocalCashSection.OWN_SESSION to posLocalText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar),
+                    LocalCashSection.TRANSFER to posLocalText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar),
+                    LocalCashSection.SAFE_BALANCE to posLocalText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar),
                 ).forEach { (section, label) ->
                     PosChip(
                         selected = query.section == section,
@@ -269,26 +267,11 @@ internal fun LocalCashControls(
         }
 
         val helperCaption = when {
-            query.showCounts -> LocalText(
-                "Read-only original counts and reasoned recounts, newest first.",
-                "عرض فقط للعد الأصلي وإعادات العد بأسبابها، الأحدث أولًا.",
-            )
-            query.section == LocalCashSection.OWN_SESSION -> LocalText(
-                "Enter a cash session ID in the search bar to inspect an open or submitted shift.",
-                "أدخل معرف الجلسة النقدية في شريط البحث لعرض وردية مفتوحة أو مغلقة.",
-            )
-            query.section == LocalCashSection.CLOSED_REVIEW -> LocalText(
-                "Enter a submitted session ID to review (requires review permission; no self-review).",
-                "أدخل معرف جلسة مغلقة للمراجعة (يتطلب صلاحية مراجعة دون مراجعة ذاتية).",
-            )
-            query.section == LocalCashSection.TRANSFER -> LocalText(
-                "Enter a transfer ID to inspect (sender or receiving custodian only).",
-                "أدخل معرف التحويل للفحص (للمرسل أو أمين عهدة الاستلام فقط).",
-            )
-            query.section == LocalCashSection.SAFE_BALANCE -> LocalText(
-                "Enter a safe ID to inspect your own custody balance.",
-                "أدخل معرف الخزنة لفحص رصيد عهدتك.",
-            )
+            query.showCounts -> posLocalText(Res.string.pos_workflow_read_only_original_counts_and_reason_en, Res.string.pos_workflow_read_only_original_counts_and_reason_ar)
+            query.section == LocalCashSection.OWN_SESSION -> posLocalText(Res.string.pos_workflow_enter_a_cash_session_id_in_the_searc_en, Res.string.pos_workflow_enter_a_cash_session_id_in_the_searc_ar)
+            query.section == LocalCashSection.CLOSED_REVIEW -> posLocalText(Res.string.pos_workflow_enter_a_submitted_session_id_to_revi_en, Res.string.pos_workflow_enter_a_submitted_session_id_to_revi_ar)
+            query.section == LocalCashSection.TRANSFER -> posLocalText(Res.string.pos_workflow_enter_a_transfer_id_to_inspect_sende_en, Res.string.pos_workflow_enter_a_transfer_id_to_inspect_sende_ar)
+            query.section == LocalCashSection.SAFE_BALANCE -> posLocalText(Res.string.pos_workflow_enter_a_safe_id_to_inspect_your_own_en, Res.string.pos_workflow_enter_a_safe_id_to_inspect_your_own_ar)
             else -> null
         }
         helperCaption?.let {

@@ -3,6 +3,7 @@ package com.ukkera.pos.app.ui
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
+import com.ukkera.pos.app.resources.*
 
 /**
  * Arabic RTL mixed-direction bidirectional isolation and bilingual accessibility semantics (#40, #200).
@@ -119,26 +120,11 @@ public object BilingualAccessibilitySemantics {
         val codeSuffix = detailCode?.takeIf { it.isNotBlank() }?.let { " ${BilingualRtlFormatting.isolateCode(it)}" }.orEmpty()
         val amountSuffix = amount?.let { " ${language.money(it)}" }.orEmpty()
         val (text, assertive) = when (kind) {
-            AccessibleAnnouncementKind.VALIDATION_ERROR -> LocalText(
-                "Invalid input$codeSuffix. Check exact digits and required fields.",
-                "قيمة غير صالحة$codeSuffix. راجع الأرقام الدقيقة والحقول المطلوبة.",
-            ) to true
-            AccessibleAnnouncementKind.SESSION_LOCKED -> LocalText(
-                "Session locked. Protected branch data cleared; sign in again to continue.",
-                "تم قفل الجلسة. تم مسح بيانات الفرع المحمية؛ سجّل الدخول مجدداً للمتابعة.",
-            ) to true
-            AccessibleAnnouncementKind.OUTPUT_JOB_UNCERTAIN -> LocalText(
-                "Printer or kitchen output uncertain$codeSuffix. Original sale preserved; confirm delivery or issue a marked reprint.",
-                "حالة الطباعة أو المطبخ غير مؤكدة$codeSuffix. تم حفظ البيع الأصلي؛ أكّد الاستلام أو أصدر نسخة مطبوعة مميزة.",
-            ) to true
-            AccessibleAnnouncementKind.DRAWER_HARDWARE_ALERT -> LocalText(
-                "Cash drawer hardware notice$codeSuffix. Recorded cash custody totals are unchanged.",
-                "تنبيه درج النقود$codeSuffix. أرصدة عهدة النقد المسجلة لم تتغير.",
-            ) to true
-            AccessibleAnnouncementKind.TOTALS_UPDATED -> LocalText(
-                "Order total updated$amountSuffix.",
-                "تم تحديث إجمالي الطلب$amountSuffix.",
-            ) to false
+            AccessibleAnnouncementKind.VALIDATION_ERROR -> posLocalText(Res.string.pos_workflow_invalid_input_check_exact_digits_and_en, Res.string.pos_workflow_invalid_input_check_exact_digits_and_ar, codeSuffix) to true
+            AccessibleAnnouncementKind.SESSION_LOCKED -> posLocalText(Res.string.pos_workflow_session_locked_protected_branch_data_en, Res.string.pos_workflow_session_locked_protected_branch_data_ar) to true
+            AccessibleAnnouncementKind.OUTPUT_JOB_UNCERTAIN -> posLocalText(Res.string.pos_workflow_printer_or_kitchen_output_uncertain_en, Res.string.pos_workflow_printer_or_kitchen_output_uncertain_ar, codeSuffix) to true
+            AccessibleAnnouncementKind.DRAWER_HARDWARE_ALERT -> posLocalText(Res.string.pos_workflow_cash_drawer_hardware_notice_recorded_en, Res.string.pos_workflow_cash_drawer_hardware_notice_recorded_ar, codeSuffix) to true
+            AccessibleAnnouncementKind.TOTALS_UPDATED -> posLocalText(Res.string.pos_workflow_order_total_updated_en, Res.string.pos_workflow_order_total_updated_ar, amountSuffix) to false
         }
         return AccessibleAnnouncementSpec(
             kind = kind,

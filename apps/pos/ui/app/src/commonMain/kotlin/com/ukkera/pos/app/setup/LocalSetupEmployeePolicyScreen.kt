@@ -39,6 +39,8 @@ import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalEmployeePolicyActivationPhase
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Complete policy DATA and explicit separate decisions; authority remains on the native Master. */
 @Composable
@@ -62,12 +64,12 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 language = language,
                                 change = onLanguageChange,
                                 back = onBack,
-                                title = t("Staff Permissions", "صلاحيات الموظفين"),
+                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
                             )
                         }
                         item {
                             LocalSetupCompositionNotice(controller)
-                            SectionHeading(t("Staff permissions", "صلاحيات الموظفين"))
+                            SectionHeading(posText(Res.string.pos_setup_staff_permissions_65c8bd_en, Res.string.pos_setup_staff_permissions_65c8bd_ar))
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -79,64 +81,62 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     if (selected == null) {
                         if (view.employeePolicies?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeePolicy,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Change permissions", "تغيير الصلاحيات"))
-                        } else Notice(t("Inspect the retained unfinished original before preparing another policy.",
-                            "افحص الأصل المحفوظ غير المكتمل قبل تحضير سياسة أخرى."), caution = true)
-                        SectionHeading(t("Previous requests", "الطلبات السابقة"))
+                            Text(posText(Res.string.pos_setup_change_permissions_en, Res.string.pos_setup_change_permissions_ar))
+                        } else Notice(posText(Res.string.pos_setup_inspect_the_retained_unfinished_orig_en, Res.string.pos_setup_inspect_the_retained_unfinished_orig_ar), caution = true)
+                        SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
                         OutlinedButton(onClick = controller::openEmployeePolicies, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Refresh", "تحديث")) }
+                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_admin_refresh_en, Res.string.pos_admin_refresh_ar)) }
                         OutlinedButton(onClick = controller::closeEmployeePolicies, enabled = view.work == null,
-                            modifier = Modifier.touchTarget()) { Text(t("Return to local setup", "العودة إلى الإعداد المحلي")) }
+                            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar)) }
                     } else {
                         ScopeDetails(selected.scope)
-                        ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
-                        selected.originalActionId?.let { ReviewField(t("Original policy approval action", "إجراء اعتماد السياسة الأصلي"), it.value) }
-                        selected.actorId?.let { ReviewField(t("Exact employee ID", "معرّف الموظف الدقيق"), it.value) }
-                        selected.nativePhase?.let { ReviewField(t("Retained original phase", "مرحلة الأصل المحفوظ"), policyNativePhaseText(it), code = false) }
+                        ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
+                        selected.originalActionId?.let { ReviewField(posText(Res.string.pos_setup_original_policy_approval_action_en, Res.string.pos_setup_original_policy_approval_action_ar), it.value) }
+                        selected.actorId?.let { ReviewField(posText(Res.string.pos_setup_exact_employee_id_en, Res.string.pos_setup_exact_employee_id_ar), it.value) }
+                        selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_original_phase_en, Res.string.pos_setup_retained_original_phase_ar), policyNativePhaseText(it), code = false) }
                         Notice(policyStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupEmployeePolicyStage.PREPARATION_UNRESOLVED, LocalSetupEmployeePolicyStage.APPROVAL_UNRESOLVED,
                             LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED, LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED))
                         selected.outcome?.takeIf { it != LocalSetupEmployeePolicyOutcome.APPLIED }?.let {
                             Notice(policyOutcomeText(it), caution = true)
                         }
-                        selected.eventId?.let { ReviewField(t("Recorded original activation event", "حدث التفعيل الأصلي المسجّل"), it.value) }
+                        selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
-                                modifier = Modifier.touchTarget()) { Text(t("Back to Store Ready", "العودة إلى المتجر")) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)) }
                             LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy)
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
-                                modifier = Modifier.touchTarget()) { Text(t("Cancel this unsubmitted editor", "إلغاء هذا المحرر غير المرسل")) }
+                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar)) }
                         }
                         if (policy != null) {
-                            SectionHeading(if (selected.requested == null) t("Entered complete policy; native review unavailable", "السياسة المدخلة كاملةً؛ المراجعة الأصلية غير متاحة")
-                                else t("Complete retained policy review", "مراجعة السياسة المحفوظة كاملةً"))
-                            selected.companyName?.let { ReviewField(t("Company", "الشركة"), it, code = false) }
-                            selected.headName?.let { ReviewField(t("Named company head", "رئيس الشركة المسمّى"), it, code = false) }
-                            selected.headLogin?.let { ReviewField(t("Exact company-head login", "معرّف دخول رئيس الشركة الدقيق"), it) }
-                            selected.rootFingerprint?.let { ReviewField(t("Company root fingerprint", "بصمة أصل الشركة"), it) }
-                            selected.headAuthorityId?.let { ReviewField(t("Approving head authority ID", "معرّف سلطة الرئيس المعتمد"), it.value) }
-                            selected.headEnrollmentId?.let { ReviewField(t("Approving head enrollment ID", "معرّف تسجيل الرئيس المعتمد"), it.value) }
-                            selected.authorityDigest?.let { ReviewField(t("Original approval digest", "بصمة الاعتماد الأصلي"), it) }
+                            SectionHeading(if (selected.requested == null) posText(Res.string.pos_setup_entered_complete_policy_native_revie_en, Res.string.pos_setup_entered_complete_policy_native_revie_ar)
+                                else posText(Res.string.pos_setup_complete_retained_policy_review_en, Res.string.pos_setup_complete_retained_policy_review_ar))
+                            selected.companyName?.let { ReviewField(posText(Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar), it, code = false) }
+                            selected.headName?.let { ReviewField(posText(Res.string.pos_setup_named_company_head_en, Res.string.pos_setup_named_company_head_ar), it, code = false) }
+                            selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it) }
+                            selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it) }
+                            selected.headAuthorityId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_authority_id_en, Res.string.pos_setup_approving_head_authority_id_ar), it.value) }
+                            selected.headEnrollmentId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_enrollment_id_en, Res.string.pos_setup_approving_head_enrollment_id_ar), it.value) }
+                            selected.authorityDigest?.let { ReviewField(posText(Res.string.pos_setup_original_approval_digest_en, Res.string.pos_setup_original_approval_digest_ar), it) }
                             selected.requested?.let {
-                                ReviewField(t("Complete definition digest", "بصمة التعريف الكامل"), it.definitionDigest.value)
-                                ReviewField(t("Exact activation request digest", "بصمة طلب التفعيل الدقيقة"), it.request.contentDigest.value)
+                                ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), it.definitionDigest.value)
+                                ReviewField(posText(Res.string.pos_setup_exact_activation_request_digest_en, Res.string.pos_setup_exact_activation_request_digest_ar), it.request.contentDigest.value)
                             }
                             ScopeDetails(policy.scope)
-                            ReviewField(t("Policy employee ID", "معرّف موظف السياسة"), policy.actorId.value)
-                            ReviewField(t("Expected predecessor revision", "مراجعة السياسة السابقة المتوقعة"), (policy.revision.value - 1L).toString())
-                            ReviewField(t("Requested replacement revision", "مراجعة السياسة البديلة المطلوبة"), policy.revision.value.toString())
-                            ReviewField(t("Complete grant count", "عدد الصلاحيات الكامل"), policy.grants.size.toString())
-                            if (policy.grants.isEmpty()) Notice(t("No grants are included; no current grants or role are inherited.",
-                                "لا توجد صلاحيات مضمنة؛ لا تُورَّث صلاحيات حالية أو دور."), caution = true)
+                            ReviewField(posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar), policy.actorId.value)
+                            ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), (policy.revision.value - 1L).toString())
+                            ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), policy.revision.value.toString())
+                            ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), policy.grants.size.toString())
+                            if (policy.grants.isEmpty()) Notice(posText(Res.string.pos_setup_no_grants_are_included_no_current_gr_en, Res.string.pos_setup_no_grants_are_included_no_current_gr_ar), caution = true)
                         }
                     }
                 }
                 if (selected == null) items(view.employeePolicies?.originals.orEmpty(), key = { it.originalActionId.value }) { original ->
-                    ReviewField(t("Original request", "الطلب الأصلي"), original.originalRequestId.value)
-                    ReviewField(t("Employee ID", "معرّف الموظف"), original.actorId.value)
-                    ReviewField(t("Original phase", "المرحلة الأصلية"), policyNativePhaseText(original.phase), code = false)
+                    ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+                    ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+                    ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
                     OutlinedButton(onClick = { controller.inspectEmployeePolicy(original.originalRequestId) }, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Inspect only this original", "فحص هذا الأصل فقط")) }
+                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
                 }
                 itemsIndexed(policy?.grants.orEmpty()) { index, grant -> GrantDetails(index, grant) }
                 item {
@@ -149,13 +149,13 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 EmployeePolicyActivation(selected, enabled, controller::activateApprovedEmployeePolicy)
                             LocalSetupEmployeePolicyStage.APPLIED, LocalSetupEmployeePolicyStage.NOT_RECORDED ->
                                 OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
-                                    modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Keep this original history and return to setup", "حفظ تاريخ هذا الأصل والعودة إلى الإعداد")) }
+                                    modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_keep_this_original_history_and_retur_en, Res.string.pos_setup_keep_this_original_history_and_retur_ar)) }
                             else -> Unit
                         }
                         if (selected.stage != LocalSetupEmployeePolicyStage.DEFINITION) OutlinedButton(
                             onClick = { controller.lookupEmployeePolicy(selected.reviewId) }, enabled = enabled,
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Inspect / look up only this original", "فحص / الاستعلام عن هذا الأصل فقط"))
+                            Text(posText(Res.string.pos_setup_inspect_look_up_only_this_original_en, Res.string.pos_setup_inspect_look_up_only_this_original_ar))
                         }
                     }
                 }
@@ -172,15 +172,14 @@ private fun EmployeePolicyHeadApproval(review: LocalSetupEmployeePolicyView, ena
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Existing named company-head password", "كلمة مرور رئيس الشركة المسمّى الحالية"), enabled, error = passwordError(secret))
-    Consent(t("I reviewed the exact employee, both revisions, every grant, limit, session, throttle and approval field; approve only this complete original without activation",
-        "راجعت الموظف الدقيق والمراجعتين وجميع الصلاحيات والحدود وحقول الجلسة والتأخير والموافقة؛ اعتمد هذا الأصل الكامل فقط دون تفعيل"), consent, enabled) { consent = it }
+    SetupSecret(secret, { secret = it; consent = false }, posText(Res.string.pos_setup_existing_named_company_head_password_en, Res.string.pos_setup_existing_named_company_head_password_ar), enabled, error = passwordError(secret))
+    Consent(posText(Res.string.pos_setup_i_reviewed_the_exact_employee_both_r_en, Res.string.pos_setup_i_reviewed_the_exact_employee_both_r_ar), consent, enabled) { consent = it }
     Button(onClick = {
         val head = secret.toCharArray()
         try { secret = ""; consent = false; approve(review.reviewId, head) }
         finally { head.fill('\u0000') }
     }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Approve this original policy only", "اعتماد هذه السياسة الأصلية فقط"))
+        Text(posText(Res.string.pos_setup_approve_this_original_policy_only_en, Res.string.pos_setup_approve_this_original_policy_only_ar))
     }
 }
 
@@ -188,42 +187,41 @@ private fun EmployeePolicyHeadApproval(review: LocalSetupEmployeePolicyView, ena
 private fun EmployeePolicyActivation(review: LocalSetupEmployeePolicyView, enabled: Boolean, activate: (DomainId) -> Unit) {
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { consent = false } }
-    Consent(t("Activate the unchanged complete policy shown above for this exact employee and expected revision",
-        "تفعيل السياسة الكاملة دون تغيير كما تظهر أعلاه لهذا الموظف الدقيق والمراجعة المتوقعة"), consent, enabled) { consent = it }
+    Consent(posText(Res.string.pos_setup_activate_the_unchanged_complete_poli_en, Res.string.pos_setup_activate_the_unchanged_complete_poli_ar), consent, enabled) { consent = it }
     Button(onClick = { consent = false; activate(review.reviewId) }, enabled = enabled && consent,
-        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Activate this approved original", "تفعيل هذا الأصل المعتمد")) }
+        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_activate_this_approved_original_en, Res.string.pos_setup_activate_this_approved_original_ar)) }
 }
 
 @Composable
 private fun policyStageText(stage: LocalSetupEmployeePolicyStage): String = when (stage) {
-    LocalSetupEmployeePolicyStage.DEFINITION -> t("Enter the complete replacement. Nothing has been prepared, approved or activated.", "أدخل السياسة البديلة كاملةً. لم يُحضّر شيء أو يُعتمد أو يُفعّل.")
-    LocalSetupEmployeePolicyStage.PREPARATION_UNRESOLVED -> t("Preparation is unresolved. Keep this request and inspect only its original; do not prepare a replacement request.", "التحضير غير محسوم. احتفظ بهذا الطلب وافحص أصله فقط؛ لا تحضّر طلبًا بديلًا.")
-    LocalSetupEmployeePolicyStage.REVIEW -> t("This exact complete original is prepared for named-head review. It has not been activated.", "هذا الأصل الكامل بعينه محضّر لمراجعة الرئيس المسمّى. لم يُفعّل.")
-    LocalSetupEmployeePolicyStage.APPROVAL_UNRESOLVED -> t("Head approval is unresolved. Inspect this original without signing again or activating it.", "اعتماد الرئيس غير محسوم. افحص هذا الأصل دون توقيع جديد أو تفعيل.")
-    LocalSetupEmployeePolicyStage.APPROVED -> t("The original has head approval. Activation requires a separate explicit confirmation below.", "حصل الأصل على اعتماد الرئيس. يتطلب التفعيل تأكيدًا صريحًا منفصلًا أدناه.")
-    LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED -> t("The original activation outcome is unresolved. Use only original lookup; do not submit another activation.", "نتيجة التفعيل الأصلي غير محسومة. استخدم الاستعلام عن الأصل فقط؛ لا ترسل تفعيلًا آخر.")
-    LocalSetupEmployeePolicyStage.APPLIED -> t("The Master recorded this original policy activation. A later policy can change current access; this is the original result.", "سجّل الجهاز الرئيسي تفعيل هذه السياسة الأصلية. قد تغيّر سياسة لاحقة الوصول الحالي؛ هذه نتيجة الأصل.")
-    LocalSetupEmployeePolicyStage.NOT_RECORDED -> t("This rejected original has no recorded activation. Its original history remains retained.", "لا يوجد تفعيل مسجّل لهذا الأصل المرفوض. يظل تاريخه الأصلي محفوظًا.")
-    LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED -> t("The exact original cannot currently be resolved. Retain its identity and use original inspection.", "لا يمكن حسم الأصل الدقيق حاليًا. احتفظ بهويته واستخدم فحص الأصل.")
+    LocalSetupEmployeePolicyStage.DEFINITION -> posText(Res.string.pos_setup_enter_the_complete_replacement_nothi_en, Res.string.pos_setup_enter_the_complete_replacement_nothi_ar)
+    LocalSetupEmployeePolicyStage.PREPARATION_UNRESOLVED -> posText(Res.string.pos_setup_preparation_is_unresolved_keep_this_en, Res.string.pos_setup_preparation_is_unresolved_keep_this_ar)
+    LocalSetupEmployeePolicyStage.REVIEW -> posText(Res.string.pos_setup_this_exact_complete_original_is_prep_en, Res.string.pos_setup_this_exact_complete_original_is_prep_ar)
+    LocalSetupEmployeePolicyStage.APPROVAL_UNRESOLVED -> posText(Res.string.pos_setup_head_approval_is_unresolved_inspect_en, Res.string.pos_setup_head_approval_is_unresolved_inspect_ar)
+    LocalSetupEmployeePolicyStage.APPROVED -> posText(Res.string.pos_setup_the_original_has_head_approval_activ_en, Res.string.pos_setup_the_original_has_head_approval_activ_ar)
+    LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED -> posText(Res.string.pos_setup_the_original_activation_outcome_is_u_en, Res.string.pos_setup_the_original_activation_outcome_is_u_ar)
+    LocalSetupEmployeePolicyStage.APPLIED -> posText(Res.string.pos_setup_the_master_recorded_this_original_po_en, Res.string.pos_setup_the_master_recorded_this_original_po_ar)
+    LocalSetupEmployeePolicyStage.NOT_RECORDED -> posText(Res.string.pos_setup_this_rejected_original_has_no_record_en, Res.string.pos_setup_this_rejected_original_has_no_record_ar)
+    LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED -> posText(Res.string.pos_setup_the_exact_original_cannot_currently_en, Res.string.pos_setup_the_exact_original_cannot_currently_ar)
 }
 
 @Composable
 private fun policyOutcomeText(outcome: LocalSetupEmployeePolicyOutcome): String = when (outcome) {
-    LocalSetupEmployeePolicyOutcome.APPLIED -> t("Original activation recorded.", "التفعيل الأصلي مسجّل.")
-    LocalSetupEmployeePolicyOutcome.NOT_RECORDED -> t("No activation was recorded at this lookup. This observation alone does not cancel a still-running request.", "لم يُسجّل تفعيل عند هذا الاستعلام. لا تلغي هذه الملاحظة وحدها طلبًا ما زال قيد التنفيذ.")
-    LocalSetupEmployeePolicyOutcome.DENIED -> t("The request or result read was refused. No successful activation is established.", "رُفض الطلب أو قراءة النتيجة. لم يثبت نجاح التفعيل.")
-    LocalSetupEmployeePolicyOutcome.UNAVAILABLE -> t("The original operation or result read is unavailable. Keep this original for inspection.", "العملية الأصلية أو قراءة نتيجتها غير متاحة. احتفظ بهذا الأصل للفحص.")
-    LocalSetupEmployeePolicyOutcome.STORAGE_UNCERTAIN -> t("The original storage or operation outcome is uncertain. Look up this same original.", "نتيجة التخزين أو العملية الأصلية غير مؤكدة. استعلم عن الأصل نفسه.")
-    LocalSetupEmployeePolicyOutcome.BUSY -> t("The original operation or lookup is busy. Inspect this same original after the owned work settles.", "العملية الأصلية أو الاستعلام مشغول. افحص الأصل نفسه بعد انتهاء العمل الجاري.")
+    LocalSetupEmployeePolicyOutcome.APPLIED -> posText(Res.string.pos_setup_original_activation_recorded_en, Res.string.pos_setup_original_activation_recorded_ar)
+    LocalSetupEmployeePolicyOutcome.NOT_RECORDED -> posText(Res.string.pos_setup_no_activation_was_recorded_at_this_l_en, Res.string.pos_setup_no_activation_was_recorded_at_this_l_ar)
+    LocalSetupEmployeePolicyOutcome.DENIED -> posText(Res.string.pos_setup_the_request_or_result_read_was_refus_en, Res.string.pos_setup_the_request_or_result_read_was_refus_ar)
+    LocalSetupEmployeePolicyOutcome.UNAVAILABLE -> posText(Res.string.pos_setup_the_original_operation_or_result_rea_006bce_en, Res.string.pos_setup_the_original_operation_or_result_rea_006bce_ar)
+    LocalSetupEmployeePolicyOutcome.STORAGE_UNCERTAIN -> posText(Res.string.pos_setup_the_original_storage_or_operation_ou_en, Res.string.pos_setup_the_original_storage_or_operation_ou_ar)
+    LocalSetupEmployeePolicyOutcome.BUSY -> posText(Res.string.pos_setup_the_original_operation_or_lookup_is_95453f_en, Res.string.pos_setup_the_original_operation_or_lookup_is_95453f_ar)
 }
 
 @Composable
 private fun policyNativePhaseText(phase: LocalEmployeePolicyActivationPhase): String = when (phase) {
-    LocalEmployeePolicyActivationPhase.PREPARED -> t("Prepared", "محضّر")
-    LocalEmployeePolicyActivationPhase.SIGNING_INTENT -> t("Original signing unresolved", "التوقيع الأصلي غير محسوم")
-    LocalEmployeePolicyActivationPhase.APPROVED -> t("Head approved", "معتمد من الرئيس")
-    LocalEmployeePolicyActivationPhase.DISPATCH_INTENT -> t("Original activation dispatch retained", "إرسال التفعيل الأصلي محفوظ")
-    LocalEmployeePolicyActivationPhase.CONSUMPTION_INTENT -> t("Original activation consumption retained", "استهلاك التفعيل الأصلي محفوظ")
-    LocalEmployeePolicyActivationPhase.CONSUMED -> t("Original activation consumed", "التفعيل الأصلي مستهلك")
-    LocalEmployeePolicyActivationPhase.REJECTED -> t("Original rejected", "الأصل مرفوض")
+    LocalEmployeePolicyActivationPhase.PREPARED -> posText(Res.string.pos_setup_prepared_en, Res.string.pos_setup_prepared_ar)
+    LocalEmployeePolicyActivationPhase.SIGNING_INTENT -> posText(Res.string.pos_setup_original_signing_unresolved_en, Res.string.pos_setup_original_signing_unresolved_ar)
+    LocalEmployeePolicyActivationPhase.APPROVED -> posText(Res.string.pos_setup_head_approved_en, Res.string.pos_setup_head_approved_ar)
+    LocalEmployeePolicyActivationPhase.DISPATCH_INTENT -> posText(Res.string.pos_setup_original_activation_dispatch_retaine_en, Res.string.pos_setup_original_activation_dispatch_retaine_ar)
+    LocalEmployeePolicyActivationPhase.CONSUMPTION_INTENT -> posText(Res.string.pos_setup_original_activation_consumption_reta_en, Res.string.pos_setup_original_activation_consumption_reta_ar)
+    LocalEmployeePolicyActivationPhase.CONSUMED -> posText(Res.string.pos_setup_original_activation_consumed_en, Res.string.pos_setup_original_activation_consumed_ar)
+    LocalEmployeePolicyActivationPhase.REJECTED -> posText(Res.string.pos_setup_original_rejected_en, Res.string.pos_setup_original_rejected_ar)
 }

@@ -40,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 /** The entry retains exact unsigned choices and original IDs, never credentials or native reviews. */
 internal class LocalCatalogReleaseEntryDrafts {
@@ -72,42 +73,33 @@ internal data class CatalogReleaseEditor(
 @Composable
 private fun CatalogReleaseMember(member: LocalCatalogReleaseMemberInput, position: Int) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
-    Text(label("Member $position — SKU ${member.skuId.value}; revision ${member.skuRevision.value}",
-        "العضو $position — الصنف ${member.skuId.value}؛ المراجعة ${member.skuRevision.value}"))
-    Text(label("SKU publication: ${member.publicationId.value}", "منشور الصنف: ${member.publicationId.value}"))
-    Text(label("Exact SKU canonical-content SHA-256: ${member.contentDigest.value}",
-        "بصمة محتوى الصنف المعياري الدقيق SHA-256: ${member.contentDigest.value}"))
-    Text(label("Product: ${member.productId.value}; independent revision: ${member.productRevision.value}",
-        "المنتج: ${member.productId.value}؛ مراجعته المستقلة: ${member.productRevision.value}"))
+    Text(posText(Res.string.pos_admin_member_sku_revision_en, Res.string.pos_admin_member_sku_revision_ar, position, member.skuId.value, member.skuRevision.value))
+    Text(posText(Res.string.pos_admin_sku_publication_en, Res.string.pos_admin_sku_publication_ar, member.publicationId.value))
+    Text(posText(Res.string.pos_admin_exact_sku_canonical_content_sha_256_en, Res.string.pos_admin_exact_sku_canonical_content_sha_256_ar, member.contentDigest.value))
+    Text(posText(Res.string.pos_admin_product_independent_revision_en, Res.string.pos_admin_product_independent_revision_ar, member.productId.value, member.productRevision.value))
 }
 
 @Composable
 private fun CatalogReleasePreview(preview: LocalCatalogReleasePublicationPreview) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
     val value = preview.definition
-    Text(label("Exact complete retained catalog-release manifest", "قائمة إصدار الكتالوج الكاملة الدقيقة المحفوظة"),
+    Text(posText(Res.string.pos_admin_exact_complete_retained_catalog_rele_en, Res.string.pos_admin_exact_complete_retained_catalog_rele_ar),
         style = MaterialTheme.typography.titleSmall)
-    Text(label("Company: ${preview.companyId.value}", "الشركة: ${preview.companyId.value}"))
-    Text(label("Stable catalog: ${value.catalogId.value}", "الكتالوج الثابت: ${value.catalogId.value}"))
-    Text(label("Release publication: ${value.publicationId.value}; independent revision: ${value.revision.value}",
-        "منشور الإصدار: ${value.publicationId.value}؛ مراجعته المستقلة: ${value.revision.value}"))
+    Text(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, preview.companyId.value))
+    Text(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, value.catalogId.value))
+    Text(posText(Res.string.pos_admin_release_publication_independent_revi_en, Res.string.pos_admin_release_publication_independent_revi_ar, value.publicationId.value, value.revision.value))
     value.previous?.let { previous ->
-        Text(label("Previous catalog: ${previous.catalogId.value}; publication: ${previous.publicationId.value}; revision: ${previous.revision.value}",
-            "كتالوج السلف: ${previous.catalogId.value}؛ المنشور: ${previous.publicationId.value}؛ المراجعة: ${previous.revision.value}"))
-        Text(label("Previous exact canonical-content SHA-256: ${previous.contentDigest.value}",
-            "بصمة محتوى السلف المعياري الدقيق SHA-256: ${previous.contentDigest.value}"))
-    } ?: Text(label("Actual native revision-0 genesis; no predecessor", "بداية أصلية فعلية بمراجعة ٠؛ لا سلف"))
-    Text(label("All ${value.members.size} ordered members follow; none is inferred or omitted.",
-        "تليها جميع الأعضاء المرتبين وعددهم ${value.members.size}؛ لا يُستنتج أو يُحذف أي عضو."))
+        Text(posResolvedText(language, Res.string.pos_admin_previous_catalog_publication_revisio_en, Res.string.pos_admin_previous_catalog_publication_revisio_ar, previous.catalogId.value, previous.publicationId.value, previous.revision.value))
+        Text(posResolvedText(language, Res.string.pos_admin_previous_exact_canonical_content_sha_en, Res.string.pos_admin_previous_exact_canonical_content_sha_ar, previous.contentDigest.value))
+    } ?: Text(posText(Res.string.pos_admin_actual_native_revision_0_genesis_no_en, Res.string.pos_admin_actual_native_revision_0_genesis_no_ar))
+    Text(posText(Res.string.pos_admin_all_ordered_members_follow_none_is_i_en, Res.string.pos_admin_all_ordered_members_follow_none_is_i_ar, value.members.size))
     value.members.forEachIndexed { index, member -> CatalogReleaseMember(member, index + 1) }
 }
 
 private fun CompanyBusinessPublicationPhase.releaseLabel(): LocalText = when (this) {
-    CompanyBusinessPublicationPhase.PREPARED -> LocalText("Prepared", "اقتراح محفوظ")
-    CompanyBusinessPublicationPhase.SIGNING_INTENT -> LocalText("Signing outcome uncertain", "نتيجة التوقيع غير مؤكدة")
-    CompanyBusinessPublicationPhase.COMPLETED -> LocalText("Signing completed", "اكتمل التوقيع")
+    CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
+    CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
+    CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -122,10 +114,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     val identity = drafts.lifetime.identity
     val gateway = remember(session, attachment) { session.companyCatalog.releases }
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
     if (!gateway.configured) {
-        Notice(label("Native company catalog-release authoring is unavailable. No SKU publication, branch cursor, unsigned manifest or employee-selected signing key is accepted as a release.",
-            "إنشاء إصدار كتالوج الشركة الأصلي غير متاح. لا يُقبل منشور صنف أو مؤشر فرع أو قائمة غير موقعة أو مفتاح توقيع يختاره الموظف كإصدار."), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_company_catalog_release_autho_en, Res.string.pos_admin_native_company_catalog_release_autho_ar), caution = true)
         return
     }
     val scope = rememberCoroutineScope()
@@ -208,8 +198,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
-                notice = LocalText("Company release signing is complete. This signing/recovery step did not stage or submit branch activation; review any existing saved activation separately.",
-                    "اكتمل توقيع إصدار الشركة. لم تحفظ أو ترسل خطوة التوقيع أو الاستعادة هذه طلب تفعيل للفرع؛ راجع أي طلب تفعيل محفوظ قائم على حدة.")
+                notice = posLocalText(Res.string.pos_admin_company_release_signing_is_complete_en, Res.string.pos_admin_company_release_signing_is_complete_ar)
             }
             is LocalCatalogReleasePublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
@@ -258,8 +247,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                             // Explicit source loading starts a new unsaved selection. It cannot
                             // change the immutable proposal after native retention was requested.
                             editor = input.copy(observedRevision = source.nextRevision, previous = source.previous, members = emptyList())
-                            notice = LocalText("Exact native sequence and protected member choices loaded. Select 1–64 members in the intended order; none was selected automatically.",
-                                "قُرئت السلسلة الأصلية الدقيقة وخيارات الأعضاء المحمية. اختر من ١ إلى ٦٤ عضوًا بالترتيب المقصود؛ لم يُختر أي عضو تلقائيًا.")
+                            notice = posLocalText(Res.string.pos_admin_exact_native_sequence_and_protected_en, Res.string.pos_admin_exact_native_sequence_and_protected_ar)
                         }
                     }
                 }
@@ -291,15 +279,13 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label("Company catalog-release publication", "منشور إصدار كتالوج الشركة"), style = MaterialTheme.typography.titleMedium)
-            Notice(label("A release is a separately signed complete ordered manifest of exact completed SKU/product coordinates. Signing is not activation. Activation changes no SKU, assortment, stock, purchasing allowance, invoice or money, and does not qualify purchasing or arrival policy.",
-                "الإصدار قائمة كاملة مرتبة وموقعة منفصلًا بإحداثيات الأصناف والمنتجات المكتملة الدقيقة. التوقيع ليس تفعيلًا. لا يغيّر التفعيل صنفًا أو تشكيلة أو مخزونًا أو سماح شراء أو فاتورة أو مالًا، ولا يؤهل سياسة شراء أو وصول."), caution = true)
+            Text(posText(Res.string.pos_admin_company_catalog_release_publication_en, Res.string.pos_admin_company_catalog_release_publication_ar), style = MaterialTheme.typography.titleMedium)
+            Notice(posText(Res.string.pos_admin_a_release_is_a_separately_signed_com_en, Res.string.pos_admin_a_release_is_a_separately_signed_com_ar), caution = true)
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(label("Operation unavailable: ${it.name}. Recover the original action; do not assume it was cancelled.",
-                "العملية غير متاحة: ${it.name}. استعد الإجراء الأصلي؛ لا تفترض إلغاءه."), caution = true) }
+            problem?.let { Notice(posResolvedText(language, Res.string.pos_admin_operation_unavailable_recover_the_or_en, Res.string.pos_admin_operation_unavailable_recover_the_or_ar, it.name), caution = true) }
             notice?.let { Notice(language.text(it), caution = true) }
             OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                Text(label("Refresh current access / retained release originals", "تحديث الصلاحيات الحالية / أصول الإصدارات المحفوظة"))
+                Text(posText(Res.string.pos_admin_refresh_current_access_retained_rele_en, Res.string.pos_admin_refresh_current_access_retained_rele_ar))
             }
             if (editor == null && review == null && completed == null) {
                 Button(onClick = {
@@ -307,55 +293,45 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                         editor = CatalogReleaseEditor(); original = null; approvalHeld = false; notice = null; syncGuard()
                     }
                 }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Enter a catalog ID to inspect release authoring", "إدخال معرف كتالوج لفحص إنشاء إصدار"))
+                    Text(posText(Res.string.pos_admin_enter_a_catalog_id_to_inspect_releas_en, Res.string.pos_admin_enter_a_catalog_id_to_inspect_releas_ar))
                 }
             }
             editor?.let { input ->
                 fun editingCurrent(): Boolean = ready() && editor === input && input.frozenDraft == null
                 val editable = editingCurrent()
-                Notice(label("Entering a catalog ID is only unsigned input, not permission. Loading its exact source and retaining or signing a release each require current protected access.",
-                    "إدخال معرف كتالوج مجرد مدخل غير موقع، وليس صلاحية. تتطلب قراءة مصدره الدقيق وحفظ إصدار أو توقيعه صلاحيات محمية حالية."), caution = true)
+                Notice(posResolvedText(language, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_en, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_ar), caution = true)
                 OutlinedTextField(input.catalogId, onValueChange = {
                     if (editingCurrent() && it.length <= 36) {
                         editor = input.copy(catalogId = it, observedRevision = null, previous = null, members = emptyList())
                         status = status?.copy(source = null); syncGuard()
                     }
                 }, enabled = editable, singleLine = true,
-                    label = { Text(label("Stable existing/new catalog ID — explicit UUID", "معرف كتالوج ثابت قائم أو جديد — UUID صريح")) },
+                    label = { Text(posText(Res.string.pos_admin_stable_existing_new_catalog_id_expli_en, Res.string.pos_admin_stable_existing_new_catalog_id_expli_ar)) },
                     modifier = Modifier.fillMaxWidth())
-                Text(label("Original release publication: ${input.publicationId.value}", "منشور الإصدار الأصلي: ${input.publicationId.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_release_publication_en, Res.string.pos_admin_original_release_publication_ar, input.publicationId.value))
                 OutlinedButton(onClick = {
                     if (editingCurrent()) {
                         val id = try { DomainId(input.catalogId) } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
                         if (id != null) readStatus(id, bindEditor = true)
                     }
                 }, enabled = editable, modifier = Modifier.touchTarget()) {
-                    Text(label("Load exact native release sequence and current member choices", "قراءة سلسلة الإصدار الأصلية الدقيقة وخيارات الأعضاء الحالية"))
+                    Text(posResolvedText(language, Res.string.pos_admin_load_exact_native_release_sequence_a_en, Res.string.pos_admin_load_exact_native_release_sequence_a_ar))
                 }
                 input.observedRevision?.let { revision ->
-                    Text(label("Independent next release revision: ${revision.value}", "مراجعة الإصدار المستقلة التالية: ${revision.value}"))
-                    input.previous?.let { previous -> Text(label(
-                        "Exact predecessor: ${previous.publicationId.value} / ${previous.revision.value} / ${previous.contentDigest.value}",
-                        "السلف الدقيق: ${previous.publicationId.value} / ${previous.revision.value} / ${previous.contentDigest.value}")) }
-                        ?: Text(label("Authenticated native genesis; no predecessor", "بداية أصلية موثقة؛ لا سلف"))
+                    Text(posResolvedText(language, Res.string.pos_admin_independent_next_release_revision_en, Res.string.pos_admin_independent_next_release_revision_ar, revision.value))
+                    input.previous?.let { previous -> Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_en, Res.string.pos_admin_exact_predecessor_ar, previous.publicationId.value, previous.revision.value, previous.contentDigest.value)) }
+                        ?: Text(posResolvedText(language, Res.string.pos_admin_authenticated_native_genesis_no_pred_en, Res.string.pos_admin_authenticated_native_genesis_no_pred_ar))
                 }
                 val source = status?.source?.takeIf { it.catalogId.value == input.catalogId }
                 if (source != null && input.frozenDraft == null) {
-                    source.active?.let { active -> Text(label(
-                        "Current active release: ${active.publicationId.value}; release revision ${active.revision.value}; storage ${source.activeStorageRevision?.value}",
-                        "الإصدار النشط الحالي: ${active.publicationId.value}؛ مراجعة الإصدار ${active.revision.value}؛ التخزين ${source.activeStorageRevision?.value}")) }
-                        ?: Notice(label(if (source.activeStorageRevision == null)
-                            "The protected read proved no active release pointer. Signing still does not activate this draft."
-                        else "The retained active pointer exists, but its members no longer match current SKUs. This read supplies no current release content.",
-                            if (source.activeStorageRevision == null) "أثبتت القراءة المحمية عدم وجود مؤشر إصدار نشط. لا يزال التوقيع لا يفعّل هذه المسودة."
-                            else "يوجد مؤشر نشط محفوظ، لكن أعضاءه لم يعودوا يطابقون الأصناف الحالية. لا توفر هذه القراءة محتوى إصدار حاليًا."), caution = true)
-                    Text(label("Only authenticated completed originals matching protected current SKU/product details are offered.",
-                        "تُعرض فقط الأصول المكتملة الموثقة المطابقة لتفاصيل الأصناف والمنتجات الحالية المحمية."))
+                    source.active?.let { active -> Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value)) }
+                        ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), caution = true)
+                    Text(posResolvedText(language, Res.string.pos_admin_only_authenticated_completed_origina_en, Res.string.pos_admin_only_authenticated_completed_origina_ar))
                     source.members.drop(memberPage * 8).take(8).forEach { choice ->
                         val selected = input.members.any { it.skuId == choice.member.skuId }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(language.text(choice.skuNames) + " · " + choice.skuCode)
-                            Text(label("Product: ", "المنتج: ") + language.text(choice.productNames))
+                            Text(posResolvedText(language, Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar) + language.text(choice.productNames))
                             CatalogReleaseMember(choice.member, source.members.indexOf(choice) + 1)
                             OutlinedButton(onClick = {
                                 if (editingCurrent() && status?.source === source &&
@@ -363,23 +339,21 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                     editor = input.copy(members = input.members.toList() + choice.member); syncGuard()
                                 }
                             }, enabled = editable && !selected && input.members.size < 64, modifier = Modifier.touchTarget()) {
-                                Text(label(if (selected) "Already selected" else "Append this EXACT member",
-                                    if (selected) "مختار بالفعل" else "إلحاق هذا العضو الدقيق"))
+                                Text((if (selected) posResolvedText(language, Res.string.pos_admin_already_selected_en, Res.string.pos_admin_already_selected_ar) else posResolvedText(language, Res.string.pos_admin_append_this_exact_member_en, Res.string.pos_admin_append_this_exact_member_ar)))
                             }
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (memberPage > 0) OutlinedButton(onClick = { if (ready()) memberPage-- }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                            Text(label("Previous member choices", "خيارات الأعضاء السابقة"))
+                            Text(posResolvedText(language, Res.string.pos_admin_previous_member_choices_en, Res.string.pos_admin_previous_member_choices_ar))
                         }
                         if ((memberPage + 1) * 8 < source.members.size) OutlinedButton(onClick = { if (ready()) memberPage++ }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                            Text(label("Next member choices", "خيارات الأعضاء التالية"))
+                            Text(posResolvedText(language, Res.string.pos_admin_next_member_choices_en, Res.string.pos_admin_next_member_choices_ar))
                         }
                     }
-                    if (source.members.isEmpty()) Notice(label("No qualified current member is available. Missing or legacy provenance is not a new product, release source or grant.",
-                        "لا يتوفر عضو حالي مؤهل. الإثبات المفقود أو القديم ليس منتجًا جديدًا أو مصدر إصدار أو صلاحية."), caution = true)
+                    if (source.members.isEmpty()) Notice(posResolvedText(language, Res.string.pos_admin_no_qualified_current_member_is_avail_en, Res.string.pos_admin_no_qualified_current_member_is_avail_ar), caution = true)
                 }
-                Text(label("Selected complete manifest — ${input.members.size}/64 in this exact order", "القائمة الكاملة المختارة — ${input.members.size}/٦٤ بهذا الترتيب الدقيق"))
+                Text(posResolvedText(language, Res.string.pos_admin_selected_complete_manifest_64_in_thi_en, Res.string.pos_admin_selected_complete_manifest_64_in_thi_ar, input.members.size))
                 input.members.forEachIndexed { index, member ->
                     CatalogReleaseMember(member, index + 1)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -389,10 +363,10 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 ordered[index] = ordered[index - 1]; ordered[index - 1] = member
                                 editor = input.copy(members = ordered.toList()); syncGuard()
                             }
-                        }, enabled = editable && index > 0, modifier = Modifier.touchTarget()) { Text(label("Move earlier", "نقل إلى موضع سابق")) }
+                        }, enabled = editable && index > 0, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_move_earlier_en, Res.string.pos_admin_move_earlier_ar)) }
                         OutlinedButton(onClick = {
                             if (editingCurrent()) { editor = input.copy(members = input.members.filterIndexed { position, _ -> position != index }); syncGuard() }
-                        }, enabled = editable, modifier = Modifier.touchTarget()) { Text(label("Remove member", "إزالة العضو")) }
+                        }, enabled = editable, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_member_en, Res.string.pos_admin_remove_member_ar)) }
                     }
                 }
                 Button(onClick = {
@@ -409,40 +383,35 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                     }
                 }, enabled = ready() && (input.frozenDraft != null || mayStartNew && status?.mayPrepare == true &&
                     input.observedRevision != null && input.members.size in 1..64), modifier = Modifier.touchTarget()) {
-                    Text(label(if (input.frozenDraft != null) "Retry the SAME exact proposal / recover review" else "Retain exact complete release and review",
-                        if (input.frozenDraft != null) "إعادة الاقتراح الدقيق نفسه / استعادة المراجعة" else "حفظ الإصدار الكامل الدقيق ومراجعته"))
+                    Text((if (input.frozenDraft != null) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_complete_release_and_re_en, Res.string.pos_admin_retain_exact_complete_release_and_re_ar)))
                 }
-                if (input.frozenDraft != null) Notice(label("The release, sequence, predecessor and ordered members are frozen after retention was requested. No new publication, revision or replacement member is selected on retry.",
-                    "جُمد الإصدار والسلسلة والسلف والأعضاء المرتبون بعد طلب الحفظ. لا يُختار منشور أو مراجعة أو عضو بديل عند إعادة المحاولة."), caution = true)
+                if (input.frozenDraft != null) Notice(posResolvedText(language, Res.string.pos_admin_the_release_sequence_predecessor_and_en, Res.string.pos_admin_the_release_sequence_predecessor_and_ar), caution = true)
                 OutlinedButton(onClick = { if (ready() && editor === input) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Dismiss unsigned input; preserve any native retained proposal", "إغلاق المدخلات غير الموقعة مع حفظ أي اقتراح أصلي محفوظ"))
+                    Text(posResolvedText(language, Res.string.pos_admin_dismiss_unsigned_input_preserve_any_en, Res.string.pos_admin_dismiss_unsigned_input_preserve_any_ar))
                 }
             }
             original?.let { id ->
-                Text(label("Original native action: ${id.value}", "الإجراء الأصلي: ${id.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { if (original == id) runAction {
                         val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Re-read original review", "قراءة المراجعة الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar)) }
                     OutlinedButton(onClick = { if (original == id) runAction {
                         val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Recover original signing output", "استعادة نتيجة التوقيع الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar)) }
                 }
             }
             review?.let { exact ->
                 CatalogReleasePreview(exact.preview)
-                Text(label("Company / head: ${exact.displayAction.companyName} / ${exact.displayAction.headName}",
-                    "الشركة / الرئيس: ${exact.displayAction.companyName} / ${exact.displayAction.headName}"))
-                Text(label("Original root fingerprint: ${exact.displayAction.rootFingerprint}", "بصمة الجذر الأصلي: ${exact.displayAction.rootFingerprint}"))
-                Text(label("Exact release content digest: ${exact.displayAction.proposal.contentDigest.value}", "بصمة محتوى الإصدار الدقيق: ${exact.displayAction.proposal.contentDigest.value}"))
-                if (approvalHeld) Notice(label("Approval was attempted. Recover or re-read the SAME native action before any further signing; no failure proves noncompletion.",
-                    "جرت محاولة الموافقة. استعد الإجراء الأصلي نفسه أو أعد قراءته قبل أي توقيع آخر؛ لا يثبت الفشل عدم اكتماله."), caution = true)
+                Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
+                Text(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true)
                 OutlinedTextField(headLogin, { if (ready() && review === exact && !approvalHeld && it.length <= 96) headLogin = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, label = { Text(label("Original company-head login", "دخول رئيس الشركة الأصلي")) }, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && review === exact && !approvalHeld && it.length <= 4096) headSecret = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(label("Head password — transient", "كلمة مرور الرئيس — مؤقتة")) }, modifier = Modifier.fillMaxWidth())
-                ConfirmRow(label("I reviewed ALL exact ordered member coordinates and the independent predecessor; signing does not activate or submit this release",
-                    "راجعت جميع إحداثيات الأعضاء المرتبين الدقيقة والسلف المستقل؛ لا يفعّل التوقيع هذا الإصدار أو يرسله"), exactApproved, ready() && !approvalHeld) {
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar)) }, modifier = Modifier.fillMaxWidth())
+                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_en, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_ar), exactApproved, ready() && !approvalHeld) {
                     if (ready() && review === exact && !approvalHeld) exactApproved = it
                 }
                 Button(onClick = {
@@ -455,12 +424,12 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                         }
                     }
                 }, enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(), modifier = Modifier.touchTarget()) {
-                    Text(label("Authenticate head and sign EXACT complete release", "توثيق الرئيس وتوقيع الإصدار الكامل الدقيق"))
+                    Text(posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_com_en, Res.string.pos_admin_authenticate_head_and_sign_exact_com_ar))
                 }
             }
             completed?.let { output ->
                 CatalogReleasePreview(output.preview)
-                Text(label("Original root fingerprint: ${output.rootFingerprint}", "بصمة الجذر الأصلي: ${output.rootFingerprint}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
                 Button(onClick = { if (completed === output) runAction {
                     val result = gateway.stageActivation(output.originalActionId)
                     currentCoroutineContext().ensureActive()
@@ -470,22 +439,20 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 result.operation.operationId != OperationId(output.originalActionId.value)) {
                                 unavailable(LocalServiceProblem.UNAVAILABLE); return@runAction
                             }
-                            review = null; completed = null; notice = LocalText("Original activation request saved. Review and explicitly submit it under saved requests; nothing was submitted automatically.",
-                                "حُفظ طلب التفعيل الأصلي. راجعه وأرسله صراحةً ضمن الطلبات المحفوظة؛ لم يُرسل أي طلب تلقائيًا.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_original_activation_request_saved_re_en, Res.string.pos_admin_original_activation_request_saved_re_ar)
                             refreshPending = true
                         }
                         is LocalStageResult.Uncertain -> {
                             if (result.operationId != OperationId(output.originalActionId.value)) {
                                 unavailable(LocalServiceProblem.UNAVAILABLE); return@runAction
                             }
-                            review = null; completed = null; notice = LocalText("Staging is uncertain. Recover the original saved operation ${result.operationId.value}; never replace its activation CAS, release or identity.",
-                                "حفظ الطلب غير مؤكد. استعد العملية الأصلية ${result.operationId.value}؛ لا تستبدل إصدار التفعيل المتوقع أو الإصدار أو الهوية.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_ar, result.operationId.value)
                             refreshPending = true
                         }
                         is LocalStageResult.NotStaged -> unavailable(result.problem)
                     }
                 } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Save separate exact release activation request", "حفظ طلب تفعيل الإصدار الدقيق المنفصل"))
+                    Text(posResolvedText(language, Res.string.pos_admin_save_separate_exact_release_activati_en, Res.string.pos_admin_save_separate_exact_release_activati_ar))
                 }
             }
             if (editor == null && review == null && completed == null) status?.references?.let { references ->
@@ -503,13 +470,12 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                             }
                         }
                     }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                        Text(label("Catalog ${ref.entityId.value} · publication ${ref.publicationId.value} · ",
-                            "الكتالوج ${ref.entityId.value} · المنشور ${ref.publicationId.value} · ") + language.text(ref.phase.releaseLabel()))
+                        Text(posResolvedText(language, Res.string.pos_admin_catalog_publication_en, Res.string.pos_admin_catalog_publication_ar, ref.entityId.value, ref.publicationId.value) + language.text(ref.phase.releaseLabel()))
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Previous releases", "الإصدارات السابقة")) }
-                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Next releases", "الإصدارات التالية")) }
+                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_previous_releases_en, Res.string.pos_admin_previous_releases_ar)) }
+                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_next_releases_en, Res.string.pos_admin_next_releases_ar)) }
                 }
             }
         }

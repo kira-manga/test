@@ -3,6 +3,10 @@ package com.ukkera.pos.app
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.posResolvedText
 
 internal val foodSelectionActions: Set<LocalAction> = setOf(LocalAction.FOOD_CREATE, LocalAction.FOOD_ADD)
 
@@ -179,7 +183,7 @@ internal fun foodRecipientForm(source: LocalActionForm, recipient: LocalFoodUiRe
     val selected = LocalScalarValue.Identifier(recipient.actorId)
     if (source.action != LocalAction.FOOD_OFFER_HANDOFF || field.kind != LocalInputKind.IDENTIFIER ||
         field.initialValue != null && field.initialValue != selected) return null
-    return source.copy(title = LocalText("Offer responsibility to ${recipient.label}", "عرض تسليم المسؤولية إلى ${recipient.label}"),
+    return source.copy(title = posLocalText(Res.string.pos_food_offer_responsibility_to_en, Res.string.pos_food_offer_responsibility_to_ar, recipient.label),
         fields = source.fields.map { if (it == field) field.copy(initialValue = selected, readOnly = true) else it })
 }
 
@@ -220,7 +224,7 @@ private fun foodSelectionLine(lineId: DomainId, recipe: LocalFoodUiRecipe, choic
 }
 
 private fun foodSelectionGroup(initialLines: List<LocalInputLine>): LocalFormField.Lines =
-    LocalFormField.Lines(LocalField.LINES, LocalText("Commercial lines (maximum 8 configured servings total)", "السطور التجارية (بحد أقصى ٨ حصص مُعدّة إجمالًا)"),
+    LocalFormField.Lines(LocalField.LINES, posLocalText(Res.string.pos_food_commercial_lines_maximum_8_configure_en, Res.string.pos_food_commercial_lines_maximum_8_configure_ar),
         foodSelectionColumns(), minimumLines = 1, maximumLines = 8, initialLines = initialLines,
         allowBlankLines = false, allowDuplicateLines = true)
 
@@ -229,22 +233,19 @@ private fun foodSelectionColumns(): List<LocalFormField.Scalar> {
         required: Boolean = true, readOnly: Boolean = true) = LocalFormField.Scalar(field, LocalText(en, ar), kind,
         required = required, maximumCharacters = maximum, readOnly = readOnly)
     return listOf(
-        column(LocalField.RECIPE_ID, "Recipe ID", "معرف الوصفة", LocalInputKind.IDENTIFIER, 36),
-        column(LocalField.EXPECTED_FOOD_RECIPE_REVISION, "Signed recipe revision", "مراجعة الوصفة الموقعة", LocalInputKind.INTEGER, 19),
-        column(LocalField.SKU_ID, "Configured output SKU", "الصنف الناتج المُعدّ", LocalInputKind.IDENTIFIER, 36),
-        column(LocalField.CHOICE_ID, "Complete configured choice ID", "معرف الاختيار المُعدّ الكامل", LocalInputKind.IDENTIFIER, 36),
-        column(LocalField.MODIFIER_IDS, "Exact configured modifiers", "الإضافات المُعدّة بدقة", LocalInputKind.TEXT, 591, required = false),
-        column(LocalField.UNIT, "Exact configured unit ID", "معرف الوحدة المُعدّة بدقة", LocalInputKind.IDENTIFIER, 36),
-        column(LocalField.QUANTITY_SCALE, "Quantity precision", "دقة الكمية", LocalInputKind.INTEGER, 1),
-        column(LocalField.QUANTITY, "One configured serving quantity", "كمية الحصة الواحدة المُعدّة", LocalInputKind.DECIMAL, 32),
-        column(LocalField.FOOD_SERVING_COUNT, "Number of configured servings (1–8)", "عدد الحصص المُعدّة (١–٨)", LocalInputKind.INTEGER, 1,
-            readOnly = false),
-        column(LocalField.NAME_ENGLISH, "Captured English choice name", "اسم الاختيار بالإنجليزية عند الاختيار", LocalInputKind.TEXT, 160, required = false),
-        column(LocalField.NAME_ARABIC, "Captured Arabic choice name", "اسم الاختيار بالعربية عند الاختيار", LocalInputKind.TEXT, 160, required = false),
-        column(LocalField.ITEM_NOTE, "Serving note (not a recipe change)", "ملاحظة الحصة (ليست تغييرًا للوصفة)", LocalInputKind.TEXT, 240,
-            required = false, readOnly = false),
-        column(LocalField.LINE_SEAT_NOTE, "Line seat note (separate from check note)", "ملاحظة مقعد السطر (منفصلة عن ملاحظة الطلب)", LocalInputKind.TEXT, 160,
-            required = false, readOnly = false),
+        column(LocalField.RECIPE_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_recipe_id_en, Res.string.pos_food_recipe_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_recipe_id_en, Res.string.pos_food_recipe_id_ar), LocalInputKind.IDENTIFIER, 36),
+        column(LocalField.EXPECTED_FOOD_RECIPE_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_signed_recipe_revision_en, Res.string.pos_food_signed_recipe_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_signed_recipe_revision_en, Res.string.pos_food_signed_recipe_revision_ar), LocalInputKind.INTEGER, 19),
+        column(LocalField.SKU_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_configured_output_sku_en, Res.string.pos_food_configured_output_sku_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_configured_output_sku_en, Res.string.pos_food_configured_output_sku_ar), LocalInputKind.IDENTIFIER, 36),
+        column(LocalField.CHOICE_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_complete_configured_choice_id_en, Res.string.pos_food_complete_configured_choice_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_complete_configured_choice_id_en, Res.string.pos_food_complete_configured_choice_id_ar), LocalInputKind.IDENTIFIER, 36),
+        column(LocalField.MODIFIER_IDS, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_exact_configured_modifiers_en, Res.string.pos_food_exact_configured_modifiers_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_exact_configured_modifiers_en, Res.string.pos_food_exact_configured_modifiers_ar), LocalInputKind.TEXT, 591, required = false),
+        column(LocalField.UNIT, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_exact_configured_unit_id_en, Res.string.pos_food_exact_configured_unit_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_exact_configured_unit_id_en, Res.string.pos_food_exact_configured_unit_id_ar), LocalInputKind.IDENTIFIER, 36),
+        column(LocalField.QUANTITY_SCALE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_quantity_precision_en, Res.string.pos_food_quantity_precision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_quantity_precision_en, Res.string.pos_food_quantity_precision_ar), LocalInputKind.INTEGER, 1),
+        column(LocalField.QUANTITY, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_one_configured_serving_quantity_en, Res.string.pos_food_one_configured_serving_quantity_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_one_configured_serving_quantity_en, Res.string.pos_food_one_configured_serving_quantity_ar), LocalInputKind.DECIMAL, 32),
+        column(LocalField.FOOD_SERVING_COUNT, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_number_of_configured_servings_1_8_en, Res.string.pos_food_number_of_configured_servings_1_8_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_number_of_configured_servings_1_8_en, Res.string.pos_food_number_of_configured_servings_1_8_ar), LocalInputKind.INTEGER, 1, readOnly = false),
+        column(LocalField.NAME_ENGLISH, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_captured_english_choice_name_en, Res.string.pos_food_captured_english_choice_name_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_captured_english_choice_name_en, Res.string.pos_food_captured_english_choice_name_ar), LocalInputKind.TEXT, 160, required = false),
+        column(LocalField.NAME_ARABIC, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_captured_arabic_choice_name_en, Res.string.pos_food_captured_arabic_choice_name_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_captured_arabic_choice_name_en, Res.string.pos_food_captured_arabic_choice_name_ar), LocalInputKind.TEXT, 160, required = false),
+        column(LocalField.ITEM_NOTE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_serving_note_not_a_recipe_change_en, Res.string.pos_food_serving_note_not_a_recipe_change_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_serving_note_not_a_recipe_change_en, Res.string.pos_food_serving_note_not_a_recipe_change_ar), LocalInputKind.TEXT, 240, required = false, readOnly = false),
+        column(LocalField.LINE_SEAT_NOTE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_line_seat_note_separate_from_check_n_en, Res.string.pos_food_line_seat_note_separate_from_check_n_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_line_seat_note_separate_from_check_n_en, Res.string.pos_food_line_seat_note_separate_from_check_n_ar), LocalInputKind.TEXT, 160, required = false, readOnly = false),
     )
 }
 

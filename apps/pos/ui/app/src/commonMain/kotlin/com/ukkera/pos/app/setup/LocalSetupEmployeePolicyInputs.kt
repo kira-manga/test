@@ -24,6 +24,8 @@ import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Unsaved complete replacement selections. No current directory or inherited grants are inferred. */
 @Composable
@@ -36,14 +38,14 @@ internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView
     val actor = actorText.takeIf { policyTargetUuid.matches(it) }?.let(::DomainId)
     val predecessor = predecessorText.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }
         ?.toLongOrNull()?.takeIf { it < Long.MAX_VALUE }
-    SetupInput(actorText, { actorText = it }, t("Exact existing employee UUID", "معرّف UUID الدقيق للموظف الموجود"), enabled, 36,
-        if (actorText.isNotEmpty() && actor == null) t("Check the employee ID", "تحقق من معرّف الموظف") else null)
-    SetupInput(predecessorText, { predecessorText = it }, t("Expected existing policy revision", "مراجعة السياسة الموجودة المتوقعة"), enabled, 19,
-        if (predecessorText.isNotEmpty() && predecessor == null) t("Check the version number", "تحقق من رقم الإصدار") else null)
+    SetupInput(actorText, { actorText = it }, posText(Res.string.pos_setup_exact_existing_employee_uuid_en, Res.string.pos_setup_exact_existing_employee_uuid_ar), enabled, 36,
+        if (actorText.isNotEmpty() && actor == null) posText(Res.string.pos_setup_check_the_employee_id_en, Res.string.pos_setup_check_the_employee_id_ar) else null)
+    SetupInput(predecessorText, { predecessorText = it }, posText(Res.string.pos_setup_expected_existing_policy_revision_en, Res.string.pos_setup_expected_existing_policy_revision_ar), enabled, 19,
+        if (predecessorText.isNotEmpty() && predecessor == null) posText(Res.string.pos_setup_check_the_version_number_en, Res.string.pos_setup_check_the_version_number_ar) else null)
     if (actor == null || predecessor == null) return
     val successor = Revision(predecessor).next()
-    ReviewField(t("Expected predecessor revision", "مراجعة السياسة السابقة المتوقعة"), predecessor.toString())
-    ReviewField(t("Requested replacement revision", "مراجعة السياسة البديلة المطلوبة"), successor.value.toString())
+    ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), predecessor.toString())
+    ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), successor.value.toString())
     key(review.reviewId, actor, successor) {
         EmployeePolicySelections(review.scope, actor, successor, enabled) { prepare(review.reviewId, it) }
     }
@@ -65,35 +67,33 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
     var consent by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
 
-    SectionHeading(t("Permissions", "الصلاحيات"),
-        t("This replaces all current permissions.", "تحل هذه الصلاحيات محل جميع الصلاحيات الحالية."))
+    SectionHeading(posText(Res.string.pos_setup_permissions_en, Res.string.pos_setup_permissions_ar),
+        posText(Res.string.pos_setup_this_replaces_all_current_permission_en, Res.string.pos_setup_this_replaces_all_current_permission_ar))
     LocalSetupPermissionSets(scope, actor, grants, enabled) { grants = grants + it; consent = false }
     GrantSwitches(actor, grants, enabled) { grants = it; consent = false }
-    SectionHeading(t("Custom permission", "صلاحية مخصصة"))
+    SectionHeading(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar))
     LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024) { grants = grants + it; consent = false }
-    ReviewField(t("Complete grant count", "عدد الصلاحيات الكامل"), grants.size.toString())
-    if (grants.isEmpty()) Notice(t("The replacement contains no grants. Approving and activating it removes business-area access under this policy.",
-        "لا تحتوي السياسة البديلة على صلاحيات. يؤدي اعتمادها وتفعيلها إلى إزالة وصول أقسام الأعمال بموجب هذه السياسة."), caution = true)
+    ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), grants.size.toString())
+    if (grants.isEmpty()) Notice(posText(Res.string.pos_setup_the_replacement_contains_no_grants_a_en, Res.string.pos_setup_the_replacement_contains_no_grants_a_ar), caution = true)
 
-    SectionHeading(t("Complete session and authentication policy", "سياسة الجلسة والتحقق كاملةً"))
-    SetupInput(sessions, { sessions = it; consent = false }, t("Maximum concurrent sessions (1–16)", "أقصى جلسات متزامنة (1–16)"), enabled, 2)
-    SetupInput(freeFailures, { freeFailures = it; consent = false }, t("Free failed attempts (0–5)", "المحاولات الفاشلة قبل التأخير (0–5)"), enabled, 1)
-    SetupInput(initialDelay, { initialDelay = it; consent = false }, t("Initial delay in ms (1000–60000)", "التأخير الأولي بالمللي ثانية (1000–60000)"), enabled, 19)
-    SetupInput(maximumDelay, { maximumDelay = it; consent = false }, t("Maximum delay in ms (initial delay–86400000)", "أقصى تأخير بالمللي ثانية (التأخير الأولي–86400000)"), enabled, 19)
-    SetupInput(attemptTimeout, { attemptTimeout = it; consent = false }, t("Attempt timeout in ms (1000–300000)", "مهلة المحاولة بالمللي ثانية (1000–300000)"), enabled, 19)
-    Consent(t("Include an explicit manager-approval policy", "تضمين سياسة صريحة لموافقة المدير"), approvalEnabled, enabled) {
+    SectionHeading(posText(Res.string.pos_setup_complete_session_and_authentication_en, Res.string.pos_setup_complete_session_and_authentication_ar))
+    SetupInput(sessions, { sessions = it; consent = false }, posText(Res.string.pos_setup_maximum_concurrent_sessions_1_16_en, Res.string.pos_setup_maximum_concurrent_sessions_1_16_ar), enabled, 2)
+    SetupInput(freeFailures, { freeFailures = it; consent = false }, posText(Res.string.pos_setup_free_failed_attempts_0_5_en, Res.string.pos_setup_free_failed_attempts_0_5_ar), enabled, 1)
+    SetupInput(initialDelay, { initialDelay = it; consent = false }, posText(Res.string.pos_setup_initial_delay_in_ms_1000_60000_en, Res.string.pos_setup_initial_delay_in_ms_1000_60000_ar), enabled, 19)
+    SetupInput(maximumDelay, { maximumDelay = it; consent = false }, posText(Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_en, Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_ar), enabled, 19)
+    SetupInput(attemptTimeout, { attemptTimeout = it; consent = false }, posText(Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_en, Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_ar), enabled, 19)
+    Consent(posText(Res.string.pos_setup_include_an_explicit_manager_approval_en, Res.string.pos_setup_include_an_explicit_manager_approval_ar), approvalEnabled, enabled) {
         approvalEnabled = it; consent = false
         if (!it) { approvalMillis = ""; selfApprovals = "" }
     }
     if (approvalEnabled) {
-        SetupInput(approvalMillis, { approvalMillis = it; consent = false }, t("Approval lifetime in ms (1–600000)", "مدة الموافقة بالمللي ثانية (1–600000)"), enabled, 19)
-        SetupLines(selfApprovals, { selfApprovals = it; consent = false }, t("Exact self-approval action codes, one per line; empty means none", "رموز إجراءات الموافقة الذاتية الدقيقة، واحد في كل سطر؛ فارغ يعني لا شيء"), enabled, 8192)
-    } else ReviewField(t("Manager approval policy", "سياسة موافقة المدير"), t("Absent; none inherited", "غير موجودة؛ دون وراثة"), code = false)
+        SetupInput(approvalMillis, { approvalMillis = it; consent = false }, posText(Res.string.pos_setup_approval_lifetime_in_ms_1_600000_en, Res.string.pos_setup_approval_lifetime_in_ms_1_600000_ar), enabled, 19)
+        SetupLines(selfApprovals, { selfApprovals = it; consent = false }, posText(Res.string.pos_setup_exact_self_approval_action_codes_one_en, Res.string.pos_setup_exact_self_approval_action_codes_one_ar), enabled, 8192)
+    } else ReviewField(posText(Res.string.pos_setup_manager_approval_policy_en, Res.string.pos_setup_manager_approval_policy_ar), posText(Res.string.pos_setup_absent_none_inherited_en, Res.string.pos_setup_absent_none_inherited_ar), code = false)
     LocalSetupEmployeeCreationConfigurationInputs(creationProfiles, enabled,
         changed = { creationProfiles = it; consent = false }, editing = { consent = false })
-    if (invalid) Notice(t("Enter every session, throttle and approval field within its displayed bounds. Self-approval codes must be distinct existing local-employee action names.",
-        "أدخل جميع حقول الجلسة والتأخير والموافقة ضمن الحدود المعروضة. يجب أن تكون رموز الموافقة الذاتية أسماء إجراءات الموظف المحلي الموجودة والمختلفة."), caution = true)
-    Consent(t("Prepare exactly this complete replacement, including every grant and explicit empty selection", "تحضير هذه السياسة البديلة كاملةً بعينها، بجميع الصلاحيات والاختيارات الفارغة الصريحة"), consent, enabled) { consent = it }
+    if (invalid) Notice(posText(Res.string.pos_setup_enter_every_session_throttle_and_app_en, Res.string.pos_setup_enter_every_session_throttle_and_app_ar), caution = true)
+    Consent(posText(Res.string.pos_setup_prepare_exactly_this_complete_replac_en, Res.string.pos_setup_prepare_exactly_this_complete_replac_ar), consent, enabled) { consent = it }
     Button(onClick = {
         val policy = try {
             val approval = if (approvalEnabled) LocalApprovalPolicy(policyUnsigned(approvalMillis), actionCodes(selfApprovals)) else null
@@ -104,7 +104,7 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
         } catch (_: Exception) { invalid = true; null }
         if (policy != null) { consent = false; invalid = false; prepare(policy) }
     }, enabled = enabled && consent, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Prepare and review this COMPLETE replacement", "تحضير هذه السياسة البديلة الكاملة ومراجعتها"))
+        Text(posText(Res.string.pos_setup_prepare_and_review_this_complete_rep_en, Res.string.pos_setup_prepare_and_review_this_complete_rep_ar))
     }
 }
 

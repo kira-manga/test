@@ -1,0 +1,108 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Every Material 3 role is explicitly bound to Ukkera UXM tokens — zero inherited purple/lavender.
+private val PosColorScheme = lightColorScheme(
+    primary = UkkeraLightTokens.brand.action,
+    onPrimary = UkkeraLightTokens.brand.actionOn,
+    primaryContainer = UkkeraLightTokens.brand.container,
+    onPrimaryContainer = UkkeraLightTokens.brand.onContainer,
+    secondary = UkkeraLightTokens.status.neutral.action,
+    onSecondary = UkkeraLightTokens.text.onBrand,
+    secondaryContainer = UkkeraLightTokens.brand.container,
+    onSecondaryContainer = UkkeraLightTokens.brand.onContainer,
+    tertiary = UkkeraLightTokens.brand.primaryDeep,
+    onTertiary = UkkeraLightTokens.text.onBrand,
+    tertiaryContainer = UkkeraLightTokens.status.info.surface,
+    onTertiaryContainer = UkkeraLightTokens.status.info.text,
+    background = UkkeraLightTokens.surface.page,
+    onBackground = UkkeraLightTokens.text.primary,
+    surface = UkkeraLightTokens.surface.card,
+    onSurface = UkkeraLightTokens.text.primary,
+    surfaceVariant = UkkeraLightTokens.surface.sunken,
+    onSurfaceVariant = UkkeraLightTokens.text.secondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = UkkeraLightTokens.brand.ink,
+    inverseOnSurface = UkkeraLightTokens.text.inverse,
+    inversePrimary = UkkeraLightTokens.brand.primary,
+    outline = UkkeraLightTokens.border.input,
+    outlineVariant = UkkeraLightTokens.border.default,
+    error = UkkeraLightTokens.status.danger.action,
+    onError = UkkeraLightTokens.status.danger.on,
+    errorContainer = UkkeraLightTokens.status.danger.surface,
+    onErrorContainer = UkkeraLightTokens.status.danger.text,
+    scrim = UkkeraLightTokens.surface.scrim,
+    surfaceBright = UkkeraLightTokens.surface.card,
+    surfaceDim = UkkeraLightTokens.border.default,
+    surfaceContainerLowest = UkkeraLightTokens.surface.card,
+    surfaceContainerLow = UkkeraLightTokens.surface.page,
+    surfaceContainer = UkkeraLightTokens.surface.sunken,
+    surfaceContainerHigh = UkkeraLightTokens.surface.hover,
+    surfaceContainerHighest = UkkeraLightTokens.brand.container,
+)
+
+private val PosEnglishTypography = Typography(
+    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
+    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+)
+
+// Generous line heights prevent Arabic diacritic/descender clipping across Linux, Windows, macOS, Android, and iOS.
+private val PosArabicTypography = Typography(
+    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold),
+    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+)
+
+private val PosShapes = Shapes(
+    extraSmall = RoundedCornerShape(UkkeraLightTokens.radius.sm),
+    small = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+    medium = RoundedCornerShape(UkkeraLightTokens.radius.xl),
+    large = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
+    extraLarge = RoundedCornerShape(20.dp),
+)
+
+@Composable
+public fun PosTheme(content: @Composable () -> Unit) {
+    val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) PosArabicTypography else PosEnglishTypography
+    CompositionLocalProvider(LocalUkkeraTokens provides UkkeraLightTokens) {
+        MaterialTheme(
+            colorScheme = PosColorScheme,
+            typography = typography,
+            shapes = PosShapes,
+            content = content,
+        )
+    }
+}

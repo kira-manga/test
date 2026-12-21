@@ -51,6 +51,8 @@ import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Original DATA review and separate explicit decisions. The actual native Master owns effects. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -85,7 +87,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         language = language,
                         change = onLanguageChange,
                         back = onBack,
-                        title = t("Manage Devices", "إدارة الأجهزة"),
+                        title = posText(Res.string.pos_setup_manage_devices_en, Res.string.pos_setup_manage_devices_ar),
                     )
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,
@@ -108,65 +110,63 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalSetupCompositionNotice(controller)
                         SectionHeading(
-                            t("Approve & admit device", "اعتماد وقبول الجهاز"),
-                            t("Review the pairing request, approve as company head, then admit the device.", "راجع طلب الاقتران واعتمده بصفتك رئيس الشركة ثم اقبل الجهاز."),
+                            posText(Res.string.pos_setup_approve_admit_device_en, Res.string.pos_setup_approve_admit_device_ar),
+                            posText(Res.string.pos_setup_review_the_pairing_request_approve_a_en, Res.string.pos_setup_review_the_pairing_request_approve_a_ar),
                         )
                         ExpandableDetailsSection(
-                            title = t("Technical admission details", "التفاصيل التقنية لقبول الجهاز"),
+                            title = posText(Res.string.pos_setup_technical_admission_details_en, Res.string.pos_setup_technical_admission_details_ar),
                             initiallyExpanded = false,
                         ) {
-                            Notice(t("Select an actual retained native original, review its complete target and SDK definition with the named company head, then confirm admission separately. A displayed approval is DATA, not permission to dispatch.",
-                                "اختر أصلًا فعليًا محفوظًا، وراجع تعريف هدفه وهويته في SDK كاملًا مع رئيس الشركة المسمّى، ثم أكّد القبول بصورة منفصلة. الاعتماد المعروض بيانات وليس تصريح إرسال."))
+                            Notice(posText(Res.string.pos_setup_select_an_actual_retained_native_ori_en, Res.string.pos_setup_select_an_actual_retained_native_ori_ar))
                             view.native?.let { native ->
-                                ReviewField(t("Original branch installation", "تثبيت الفرع الأصلي"), native.installationId.value)
-                                ReviewField(t("Original cohost device", "الجهاز المضيف الأصلي"), native.deviceId.value)
-                                ReviewField(t("Branch", "الفرع"), native.branchId.value)
+                                ReviewField(posText(Res.string.pos_setup_original_branch_installation_en, Res.string.pos_setup_original_branch_installation_ar), native.installationId.value)
+                                ReviewField(posText(Res.string.pos_setup_original_cohost_device_en, Res.string.pos_setup_original_cohost_device_ar), native.deviceId.value)
+                                ReviewField(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value)
                             }
                         }
-                        if (originals.isEmpty()) Notice(t("No pending device pairing requests found.", "لا توجد طلبات اقتران أجهزة معلّقة."), caution = true)
+                        if (originals.isEmpty()) Notice(posText(Res.string.pos_setup_no_pending_device_pairing_requests_f_en, Res.string.pos_setup_no_pending_device_pairing_requests_f_ar), caution = true)
                         blockedId?.let { id ->
                             PosCard {
-                                ReviewField(t("Original requiring read-only recovery", "الأصل الذي يتطلب استعادة للقراءة فقط"), id.value)
-                                Notice(t("Resolve only this original. Another selection cannot replace uncertain work or missing history.",
-                                    "احسم هذا الأصل فقط. لا يستبدل اختيار آخر عملًا غير محسوم أو سجلًا مفقودًا."), caution = true)
+                                ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)
+                                Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), caution = true)
                             }
                         }
                         OutlinedButton(onClick = controller::openDeviceAdmissions, enabled = enabled,
-                            shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read retained originals again", "قراءة الأصول المحفوظة مجددًا")) }
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_read_retained_originals_again_en, Res.string.pos_setup_read_retained_originals_again_ar)) }
                     }
                 }
                 items(originals, key = { "original-${it.originalActionId.value}" }) { original ->
-                    ReviewField(t("Original action", "الإجراء الأصلي"), original.originalActionId.value)
-                    ReviewField(t("Original request", "الطلب الأصلي"), original.originalRequestId.value)
-                    ReviewField(t("Exact target device", "جهاز الهدف الدقيق"), original.deviceId.value)
-                    ReviewField(t("Native target key ID", "معرّف مفتاح الهدف الأصلي"), original.keyId.value)
-                    ReviewField(t("Retained native phase", "المرحلة الأصلية المحفوظة"), deviceAdmissionNativePhaseText(original.phase), code = false)
+                    ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), original.originalActionId.value)
+                    ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+                    ReviewField(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), original.deviceId.value)
+                    ReviewField(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), original.keyId.value)
+                    ReviewField(posText(Res.string.pos_setup_retained_native_phase_en, Res.string.pos_setup_retained_native_phase_ar), deviceAdmissionNativePhaseText(original.phase), code = false)
                     OutlinedButton(onClick = { controller.inspectDeviceAdmission(original.originalActionId) },
                         enabled = enabled && (blockedId == null || blockedId == original.originalActionId),
-                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Inspect only this original", "فحص هذا الأصل فقط")) }
+                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
                     if (original.phase == LocalDevicePairingPhase.APPROVED) {
                         OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
                             com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL) },
                             enabled = enabled && blockedId == null,
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Review reinstating this device", "مراجعة إعادة قبول هذا الجهاز"))
+                            Text(posText(Res.string.pos_setup_review_reinstating_this_device_en, Res.string.pos_setup_review_reinstating_this_device_ar))
                         }
                         OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
                             com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL) },
                             enabled = enabled && blockedId == null,
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(t("Review an explicit replacement", "مراجعة جهاز بديل صريح"))
+                            Text(posText(Res.string.pos_setup_review_an_explicit_replacement_en, Res.string.pos_setup_review_an_explicit_replacement_ar))
                         }
                     }
                 }
                 if (selected != null) {
                     item(key = "admission-selected-original") {
-                        SectionHeading(t("Selected complete original", "الأصل الكامل المحدد"))
-                        ReviewField(t("Original action", "الإجراء الأصلي"), selected.originalActionId.value)
-                        ReviewField(t("Original request", "الطلب الأصلي"), selected.originalRequestId.value)
-                        ReviewField(t("Exact target device", "جهاز الهدف الدقيق"), selected.deviceId.value)
-                        ReviewField(t("Native target key ID", "معرّف مفتاح الهدف الأصلي"), selected.keyId.value)
-                        selected.nativePhase?.let { ReviewField(t("Retained native phase", "المرحلة الأصلية المحفوظة"), deviceAdmissionNativePhaseText(it), code = false) }
+                        SectionHeading(posText(Res.string.pos_setup_selected_complete_original_en, Res.string.pos_setup_selected_complete_original_ar))
+                        ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), selected.originalActionId.value)
+                        ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
+                        ReviewField(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), selected.deviceId.value)
+                        ReviewField(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), selected.keyId.value)
+                        selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_native_phase_en, Res.string.pos_setup_retained_native_phase_ar), deviceAdmissionNativePhaseText(it), code = false) }
                         Notice(deviceAdmissionStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE, LocalSetupDeviceAdmissionStage.TARGET_NOT_READY,
                             LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED))
@@ -177,60 +177,56 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                     outcome != LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT,
                             )
                         }
-                        selected.eventId?.let { ReviewField(t("Recorded original admission event", "حدث القبول الأصلي المسجّل"), it.value) }
-                        ReviewField(t("Application head-attempt marker", "علامة محاولة اعتماد الرئيس في التطبيق"),
-                            if (selected.headAttempted) t("Retained / possibly started", "محفوظة / ربما بدأت") else t("Not retained by this workflow", "غير محفوظة بهذا المسار"), code = false)
-                        ReviewField(t("Application admission-attempt marker", "علامة محاولة القبول في التطبيق"),
-                            if (selected.admissionAttempted) t("Retained / possibly started", "محفوظة / ربما بدأت") else t("Not retained by this workflow", "غير محفوظة بهذا المسار"), code = false)
-                        selected.companyName?.let { ReviewField(t("Company", "الشركة"), it, code = false) }
-                        selected.headName?.let { ReviewField(t("Named company head", "رئيس الشركة المسمّى"), it, code = false) }
-                        selected.headLogin?.let { ReviewField(t("Exact head login", "معرّف دخول الرئيس الدقيق"), it) }
-                        selected.rootFingerprint?.let { ReviewField(t("Original company root fingerprint", "بصمة أصل الشركة الأصلي"), it) }
-                        selected.challengeDigest?.let { ReviewField(t("Original target challenge digest", "بصمة تحدي الهدف الأصلي"), it) }
-                        selected.authorityDigest?.let { ReviewField(t("Original approval digest (DATA only)", "بصمة الاعتماد الأصلي (بيانات فقط)"), it) }
+                        selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_admission_event_en, Res.string.pos_setup_recorded_original_admission_event_ar), it.value) }
+                        ReviewField(posText(Res.string.pos_setup_application_head_attempt_marker_en, Res.string.pos_setup_application_head_attempt_marker_ar),
+                            if (selected.headAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar) else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar), code = false)
+                        ReviewField(posText(Res.string.pos_setup_application_admission_attempt_marker_en, Res.string.pos_setup_application_admission_attempt_marker_ar),
+                            if (selected.admissionAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar) else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar), code = false)
+                        selected.companyName?.let { ReviewField(posText(Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar), it, code = false) }
+                        selected.headName?.let { ReviewField(posText(Res.string.pos_setup_named_company_head_en, Res.string.pos_setup_named_company_head_ar), it, code = false) }
+                        selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_head_login_en, Res.string.pos_setup_exact_head_login_ar), it) }
+                        selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_original_company_root_fingerprint_en, Res.string.pos_setup_original_company_root_fingerprint_ar), it) }
+                        selected.challengeDigest?.let { ReviewField(posText(Res.string.pos_setup_original_target_challenge_digest_en, Res.string.pos_setup_original_target_challenge_digest_ar), it) }
+                        selected.authorityDigest?.let { ReviewField(posText(Res.string.pos_setup_original_approval_digest_data_only_en, Res.string.pos_setup_original_approval_digest_data_only_ar), it) }
                         selected.requested?.let { requested ->
-                            SectionHeading(t("Complete requested definition", "التعريف المطلوب كاملًا"))
-                            ReviewField(t("Exact pairing purpose", "غرض الاقتران الدقيق"), requested.purpose)
+                            SectionHeading(posText(Res.string.pos_setup_complete_requested_definition_en, Res.string.pos_setup_complete_requested_definition_ar))
+                            ReviewField(posText(Res.string.pos_setup_exact_pairing_purpose_en, Res.string.pos_setup_exact_pairing_purpose_ar), requested.purpose)
                             ScopeDetails(requested.request.scope)
-                            ReviewField(t("Protected request action", "إجراء الطلب المحمي"), requested.request.action.name)
-                            ReviewField(t("Protected request target", "هدف الطلب المحمي"), requested.request.targetId.value)
-                            ReviewField(t("Complete definition digest", "بصمة التعريف الكامل"), requested.definitionDigest.value)
-                            ReviewField(t("Exact protected admission request digest", "بصمة طلب القبول المحمي الدقيقة"), requested.request.contentDigest.value)
+                            ReviewField(posText(Res.string.pos_setup_protected_request_action_en, Res.string.pos_setup_protected_request_action_ar), requested.request.action.name)
+                            ReviewField(posText(Res.string.pos_setup_protected_request_target_en, Res.string.pos_setup_protected_request_target_ar), requested.request.targetId.value)
+                            ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value)
+                            ReviewField(posText(Res.string.pos_setup_exact_protected_admission_request_di_en, Res.string.pos_setup_exact_protected_admission_request_di_ar), requested.request.contentDigest.value)
                             DeviceAdmissionData(requested.admission, if (requested.readmission == null)
-                                t("Requested revision-zero admission", "القبول المطلوب بالمراجعة صفر")
-                                else t("Requested readmission", "إعادة القبول المطلوبة"))
+                                posText(Res.string.pos_setup_requested_revision_zero_admission_en, Res.string.pos_setup_requested_revision_zero_admission_ar)
+                                else posText(Res.string.pos_setup_requested_readmission_en, Res.string.pos_setup_requested_readmission_ar))
                             requested.readmission?.let { input ->
-                                ReviewField(t("Explicit readmission mode", "نمط إعادة القبول الصريح"), input.mode.name)
-                                DeviceAdmissionData(input.retiredAdmission, t("Retained withdrawn original", "الأصل المسحوب المحفوظ"))
-                                Notice(t("Fresh target possession and named-head consent are required. Existing journals, penalties and old revoked sessions are preserved.",
-                                    "يلزم إثبات حيازة جديد واعتماد رئيس الشركة المسمّى. تُحفظ السجلات والعقوبات والجلسات القديمة المسحوبة."))
+                                ReviewField(posText(Res.string.pos_setup_explicit_readmission_mode_en, Res.string.pos_setup_explicit_readmission_mode_ar), input.mode.name)
+                                DeviceAdmissionData(input.retiredAdmission, posText(Res.string.pos_setup_retained_withdrawn_original_en, Res.string.pos_setup_retained_withdrawn_original_ar))
+                                Notice(posText(Res.string.pos_setup_fresh_target_possession_and_named_he_en, Res.string.pos_setup_fresh_target_possession_and_named_he_ar))
                             }
-                            ReviewField(t("Native target descriptor digest", "بصمة وصف الهدف الأصلي"), requested.target.descriptorDigest.value)
-                            ReviewField(t("Native P-256 public point", "النقطة العامة P-256 الأصلية"), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
+                            ReviewField(posText(Res.string.pos_setup_native_target_descriptor_digest_en, Res.string.pos_setup_native_target_descriptor_digest_ar), requested.target.descriptorDigest.value)
+                            ReviewField(posText(Res.string.pos_setup_native_p_256_public_point_en, Res.string.pos_setup_native_p_256_public_point_ar), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
                             val sdk = requested.sdkIdentity
-                            if (sdk == null) Notice(t("This original has no SDK-bound V2 identity. Legacy evidence is unchanged and cannot authorize this admission workflow.",
-                                "لا يملك هذا الأصل هوية V2 مرتبطة بـ SDK. تبقى الأدلة القديمة دون تغيير ولا تصرّح بمسار القبول هذا."), caution = true)
+                            if (sdk == null) Notice(posText(Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_en, Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_ar), caution = true)
                             else {
-                                SectionHeading(t("Original native / SDK association DATA", "بيانات ارتباط البيئة الأصلية وSDK"))
-                                Notice(t("Native P-256 admission identity and SDK X25519 transport identity are distinct. Public values and QR syntax do not prove key custody, live transport or employee authority.",
-                                    "هوية القبول الأصلية P-256 وهوية النقل في SDK بنوع X25519 منفصلتان. لا تثبت القيم العامة أو صيغة QR حيازة المفاتيح أو اتصالًا حيًا أو سلطة موظف."))
-                                ReviewField(t("Original SDK acquisition ID", "معرّف الحصول الأصلي على SDK"), sdk.originalAcquisitionId.value)
-                                ReviewField(t("Original SDK preparation ID", "معرّف تحضير SDK الأصلي"), sdk.originalPreparationId.value)
-                                ReviewField(t("Complete native / SDK descriptor digest", "بصمة وصف البيئة الأصلية وSDK الكامل"), sdk.descriptorDigest.value)
+                                SectionHeading(posText(Res.string.pos_setup_original_native_sdk_association_data_en, Res.string.pos_setup_original_native_sdk_association_data_ar))
+                                Notice(posText(Res.string.pos_setup_native_p_256_admission_identity_and_en, Res.string.pos_setup_native_p_256_admission_identity_and_ar))
+                                ReviewField(posText(Res.string.pos_setup_original_sdk_acquisition_id_en, Res.string.pos_setup_original_sdk_acquisition_id_ar), sdk.originalAcquisitionId.value)
+                                ReviewField(posText(Res.string.pos_setup_original_sdk_preparation_id_en, Res.string.pos_setup_original_sdk_preparation_id_ar), sdk.originalPreparationId.value)
+                                ReviewField(posText(Res.string.pos_setup_complete_native_sdk_descriptor_diges_en, Res.string.pos_setup_complete_native_sdk_descriptor_diges_ar), sdk.descriptorDigest.value)
                                 InstalledIdentityFields(sdkIdentityInstalledApplicationFields(sdk))
-                                ReviewField(t("SDK AppId", "معرّف التطبيق في SDK"), sdk.appId.value)
-                                ReviewField(t("SDK PeerId", "معرّف النظير في SDK"), sdk.peerId.value)
-                                ReviewField(t("SDK X25519 fingerprint", "بصمة X25519 في SDK"), sdk.fingerprint.value)
-                                ReviewField(t("Original SDK pairing QR text (DATA)", "نص QR الاقتران الأصلي في SDK (بيانات)"), sdk.pairingQr)
+                                ReviewField(posText(Res.string.pos_setup_sdk_appid_en, Res.string.pos_setup_sdk_appid_ar), sdk.appId.value)
+                                ReviewField(posText(Res.string.pos_setup_sdk_peerid_en, Res.string.pos_setup_sdk_peerid_ar), sdk.peerId.value)
+                                ReviewField(posText(Res.string.pos_setup_sdk_x25519_fingerprint_en, Res.string.pos_setup_sdk_x25519_fingerprint_ar), sdk.fingerprint.value)
+                                ReviewField(posText(Res.string.pos_setup_original_sdk_pairing_qr_text_data_en, Res.string.pos_setup_original_sdk_pairing_qr_text_data_ar), sdk.pairingQr)
                             }
-                            SectionHeading(t("Complete retained admission census", "قائمة القبول المحفوظة كاملةً"))
-                            ReviewField(t("Original census count", "عدد القائمة الأصلية"), requested.retainedAdmissions.size.toString())
-                            Notice(t("Every admission below is part of this exact original definition. The Master rechecks the complete current protected census; cached approval cannot ignore changes.",
-                                "كل قبول أدناه جزء من تعريف هذا الأصل بعينه. يعيد الجهاز الرئيسي فحص قائمة القبول المحمية الحالية كاملةً؛ ولا يمكن لاعتماد محفوظ تجاهل التغييرات."))
+                            SectionHeading(posText(Res.string.pos_setup_complete_retained_admission_census_en, Res.string.pos_setup_complete_retained_admission_census_ar))
+                            ReviewField(posText(Res.string.pos_setup_original_census_count_en, Res.string.pos_setup_original_census_count_ar), requested.retainedAdmissions.size.toString())
+                            Notice(posText(Res.string.pos_setup_every_admission_below_is_part_of_thi_en, Res.string.pos_setup_every_admission_below_is_part_of_thi_ar))
                         }
                     }
                     itemsIndexed(selected.requested?.retainedAdmissions.orEmpty(), key = { _, admission -> "census-${admission.deviceId.value}" }) { index, admission ->
-                        DeviceAdmissionData(admission, t("Retained admission ", "القبول المحفوظ ") + (index + 1))
+                        DeviceAdmissionData(admission, posText(Res.string.pos_setup_retained_admission_en, Res.string.pos_setup_retained_admission_ar) + (index + 1))
                     }
                     item(key = "admission-actions") {
                         when (selected.stage) {
@@ -241,14 +237,13 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                             else -> Unit
                         }
                         OutlinedButton(onClick = { controller.lookupDeviceAdmission(selected.reviewId) }, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Read / look up only this original", "قراءة / الاستعلام عن هذا الأصل فقط")) }
+                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_read_look_up_only_this_original_en, Res.string.pos_setup_read_look_up_only_this_original_ar)) }
                     }
                 }
                 item {
                     OutlinedButton(onClick = controller::closeDeviceAdmissions, enabled = enabled && canReturn,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Retain original history and return to setup", "حفظ التاريخ الأصلي والعودة إلى الإعداد")) }
-                    if (!canReturn) Notice(t("Uncertain work stays on its original read-only recovery path. Locking or leaving this view does not cancel native work or discard its intent.",
-                        "يبقى العمل غير المحسوم في مسار استعادة الأصل للقراءة فقط. لا يلغي قفل العرض أو مغادرته العمل الأصلي ولا يحذف نيته."), caution = true)
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_retain_original_history_and_return_t_en, Res.string.pos_setup_retain_original_history_and_return_t_ar)) }
+                    if (!canReturn) Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), caution = true)
                 }
             }
                     }
@@ -262,16 +257,16 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
 private fun DeviceAdmissionData(admission: LocalDeviceAdmission, title: String) {
     PosCard {
         CardHeading(title)
-        ReviewField(t("Device ID", "معرّف الجهاز"), admission.deviceId.value)
-        ReviewField(t("Admission value in the original definition", "قيمة القبول في التعريف الأصلي"),
-            if (admission.admitted) t("Admitted", "مقبول") else t("Not admitted", "غير مقبول"), code = false)
-        ExpandableDetailsSection(title = t("Scope, key & capabilities", "النطاق والمفتاح والقدرات"), initiallyExpanded = false) {
+        ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), admission.deviceId.value)
+        ReviewField(posText(Res.string.pos_setup_admission_value_in_the_original_defi_en, Res.string.pos_setup_admission_value_in_the_original_defi_ar),
+            if (admission.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_setup_not_admitted_en, Res.string.pos_setup_not_admitted_ar), code = false)
+        ExpandableDetailsSection(title = posText(Res.string.pos_setup_scope_key_capabilities_en, Res.string.pos_setup_scope_key_capabilities_ar), initiallyExpanded = false) {
             ScopeDetails(admission.scope)
-            ReviewField(t("Admission revision", "مراجعة القبول"), admission.revision.value.toString())
-            ReviewField(t("Native public-key identifier", "معرّف المفتاح العام الأصلي"), admission.publicKeyIdentifier ?: t("Absent", "غير موجود"))
-            ReviewField(t("Native public fingerprint", "البصمة العامة الأصلية"), admission.publicFingerprint ?: t("Absent", "غير موجود"))
-            ReviewField(t("Complete capability descriptions (not permissions)", "أوصاف الإمكانات كاملةً (ليست صلاحيات)"),
-                admission.capabilities.sorted().joinToString("\n").ifEmpty { t("None", "لا شيء") })
+            ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), admission.revision.value.toString())
+            ReviewField(posText(Res.string.pos_setup_native_public_key_identifier_en, Res.string.pos_setup_native_public_key_identifier_ar), admission.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+            ReviewField(posText(Res.string.pos_setup_native_public_fingerprint_en, Res.string.pos_setup_native_public_fingerprint_ar), admission.publicFingerprint ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+            ReviewField(posText(Res.string.pos_setup_complete_capability_descriptions_not_en, Res.string.pos_setup_complete_capability_descriptions_not_ar),
+                admission.capabilities.sorted().joinToString("\n").ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
         }
     }
 }
@@ -282,15 +277,15 @@ private fun DeviceAdmissionHeadApproval(review: LocalSetupDeviceAdmissionView, e
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, t("Company head password", "كلمة مرور رئيس الشركة"), enabled, error = passwordError(secret))
-    Consent(t("Approve this device for the selected branch", "اعتماد هذا الجهاز للفرع المحدد"),
+    SetupSecret(secret, { secret = it; consent = false }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar), enabled, error = passwordError(secret))
+    Consent(posText(Res.string.pos_setup_approve_this_device_for_the_selected_en, Res.string.pos_setup_approve_this_device_for_the_selected_ar),
         consent, enabled) { consent = it }
     Button(onClick = {
         val head = secret.toCharArray()
         try { secret = ""; consent = false; approve(review.reviewId, head) }
         finally { head.fill('\u0000') }
     }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Approve this exact original only", "اعتماد هذا الأصل بعينه فقط"))
+        Text(posText(Res.string.pos_setup_approve_this_exact_original_only_en, Res.string.pos_setup_approve_this_exact_original_only_ar))
     }
 }
 
@@ -298,43 +293,42 @@ private fun DeviceAdmissionHeadApproval(review: LocalSetupDeviceAdmissionView, e
 private fun DeviceAdmissionConfirmation(review: LocalSetupDeviceAdmissionView, enabled: Boolean, admit: (DomainId) -> Unit) {
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { consent = false } }
-    Consent(t("Ask the same original native Master to admit this unchanged SDK-bound target once. Approval is not a permit; preserve this original if the outcome becomes uncertain.",
-        "اطلب من الجهاز الرئيسي الأصلي نفسه قبول هذا الهدف المرتبط بـ SDK دون تغيير مرة واحدة. الاعتماد ليس تصريحًا؛ احفظ هذا الأصل إن أصبحت النتيجة غير مؤكدة."), consent, enabled) { consent = it }
+    Consent(posText(Res.string.pos_setup_ask_the_same_original_native_master_en, Res.string.pos_setup_ask_the_same_original_native_master_ar), consent, enabled) { consent = it }
     Button(onClick = { consent = false; admit(review.reviewId) }, enabled = enabled && consent,
-        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(t("Admit this approved original device", "قبول هذا الجهاز الأصلي المعتمد")) }
+        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_admit_this_approved_original_device_en, Res.string.pos_setup_admit_this_approved_original_device_ar)) }
 }
 
 @Composable
 private fun deviceAdmissionStageText(stage: LocalSetupDeviceAdmissionStage): String = when (stage) {
-    LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE -> t("The exact native original cannot currently be resolved. Preserve its identity; no approval, replacement or successful admission is established.", "لا يمكن حسم الأصل الفعلي الدقيق حاليًا. احفظ هويته؛ لم يثبت اعتماد أو بديل أو قبول ناجح.")
-    LocalSetupDeviceAdmissionStage.TARGET_NOT_READY -> t("This original is not eligible for admission here. Complete SDK-bound V2 target possession is required; preparation or unsigned retirement is not an admission result.", "هذا الأصل غير مؤهل للقبول هنا. يلزم إثبات حيازة الهدف المرتبط بـ SDK في V2 كاملًا؛ والتحضير أو إنهاء أصل غير موقّع ليس نتيجة قبول.")
-    LocalSetupDeviceAdmissionStage.HEAD_REVIEW -> t("The complete original is ready for explicit named-head review. This workflow has not submitted a head or admission attempt for it.", "الأصل الكامل جاهز لمراجعة صريحة من الرئيس المسمّى. لم يرسل هذا المسار محاولة اعتماد أو قبول له.")
-    LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED -> t("Original head approval is unresolved. Read only this retained original; do not authenticate or sign it again, renew its expiry or submit admission.", "اعتماد الرئيس للأصل غير محسوم. اقرأ هذا الأصل المحفوظ فقط؛ ولا تتحقق من الرئيس أو توقّع من جديد أو تجدّد الصلاحية أو ترسل القبول.")
-    LocalSetupDeviceAdmissionStage.APPROVED -> t("Exact original approval DATA is retained. Admission requires a separate explicit confirmation; the actual native producer alone checks its original single-use authority and expiry.", "بيانات الاعتماد الأصلي الدقيقة محفوظة. يتطلب القبول تأكيدًا صريحًا منفصلًا؛ ووحده المنتج الأصلي الفعلي يفحص سلطته الأصلية أحادية الاستخدام وصلاحيتها.")
-    LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED -> t("The original admission outcome is unresolved. Use read-only original lookup; never submit admission again or replace this original.", "نتيجة القبول الأصلي غير محسومة. استخدم الاستعلام عن الأصل للقراءة فقط؛ ولا ترسل القبول من جديد أو تستبدل هذا الأصل.")
-    LocalSetupDeviceAdmissionStage.APPLIED -> t("The actual original Master/native outcome records this device admission. This is original history, not employee sign-in, current business permission, a remote connection or LAN/RPC readiness.", "تسجّل نتيجة الجهاز الرئيسي الأصلي والبيئة الأصلية الفعلية قبول هذا الجهاز. هذا تاريخ أصلي وليس دخول موظف أو صلاحية أعمال حالية أو اتصالًا بعيدًا أو جاهزية للشبكة المحلية أو RPC.")
-    LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT -> t("Actual native/protected original lookup established settled no effect. Keep this original history; no new target, repeated dispatch or replacement approval follows automatically.", "أثبت الاستعلام الفعلي عن الأصل في البيئة والتخزين المحمي نتيجة مستقرة دون أثر. احفظ تاريخ هذا الأصل؛ ولا يتبعه تلقائيًا هدف جديد أو إرسال متكرر أو اعتماد بديل.")
+    LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE -> posText(Res.string.pos_setup_the_exact_native_original_cannot_cur_en, Res.string.pos_setup_the_exact_native_original_cannot_cur_ar)
+    LocalSetupDeviceAdmissionStage.TARGET_NOT_READY -> posText(Res.string.pos_setup_this_original_is_not_eligible_for_ad_en, Res.string.pos_setup_this_original_is_not_eligible_for_ad_ar)
+    LocalSetupDeviceAdmissionStage.HEAD_REVIEW -> posText(Res.string.pos_setup_the_complete_original_is_ready_for_e_en, Res.string.pos_setup_the_complete_original_is_ready_for_e_ar)
+    LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED -> posText(Res.string.pos_setup_original_head_approval_is_unresolved_en, Res.string.pos_setup_original_head_approval_is_unresolved_ar)
+    LocalSetupDeviceAdmissionStage.APPROVED -> posText(Res.string.pos_setup_exact_original_approval_data_is_reta_en, Res.string.pos_setup_exact_original_approval_data_is_reta_ar)
+    LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED -> posText(Res.string.pos_setup_the_original_admission_outcome_is_un_en, Res.string.pos_setup_the_original_admission_outcome_is_un_ar)
+    LocalSetupDeviceAdmissionStage.APPLIED -> posText(Res.string.pos_setup_the_actual_original_master_native_ou_en, Res.string.pos_setup_the_actual_original_master_native_ou_ar)
+    LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT -> posText(Res.string.pos_setup_actual_native_protected_original_loo_en, Res.string.pos_setup_actual_native_protected_original_loo_ar)
 }
 
 @Composable
 private fun deviceAdmissionOutcomeText(outcome: LocalSetupDeviceAdmissionOutcome): String = when (outcome) {
-    LocalSetupDeviceAdmissionOutcome.APPLIED -> t("Original admission recorded.", "القبول الأصلي مسجّل.")
-    LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT -> t("Original settled no-effect result observed.", "لوحظت نتيجة الأصل المستقرة دون أثر.")
-    LocalSetupDeviceAdmissionOutcome.DENIED -> t("The original operation or result read was refused. Refusal alone proves neither rollback nor a successful admission; keep original lookup only.", "رُفضت العملية الأصلية أو قراءة نتيجتها. لا يثبت الرفض وحده تراجعًا أو قبولًا ناجحًا؛ احتفظ بالاستعلام عن الأصل فقط.")
-    LocalSetupDeviceAdmissionOutcome.UNAVAILABLE -> t("The original operation or result read is unavailable. No absence or successful admission is inferred.", "العملية الأصلية أو قراءة نتيجتها غير متاحة. لا يُستنتج غياب أثر أو قبول ناجح.")
-    LocalSetupDeviceAdmissionOutcome.STORAGE_UNCERTAIN -> t("Original storage or outcome is uncertain. Keep the same original for read-only recovery.", "التخزين الأصلي أو النتيجة غير مؤكدة. احفظ الأصل نفسه للاستعادة للقراءة فقط.")
-    LocalSetupDeviceAdmissionOutcome.BUSY -> t("The original operation or lookup is busy. This does not permit redispatch; inspect only the same original after owned work settles.", "العملية الأصلية أو الاستعلام مشغول. لا يصرّح ذلك بإعادة الإرسال؛ افحص الأصل نفسه فقط بعد استقرار العمل الجاري.")
+    LocalSetupDeviceAdmissionOutcome.APPLIED -> posText(Res.string.pos_setup_original_admission_recorded_en, Res.string.pos_setup_original_admission_recorded_ar)
+    LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT -> posText(Res.string.pos_setup_original_settled_no_effect_result_ob_en, Res.string.pos_setup_original_settled_no_effect_result_ob_ar)
+    LocalSetupDeviceAdmissionOutcome.DENIED -> posText(Res.string.pos_setup_the_original_operation_or_result_rea_en, Res.string.pos_setup_the_original_operation_or_result_rea_ar)
+    LocalSetupDeviceAdmissionOutcome.UNAVAILABLE -> posText(Res.string.pos_setup_the_original_operation_or_result_rea_9fec35_en, Res.string.pos_setup_the_original_operation_or_result_rea_9fec35_ar)
+    LocalSetupDeviceAdmissionOutcome.STORAGE_UNCERTAIN -> posText(Res.string.pos_setup_original_storage_or_outcome_is_uncer_en, Res.string.pos_setup_original_storage_or_outcome_is_uncer_ar)
+    LocalSetupDeviceAdmissionOutcome.BUSY -> posText(Res.string.pos_setup_the_original_operation_or_lookup_is_en, Res.string.pos_setup_the_original_operation_or_lookup_is_ar)
 }
 
 @Composable
 private fun deviceAdmissionNativePhaseText(phase: LocalDevicePairingPhase): String = when (phase) {
-    LocalDevicePairingPhase.PREPARED -> t("Original target prepared (no target proof)", "الهدف الأصلي محضّر (دون إثبات الهدف)")
-    LocalDevicePairingPhase.TARGET_PROVED -> t("Original target possession retained", "إثبات حيازة الهدف الأصلي محفوظ")
-    LocalDevicePairingPhase.HEAD_CONSENT_INTENT -> t("Original head-consent intent retained", "نية موافقة الرئيس الأصلية محفوظة")
-    LocalDevicePairingPhase.SIGNING_INTENT -> t("Original signing unresolved", "التوقيع الأصلي غير محسوم")
-    LocalDevicePairingPhase.APPROVED -> t("Original head approval DATA retained", "بيانات اعتماد الرئيس الأصلية محفوظة")
-    LocalDevicePairingPhase.UNSIGNED_RETIREMENT_SIGNING_INTENT -> t("Original unsigned-retirement signing unresolved", "توقيع إنهاء الأصل غير الموقّع غير محسوم")
-    LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED -> t("Known-unsigned original retired (not admission)", "أُنهي أصل معلوم عدم توقيعه (ليس قبولًا)")
+    LocalDevicePairingPhase.PREPARED -> posText(Res.string.pos_setup_original_target_prepared_no_target_p_en, Res.string.pos_setup_original_target_prepared_no_target_p_ar)
+    LocalDevicePairingPhase.TARGET_PROVED -> posText(Res.string.pos_setup_original_target_possession_retained_en, Res.string.pos_setup_original_target_possession_retained_ar)
+    LocalDevicePairingPhase.HEAD_CONSENT_INTENT -> posText(Res.string.pos_setup_original_head_consent_intent_retaine_en, Res.string.pos_setup_original_head_consent_intent_retaine_ar)
+    LocalDevicePairingPhase.SIGNING_INTENT -> posText(Res.string.pos_setup_original_signing_unresolved_en, Res.string.pos_setup_original_signing_unresolved_ar)
+    LocalDevicePairingPhase.APPROVED -> posText(Res.string.pos_setup_original_head_approval_data_retained_en, Res.string.pos_setup_original_head_approval_data_retained_ar)
+    LocalDevicePairingPhase.UNSIGNED_RETIREMENT_SIGNING_INTENT -> posText(Res.string.pos_setup_original_unsigned_retirement_signing_en, Res.string.pos_setup_original_unsigned_retirement_signing_ar)
+    LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED -> posText(Res.string.pos_setup_known_unsigned_original_retired_not_en, Res.string.pos_setup_known_unsigned_original_retired_not_ar)
 }
 
 private fun deviceAdmissionPublicHex(bytes: ByteArray): String = try {

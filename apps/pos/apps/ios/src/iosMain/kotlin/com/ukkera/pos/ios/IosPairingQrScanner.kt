@@ -57,6 +57,8 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_queue_create
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 
 /**
  * Pure lifecycle/single-shot guard for QR scan callbacks so backgrounding or dismissal can never
@@ -146,13 +148,12 @@ internal class IosPairingQrScanner {
                         } else {
                             scanSession.cancel()
                             showFallbackAlert(
-                                currentHost,
-                                language,
-                                titleEn = "Camera permission required",
-                                titleAr = "يلزم إذن الكاميرا",
-                                messageEn = "Camera access was not granted. Enable Camera in iOS Settings, or paste the Master's UKK1-... pairing code manually.",
-                                messageAr = "لم يُمنح إذن الكاميرا. فعّل الكاميرا من إعدادات iOS أو الصق رمز الاقتران UKK1-... يدويًا.",
-                            )
+                currentHost, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_access_was_not_granted_enable_en, Res.string.pos_platform_camera_access_was_not_granted_enable_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_access_was_not_granted_enable_en, Res.string.pos_platform_camera_access_was_not_granted_enable_ar),
+            )
                         }
                     }
                 }
@@ -160,24 +161,22 @@ internal class IosPairingQrScanner {
             AVAuthorizationStatusDenied, AVAuthorizationStatusRestricted -> {
                 scanSession.cancel()
                 showFallbackAlert(
-                    host,
-                    language,
-                    titleEn = "Camera permission required",
-                    titleAr = "يلزم إذن الكاميرا",
-                    messageEn = "Camera access is disabled for Ukkera POS. Enable Camera in iOS Settings, or paste the Master's UKK1-... pairing code manually.",
-                    messageAr = "تم تعطيل الوصول إلى الكاميرا لتطبيق عُكّرة. فعّل الكاميرا من إعدادات iOS أو الصق رمز الاقتران UKK1-... يدويًا.",
-                )
+                host, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_permission_required_en, Res.string.pos_platform_camera_permission_required_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_access_is_disabled_for_ukkera_en, Res.string.pos_platform_camera_access_is_disabled_for_ukkera_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_access_is_disabled_for_ukkera_en, Res.string.pos_platform_camera_access_is_disabled_for_ukkera_ar),
+            )
             }
             else -> {
                 scanSession.cancel()
                 showFallbackAlert(
-                    host,
-                    language,
-                    titleEn = "Camera unavailable",
-                    titleAr = "الكاميرا غير متاحة",
-                    messageEn = "Unable to access camera hardware. Paste the Master's UKK1-... pairing code manually.",
-                    messageAr = "تعذر الوصول إلى الكاميرا. الصق رمز الاقتران UKK1-... يدويًا.",
-                )
+                host, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_unable_to_access_camera_hardware_pas_en, Res.string.pos_platform_unable_to_access_camera_hardware_pas_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_unable_to_access_camera_hardware_pas_en, Res.string.pos_platform_unable_to_access_camera_hardware_pas_ar),
+            )
             }
         }
     }
@@ -207,12 +206,11 @@ internal class IosPairingQrScanner {
         if (device == null) {
             scanSession.cancel()
             showFallbackAlert(
-                host,
-                language,
-                titleEn = "Camera unavailable",
-                titleAr = "الكاميرا غير متاحة",
-                messageEn = "No camera hardware is available on this device. Paste the Master's UKK1-... pairing code manually.",
-                messageAr = "لا تتوفر كاميرا على هذا الجهاز. الصق رمز الاقتران UKK1-... يدويًا.",
+                host, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_no_camera_hardware_is_available_on_t_en, Res.string.pos_platform_no_camera_hardware_is_available_on_t_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_no_camera_hardware_is_available_on_t_en, Res.string.pos_platform_no_camera_hardware_is_available_on_t_ar),
             )
             return
         }
@@ -222,12 +220,11 @@ internal class IosPairingQrScanner {
         if (input == null || !session.canAddInput(input) || !session.canAddOutput(metadataOutput)) {
             scanSession.cancel()
             showFallbackAlert(
-                host,
-                language,
-                titleEn = "Camera unavailable",
-                titleAr = "الكاميرا غير متاحة",
-                messageEn = "Unable to start QR capture session. Paste the Master's UKK1-... pairing code manually.",
-                messageAr = "تعذر بدء جلسة مسح رمز QR. الصق رمز الاقتران UKK1-... يدويًا.",
+                host, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_camera_unavailable_en, Res.string.pos_platform_camera_unavailable_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_unable_to_start_qr_capture_session_p_en, Res.string.pos_platform_unable_to_start_qr_capture_session_p_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_unable_to_start_qr_capture_session_p_en, Res.string.pos_platform_unable_to_start_qr_capture_session_p_ar),
             )
             return
         }
@@ -238,12 +235,11 @@ internal class IosPairingQrScanner {
         } else {
             scanSession.cancel()
             showFallbackAlert(
-                host,
-                language,
-                titleEn = "QR scanning unsupported",
-                titleAr = "مسح QR غير مدعوم",
-                messageEn = "This camera does not report QR metadata support. Paste the Master's UKK1-... pairing code manually.",
-                messageAr = "لا تدعم هذه الكاميرا قراءة رموز QR. الصق رمز الاقتران UKK1-... يدويًا.",
+                host, language,
+                titleEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_qr_scanning_unsupported_en, Res.string.pos_platform_qr_scanning_unsupported_ar),
+                titleAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_qr_scanning_unsupported_en, Res.string.pos_platform_qr_scanning_unsupported_ar),
+                messageEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_platform_this_camera_does_not_report_qr_metad_en, Res.string.pos_platform_this_camera_does_not_report_qr_metad_ar),
+                messageAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_platform_this_camera_does_not_report_qr_metad_en, Res.string.pos_platform_this_camera_does_not_report_qr_metad_ar),
             )
             return
         }
@@ -308,7 +304,7 @@ internal class IosPairingQrScanner {
         )
         alert.addAction(
             UIAlertAction.actionWithTitle(
-                title = if (arabic) "حسناً" else "OK",
+                title = posResolvedText(language, Res.string.pos_platform_ok_en, Res.string.pos_platform_ok_ar),
                 style = UIAlertActionStyleDefault,
                 handler = { _ ->
                     val scanner = weakSelf.get()
@@ -387,7 +383,7 @@ internal class IosPairingQrScanner {
 
             val titleLabel = UILabel().apply {
                 translatesAutoresizingMaskIntoConstraints = false
-                text = if (arabic) "مسح رمز QR للجهاز الرئيسي" else "Scan Master QR code"
+                text = posResolvedText(if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH, Res.string.pos_setup_scan_master_qr_code_en, Res.string.pos_setup_scan_master_qr_code_ar)
                 textColor = UIColor.whiteColor
                 font = UIFont.boldSystemFontOfSize(20.0)
                 textAlignment = NSTextAlignmentCenter
@@ -395,11 +391,7 @@ internal class IosPairingQrScanner {
             }
             val subtitleLabel = UILabel().apply {
                 translatesAutoresizingMaskIntoConstraints = false
-                text = if (arabic) {
-                    "وجّه الكاميرا نحو رمز QR الظاهر على الجهاز الرئيسي."
-                } else {
-                    "Point the camera at the QR code shown on the branch Master."
-                }
+                text = posResolvedText(if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH, Res.string.pos_platform_point_the_camera_at_the_qr_code_show_6109a5_en, Res.string.pos_platform_point_the_camera_at_the_qr_code_show_6109a5_ar)
                 textColor = UIColor.whiteColor.colorWithAlphaComponent(0.88)
                 font = UIFont.systemFontOfSize(14.0)
                 textAlignment = NSTextAlignmentCenter
@@ -421,7 +413,7 @@ internal class IosPairingQrScanner {
             // Capture cancelHandler in a local val so UIAction does not capture this@QrScannerViewController.
             val cancelHandler = onCancel
             val cancelAction = UIAction.actionWithTitle(
-                title = if (arabic) "إلغاء والعودة للإدخال اليدوي" else "Cancel & enter code manually",
+                title = posResolvedText(if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH, Res.string.pos_platform_cancel_enter_code_manually_en, Res.string.pos_platform_cancel_enter_code_manually_ar),
                 image = null,
                 identifier = null,
                 handler = { _ -> cancelHandler() },
@@ -429,7 +421,7 @@ internal class IosPairingQrScanner {
             val cancelButton = UIButton.buttonWithType(UIButtonTypeSystem).apply {
                 translatesAutoresizingMaskIntoConstraints = false
                 setTitle(
-                    if (arabic) "إلغاء والعودة للإدخال اليدوي" else "Cancel & enter code manually",
+                    posResolvedText(if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH, Res.string.pos_platform_cancel_enter_code_manually_en, Res.string.pos_platform_cancel_enter_code_manually_ar),
                     forState = UIControlStateNormal,
                 )
                 addAction(cancelAction, forControlEvents = UIControlEventTouchUpInside)

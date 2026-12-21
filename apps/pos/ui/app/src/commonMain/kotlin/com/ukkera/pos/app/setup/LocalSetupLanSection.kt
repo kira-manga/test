@@ -34,6 +34,8 @@ import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalPairedDeviceCredentialJournalAction
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Explicit transport/profile review only. The retained setup owner validates and owns attachment. */
 @Composable
@@ -103,11 +105,11 @@ internal fun LocalSetupLanSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CardHeading(
-                title = t("Explicit branch LAN attachment", "اتصال صريح بالشبكة المحلية للفرع"),
+                title = posText(Res.string.pos_setup_explicit_branch_lan_attachment_en, Res.string.pos_setup_explicit_branch_lan_attachment_ar),
                 subtitle = when (role) {
-                    LocalSetupLanRole.CLIENT -> t("Client to the selected original Master", "عميل للجهاز الرئيسي الأصلي المختار")
-                    LocalSetupLanRole.HOST -> t("Host on the existing operational Master", "مضيف على الجهاز الرئيسي التشغيلي الموجود")
-                    null -> t("Original device role unavailable", "دور الجهاز الأصلي غير متاح")
+                    LocalSetupLanRole.CLIENT -> posText(Res.string.pos_setup_client_to_the_selected_original_mast_en, Res.string.pos_setup_client_to_the_selected_original_mast_ar)
+                    LocalSetupLanRole.HOST -> posText(Res.string.pos_setup_host_on_the_existing_operational_mas_en, Res.string.pos_setup_host_on_the_existing_operational_mas_ar)
+                    null -> posText(Res.string.pos_setup_original_device_role_unavailable_en, Res.string.pos_setup_original_device_role_unavailable_ar)
                 },
                 modifier = Modifier.weight(1f),
             )
@@ -119,10 +121,7 @@ internal fun LocalSetupLanSection(
         }
         if (!permissionGranted) {
             Notice(
-                t(
-                    "Allow local network access to host or connect to the branch. If access was denied permanently, enable Nearby devices in this app’s system settings, then return. Granting access does not start a connection or sign you in.",
-                    "اسمح بالوصول إلى الشبكة المحلية لاستضافة الفرع أو الاتصال به. إذا رُفض الوصول نهائيًا، فعّل الأجهزة القريبة في إعدادات النظام لهذا التطبيق ثم عُد. لا يبدأ منح الإذن اتصالًا ولا يسجل دخولك.",
-                ),
+                posText(Res.string.pos_setup_allow_local_network_access_to_host_o_en, Res.string.pos_setup_allow_local_network_access_to_host_o_ar),
                 caution = true,
             )
             if (onRequestPermission != null) {
@@ -132,7 +131,7 @@ internal fun LocalSetupLanSection(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().touchTarget(),
                 ) {
-                    Text(t("Allow local network access", "السماح بالوصول إلى الشبكة المحلية"))
+                    Text(posText(Res.string.pos_setup_allow_local_network_access_ea8d65_en, Res.string.pos_setup_allow_local_network_access_ea8d65_ar))
                 }
             }
         }
@@ -143,48 +142,33 @@ internal fun LocalSetupLanSection(
         )
         lan.endpoint?.let { observed ->
             ReviewField(
-                if (isClient) t("Retained selected Host address", "عنوان المضيف المختار المحفوظ")
-                else t("Observed listener address", "عنوان الاستماع المرصود"),
+                if (isClient) posText(Res.string.pos_setup_retained_selected_host_address_en, Res.string.pos_setup_retained_selected_host_address_ar)
+                else posText(Res.string.pos_setup_observed_listener_address_en, Res.string.pos_setup_observed_listener_address_ar),
                 observed.address,
             )
             ReviewField(
-                if (isClient) t("Retained selected Host port", "منفذ المضيف المختار المحفوظ")
-                else t("Observed assigned listener port", "منفذ الاستماع المخصص المرصود"),
+                if (isClient) posText(Res.string.pos_setup_retained_selected_host_port_en, Res.string.pos_setup_retained_selected_host_port_ar)
+                else posText(Res.string.pos_setup_observed_assigned_listener_port_en, Res.string.pos_setup_observed_assigned_listener_port_ar),
                 observed.port.toString(),
             )
         }
         if (lan.authenticationAvailable) {
             Notice(
-                t(
-                    "Employee authentication is attached. Sign in through the application; business access still requires a qualified workflow profile and current Master permissions.",
-                    "تم وصل خدمة مصادقة الموظفين. سجّل الدخول من التطبيق؛ يظل الوصول إلى الأعمال مشروطًا بملف سير عمل متحقق منه وصلاحيات حالية من الجهاز الرئيسي.",
-                ),
+                posText(Res.string.pos_setup_employee_authentication_is_attached_en, Res.string.pos_setup_employee_authentication_is_attached_ar),
             )
         }
         if (lan.status == LocalSetupLanStatus.NOT_ATTACHED && !available) {
             Notice(
                 when (role) {
-                    LocalSetupLanRole.CLIENT -> t(
-                        "Client attachment requires this exact retained fresh target and its native-verified original Master approval.",
-                        "يتطلب اتصال العميل هذا الهدف الجديد المحفوظ بعينه واعتماد جهازه الرئيسي الأصلي المتحقق منه أصليًا.",
-                    )
-                    LocalSetupLanRole.HOST -> t(
-                        "This freshly installed Master must complete a one-step operational verification before hosting LAN clients. Tap below to activate operational hosting on this same installation.",
-                        "يجب إكمال خطوة التحقق التشغيلي لهذا الجهاز الرئيسي المثبّت حديثًا قبل استضافة عملاء الشبكة المحلية. اضغط أدناه لتفعيل الاستضافة التشغيلية على التثبيت نفسه.",
-                    )
-                    null -> t(
-                        "Read this device's retained original setup before selecting a LAN attachment.",
-                        "اقرأ الإعداد الأصلي المحفوظ لهذا الجهاز قبل اختيار اتصال بالشبكة المحلية.",
-                    )
+                    LocalSetupLanRole.CLIENT -> posText(Res.string.pos_setup_client_attachment_requires_this_exac_en, Res.string.pos_setup_client_attachment_requires_this_exac_ar)
+                    LocalSetupLanRole.HOST -> posText(Res.string.pos_setup_this_freshly_installed_master_must_c_en, Res.string.pos_setup_this_freshly_installed_master_must_c_ar)
+                    null -> posText(Res.string.pos_setup_read_this_device_s_retained_original_en, Res.string.pos_setup_read_this_device_s_retained_original_ar)
                 },
                 caution = true,
             )
             if (role == LocalSetupLanRole.HOST && view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
                 PosPrimaryButton(
-                    text = t(
-                        "Verify & activate Master for LAN hosting",
-                        "التحقق من الجهاز الرئيسي وتفعيله لاستضافة الشبكة المحلية",
-                    ),
+                    text = posText(Res.string.pos_setup_verify_activate_master_for_lan_hosti_en, Res.string.pos_setup_verify_activate_master_for_lan_hosti_ar),
                     onClick = controller::reopenOperationalMasterForLanHost,
                     enabled = idle && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED,
                     modifier = Modifier.fillMaxWidth(),
@@ -194,10 +178,7 @@ internal fun LocalSetupLanSection(
         if (lan.status == LocalSetupLanStatus.NOT_ATTACHED && available) {
             HorizontalDivider(color = Outline)
             Text(
-                t(
-                    "Choose a local network observed on this device, or enter a private network manually.",
-                    "اختر شبكة محلية مرصودة على هذا الجهاز، أو أدخل شبكة خاصة يدويًا.",
-                ),
+                posText(Res.string.pos_setup_choose_a_local_network_observed_on_t_en, Res.string.pos_setup_choose_a_local_network_observed_on_t_ar),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
@@ -207,7 +188,7 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Find local networks", "البحث عن الشبكات المحلية"))
+                Text(posText(Res.string.pos_setup_find_local_networks_en, Res.string.pos_setup_find_local_networks_ar))
             }
             for (network in lan.networks) {
                 OutlinedButton(
@@ -232,10 +213,7 @@ internal fun LocalSetupLanSection(
                     modifier = Modifier.fillMaxWidth().touchTarget(),
                 ) {
                     Text(
-                        (if (advertiseHost) "✓ " else "") + t(
-                            "Allow Clients to discover this Master on the selected LAN",
-                            "السماح للعملاء باكتشاف هذا الجهاز الرئيسي على الشبكة المختارة",
-                        ),
+                        (if (advertiseHost) "✓ " else "") + posText(Res.string.pos_setup_allow_clients_to_discover_this_maste_en, Res.string.pos_setup_allow_clients_to_discover_this_maste_ar),
                     )
                 }
             }
@@ -247,8 +225,8 @@ internal fun LocalSetupLanSection(
                     modifier = Modifier.fillMaxWidth().touchTarget(),
                 ) {
                     Text(
-                        if (manualEndpoint) t("Use automatic Master discovery", "استخدام الاكتشاف التلقائي للجهاز الرئيسي")
-                        else t("Use a numeric Master address instead", "استخدام عنوان رقمي للجهاز الرئيسي"),
+                        if (manualEndpoint) posText(Res.string.pos_setup_use_automatic_master_discovery_en, Res.string.pos_setup_use_automatic_master_discovery_ar)
+                        else posText(Res.string.pos_setup_use_a_numeric_master_address_instead_en, Res.string.pos_setup_use_a_numeric_master_address_instead_ar),
                     )
                 }
             }
@@ -259,48 +237,39 @@ internal fun LocalSetupLanSection(
                 minLines = 2,
                 maxLines = 6,
                 shape = RoundedCornerShape(12.dp),
-                label = { Text(t("Approved private CIDRs: one exact CIDR per line (1–64)", "نطاقات CIDR الخاصة المعتمدة: نطاق دقيق في كل سطر (1–64)")) },
+                label = { Text(posText(Res.string.pos_setup_approved_private_cidrs_one_exact_cid_en, Res.string.pos_setup_approved_private_cidrs_one_exact_cid_ar)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.fillMaxWidth(),
             )
-            LanTextInput(interfaceName, { interfaceName = it }, t("Exact physical interface name", "اسم الواجهة الفعلية الدقيق"), mayBegin)
-            LanTextInput(localAddress, { localAddress = it }, t("Numeric private local address", "العنوان المحلي الخاص الرقمي"), mayBegin)
+            LanTextInput(interfaceName, { interfaceName = it }, posText(Res.string.pos_setup_exact_physical_interface_name_en, Res.string.pos_setup_exact_physical_interface_name_ar), mayBegin)
+            LanTextInput(localAddress, { localAddress = it }, posText(Res.string.pos_setup_numeric_private_local_address_en, Res.string.pos_setup_numeric_private_local_address_ar), mayBegin)
             LanPortInput(
                 listenPort,
                 { listenPort = it },
-                t("Local listener port (0–65535)", "منفذ الاستماع المحلي (0–65535)"),
+                posText(Res.string.pos_setup_local_listener_port_0_65535_en, Res.string.pos_setup_local_listener_port_0_65535_ar),
                 mayBegin,
                 invalid = (listenPort.isNotEmpty() || reviewAttempted) && parsedListenPort == null,
-                hint = t(
-                    "Enter ASCII digits only, 0–65535. Explicit 0 requests an assigned port; an invalid value never becomes 0.",
-                    "أدخل أرقام ASCII فقط من 0 إلى 65535. يطلب الصفر المدخل صراحةً منفذًا مخصصًا؛ ولا تتحول قيمة غير صحيحة إلى صفر.",
-                ),
+                hint = posText(Res.string.pos_setup_enter_ascii_digits_only_0_65535_expl_en, Res.string.pos_setup_enter_ascii_digits_only_0_65535_expl_ar),
             )
             if (isClient && manualEndpoint) {
                 Text(
-                    t(
-                        "Enter the selected original Master's numeric Host endpoint in the approved LAN.",
-                        "أدخل نقطة اتصال المضيف الرقمية للجهاز الرئيسي الأصلي المختار ضمن الشبكة المحلية المعتمدة.",
-                    ),
+                    posText(Res.string.pos_setup_enter_the_selected_original_master_s_en, Res.string.pos_setup_enter_the_selected_original_master_s_ar),
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
-                LanTextInput(hostAddress, { hostAddress = it }, t("Selected Host numeric address", "العنوان الرقمي للمضيف المختار"), mayBegin)
+                LanTextInput(hostAddress, { hostAddress = it }, posText(Res.string.pos_setup_selected_host_numeric_address_en, Res.string.pos_setup_selected_host_numeric_address_ar), mayBegin)
                 LanPortInput(
                     hostPort,
                     { hostPort = it },
-                    t("Selected Host port (1–65535)", "منفذ المضيف المختار (1–65535)"),
+                    posText(Res.string.pos_setup_selected_host_port_1_65535_en, Res.string.pos_setup_selected_host_port_1_65535_ar),
                     mayBegin,
                     invalid = (hostPort.isNotEmpty() || reviewAttempted) && parsedHostPort == null,
-                    hint = t(
-                        "Enter ASCII digits only, 1–65535. The selected Host port cannot be 0.",
-                        "أدخل أرقام ASCII فقط من 1 إلى 65535. لا يمكن أن يكون منفذ المضيف المختار صفرًا.",
-                    ),
+                    hint = posText(Res.string.pos_setup_enter_ascii_digits_only_1_65535_the_en, Res.string.pos_setup_enter_ascii_digits_only_1_65535_the_ar),
                 )
             }
             if (isClient) {
                 HorizontalDivider(color = Outline)
-                CardHeading(t("Explicit Client workflow", "سير عمل العميل المختار صراحةً"))
+                CardHeading(posText(Res.string.pos_setup_explicit_client_workflow_en, Res.string.pos_setup_explicit_client_workflow_ar))
                 for (choice in LocalSetupLanWorkflow.entries) {
                     OutlinedButton(
                         onClick = { workflow = choice },
@@ -313,70 +282,25 @@ internal fun LocalSetupLanSection(
                 }
                 Notice(
                     when (workflow) {
-                        LocalSetupLanWorkflow.LAN_BUSINESS -> t(
-                            "Branch business access uses the authoritative Master for each operation. Choose independent device and employee custody actions, then sign in with current permissions.",
-                            "يستخدم الوصول إلى أعمال الفرع الجهاز الرئيسي الموثوق لكل عملية. اختر إجراءي حفظ مستقلين للجهاز والموظف، ثم سجل الدخول بصلاحيات سارية.",
-                        )
-                        LocalSetupLanWorkflow.INVOICE_CAPTURE -> t(
-                            "Supplier invoice capture only: retain the supplier's actual claim as unmatched and unapproved, with optional existing purchase-order context. Read, review and save before submitting separately; recover and acknowledge the same original result. Select independent device and employee custody actions and sign in freshly. Each read, capture and recovery requires current Master permission. Receiving, approval, matching, payments and configuration changes are unavailable on this connection.",
-                            "حفظ فاتورة المورد فقط: احفظ مطالبة المورد الفعلية كغير مطابقة وغير معتمدة، مع سياق اختياري لأمر شراء موجود. اقرأ وراجع واحفظ قبل الإرسال في خطوة منفصلة؛ واستعد النتيجة الأصلية نفسها وأكد استلامها. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تتطلب كل قراءة وحفظ واسترداد إذنًا حاليًا من الجهاز الرئيسي. لا يوفر هذا الاتصال الاستلام أو الاعتماد أو المطابقة أو المدفوعات أو تغيير الإعدادات.",
-                        )
-                        LocalSetupLanWorkflow.INVOICE_MATCHING -> t(
-                            "Captured invoice matching only: select exact eligible accepted goods against the original invoice, approved purchase order and receipt. Review and save, then submit separately; recover and acknowledge the same original result. Select independent device and employee custody actions and sign in freshly. Each read, matching operation and recovery requires current Master permission; matching authority covers the full original claim. This does not alter the original, move stock or pay the supplier. Capture, legacy matching, credit, settlement, configuration and supplier/SKU discovery are unavailable.",
-                            "مطابقة الفاتورة المحفوظة فقط: اختر بضاعة مقبولة مؤهلة دقيقة مقابل الفاتورة الأصلية وأمر الشراء المعتمد والاستلام. راجع واحفظ ثم أرسل في خطوة منفصلة؛ واستعد النتيجة الأصلية نفسها وأكد استلامها. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تتطلب كل قراءة وعملية مطابقة واسترداد إذنًا حاليًا من الجهاز الرئيسي؛ وتشمل صلاحية المطابقة المطالبة الأصلية كاملة. لا يغير ذلك الأصل ولا ينقل مخزونًا ولا يدفع للمورد. لا يتوفر الحفظ أو المطابقة القديمة أو إشعارات الدائن أو التسوية أو الإعداد أو اكتشاف الموردين والأصناف.",
-                        )
-                        LocalSetupLanWorkflow.FOOD_TABLE_ASSIGNMENTS -> t(
-                            "Table assignment: read your own check, its current managed binding and the protected floor/table directory. Select an active destination, review and save the exact assignment, then submit separately. Recover and acknowledge the original result before another change. Each step requires current Master permission; browsing changes nothing.",
-                            "تعيين الطاولة: اقرأ طلبك وربطه المُدار الحالي ودليل القاعات والطاولات المحمي. اختر وجهة مفعّلة وراجع التعيين الدقيق واحفظه، ثم أرسله في خطوة منفصلة. استعد النتيجة الأصلية وأكد استلامها قبل تعديل آخر. تتطلب كل خطوة إذنًا حاليًا من الجهاز الرئيسي؛ التصفح لا يغير شيئًا.",
-                        )
-                        LocalSetupLanWorkflow.FOOD_CASH_FINANCIAL -> t(
-                            "FOOD CASH financial and original recovery only: lock an original quote, apply an already retained original CASH fact and finalize actual stored coverage. Review and save before separate Submit; recover and acknowledge the same original result. Choose independent device and employee custody actions and a new connection with fresh sign-in. This does not upgrade an existing food-check connection. Cash capture, native instructions, Send, refunds and UNKNOWN resolution are unavailable. Every read and operation retains its separate current Master permissions.",
-                            "مالية نقدية الطعام واسترداد الأصل فقط: اقفل تسعيرًا أصليًا وطبق إفادة نقدية أصلية محفوظة وثبت التغطية المخزنة الفعلية. راجع واحفظ قبل الإرسال في خطوة منفصلة؛ واستعد النتيجة الأصلية نفسها وأكد استلامها. اختر إجراءي حفظ مستقلين للجهاز والموظف واتصالًا جديدًا مع تسجيل دخول جديد. لا يرقّي ذلك اتصال طلبات الطعام الموجود. لا يتاح التحصيل الفعلي أو التعليمات أو إرسال الطعام أو رد المبالغ أو حسم النتائج المجهولة. تبقى لكل قراءة وعملية صلاحياتها الحالية المستقلة من الجهاز الرئيسي.",
-                        )
-                        LocalSetupLanWorkflow.FOOD_CHECKS -> t(
-                            "Food checks: browse your own checks, open an empty unpaid draft and add quoted menu selections to an exact check. Review, Stage and Submit separately, then recover and acknowledge the saved original result. Select separate device and employee custody actions and sign in freshly. Draft/Add need current Master permission and the branch's restaurant or café activity. Kitchen availability is checked separately for sending.",
-                            "طلبات الطعام: تصفح طلباتك وافتح مسودة فارغة غير مدفوعة وأضف اختيارات القائمة بعرض سعر إلى طلب محدد. راجع الطلب واحفظه وأرسله في خطوات منفصلة، ثم استعد نتيجته الأصلية المحفوظة وأكد استلامها. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تتطلب المسودة والإضافة إذنًا حاليًا من الجهاز الرئيسي ونشاط المطعم أو المقهى المطبق بالفرع. يُتحقق من توفر المطبخ بصورة مستقلة قبل الإرسال للتحضير.",
-                        )
-                        LocalSetupLanWorkflow.CUSTOMER_RECEIPTS -> t(
-                            "Counter goods receipt: enter customer-receipt:SALE_UUID for a known original paid retail sale. Record only actual observed quantities, UTC time and Cairo confirmation; separately Stage, Submit and recover the original request. Returns provides read-only original observations, not qualification or refunds. Select independent device and employee custody actions and sign in freshly. Current Master permission and original collector ownership remain required.",
-                            "استلام البضاعة من المنضدة: أدخل customer-receipt:SALE_UUID لبيع تجزئة أصلي مدفوع معلوم. سجل فقط الكميات المرصودة فعليًا والوقت بتوقيت UTC وتأكيد القاهرة، ثم احفظ الطلب الأصلي وأرسله واستعده في خطوات منفصلة. تعرض المرتجعات الملاحظات الأصلية للقراءة فقط، دون تأهيل أو رد أموال. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تبقى صلاحية الجهاز الرئيسي الحالية وملكية المحصل الأصلي مطلوبة.",
-                        )
-                        LocalSetupLanWorkflow.PAYMENT_CORRECTIONS -> t(
-                            "Historical payment corrections: enter payment-correction:SALE_UUID, review the original payment and submitted close, then select the payment's linked history. Review its exact classification, reason and evidence before separately saving and submitting the original request. Select independent device and employee custody actions and sign in freshly. Current Master history, correction and original-result permissions remain required.",
-                            "تصحيح تصنيف المدفوعات التاريخية: أدخل payment-correction:SALE_UUID وراجع الدفع الأصلي والإغلاق المقدم ثم اختر سجل الدفع المرتبط. راجع التصنيف والسبب والإثبات بدقة قبل حفظ الطلب الأصلي وإرساله في خطوتين منفصلتين. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تبقى صلاحيات السجل والتصحيح والنتيجة الأصلية الحالية من الجهاز الرئيسي مطلوبة.",
-                        )
-                        LocalSetupLanWorkflow.RETAIL_ORDERS -> t(
-                            "Retail orders: browse SKUs, create or edit your unlocked quote, then separately Stage and Submit the original request. Recover its original result. This does not collect money or complete a sale. Select separate device and employee custody actions and sign in freshly; current Master permissions remain required.",
-                            "طلبات التجزئة: تصفح الأصناف وأنشئ عرض طلبك غير المقفل أو حرره، ثم احفظ الطلب الأصلي وأرسله في خطوتين منفصلتين واستعد نتيجته. لا يحصّل ذلك المال ولا يُتم البيع. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا؛ وتظل صلاحيات الجهاز الرئيسي الحالية مطلوبة.",
-                        )
-                        LocalSetupLanWorkflow.KITCHEN -> t(
-                            "Kitchen stations: view your permitted station board, review Start or Ready, then separately Stage and Submit the original request. Recover and acknowledge its original result. Select both device and employee custody actions, then sign in freshly. Discovery and exact station access require separate current Master permissions.",
-                            "محطات المطبخ: اعرض لوحة المحطة المسموح لك بها وراجع بدء التحضير أو الجاهزية، ثم احفظ الطلب الأصلي وأرسله في خطوتين منفصلتين. استعد نتيجته الأصلية وأكد استلامها. اختر إجراءي حفظ الجهاز والموظف ثم سجل الدخول مجددًا. يتطلب الاكتشاف والوصول إلى المحطة المحددة صلاحيات حالية مستقلة من الجهاز الرئيسي.",
-                        )
-                        LocalSetupLanWorkflow.SUPPLIERS -> t(
-                            "Suppliers only: bounded browse/detail, create/update and recovery of the same original result. An explicit custody action and genuine actor intent journal after fresh employee sign-in are required. Current Master permissions remain separate; other workflows stay unavailable.",
-                            "الموردون فقط: تصفح وتفاصيل محدودة، وإنشاء وتحديث، واسترداد النتيجة الأصلية نفسها. يلزم إجراء حفظ صريح وسجل نوايا أصلي للموظف بعد تسجيل دخول جديد. تظل صلاحيات الجهاز الرئيسي الحالية مستقلة؛ ولا تتاح مسارات العمل الأخرى.",
-                        )
-                        LocalSetupLanWorkflow.WAREHOUSES -> t(
-                            "Warehouses only: browse details, create or rename a warehouse, recover its original result and acknowledge it. Select both device and employee custody actions, then sign in freshly. Each operation requires its own current Master permission. Warehouse retirement requires a separate procedure.",
-                            "المخازن فقط: تصفح التفاصيل وأنشئ مخزنًا أو أعد تسميته واستعد نتيجته الأصلية وأكد استلامها. اختر إجراءي حفظ الجهاز والموظف، ثم سجل الدخول مجددًا. تتطلب كل عملية إذنًا ساريًا خاصًا من الجهاز الرئيسي. يتطلب إيقاف المخزن إجراءً منفصلًا.",
-                        )
-                        LocalSetupLanWorkflow.REPORTS -> t(
-                            "Reports only: browse existing current-document pages and explicitly export a PAGE or complete current section to this device's real local files, with original audit recovery. Select separate device and employee custody actions and sign in freshly. Current Master report/export permissions remain required. No period totals, alerts or other business workflows are installed.",
-                            "التقارير فقط: تصفح الصفحات الموجودة للمستندات الحالية وصدّر صراحةً صفحة أو قسمًا حاليًا كاملًا إلى الملفات المحلية الأصلية لهذا الجهاز، مع استرداد سجل التدقيق الأصلي. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تبقى صلاحيات التقارير والتصدير السارية من الجهاز الرئيسي مطلوبة. لا يوفر إجماليات الفترات أو التنبيهات أو مسارات العمل التجارية الأخرى.",
-                        )
-                        LocalSetupLanWorkflow.STOCK_TRANSFERS -> t(
-                            "Stock transfers: select a current stock position and an active warehouse in this branch, enter quantity and reason, save the original request, then submit and recover its result. Select separate device and employee custody actions and sign in freshly. Quantity, cost, transfer and result recovery each need current Master permission.",
-                            "نقل المخزون: اختر موضع مخزون حاليًا ومخزنًا نشطًا داخل هذا الفرع، وأدخل الكمية والسبب، واحفظ الطلب الأصلي ثم أرسله واستعد نتيجته. اختر إجراءي حفظ مستقلين للجهاز والموظف وسجل الدخول مجددًا. تتطلب قراءة الكمية والتكلفة والنقل واسترداد النتيجة إذنًا ساريًا لكل منها من الجهاز الرئيسي.",
-                        )
-                        LocalSetupLanWorkflow.AUTHENTICATION_ONLY -> t(
-                            "Authentication only does not enable business RPC. With no credential custody action, this remains transport only.",
-                            "لا يتيح اختيار المصادقة فقط عمليات الأعمال عبر RPC. ودون إجراء لحفظ بيانات الاعتماد، يبقى الاتصال للنقل فقط.",
-                        )
+                        LocalSetupLanWorkflow.LAN_BUSINESS -> posText(Res.string.pos_setup_branch_business_access_uses_the_auth_en, Res.string.pos_setup_branch_business_access_uses_the_auth_ar)
+                        LocalSetupLanWorkflow.INVOICE_CAPTURE -> posText(Res.string.pos_setup_supplier_invoice_capture_only_retain_en, Res.string.pos_setup_supplier_invoice_capture_only_retain_ar)
+                        LocalSetupLanWorkflow.INVOICE_MATCHING -> posText(Res.string.pos_setup_captured_invoice_matching_only_selec_en, Res.string.pos_setup_captured_invoice_matching_only_selec_ar)
+                        LocalSetupLanWorkflow.FOOD_TABLE_ASSIGNMENTS -> posText(Res.string.pos_setup_table_assignment_read_your_own_check_en, Res.string.pos_setup_table_assignment_read_your_own_check_ar)
+                        LocalSetupLanWorkflow.FOOD_CASH_FINANCIAL -> posText(Res.string.pos_setup_food_cash_financial_and_original_rec_en, Res.string.pos_setup_food_cash_financial_and_original_rec_ar)
+                        LocalSetupLanWorkflow.FOOD_CHECKS -> posText(Res.string.pos_setup_food_checks_browse_your_own_checks_o_en, Res.string.pos_setup_food_checks_browse_your_own_checks_o_ar)
+                        LocalSetupLanWorkflow.CUSTOMER_RECEIPTS -> posText(Res.string.pos_setup_counter_goods_receipt_enter_customer_en, Res.string.pos_setup_counter_goods_receipt_enter_customer_ar)
+                        LocalSetupLanWorkflow.PAYMENT_CORRECTIONS -> posText(Res.string.pos_setup_historical_payment_corrections_enter_en, Res.string.pos_setup_historical_payment_corrections_enter_ar)
+                        LocalSetupLanWorkflow.RETAIL_ORDERS -> posText(Res.string.pos_setup_retail_orders_browse_skus_create_or_en, Res.string.pos_setup_retail_orders_browse_skus_create_or_ar)
+                        LocalSetupLanWorkflow.KITCHEN -> posText(Res.string.pos_setup_kitchen_stations_view_your_permitted_en, Res.string.pos_setup_kitchen_stations_view_your_permitted_ar)
+                        LocalSetupLanWorkflow.SUPPLIERS -> posText(Res.string.pos_setup_suppliers_only_bounded_browse_detail_en, Res.string.pos_setup_suppliers_only_bounded_browse_detail_ar)
+                        LocalSetupLanWorkflow.WAREHOUSES -> posText(Res.string.pos_setup_warehouses_only_browse_details_creat_en, Res.string.pos_setup_warehouses_only_browse_details_creat_ar)
+                        LocalSetupLanWorkflow.REPORTS -> posText(Res.string.pos_setup_reports_only_browse_existing_current_en, Res.string.pos_setup_reports_only_browse_existing_current_ar)
+                        LocalSetupLanWorkflow.STOCK_TRANSFERS -> posText(Res.string.pos_setup_stock_transfers_select_a_current_sto_en, Res.string.pos_setup_stock_transfers_select_a_current_sto_ar)
+                        LocalSetupLanWorkflow.AUTHENTICATION_ONLY -> posText(Res.string.pos_setup_authentication_only_does_not_enable_en, Res.string.pos_setup_authentication_only_does_not_enable_ar)
                     },
                 )
                 HorizontalDivider(color = Outline)
-                CardHeading(t("Device credential custody before Client transfer", "حفظ بيانات اعتماد الجهاز قبل نقل العميل"))
+                CardHeading(posText(Res.string.pos_setup_device_credential_custody_before_cli_en, Res.string.pos_setup_device_credential_custody_before_cli_ar))
                 val choices = listOf<LocalPairedDeviceCredentialJournalAction?>(null) + LocalPairedDeviceCredentialJournalAction.entries
                 for (choice in choices) {
                     OutlinedButton(
@@ -390,7 +314,7 @@ internal fun LocalSetupLanSection(
                 }
                 if (businessWorkflow) {
                     HorizontalDivider(color = Outline)
-                    CardHeading(t("Employee original-intent disposition", "إجراء سجل العمليات الأصلي للموظف"))
+                    CardHeading(posText(Res.string.pos_setup_employee_original_intent_disposition_en, Res.string.pos_setup_employee_original_intent_disposition_ar))
                     for (choice in LocalPairedDeviceCredentialJournalAction.entries) {
                         OutlinedButton(
                             onClick = { actorIntentAction = choice },
@@ -405,13 +329,7 @@ internal fun LocalSetupLanSection(
             }
             if (reviewAttempted && !complete) {
                 Notice(
-                    if (!custodyComplete) t(
-                        "Select both device and employee custody actions before reviewing the business RPC workflow.",
-                        "اختر إجراءي حفظ الجهاز والموظف قبل مراجعة سير عمل الأعمال عبر RPC.",
-                    ) else t(
-                        "Enter every required LAN value and a valid numeric port before reviewing.",
-                        "أدخل كل قيم الشبكة المحلية المطلوبة ومنفذًا رقميًا صحيحًا قبل المراجعة.",
-                    ),
+                    if (!custodyComplete) posText(Res.string.pos_setup_select_both_device_and_employee_cust_en, Res.string.pos_setup_select_both_device_and_employee_cust_ar) else posText(Res.string.pos_setup_enter_every_required_lan_value_and_a_en, Res.string.pos_setup_enter_every_required_lan_value_and_a_ar),
                     caution = true,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
@@ -422,72 +340,69 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Review these exact LAN inputs", "مراجعة مدخلات الشبكة المحلية هذه بعينها"))
+                Text(posText(Res.string.pos_setup_review_these_exact_lan_inputs_en, Res.string.pos_setup_review_these_exact_lan_inputs_ar))
             }
             if (reviewed && complete) {
                 HorizontalDivider(color = Outline)
-                CardHeading(t("Review the exact transport selection", "مراجعة اختيار الاتصال الدقيق"))
-                ReviewField(t("Approved CIDRs", "نطاقات CIDR المعتمدة"), subnets)
-                ReviewField(t("Physical interface", "الواجهة الفعلية"), interfaceName)
-                ReviewField(t("Numeric local address", "العنوان المحلي الرقمي"), localAddress)
-                ReviewField(t("Requested listener port", "منفذ الاستماع المطلوب"), listenPort)
+                CardHeading(posText(Res.string.pos_setup_review_the_exact_transport_selection_en, Res.string.pos_setup_review_the_exact_transport_selection_ar))
+                ReviewField(posText(Res.string.pos_setup_approved_cidrs_en, Res.string.pos_setup_approved_cidrs_ar), subnets)
+                ReviewField(posText(Res.string.pos_setup_physical_interface_en, Res.string.pos_setup_physical_interface_ar), interfaceName)
+                ReviewField(posText(Res.string.pos_setup_numeric_local_address_en, Res.string.pos_setup_numeric_local_address_ar), localAddress)
+                ReviewField(posText(Res.string.pos_setup_requested_listener_port_en, Res.string.pos_setup_requested_listener_port_ar), listenPort)
                 if (isClient) {
                     if (manualEndpoint) {
-                        ReviewField(t("Selected Host numeric address", "العنوان الرقمي للمضيف المختار"), hostAddress)
-                        ReviewField(t("Selected Host port", "منفذ المضيف المختار"), hostPort)
+                        ReviewField(posText(Res.string.pos_setup_selected_host_numeric_address_en, Res.string.pos_setup_selected_host_numeric_address_ar), hostAddress)
+                        ReviewField(posText(Res.string.pos_setup_selected_host_port_en, Res.string.pos_setup_selected_host_port_ar), hostPort)
                     } else {
                         Notice(
-                            t(
-                                "Discover nearby Masters, then explicitly select the one matching the approved original Master.",
-                                "اكتشف الأجهزة الرئيسية القريبة، ثم اختر صراحةً الجهاز المطابق للجهاز الرئيسي الأصلي المعتمد.",
-                            ),
+                            posText(Res.string.pos_setup_discover_nearby_masters_then_explici_en, Res.string.pos_setup_discover_nearby_masters_then_explici_ar),
                         )
                     }
-                    ReviewField(t("Requested workflow", "سير العمل المطلوب"), lanWorkflowText(workflow), code = false)
+                    ReviewField(posText(Res.string.pos_setup_requested_workflow_en, Res.string.pos_setup_requested_workflow_ar), lanWorkflowText(workflow), code = false)
                     ReviewField(
-                        t("Device credential disposition", "إجراء بيانات اعتماد الجهاز"),
+                        posText(Res.string.pos_setup_device_credential_disposition_en, Res.string.pos_setup_device_credential_disposition_ar),
                         credentialActionText(credentialAction),
                         code = false,
                     )
                     if (businessWorkflow) {
                         ReviewField(
-                            t("Employee original-intent disposition", "إجراء سجل العمليات الأصلي للموظف"),
+                            posText(Res.string.pos_setup_employee_original_intent_disposition_en, Res.string.pos_setup_employee_original_intent_disposition_ar),
                             actorIntentActionText(actorIntentAction),
                             code = false,
                         )
                     }
                 }
                 PosPrimaryButton(
-                    text = if (isClient && !manualEndpoint) t("Discover the approved Master", "اكتشاف الجهاز الرئيسي المعتمد")
+                    text = if (isClient && !manualEndpoint) posText(Res.string.pos_setup_discover_the_approved_master_en, Res.string.pos_setup_discover_the_approved_master_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.SUPPLIERS)
-                            t("Connect with this supplier-only selection", "الاتصال باختيار الموردين فقط هذا")
+                            posText(Res.string.pos_setup_connect_with_this_supplier_only_sele_en, Res.string.pos_setup_connect_with_this_supplier_only_sele_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.WAREHOUSES)
-                            t("Connect with this warehouse-only selection", "الاتصال باختيار المخازن فقط هذا")
+                            posText(Res.string.pos_setup_connect_with_this_warehouse_only_sel_en, Res.string.pos_setup_connect_with_this_warehouse_only_sel_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.REPORTS)
-                            t("Connect with this reports-only selection", "الاتصال باختيار التقارير فقط هذا")
+                            posText(Res.string.pos_setup_connect_with_this_reports_only_selec_en, Res.string.pos_setup_connect_with_this_reports_only_selec_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.STOCK_TRANSFERS)
-                            t("Connect with this stock-transfer selection", "الاتصال باختيار نقل المخزون هذا")
+                            posText(Res.string.pos_setup_connect_with_this_stock_transfer_sel_en, Res.string.pos_setup_connect_with_this_stock_transfer_sel_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.KITCHEN)
-                            t("Connect with this kitchen station selection", "الاتصال باختيار محطات المطبخ هذا")
+                            posText(Res.string.pos_setup_connect_with_this_kitchen_station_se_en, Res.string.pos_setup_connect_with_this_kitchen_station_se_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.RETAIL_ORDERS)
-                            t("Connect with this retail order selection", "الاتصال باختيار طلبات التجزئة هذا")
+                            posText(Res.string.pos_setup_connect_with_this_retail_order_selec_en, Res.string.pos_setup_connect_with_this_retail_order_selec_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.PAYMENT_CORRECTIONS)
-                            t("Connect with this historical payment correction selection", "الاتصال باختيار تصحيح تصنيف المدفوعات التاريخية هذا")
+                            posText(Res.string.pos_setup_connect_with_this_historical_payment_en, Res.string.pos_setup_connect_with_this_historical_payment_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.CUSTOMER_RECEIPTS)
-                            t("Connect with this counter goods-receipt selection", "الاتصال باختيار استلام البضاعة من المنضدة هذا")
+                            posText(Res.string.pos_setup_connect_with_this_counter_goods_rece_en, Res.string.pos_setup_connect_with_this_counter_goods_rece_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.FOOD_CHECKS)
-                            t("Connect with this food-check selection", "الاتصال باختيار طلبات الطعام هذا")
+                            posText(Res.string.pos_setup_connect_with_this_food_check_selecti_en, Res.string.pos_setup_connect_with_this_food_check_selecti_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.FOOD_CASH_FINANCIAL)
-                            t("Connect with this FOOD CASH financial selection", "الاتصال باختيار مالية نقدية الطعام هذا")
+                            posText(Res.string.pos_setup_connect_with_this_food_cash_financia_en, Res.string.pos_setup_connect_with_this_food_cash_financia_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.FOOD_TABLE_ASSIGNMENTS)
-                            t("Connect with this table-assignment selection", "الاتصال باختيار تعيين الطاولات هذا")
+                            posText(Res.string.pos_setup_connect_with_this_table_assignment_s_en, Res.string.pos_setup_connect_with_this_table_assignment_s_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.INVOICE_CAPTURE)
-                            t("Connect with this invoice-capture-only selection", "الاتصال باختيار حفظ الفواتير فقط هذا")
+                            posText(Res.string.pos_setup_connect_with_this_invoice_capture_on_en, Res.string.pos_setup_connect_with_this_invoice_capture_on_ar)
                         else if (isClient && workflow == LocalSetupLanWorkflow.INVOICE_MATCHING)
-                            t("Connect with this invoice-matching-only selection", "الاتصال باختيار مطابقة الفواتير فقط هذا")
-                        else if (isClient && credentialAction != null) t("Connect and enable employee sign-in", "الاتصال وإتاحة تسجيل دخول الموظفين")
-                        else if (isClient) t("Connect to this selected original Master", "الاتصال بهذا الجهاز الرئيسي الأصلي المختار")
-                        else t("Start LAN Host on this existing Master", "بدء مضيف الشبكة المحلية على هذا الجهاز الرئيسي الموجود"),
+                            posText(Res.string.pos_setup_connect_with_this_invoice_matching_o_en, Res.string.pos_setup_connect_with_this_invoice_matching_o_ar)
+                        else if (isClient && credentialAction != null) posText(Res.string.pos_setup_connect_and_enable_employee_sign_in_en, Res.string.pos_setup_connect_and_enable_employee_sign_in_ar)
+                        else if (isClient) posText(Res.string.pos_setup_connect_to_this_selected_original_ma_en, Res.string.pos_setup_connect_to_this_selected_original_ma_ar)
+                        else posText(Res.string.pos_setup_start_lan_host_on_this_existing_mast_en, Res.string.pos_setup_start_lan_host_on_this_existing_mast_ar),
                     onClick = {
                         val exactInput = input
                         if (exactInput != null) {
@@ -506,37 +421,31 @@ internal fun LocalSetupLanSection(
         if (lan.discoveryActive) {
             HorizontalDivider(color = Outline)
             Notice(
-                t(
-                    "Nearby names and fingerprints are untrusted discovery data. Only a current claim matching this device’s approved original Master can be selected.",
-                    "الأسماء والبصمات القريبة بيانات اكتشاف غير موثوقة. لا يمكن اختيار إلا إعلان حالي مطابق للجهاز الرئيسي الأصلي المعتمد لهذا الجهاز.",
-                ),
+                posText(Res.string.pos_setup_nearby_names_and_fingerprints_are_un_en, Res.string.pos_setup_nearby_names_and_fingerprints_are_un_ar),
             )
-            if (lan.discoveredMasters.isEmpty()) Text(t("Looking for Masters on the selected network…", "جارٍ البحث عن الأجهزة الرئيسية على الشبكة المختارة…"))
+            if (lan.discoveredMasters.isEmpty()) Text(posText(Res.string.pos_setup_looking_for_masters_on_the_selected_en, Res.string.pos_setup_looking_for_masters_on_the_selected_ar))
             for (candidate in lan.discoveredMasters) {
-                ReviewField(t("Discovered name", "الاسم المكتشف"), candidate.displayName, code = false)
-                ReviewField(t("Untrusted advertised fingerprint", "البصمة المعلنة غير الموثوقة"), candidate.fingerprint)
+                ReviewField(posText(Res.string.pos_setup_discovered_name_en, Res.string.pos_setup_discovered_name_ar), candidate.displayName, code = false)
+                ReviewField(posText(Res.string.pos_setup_untrusted_advertised_fingerprint_en, Res.string.pos_setup_untrusted_advertised_fingerprint_ar), candidate.fingerprint)
                 if (candidate.matchesOriginalMaster) {
                     PosPrimaryButton(
-                        text = t("Connect to the approved original Master", "الاتصال بالجهاز الرئيسي الأصلي المعتمد"),
+                        text = posText(Res.string.pos_setup_connect_to_the_approved_original_mas_en, Res.string.pos_setup_connect_to_the_approved_original_mas_ar),
                         onClick = { controller.connectDiscoveredLanClient(candidate.candidateId) },
                         enabled = idle && permissionGranted,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    Text(t("Does not match this device’s approved Master", "لا يطابق الجهاز الرئيسي المعتمد لهذا الجهاز"))
+                    Text(posText(Res.string.pos_setup_does_not_match_this_device_s_approve_en, Res.string.pos_setup_does_not_match_this_device_s_approve_ar))
                 }
             }
-            LanTextInput(hostAddress, { hostAddress = it }, t("Optional numeric Host address", "عنوان رقمي اختياري للمضيف"), idle)
+            LanTextInput(hostAddress, { hostAddress = it }, posText(Res.string.pos_setup_optional_numeric_host_address_en, Res.string.pos_setup_optional_numeric_host_address_ar), idle)
             LanPortInput(
                 hostPort,
                 { hostPort = it },
-                t("Host port (1–65535)", "منفذ المضيف (1–65535)"),
+                posText(Res.string.pos_setup_host_port_1_65535_en, Res.string.pos_setup_host_port_1_65535_ar),
                 idle,
                 invalid = hostPort.isNotEmpty() && parsedHostPort == null,
-                hint = t(
-                    "Use the Master’s displayed numeric endpoint if discovery is unavailable.",
-                    "استخدم نقطة الاتصال الرقمية المعروضة على الجهاز الرئيسي إذا تعذر الاكتشاف.",
-                ),
+                hint = posText(Res.string.pos_setup_use_the_master_s_displayed_numeric_e_en, Res.string.pos_setup_use_the_master_s_displayed_numeric_e_ar),
             )
             OutlinedButton(
                 onClick = {
@@ -546,16 +455,13 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Connect using this numeric fallback", "الاتصال باستخدام هذا العنوان الرقمي البديل"))
+                Text(posText(Res.string.pos_setup_connect_using_this_numeric_fallback_en, Res.string.pos_setup_connect_using_this_numeric_fallback_ar))
             }
         }
         if (lan.role == LocalSetupLanRole.CLIENT && lan.networkReselectionRequired && lan.status == LocalSetupLanStatus.UNAVAILABLE) {
             HorizontalDivider(color = Outline)
             Notice(
-                t(
-                    "The previous LAN Client transport is confirmed closed, but the approved local interface or address is no longer available. Select an available local network to reconnect with the same approved Master pin and retained pending operations.",
-                    "تم تأكيد إغلاق نقل عميل الشبكة المحلية السابق، لكن الواجهة أو العنوان المحلي المعتمد لم يعد متاحًا. اختر شبكة محلية متاحة لإعادة الاتصال بنفس تثبيت الجهاز الرئيسي المعتمد والعمليات المعلقة المحفوظة.",
-                ),
+                posText(Res.string.pos_setup_the_previous_lan_client_transport_is_en, Res.string.pos_setup_the_previous_lan_client_transport_is_ar),
                 caution = true,
             )
             val mayReselect = permissionGranted && idle && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
@@ -565,7 +471,7 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Refresh available local networks", "تحديث الشبكات المحلية المتاحة"))
+                Text(posText(Res.string.pos_setup_refresh_available_local_networks_en, Res.string.pos_setup_refresh_available_local_networks_ar))
             }
             for (network in lan.networks) {
                 OutlinedButton(
@@ -589,18 +495,18 @@ internal fun LocalSetupLanSection(
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(12.dp),
-                label = { Text(t("Approved private CIDRs: one exact CIDR per line (1–64)", "نطاقات CIDR الخاصة المعتمدة: نطاق دقيق في كل سطر (1–64)")) },
+                label = { Text(posText(Res.string.pos_setup_approved_private_cidrs_one_exact_cid_en, Res.string.pos_setup_approved_private_cidrs_one_exact_cid_ar)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.fillMaxWidth(),
             )
-            LanTextInput(interfaceName, { interfaceName = it }, t("Exact physical interface name", "اسم الواجهة الفعلية الدقيق"), mayReselect)
-            LanTextInput(localAddress, { localAddress = it }, t("Numeric private local address", "العنوان المحلي الخاص الرقمي"), mayReselect)
+            LanTextInput(interfaceName, { interfaceName = it }, posText(Res.string.pos_setup_exact_physical_interface_name_en, Res.string.pos_setup_exact_physical_interface_name_ar), mayReselect)
+            LanTextInput(localAddress, { localAddress = it }, posText(Res.string.pos_setup_numeric_private_local_address_en, Res.string.pos_setup_numeric_private_local_address_ar), mayReselect)
             val parsedReselectPort = lanPort(listenPort.ifEmpty { "0" }, 0)
             val reselectSubnets = subnets.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
             val canConfirmReselect = mayReselect && reselectSubnets.isNotEmpty() &&
                 interfaceName.trim().isNotEmpty() && localAddress.trim().isNotEmpty() && parsedReselectPort != null
             PosPrimaryButton(
-                text = t("Reconnect using this newly selected network", "إعادة الاتصال باستخدام هذه الشبكة المختارة حديثًا"),
+                text = posText(Res.string.pos_setup_reconnect_using_this_newly_selected_en, Res.string.pos_setup_reconnect_using_this_newly_selected_ar),
                 onClick = {
                     val port = parsedReselectPort
                     if (port != null) {
@@ -627,7 +533,7 @@ internal fun LocalSetupLanSection(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().touchTarget(),
                 ) {
-                    Text(t("Reconnect to this approved Master", "إعادة الاتصال بالجهاز الرئيسي المعتمد"))
+                    Text(posText(Res.string.pos_setup_reconnect_to_this_approved_master_en, Res.string.pos_setup_reconnect_to_this_approved_master_ar))
                 }
             }
             OutlinedButton(
@@ -636,7 +542,7 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Refresh this same LAN attachment", "تحديث حالة اتصال الشبكة المحلية نفسه"))
+                Text(posText(Res.string.pos_setup_refresh_this_same_lan_attachment_en, Res.string.pos_setup_refresh_this_same_lan_attachment_ar))
             }
             OutlinedButton(
                 onClick = controller::closeLanAttachment,
@@ -644,29 +550,20 @@ internal fun LocalSetupLanSection(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().touchTarget(),
             ) {
-                Text(t("Close only this LAN attachment", "إغلاق اتصال الشبكة المحلية هذا فقط"))
+                Text(posText(Res.string.pos_setup_close_only_this_lan_attachment_en, Res.string.pos_setup_close_only_this_lan_attachment_ar))
             }
         }
         ExpandableDetailsSection(
-            title = t("LAN transport & recovery notes", "ملاحظات النقل والاستعادة عبر الشبكة"),
+            title = posText(Res.string.pos_setup_lan_transport_recovery_notes_en, Res.string.pos_setup_lan_transport_recovery_notes_ar),
         ) {
             Notice(
-                t(
-                    "LAN transport does not sign in an employee, admit a device, grant permissions or enable business operations. Pairing approval and protected access remain separate.",
-                    "لا يسجّل اتصال الشبكة المحلية دخول موظف، ولا يقبل جهازًا أو يمنح صلاحيات أو يتيح العمليات التجارية. يظل اعتماد الاقتران والوصول المحمي خطوات منفصلة.",
-                ),
+                posText(Res.string.pos_setup_lan_transport_does_not_sign_in_an_em_en, Res.string.pos_setup_lan_transport_does_not_sign_in_an_em_ar),
             )
             Notice(
-                t(
-                    "Initialization is only for a pristine newly approved native device. Reopen never creates missing storage; recovery completes only original pending writes. No choice silently replaces credentials or history.",
-                    "التهيئة لجهاز أصلي جديد ومعتمد لم يُستخدم فقط. لا تنشئ إعادة الفتح تخزينًا مفقودًا؛ ويكمل الاسترداد الكتابات الأصلية المعلقة فقط. لا يستبدل أي اختيار بيانات الاعتماد أو السجل تلقائيًا.",
-                ),
+                posText(Res.string.pos_setup_initialization_is_only_for_a_pristin_en, Res.string.pos_setup_initialization_is_only_for_a_pristin_ar),
             )
             Notice(
-                t(
-                    "Reconnect retains this device’s keys and journals, confirms the old transport is closed, then reconnects to the approved Master. Discovery requires a fresh matching selection and employee sign-in is checked again. Refresh observes the same attachment. LAN close ends its lifetime.",
-                    "تحافظ إعادة الاتصال على مفاتيح هذا الجهاز وسجلاته، وتؤكد إغلاق النقل السابق، ثم تعيد الاتصال بالجهاز الرئيسي المعتمد. يتطلب الاكتشاف اختيارًا مطابقًا حديثًا ويُتحقق من تسجيل دخول الموظف مجددًا. يرصد التحديث الاتصال نفسه. ينهي الإغلاق مدة هذا الاتصال.",
-                ),
+                posText(Res.string.pos_setup_reconnect_retains_this_device_s_keys_en, Res.string.pos_setup_reconnect_retains_this_device_s_keys_ar),
             )
         }
     }
@@ -674,15 +571,15 @@ internal fun LocalSetupLanSection(
 
 @Composable
 private fun lanStatusPillLabel(status: LocalSetupLanStatus): String = when (status) {
-    LocalSetupLanStatus.NOT_ATTACHED -> t("Not attached", "غير متصل")
-    LocalSetupLanStatus.STARTING -> t("Starting", "جارٍ البدء")
-    LocalSetupLanStatus.CONNECTING -> t("Connecting", "جارٍ الاتصال")
-    LocalSetupLanStatus.LISTENING -> t("Listening", "قيد الاستماع")
-    LocalSetupLanStatus.CONNECTED -> t("Connected", "متصل")
-    LocalSetupLanStatus.CLOSING -> t("Closing", "جارٍ الإغلاق")
-    LocalSetupLanStatus.CLOSED -> t("Closed", "مغلق")
-    LocalSetupLanStatus.UNAVAILABLE -> t("Unavailable", "غير متاح")
-    LocalSetupLanStatus.UNKNOWN -> t("Uncertain", "غير مؤكد")
+    LocalSetupLanStatus.NOT_ATTACHED -> posText(Res.string.pos_setup_not_attached_en, Res.string.pos_setup_not_attached_ar)
+    LocalSetupLanStatus.STARTING -> posText(Res.string.pos_setup_starting_en, Res.string.pos_setup_starting_ar)
+    LocalSetupLanStatus.CONNECTING -> posText(Res.string.pos_setup_connecting_en, Res.string.pos_setup_connecting_ar)
+    LocalSetupLanStatus.LISTENING -> posText(Res.string.pos_setup_listening_en, Res.string.pos_setup_listening_ar)
+    LocalSetupLanStatus.CONNECTED -> posText(Res.string.pos_setup_connected_8049f3_en, Res.string.pos_setup_connected_8049f3_ar)
+    LocalSetupLanStatus.CLOSING -> posText(Res.string.pos_setup_closing_en, Res.string.pos_setup_closing_ar)
+    LocalSetupLanStatus.CLOSED -> posText(Res.string.pos_setup_closed_en, Res.string.pos_setup_closed_ar)
+    LocalSetupLanStatus.UNAVAILABLE -> posText(Res.string.pos_setup_unavailable_en, Res.string.pos_setup_unavailable_ar)
+    LocalSetupLanStatus.UNKNOWN -> posText(Res.string.pos_setup_uncertain_en, Res.string.pos_setup_uncertain_ar)
 }
 
 @Composable
@@ -709,7 +606,7 @@ private fun LanPortInput(value: String, change: (String) -> Unit, label: String,
         singleLine = true,
         isError = invalid,
         shape = RoundedCornerShape(12.dp),
-        supportingText = { Text(if (invalid) t("Invalid numeric port. ", "منفذ رقمي غير صحيح. ") + hint else hint) },
+        supportingText = { Text(if (invalid) posText(Res.string.pos_setup_invalid_numeric_port_en, Res.string.pos_setup_invalid_numeric_port_ar) + hint else hint) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -723,48 +620,48 @@ private fun lanPort(value: String, minimum: Int): Int? {
 
 @Composable
 private fun lanStatusText(status: LocalSetupLanStatus): String = when (status) {
-    LocalSetupLanStatus.NOT_ATTACHED -> t("No LAN attachment has been started.", "لم يبدأ اتصال بالشبكة المحلية.")
-    LocalSetupLanStatus.STARTING -> t("Starting the LAN Host; listening is not yet confirmed.", "جارٍ بدء مضيف الشبكة المحلية؛ لم يُؤكَّد الاستماع بعد.")
-    LocalSetupLanStatus.CONNECTING -> t("Connecting the selected LAN Client; connection is not yet confirmed.", "جارٍ وصل عميل الشبكة المحلية المختار؛ لم يُؤكَّد الاتصال بعد.")
-    LocalSetupLanStatus.LISTENING -> t("The LAN Host is confirmed listening.", "تأكّد استماع مضيف الشبكة المحلية.")
-    LocalSetupLanStatus.CONNECTED -> t("The LAN Client is confirmed connected to the selected original Master.", "تأكّد اتصال عميل الشبكة المحلية بالجهاز الرئيسي الأصلي المختار.")
-    LocalSetupLanStatus.CLOSING -> t("Waiting for actual LAN attachment close.", "بانتظار الإغلاق الفعلي لاتصال الشبكة المحلية.")
-    LocalSetupLanStatus.CLOSED -> t("This LAN attachment is closed. Its lifetime cannot be reused.", "أُغلق اتصال الشبكة المحلية هذا. لا يمكن إعادة استخدام دورة تشغيله.")
-    LocalSetupLanStatus.UNAVAILABLE -> t("This LAN attachment is unavailable. A Client can recover only after its old transport is confirmed closed.", "اتصال الشبكة المحلية هذا غير متاح. لا يمكن استعادة اتصال العميل إلا بعد تأكيد إغلاق النقل السابق.")
-    LocalSetupLanStatus.UNKNOWN -> t("LAN state or cleanup is unconfirmed. Retained ownership prevents a replacement attachment.", "حالة الشبكة المحلية أو تنظيفها غير مؤكدة. تمنع الملكية المحفوظة اتصالًا بديلًا.")
+    LocalSetupLanStatus.NOT_ATTACHED -> posText(Res.string.pos_setup_no_lan_attachment_has_been_started_en, Res.string.pos_setup_no_lan_attachment_has_been_started_ar)
+    LocalSetupLanStatus.STARTING -> posText(Res.string.pos_setup_starting_the_lan_host_listening_is_n_en, Res.string.pos_setup_starting_the_lan_host_listening_is_n_ar)
+    LocalSetupLanStatus.CONNECTING -> posText(Res.string.pos_setup_connecting_the_selected_lan_client_c_en, Res.string.pos_setup_connecting_the_selected_lan_client_c_ar)
+    LocalSetupLanStatus.LISTENING -> posText(Res.string.pos_setup_the_lan_host_is_confirmed_listening_en, Res.string.pos_setup_the_lan_host_is_confirmed_listening_ar)
+    LocalSetupLanStatus.CONNECTED -> posText(Res.string.pos_setup_the_lan_client_is_confirmed_connecte_en, Res.string.pos_setup_the_lan_client_is_confirmed_connecte_ar)
+    LocalSetupLanStatus.CLOSING -> posText(Res.string.pos_setup_waiting_for_actual_lan_attachment_cl_en, Res.string.pos_setup_waiting_for_actual_lan_attachment_cl_ar)
+    LocalSetupLanStatus.CLOSED -> posText(Res.string.pos_setup_this_lan_attachment_is_closed_its_li_en, Res.string.pos_setup_this_lan_attachment_is_closed_its_li_ar)
+    LocalSetupLanStatus.UNAVAILABLE -> posText(Res.string.pos_setup_this_lan_attachment_is_unavailable_a_en, Res.string.pos_setup_this_lan_attachment_is_unavailable_a_ar)
+    LocalSetupLanStatus.UNKNOWN -> posText(Res.string.pos_setup_lan_state_or_cleanup_is_unconfirmed_en, Res.string.pos_setup_lan_state_or_cleanup_is_unconfirmed_ar)
 }
 
 @Composable
 private fun lanWorkflowText(workflow: LocalSetupLanWorkflow): String = when (workflow) {
-    LocalSetupLanWorkflow.LAN_BUSINESS -> t("Branch business operations", "عمليات أعمال الفرع")
-    LocalSetupLanWorkflow.AUTHENTICATION_ONLY -> t("Authentication only — no business workflow", "المصادقة فقط — دون سير عمل تجاري")
-    LocalSetupLanWorkflow.SUPPLIERS -> t("Suppliers only — original operations and recovery", "الموردون فقط — العمليات الأصلية والاسترداد")
-    LocalSetupLanWorkflow.WAREHOUSES -> t("Warehouses only — original operations and recovery", "المخازن فقط — العمليات الأصلية والاسترداد")
-    LocalSetupLanWorkflow.REPORTS -> t("Current-document reports and local CSV export only", "تقارير المستندات الحالية وتصدير CSV محلي فقط")
-    LocalSetupLanWorkflow.STOCK_TRANSFERS -> t("Same-branch stock transfers and original recovery", "نقل المخزون داخل الفرع واسترداد العمليات الأصلية")
-    LocalSetupLanWorkflow.KITCHEN -> t("Kitchen station board, Start/Ready and original recovery", "لوحة محطة المطبخ وبدء التحضير والجاهزية والاسترداد الأصلي")
-    LocalSetupLanWorkflow.RETAIL_ORDERS -> t("Own unlocked retail orders and original recovery, not payment", "طلبات التجزئة غير المقفلة الخاصة بك والاسترداد الأصلي، دون دفع")
-    LocalSetupLanWorkflow.PAYMENT_CORRECTIONS -> t("Historical payment classification and original recovery", "تصنيف المدفوعات التاريخية والاسترداد الأصلي")
-    LocalSetupLanWorkflow.CUSTOMER_RECEIPTS -> t("Actual counter goods receipt and original recovery — no payment", "استلام البضاعة الفعلي من المنضدة والاسترداد الأصلي — دون دفع")
-    LocalSetupLanWorkflow.FOOD_CASH_FINANCIAL -> t("FOOD CASH financial and original recovery — no cash capture", "مالية نقدية الطعام واسترداد الأصل — دون تحصيل فعلي")
-    LocalSetupLanWorkflow.FOOD_CHECKS -> t("Own unpaid food checks, quoted Add and original recovery", "طلبات الطعام غير المدفوعة الخاصة بك والإضافة بعرض سعر والاسترداد الأصلي")
-    LocalSetupLanWorkflow.FOOD_TABLE_ASSIGNMENTS -> t("Own check table assignment, movement and original recovery", "تعيين طاولة طلبك ونقله واسترداد العملية الأصلية")
-    LocalSetupLanWorkflow.INVOICE_CAPTURE -> t("Supplier invoice capture only — unmatched claim and original recovery", "حفظ فاتورة المورد فقط — مطالبة غير مطابقة واسترداد الأصل")
-    LocalSetupLanWorkflow.INVOICE_MATCHING -> t("Captured invoice matching and payable recognition — original recovery", "مطابقة الفاتورة المحفوظة وإثبات المستحق — استرداد الأصل")
+    LocalSetupLanWorkflow.LAN_BUSINESS -> posText(Res.string.pos_setup_branch_business_operations_en, Res.string.pos_setup_branch_business_operations_ar)
+    LocalSetupLanWorkflow.AUTHENTICATION_ONLY -> posText(Res.string.pos_setup_authentication_only_no_business_work_en, Res.string.pos_setup_authentication_only_no_business_work_ar)
+    LocalSetupLanWorkflow.SUPPLIERS -> posText(Res.string.pos_setup_suppliers_only_original_operations_a_en, Res.string.pos_setup_suppliers_only_original_operations_a_ar)
+    LocalSetupLanWorkflow.WAREHOUSES -> posText(Res.string.pos_setup_warehouses_only_original_operations_en, Res.string.pos_setup_warehouses_only_original_operations_ar)
+    LocalSetupLanWorkflow.REPORTS -> posText(Res.string.pos_setup_current_document_reports_and_local_c_en, Res.string.pos_setup_current_document_reports_and_local_c_ar)
+    LocalSetupLanWorkflow.STOCK_TRANSFERS -> posText(Res.string.pos_setup_same_branch_stock_transfers_and_orig_en, Res.string.pos_setup_same_branch_stock_transfers_and_orig_ar)
+    LocalSetupLanWorkflow.KITCHEN -> posText(Res.string.pos_setup_kitchen_station_board_start_ready_an_en, Res.string.pos_setup_kitchen_station_board_start_ready_an_ar)
+    LocalSetupLanWorkflow.RETAIL_ORDERS -> posText(Res.string.pos_setup_own_unlocked_retail_orders_and_origi_en, Res.string.pos_setup_own_unlocked_retail_orders_and_origi_ar)
+    LocalSetupLanWorkflow.PAYMENT_CORRECTIONS -> posText(Res.string.pos_setup_historical_payment_classification_an_en, Res.string.pos_setup_historical_payment_classification_an_ar)
+    LocalSetupLanWorkflow.CUSTOMER_RECEIPTS -> posText(Res.string.pos_setup_actual_counter_goods_receipt_and_ori_en, Res.string.pos_setup_actual_counter_goods_receipt_and_ori_ar)
+    LocalSetupLanWorkflow.FOOD_CASH_FINANCIAL -> posText(Res.string.pos_setup_food_cash_financial_and_original_rec_aeafe9_en, Res.string.pos_setup_food_cash_financial_and_original_rec_aeafe9_ar)
+    LocalSetupLanWorkflow.FOOD_CHECKS -> posText(Res.string.pos_setup_own_unpaid_food_checks_quoted_add_an_en, Res.string.pos_setup_own_unpaid_food_checks_quoted_add_an_ar)
+    LocalSetupLanWorkflow.FOOD_TABLE_ASSIGNMENTS -> posText(Res.string.pos_setup_own_check_table_assignment_movement_en, Res.string.pos_setup_own_check_table_assignment_movement_ar)
+    LocalSetupLanWorkflow.INVOICE_CAPTURE -> posText(Res.string.pos_setup_supplier_invoice_capture_only_unmatc_en, Res.string.pos_setup_supplier_invoice_capture_only_unmatc_ar)
+    LocalSetupLanWorkflow.INVOICE_MATCHING -> posText(Res.string.pos_setup_captured_invoice_matching_and_payabl_en, Res.string.pos_setup_captured_invoice_matching_and_payabl_ar)
 }
 
 @Composable
 private fun credentialActionText(action: LocalPairedDeviceCredentialJournalAction?): String = when (action) {
-    null -> t("Transport only — do not prepare authentication", "اتصال فقط — دون إعداد المصادقة")
-    LocalPairedDeviceCredentialJournalAction.ENROLL -> t("Initialize this new device's credential journal", "تهيئة سجل بيانات الاعتماد لهذا الجهاز الجديد")
-    LocalPairedDeviceCredentialJournalAction.REOPEN -> t("Reopen this device's existing credential journal", "إعادة فتح سجل بيانات الاعتماد الموجود لهذا الجهاز")
-    LocalPairedDeviceCredentialJournalAction.RECOVER -> t("Recover this device's original pending credential writes", "استرداد كتابات بيانات الاعتماد الأصلية المعلقة لهذا الجهاز")
+    null -> posText(Res.string.pos_setup_transport_only_do_not_prepare_authen_en, Res.string.pos_setup_transport_only_do_not_prepare_authen_ar)
+    LocalPairedDeviceCredentialJournalAction.ENROLL -> posText(Res.string.pos_setup_initialize_this_new_device_s_credent_en, Res.string.pos_setup_initialize_this_new_device_s_credent_ar)
+    LocalPairedDeviceCredentialJournalAction.REOPEN -> posText(Res.string.pos_setup_reopen_this_device_s_existing_creden_en, Res.string.pos_setup_reopen_this_device_s_existing_creden_ar)
+    LocalPairedDeviceCredentialJournalAction.RECOVER -> posText(Res.string.pos_setup_recover_this_device_s_original_pendi_en, Res.string.pos_setup_recover_this_device_s_original_pendi_ar)
 }
 
 @Composable
 private fun actorIntentActionText(action: LocalPairedDeviceCredentialJournalAction?): String = when (action) {
-    null -> t("No employee custody action selected", "لم يُختر إجراء حفظ للموظف")
-    LocalPairedDeviceCredentialJournalAction.ENROLL -> t("Enroll an employee without an original allocation", "تهيئة سجل موظف بلا تخصيص أصلي")
-    LocalPairedDeviceCredentialJournalAction.REOPEN -> t("Reopen this employee's existing original intents", "إعادة فتح العمليات الأصلية الموجودة لهذا الموظف")
-    LocalPairedDeviceCredentialJournalAction.RECOVER -> t("Recover this employee's original pending writes", "استرداد الكتابات الأصلية المعلقة لهذا الموظف")
+    null -> posText(Res.string.pos_setup_no_employee_custody_action_selected_en, Res.string.pos_setup_no_employee_custody_action_selected_ar)
+    LocalPairedDeviceCredentialJournalAction.ENROLL -> posText(Res.string.pos_setup_enroll_an_employee_without_an_origin_en, Res.string.pos_setup_enroll_an_employee_without_an_origin_ar)
+    LocalPairedDeviceCredentialJournalAction.REOPEN -> posText(Res.string.pos_setup_reopen_this_employee_s_existing_orig_en, Res.string.pos_setup_reopen_this_employee_s_existing_orig_ar)
+    LocalPairedDeviceCredentialJournalAction.RECOVER -> posText(Res.string.pos_setup_recover_this_employee_s_original_pen_en, Res.string.pos_setup_recover_this_employee_s_original_pen_ar)
 }

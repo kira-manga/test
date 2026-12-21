@@ -22,6 +22,8 @@ import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** Unsaved choices for the COMPLETE replacement. No inherited profiles, role grants or permit. */
 @Composable
@@ -30,21 +32,19 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     changed: (List<LocalEmployeeCreationAuthenticationProfileV1>) -> Unit,
     editing: () -> Unit,
 ) {
-    SectionHeading(t("Authentication choices for delegated employee creation", "خيارات المصادقة لإنشاء الموظفين بالتفويض"))
-    Notice(t("Only the complete choices added here are delegated. Separate current grants and transfer ceilings remain required. Authorized branch administrators can create local employee accounts in People.",
-        "تُفوَّض الخيارات الكاملة المضافة هنا فقط. تظل الصلاحيات الحالية وحدود التفويض المنفصلة مطلوبة. يمكن لمسؤولي الفرع المخولين إنشاء حسابات الموظفين المحليين من قسم الأشخاص."))
-    ReviewField(t("Added choices", "الخيارات المضافة"), profiles.size.toString())
+    SectionHeading(posText(Res.string.pos_setup_authentication_choices_for_delegated_en, Res.string.pos_setup_authentication_choices_for_delegated_ar))
+    Notice(posText(Res.string.pos_setup_only_the_complete_choices_added_here_en, Res.string.pos_setup_only_the_complete_choices_added_here_ar))
+    ReviewField(posText(Res.string.pos_setup_added_choices_en, Res.string.pos_setup_added_choices_ar), profiles.size.toString())
     profiles.forEachIndexed { index, profile ->
         CreationAuthenticationProfileDetails(index, profile)
         OutlinedButton(onClick = { changed(profiles.filterIndexed { at, _ -> at != index }) },
             enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(t("Remove creation choice", "إزالة خيار الإنشاء") + " ${index + 1}")
+            Text(posText(Res.string.pos_setup_remove_creation_choice_en, Res.string.pos_setup_remove_creation_choice_ar) + " ${index + 1}")
         }
     }
-    if (profiles.isEmpty()) Notice(t("No authentication configuration is delegated. An empty selection never permits arbitrary settings.",
-        "لم يُفوَّض أي إعداد للمصادقة. لا يسمح الاختيار الفارغ بإعدادات غير محددة."))
+    if (profiles.isEmpty()) Notice(posText(Res.string.pos_setup_no_authentication_configuration_is_d_en, Res.string.pos_setup_no_authentication_configuration_is_d_ar))
     var adding by remember { mutableStateOf(false) }
-    Consent(t("Add an explicit complete authentication choice", "إضافة خيار مصادقة صريح وكامل"), adding,
+    Consent(posText(Res.string.pos_setup_add_an_explicit_complete_authenticat_en, Res.string.pos_setup_add_an_explicit_complete_authenticat_ar), adding,
         enabled && profiles.size < LocalEmployeeCreationConfigurationV1.MAXIMUM_PROFILES) { adding = it; editing() }
     if (adding) CreationAuthenticationChoiceInput(enabled, editing) { profile ->
         // Canonical capture enforces catalogue size and rejects exact duplicate profiles.
@@ -71,26 +71,24 @@ private fun CreationAuthenticationChoiceInput(enabled: Boolean, editing: () -> U
     var selfApprovals by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
 
-    SetupInput(recipient, { recipient = it; editing() }, t("Named recipient UUID; empty allows recipients within the separate grants", "معرّف UUID للمستفيد المسمّى؛ الفارغ يسمح بالمستفيدين ضمن الصلاحيات المنفصلة"), enabled, 36)
-    SetupInput(sessions, { sessions = it; editing() }, t("Maximum concurrent sessions (1–16)", "أقصى جلسات متزامنة (1–16)"), enabled, 2)
-    SetupInput(freeFailures, { freeFailures = it; editing() }, t("Free failed attempts (0–5)", "المحاولات الفاشلة قبل التأخير (0–5)"), enabled, 1)
-    SetupInput(initialDelay, { initialDelay = it; editing() }, t("Initial delay in ms (1000–60000)", "التأخير الأولي بالمللي ثانية (1000–60000)"), enabled, 19)
-    SetupInput(maximumDelay, { maximumDelay = it; editing() }, t("Maximum delay in ms (initial delay–86400000)", "أقصى تأخير بالمللي ثانية (التأخير الأولي–86400000)"), enabled, 19)
-    SetupInput(attemptTimeout, { attemptTimeout = it; editing() }, t("Attempt timeout in ms (1000–300000)", "مهلة المحاولة بالمللي ثانية (1000–300000)"), enabled, 19)
-    SetupInput(accessLifetime, { accessLifetime = it; editing() }, t("Access lifetime in ms", "مدة الوصول بالمللي ثانية"), enabled, 19)
-    SetupInput(workLifetime, { workLifetime = it; editing() }, t("Work lifetime in ms, at least access lifetime", "مدة العمل بالمللي ثانية، لا تقل عن مدة الوصول"), enabled, 19)
-    Consent(t("Include an explicit manager-approval policy", "تضمين سياسة صريحة لموافقة المدير"), approvalEnabled, enabled) {
+    SetupInput(recipient, { recipient = it; editing() }, posText(Res.string.pos_setup_named_recipient_uuid_empty_allows_re_en, Res.string.pos_setup_named_recipient_uuid_empty_allows_re_ar), enabled, 36)
+    SetupInput(sessions, { sessions = it; editing() }, posText(Res.string.pos_setup_maximum_concurrent_sessions_1_16_en, Res.string.pos_setup_maximum_concurrent_sessions_1_16_ar), enabled, 2)
+    SetupInput(freeFailures, { freeFailures = it; editing() }, posText(Res.string.pos_setup_free_failed_attempts_0_5_en, Res.string.pos_setup_free_failed_attempts_0_5_ar), enabled, 1)
+    SetupInput(initialDelay, { initialDelay = it; editing() }, posText(Res.string.pos_setup_initial_delay_in_ms_1000_60000_en, Res.string.pos_setup_initial_delay_in_ms_1000_60000_ar), enabled, 19)
+    SetupInput(maximumDelay, { maximumDelay = it; editing() }, posText(Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_en, Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_ar), enabled, 19)
+    SetupInput(attemptTimeout, { attemptTimeout = it; editing() }, posText(Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_en, Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_ar), enabled, 19)
+    SetupInput(accessLifetime, { accessLifetime = it; editing() }, posText(Res.string.pos_setup_access_lifetime_in_ms_en, Res.string.pos_setup_access_lifetime_in_ms_ar), enabled, 19)
+    SetupInput(workLifetime, { workLifetime = it; editing() }, posText(Res.string.pos_setup_work_lifetime_in_ms_at_least_access_en, Res.string.pos_setup_work_lifetime_in_ms_at_least_access_ar), enabled, 19)
+    Consent(posText(Res.string.pos_setup_include_an_explicit_manager_approval_en, Res.string.pos_setup_include_an_explicit_manager_approval_ar), approvalEnabled, enabled) {
         approvalEnabled = it; editing()
         if (!it) { approvalLifetime = ""; selfApprovals = "" }
     }
     if (approvalEnabled) {
-        SetupInput(approvalLifetime, { approvalLifetime = it; editing() }, t("Approval lifetime in ms (1–600000)", "مدة الموافقة بالمللي ثانية (1–600000)"), enabled, 19)
-        SetupLines(selfApprovals, { selfApprovals = it; editing() }, t("Exact self-approval action codes, one per line; empty means none", "رموز إجراءات الموافقة الذاتية الدقيقة، واحد في كل سطر؛ فارغ يعني لا شيء"), enabled, 8192)
-        Notice(t("A self-approval exception requires the exact named recipient above and the company head's explicit review.",
-            "يتطلب استثناء الموافقة الذاتية تحديد المستفيد المسمّى أعلاه ومراجعة رئيس الشركة الصريحة."))
+        SetupInput(approvalLifetime, { approvalLifetime = it; editing() }, posText(Res.string.pos_setup_approval_lifetime_in_ms_1_600000_en, Res.string.pos_setup_approval_lifetime_in_ms_1_600000_ar), enabled, 19)
+        SetupLines(selfApprovals, { selfApprovals = it; editing() }, posText(Res.string.pos_setup_exact_self_approval_action_codes_one_en, Res.string.pos_setup_exact_self_approval_action_codes_one_ar), enabled, 8192)
+        Notice(posText(Res.string.pos_setup_a_self_approval_exception_requires_t_en, Res.string.pos_setup_a_self_approval_exception_requires_t_ar))
     }
-    if (invalid) Notice(t("Complete every field within its stated bounds. Name the recipient for self-approval. Duplicate choices are not added.",
-        "أكمل جميع الحقول ضمن الحدود المعروضة. سمِّ المستفيد للموافقة الذاتية. لا تُضاف الخيارات المكررة."), caution = true)
+    if (invalid) Notice(posText(Res.string.pos_setup_complete_every_field_within_its_stat_en, Res.string.pos_setup_complete_every_field_within_its_stat_ar), caution = true)
     Button(onClick = {
         try {
             val named = if (recipient.isEmpty()) null else {
@@ -105,7 +103,7 @@ private fun CreationAuthenticationChoiceInput(enabled: Boolean, editing: () -> U
             invalid = false
         } catch (_: IllegalArgumentException) { invalid = true }
     }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(t("Add this complete authentication choice", "إضافة خيار المصادقة الكامل هذا"))
+        Text(posText(Res.string.pos_setup_add_this_complete_authentication_cho_en, Res.string.pos_setup_add_this_complete_authentication_cho_ar))
     }
 }
 

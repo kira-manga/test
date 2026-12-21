@@ -38,6 +38,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import com.ukkera.pos.app.resources.*
 
 /** Entry-owned unsigned input and original coordinates; private native reviews never survive renewal. */
 internal class LocalReturnRightsEntryDrafts {
@@ -66,10 +67,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     val identity = drafts.lifetime.identity
     val gateway = remember(session, attachment) { session.companyCatalog.returnRights }
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String): String = language.text(LocalText(en, ar))
     if (!gateway.configured) {
-        Notice(label("Native return-rights authoring is unavailable. No unsigned policy or employee-selected signing key is accepted.",
-            "إنشاء سياسة حقوق المرتجعات الأصلية غير متاح. لا تُقبل سياسة غير موقعة أو مفتاح توقيع يختاره الموظف."), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_return_rights_authoring_is_un_en, Res.string.pos_admin_native_return_rights_authoring_is_un_ar), caution = true)
         return
     }
     val scope = rememberCoroutineScope()
@@ -126,8 +125,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
-                notice = LocalText("Company signing completed. Employee branch staging and submission are separate; this is not return eligibility or refund authority.",
-                    "اكتمل توقيع الشركة. حفظ طلب الموظف وإرساله في الفرع خطوتان منفصلتان؛ لا يثبت ذلك أهلية مرتجع أو صلاحية رد الأموال.")
+                notice = posLocalText(Res.string.pos_admin_company_signing_completed_employee_b_en, Res.string.pos_admin_company_signing_completed_employee_b_ar)
             }
             is LocalReturnRightsPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
@@ -190,15 +188,13 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label("Company return-rights documentary policy", "سياسة حقوق المرتجعات الوثائقية للشركة"), style = MaterialTheme.typography.titleMedium)
-            Notice(label("Documentary rules only. No customer receipt, qualification, refund, stock or money effect is inferred. Continuing rights and original sale promises remain separate.",
-                "قواعد وثائقية فقط. لا يُستنتج منها استلام العميل أو أهلية مرتجع أو رد أموال أو أثر على المخزون أو النقد. تبقى الحقوق المستمرة ووعود البيعة الأصلية منفصلة."), caution = true)
+            Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
+            Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), caution = true)
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(label("Operation unavailable: ${it.name}. Recover the original action; do not assume it was cancelled.",
-                "العملية غير متاحة: ${it.name}. استعد الإجراء الأصلي؛ لا تفترض إلغاءه."), caution = true) }
+            problem?.let { Notice(posResolvedText(language, Res.string.pos_admin_operation_unavailable_recover_the_or_en, Res.string.pos_admin_operation_unavailable_recover_the_or_ar, it.name), caution = true) }
             notice?.let { Notice(language.text(it), caution = true) }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
-                Text(label("Refresh current access / retained publications", "تحديث الصلاحيات والإصدارات المحفوظة"))
+                Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
             }
             if (editor == null && review == null && completed == null) {
                 Button(onClick = {
@@ -206,14 +202,14 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                         editor = ReturnRightsEditor(); original = null; approvalHeld = false; notice = null; syncGuard()
                     }
                 }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(label("Propose documentary policy — not sign", "اقتراح سياسة وثائقية — دون توقيع"))
+                    Text(posText(Res.string.pos_admin_propose_documentary_policy_not_sign_en, Res.string.pos_admin_propose_documentary_policy_not_sign_ar))
                 }
             }
             editor?.let { input ->
                 ReturnRightsEditorFields(input, ready() && !input.frozen) { changed ->
                     if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
                 }
-                Text(label("Original publication ID: ${input.publicationId.value}", "معرف المنشور الأصلي: ${input.publicationId.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value))
                 Button(onClick = {
                     val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
                     if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
@@ -226,40 +222,35 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                         }
                     }
                 }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(label(if (input.frozen) "Retry the SAME exact proposal / recover review" else "Retain exact proposal and review",
-                        if (input.frozen) "إعادة الاقتراح الدقيق نفسه أو استعادة المراجعة" else "حفظ الاقتراح الدقيق ومراجعته"))
+                    Text((if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar)))
                 }
-                if (input.frozen) Notice(label("Input is frozen after retention was requested. Read the original publication; no new identity or signature is generated on retry.",
-                    "جُمدت المدخلات بعد طلب حفظها. اقرأ المنشور الأصلي؛ لا تُنشأ هوية أو توقيع جديد عند المحاولة."), caution = true)
+                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), caution = true)
                 OutlinedButton(onClick = { if (ready()) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Dismiss input; preserve any native retained proposal", "إغلاق المدخلات مع حفظ أي اقتراح أصلي محفوظ"))
+                    Text(posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar))
                 }
             }
             original?.let { id ->
-                Text(label("Original native action: ${id.value}", "الإجراء الأصلي: ${id.value}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { runAction {
                         val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Re-read original review", "قراءة المراجعة الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar)) }
                     OutlinedButton(onClick = { runAction {
                         val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Recover original signing output", "استعادة نتيجة التوقيع الأصلية")) }
+                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar)) }
                 }
             }
             review?.let { exact ->
                 ReturnRightsPreview(exact.preview)
-                Text(label("Company / head: ${exact.displayAction.companyName} / ${exact.displayAction.headName}",
-                    "الشركة / الرئيس: ${exact.displayAction.companyName} / ${exact.displayAction.headName}"))
-                Text(label("Original root fingerprint: ${exact.displayAction.rootFingerprint}", "بصمة الجذر الأصلي: ${exact.displayAction.rootFingerprint}"))
-                Text(label("Exact content digest: ${exact.displayAction.proposal.contentDigest.value}", "بصمة المحتوى الدقيق: ${exact.displayAction.proposal.contentDigest.value}"))
-                if (approvalHeld) Notice(label("An approval was attempted. Recover or re-read the SAME native action before any further signing; no failure proves noncompletion.",
-                    "جرت محاولة الموافقة. استعد الإجراء الأصلي نفسه أو أعد قراءته قبل أي توقيع آخر؛ لا يثبت الفشل عدم اكتماله."), caution = true)
+                Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
+                Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true)
                 OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, label = { Text(label("Original company-head login", "دخول رئيس الشركة الأصلي")) }, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(label("Head password — transient", "كلمة مرور الرئيس — مؤقتة")) }, modifier = Modifier.fillMaxWidth())
-                ConfirmRow(label("I reviewed these exact documentary values; this does not activate at the branch",
-                    "راجعت هذه القيم الوثائقية الدقيقة؛ لا يُفعّل ذلك السياسة في الفرع"), exactApproved, ready() && !approvalHeld) { exactApproved = it }
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar)) }, modifier = Modifier.fillMaxWidth())
+                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_en, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
                 Button(onClick = {
                     if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
                         val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
@@ -270,30 +261,28 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                         }
                     }
                 }, enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(), modifier = Modifier.touchTarget()) {
-                    Text(label("Authenticate head and sign EXACT reviewed policy", "توثيق الرئيس وتوقيع السياسة المراجعة الدقيقة"))
+                    Text(posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_ar))
                 }
             }
             completed?.let { output ->
                 ReturnRightsPreview(output.preview)
-                Text(label("Original root fingerprint: ${output.rootFingerprint}", "بصمة الجذر الأصلي: ${output.rootFingerprint}"))
+                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
                 Button(onClick = { runAction {
                     val result = gateway.stageActivation(output.originalActionId)
                     currentCoroutineContext().ensureActive()
                     if (owns()) when (result) {
                         is LocalStageResult.Staged -> {
-                            review = null; completed = null; notice = LocalText("Original activation saved. Explicitly review/submit it under saved requests; no activation was submitted here.",
-                                "حُفظ طلب التفعيل الأصلي. راجعه وأرسله صراحةً ضمن الطلبات المحفوظة؛ لم يُرسل أي تفعيل هنا.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
                             refreshPending = true
                         }
                         is LocalStageResult.Uncertain -> {
-                            review = null; completed = null; notice = LocalText("Staging is uncertain. Recover the original saved operation ${result.operationId.value}; never replace its CAS or identity.",
-                                "حفظ الطلب غير مؤكد. استعد العملية الأصلية ${result.operationId.value}؛ لا تستبدل إصدارها المتوقع أو هويتها.")
+                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
                             refreshPending = true
                         }
                         is LocalStageResult.NotStaged -> unavailable(result.problem)
                     }
                 } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(label("Stage separate employee activation — not submit", "حفظ طلب تفعيل الموظف المنفصل — دون إرسال"))
+                    Text(posResolvedText(language, Res.string.pos_admin_stage_separate_employee_activation_n_en, Res.string.pos_admin_stage_separate_employee_activation_n_ar))
                 }
             }
             if (editor == null && review == null && completed == null) status?.references?.let { references ->
@@ -305,8 +294,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Previous", "السابق")) }
-                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(label("Next", "التالي")) }
+                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar)) }
+                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar)) }
                 }
             }
         }
@@ -334,17 +323,16 @@ private fun String.toIntStrict(): Int { require(matches(Regex("[1-9][0-9]*"))); 
 @Composable
 private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean, change: (ReturnRightsEditor) -> Unit) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
     fun rule(index: Int, value: ReturnRightsRuleEditor) { change(input.copy(rules = input.rules.mapIndexed { i, r -> if (i == index) value else r })) }
-    PublicationField(input.policy, label("Policy ID — explicit existing/new UUID", "معرف السياسة — UUID صريح قائم أو جديد"), enabled) { change(input.copy(policy = it)) }
-    PublicationField(input.revision, label("Company revision — explicit decimal integer", "مراجعة الشركة — عدد عشري صريح"), enabled) { change(input.copy(revision = it)) }
-    PublicationField(input.source, label("Documentary HTTPS source — not fetched", "المصدر الوثائقي HTTPS — لا يُجلب"), enabled) { change(input.copy(source = it)) }
-    PublicationField(input.accessDate, label("Source access date (YYYY-MM-DD), NOT customer receipt", "تاريخ الاطلاع (YYYY-MM-DD)، وليس استلام العميل"), enabled) { change(input.copy(accessDate = it)) }
-    PublicationField(input.english, label("Continuing-rights notice — English", "إشعار الحقوق المستمرة — الإنجليزية"), enabled) { change(input.copy(english = it)) }
-    PublicationField(input.arabic, label("Continuing-rights notice — Arabic", "إشعار الحقوق المستمرة — العربية"), enabled) { change(input.copy(arabic = it)) }
+    PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
+    PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled) { change(input.copy(revision = it)) }
+    PublicationField(input.source, posText(Res.string.pos_admin_documentary_https_source_not_fetched_en, Res.string.pos_admin_documentary_https_source_not_fetched_ar), enabled) { change(input.copy(source = it)) }
+    PublicationField(input.accessDate, posText(Res.string.pos_admin_source_access_date_yyyy_mm_dd_not_cu_en, Res.string.pos_admin_source_access_date_yyyy_mm_dd_not_cu_ar), enabled) { change(input.copy(accessDate = it)) }
+    PublicationField(input.english, posText(Res.string.pos_admin_continuing_rights_notice_english_en, Res.string.pos_admin_continuing_rights_notice_english_ar), enabled) { change(input.copy(english = it)) }
+    PublicationField(input.arabic, posText(Res.string.pos_admin_continuing_rights_notice_arabic_en, Res.string.pos_admin_continuing_rights_notice_arabic_ar), enabled) { change(input.copy(arabic = it)) }
     input.rules.forEachIndexed { index, row ->
-        Text(label("Rule ${index + 1}", "القاعدة ${index + 1}"), style = MaterialTheme.typography.titleSmall)
-        PublicationField(row.category, label("Exact category code", "رمز الفئة الدقيق"), enabled) { rule(index, row.copy(category = it)) }
+        Text(posResolvedText(language, Res.string.pos_admin_rule_en, Res.string.pos_admin_rule_ar, index + 1), style = MaterialTheme.typography.titleSmall)
+        PublicationField(row.category, posResolvedText(language, Res.string.pos_admin_exact_category_code_en, Res.string.pos_admin_exact_category_code_ar), enabled) { rule(index, row.copy(category = it)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LocalReturnRightsPublicationReason.entries.forEach { reason ->
                 FilterChip(row.reason == reason, onClick = { if (enabled) rule(index, row.copy(reason = reason)) }, enabled = enabled,
@@ -357,21 +345,21 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
                     label = { Text(language.text(treatment.authoringLabel())) }, modifier = Modifier.touchTarget())
             }
         }
-        PublicationField(row.window, label("Receipt window days; blank = not specified", "مهلة الاستلام بالأيام؛ فارغ = غير محدد"), enabled) { rule(index, row.copy(window = it)) }
-        PublicationField(row.resolution, label("Covered resolution days; blank = not specified", "مهلة المعالجة المشمولة؛ فارغ = غير محدد"), enabled) { rule(index, row.copy(resolution = it)) }
+        PublicationField(row.window, posResolvedText(language, Res.string.pos_admin_receipt_window_days_blank_not_specif_en, Res.string.pos_admin_receipt_window_days_blank_not_specif_ar), enabled) { rule(index, row.copy(window = it)) }
+        PublicationField(row.resolution, posResolvedText(language, Res.string.pos_admin_covered_resolution_days_blank_not_sp_en, Res.string.pos_admin_covered_resolution_days_blank_not_sp_ar), enabled) { rule(index, row.copy(resolution = it)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(row.exception == null, onClick = { if (enabled) rule(index, row.copy(exception = null)) }, enabled = enabled,
-                label = { Text(label("No exception specified", "لم يُحدد استثناء")) }, modifier = Modifier.touchTarget())
+                label = { Text(posText(Res.string.pos_admin_no_exception_specified_en, Res.string.pos_admin_no_exception_specified_ar)) }, modifier = Modifier.touchTarget())
             LocalReturnRightsPublicationException.entries.forEach { basis ->
                 FilterChip(row.exception == basis, onClick = { if (enabled) rule(index, row.copy(exception = basis)) }, enabled = enabled,
                     label = { Text(language.text(basis.authoringLabel())) }, modifier = Modifier.touchTarget())
             }
         }
         if (input.rules.size > 1) OutlinedButton(onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
-            enabled = enabled, modifier = Modifier.touchTarget()) { Text(label("Remove rule", "حذف القاعدة")) }
+            enabled = enabled, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar)) }
     }
     OutlinedButton(onClick = { if (enabled && input.rules.size < 128) change(input.copy(rules = input.rules + ReturnRightsRuleEditor())) },
-        enabled = enabled && input.rules.size < 128, modifier = Modifier.touchTarget()) { Text(label("Add category/reason rule", "إضافة قاعدة فئة وسبب")) }
+        enabled = enabled && input.rules.size < 128, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_add_category_reason_rule_en, Res.string.pos_admin_add_category_reason_rule_ar)) }
 }
 
 @Composable
@@ -383,9 +371,8 @@ private fun PublicationField(value: String, title: String, enabled: Boolean, cha
 @Composable
 private fun ReturnRightsPreview(preview: LocalReturnRightsPublicationPreview) {
     val language = LocalAppLanguage.current
-    fun label(en: String, ar: String) = language.text(LocalText(en, ar))
     val definition = preview.definition
-    Text(label("Exact retained documentary review", "مراجعة وثائقية محفوظة دقيقة"), style = MaterialTheme.typography.titleSmall)
+    Text(posText(Res.string.pos_admin_exact_retained_documentary_review_en, Res.string.pos_admin_exact_retained_documentary_review_ar), style = MaterialTheme.typography.titleSmall)
     Text("${preview.companyId.value} / ${definition.policyId.value} / ${definition.companyRevision.value}")
     Text(definition.publicationId.value)
     Text("${definition.jurisdictionCode} / ${definition.legalSourceUri} / ${definition.legalSourceAccessDate}")
@@ -393,34 +380,33 @@ private fun ReturnRightsPreview(preview: LocalReturnRightsPublicationPreview) {
     Text(definition.continuingRights.arabic)
     definition.rules.forEach { row ->
         Text("${row.categoryCode} / ${language.text(row.reason.authoringLabel())} / ${language.text(row.treatment.authoringLabel())}")
-        Text(label("Receipt days: ${row.receiptWindowDays ?: "Not specified"}; resolution days: ${row.coveredResolutionDays ?: "Not specified"}",
-            "أيام الاستلام: ${row.receiptWindowDays ?: "غير محدد"}؛ أيام المعالجة: ${row.coveredResolutionDays ?: "غير محدد"}"))
-        Text(label("Exception: ", "الاستثناء: ") + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
-            ?: label("Not specified", "غير محدد")))
+        Text(posResolvedText(language, Res.string.pos_admin_receipt_days_resolution_days_en, Res.string.pos_admin_receipt_days_resolution_days_ar, row.receiptWindowDays ?: "Not specified", row.coveredResolutionDays ?: "Not specified", row.receiptWindowDays ?: "غير محدد", row.coveredResolutionDays ?: "غير محدد"))
+        Text(posResolvedText(language, Res.string.pos_admin_exception_en, Res.string.pos_admin_exception_ar) + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
+            ?: posResolvedText(language, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)))
     }
 }
 
 private fun LocalReturnRightsPublicationReason.authoringLabel(): LocalText = when (this) {
-    LocalReturnRightsPublicationReason.CHANGE_OF_MIND -> LocalText("Change of mind", "العدول عن الشراء")
-    LocalReturnRightsPublicationReason.WRONG_SUPPLIED_ITEM -> LocalText("Wrong supplied item", "توريد صنف خاطئ")
-    LocalReturnRightsPublicationReason.DEFECTIVE_OR_DAMAGED -> LocalText("Defective or damaged", "معيب أو تالف")
-    LocalReturnRightsPublicationReason.MERCHANT_PREPARATION_ERROR -> LocalText("Merchant preparation error", "خطأ تجهيز من التاجر")
-    LocalReturnRightsPublicationReason.QUALITY_COMPLAINT -> LocalText("Quality complaint", "شكوى جودة")
-    LocalReturnRightsPublicationReason.FAILED_DELIVERY -> LocalText("Failed delivery", "فشل التسليم")
-    LocalReturnRightsPublicationReason.UNPERFORMED_SERVICE -> LocalText("Unperformed service", "خدمة لم تُنفذ")
+    LocalReturnRightsPublicationReason.CHANGE_OF_MIND -> posLocalText(Res.string.pos_admin_change_of_mind_en, Res.string.pos_admin_change_of_mind_ar)
+    LocalReturnRightsPublicationReason.WRONG_SUPPLIED_ITEM -> posLocalText(Res.string.pos_admin_wrong_supplied_item_en, Res.string.pos_admin_wrong_supplied_item_ar)
+    LocalReturnRightsPublicationReason.DEFECTIVE_OR_DAMAGED -> posLocalText(Res.string.pos_admin_defective_or_damaged_en, Res.string.pos_admin_defective_or_damaged_ar)
+    LocalReturnRightsPublicationReason.MERCHANT_PREPARATION_ERROR -> posLocalText(Res.string.pos_admin_merchant_preparation_error_en, Res.string.pos_admin_merchant_preparation_error_ar)
+    LocalReturnRightsPublicationReason.QUALITY_COMPLAINT -> posLocalText(Res.string.pos_admin_quality_complaint_en, Res.string.pos_admin_quality_complaint_ar)
+    LocalReturnRightsPublicationReason.FAILED_DELIVERY -> posLocalText(Res.string.pos_admin_failed_delivery_en, Res.string.pos_admin_failed_delivery_ar)
+    LocalReturnRightsPublicationReason.UNPERFORMED_SERVICE -> posLocalText(Res.string.pos_admin_unperformed_service_en, Res.string.pos_admin_unperformed_service_ar)
 }
 private fun LocalReturnRightsPublicationTreatment.authoringLabel(): LocalText = when (this) {
-    LocalReturnRightsPublicationTreatment.RECEIPT_WINDOW -> LocalText("Receipt window", "مهلة من استلام العميل")
-    LocalReturnRightsPublicationTreatment.CATEGORY_EXCEPTION_REVIEW -> LocalText("Category exception review", "مراجعة استثناء الفئة")
-    LocalReturnRightsPublicationTreatment.EVIDENCE_OR_POLICY_REVIEW -> LocalText("Evidence or policy review", "مراجعة الأدلة أو السياسة")
+    LocalReturnRightsPublicationTreatment.RECEIPT_WINDOW -> posLocalText(Res.string.pos_admin_receipt_window_en, Res.string.pos_admin_receipt_window_ar)
+    LocalReturnRightsPublicationTreatment.CATEGORY_EXCEPTION_REVIEW -> posLocalText(Res.string.pos_admin_category_exception_review_en, Res.string.pos_admin_category_exception_review_ar)
+    LocalReturnRightsPublicationTreatment.EVIDENCE_OR_POLICY_REVIEW -> posLocalText(Res.string.pos_admin_evidence_or_policy_review_en, Res.string.pos_admin_evidence_or_policy_review_ar)
 }
 private fun LocalReturnRightsPublicationException.authoringLabel(): LocalText = when (this) {
-    LocalReturnRightsPublicationException.PERISHABLE_OR_PREPARED_FOOD -> LocalText("Perishable or prepared food", "طعام سريع التلف أو مُجهز")
-    LocalReturnRightsPublicationException.CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS -> LocalText("Correctly supplied customer-specified goods", "سلع حسب طلب العميل وردت بصورة صحيحة")
-    LocalReturnRightsPublicationException.VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING -> LocalText("Verified opened hygiene-sensitive packaging", "عبوة حساسة صحيًا ثبت فتحها")
+    LocalReturnRightsPublicationException.PERISHABLE_OR_PREPARED_FOOD -> posLocalText(Res.string.pos_admin_perishable_or_prepared_food_en, Res.string.pos_admin_perishable_or_prepared_food_ar)
+    LocalReturnRightsPublicationException.CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS -> posLocalText(Res.string.pos_admin_correctly_supplied_customer_specifie_en, Res.string.pos_admin_correctly_supplied_customer_specifie_ar)
+    LocalReturnRightsPublicationException.VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING -> posLocalText(Res.string.pos_admin_verified_opened_hygiene_sensitive_pa_en, Res.string.pos_admin_verified_opened_hygiene_sensitive_pa_ar)
 }
 private fun com.ukkera.pos.security.CompanyBusinessPublicationPhase.authoringLabel(): LocalText = when (this) {
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> LocalText("Prepared", "اقتراح محفوظ")
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> LocalText("Signing outcome uncertain", "نتيجة التوقيع غير مؤكدة")
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> LocalText("Signing completed", "اكتمل التوقيع")
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
+    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
 }

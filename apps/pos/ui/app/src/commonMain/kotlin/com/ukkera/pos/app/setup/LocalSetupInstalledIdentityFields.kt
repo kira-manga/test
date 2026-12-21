@@ -12,6 +12,11 @@ import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsPackagedAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsPackagedServiceIdentityV2
 import com.ukkera.pos.security.SelfOwnedWindowsServiceIdentityV2
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.posResolvedText
 
 /** Bilingual label/value pair for rendering native/installed application identity DATA. */
 internal data class LocalSetupInstalledIdentityField(
@@ -52,10 +57,10 @@ internal fun androidInstalledApplicationFields(
     apkSignerSha256: String,
     androidIdCommitment: String,
 ): List<LocalSetupInstalledIdentityField> = listOf(
-    LocalSetupInstalledIdentityField("Installed application ID", "معرّف التطبيق المثبت", applicationId),
-    LocalSetupInstalledIdentityField("Installed application UID", "معرّف مستخدم التطبيق المثبت", applicationUid.toString()),
-    LocalSetupInstalledIdentityField("Installed APK signer SHA-256", "بصمة SHA-256 لموقّع APK المثبت", apkSignerSha256),
-    LocalSetupInstalledIdentityField("Original Android ID commitment", "التزام معرّف Android الأصلي", androidIdCommitment),
+    LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_application_id_en, Res.string.pos_setup_installed_application_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_application_id_en, Res.string.pos_setup_installed_application_id_ar), applicationId),
+    LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_application_uid_en, Res.string.pos_setup_installed_application_uid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_application_uid_en, Res.string.pos_setup_installed_application_uid_ar), applicationUid.toString()),
+    LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_apk_signer_sha_256_en, Res.string.pos_setup_installed_apk_signer_sha_256_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_apk_signer_sha_256_en, Res.string.pos_setup_installed_apk_signer_sha_256_ar), apkSignerSha256),
+    LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_original_android_id_commitment_en, Res.string.pos_setup_original_android_id_commitment_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_original_android_id_commitment_en, Res.string.pos_setup_original_android_id_commitment_ar), androidIdCommitment),
 )
 
 /** Exhaustive review fields for every [SelfOwnedInstalledIdentityTargetV2] platform variant. */
@@ -65,55 +70,55 @@ internal fun installedIdentityTargetFields(
 ): List<LocalSetupInstalledIdentityField> {
     fun field(en: String, ar: String, value: String): LocalSetupInstalledIdentityField =
         if (masterPrefix) {
-            LocalSetupInstalledIdentityField("Master $en", "$ar للجهاز الرئيسي", value)
+            LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), value)
         } else {
             LocalSetupInstalledIdentityField(en.replaceFirstChar { it.uppercaseChar() }, ar, value)
         }
-    val kindField = field("installed identity kind", "نوع الهوية المثبتة", target.kind.name)
+    val kindField = field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar), target.kind.name)
     return when (target) {
         is SelfOwnedWindowsPackagedAppIdentityV2 -> listOf(
             kindField,
-            field("Windows package family", "عائلة حزمة Windows", target.packageFamilyName),
-            field("Windows application user model ID", "معرّف نموذج مستخدم تطبيق Windows", target.applicationUserModelId),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_package_family_en, Res.string.pos_setup_windows_package_family_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_package_family_en, Res.string.pos_setup_windows_package_family_ar), target.packageFamilyName),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_application_user_model_id_en, Res.string.pos_setup_windows_application_user_model_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_application_user_model_id_en, Res.string.pos_setup_windows_application_user_model_id_ar), target.applicationUserModelId),
         )
         is SelfOwnedWindowsPackagedServiceIdentityV2 -> listOf(
             kindField,
-            field("Windows package family", "عائلة حزمة Windows", target.packageFamilyName),
-            field("Windows application user model ID", "معرّف نموذج مستخدم تطبيق Windows", target.applicationUserModelId),
-            field("Windows service SID", "معرّف أمان خدمة Windows", target.serviceSid),
-            field("Windows service account SID", "معرّف أمان حساب خدمة Windows", target.serviceAccountSid),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_package_family_en, Res.string.pos_setup_windows_package_family_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_package_family_en, Res.string.pos_setup_windows_package_family_ar), target.packageFamilyName),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_application_user_model_id_en, Res.string.pos_setup_windows_application_user_model_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_application_user_model_id_en, Res.string.pos_setup_windows_application_user_model_id_ar), target.applicationUserModelId),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_service_sid_en, Res.string.pos_setup_windows_service_sid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_service_sid_en, Res.string.pos_setup_windows_service_sid_ar), target.serviceSid),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_service_account_sid_en, Res.string.pos_setup_windows_service_account_sid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_service_account_sid_en, Res.string.pos_setup_windows_service_account_sid_ar), target.serviceAccountSid),
         )
         is SelfOwnedWindowsServiceIdentityV2 -> listOf(
             kindField,
-            field("Windows service SID", "معرّف أمان خدمة Windows", target.serviceSid),
-            field("Windows service account SID", "معرّف أمان حساب خدمة Windows", target.serviceAccountSid),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_service_sid_en, Res.string.pos_setup_windows_service_sid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_service_sid_en, Res.string.pos_setup_windows_service_sid_ar), target.serviceSid),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_windows_service_account_sid_en, Res.string.pos_setup_windows_service_account_sid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_windows_service_account_sid_en, Res.string.pos_setup_windows_service_account_sid_ar), target.serviceAccountSid),
         )
         is SelfOwnedMacUiIdentityV2 -> listOf(
             kindField,
-            field("macOS signing identifier", "معرّف توقيع macOS", target.signingIdentifier),
-            field("macOS team identifier", "معرّف فريق macOS", target.teamIdentifier),
-            field("macOS designated requirement SHA-256", "بصمة المتطلب المعيّن لـ macOS", target.designatedRequirementSha256),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_signing_identifier_en, Res.string.pos_setup_macos_signing_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_signing_identifier_en, Res.string.pos_setup_macos_signing_identifier_ar), target.signingIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_team_identifier_en, Res.string.pos_setup_macos_team_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_team_identifier_en, Res.string.pos_setup_macos_team_identifier_ar), target.teamIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_designated_requirement_sha_256_en, Res.string.pos_setup_macos_designated_requirement_sha_256_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_designated_requirement_sha_256_en, Res.string.pos_setup_macos_designated_requirement_sha_256_ar), target.designatedRequirementSha256),
         )
         is SelfOwnedMacServiceIdentityV2 -> listOf(
             kindField,
-            field("macOS signing identifier", "معرّف توقيع macOS", target.signingIdentifier),
-            field("macOS team identifier", "معرّف فريق macOS", target.teamIdentifier),
-            field("macOS designated requirement SHA-256", "بصمة المتطلب المعيّن لـ macOS", target.designatedRequirementSha256),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_signing_identifier_en, Res.string.pos_setup_macos_signing_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_signing_identifier_en, Res.string.pos_setup_macos_signing_identifier_ar), target.signingIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_team_identifier_en, Res.string.pos_setup_macos_team_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_team_identifier_en, Res.string.pos_setup_macos_team_identifier_ar), target.teamIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_macos_designated_requirement_sha_256_en, Res.string.pos_setup_macos_designated_requirement_sha_256_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_macos_designated_requirement_sha_256_en, Res.string.pos_setup_macos_designated_requirement_sha_256_ar), target.designatedRequirementSha256),
         )
         is SelfOwnedIosActiveAppIdentityV2 -> listOf(
             kindField,
-            field("iOS bundle identifier", "معرّف حزمة iOS", target.bundleIdentifier),
-            field("iOS app ID group", "مجموعة معرّف تطبيق iOS", target.appIdGroup),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_ios_bundle_identifier_en, Res.string.pos_setup_ios_bundle_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_ios_bundle_identifier_en, Res.string.pos_setup_ios_bundle_identifier_ar), target.bundleIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_ios_app_id_group_en, Res.string.pos_setup_ios_app_id_group_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_ios_app_id_group_en, Res.string.pos_setup_ios_app_id_group_ar), target.appIdGroup),
         )
         is SelfOwnedLinuxUiIdentityV2 -> listOf(
             kindField,
-            field("Linux application identifier", "معرّف تطبيق Linux", target.signingIdentifier),
-            field("Linux user UID", "معرّف مستخدم Linux", target.uid.toString()),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_linux_application_identifier_en, Res.string.pos_setup_linux_application_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_linux_application_identifier_en, Res.string.pos_setup_linux_application_identifier_ar), target.signingIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_linux_user_uid_en, Res.string.pos_setup_linux_user_uid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_linux_user_uid_en, Res.string.pos_setup_linux_user_uid_ar), target.uid.toString()),
         )
         is SelfOwnedLinuxServiceIdentityV2 -> listOf(
             kindField,
-            field("Linux service identifier", "معرّف خدمة Linux", target.signingIdentifier),
-            field("Linux service UID", "معرّف مستخدم خدمة Linux", target.uid.toString()),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_linux_service_identifier_en, Res.string.pos_setup_linux_service_identifier_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_linux_service_identifier_en, Res.string.pos_setup_linux_service_identifier_ar), target.signingIdentifier),
+            field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_linux_service_uid_en, Res.string.pos_setup_linux_service_uid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_linux_service_uid_en, Res.string.pos_setup_linux_service_uid_ar), target.uid.toString()),
         )
     }
 }
@@ -121,6 +126,6 @@ internal fun installedIdentityTargetFields(
 @Composable
 internal fun InstalledIdentityFields(fields: List<LocalSetupInstalledIdentityField>) {
     fields.forEach { field ->
-        ReviewField(t(field.englishLabel, field.arabicLabel), field.value)
+        ReviewField(LocalAppLanguage.current.text(LocalText(field.englishLabel, field.arabicLabel)), field.value)
     }
 }

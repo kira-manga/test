@@ -13,95 +13,87 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
 /** Separate accepted FOOD liability and same-paying-cashier reads; no supervisor/retail alias. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FoodRefundPhysicalReadPanel(state: LocalRetailWorkspace, controller: LocalRetailPhysicalController,
     token: NavigationToken, enabled: Boolean) {
-    SectionHeading(retailText("Current accepted FOOD liability", "التزام رد الطعام المقبول الحالي"))
-    state.foodRefundId?.let { IdentifierText(retailText("Accepted refund", "الرد المقبول"), it.value) }
+    SectionHeading(posText(Res.string.pos_food_current_accepted_food_liability_en, Res.string.pos_food_current_accepted_food_liability_ar))
+    state.foodRefundId?.let { IdentifierText(posText(Res.string.pos_food_accepted_refund_en, Res.string.pos_food_accepted_refund_ar), it.value) }
     OutlinedButton(onClick = { controller.loadFoodRefund(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-        Text(retailText("Read actual accepted dues and own existing attempts", "قراءة المستحقات المقبولة الفعلية والمحاولات الأصلية الخاصة"))
+        Text(posText(Res.string.pos_food_read_actual_accepted_dues_and_own_ex_en, Res.string.pos_food_read_actual_accepted_dues_and_own_ex_ar))
     }
     state.foodRefund?.let { context ->
-        IdentifierText(retailText("Original FOOD order", "طلب الطعام الأصلي"), context.orderId.value)
-        Text(retailText("Original quoted total (not refund value): ${retailMoney(context.originalQuotedTotal)}",
-            "إجمالي التسعير الأصلي — ليس قيمة الرد: ${retailMoney(context.originalQuotedTotal)}"))
-        Text(retailText("Actual collected tender: ${retailMoney(context.collected)} · Recorded refunds: ${retailMoney(context.refunded)} · Due: ${retailMoney(context.due)}",
-            "وسيلة الدفع المحصلة فعليًا: ${retailMoney(context.collected)} · الرد المسجل: ${retailMoney(context.refunded)} · المستحق: ${retailMoney(context.due)}"))
-        if (context.dues.isEmpty()) Notice(retailText("No actual-tender due is present in this complete read. This does not remove any native or audit evidence.",
-            "لا يوجد مستحق بوسيلة دفع فعلية في هذه القراءة الكاملة. لا يُحذف أي دليل أصلي أو تدقيقي."))
+        IdentifierText(posText(Res.string.pos_food_original_food_order_en, Res.string.pos_food_original_food_order_ar), context.orderId.value)
+        Text(posText(Res.string.pos_food_original_quoted_total_not_refund_val_en, Res.string.pos_food_original_quoted_total_not_refund_val_ar, retailMoney(context.originalQuotedTotal)))
+        Text(posText(Res.string.pos_food_actual_collected_tender_recorded_ref_en, Res.string.pos_food_actual_collected_tender_recorded_ref_ar, retailMoney(context.collected), retailMoney(context.refunded), retailMoney(context.due)))
+        if (context.dues.isEmpty()) Notice(posText(Res.string.pos_food_no_actual_tender_due_is_present_in_t_en, Res.string.pos_food_no_actual_tender_due_is_present_in_t_ar))
         context.dues.forEach { due -> key(due.originalPaymentId.value) {
-            IdentifierText(retailText("Authentic original payment", "الدفع الأصلي الموثوق"), due.originalPaymentId.value)
+            IdentifierText(posText(Res.string.pos_food_authentic_original_payment_en, Res.string.pos_food_authentic_original_payment_ar), due.originalPaymentId.value)
             Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069", style = MaterialTheme.typography.titleMedium)
-            if (due.unresolved) Notice(retailText("An earlier payout attempt is unresolved. Do not pay again; recover that original attempt.",
-                "محاولة رد سابقة غير محسومة. لا تدفع مجددًا؛ استرد تلك المحاولة الأصلية."), caution = true)
-            if (due.tender != "CASH") Notice(retailText("This first lane supports authentic original CASH only. Alternative tender authority remains unavailable.",
-                "يدعم هذا المسار الأول النقدية الأصلية الموثوقة فقط. تظل سلطة وسيلة الدفع البديلة غير متاحة."), caution = true)
+            if (due.unresolved) Notice(posText(Res.string.pos_food_an_earlier_payout_attempt_is_unresol_en, Res.string.pos_food_an_earlier_payout_attempt_is_unresol_ar), caution = true)
+            if (due.tender != "CASH") Notice(posText(Res.string.pos_food_this_first_lane_supports_authentic_o_en, Res.string.pos_food_this_first_lane_supports_authentic_o_ar), caution = true)
             OutlinedButton(onClick = { controller.prepareFoodRefund(due.originalPaymentId, token) },
                 enabled = enabled && !due.unresolved && due.tender == "CASH", modifier = Modifier.touchTarget()) {
-                Text(retailText("Prepare one refund of this actual due — not an instruction", "إعداد رد واحد لهذا المستحق الفعلي — ليس تعليمات حركة"))
+                Text(posText(Res.string.pos_food_prepare_one_refund_of_this_actual_du_en, Res.string.pos_food_prepare_one_refund_of_this_actual_du_ar))
             }
         } }
         context.ownRecoveries.forEach { recovery -> key(recovery.attemptId.value) {
-            IdentifierText(retailText("Own existing payout attempt", "محاولة الرد الأصلية الخاصة"), recovery.attemptId.value)
-            IdentifierText(retailText("Original paying session", "جلسة الدفع الأصلية"), recovery.cashSessionId.value)
-            IdentifierText(retailText("Original observation ID", "معرف الإفادة الأصلية"), recovery.recordingOperationId.value)
-            IdentifierText(retailText("Fixed resolution ID", "معرف التسوية الثابت"), recovery.resolutionOperationId.value)
+            IdentifierText(posText(Res.string.pos_food_own_existing_payout_attempt_en, Res.string.pos_food_own_existing_payout_attempt_ar), recovery.attemptId.value)
+            IdentifierText(posText(Res.string.pos_food_original_paying_session_en, Res.string.pos_food_original_paying_session_ar), recovery.cashSessionId.value)
+            IdentifierText(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), recovery.recordingOperationId.value)
+            IdentifierText(posText(Res.string.pos_food_fixed_resolution_id_en, Res.string.pos_food_fixed_resolution_id_ar), recovery.resolutionOperationId.value)
             Text("\u2066${retailMoney(recovery.amount)} · ${recovery.status}\u2069")
             OutlinedButton(onClick = { controller.recoverFoodRefund(recovery, token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(retailText("Read this exact attempt — never repeat payout/capture", "قراءة هذه المحاولة الدقيقة — دون تكرار الدفع أو التسجيل"))
+                Text(posText(Res.string.pos_food_read_this_exact_attempt_never_repeat_en, Res.string.pos_food_read_this_exact_attempt_never_repeat_ar))
             }
         } }
-        if (context.dues.any { it.unresolved } && context.ownRecoveries.isEmpty()) Notice(retailText(
-            "No genuine own native-slot selector is available here. Another payer's custody or older unsupported recording stays held; never manufacture IDs or start a replacement payout.",
-            "لا يتاح هنا محدد أصلي موثوق خاص لخانة التخزين. تظل عهدة موظف آخر أو التسجيل القديم غير المدعوم معلقة؛ لا تختلق معرفات أو تبدأ ردًا بديلًا."), caution = true)
+        if (context.dues.any { it.unresolved } && context.ownRecoveries.isEmpty()) Notice(posText(Res.string.pos_food_no_genuine_own_native_slot_selector_en, Res.string.pos_food_no_genuine_own_native_slot_selector_ar), caution = true)
     }
-    SectionHeading(retailText("Own FOOD payout pending — separate replacing pages", "معلقات رد الطعام الخاصة — صفحات مستقلة تستبدل المعروضة"))
+    SectionHeading(posText(Res.string.pos_food_own_food_payout_pending_separate_rep_en, Res.string.pos_food_own_food_payout_pending_separate_rep_ar))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { controller.loadPending(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read own ORIGINAL payout pending", "قراءة أصول الرد المعلقة الخاصة"))
+            Text(posText(Res.string.pos_food_read_own_original_payout_pending_en, Res.string.pos_food_read_own_original_payout_pending_ar))
         }
         OutlinedButton(onClick = { controller.loadPending(token, resolutions = true) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read own RESOLUTION payout pending", "قراءة تسويات الرد المعلقة الخاصة"))
+            Text(posText(Res.string.pos_food_read_own_resolution_payout_pending_en, Res.string.pos_food_read_own_resolution_payout_pending_ar))
         }
         if (state.nextFactAfter != null) OutlinedButton(onClick = { controller.loadPending(token, next = true) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Next page of this same scan", "الصفحة التالية للمسح نفسه"))
+            Text(posText(Res.string.pos_food_next_page_of_this_same_scan_en, Res.string.pos_food_next_page_of_this_same_scan_ar))
         }
     }
-    if (state.pendingLoaded) Text(retailText("These are own payout facts only. The actual underlying cursor is preserved even for an empty filtered page; absence is not permission to pay again.",
-        "هذه إفادات رد خاصة فقط. يُحفظ مؤشر المسح الفعلي حتى للصفحة المصفاة الفارغة؛ لا يجيز الغياب الدفع مجددًا."))
+    if (state.pendingLoaded) Text(posText(Res.string.pos_food_these_are_own_payout_facts_only_the_en, Res.string.pos_food_these_are_own_payout_facts_only_the_ar))
     state.facts.forEach { value -> key(value.recordingOperationId?.value ?: value.operationId.value) {
         RetailProgress(value)
         RetailApplicationAction(value, controller, token, enabled)
         OutlinedButton(onClick = { controller.readFoodRefundOriginalOf(value, token) },
             enabled = enabled && controller.canPrepareOwnApplication(value), modifier = Modifier.touchTarget()) {
-            Text(retailText("Read its own immutable ORIGINAL — no supervisor audit", "قراءة الأصل الثابت الخاص — دون تدقيق مشرف"))
+            Text(posText(Res.string.pos_food_read_its_own_immutable_original_no_s_en, Res.string.pos_food_read_its_own_immutable_original_no_s_ar))
         }
     } }
-    SectionHeading(retailText("Same-ID recovery / same-paying-cashier original read", "استرداد بنفس المعرف وقراءة الأصل للموظف الدافع نفسه"))
-    RetailInput(state.recoveryId, retailText("Existing FOOD payout fact or saved operation ID", "معرف إفادة رد طعام موجودة أو عملية محفوظة"), enabled) {
+    SectionHeading(posText(Res.string.pos_food_same_id_recovery_same_paying_cashier_en, Res.string.pos_food_same_id_recovery_same_paying_cashier_ar))
+    RetailInput(state.recoveryId, posText(Res.string.pos_food_existing_food_payout_fact_or_saved_o_en, Res.string.pos_food_existing_food_payout_fact_or_saved_o_ar), enabled) {
         controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token)
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read own payout SQL progress only", "قراءة تقدم قاعدة البيانات للرد الخاص فقط"))
+            Text(posText(Res.string.pos_food_read_own_payout_sql_progress_only_en, Res.string.pos_food_read_own_payout_sql_progress_only_ar))
         }
         OutlinedButton(onClick = { controller.readFoodRefundOriginal(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read own immutable ORIGINAL for resolution", "قراءة الأصل الثابت الخاص للتسوية"))
+            Text(posText(Res.string.pos_food_read_own_immutable_original_for_reso_en, Res.string.pos_food_read_own_immutable_original_for_reso_ar))
         }
         if (state.foodRefundOriginalId != null) OutlinedButton(onClick = { controller.readFoodRefundOriginal(token, fresh = true) }, enabled = enabled,
-            modifier = Modifier.touchTarget()) { Text(retailText("Fresh read of the same ORIGINAL", "قراءة جديدة للأصل نفسه")) }
+            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_fresh_read_of_the_same_original_en, Res.string.pos_food_fresh_read_of_the_same_original_ar)) }
     }
     state.progress?.takeIf { controller.canPrepareOwnApplication(it) }?.let { value ->
         OutlinedButton(onClick = { controller.readFoodRefundOriginalOf(value, token) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(retailText("Read this progress's original paying-cashier fact", "قراءة إفادة الموظف الدافع الأصلية لهذا التقدم"))
+            Text(posText(Res.string.pos_food_read_this_progress_s_original_paying_en, Res.string.pos_food_read_this_progress_s_original_paying_ar))
         }
     }
     state.foodRefundOriginal?.let { selected ->
-        Notice(retailText("Authenticated own original-read DATA only: not a supervisor audit, instruction or takeover permission. Current paying custody and native retention are checked again on continuation.",
-            "بيانات قراءة أصل خاص موثوقة فقط: ليست تدقيق مشرف أو تعليمات حركة أو صلاحية استحواذ. تُفحص عهدة الدفع الحالية والحفظ الأصلي مجددًا عند المتابعة."))
+        Notice(posText(Res.string.pos_food_authenticated_own_original_read_data_en, Res.string.pos_food_authenticated_own_original_read_data_ar))
         RetailInstructionDetails(selected.display)
         RetailValues(selected.original.reviewValues)
         RetailApplicationAction(selected.original, controller, token, enabled)
@@ -111,13 +103,12 @@ internal fun FoodRefundPhysicalReadPanel(state: LocalRetailWorkspace, controller
             RetailApplicationAction(resolution, controller, token, enabled)
         }
         if (selected.original.originalUnknown && selected.resolution == null) {
-            Notice(retailText("Retain actual evidence about the OLD payout using its already reserved resolution ID. Never pay again. Apply the original UNKNOWN before applying the resolution; wrong amount/tender stays held.",
-                "احفظ الدليل الفعلي للرد السابق باستخدام معرف التسوية المحجوز بالفعل. لا تدفع مجددًا. طبق الأصل مجهول النتيجة قبل تطبيق التسوية؛ يظل اختلاف المبلغ أو الوسيلة معلقًا."), caution = true)
+            Notice(posText(Res.string.pos_food_retain_actual_evidence_about_the_old_en, Res.string.pos_food_retain_actual_evidence_about_the_old_ar), caution = true)
             RetailObservationEditor(selected.display, state.observation, enabled, resolution = true,
                 choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
                 confirm = { controller.confirmObservation(it, token) })
             Button(onClick = { controller.resolve(token) }, enabled = enabled && state.observation.confirmed, modifier = Modifier.touchTarget()) {
-                Text(retailText("Prepare same-cashier fixed-ID resolution — no new action", "إعداد تسوية الموظف نفسه بالمعرف الثابت — دون حركة جديدة"))
+                Text(posText(Res.string.pos_food_prepare_same_cashier_fixed_id_resolu_en, Res.string.pos_food_prepare_same_cashier_fixed_id_resolu_ar))
             }
         }
     }

@@ -1,0 +1,103 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.runtime.Composable
+import com.ukkera.pos.app.foodUnavailableReason
+import com.ukkera.pos.app.LocalRecordedDecision
+import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalSessionWorkspaceMode
+import com.ukkera.pos.app.invoiceUiAction
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.resources.*
+
+/** Areas are presentation grouping, never a replacement for the service's per-action policy. */
+internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED): List<LocalWorkflow> =
+    if (workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY || workspaceMode.invoiceUiAction() != null) {
+        if (area == AppArea.PURCHASING) listOf(LocalWorkflow.PURCHASING) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY) {
+        if (area == AppArea.SETUP) listOf(LocalWorkflow.SETUP) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY) {
+        if (area == AppArea.REPORTS) listOf(LocalWorkflow.REPORTS) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY) {
+        if (area == AppArea.STOCK) listOf(LocalWorkflow.INVENTORY) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) {
+        if (area == AppArea.ORDERS) listOf(LocalWorkflow.KITCHEN) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY ||
+        workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY ||
+        workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY) {
+        if (area == AppArea.ORDERS) listOf(LocalWorkflow.FOOD) else emptyList()
+    } else if (workspaceMode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY) {
+        when (area) {
+            AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
+            AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS)
+            else -> emptyList()
+        }
+    } else if (workspaceMode == LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY ||
+        workspaceMode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY) {
+        when (area) {
+            AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
+            AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS)
+            else -> emptyList()
+        }
+    } else when (area) {
+    AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
+    AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.FULFILLMENT, LocalWorkflow.EXCEPTIONS)
+    AppArea.DRAWER -> listOf(LocalWorkflow.CASH)
+    AppArea.STOCK -> listOf(LocalWorkflow.INVENTORY, LocalWorkflow.RECEIVING)
+    AppArea.CATALOG -> listOf(LocalWorkflow.CATALOG)
+    AppArea.PURCHASING -> listOf(LocalWorkflow.PURCHASING, LocalWorkflow.RECEIVING)
+    AppArea.REPORTS -> listOf(LocalWorkflow.REPORTS)
+    AppArea.PEOPLE -> listOf(LocalWorkflow.PEOPLE)
+    AppArea.DEVICES -> listOf(LocalWorkflow.DEVICES)
+    else -> listOf(LocalWorkflow.SETUP)
+}
+
+@Composable
+internal fun localProblem(problem: LocalServiceProblem): String = when (problem) {
+    LocalServiceProblem.NOT_CONFIGURED -> copy(Copy.LOCAL_NOT_CONFIGURED)
+    LocalServiceProblem.NOT_IMPLEMENTED -> copy(Copy.LOCAL_NOT_IMPLEMENTED)
+    LocalServiceProblem.DENIED -> copy(Copy.LOCAL_DENIED)
+    LocalServiceProblem.SESSION_ENDED -> copy(Copy.LOCAL_SESSION_ENDED)
+    LocalServiceProblem.UNAVAILABLE -> copy(Copy.LOCAL_UNAVAILABLE)
+    LocalServiceProblem.STORAGE_UNCERTAIN -> copy(Copy.LOCAL_STORAGE_UNCERTAIN)
+    LocalServiceProblem.INVALID_INPUT -> copy(Copy.LOCAL_INVALID_INPUT)
+    LocalServiceProblem.RETRY_LATER -> copy(Copy.LOCAL_RETRY_LATER)
+    LocalServiceProblem.RETURN_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_return_record_does_not_en, Res.string.pos_workflow_the_complete_return_record_does_not_ar)
+    LocalServiceProblem.RETURN_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_return_history_or_entitlement_ch_en, Res.string.pos_workflow_the_return_history_or_entitlement_ch_ar)
+    LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_purchasing_history_does_en, Res.string.pos_workflow_the_complete_purchasing_history_does_ar)
+    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> posText(Res.string.pos_workflow_the_invoice_match_source_is_unavaila_en, Res.string.pos_workflow_the_invoice_match_source_is_unavaila_ar)
+    LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
+    LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
+    LocalServiceProblem.REPORT_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_branch_read_revision_changed_thi_en, Res.string.pos_workflow_the_branch_read_revision_changed_thi_ar)
+    LocalServiceProblem.CASH_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_cash_session_revision_changed_re_en, Res.string.pos_workflow_the_cash_session_revision_changed_re_ar)
+    LocalServiceProblem.READ_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_shared_data_changed_the_view_is_en, Res.string.pos_workflow_the_shared_data_changed_the_view_is_ar)
+    LocalServiceProblem.READ_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
+}
+
+@Composable
+internal fun workflowTitle(workflow: LocalWorkflow): String = when (workflow) {
+    LocalWorkflow.CHECKOUT -> copy(Copy.CASHIER)
+    LocalWorkflow.ORDERS -> copy(Copy.ORDERS)
+    LocalWorkflow.CASH -> copy(Copy.DRAWER)
+    LocalWorkflow.CATALOG -> copy(Copy.CATALOG)
+    LocalWorkflow.RECEIVING -> copy(Copy.RECEIVING)
+    LocalWorkflow.INVENTORY -> copy(Copy.STOCK)
+    LocalWorkflow.PURCHASING -> copy(Copy.PURCHASING)
+    LocalWorkflow.KITCHEN -> copy(Copy.KITCHEN_WORKFLOW)
+    LocalWorkflow.FULFILLMENT -> copy(Copy.FULFILLMENT)
+    LocalWorkflow.EXCEPTIONS -> copy(Copy.EXCEPTIONS)
+    LocalWorkflow.REPORTS -> copy(Copy.REPORTS)
+    LocalWorkflow.PEOPLE -> copy(Copy.PEOPLE)
+    LocalWorkflow.DEVICES -> copy(Copy.DEVICES)
+    LocalWorkflow.SETUP -> copy(Copy.SETUP)
+    LocalWorkflow.FOOD -> foodCopy(FoodCopy.TITLE)
+    LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_returns_refunds_en, Res.string.pos_workflow_returns_refunds_ar)
+}
+
+@Composable
+internal fun recordedStatus(decision: LocalRecordedDecision): String = when (decision) {
+    LocalRecordedDecision.APPLIED -> copy(Copy.RECORDED_APPLIED)
+    LocalRecordedDecision.REJECTED -> copy(Copy.RECORDED_REJECTED)
+    LocalRecordedDecision.RECORDED_ONLY -> posText(Res.string.pos_workflow_recorded_review_the_exact_workflow_s_en, Res.string.pos_workflow_recorded_review_the_exact_workflow_s_ar)
+}

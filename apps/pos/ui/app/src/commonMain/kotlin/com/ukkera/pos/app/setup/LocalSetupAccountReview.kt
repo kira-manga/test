@@ -7,19 +7,21 @@ import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /** The same complete policy data presentation is used for first and later employees. */
 @Composable
 internal fun LocalSetupAccountIdentityReview(account: LocalAccountProvisioning) {
     val policy = account.policy
-    ReviewField(t("Employee ID", "معرّف الموظف"), account.actorId.value)
-    ReviewField(t("Employee login", "معرّف دخول الموظف"), account.login.value)
-    ReviewField(t("Admitted employee devices", "أجهزة الموظف المقبولة"),
+    ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), account.actorId.value)
+    ReviewField(posText(Res.string.pos_setup_employee_login_en, Res.string.pos_setup_employee_login_ar), account.login.value)
+    ReviewField(posText(Res.string.pos_setup_admitted_employee_devices_en, Res.string.pos_setup_admitted_employee_devices_ar),
         account.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
-    ReviewField(t("Policy actor", "صاحب السياسة"), policy.actorId.value)
-    ReviewField(t("Policy revision", "مراجعة السياسة"), policy.revision.value.toString())
+    ReviewField(posText(Res.string.pos_setup_policy_actor_en, Res.string.pos_setup_policy_actor_ar), policy.actorId.value)
+    ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), policy.revision.value.toString())
     ScopeDetails(policy.scope)
-    ReviewField(t("Complete grant count", "عدد الصلاحيات الكامل"), policy.grants.size.toString())
+    ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), policy.grants.size.toString())
 }
 
 @Composable

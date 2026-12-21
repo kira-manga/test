@@ -55,6 +55,7 @@ import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.resources.*
 
 /**
  * Explicit installed setup closure. Read values come only from protected production reads;
@@ -66,9 +67,8 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
     val controller = model.setupClosure(runtime, token, presentation.localAttachment)
     if (controller == null) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(t("Installed setup closure", "إغلاق الإعداد المثبت"))
-            Notice(t("The current authenticated local session or its attachment is unavailable. No setup result was read.",
-                "جلسة الموظف المحلية الموثقة أو ارتباطها غير متاح. لم تُقرأ أي نتيجة إعداد."), caution = true)
+            SectionHeading(posText(Res.string.pos_setup_installed_setup_closure_en, Res.string.pos_setup_installed_setup_closure_ar))
+            Notice(posText(Res.string.pos_setup_the_current_authenticated_local_sess_en, Res.string.pos_setup_the_current_authenticated_local_sess_ar), caution = true)
         }
         return
     }
@@ -96,16 +96,14 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
                 val checkpoints = state.checkpoints
                 if (state.checkpointProblem != null) item {
                     val problem = localProblem(state.checkpointProblem!!)
-                    Notice(t("Detailed checkpoints were not disclosed: $problem. Saved-result read authority alone does not disclose fiscal or opening details.",
-                        "لم تُكشف نقاط التحقق التفصيلية: $problem. صلاحية قراءة النتيجة المحفوظة وحدها لا تكشف التفاصيل المالية أو الافتتاحية."), caution = true)
+                    Notice(posText(Res.string.pos_setup_detailed_checkpoints_were_not_disclo_en, Res.string.pos_setup_detailed_checkpoints_were_not_disclo_ar, problem), caution = true)
                 }
                 if (checkpoints != null) {
                     item { ConfigurationSection(checkpoints, state, controller, token) }
                     item { CatalogImportSection(checkpoints, state, controller, token) }
                     item { OpeningSection(checkpoints, state, controller, token) }
                 } else if (state.checkpointProblem == null) item {
-                    Notice(t("No configuration, catalog-import or opening checkpoint is retained under this exact original yet.",
-                        "لا توجد نقطة تحقق تكوين أو استيراد كتالوج أو افتتاح محفوظة تحت هذا الأصل الدقيق بعد."))
+                    Notice(posText(Res.string.pos_setup_no_configuration_catalog_import_or_o_en, Res.string.pos_setup_no_configuration_catalog_import_or_o_ar))
                 }
             }
             item { state.lastRecorded?.let { RecordedNotice(it) } }
@@ -119,100 +117,89 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
 
 @Composable
 private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Installed setup acknowledgement, checkpoints and go-live",
-        "تأكيد الإعداد المثبت ونقاط التحقق وبدء العمل"),
-        t("Separate protected reads and actions for the actual saved installation. ACK is voluntary and is not required for go-live. Neither action installs, signs in, starts RUN, repairs or qualifies a native API.",
-            "قراءات وإجراءات محمية منفصلة للتثبيت المحفوظ الفعلي. التأكيد اختياري وليس شرطًا لبدء العمل. لا ينفذ أي منهما تثبيتًا أو تسجيل دخول أو بدء تشغيل أو إصلاحًا أو تأهيلًا لواجهة أصلية."))
+    SectionHeading(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar),
+        posText(Res.string.pos_setup_separate_protected_reads_and_actions_en, Res.string.pos_setup_separate_protected_reads_and_actions_ar))
     if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusPill(t("Saved-result read: SETUP_RESULT_READ", "قراءة النتيجة المحفوظة: SETUP_RESULT_READ"))
-        StatusPill(t("Checkpoints: SETUP_CHECKPOINTS_READ", "نقاط التحقق: SETUP_CHECKPOINTS_READ"), caution = true)
+        StatusPill(posText(Res.string.pos_setup_saved_result_read_setup_result_read_en, Res.string.pos_setup_saved_result_read_setup_result_read_ar))
+        StatusPill(posText(Res.string.pos_setup_checkpoints_setup_checkpoints_read_en, Res.string.pos_setup_checkpoints_setup_checkpoints_read_ar), caution = true)
         OutlinedButton(onClick = { controller.refresh(token) }, enabled = !state.busy, modifier = Modifier.touchTarget()) {
-            Text(t("Reload protected reads", "إعادة القراءة المحمية"))
+            Text(posText(Res.string.pos_setup_reload_protected_reads_en, Res.string.pos_setup_reload_protected_reads_ar))
         }
     }
 }
 
 @Composable
 private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Saved setup result", "نتيجة الإعداد المحفوظة"))
+    SectionHeading(posText(Res.string.pos_setup_saved_setup_result_en, Res.string.pos_setup_saved_setup_result_ar))
     if (state.resultProblem != null) {
-        Notice(t("No saved setup result was disclosed: ${localProblem(state.resultProblem)}. This is not proof that the installation is absent.",
-            "لم تُكشف نتيجة الإعداد المحفوظة: ${localProblem(state.resultProblem)}. هذا ليس دليلًا على غياب التثبيت."), caution = true)
+        Notice(posText(Res.string.pos_setup_no_saved_setup_result_was_disclosed_en, Res.string.pos_setup_no_saved_setup_result_was_disclosed_ar, localProblem(state.resultProblem)), caution = true)
     }
     val result = state.result
     if (result != null) {
         OriginalCard(result)
         PrerequisiteList(result)
     } else {
-        Notice(t("Saved facts are not disclosed. Each action uses its own current grant; the master checks the exact saved original and current prerequisites.",
-            "الحقائق المحفوظة غير مكشوفة. يستخدم كل إجراء صلاحيته الحالية المستقلة؛ ويتحقق الجهاز الرئيسي من الأصل المحفوظ الدقيق والشروط الحالية."))
+        Notice(posText(Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_en, Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_ar))
     }
     val ack = result?.acknowledgement
     var ackConfirmed by remember(result?.original?.installationId, ack?.operationId) { mutableStateOf(false) }
-    SectionHeading(t("Voluntary delivery acknowledgement", "تأكيد التسليم الاختياري"))
+    SectionHeading(posText(Res.string.pos_setup_voluntary_delivery_acknowledgement_en, Res.string.pos_setup_voluntary_delivery_acknowledgement_ar))
     if (ack == null) {
-        Notice(t("This records product acknowledgement of the saved setup result only. Native delivery-envelope lifetime remains undecided. This acknowledgement is not required for responsible go-live.",
-            "يسجل هذا تأكيد المنتج لنتيجة الإعداد المحفوظة فقط. يبقى عمر مظروف التسليم الأصلي غير محسوم. هذا التأكيد ليس شرطًا لبدء العمل المسؤول."))
+        Notice(posText(Res.string.pos_setup_this_records_product_acknowledgement_en, Res.string.pos_setup_this_records_product_acknowledgement_ar))
         CheckBoxRow(
             checked = ackConfirmed,
-            label = t("I voluntarily confirm delivery of this exact saved setup result.",
-                "أؤكد طوعًا تسليم نتيجة الإعداد المحفوظة الدقيقة هذه."),
+            label = posText(Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_en, Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_ar),
             enabled = state.canMutate,
         ) { ackConfirmed = it }
         Button(
             onClick = { controller.acknowledge(token) },
             enabled = state.canMutate && ackConfirmed && state.acknowledgeOperation == null,
             modifier = Modifier.touchTarget(),
-        ) { Text(t("Acknowledge saved result delivery", "تأكيد تسليم النتيجة المحفوظة")) }
+        ) { Text(posText(Res.string.pos_setup_acknowledge_saved_result_delivery_en, Res.string.pos_setup_acknowledge_saved_result_delivery_ar)) }
         state.acknowledgeOperation?.let {
-            Notice(t("An unresolved acknowledgement original is retained: ${it.value}. Look it up or resume it below; a new operation ID is refused.",
-                "أصل تأكيد غير محلول محفوظ: ${it.value}. ابحث عنه أو استأنفه أدناه؛ يُرفض معرف عملية جديد."), caution = true)
+            Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true)
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(t("Delivery acknowledged", "تم تأكيد التسليم"))
-                ReviewField(t("Actor", "الموظف"), ack.actorId.value)
-                ReviewField(t("Acknowledged at (UTC)", "وقت التأكيد (UTC)"), ack.acknowledgedAt.toString())
-                ReviewField(t("Operation", "العملية"), ack.operationId.value)
-                ReviewField(t("Policy revision", "مراجعة السياسة"), ack.policyRevision.value.toString())
+                StatusPill(posText(Res.string.pos_setup_delivery_acknowledged_en, Res.string.pos_setup_delivery_acknowledged_ar))
+                ReviewField(posText(Res.string.pos_setup_actor_en, Res.string.pos_setup_actor_ar), ack.actorId.value)
+                ReviewField(posText(Res.string.pos_setup_acknowledged_at_utc_en, Res.string.pos_setup_acknowledged_at_utc_ar), ack.acknowledgedAt.toString())
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), ack.operationId.value)
+                ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), ack.policyRevision.value.toString())
             }
         }
     }
     val goLive = result?.goLive
     var goLiveConfirmed by remember(result?.original?.installationId, goLive?.operationId) { mutableStateOf(false) }
-    SectionHeading(t("Responsible business go-live", "بدء العمل التجاري المسؤول"))
+    SectionHeading(posText(Res.string.pos_setup_responsible_business_go_live_en, Res.string.pos_setup_responsible_business_go_live_ar))
     if (goLive == null) {
         if (result != null && !state.allPrerequisitesSettled) {
-            Notice(t("The last read contains unsettled prerequisites. The master rechecks every prerequisite from its exact production source when you request go-live. ACK and employee sign-in/RUN are independent of this decision.",
-                "تحتوي القراءة الأخيرة على شروط غير مسوّاة. يعيد الجهاز الرئيسي التحقق من كل شرط من مصدره الإنتاجي الدقيق عند طلب بدء العمل. التأكيد وتسجيل الموظف وبدء التشغيل مستقلون عن هذا القرار."), caution = true)
+            Notice(posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar), caution = true)
         }
         CheckBoxRow(
             checked = goLiveConfirmed,
-            label = t("I am the responsible current local actor for this branch go-live. This is not an approval substitute or a health/native claim.",
-                "أنا الموظف المحلي الحالي المسؤول عن بدء عمل هذا الفرع. هذا ليس بديلًا عن الموافقة ولا ادعاءً للصحة أو الأصالة."),
+            label = posText(Res.string.pos_setup_i_am_the_responsible_current_local_a_en, Res.string.pos_setup_i_am_the_responsible_current_local_a_ar),
             enabled = state.canMutate,
         ) { goLiveConfirmed = it }
         Button(
             onClick = { controller.goLive(token) },
             enabled = state.canMutate && goLiveConfirmed && state.goLiveOperation == null,
             modifier = Modifier.touchTarget(),
-        ) { Text(t("Record responsible go-live", "تسجيل بدء العمل المسؤول")) }
+        ) { Text(posText(Res.string.pos_setup_record_responsible_go_live_en, Res.string.pos_setup_record_responsible_go_live_ar)) }
         state.goLiveOperation?.let {
-            Notice(t("An unresolved go-live original is retained: ${it.value}. Look it up or resume it below; a new operation ID is refused.",
-                "أصل بدء عمل غير محلول محفوظ: ${it.value}. ابحث عنه أو استأنفه أدناه؛ يُرفض معرف عملية جديد."), caution = true)
+            Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true)
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(t("Business go-live recorded", "تم تسجيل بدء العمل التجاري"))
-                ReviewField(t("Responsible actor", "الموظف المسؤول"), goLive.actorId.value)
-                ReviewField(t("Occurred at (UTC)", "وقت الحدوث (UTC)"), goLive.occurredAt.toString())
-                ReviewField(t("Operation", "العملية"), goLive.operationId.value)
-                ReviewField(t("Policy revision", "مراجعة السياسة"), goLive.policyRevision.value.toString())
-                Notice(t("This is a local responsible-business record. It does not register centrally, prove health, qualify a native API or post financial/stock effects.",
-                    "هذا سجل محلي لبدء العمل المسؤول. لا يسجل مركزيًا ولا يثبت الصحة ولا يؤهل واجهة أصلية ولا يرحل آثارًا مالية أو مخزونية."))
+                StatusPill(posText(Res.string.pos_setup_business_go_live_recorded_en, Res.string.pos_setup_business_go_live_recorded_ar))
+                ReviewField(posText(Res.string.pos_setup_responsible_actor_en, Res.string.pos_setup_responsible_actor_ar), goLive.actorId.value)
+                ReviewField(posText(Res.string.pos_setup_occurred_at_utc_en, Res.string.pos_setup_occurred_at_utc_ar), goLive.occurredAt.toString())
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), goLive.operationId.value)
+                ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), goLive.policyRevision.value.toString())
+                Notice(posText(Res.string.pos_setup_this_is_a_local_responsible_business_en, Res.string.pos_setup_this_is_a_local_responsible_business_ar))
             }
         }
     }
@@ -224,32 +211,32 @@ private fun OriginalCard(result: LocalSetupResultView) {
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatusPill(t("Protected saved original", "الأصل المحفوظ المحمي"))
-                StatusPill(if (original.nativeSettlement) t("Native settlement observed", "لوحظت التسوية الأصلية")
-                else t("Native settlement unavailable", "التسوية الأصلية غير متاحة"), caution = !original.nativeSettlement)
+                StatusPill(posText(Res.string.pos_setup_protected_saved_original_en, Res.string.pos_setup_protected_saved_original_ar))
+                StatusPill(if (original.nativeSettlement) posText(Res.string.pos_setup_native_settlement_observed_en, Res.string.pos_setup_native_settlement_observed_ar)
+                else posText(Res.string.pos_setup_native_settlement_unavailable_en, Res.string.pos_setup_native_settlement_unavailable_ar), caution = !original.nativeSettlement)
             }
-            ReviewField(t("Installation", "التثبيت"), original.installationId.value)
-            ReviewField(t("Original request", "الطلب الأصلي"), original.originalRequestId.value)
-            ReviewField(t("Issued attempt", "المحاولة الصادرة"), original.issuedAttemptId.value)
-            ReviewField(t("Attempt sequence", "تسلسل المحاولة"), original.attemptSequence.toString())
-            ReviewField(t("Definition digest", "بصمة التعريف"), original.definitionDigest)
-            ReviewField(t("Genesis digest", "بصمة النشأة"), original.genesisDigest)
-            ReviewField(t("Receipt digest", "بصمة الإيصال"), original.receiptDigest)
-            ReviewField(t("Installed at (UTC)", "وقت التثبيت (UTC)"), original.installedAt.toString())
-            ReviewField(t("Current authority epoch", "عهد الصلاحية الحالي"), original.currentAuthorityEpoch.value.toString())
+            ReviewField(posText(Res.string.pos_setup_installation_en, Res.string.pos_setup_installation_ar), original.installationId.value)
+            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+            ReviewField(posText(Res.string.pos_setup_issued_attempt_en, Res.string.pos_setup_issued_attempt_ar), original.issuedAttemptId.value)
+            ReviewField(posText(Res.string.pos_setup_attempt_sequence_en, Res.string.pos_setup_attempt_sequence_ar), original.attemptSequence.toString())
+            ReviewField(posText(Res.string.pos_setup_definition_digest_en, Res.string.pos_setup_definition_digest_ar), original.definitionDigest)
+            ReviewField(posText(Res.string.pos_setup_genesis_digest_en, Res.string.pos_setup_genesis_digest_ar), original.genesisDigest)
+            ReviewField(posText(Res.string.pos_setup_receipt_digest_en, Res.string.pos_setup_receipt_digest_ar), original.receiptDigest)
+            ReviewField(posText(Res.string.pos_setup_installed_at_utc_en, Res.string.pos_setup_installed_at_utc_ar), original.installedAt.toString())
+            ReviewField(posText(Res.string.pos_setup_current_authority_epoch_en, Res.string.pos_setup_current_authority_epoch_ar), original.currentAuthorityEpoch.value.toString())
         }
     }
 }
 
 @Composable
 private fun PrerequisiteList(result: LocalSetupResultView) {
-    SectionHeading(t("Go-live prerequisites", "شروط بدء العمل"))
+    SectionHeading(posText(Res.string.pos_setup_go_live_prerequisites_en, Res.string.pos_setup_go_live_prerequisites_ar))
     result.prerequisites.forEach { prerequisite ->
         Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(prerequisiteName(prerequisite.kind), caution = !prerequisite.settled)
-                    Text(if (prerequisite.settled) t("Settled", "تمت التسوية") else t("Held", "معلّق"),
+                    Text(if (prerequisite.settled) posText(Res.string.pos_setup_settled_en, Res.string.pos_setup_settled_ar) else posText(Res.string.pos_setup_held_en, Res.string.pos_setup_held_ar),
                         style = MaterialTheme.typography.labelLarge)
                 }
                 Text(prerequisite.binding, style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -260,35 +247,34 @@ private fun PrerequisiteList(result: LocalSetupResultView) {
 
 @Composable
 private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Retained setup originals", "أصول الإعداد المحفوظة"))
+    SectionHeading(posText(Res.string.pos_setup_retained_setup_originals_en, Res.string.pos_setup_retained_setup_originals_ar))
     if (state.pendingProblem != null) {
         Notice(localProblem(state.pendingProblem), caution = true)
         return
     }
     if (state.pending.isEmpty()) {
-        Notice(t("No unresolved or unarchived setup original is retained in this client journal.",
-            "لا يوجد أصل إعداد غير محلول أو غير مؤرشف محفوظ في سجل العميل هذا."))
+        Notice(posText(Res.string.pos_setup_no_unresolved_or_unarchived_setup_or_en, Res.string.pos_setup_no_unresolved_or_unarchived_setup_or_ar))
         return
     }
     state.pending.forEach { entry ->
         Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(operationName(entry.kind), style = MaterialTheme.typography.titleMedium)
-                ReviewField(t("Original operation", "العملية الأصلية"), entry.operationId.value)
-                ReviewField(t("Phase", "المرحلة"), entry.phase)
-                if (entry.recorded) ReviewField(t("Retained result", "النتيجة المحفوظة"), entry.recordedCode.orEmpty())
+                ReviewField(posText(Res.string.pos_setup_original_operation_en, Res.string.pos_setup_original_operation_ar), entry.operationId.value)
+                ReviewField(posText(Res.string.pos_setup_phase_en, Res.string.pos_setup_phase_ar), entry.phase)
+                if (entry.recorded) ReviewField(posText(Res.string.pos_setup_retained_result_en, Res.string.pos_setup_retained_result_ar), entry.recordedCode.orEmpty())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { controller.lookup(token, entry.operationId) },
                         enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(t("Look up same original", "بحث عن الأصل نفسه"))
+                        Text(posText(Res.string.pos_setup_look_up_same_original_en, Res.string.pos_setup_look_up_same_original_ar))
                     }
                     if (!entry.recorded) OutlinedButton(onClick = { controller.resume(token, entry.operationId) },
                         enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(t("Resume same original", "استئناف الأصل نفسه"))
+                        Text(posText(Res.string.pos_setup_resume_same_original_en, Res.string.pos_setup_resume_same_original_ar))
                     }
                     if (entry.recorded) OutlinedButton(onClick = { controller.acknowledgeRecorded(token, entry.operationId) },
                         enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(t("Archive reviewed result", "أرشفة النتيجة المراجعة"))
+                        Text(posText(Res.string.pos_setup_archive_reviewed_result_en, Res.string.pos_setup_archive_reviewed_result_ar))
                     }
                 }
             }
@@ -298,44 +284,41 @@ private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetup
 
 @Composable
 private fun CheckpointHeader(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Detailed checkpoints", "نقاط التحقق التفصيلية"),
-        t("Requires the separate SETUP_CHECKPOINTS_READ grant. Saved-result read authority alone discloses no fiscal or opening values.",
-            "تتطلب صلاحية SETUP_CHECKPOINTS_READ المنفصلة. صلاحية قراءة النتيجة المحفوظة وحدها لا تكشف قيمًا مالية أو افتتاحية."))
+    SectionHeading(posText(Res.string.pos_setup_detailed_checkpoints_en, Res.string.pos_setup_detailed_checkpoints_ar),
+        posText(Res.string.pos_setup_requires_the_separate_setup_checkpoi_en, Res.string.pos_setup_requires_the_separate_setup_checkpoi_ar))
     OutlinedButton(onClick = { controller.loadCheckpoints(token) }, enabled = !state.busy, modifier = Modifier.touchTarget()) {
-        Text(t("Reload checkpoints and saved rows", "إعادة تحميل نقاط التحقق والصفوف المحفوظة"))
+        Text(posText(Res.string.pos_setup_reload_checkpoints_and_saved_rows_en, Res.string.pos_setup_reload_checkpoints_and_saved_rows_ar))
     }
-    Text(t("Reload replaces the manifest reference drafts with saved rows. Unrecorded references can be added again.",
-        "تستبدل إعادة التحميل مسودات مراجع البيان بالصفوف المحفوظة. يمكن إضافة المراجع غير المسجلة مرة أخرى."),
+    Text(posText(Res.string.pos_setup_reload_replaces_the_manifest_referen_en, Res.string.pos_setup_reload_replaces_the_manifest_referen_ar),
         style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
 private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Required configuration", "التكوين المطلوب"))
+    SectionHeading(posText(Res.string.pos_setup_required_configuration_en, Res.string.pos_setup_required_configuration_ar))
     val configuration = checkpoints.configuration
     if (configuration != null) {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(t("Configuration checkpoint recorded", "نقطة تحقق التكوين مسجلة"))
-                ReviewField(t("Revision", "المراجعة"), configuration.revision.value.toString())
-                ReviewField(t("Currency", "العملة"), configuration.currency)
-                ReviewField(t("Time zone", "المنطقة الزمنية"), configuration.timeZone)
-                ReviewField(t("Business-day cutoff (minutes)", "قطع يوم العمل (دقائق)"), configuration.businessDayCutoffMinute.toString())
-                ReviewField(t("Legal name", "الاسم القانوني"), configuration.legalName)
-                ReviewField(t("Tax registration", "التسجيل الضريبي"),
-                    configuration.taxRegistrationId ?: t("Explicitly absent", "غائب صراحةً"))
-                ReviewField(t("Applied activity", "النشاط المطبق"), configuration.activities.joinToString(", "))
-                ReviewField(t("Recorded by", "سجلها"), configuration.actorId.value)
-                ReviewField(t("Recorded at (UTC)", "وقت التسجيل (UTC)"), configuration.recordedAt.toString())
-                ReviewField(t("Operation", "العملية"), configuration.operationId.value)
+                StatusPill(posText(Res.string.pos_setup_configuration_checkpoint_recorded_en, Res.string.pos_setup_configuration_checkpoint_recorded_ar))
+                ReviewField(posText(Res.string.pos_setup_revision_en, Res.string.pos_setup_revision_ar), configuration.revision.value.toString())
+                ReviewField(posText(Res.string.pos_setup_currency_en, Res.string.pos_setup_currency_ar), configuration.currency)
+                ReviewField(posText(Res.string.pos_setup_time_zone_en, Res.string.pos_setup_time_zone_ar), configuration.timeZone)
+                ReviewField(posText(Res.string.pos_setup_business_day_cutoff_minutes_en, Res.string.pos_setup_business_day_cutoff_minutes_ar), configuration.businessDayCutoffMinute.toString())
+                ReviewField(posText(Res.string.pos_setup_legal_name_en, Res.string.pos_setup_legal_name_ar), configuration.legalName)
+                ReviewField(posText(Res.string.pos_setup_tax_registration_en, Res.string.pos_setup_tax_registration_ar),
+                    configuration.taxRegistrationId ?: posText(Res.string.pos_setup_explicitly_absent_en, Res.string.pos_setup_explicitly_absent_ar))
+                ReviewField(posText(Res.string.pos_setup_applied_activity_en, Res.string.pos_setup_applied_activity_ar), configuration.activities.joinToString(", "))
+                ReviewField(posText(Res.string.pos_setup_recorded_by_en, Res.string.pos_setup_recorded_by_ar), configuration.actorId.value)
+                ReviewField(posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar), configuration.recordedAt.toString())
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), configuration.operationId.value)
             }
         }
         return
     }
     if (state.configurationOperation != null) {
-        Notice(t("A configuration original is unresolved: ${state.configurationOperation.value}. Look it up or resume it under retained setup originals; do not start another configuration.",
-            "أصل تكوين غير محلول: ${state.configurationOperation.value}. ابحث عنه أو استأنفه ضمن أصول الإعداد المحفوظة؛ لا تبدأ تكوينًا آخر."), caution = true)
+        Notice(posText(Res.string.pos_setup_a_configuration_original_is_unresolv_en, Res.string.pos_setup_a_configuration_original_is_unresolv_ar, state.configurationOperation.value), caution = true)
         return
     }
     var currencyChosen by remember { mutableStateOf(false) }
@@ -348,27 +331,24 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
     var localProblem by remember { mutableStateOf<LocalText?>(null) }
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusPill(t("No configuration checkpoint retained", "لا توجد نقطة تحقق تكوين محفوظة"), caution = true)
-            Text(t("Enter the actual currency, time zone, business-day cutoff, legal name and exact tax identity. Activity values come only from the master's actual applied branch activity; they cannot be typed here.",
-                "أدخل العملة والمنطقة الزمنية وقطع يوم العمل والاسم القانوني والهوية الضريبية الدقيقة الفعلية. تأتي قيم النشاط فقط من نشاط الفرع الفعلي المطبق لدى الجهاز الرئيسي؛ ولا يمكن كتابتها هنا."),
+            StatusPill(posText(Res.string.pos_setup_no_configuration_checkpoint_retained_en, Res.string.pos_setup_no_configuration_checkpoint_retained_ar), caution = true)
+            Text(posText(Res.string.pos_setup_enter_the_actual_currency_time_zone_en, Res.string.pos_setup_enter_the_actual_currency_time_zone_ar),
                 style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Currency", "العملة"), style = MaterialTheme.typography.labelLarge)
+                Text(posText(Res.string.pos_setup_currency_en, Res.string.pos_setup_currency_ar), style = MaterialTheme.typography.labelLarge)
                 FilterChip(selected = currencyChosen, onClick = { currencyChosen = true },
                     label = { Text("EGP") }, modifier = Modifier.touchTarget())
             }
-            SetupTextField(t("Time zone (e.g. Africa/Cairo)", "المنطقة الزمنية (مثال Africa/Cairo)"), timeZone, { timeZone = it })
-            SetupTextField(t("Business-day cutoff minute (0–1439)", "دقيقة قطع يوم العمل (0–1439)"), cutoff, { cutoff = it })
-            SetupTextField(t("Legal name", "الاسم القانوني"), legalName, { legalName = it })
-            SetupTextField(t("Tax registration id", "معرف التسجيل الضريبي"), taxId, { taxId = it },
+            SetupTextField(posText(Res.string.pos_setup_time_zone_e_g_africa_cairo_en, Res.string.pos_setup_time_zone_e_g_africa_cairo_ar), timeZone, { timeZone = it })
+            SetupTextField(posText(Res.string.pos_setup_business_day_cutoff_minute_0_1439_en, Res.string.pos_setup_business_day_cutoff_minute_0_1439_ar), cutoff, { cutoff = it })
+            SetupTextField(posText(Res.string.pos_setup_legal_name_en, Res.string.pos_setup_legal_name_ar), legalName, { legalName = it })
+            SetupTextField(posText(Res.string.pos_setup_tax_registration_id_en, Res.string.pos_setup_tax_registration_id_ar), taxId, { taxId = it },
                 enabled = !taxAbsent)
             CheckBoxRow(checked = taxAbsent,
-                label = t("This exact installation explicitly has no tax registration.",
-                    "هذا التثبيت الدقيق بلا تسجيل ضريبي، صراحةً."),
+                label = posText(Res.string.pos_setup_this_exact_installation_explicitly_h_en, Res.string.pos_setup_this_exact_installation_explicitly_h_ar),
                 enabled = true) { checked -> taxAbsent = checked; if (checked) taxId = "" }
             CheckBoxRow(checked = confirmed,
-                label = t("I confirm this is the actual fiscal configuration for this installation.",
-                    "أؤكد أن هذا هو التكوين المالي الفعلي لهذا التثبيت."),
+                label = posText(Res.string.pos_setup_i_confirm_this_is_the_actual_fiscal_en, Res.string.pos_setup_i_confirm_this_is_the_actual_fiscal_ar),
                 enabled = state.canMutate) { confirmed = it }
             localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
             Button(
@@ -389,9 +369,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
                             taxRegistrationAbsent = taxAbsent,
                         )
                     } catch (_: IllegalArgumentException) {
-                        localProblem = LocalText(
-                            "Enter an explicit EGP choice, time zone, whole cutoff minute in 0–1439, legal name and either the exact tax id or its explicit absence.",
-                            "اختر EGP صراحةً وأدخل المنطقة الزمنية ودقيقة القطع كعدد صحيح بين 0 و1439 والاسم القانوني وإما معرفًا ضريبيًا دقيقًا أو غيابه الصريح.")
+                        localProblem = posLocalText(Res.string.pos_setup_enter_an_explicit_egp_choice_time_zo_en, Res.string.pos_setup_enter_an_explicit_egp_choice_time_zo_ar)
                         return@Button
                     }
                     localProblem = null
@@ -399,7 +377,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
                 },
                 enabled = state.canMutate && confirmed,
                 modifier = Modifier.touchTarget(),
-            ) { Text(t("Record configuration checkpoint", "تسجيل نقطة تحقق التكوين")) }
+            ) { Text(posText(Res.string.pos_setup_record_configuration_checkpoint_en, Res.string.pos_setup_record_configuration_checkpoint_ar)) }
         }
     }
 }
@@ -408,26 +386,25 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
 @Composable
 private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Catalog import settlement", "تسوية استيراد الكتالوج"))
+    SectionHeading(posText(Res.string.pos_setup_catalog_import_settlement_en, Res.string.pos_setup_catalog_import_settlement_ar))
     val completed = checkpoints.catalogImport
     if (completed != null) {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(if (completed.explicitNoImport) t("Explicit no-import recorded", "سُجل اختيار عدم الاستيراد صراحةً")
-                else t("Declared catalog manifest settled", "تمت تسوية بيان الكتالوج المعلن"),
+                StatusPill(if (completed.explicitNoImport) posText(Res.string.pos_setup_explicit_no_import_recorded_en, Res.string.pos_setup_explicit_no_import_recorded_ar)
+                else posText(Res.string.pos_setup_declared_catalog_manifest_settled_en, Res.string.pos_setup_declared_catalog_manifest_settled_ar),
                     caution = completed.explicitNoImport)
-                ReviewField(t("Rows", "الصفوف"), completed.rowCount.toString())
-                ReviewField(t("Manifest digest", "بصمة البيان"), completed.manifestDigest ?: t("None (explicit no-import)", "لا يوجد (عدم استيراد صريح)"))
-                ReviewField(t("Input manifest digest", "بصمة بيان الإدخال"), completed.inputManifestDigest ?: t("None", "لا يوجد"))
-                ReviewField(t("Operation", "العملية"), completed.operationId.value)
-                ReviewField(t("Recorded at (UTC)", "وقت التسجيل (UTC)"), completed.recordedAt.toString())
+                ReviewField(posText(Res.string.pos_setup_rows_en, Res.string.pos_setup_rows_ar), completed.rowCount.toString())
+                ReviewField(posText(Res.string.pos_setup_manifest_digest_en, Res.string.pos_setup_manifest_digest_ar), completed.manifestDigest ?: posText(Res.string.pos_setup_none_explicit_no_import_en, Res.string.pos_setup_none_explicit_no_import_ar))
+                ReviewField(posText(Res.string.pos_setup_input_manifest_digest_en, Res.string.pos_setup_input_manifest_digest_ar), completed.inputManifestDigest ?: posText(Res.string.pos_setup_none_en, Res.string.pos_setup_none_ar))
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), completed.operationId.value)
+                ReviewField(posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar), completed.recordedAt.toString())
             }
         }
         return
     }
     if (state.catalogCompleteOperation != null) {
-        Notice(t("A catalog-import completion original is unresolved: ${state.catalogCompleteOperation.value}. Look it up or resume it under retained setup originals.",
-            "أصل إتمام استيراد الكتالوج غير محلول: ${state.catalogCompleteOperation.value}. ابحث عنه أو استأنفه ضمن أصول الإعداد المحفوظة."), caution = true)
+        Notice(posText(Res.string.pos_setup_a_catalog_import_completion_original_en, Res.string.pos_setup_a_catalog_import_completion_original_ar, state.catalogCompleteOperation.value), caution = true)
         return
     }
     var sourceId by remember { mutableStateOf("") }
@@ -438,27 +415,25 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
     var localProblem by remember { mutableStateOf<LocalText?>(null) }
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusPill(t("No catalog-import checkpoint retained", "لا توجد نقطة تحقق استيراد كتالوج محفوظة"), caution = true)
-            Text(t("Each row names an exact retained catalog source, SKU and source operation. The master verifies that actual effect; this screen never creates a sample SKU or publication.",
-                "كل صف يحدد مصدر كتالوج وSKU وعملية مصدر محفوظة بدقة. يتحقق الجهاز الرئيسي من الأثر الفعلي؛ ولا تنشئ هذه الشاشة SKU أو إصدارًا تجريبيًا."),
+            StatusPill(posText(Res.string.pos_setup_no_catalog_import_checkpoint_retaine_en, Res.string.pos_setup_no_catalog_import_checkpoint_retaine_ar), caution = true)
+            Text(posText(Res.string.pos_setup_each_row_names_an_exact_retained_cat_en, Res.string.pos_setup_each_row_names_an_exact_retained_cat_ar),
                 style = MaterialTheme.typography.bodyMedium)
             state.catalogRows.forEach { row ->
                 CatalogRowCard(row, enabled = state.canMutate, remove = { controller.removeCatalogRow(token, row.sourceId) })
             }
             val preview = remember(state.catalogRows) { controller.catalogPreview() }
-            ReviewField(t("Explicit manifest count", "عدد البيان الصريح"), preview.rowCount.toString())
-            ReviewField(t("Explicit manifest digest", "بصمة البيان الصريحة"), preview.digest ?: t("Computed after at least one row", "تُحتسب بعد صف واحد على الأقل"))
-            SetupTextField(t("Source identity (UUID)", "هوية المصدر (UUID)"), sourceId, { sourceId = it })
-            SetupTextField(t("SKU identity (UUID)", "هوية SKU (UUID)"), skuId, { skuId = it })
-            SetupTextField(t("Retained catalog source operation (UUID)", "عملية مصدر الكتالوج المحفوظة (UUID)"), catalogOperation, { catalogOperation = it })
+            ReviewField(posText(Res.string.pos_setup_explicit_manifest_count_en, Res.string.pos_setup_explicit_manifest_count_ar), preview.rowCount.toString())
+            ReviewField(posText(Res.string.pos_setup_explicit_manifest_digest_en, Res.string.pos_setup_explicit_manifest_digest_ar), preview.digest ?: posText(Res.string.pos_setup_computed_after_at_least_one_row_en, Res.string.pos_setup_computed_after_at_least_one_row_ar))
+            SetupTextField(posText(Res.string.pos_setup_source_identity_uuid_en, Res.string.pos_setup_source_identity_uuid_ar), sourceId, { sourceId = it })
+            SetupTextField(posText(Res.string.pos_setup_sku_identity_uuid_en, Res.string.pos_setup_sku_identity_uuid_ar), skuId, { skuId = it })
+            SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
             localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseCatalogRow(sourceId, skuId, catalogOperation)
                         if (row == null) {
-                            localProblem = LocalText("Enter exact source, SKU and retained catalog operation identifiers.",
-                                "أدخل معرفات المصدر وSKU وعملية الكتالوج المحفوظة الدقيقة.")
+                            localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
                         } else {
                             localProblem = null
                             controller.addCatalogReference(token, row)
@@ -466,13 +441,12 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
                     },
                     enabled = state.canMutate,
                     modifier = Modifier.touchTarget(),
-                ) { Text(t("Add already-retained reference only", "إضافة مرجع محفوظ فقط دون تنفيذ")) }
+                ) { Text(posText(Res.string.pos_setup_add_already_retained_reference_only_en, Res.string.pos_setup_add_already_retained_reference_only_ar)) }
                 Button(
                     onClick = {
                         val row = parseCatalogRow(sourceId, skuId, catalogOperation)
                         if (row == null) {
-                            localProblem = LocalText("Enter exact source, SKU and retained catalog operation identifiers.",
-                                "أدخل معرفات المصدر وSKU وعملية الكتالوج المحفوظة الدقيقة.")
+                            localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
                         } else {
                             localProblem = null
                             controller.recordCatalogRow(token, row)
@@ -480,32 +454,28 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
                     },
                     enabled = state.canMutate && state.catalogRowOperation == null,
                     modifier = Modifier.touchTarget(),
-                ) { Text(t("Record new catalog row", "تسجيل صف كتالوج جديد")) }
+                ) { Text(posText(Res.string.pos_setup_record_new_catalog_row_en, Res.string.pos_setup_record_new_catalog_row_ar)) }
             }
-            Text(t("Declared manifest and explicit no-import are different completion choices:",
-                "البيان المعلن واختيار عدم الاستيراد الصريح قراران مختلفان للإتمام:"),
+            Text(posText(Res.string.pos_setup_declared_manifest_and_explicit_no_im_en, Res.string.pos_setup_declared_manifest_and_explicit_no_im_ar),
                 style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = choice == "DECLARED", onClick = { choice = "DECLARED" },
-                    label = { Text(t("Declared manifest (${state.catalogRows.size} rows)", "بيان معلن (${state.catalogRows.size} صفوف)")) },
+                    label = { Text(posText(Res.string.pos_setup_declared_manifest_rows_en, Res.string.pos_setup_declared_manifest_rows_ar, state.catalogRows.size)) },
                     modifier = Modifier.touchTarget())
                 FilterChip(selected = choice == "ZERO", onClick = { choice = "ZERO" },
-                    label = { Text(t("No catalog import — explicit zero", "لا استيراد كتالوج — صفر صريح")) },
+                    label = { Text(posText(Res.string.pos_setup_no_catalog_import_explicit_zero_en, Res.string.pos_setup_no_catalog_import_explicit_zero_ar)) },
                     modifier = Modifier.touchTarget())
             }
-            if (choice == "ZERO") Notice(t("This records that no catalog import occurred. It is not an empty declared manifest and cannot be combined with rows.",
-                "يسجل هذا عدم حدوث استيراد كتالوج. ليس بيانًا معلنًا فارغًا ولا يمكن دمجه مع صفوف."), caution = true)
-            if (choice == "DECLARED" && state.catalogRows.isEmpty()) Notice(t("A declared manifest needs at least one exact retained row.",
-                "يحتاج البيان المعلن إلى صف محفوظ دقيق واحد على الأقل."), caution = true)
+            if (choice == "ZERO") Notice(posText(Res.string.pos_setup_this_records_that_no_catalog_import_en, Res.string.pos_setup_this_records_that_no_catalog_import_ar), caution = true)
+            if (choice == "DECLARED" && state.catalogRows.isEmpty()) Notice(posText(Res.string.pos_setup_a_declared_manifest_needs_at_least_o_en, Res.string.pos_setup_a_declared_manifest_needs_at_least_o_ar), caution = true)
             CheckBoxRow(checked = confirmed,
-                label = t("I confirm the exact count/digest and this explicit completion choice.",
-                    "أؤكد العدد والبصمة الدقيقين وقرار الإتمام الصريح هذا."),
+                label = posText(Res.string.pos_setup_i_confirm_the_exact_count_digest_and_en, Res.string.pos_setup_i_confirm_the_exact_count_digest_and_ar),
                 enabled = state.canMutate) { confirmed = it }
             Button(
                 onClick = {
                     val zero = choice == "ZERO"
                     if (choice == null || (!zero && state.catalogRows.isEmpty())) {
-                        localProblem = LocalText("Choose the declared manifest or explicit no-import.", "اختر البيان المعلن أو عدم الاستيراد الصريح.")
+                        localProblem = posLocalText(Res.string.pos_setup_choose_the_declared_manifest_or_expl_en, Res.string.pos_setup_choose_the_declared_manifest_or_expl_ar)
                         return@Button
                     }
                     localProblem = null
@@ -514,7 +484,7 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
                 enabled = state.canMutate && confirmed && choice != null &&
                     (choice == "ZERO" || state.catalogRows.isNotEmpty()),
                 modifier = Modifier.touchTarget(),
-            ) { Text(t("Complete catalog import checkpoint", "إتمام نقطة تحقق استيراد الكتالوج")) }
+            ) { Text(posText(Res.string.pos_setup_complete_catalog_import_checkpoint_en, Res.string.pos_setup_complete_catalog_import_checkpoint_ar)) }
         }
     }
 }
@@ -522,31 +492,30 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
 @Composable
 private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
-    SectionHeading(t("Opening settlement", "تسوية الافتتاح"))
+    SectionHeading(posText(Res.string.pos_setup_opening_settlement_en, Res.string.pos_setup_opening_settlement_ar))
     val completed = checkpoints.opening
     if (completed != null) {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(t("Opening checkpoint recorded", "نقطة تحقق الافتتاح مسجلة"))
-                ReviewField(t("Stock choice", "قرار المخزون"),
-                    if (completed.stockExplicitZero) t("Explicit zero", "صفر صريح") else t("Declared", "معلن"))
-                ReviewField(t("Stock rows", "صفوف المخزون"), completed.stockRowCount.toString())
-                ReviewField(t("Stock value", "قيمة المخزون"), money(completed.stockValueTotalMinor, completed.currency))
-                ReviewField(t("Float choice", "قرار العهدة"),
-                    if (completed.floatExplicitZero) t("Explicit zero", "صفر صريح") else t("Declared", "معلن"))
-                ReviewField(t("Float rows", "صفوف العهدة"), completed.floatRowCount.toString())
-                ReviewField(t("Float total", "إجمالي العهدة"), money(completed.floatTotalMinor, completed.currency))
-                ReviewField(t("Stock manifest digest", "بصمة بيان المخزون"), completed.stockManifestDigest ?: t("None (explicit zero)", "لا يوجد (صفر صريح)"))
-                ReviewField(t("Float manifest digest", "بصمة بيان العهدة"), completed.floatManifestDigest ?: t("None (explicit zero)", "لا يوجد (صفر صريح)"))
-                ReviewField(t("Operation", "العملية"), completed.operationId.value)
-                ReviewField(t("Recorded at (UTC)", "وقت التسجيل (UTC)"), completed.recordedAt.toString())
+                StatusPill(posText(Res.string.pos_setup_opening_checkpoint_recorded_en, Res.string.pos_setup_opening_checkpoint_recorded_ar))
+                ReviewField(posText(Res.string.pos_setup_stock_choice_en, Res.string.pos_setup_stock_choice_ar),
+                    if (completed.stockExplicitZero) posText(Res.string.pos_setup_explicit_zero_en, Res.string.pos_setup_explicit_zero_ar) else posText(Res.string.pos_setup_declared_en, Res.string.pos_setup_declared_ar))
+                ReviewField(posText(Res.string.pos_setup_stock_rows_en, Res.string.pos_setup_stock_rows_ar), completed.stockRowCount.toString())
+                ReviewField(posText(Res.string.pos_setup_stock_value_en, Res.string.pos_setup_stock_value_ar), money(completed.stockValueTotalMinor, completed.currency))
+                ReviewField(posText(Res.string.pos_setup_float_choice_en, Res.string.pos_setup_float_choice_ar),
+                    if (completed.floatExplicitZero) posText(Res.string.pos_setup_explicit_zero_en, Res.string.pos_setup_explicit_zero_ar) else posText(Res.string.pos_setup_declared_en, Res.string.pos_setup_declared_ar))
+                ReviewField(posText(Res.string.pos_setup_float_rows_en, Res.string.pos_setup_float_rows_ar), completed.floatRowCount.toString())
+                ReviewField(posText(Res.string.pos_setup_float_total_en, Res.string.pos_setup_float_total_ar), money(completed.floatTotalMinor, completed.currency))
+                ReviewField(posText(Res.string.pos_setup_stock_manifest_digest_en, Res.string.pos_setup_stock_manifest_digest_ar), completed.stockManifestDigest ?: posText(Res.string.pos_setup_none_explicit_zero_en, Res.string.pos_setup_none_explicit_zero_ar))
+                ReviewField(posText(Res.string.pos_setup_float_manifest_digest_en, Res.string.pos_setup_float_manifest_digest_ar), completed.floatManifestDigest ?: posText(Res.string.pos_setup_none_explicit_zero_en, Res.string.pos_setup_none_explicit_zero_ar))
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), completed.operationId.value)
+                ReviewField(posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar), completed.recordedAt.toString())
             }
         }
         return
     }
     if (state.openingCompleteOperation != null) {
-        Notice(t("An opening completion original is unresolved: ${state.openingCompleteOperation.value}. Look it up or resume it under retained setup originals.",
-            "أصل إتمام الافتتاح غير محلول: ${state.openingCompleteOperation.value}. ابحث عنه أو استأنفه ضمن أصول الإعداد المحفوظة."), caution = true)
+        Notice(posText(Res.string.pos_setup_an_opening_completion_original_is_un_en, Res.string.pos_setup_an_opening_completion_original_is_un_ar, state.openingCompleteOperation.value), caution = true)
         return
     }
     var stockSource by remember { mutableStateOf("") }
@@ -562,108 +531,98 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
     val preview = controller.openingPreview()
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusPill(t("No opening checkpoint retained", "لا توجد نقطة تحقق افتتاح محفوظة"), caution = true)
-            Text(t("Opening stock and float cite exact retained stock-opening and cash-opening operation/effect references. Zero is recorded explicitly and is distinct from a declared manifest.",
-                "يستشهد المخزون والعهدة الافتتاحيان بمراجع عمليات/آثار افتتاح مخزون وفتح نقدية محفوظة بدقة. يُسجل الصفر صراحةً ويختلف عن البيان المعلن."),
+            StatusPill(posText(Res.string.pos_setup_no_opening_checkpoint_retained_en, Res.string.pos_setup_no_opening_checkpoint_retained_ar), caution = true)
+            Text(posText(Res.string.pos_setup_opening_stock_and_float_cite_exact_r_en, Res.string.pos_setup_opening_stock_and_float_cite_exact_r_ar),
                 style = MaterialTheme.typography.bodyMedium)
-            Text(t("Opening stock", "المخزون الافتتاحي"), style = MaterialTheme.typography.titleMedium)
+            Text(posText(Res.string.pos_setup_opening_stock_en, Res.string.pos_setup_opening_stock_ar), style = MaterialTheme.typography.titleMedium)
             state.openingStockRows.forEach { row ->
-                ReferenceRow(row.sourceId, t("Receipt: ${row.receiptId.value}", "الاستلام: ${row.receiptId.value}"),
-                    t("Operation: ${row.openingOperationId.value}", "العملية: ${row.openingOperationId.value}"),
+                ReferenceRow(row.sourceId, posText(Res.string.pos_setup_receipt_en, Res.string.pos_setup_receipt_ar, row.receiptId.value),
+                    posText(Res.string.pos_setup_operation_25afec_en, Res.string.pos_setup_operation_25afec_ar, row.openingOperationId.value),
                     enabled = state.canMutate, remove = { controller.removeOpeningStockRow(token, row.sourceId) })
             }
-            ReviewField(t("Stock count / digest", "عدد المخزون / البصمة"),
-                "${preview.stock.rowCount} / ${preview.stock.digest ?: t("none", "لا يوجد")}")
-            SetupTextField(t("Stock source identity (UUID)", "هوية مصدر المخزون (UUID)"), stockSource, { stockSource = it })
-            SetupTextField(t("Retained stock receipt (UUID)", "استلام المخزون المحفوظ (UUID)"), stockReceipt, { stockReceipt = it })
-            SetupTextField(t("Retained stock-opening operation (UUID)", "عملية افتتاح المخزون المحفوظة (UUID)"), stockOperation, { stockOperation = it })
+            ReviewField(posText(Res.string.pos_setup_stock_count_digest_en, Res.string.pos_setup_stock_count_digest_ar),
+                "${preview.stock.rowCount} / ${preview.stock.digest ?: posText(Res.string.pos_setup_none_a4c6b4_en, Res.string.pos_setup_none_a4c6b4_ar)}")
+            SetupTextField(posText(Res.string.pos_setup_stock_source_identity_uuid_en, Res.string.pos_setup_stock_source_identity_uuid_ar), stockSource, { stockSource = it })
+            SetupTextField(posText(Res.string.pos_setup_retained_stock_receipt_uuid_en, Res.string.pos_setup_retained_stock_receipt_uuid_ar), stockReceipt, { stockReceipt = it })
+            SetupTextField(posText(Res.string.pos_setup_retained_stock_opening_operation_uui_en, Res.string.pos_setup_retained_stock_opening_operation_uui_ar), stockOperation, { stockOperation = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseStockRow(stockSource, stockReceipt, stockOperation)
-                        if (row == null) localProblem = LocalText("Enter exact stock source, receipt and opening operation identifiers.",
-                            "أدخل معرفات مصدر المخزون والاستلام وعملية الافتتاح الدقيقة.")
+                        if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_stock_source_receipt_and_en, Res.string.pos_setup_enter_exact_stock_source_receipt_and_ar)
                         else { localProblem = null; controller.addOpeningStockReference(token, row) }
                     },
                     enabled = state.canMutate, modifier = Modifier.touchTarget(),
-                ) { Text(t("Add retained stock reference only", "إضافة مرجع مخزون محفوظ فقط")) }
+                ) { Text(posText(Res.string.pos_setup_add_retained_stock_reference_only_en, Res.string.pos_setup_add_retained_stock_reference_only_ar)) }
                 Button(
                     onClick = {
                         val row = parseStockRow(stockSource, stockReceipt, stockOperation)
-                        if (row == null) localProblem = LocalText("Enter exact stock source, receipt and opening operation identifiers.",
-                            "أدخل معرفات مصدر المخزون والاستلام وعملية الافتتاح الدقيقة.")
+                        if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_stock_source_receipt_and_en, Res.string.pos_setup_enter_exact_stock_source_receipt_and_ar)
                         else { localProblem = null; controller.recordOpeningStockRow(token, row) }
                     },
                     enabled = state.canMutate && state.openingStockOperation == null,
                     modifier = Modifier.touchTarget(),
-                ) { Text(t("Record new stock row", "تسجيل صف مخزون جديد")) }
+                ) { Text(posText(Res.string.pos_setup_record_new_stock_row_en, Res.string.pos_setup_record_new_stock_row_ar)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = stockChoice == "DECLARED", onClick = { stockChoice = "DECLARED" },
-                    label = { Text(t("Declared stock (${state.openingStockRows.size})", "مخزون معلن (${state.openingStockRows.size})")) },
+                    label = { Text(posText(Res.string.pos_setup_declared_stock_en, Res.string.pos_setup_declared_stock_ar, state.openingStockRows.size)) },
                     modifier = Modifier.touchTarget())
                 FilterChip(selected = stockChoice == "ZERO", onClick = { stockChoice = "ZERO" },
-                    label = { Text(t("No opening stock — explicit zero", "لا مخزون افتتاحي — صفر صريح")) },
+                    label = { Text(posText(Res.string.pos_setup_no_opening_stock_explicit_zero_en, Res.string.pos_setup_no_opening_stock_explicit_zero_ar)) },
                     modifier = Modifier.touchTarget())
             }
-            if (stockChoice == "ZERO") Notice(t("Explicit zero opening stock: no stock row may be included.",
-                "صفر صريح للمخزون الافتتاحي: لا يجوز تضمين أي صف مخزون."), caution = true)
+            if (stockChoice == "ZERO") Notice(posText(Res.string.pos_setup_explicit_zero_opening_stock_no_stock_en, Res.string.pos_setup_explicit_zero_opening_stock_no_stock_ar), caution = true)
 
-            Text(t("Opening float", "العهدة الافتتاحية"), style = MaterialTheme.typography.titleMedium)
+            Text(posText(Res.string.pos_setup_opening_float_en, Res.string.pos_setup_opening_float_ar), style = MaterialTheme.typography.titleMedium)
             state.openingFloatRows.forEach { row ->
-                ReferenceRow(row.sourceId, t("Session: ${row.sessionId.value}", "الجلسة: ${row.sessionId.value}"),
-                    t("Operation: ${row.openingOperationId.value}", "العملية: ${row.openingOperationId.value}"),
+                ReferenceRow(row.sourceId, posText(Res.string.pos_setup_session_en, Res.string.pos_setup_session_ar, row.sessionId.value),
+                    posText(Res.string.pos_setup_operation_25afec_en, Res.string.pos_setup_operation_25afec_ar, row.openingOperationId.value),
                     enabled = state.canMutate, remove = { controller.removeOpeningFloatRow(token, row.sourceId) })
             }
-            ReviewField(t("Float count / digest", "عدد العهدة / البصمة"),
-                "${preview.float.rowCount} / ${preview.float.digest ?: t("none", "لا يوجد")}")
-            SetupTextField(t("Float source identity (UUID)", "هوية مصدر العهدة (UUID)"), floatSource, { floatSource = it })
-            SetupTextField(t("Retained cash session (UUID)", "جلسة النقدية المحفوظة (UUID)"), floatSession, { floatSession = it })
-            SetupTextField(t("Retained cash-opening operation (UUID)", "عملية فتح النقدية المحفوظة (UUID)"), floatOperation, { floatOperation = it })
+            ReviewField(posText(Res.string.pos_setup_float_count_digest_en, Res.string.pos_setup_float_count_digest_ar),
+                "${preview.float.rowCount} / ${preview.float.digest ?: posText(Res.string.pos_setup_none_a4c6b4_en, Res.string.pos_setup_none_a4c6b4_ar)}")
+            SetupTextField(posText(Res.string.pos_setup_float_source_identity_uuid_en, Res.string.pos_setup_float_source_identity_uuid_ar), floatSource, { floatSource = it })
+            SetupTextField(posText(Res.string.pos_setup_retained_cash_session_uuid_en, Res.string.pos_setup_retained_cash_session_uuid_ar), floatSession, { floatSession = it })
+            SetupTextField(posText(Res.string.pos_setup_retained_cash_opening_operation_uuid_en, Res.string.pos_setup_retained_cash_opening_operation_uuid_ar), floatOperation, { floatOperation = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseFloatRow(floatSource, floatSession, floatOperation)
-                        if (row == null) localProblem = LocalText("Enter exact float source, cash session and opening operation identifiers.",
-                            "أدخل معرفات مصدر العهدة وجلسة النقدية وعملية الافتتاح الدقيقة.")
+                        if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_float_source_cash_sessio_en, Res.string.pos_setup_enter_exact_float_source_cash_sessio_ar)
                         else { localProblem = null; controller.addOpeningFloatReference(token, row) }
                     },
                     enabled = state.canMutate, modifier = Modifier.touchTarget(),
-                ) { Text(t("Add retained float reference only", "إضافة مرجع عهدة محفوظ فقط")) }
+                ) { Text(posText(Res.string.pos_setup_add_retained_float_reference_only_en, Res.string.pos_setup_add_retained_float_reference_only_ar)) }
                 Button(
                     onClick = {
                         val row = parseFloatRow(floatSource, floatSession, floatOperation)
-                        if (row == null) localProblem = LocalText("Enter exact float source, cash session and opening operation identifiers.",
-                            "أدخل معرفات مصدر العهدة وجلسة النقدية وعملية الافتتاح الدقيقة.")
+                        if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_float_source_cash_sessio_en, Res.string.pos_setup_enter_exact_float_source_cash_sessio_ar)
                         else { localProblem = null; controller.recordOpeningFloatRow(token, row) }
                     },
                     enabled = state.canMutate && state.openingFloatOperation == null,
                     modifier = Modifier.touchTarget(),
-                ) { Text(t("Record new float row", "تسجيل صف عهدة جديد")) }
+                ) { Text(posText(Res.string.pos_setup_record_new_float_row_en, Res.string.pos_setup_record_new_float_row_ar)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = floatChoice == "DECLARED", onClick = { floatChoice = "DECLARED" },
-                    label = { Text(t("Declared float (${state.openingFloatRows.size})", "عهدة معلنة (${state.openingFloatRows.size})")) },
+                    label = { Text(posText(Res.string.pos_setup_declared_float_en, Res.string.pos_setup_declared_float_ar, state.openingFloatRows.size)) },
                     modifier = Modifier.touchTarget())
                 FilterChip(selected = floatChoice == "ZERO", onClick = { floatChoice = "ZERO" },
-                    label = { Text(t("No opening float — explicit zero", "لا عهدة افتتاحية — صفر صريح")) },
+                    label = { Text(posText(Res.string.pos_setup_no_opening_float_explicit_zero_en, Res.string.pos_setup_no_opening_float_explicit_zero_ar)) },
                     modifier = Modifier.touchTarget())
             }
-            if (floatChoice == "ZERO") Notice(t("Explicit zero opening float: no float row may be included.",
-                "صفر صريح للعهدة الافتتاحية: لا يجوز تضمين أي صف عهدة."), caution = true)
+            if (floatChoice == "ZERO") Notice(posText(Res.string.pos_setup_explicit_zero_opening_float_no_float_en, Res.string.pos_setup_explicit_zero_opening_float_no_float_ar), caution = true)
 
             localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
-            if (stockChoice == null || floatChoice == null) Notice(t("Choose both stock and float decisions explicitly.",
-                "اختر قرار المخزون والعهدة صراحةً."), caution = true)
+            if (stockChoice == null || floatChoice == null) Notice(posText(Res.string.pos_setup_choose_both_stock_and_float_decision_en, Res.string.pos_setup_choose_both_stock_and_float_decision_ar), caution = true)
             CheckBoxRow(checked = confirmed,
-                label = t("I confirm the exact stock/float counts, digests and explicit zero/declared choices.",
-                    "أؤكد أعداد المخزون والعهدة والبصمات الدقيقة وقرارات الصفر/الإعلان الصريحة."),
+                label = posText(Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_en, Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_ar),
                 enabled = state.canMutate) { confirmed = it }
             Button(
                 onClick = {
                     if (stockChoice == null || floatChoice == null) {
-                        localProblem = LocalText("Choose both stock and float decisions explicitly.",
-                            "اختر قرار المخزون والعهدة صراحةً.")
+                        localProblem = posLocalText(Res.string.pos_setup_choose_both_stock_and_float_decision_en, Res.string.pos_setup_choose_both_stock_and_float_decision_ar)
                         return@Button
                     }
                     localProblem = null
@@ -675,7 +634,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
                     (stockChoice == "ZERO" || state.openingStockRows.isNotEmpty()) &&
                     (floatChoice == "ZERO" || state.openingFloatRows.isNotEmpty()),
                 modifier = Modifier.touchTarget(),
-            ) { Text(t("Complete opening checkpoint", "إتمام نقطة تحقق الافتتاح")) }
+            ) { Text(posText(Res.string.pos_setup_complete_opening_checkpoint_en, Res.string.pos_setup_complete_opening_checkpoint_ar)) }
         }
     }
 }
@@ -683,8 +642,8 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
 @Composable
 private fun CatalogRowCard(row: LocalSetupCatalogRow, enabled: Boolean, remove: () -> Unit) {
     ReferenceRow(row.sourceId,
-        t("SKU: ${row.skuId.value}", "SKU: ${row.skuId.value}"),
-        t("Operation: ${row.catalogOperationId.value}", "العملية: ${row.catalogOperationId.value}"),
+        posText(Res.string.pos_setup_sku_en, Res.string.pos_setup_sku_ar, row.skuId.value),
+        posText(Res.string.pos_setup_operation_25afec_en, Res.string.pos_setup_operation_25afec_ar, row.catalogOperationId.value),
         enabled = enabled, remove = remove)
 }
 
@@ -694,12 +653,12 @@ private fun ReferenceRow(sourceId: DomainId, first: String, second: String, enab
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(t("Source: ${sourceId.value}", "المصدر: ${sourceId.value}"), style = MaterialTheme.typography.bodyMedium)
+                Text(posText(Res.string.pos_setup_source_en, Res.string.pos_setup_source_ar, sourceId.value), style = MaterialTheme.typography.bodyMedium)
                 Text(first, style = MaterialTheme.typography.bodySmall, color = Muted)
                 Text(second, style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             OutlinedButton(onClick = remove, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(t("Remove", "إزالة"))
+                Text(posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar))
             }
         }
     }
@@ -709,13 +668,13 @@ private fun ReferenceRow(sourceId: DomainId, first: String, second: String, enab
 private fun RecordedNotice(result: LocalSetupMutationResult.Recorded) {
     Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            StatusPill(t("Terminal original result retained", "النتيجة الأصلية النهائية محفوظة"),
+            StatusPill(posText(Res.string.pos_setup_terminal_original_result_retained_en, Res.string.pos_setup_terminal_original_result_retained_ar),
                 caution = !result.committed)
-            ReviewField(t("Operation", "العملية"), result.operationId.value)
-            ReviewField(t("Code", "الرمز"), result.code)
-            if (result.rowId != null) ReviewField(t("Row", "الصف"), result.rowId.value)
-            if (result.rowCount > 0) ReviewField(t("Rows", "الصفوف"), result.rowCount.toString())
-            if (result.manifestDigest != null) ReviewField(t("Manifest digest", "بصمة البيان"), result.manifestDigest)
+            ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), result.operationId.value)
+            ReviewField(posText(Res.string.pos_setup_code_en, Res.string.pos_setup_code_ar), result.code)
+            if (result.rowId != null) ReviewField(posText(Res.string.pos_setup_row_en, Res.string.pos_setup_row_ar), result.rowId.value)
+            if (result.rowCount > 0) ReviewField(posText(Res.string.pos_setup_rows_en, Res.string.pos_setup_rows_ar), result.rowCount.toString())
+            if (result.manifestDigest != null) ReviewField(posText(Res.string.pos_setup_manifest_digest_en, Res.string.pos_setup_manifest_digest_ar), result.manifestDigest)
         }
     }
 }
@@ -756,38 +715,28 @@ private fun money(minor: Long, currency: String): String {
 @Composable
 private fun availabilityText(value: LocalSetupClosureAvailability): String = when (value) {
     LocalSetupClosureAvailability.AVAILABLE -> ""
-    LocalSetupClosureAvailability.NOT_CONFIGURED -> t(
-        "The installed setup closure provider is not configured on this local connection. No read, ACK, checkpoint or go-live was attempted.",
-        "مزود إغلاق الإعداد المثبت غير مهيأ على هذا الاتصال المحلي. لم تُجر أي قراءة أو تأكيد أو نقطة تحقق أو بدء عمل.")
-    LocalSetupClosureAvailability.NOT_IMPLEMENTED -> t(
-        "This connection does not install the full production setup-result/checkpoint registry. Read, ACK, checkpoint and go-live actions are refused visibly; no substitute readiness is shown.",
-        "هذا الاتصال لا يثبت سجل نتيجة الإعداد/نقاط التحقق الإنتاجي الكامل. تُرفض قراءة النتيجة والتأكيد ونقاط التحقق وبدء العمل بشكل ظاهر؛ ولا تُعرض جاهزية بديلة.")
+    LocalSetupClosureAvailability.NOT_CONFIGURED -> posText(Res.string.pos_setup_the_installed_setup_closure_provider_en, Res.string.pos_setup_the_installed_setup_closure_provider_ar)
+    LocalSetupClosureAvailability.NOT_IMPLEMENTED -> posText(Res.string.pos_setup_this_connection_does_not_install_the_en, Res.string.pos_setup_this_connection_does_not_install_the_ar)
 }
 
 @Composable
 private fun prerequisiteName(kind: LocalSetupPrerequisiteKind): String = when (kind) {
-    LocalSetupPrerequisiteKind.NATIVE_INSTALLATION_SETTLEMENT -> t(
-        "Native installation settlement", "التسوية الأصلية للتثبيت")
-    LocalSetupPrerequisiteKind.REQUIRED_CONFIGURATION -> t(
-        "Required configuration", "التكوين المطلوب")
-    LocalSetupPrerequisiteKind.CATALOG_IMPORT_SETTLEMENT -> t(
-        "Catalog import settlement", "تسوية استيراد الكتالوج")
-    LocalSetupPrerequisiteKind.OPENING_SETTLEMENT -> t(
-        "Opening settlement", "تسوية الافتتاح")
+    LocalSetupPrerequisiteKind.NATIVE_INSTALLATION_SETTLEMENT -> posText(Res.string.pos_setup_native_installation_settlement_en, Res.string.pos_setup_native_installation_settlement_ar)
+    LocalSetupPrerequisiteKind.REQUIRED_CONFIGURATION -> posText(Res.string.pos_setup_required_configuration_en, Res.string.pos_setup_required_configuration_ar)
+    LocalSetupPrerequisiteKind.CATALOG_IMPORT_SETTLEMENT -> posText(Res.string.pos_setup_catalog_import_settlement_en, Res.string.pos_setup_catalog_import_settlement_ar)
+    LocalSetupPrerequisiteKind.OPENING_SETTLEMENT -> posText(Res.string.pos_setup_opening_settlement_en, Res.string.pos_setup_opening_settlement_ar)
 }
 
 @Composable
 private fun operationName(kind: LocalSetupOperationKind): String = when (kind) {
-    LocalSetupOperationKind.ACKNOWLEDGE -> t("Delivery acknowledgement", "تأكيد التسليم")
-    LocalSetupOperationKind.GO_LIVE -> t("Responsible go-live", "بدء العمل المسؤول")
-    LocalSetupOperationKind.CONFIGURATION -> t("Configuration checkpoint", "نقطة تحقق التكوين")
-    LocalSetupOperationKind.CATALOG_IMPORT_ROW -> t("Catalog import row", "صف استيراد الكتالوج")
-    LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> t("Catalog import completion", "إتمام استيراد الكتالوج")
-    LocalSetupOperationKind.OPENING_STOCK_ROW -> t("Opening stock row", "صف المخزون الافتتاحي")
-    LocalSetupOperationKind.OPENING_FLOAT_ROW -> t("Opening float row", "صف العهدة الافتتاحية")
-    LocalSetupOperationKind.OPENING_COMPLETE -> t("Opening completion", "إتمام الافتتاح")
-    LocalSetupOperationKind.UNKNOWN -> t("Setup original", "أصل الإعداد")
+    LocalSetupOperationKind.ACKNOWLEDGE -> posText(Res.string.pos_setup_delivery_acknowledgement_en, Res.string.pos_setup_delivery_acknowledgement_ar)
+    LocalSetupOperationKind.GO_LIVE -> posText(Res.string.pos_setup_responsible_go_live_en, Res.string.pos_setup_responsible_go_live_ar)
+    LocalSetupOperationKind.CONFIGURATION -> posText(Res.string.pos_setup_configuration_checkpoint_en, Res.string.pos_setup_configuration_checkpoint_ar)
+    LocalSetupOperationKind.CATALOG_IMPORT_ROW -> posText(Res.string.pos_setup_catalog_import_row_en, Res.string.pos_setup_catalog_import_row_ar)
+    LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> posText(Res.string.pos_setup_catalog_import_completion_en, Res.string.pos_setup_catalog_import_completion_ar)
+    LocalSetupOperationKind.OPENING_STOCK_ROW -> posText(Res.string.pos_setup_opening_stock_row_en, Res.string.pos_setup_opening_stock_row_ar)
+    LocalSetupOperationKind.OPENING_FLOAT_ROW -> posText(Res.string.pos_setup_opening_float_row_en, Res.string.pos_setup_opening_float_row_ar)
+    LocalSetupOperationKind.OPENING_COMPLETE -> posText(Res.string.pos_setup_opening_completion_en, Res.string.pos_setup_opening_completion_ar)
+    LocalSetupOperationKind.UNKNOWN -> posText(Res.string.pos_setup_setup_original_en, Res.string.pos_setup_setup_original_ar)
 }
 
-@Composable
-private fun t(english: String, arabic: String): String = LocalAppLanguage.current.text(LocalText(english, arabic))

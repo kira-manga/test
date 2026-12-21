@@ -6,6 +6,8 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 
 /** Non-blocking hardware feedback shown to operators after a live receipt print or drawer kick. */
 sealed interface LocalReceiptDispatchStatus {
@@ -147,10 +149,7 @@ object LocalSaleReceiptPrinter {
         val config = gateway.config.value
         if (!config.printerEnabled) {
             return LocalReceiptDispatchStatus.NotConfigured(
-                LocalText(
-                    "No receipt printer configured on this station — sale is saved safely. Enable a printer under Devices to print receipts.",
-                    "لم تُضبط طابعة إيصالات على هذه المحطة — تم حفظ البيع بأمان. فعّل الطابعة من قسم الأجهزة لطباعة الإيصالات.",
-                ),
+                posLocalText(Res.string.pos_register_no_receipt_printer_configured_on_thi_en, Res.string.pos_register_no_receipt_printer_configured_on_thi_ar),
             )
         }
         val doc = buildSaleReceiptDocument(summary, config, isReprint = isReprint, reprintSequence = reprintSequence)
@@ -164,33 +163,18 @@ object LocalSaleReceiptPrinter {
         return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
                 if (doc.kickDrawerOnPrint) {
-                    LocalText(
-                        "Receipt printed & cash drawer opened (${result.transportSummary}).",
-                        "تمت طباعة الإيصال وفتح درج النقدية (${result.transportSummary}).",
-                    )
+                    posLocalText(Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_ar, result.transportSummary)
                 } else if (isReprint) {
-                    LocalText(
-                        "Marked reprint #${doc.reprintSequence} sent to printer (${result.transportSummary}).",
-                        "أُرسلت النسخة المطبوعة رقم #${doc.reprintSequence} إلى الطابعة (${result.transportSummary}).",
-                    )
+                    posLocalText(Res.string.pos_register_marked_reprint_sent_to_printer_en, Res.string.pos_register_marked_reprint_sent_to_printer_ar, doc.reprintSequence, result.transportSummary)
                 } else {
-                    LocalText(
-                        "Receipt sent to printer (${result.transportSummary}).",
-                        "تم إرسال الإيصال إلى الطابعة (${result.transportSummary}).",
-                    )
+                    posLocalText(Res.string.pos_register_receipt_sent_to_printer_en, Res.string.pos_register_receipt_sent_to_printer_ar, result.transportSummary)
                 },
             )
             is LocalPeripheralActionResult.Uncertain -> LocalReceiptDispatchStatus.HardwareFault(
-                LocalText(
-                    "Printer status uncertain (${result.cause.name}): ${result.detail}. Sale is saved safely — check printer before reprinting.",
-                    "حالة الطابعة غير مؤكدة (${result.cause.name}): ${result.detail}. البيع محفوظ بأمان — افحص الطابعة قبل إعادة الطباعة.",
-                ),
+                posLocalText(Res.string.pos_register_printer_status_uncertain_sale_is_sav_en, Res.string.pos_register_printer_status_uncertain_sale_is_sav_ar, result.cause.name, result.detail),
             )
             is LocalPeripheralActionResult.FailedBeforeDispatch -> LocalReceiptDispatchStatus.HardwareFault(
-                LocalText(
-                    "Could not print receipt (${result.reason}). Sale is saved safely — tap Reprint once the printer is ready.",
-                    "تعذرت طباعة الإيصال (${result.reason}). البيع محفوظ بأمان — اضغط إعادة الطباعة عند جاهزية الطابعة.",
-                ),
+                posLocalText(Res.string.pos_register_could_not_print_receipt_sale_is_save_en, Res.string.pos_register_could_not_print_receipt_sale_is_save_ar, result.reason),
             )
         }
     }
@@ -203,10 +187,7 @@ object LocalSaleReceiptPrinter {
         if (!config.printerEnabled || !config.drawerEnabled ||
             config.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) {
             return LocalReceiptDispatchStatus.NotConfigured(
-                LocalText(
-                    "RJ-11 cash drawer kick is not enabled on this station. Configure a receipt printer & drawer under Devices.",
-                    "فتح درج النقدية RJ-11 غير مفعّل على هذه المحطة. اضبط طابعة إيصالات ودرجًا من قسم الأجهزة.",
-                ),
+                posLocalText(Res.string.pos_register_rj_11_cash_drawer_kick_is_not_enable_en, Res.string.pos_register_rj_11_cash_drawer_kick_is_not_enable_ar),
             )
         }
         val result = try {
@@ -218,22 +199,13 @@ object LocalSaleReceiptPrinter {
         }
         return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
-                LocalText(
-                    "Cash drawer opened (${result.transportSummary}).",
-                    "تم فتح درج النقدية (${result.transportSummary}).",
-                ),
+                posLocalText(Res.string.pos_register_cash_drawer_opened_en, Res.string.pos_register_cash_drawer_opened_ar, result.transportSummary),
             )
             is LocalPeripheralActionResult.Uncertain -> LocalReceiptDispatchStatus.HardwareFault(
-                LocalText(
-                    "Cash drawer pulse uncertain (${result.cause.name}): ${result.detail}.",
-                    "نبضة فتح الدرج غير مؤكدة (${result.cause.name}): ${result.detail}.",
-                ),
+                posLocalText(Res.string.pos_register_cash_drawer_pulse_uncertain_en, Res.string.pos_register_cash_drawer_pulse_uncertain_ar, result.cause.name, result.detail),
             )
             is LocalPeripheralActionResult.FailedBeforeDispatch -> LocalReceiptDispatchStatus.HardwareFault(
-                LocalText(
-                    "Could not open cash drawer (${result.reason}).",
-                    "تعذر فتح درج النقدية (${result.reason}).",
-                ),
+                posLocalText(Res.string.pos_register_could_not_open_cash_drawer_en, Res.string.pos_register_could_not_open_cash_drawer_ar, result.reason),
             )
         }
     }

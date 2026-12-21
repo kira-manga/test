@@ -6,6 +6,9 @@ import com.ukkera.pos.types.BusinessDate
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.posResolvedText
 
 internal enum class LocalPurchasingDocumentKind { PRIMARY, CORRECTION, ATTACHMENT }
 
@@ -112,23 +115,14 @@ internal fun LocalPurchasingDocumentDraft.capture(file: LocalPurchasingDocumentS
         LocalPurchasingDocumentCaptureInput.Invalid(LocalPurchasingDocumentInputIssue(field, LocalText(english, arabic)))
     fun identifier(value: String): DomainId? = try { DomainId(value) } catch (_: IllegalArgumentException) { null }
 
-    val id = identifier(documentId) ?: return invalid(LocalPurchasingDocumentField.DOCUMENT_ID,
-        "Enter an exact lowercase UUID for this document.", "أدخل معرف UUID دقيقًا بأحرف صغيرة لهذا المستند.")
-    val supplier = identifier(supplierId) ?: return invalid(LocalPurchasingDocumentField.SUPPLIER_ID,
-        "Enter the exact supplier ID.", "أدخل معرف المورد الدقيق.")
-    val supplierVersion = parsePurchasingDocumentPositiveRevision(supplierRevision) ?: return invalid(LocalPurchasingDocumentField.SUPPLIER_REVISION,
-        "Enter the current supplier revision as a positive whole number.", "أدخل مراجعة المورد الحالية كعدد صحيح موجب.")
-    if (!validDocumentaryText(supplierReferenceOriginal, 192)) return invalid(LocalPurchasingDocumentField.SUPPLIER_REFERENCE,
-        "Enter the original supplier reference, from 1 to 192 characters. Its spelling and spaces are retained.",
-        "أدخل مرجع المورد الأصلي من حرف إلى 192 حرفًا. يُحفظ نصه ومسافاته كما أُدخلت.")
+    val id = identifier(documentId) ?: return invalid(LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_an_exact_lowercase_uuid_for_th_en, Res.string.pos_workflow_enter_an_exact_lowercase_uuid_for_th_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_an_exact_lowercase_uuid_for_th_en, Res.string.pos_workflow_enter_an_exact_lowercase_uuid_for_th_ar))
+    val supplier = identifier(supplierId) ?: return invalid(LocalPurchasingDocumentField.SUPPLIER_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_exact_supplier_id_en, Res.string.pos_workflow_enter_the_exact_supplier_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_exact_supplier_id_en, Res.string.pos_workflow_enter_the_exact_supplier_id_ar))
+    val supplierVersion = parsePurchasingDocumentPositiveRevision(supplierRevision) ?: return invalid(LocalPurchasingDocumentField.SUPPLIER_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_current_supplier_revision_en, Res.string.pos_workflow_enter_the_current_supplier_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_current_supplier_revision_en, Res.string.pos_workflow_enter_the_current_supplier_revision_ar))
+    if (!validDocumentaryText(supplierReferenceOriginal, 192)) return invalid(LocalPurchasingDocumentField.SUPPLIER_REFERENCE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_original_supplier_referenc_en, Res.string.pos_workflow_enter_the_original_supplier_referenc_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_original_supplier_referenc_en, Res.string.pos_workflow_enter_the_original_supplier_referenc_ar))
     val date = if (documentDate.isEmpty()) null else try { BusinessDate.parseCanonical(documentDate) }
-    catch (_: IllegalArgumentException) { return invalid(LocalPurchasingDocumentField.DOCUMENT_DATE,
-        "Use the exact document date in YYYY-MM-DD form, or leave it empty when unspecified.",
-        "استخدم تاريخ المستند الدقيق بصيغة YYYY-MM-DD، أو اتركه فارغًا إذا كان غير محدد.") }
-    val evidencePurpose = purpose ?: return invalid(null,
-        "Choose the document's declared purpose.", "اختر الغرض المعلن للمستند.")
-    val original = file ?: return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE,
-        "Choose the complete original JPEG, PNG or PDF file.", "اختر الملف الأصلي الكامل بصيغة JPEG أو PNG أو PDF.")
+    catch (_: IllegalArgumentException) { return invalid(LocalPurchasingDocumentField.DOCUMENT_DATE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_use_the_exact_document_date_in_yyyy_en, Res.string.pos_workflow_use_the_exact_document_date_in_yyyy_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_use_the_exact_document_date_in_yyyy_en, Res.string.pos_workflow_use_the_exact_document_date_in_yyyy_ar)) }
+    val evidencePurpose = purpose ?: return invalid(null, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_choose_the_document_s_declared_purpo_en, Res.string.pos_workflow_choose_the_document_s_declared_purpo_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_choose_the_document_s_declared_purpo_en, Res.string.pos_workflow_choose_the_document_s_declared_purpo_ar))
+    val original = file ?: return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_en, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_en, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_ar))
     val byteLimit = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) MAX_LOCAL_DOCUMENT_ATTACHMENT_BYTES
         else MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES
     if (original.byteCount !in 1..byteLimit) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE,
@@ -136,24 +130,17 @@ internal fun LocalPurchasingDocumentDraft.capture(file: LocalPurchasingDocumentS
         else "An original must be at most 512 KiB; choose a smaller original file.",
         if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "يجب ألا يتجاوز المرفق 256 KiB؛ اختر ملفًا أصليًا أصغر."
         else "يجب ألا يتجاوز الأصل 512 KiB؛ اختر ملفًا أصليًا أصغر.")
-    if (!validLocalPurchasingDocumentFileName(original.originalFileName)) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE,
-        "The original filename is unavailable or invalid. Choose a file with a valid original filename.",
-        "اسم الملف الأصلي غير متاح أو غير صالح. اختر ملفًا باسم أصلي صالح.")
+    if (!validLocalPurchasingDocumentFileName(original.originalFileName)) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar))
 
     val parent = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) identifier(parentOriginalId)
-        ?: return invalid(LocalPurchasingDocumentField.PARENT_ORIGINAL_ID,
-            "Enter the exact captured parent original ID.", "أدخل معرف الأصل الأب المحفوظ الدقيق.") else null
+        ?: return invalid(LocalPurchasingDocumentField.PARENT_ORIGINAL_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_exact_captured_parent_orig_en, Res.string.pos_workflow_enter_the_exact_captured_parent_orig_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_exact_captured_parent_orig_en, Res.string.pos_workflow_enter_the_exact_captured_parent_orig_ar)) else null
     val parentRevision = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) parsePurchasingDocumentPositiveRevision(parentAttachmentsRevision)
-        ?: return invalid(LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION,
-            "Enter the parent's current attachments revision as a positive whole number.", "أدخل مراجعة مرفقات الأصل الأب الحالية كعدد صحيح موجب.") else null
+        ?: return invalid(LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_23ac79_en, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_23ac79_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_23ac79_en, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_23ac79_ar)) else null
     val corrected = if (kind == LocalPurchasingDocumentKind.CORRECTION) identifier(correctionOf)
-        ?: return invalid(LocalPurchasingDocumentField.CORRECTION_OF,
-            "Enter the exact original ID this new correction refers to.", "أدخل معرف الأصل الدقيق الذي يشير إليه هذا التصحيح الجديد.") else null
-    if (parent == id || corrected == id) return invalid(LocalPurchasingDocumentField.DOCUMENT_ID,
-        "Use a distinct new document ID; the parent or corrected original is retained.", "استخدم معرف مستند جديدًا مختلفًا؛ يُحتفظ بالأصل الأب أو المصحح.")
+        ?: return invalid(LocalPurchasingDocumentField.CORRECTION_OF, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_the_exact_original_id_this_new_en, Res.string.pos_workflow_enter_the_exact_original_id_this_new_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_the_exact_original_id_this_new_en, Res.string.pos_workflow_enter_the_exact_original_id_this_new_ar)) else null
+    if (parent == id || corrected == id) return invalid(LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_use_a_distinct_new_document_id_the_p_en, Res.string.pos_workflow_use_a_distinct_new_document_id_the_p_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_use_a_distinct_new_document_id_the_p_en, Res.string.pos_workflow_use_a_distinct_new_document_id_the_p_ar))
     val reason = if (kind == LocalPurchasingDocumentKind.CORRECTION) correctionReason else null
-    if (reason != null && !validDocumentaryText(reason, 256)) return invalid(LocalPurchasingDocumentField.CORRECTION_REASON,
-        "Enter a correction reason from 1 to 256 characters.", "أدخل سبب التصحيح من حرف إلى 256 حرفًا.")
+    if (reason != null && !validDocumentaryText(reason, 256)) return invalid(LocalPurchasingDocumentField.CORRECTION_REASON, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_enter_a_correction_reason_from_1_to_en, Res.string.pos_workflow_enter_a_correction_reason_from_1_to_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_enter_a_correction_reason_from_1_to_en, Res.string.pos_workflow_enter_a_correction_reason_from_1_to_ar))
     return LocalPurchasingDocumentCaptureInput.Valid(LocalPurchasingDocumentCapture(id, supplier, supplierVersion,
         supplierReferenceOriginal, date, evidencePurpose, original.media, original.originalFileName,
         parent, parentRevision, corrected, reason))

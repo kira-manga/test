@@ -35,6 +35,8 @@ import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posText
 
 /**
  * Explicit original setup-mode selection. LIVE continues to the existing production setup
@@ -77,7 +79,7 @@ public fun LocalSetupModeSelectionScreen(
                             ) {
                                 PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(text(language, "Back to device choices", "العودة إلى خيارات الجهاز"))
+                                Text(posText(Res.string.pos_setup_back_to_device_choices_en, Res.string.pos_setup_back_to_device_choices_ar))
                             }
                             OutlinedButton(
                                 onClick = { onLanguageChange(language.toggle()) },
@@ -89,14 +91,14 @@ public fun LocalSetupModeSelectionScreen(
                         }
 
                         PosPrimaryButton(
-                            text = text(language, "Branch Setup", "إعداد الفرع"),
+                            text = posText(Res.string.pos_setup_branch_setup_en, Res.string.pos_setup_branch_setup_ar),
                             onClick = onLive,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         TextButton(
                             onClick = { onTraining(LocalTrainingCompositionSlot.entries.first()) },
                             modifier = Modifier.fillMaxWidth().touchTarget(),
-                        ) { Text(text(language, "Try Demo Mode", "تجربة الوضع التجريبي")) }
+                        ) { Text(posText(Res.string.pos_setup_try_demo_mode_en, Res.string.pos_setup_try_demo_mode_ar)) }
                     }
                 }
             }
@@ -104,5 +106,3 @@ public fun LocalSetupModeSelectionScreen(
     }
 }
 
-private fun text(language: AppLanguage, english: String, arabic: String): String =
-    if (language == AppLanguage.ARABIC) arabic else english

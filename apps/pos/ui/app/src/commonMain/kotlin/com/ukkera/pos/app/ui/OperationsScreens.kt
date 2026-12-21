@@ -44,6 +44,7 @@ import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
+import com.ukkera.pos.app.resources.*
 
 @Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) {
@@ -267,12 +268,12 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     KpiMetricTile(
-                        label = language.text(LocalText("Matching SKUs", "الأصناف المطابقة")),
+                        label = posText(Res.string.pos_workflow_matching_skus_en, Res.string.pos_workflow_matching_skus_ar),
                         value = language.digits(products.size.toString()),
                         modifier = Modifier.weight(1f),
                     )
                     KpiMetricTile(
-                        label = language.text(LocalText("Units on hand", "الوحدات المتوفرة")),
+                        label = posText(Res.string.pos_workflow_units_on_hand_en, Res.string.pos_workflow_units_on_hand_ar),
                         value = language.digits(totalUnits.toString()),
                         accent = true,
                         modifier = Modifier.weight(1f),

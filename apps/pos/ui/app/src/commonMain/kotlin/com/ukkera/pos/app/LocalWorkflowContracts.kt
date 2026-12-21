@@ -1,11 +1,12 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.app.ui.LocalizedText
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 
 /** Bounded display text. Neither translation is a permission, trusted outcome, or secret. */
-data class LocalText(val english: String, val arabic: String) {
+data class LocalText(override val english: String, override val arabic: String) : LocalizedText {
     init { require(english.length <= 2048 && arabic.length <= 2048) }
 }
 
