@@ -14,8 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,10 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -38,10 +36,16 @@ import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.Outline
+import com.ukkera.pos.app.ui.PosActionCardGroup
+import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.PosTopAppBar
+import com.ukkera.pos.app.ui.PosTopBarPillButton
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
@@ -63,25 +67,80 @@ public fun LocalEntryScreen(
 ) {
     EntryLayout(language, onLanguageChange) {
         PosCard {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = Mint, shape = RoundedCornerShape(12.dp)) {
+                    PosIcon(Glyph.PERSON, tint = PrimaryEmerald, modifier = Modifier.padding(10.dp).size(20.dp))
+                }
+                CardHeading(
+                    title = entryText(language, "Employee Sign-In", "دخول الموظف"),
+                    subtitle = entryText(
+                        language,
+                        "Open your register, orders, cash drawer, and shift.",
+                        "افتح نقطة البيع والطلبات ودرج النقدية والوردية.",
+                    ),
+                )
+            }
             PosPrimaryButton(
                 text = entryText(language, "Employee Sign-In", "دخول الموظف"),
                 onClick = onEmployee,
                 glyph = Glyph.PERSON,
                 modifier = Modifier.fillMaxWidth(),
             )
-            onMasterService?.let {
-                OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                    Text(entryText(language, "Set up or manage this PC as Master", "إعداد هذا الحاسوب كجهاز رئيسي أو إدارته"))
-                }
-            }
-            OutlinedButton(onClick = onSetup, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                Text(if (clientOnlyMode) entryText(language, "Pair this PC as a Client", "ربط هذا الحاسوب بالفرع")
-                    else entryText(language, "Branch Setup", "إعداد الفرع"))
-            }
         }
-        (onTrainingEmployee ?: onDemo)?.let {
-            TextButton(onClick = it, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                Text(entryText(language, "Try Demo Mode", "تجربة الوضع التجريبي"), color = Muted)
+
+        PosActionCardGroup(
+            headerTitle = entryText(language, "Station Setup", "إعداد المحطة"),
+        ) {
+            onMasterService?.let { masterAction ->
+                PosActionRow(
+                    title = entryText(language, "Set up or manage this PC as Master", "إعداد هذا الحاسوب كجهاز رئيسي أو إدارته"),
+                    subtitle = entryText(
+                        language,
+                        "Create your store, manage staff, and pair registers.",
+                        "أنشئ متجرك وأدر الموظفين واربط نقاط البيع.",
+                    ),
+                    glyph = Glyph.SHIELD,
+                    accent = true,
+                    onClick = masterAction,
+                )
+                HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+            }
+            PosActionRow(
+                title = if (clientOnlyMode) {
+                    entryText(language, "Pair this PC as a Client", "ربط هذا الحاسوب بالفرع")
+                } else {
+                    entryText(language, "Branch Setup", "إعداد الفرع")
+                },
+                subtitle = if (clientOnlyMode) {
+                    entryText(
+                        language,
+                        "Connect this station to an existing Master PC over LAN.",
+                        "اربط هذه المحطة بجهاز رئيسي قائم عبر الشبكة المحلية.",
+                    )
+                } else {
+                    entryText(
+                        language,
+                        "Set up a new store on this device or pair with a Master.",
+                        "أنشئ متجرًا جديدًا على هذا الجهاز أو اربطه بجهاز رئيسي.",
+                    )
+                },
+                glyph = Glyph.SETTINGS,
+                onClick = onSetup,
+            )
+        }
+
+        (onTrainingEmployee ?: onDemo)?.let { demoAction ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = demoAction, modifier = Modifier.touchTarget()) {
+                    Text(
+                        entryText(language, "Try Demo Mode", "تجربة الوضع التجريبي"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Muted,
+                    )
+                }
             }
         }
     }
@@ -165,13 +224,12 @@ public fun LocalSetupConnectionScreen(
                     )
                 }
             }
-            OutlinedButton(
+            PosSecondaryButton(
+                text = entryText(language, "Back to device choices", "العودة إلى خيارات الجهاز"),
                 onClick = onBack,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().touchTarget(),
-            ) {
-                Text(entryText(language, "Back to device choices", "العودة إلى خيارات الجهاز"))
-            }
+                glyph = Glyph.BACK,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -185,56 +243,31 @@ private fun EntryLayout(
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(Modifier.fillMaxSize(), color = CanvasBg) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .safeDrawingPadding()
-                        .padding(horizontal = 16.dp, vertical = 20.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Surface(color = PrimaryEmerald, shape = RoundedCornerShape(12.dp)) {
-                                    PosIcon(
-                                        Glyph.BAG,
-                                        tint = Color.White,
-                                        modifier = Modifier.padding(10.dp).size(20.dp),
-                                    )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        entryText(language, "Ukkera POS", "عُكّرة · نقاط البيع"),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = TextPrimary,
-                                        modifier = Modifier.semantics { heading() },
-                                    )
-                                    Text(
-                                        entryText(language, "Local branch station", "محطة الفرع المحلية"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Muted,
-                                    )
-                                }
-                            }
-                            OutlinedButton(
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    PosTopAppBar(
+                        title = entryText(language, "Ukkera POS", "عُكّرة · نقاط البيع"),
+                        subtitle = entryText(language, "Local branch station", "محطة الفرع المحلية"),
+                        showBrandMark = true,
+                        actions = {
+                            PosTopBarPillButton(
+                                text = if (language == AppLanguage.ENGLISH) "العربية" else "English",
                                 onClick = { onLanguageChange(language.toggle()) },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget(),
-                            ) {
-                                Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                            }
+                            )
+                        },
+                    )
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                        ) {
+                            content()
                         }
-                        content()
                     }
                 }
             }

@@ -1264,7 +1264,10 @@ internal fun LocalCashierRegisterScreen(
                                     onSubmit = submitScanOrSearch,
                                 )
                                 if (skus.isEmpty()) {
-                                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    Box(
+                                        Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
+                                        contentAlignment = Alignment.TopCenter,
+                                    ) {
                                         RegisterCatalogEmptyOrUnavailableState(
                                             readProblem = state.readProblem,
                                             searchQuery = state.search,
@@ -1552,7 +1555,7 @@ private fun CompactRegisterCheckoutBar(
                     Text(
                         registerTicketCountLabel(itemCount, language),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFA7F3D0),
+                        color = Mint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1607,7 +1610,15 @@ private fun RegisterSearchField(
             unfocusedContainerColor = SurfaceWhite,
             disabledContainerColor = SurfaceSubtle,
             focusedBorderColor = PrimaryEmerald,
-            unfocusedBorderColor = Outline,
+            unfocusedBorderColor = InputOutline,
+            disabledBorderColor = Outline,
+            focusedLabelColor = PrimaryEmerald,
+            unfocusedLabelColor = TextMuted,
+            disabledLabelColor = TextMuted,
+            focusedPlaceholderColor = TextMuted,
+            unfocusedPlaceholderColor = TextMuted,
+            disabledPlaceholderColor = TextMuted,
+            disabledTextColor = TextMuted,
         ),
         label = { Text(copy(Copy.LOCAL_SEARCH)) },
         placeholder = {
@@ -1739,8 +1750,8 @@ private fun RegisterProductTile(
     Surface(
         onClick = onAdd,
         enabled = enabled,
-        color = if (inCart) Color(0xFFECFDF5) else SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
+        color = if (inCart) SuccessSurface else SurfaceWhite,
+        shape = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
         border = BorderStroke(if (inCart) 2.dp else 1.dp, if (inCart) PrimaryEmerald else Outline),
         shadowElevation = if (inCart) 2.dp else 1.dp,
         modifier = Modifier
@@ -2130,16 +2141,16 @@ private fun RegisterTicketPanel(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryEmerald,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFFCBD5E1),
-                    disabledContentColor = Color(0xFF64748B),
+                    contentColor = UkkeraLightTokens.brand.actionOn,
+                    disabledContainerColor = DisabledSurface,
+                    disabledContentColor = DisabledText,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget(),
             ) {
                 PosIcon(
                     Glyph.WALLET,
-                    tint = if (payEnabled) Color.White else Color(0xFF64748B),
+                    tint = if (payEnabled) UkkeraLightTokens.brand.actionOn else DisabledText,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -2944,22 +2955,10 @@ internal fun CashierRegisterHeader(
             "اضغط على الأصناف أو امسح الباركود",
         )
     }
-    val actionShape = RoundedCornerShape(10.dp)
-    val actionPadding = if (wideHeader) {
-        PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-    } else {
-        PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-    }
-    val actionColors = ButtonDefaults.outlinedButtonColors(
-        containerColor = SurfaceWhite,
-        contentColor = TextPrimary,
-        disabledContainerColor = SurfaceSubtle,
-        disabledContentColor = Muted,
-    )
     if (wideHeader) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2967,78 +2966,69 @@ internal fun CashierRegisterHeader(
                     title,
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            OutlinedButton(
+            PosTopBarPillButton(
+                text = copy(Copy.REFRESH),
+                glyph = Glyph.REFRESH,
                 onClick = onRefresh,
                 enabled = !busy,
-                shape = actionShape,
-                border = BorderStroke(1.dp, Outline),
-                colors = actionColors,
-                contentPadding = actionPadding,
-                modifier = Modifier.touchTarget(),
-            ) {
-                PosIcon(Glyph.REFRESH, tint = if (busy) Muted else PrimaryEmerald, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(copy(Copy.REFRESH), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            OutlinedButton(
+            )
+            PosTopBarPillButton(
+                text = t("Advanced / Recovery", "متقدم / الاسترداد"),
+                glyph = Glyph.SETTINGS,
                 onClick = onOpenAdvanced,
                 enabled = !busy,
-                shape = actionShape,
-                border = BorderStroke(1.dp, Outline),
-                colors = actionColors,
-                contentPadding = actionPadding,
-                modifier = Modifier.touchTarget(),
-            ) {
-                PosIcon(Glyph.SETTINGS, tint = Muted, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(t("Advanced / Recovery", "متقدم / الاسترداد"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
         }
     } else {
         Column(
             Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             FlowRow(
-                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                OutlinedButton(
+                PosTopBarPillButton(
+                    text = copy(Copy.REFRESH),
+                    glyph = Glyph.REFRESH,
                     onClick = onRefresh,
                     enabled = !busy,
-                    shape = actionShape,
-                    border = BorderStroke(1.dp, Outline),
-                    colors = actionColors,
-                    contentPadding = actionPadding,
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(copy(Copy.REFRESH), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
+                )
+                PosTopBarPillButton(
+                    text = t("Advanced / Recovery", "متقدم / الاسترداد"),
+                    glyph = Glyph.SETTINGS,
                     onClick = onOpenAdvanced,
                     enabled = !busy,
-                    shape = actionShape,
-                    border = BorderStroke(1.dp, Outline),
-                    colors = actionColors,
-                    contentPadding = actionPadding,
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(t("Advanced / Recovery", "متقدم / الاسترداد"), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                )
             }
         }
     }

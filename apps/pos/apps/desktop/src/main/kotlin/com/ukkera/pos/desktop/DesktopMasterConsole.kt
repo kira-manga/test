@@ -36,6 +36,7 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopRemoteSetupController
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcConnection
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupUnixIpc
@@ -72,6 +73,8 @@ internal fun DesktopMasterConsole(
     slot: LocalTrainingCompositionSlot?,
     livePeripherals: LocalPeripheralHardwareGateway,
     onRuntime: (UkkeraRuntime?) -> Unit,
+    onOpenCounterCheckout: () -> Unit,
+    onPairCounterRegister: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -79,9 +82,13 @@ internal fun DesktopMasterConsole(
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
     var unavailable by remember { mutableStateOf(false) }
     var employee by remember { mutableStateOf(false) }
+    var demoCounterRegister by remember { mutableStateOf(false) }
+    var preferredAdminArea by remember { mutableStateOf<AppArea?>(null) }
     var policyTarget by remember(controller) { mutableStateOf<LocalSetupEmployeePolicyTarget?>(null) }
     LaunchedEffect(attempt, slot) {
         employee = false
+        demoCounterRegister = false
+        preferredAdminArea = null
         unavailable = false
         controller?.close()
         controller = null
@@ -133,7 +140,35 @@ internal fun DesktopMasterConsole(
                 onBack = onBack,
             )
         } else {
-            if (employee) {
+            if (demoCounterRegister && slot != null) {
+                val host = remember(current, slot) {
+                    DesktopAppHost(
+                        AppDependencies(
+                            platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+                            centralServicesEnabled = false,
+                            compositionMode = LocalSetupCompositionMode.TRAINING,
+                            peripherals = UnavailableLocalPeripheralHardware,
+                        ),
+                    ).also {
+                        it.runtime.changeLanguage(language)
+                        it.runtime.openTraining(company = false, token = it.runtime.navigator.token())
+                    }
+                }
+                DisposableEffect(host, window) {
+                    val binding = host.bind(window)
+                    onRuntime(host.runtime)
+                    onDispose { onRuntime(null); binding.close(); host.close() }
+                }
+                val hostPresentation by host.runtime.presentation.collectAsState()
+                LaunchedEffect(language, host) { host.runtime.changeLanguage(language) }
+                LaunchedEffect(hostPresentation.language) {
+                    if (hostPresentation.language != language) onLanguageChange(hostPresentation.language)
+                }
+                UkkeraApp(
+                    host.runtime,
+                    onExitRequest = { demoCounterRegister = false },
+                )
+            } else if (employee) {
                 val mode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING
                 val host = remember(current, mode) {
                     DesktopAppHost(
@@ -158,12 +193,15 @@ internal fun DesktopMasterConsole(
                 }
                 UkkeraApp(
                     host.runtime,
-                    onExitRequest = { employee = false },
-                    onLocalSetupRequest = { employee = false },
+                    onExitRequest = { preferredAdminArea = null; employee = false },
+                    onLocalSetupRequest = { preferredAdminArea = null; employee = false },
                     onEmployeePolicyRequest = { target ->
                         policyTarget = target
+                        preferredAdminArea = null
                         employee = false
                     },
+                    preferredInitialArea = preferredAdminArea,
+                    onPreferredInitialAreaConsumed = { preferredAdminArea = null },
                 )
             } else {
                 val view by current.state.collectAsState()
@@ -201,6 +239,12 @@ internal fun DesktopMasterConsole(
                                     }
                                 }
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    val localClientRole by composition.localClient.role.collectAsState(initial = null)
+                                    val openCounterRegister: (() -> Unit)? = when {
+                                        slot != null -> ({ demoCounterRegister = true })
+                                        localClientRole != null -> onOpenCounterCheckout
+                                        else -> null
+                                    }
                                     LocalSetupScreen(
                                         current,
                                         language,
@@ -209,7 +253,18 @@ internal fun DesktopMasterConsole(
                                         masterOnlyMode = true,
                                         employeePolicyTarget = policyTarget,
                                         onEmployeePolicyTargetCleared = { policyTarget = null },
-                                        onOpenRegister = if (current.employeeConsoleSupported) ({ employee = true }) else null,
+                                        onOpenRegister = openCounterRegister,
+                                        onOpenMasterAdmin = if (current.employeeConsoleSupported) ({
+                                            preferredAdminArea = null
+                                            employee = true
+                                        }) else null,
+                                        onPairCounterRegister = if (slot == null && localClientRole == null) {
+                                            onPairCounterRegister
+                                        } else null,
+                                        onOpenPeoplePermissions = if (current.employeeConsoleSupported) ({
+                                            preferredAdminArea = AppArea.PEOPLE
+                                            employee = true
+                                        }) else null,
                                         compositionMode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING,
                                     )
                                 }

@@ -438,7 +438,7 @@ internal class LocalAdministrationController(
         if (state.value.query.targetId != account.actorId || detail.policy.scope != displayed.scope ||
             detail.policy.actorId != account.actorId || detail.policy.revision != account.policyRevision ||
             account.policyRevision.value == Long.MAX_VALUE) return null
-        return LocalSetupEmployeePolicyTarget(displayed.scope, account.actorId, account.policyRevision)
+        return LocalSetupEmployeePolicyTarget(displayed.scope, account.actorId, account.policyRevision, account.login.value)
     }
 
     fun refresh(token: NavigationToken, firstPage: Boolean = false, nextPage: Boolean = false) {

@@ -303,17 +303,24 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    val wide = maxWidth >= 840.dp
-                    val qrSize = if (wide) 320.dp else (maxHeight * 0.37f).coerceIn(152.dp, 296.dp)
-                    val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
-                        selected?.readmission == null && selected?.retirement == null
-                    Column(Modifier.widthIn(max = if (wide && journey.master) 960.dp else 560.dp)
-                        .fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        SetupToolbar(controller, language, change, back)
-                        LocalSetupCompositionNotice(controller)
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = change,
+                        back = back,
+                        title = if (journey.master) t("Pair New Device", "ربط جهاز جديد") else t("Pair This Device", "ربط هذا الجهاز"),
+                    )
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val wide = maxWidth >= 840.dp
+                        val qrSize = if (wide) 300.dp else (maxHeight * 0.35f).coerceIn(152.dp, 280.dp)
+                        val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
+                            selected?.readmission == null && selected?.retirement == null
+                        Column(Modifier.widthIn(max = if (wide && journey.master) 960.dp else 560.dp)
+                            .fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            LocalSetupCompositionNotice(controller)
                         val invite = journey.invite ?: courier?.invite
                         val approval = view.deviceAdmission
                         when {
@@ -419,6 +426,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             journey.action = null
                         }, modifier = Modifier.touchTarget()) {
                             Text(t("Advanced / Offline (.bin) Pairing", "خيارات متقدمة / الربط بملفات ‎.bin"))
+                        }
                         }
                     }
                 }

@@ -1,6 +1,8 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
@@ -12,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
@@ -66,12 +70,21 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    LocalSetupCompositionNotice(controller)
-                    SetupToolbar(controller, language, onLanguageChange, onBack)
-                    SectionHeading(t("Add Employee", "إضافة موظف"))
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = onBack,
+                        title = t("Add Employee", "إضافة موظف"),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                        LazyColumn(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item {
+                                LocalSetupCompositionNotice(controller)
+                                SectionHeading(t("Add Employee", "إضافة موظف"))
                     if (!enabled) CircularProgressIndicator()
                     view.problem?.let { Notice(problemText(it), caution = true) }
                     if (selected == null) {
@@ -189,6 +202,9 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         onClick = { controller.inspectEmployeeEnrollment(selected.originalRequestId) }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Text(t("Inspect / recover only this original", "فحص / استعادة هذا الأصل فقط"))
+                    }
+                }
+                        }
                     }
                 }
             }

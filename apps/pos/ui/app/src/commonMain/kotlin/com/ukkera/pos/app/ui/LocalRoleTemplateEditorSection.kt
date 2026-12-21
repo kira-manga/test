@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
+import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.BranchRoleGrantTemplateV1
@@ -516,59 +517,75 @@ internal fun LocalLiveEmployeePolicyEditorCard(
     if (detail.account.actorId == controller.operatorId) {
         Notice(
             roleText(
-                "Self-escalation is forbidden: you cannot edit your own activated policy.",
-                "يُمنع رفع الصلاحيات الذاتي: لا يمكنك تعديل سياستك المفعّلة.",
+                "You cannot edit your own permissions (Master non-escalation protection).",
+                "لا يمكنك تعديل صلاحياتك بنفسك (حماية عدم التصعيد على الجهاز الرئيسي).",
             ),
-            caution = true,
+            info = true,
         )
         return
     }
     val ws = state.roleTemplates
-    val activeTemplates = remember(ws.templates) { ws.templates.filterNot { it.archived } }
-    val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
-    var selectedTemplateId by remember(detail.account.actorId, activeTemplates) {
-        mutableStateOf(activeTemplates.firstOrNull()?.templateId)
+    val customTemplates = remember(ws.templates) { ws.templates.filterNot { it.archived } }
+    val starterCashier = remember { BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId("00000000-0000-4000-8000-000000000001")) }
+    val starterManager = remember { BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId("00000000-0000-4000-8000-000000000002")) }
+    val selectableTemplates = remember(customTemplates, starterCashier, starterManager) {
+        if (customTemplates.isNotEmpty()) customTemplates else listOf(starterCashier, starterManager)
     }
-    val selectedTemplate = activeTemplates.firstOrNull { it.templateId == selectedTemplateId }
+    val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
+    var selectedTemplateId by remember(detail.account.actorId, selectableTemplates) {
+        mutableStateOf(selectableTemplates.firstOrNull()?.templateId)
+    }
+    val selectedTemplate = selectableTemplates.firstOrNull { it.templateId == selectedTemplateId }
+        ?: selectableTemplates.firstOrNull()
     var revokedPermissions by remember(detail.account.actorId, selectedTemplateId) {
         mutableStateOf<Set<Permission>>(emptySet())
     }
 
     PosCard {
         CardHeading(
-            title = roleText("Live employee policy editor", "محرر سياسة الموظف المباشر"),
+            title = roleText("Edit employee permissions", "تعديل صلاحيات الموظف"),
             subtitle = roleText(
-                "Apply an active store role template live to ${detail.account.login.value} (current rev ${detail.policy.revision.value}). Master non-escalation rules always apply.",
-                "طبّق قالب دور نشط مباشرةً على ${BilingualRtlFormatting.isolateCode(detail.account.login.value)} (المراجعة الحالية ${BilingualRtlFormatting.isolateCode(detail.policy.revision.value.toString())}). تسري قواعد عدم التصعيد على الجهاز الرئيسي دائمًا.",
+                "Pick a role preset for @${detail.account.login.value} and toggle individual permissions. Policy version updates automatically.",
+                "اختر دورًا جاهزًا للموظف ${BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")} وعدّل الصلاحيات الفردية. يتحدّث إصدار السياسة تلقائيًا.",
             ),
         )
         if (ws.lastPolicyUpdateActorId == detail.account.actorId && ws.lastPolicyUpdateEventId != null) {
             Notice(
                 roleText(
-                    "Policy updated live to revision ${ws.lastPolicyUpdateRevision?.value} (event ${ws.lastPolicyUpdateEventId.value}).",
-                    "تم تحديث السياسة مباشرةً إلى المراجعة ${BilingualRtlFormatting.isolateCode(ws.lastPolicyUpdateRevision?.value.toString())} (حدث ${BilingualRtlFormatting.isolateCode(ws.lastPolicyUpdateEventId.value)}).",
+                    "Permissions saved for @${detail.account.login.value}.",
+                    "تم حفظ الصلاحيات للموظف ${BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")}.",
                 ),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        if (activeTemplates.isEmpty()) {
+        ws.problem?.let { problem ->
             Notice(
-                roleText(
-                    "Create an active role template above before applying a policy live.",
-                    "أنشئ قالب دور نشط أعلاه قبل تطبيق السياسة مباشرةً.",
-                ),
-                info = true,
+                text = localProblem(problem),
+                error = problem == LocalServiceProblem.DENIED || problem == LocalServiceProblem.INVALID_INPUT,
+                caution = problem != LocalServiceProblem.DENIED && problem != LocalServiceProblem.INVALID_INPUT,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
-            return@PosCard
+        }
+        ws.rejectedCode?.let { code ->
+            Notice(
+                text = roleRejectionMessage(code),
+                caution = true,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
         }
 
+        Text(
+            roleText("Role preset", "الدور الجاهز"),
+            style = MaterialTheme.typography.labelMedium,
+            color = Muted,
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            activeTemplates.forEach { template ->
+            selectableTemplates.forEach { template ->
                 PosChip(
-                    selected = template.templateId == selectedTemplateId,
+                    selected = template.templateId == selectedTemplate?.templateId,
                     enabled = enabled,
                     onClick = { selectedTemplateId = template.templateId },
-                    label = "${template.displayName} (${roleText("rev", "مراجعة")} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())})",
+                    label = template.displayName,
                 )
             }
         }
@@ -578,23 +595,22 @@ internal fun LocalLiveEmployeePolicyEditorCard(
             if (allowGrants.isNotEmpty()) {
                 PosCard(subtle = true, padding = PaddingValues(12.dp)) {
                     Text(
-                        roleText("Optional per-employee permission removals:", "استثناءات اختيارية لهذا الموظف:"),
+                        roleText("Included permissions", "الصلاحيات المضمنة"),
                         style = MaterialTheme.typography.labelMedium,
                         color = Muted,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        allowGrants.forEach { grant ->
-                            val perm = Permission(grant.action, grant.verb)
-                            val isRevoked = perm in revokedPermissions
-                            PosChip(
-                                selected = !isRevoked,
-                                enabled = enabled,
-                                onClick = {
-                                    revokedPermissions = if (isRevoked) revokedPermissions - perm else revokedPermissions + perm
-                                },
-                                label = BilingualRtlFormatting.isolateCode("${grant.action.name}/${grant.verb.name}"),
-                            )
-                        }
+                    allowGrants.forEachIndexed { idx, grant ->
+                        if (idx > 0) HorizontalDivider(color = Outline)
+                        val perm = Permission(grant.action, grant.verb)
+                        val allowed = perm !in revokedPermissions
+                        RoleCheckRow(
+                            label = humanRolePermissionLabel(grant.action, grant.verb),
+                            checked = allowed,
+                            enabled = enabled,
+                            onChange = { next ->
+                                revokedPermissions = if (next) revokedPermissions - perm else revokedPermissions + perm
+                            },
+                        )
                     }
                 }
             }
@@ -613,18 +629,17 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                     ).grants.size
                 }.getOrNull()
             }
-            val nextRevDisplay = if (canIncrementRevision) detail.policy.revision.next().value.toString() else "MAX"
             Text(
                 roleText(
-                    "Next policy revision: $nextRevDisplay · effective grants: ${previewCount ?: 0} · max sessions: ${selectedTemplate.maximumConcurrentSessions}",
-                    "مراجعة السياسة التالية: ${BilingualRtlFormatting.isolateCode(nextRevDisplay)} · الصلاحيات الفعلية: ${BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString())} · أقصى جلسات: ${BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())}",
+                    "${previewCount ?: 0} active permissions selected · max ${selectedTemplate.maximumConcurrentSessions} concurrent device(s)",
+                    "${BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString())} صلاحية نشطة · بحد أقصى ${BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString())} جهاز متزامن",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
 
             PosPrimaryButton(
-                text = roleText("Apply role template live", "تطبيق قالب الدور مباشرةً"),
+                text = roleText("Save permissions", "حفظ الصلاحيات"),
                 glyph = Glyph.CHECK,
                 onClick = {
                     controller.applyRoleTemplateToSelectedEmployee(
@@ -638,6 +653,50 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+private fun humanRolePermissionLabel(action: SecurityAction, verb: PermissionVerb): String {
+    val base = when (action) {
+        SecurityAction.CATALOG_READ -> roleText("View products & prices", "عرض المنتجات والأسعار")
+        SecurityAction.CATALOG_ACTIVATE -> roleText("Publish catalog & prices", "نشر الكتالوج والأسعار")
+        SecurityAction.ORDER_CREATE -> roleText("Create & ring up sales", "إنشاء الطلبات والبيع")
+        SecurityAction.ORDER_READ -> roleText("View orders", "عرض الطلبات")
+        SecurityAction.ORDER_EDIT -> roleText("Edit & modify orders", "تعديل الطلبات")
+        SecurityAction.CASH_READ -> roleText("View cash drawer", "عرض درج النقدية")
+        SecurityAction.CASH_OPEN -> roleText("Open cash drawer shift", "فتح وردية درج النقدية")
+        SecurityAction.CASH_MOVE -> roleText("Record cash in / out", "تسجيل حركة النقد")
+        SecurityAction.CASH_TRANSFER -> roleText("Transfer cash", "تحويل النقد")
+        SecurityAction.CASH_RECEIVE -> roleText("Receive cash transfer", "استلام تحويل نقدي")
+        SecurityAction.CASH_CLOSE -> roleText("Close cash drawer shift", "إغلاق وردية الدرج")
+        SecurityAction.CASH_CONFIGURE -> roleText("Configure cash drawer rules", "إعداد قواعد الدرج")
+        SecurityAction.TENDER_CONFIGURE -> roleText("Manage payment methods", "إدارة طرق الدفع")
+        SecurityAction.COLLECTION_BEGIN -> roleText("Take customer payments", "تحصيل المدفوعات")
+        SecurityAction.COLLECTION_ATTEST -> roleText("Confirm card / terminal payments", "تأكيد مدفوعات البطاقة")
+        SecurityAction.COLLECTION_FINALIZE -> roleText("Finalize paid sales", "إتمام البيع المدفوع")
+        SecurityAction.COLLECTION_FINALIZE_ZERO -> roleText("Complete zero-balance orders", "إتمام الطلبات المجانية")
+        SecurityAction.OPERATION_RESULT_RECOVERY -> roleText("Recover interrupted sales", "استعادة العمليات المعلّقة")
+        SecurityAction.INVENTORY_QUANTITY_READ -> roleText("View stock quantities", "عرض كميات المخزون")
+        SecurityAction.INVENTORY_COST_READ -> roleText("View item cost prices", "عرض أسعار التكلفة")
+        SecurityAction.INVENTORY_ADJUST -> roleText("Adjust stock counts", "تسوية وجرد المخزون")
+        SecurityAction.OPENING_INVENTORY_APPROVE -> roleText("Approve opening stock", "اعتماد الرصيد الافتتاحي")
+        SecurityAction.WAREHOUSE_CONFIGURE -> roleText("Manage stock locations", "إدارة المخازن")
+        SecurityAction.PURCHASING_READ -> roleText("View purchase orders", "عرض المشتريات")
+        SecurityAction.RETURN_CLAIM -> roleText("Request customer returns", "طلب مرتجعات العملاء")
+        SecurityAction.RETURN_RECEIPT_LOOKUP -> roleText("Look up sales receipts", "البحث عن الإيصالات")
+        SecurityAction.RETURN_ACCEPT -> roleText("Approve customer returns", "اعتماد المرتجعات")
+        SecurityAction.REFUND_RECORD -> roleText("Issue customer refunds", "صرف المبالغ المستردة")
+        SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION -> roleText("Manage branch employees", "إدارة موظفي الفرع")
+        SecurityAction.DEVICE_ADMINISTRATION -> roleText("Manage branch devices", "إدارة أجهزة الفرع")
+        SecurityAction.MASTER_LIFECYCLE -> roleText("Control Master service", "التحكم في الخادم الرئيسي")
+        else -> action.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+    }
+    return when (verb) {
+        PermissionVerb.APPROVE -> "$base (${roleText("Approve", "اعتماد")})"
+        PermissionVerb.ADMINISTER -> "$base (${roleText("Admin", "إدارة")})"
+        PermissionVerb.EXPORT -> "$base (${roleText("Export", "تصدير")})"
+        else -> base
     }
 }
 

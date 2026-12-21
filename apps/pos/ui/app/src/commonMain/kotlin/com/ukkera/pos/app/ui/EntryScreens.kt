@@ -359,9 +359,9 @@ internal fun SignInScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryEmerald,
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFCBD5E1),
-                        disabledContentColor = Color(0xFF64748B),
+                        contentColor = UkkeraLightTokens.brand.actionOn,
+                        disabledContainerColor = DisabledSurface,
+                        disabledContentColor = DisabledText,
                     ),
                 ) {
                     if (presentation.signingIn) {

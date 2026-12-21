@@ -146,6 +146,7 @@ internal fun LocalPeripheralsSettingsSection(
         } else {
             saveError = result.exceptionOrNull()?.message ?: t("Invalid peripheral configuration.", "إعدادات الأجهزة الطرفية غير صالحة.")
             saveFeedback = null
+            hardwareTestFeedback = null
             false
         }
     }
@@ -228,19 +229,28 @@ internal fun LocalPeripheralsSettingsSection(
         ) {
             CardHeading(
                 title = t("Station peripherals & hardware tests", "الأجهزة الطرفية للمحطة واختبارات العتاد"),
-                subtitle = if (showIosMfiNotice) {
-                    t(
-                        "Hardware faults remain isolated from committed sales and cash custody.",
-                        "تبقى أعطال العتاد معزولة تمامًا عن المبيعات المسجلة والعهدة النقدية.",
-                    )
-                } else {
-                    language.text(caps.transportNotes)
-                },
+                subtitle = t(
+                    "Connect receipt printers, cash drawers, barcode scanners, and weighing scales for this station.",
+                    "إعداد طابعات الإيصالات ودرج النقدية وماسحات الباركود والموازين لهذه المحطة.",
+                ),
             )
             StatusPill(
                 text = t("Hardware tests only", "اختبارات العتاد فقط"),
                 info = true,
             )
+        }
+
+        if (!showIosMfiNotice) {
+            ExpandableDetailsSection(
+                title = t("Supported drivers & protocols", "برامج التشغيل والبروتوكولات المدعومة"),
+                initiallyExpanded = false,
+            ) {
+                Text(
+                    language.text(caps.transportNotes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
         }
 
         if (showIosMfiNotice) {
@@ -249,13 +259,22 @@ internal fun LocalPeripheralsSettingsSection(
             val hid = BilingualRtlFormatting.isolateCode("HID")
             val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
             val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
-            Notice(
-                t(
-                    "iOS hardware note: use LAN TCP/IP 9100 ESC/POS printers, HID USB/Bluetooth barcode scanners, and EAN-13 scale labels. Direct USB/Bluetooth raw thermal printing requires Apple MFi ExternalAccessory bridges.",
-                    "ملاحظة عتاد $ios: استخدم طابعات الشبكة $tcp وماسحات $hid وملصقات الميزان $ean13. تتطلب الطباعة الحرارية المباشرة ملحقات $mfi المعتمدة.",
+            ExpandableDetailsSection(
+                title = t("iOS hardware compatibility", "توافق العتاد على $ios"),
+                subtitle = t(
+                    "LAN TCP/IP 9100 printers, HID scanners & EAN-13 scales",
+                    "طابعات $tcp وماسحات $hid وملصقات $ean13",
                 ),
-                info = true,
-            )
+                initiallyExpanded = false,
+            ) {
+                Notice(
+                    t(
+                        "iOS hardware note: use LAN TCP/IP 9100 ESC/POS printers, HID USB/Bluetooth barcode scanners, and EAN-13 scale labels. Direct USB/Bluetooth raw thermal printing requires Apple MFi ExternalAccessory bridges.",
+                        "ملاحظة عتاد $ios: استخدم طابعات الشبكة $tcp وماسحات $hid وملصقات الميزان $ean13. تتطلب الطباعة الحرارية المباشرة ملحقات $mfi المعتمدة.",
+                    ),
+                    info = true,
+                )
+            }
         }
 
         // --- 1. Thermal Printer & Cash Drawer ---

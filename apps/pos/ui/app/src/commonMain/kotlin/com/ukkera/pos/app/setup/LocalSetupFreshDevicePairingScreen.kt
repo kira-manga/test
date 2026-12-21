@@ -98,49 +98,24 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Surface(Modifier.fillMaxSize(), color = CanvasBg) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = onBack,
+                        title = t("Pair Device", "ربط الجهاز"),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
-                        modifier.widthIn(max = 860.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp),
+                        Modifier.widthIn(max = 860.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp),
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 LocalSetupCompositionNotice(controller)
-                                FlowRow(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    onBack?.let { back ->
-                                        OutlinedButton(
-                                            onClick = { controller.lockPresentation(); back() },
-                                            shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.touchTarget(),
-                                        ) {
-                                            PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(t("Device choices", "خيارات الجهاز"))
-                                        }
-                                    }
-                                    OutlinedButton(
-                                        onClick = controller::lockPresentation,
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.touchTarget(),
-                                    ) {
-                                        PosIcon(Glyph.LOCK, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(t("Lock setup", "قفل الإعداد"))
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onLanguageChange(language.toggle()) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.touchTarget(),
-                                    ) {
-                                        Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                                    }
-                                }
                                 SectionHeading(
                                     t("Pair a new physical device", "اقتران جهاز فعلي جديد"),
                                     t(
@@ -555,6 +530,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

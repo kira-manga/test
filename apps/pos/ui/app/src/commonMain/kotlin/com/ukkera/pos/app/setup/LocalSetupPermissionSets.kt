@@ -10,6 +10,7 @@ import com.ukkera.pos.app.ui.GrantDetails
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,19 +35,23 @@ internal fun LocalSetupPermissionSets(
 
 @Composable
 internal fun GrantSwitches(actor: DomainId, grants: List<PermissionGrant>, enabled: Boolean, update: (List<PermissionGrant>) -> Unit) {
-    // Keep disabled rows so an accidental toggle can be undone without re-entering monetary limits.
-    var disabled by remember(actor) { mutableStateOf(emptyList<PermissionGrant>()) }
+    // Preserve exact row order so toggling a switch off never shifts another switch under the user's cursor,
+    // while keying strictly on full PermissionGrant identity so distinct ALLOW/DENY or scoped grants are preserved.
+    var ordered by remember(actor) { mutableStateOf<List<PermissionGrant>>(emptyList()) }
     val active = grants.distinct()
-    val visibleDisabled = disabled.filter { candidate -> active.none { it.permission == candidate.permission } }.distinct()
-    (active + visibleDisabled).forEach { grant ->
+    val merged = remember(ordered, active) {
+        ordered + active.filter { it !in ordered }
+    }
+    LaunchedEffect(actor, active) {
+        if (merged != ordered) ordered = merged
+    }
+    merged.forEach { grant ->
         val checked = grant in active
-        val canChange = enabled && (checked || grants.size < 1024 && grants.none { it.permission == grant.permission })
+        val canChange = enabled && (checked || grants.size < 1024)
         Row(Modifier.fillMaxWidth().touchTarget().toggleable(checked, canChange, Role.Switch) { value ->
             if (value) {
-                disabled = disabled.filterNot { it.permission == grant.permission }
-                update(grants + grant)
+                update((grants + grant).distinct())
             } else {
-                disabled = disabled.filterNot { it.permission == grant.permission } + grant
                 update(grants.filterNot { it == grant })
             }
         }, verticalAlignment = Alignment.CenterVertically) {

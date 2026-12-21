@@ -854,7 +854,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         supplier.pendingLoaded ||
         supplier.facts.isNotEmpty()
     val hasActiveSavedOperations = state.pending.isNotEmpty() ||
-        state.recoveryRequired ||
+        (!state.working && state.recoveryRequired) ||
         state.pendingProblem != null ||
         state.originalLookupProblem != null ||
         state.operation != null
@@ -1381,7 +1381,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         }
                     }
                     val searchLabel = when (state.workflow) {
-                        LocalWorkflow.CASH -> language.text(LocalText("Search drawers, shifts or sessions", "ابحث عن درج أو وردية أو جلسة"))
+                        LocalWorkflow.CASH -> language.text(LocalText("Search drawers or shifts", "ابحث عن درج أو وردية"))
                         LocalWorkflow.RECEIVING -> language.text(LocalText("Search deliveries, suppliers or serials", "ابحث عن تسليم أو مورد أو رقم تسلسلي"))
                         LocalWorkflow.RETURNS -> language.text(LocalText("Search by receipt or return number", "ابحث برقم الإيصال أو الإرجاع"))
                         LocalWorkflow.INVENTORY -> language.text(LocalText("Search stock, SKU or warehouse", "ابحث عن مخزون أو صنف أو مخزن"))

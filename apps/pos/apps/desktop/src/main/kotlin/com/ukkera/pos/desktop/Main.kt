@@ -197,6 +197,8 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
                 trainingSlot,
                 livePeripherals = dependencies.peripherals,
                 onRuntime = { masterRuntime = it },
+                onOpenCounterCheckout = { choose(DesktopEntryRoute.EMPLOYEE) },
+                onPairCounterRegister = { choose(DesktopEntryRoute.SETUP) },
                 onBack = { route = DesktopEntryRoute.CHOICE },
             )
             DesktopEntryRoute.SETUP -> if (composition == null) {

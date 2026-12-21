@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +60,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -98,6 +100,8 @@ fun UkkeraApp(
     onLocalSetupRequest: (() -> Unit)? = null,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null,
     onMasterServiceRequest: (() -> Unit)? = null,
+    preferredInitialArea: AppArea? = null,
+    onPreferredInitialAreaConsumed: () -> Unit = {},
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
@@ -106,6 +110,7 @@ fun UkkeraApp(
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var stationHardwareOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
+    var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
     DisposableEffect(runtime) {
         runtime.attachHost()
         onDispose { runtime.detachHost() }
@@ -113,6 +118,16 @@ fun UkkeraApp(
     // Native employee entry has already made the workspace choice. The runtime checks the root.
     LaunchedEffect(runtime) {
         if (onLocalSetupRequest != null) runtime.openSignIn(company = false, runtime.navigator.token())
+    }
+    LaunchedEffect(navigation.isWorkspace, navigation.rootGeneration, preferredInitialArea) {
+        val target = preferredInitialArea
+        if (target != null && !appliedPreferredArea && navigation.isWorkspace) {
+            appliedPreferredArea = true
+            if (target in navigation.stacks && navigation.selectedArea != target) {
+                runtime.navigate(NavigationAction.SelectArea(target), runtime.navigator.token())
+            }
+            onPreferredInitialAreaConsumed()
+        }
     }
     // Successful authentication removes its sign-in entry/coroutine scope. Authorization of
     // quarantined routes instead belongs to this new root, canceled on logout or host removal.
@@ -353,117 +368,98 @@ private fun Header(
     onOpenStationHardware: (() -> Unit)? = null,
     directBackToEntry: Boolean = false,
 ) {
-    Surface(color = SurfaceWhite) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = if (hasSideNav) 20.dp else 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (state.root != SecurityRoot.BOOTSTRAP && (!state.isWorkspace || state.activeStack.size > 1)) {
-                    IconButton(
-                        onClick = {
-                            if (directBackToEntry) {
-                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
-                                    runtime.navigate(NavigationAction.Back, token)
-                                    exit()
-                                }
-                            } else {
-                                runtime.navigate(NavigationAction.Back, token, exit)
-                            }
-                        },
-                        Modifier.touchTarget().testTag("header-back"),
-                    ) { PosIcon(Glyph.BACK, copy(Copy.BACK), tint = TextPrimary) }
-                }
-                if (!hasSideNav) {
-                    Surface(color = PrimaryEmerald, shape = RoundedCornerShape(10.dp)) {
-                        PosIcon(Glyph.BAG, tint = Color.White, modifier = Modifier.padding(7.dp).size(18.dp))
-                    }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = if (state.isWorkspace) {
-                            if (presentation.training) copy(if (state.root == SecurityRoot.COMPANY_WORKSPACE) Copy.TRAINING_COMPANY_NAME else Copy.TRAINING_BRANCH_NAME)
-                            else presentation.display?.branchName ?: presentation.display?.companyName ?: copy(Copy.BRAND)
-                        } else copy(Copy.BRAND),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (trainingSurface) {
-                        Text(
-                            copy(Copy.TRAINING),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AmberText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else if (!state.isWorkspace) {
-                        Text(
-                            copy(Copy.LOCAL_BUILD),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                val languageLabel = copy(Copy.LANGUAGE)
-                OutlinedButton(
-                    onClick = { runtime.changeLanguage(presentation.language.toggle()) },
-                    modifier = Modifier.touchTarget().testTag("header-language").semantics { contentDescription = languageLabel },
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Outline),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        copy(if (presentation.language == AppLanguage.ARABIC) Copy.ENGLISH else Copy.ARABIC),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextPrimary,
-                    )
-                }
-                if (!presentation.training &&
-                    runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
-                    state.root == SecurityRoot.BRANCH_WORKSPACE
-                ) {
-                    if (hasSideNav && onOpenStationHardware != null) {
-                        val hardwareLabel = if (presentation.language == AppLanguage.ARABIC) "أجهزة المحطة" else "Station hardware"
-                        IconButton(
-                            onClick = onOpenStationHardware,
-                            modifier = Modifier.touchTarget().testTag("header-station-hardware"),
-                        ) {
-                            PosIcon(Glyph.SETTINGS, hardwareLabel, tint = TextPrimary)
-                        }
-                    }
-                    if (hasSideNav) {
-                        IconButton(
-                            onClick = { runtime.refreshLocalSession(token) },
-                            enabled = !presentation.refreshingSession,
-                            modifier = Modifier.touchTarget().testTag("header-renew-session"),
-                        ) {
-                            PosIcon(Glyph.REFRESH, copy(Copy.RENEW_SESSION), tint = Muted)
-                        }
-                    }
-                    IconButton(
-                        onClick = { runtime.lock(token) },
-                        modifier = Modifier.touchTarget().testTag("header-lock"),
-                    ) {
-                        PosIcon(Glyph.LOCK, copy(Copy.LOCK_WORKSPACE), tint = TextPrimary)
-                    }
-                }
-                if (!hasSideNav && state.isWorkspace) {
-                    IconButton(
-                        onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
-                        modifier = Modifier.touchTarget().testTag("header-exit"),
-                    ) {
-                        PosIcon(Glyph.EXIT, copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT), tint = TextPrimary)
-                    }
-                }
-            }
-            HorizontalDivider(color = Outline)
-        }
+    val branchLabel = if (presentation.training) {
+        copy(if (state.root == SecurityRoot.COMPANY_WORKSPACE) Copy.TRAINING_COMPANY_NAME else Copy.TRAINING_BRANCH_NAME)
+    } else {
+        presentation.display?.branchName ?: presentation.display?.companyName ?: copy(Copy.BRAND)
     }
+    val barTitle = when {
+        state.isWorkspace -> branchLabel
+        else -> copy(Copy.BRAND)
+    }
+    val barSubtitle = when {
+        state.isWorkspace && hasSideNav -> presentation.display?.companyName?.takeIf { it != branchLabel }
+        !state.isWorkspace && !trainingSurface -> copy(Copy.LOCAL_BUILD)
+        else -> null
+    }
+    val showBack = state.root != SecurityRoot.BOOTSTRAP && (!state.isWorkspace || state.activeStack.size > 1)
+    val showBranchActions = !presentation.training &&
+        runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
+        state.root == SecurityRoot.BRANCH_WORKSPACE
+
+    PosTopAppBar(
+        title = barTitle,
+        subtitle = barSubtitle,
+        showBrandMark = !hasSideNav,
+        compact = !hasSideNav,
+        statusPill = if (trainingSurface) {
+            { StatusPill(copy(Copy.TRAINING), caution = true) }
+        } else null,
+        navigationIcon = if (showBack) {
+            {
+                PosTopBarIconButton(
+                    glyph = Glyph.BACK,
+                    contentDescription = copy(Copy.BACK),
+                    onClick = {
+                        if (directBackToEntry) {
+                            if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                                runtime.navigate(NavigationAction.Back, token)
+                                exit()
+                            }
+                        } else {
+                            runtime.navigate(NavigationAction.Back, token, exit)
+                        }
+                    },
+                    modifier = Modifier.testTag("header-back"),
+                )
+            }
+        } else null,
+        actions = {
+            val languageLabel = copy(Copy.LANGUAGE)
+            PosTopBarPillButton(
+                text = copy(if (presentation.language == AppLanguage.ARABIC) Copy.ENGLISH else Copy.ARABIC),
+                onClick = { runtime.changeLanguage(presentation.language.toggle()) },
+                contentDescriptionText = languageLabel,
+                modifier = Modifier.testTag("header-language"),
+            )
+            if (showBranchActions) {
+                if (hasSideNav && onOpenStationHardware != null) {
+                    val hardwareLabel = if (presentation.language == AppLanguage.ARABIC) "أجهزة المحطة" else "Station hardware"
+                    PosTopBarIconButton(
+                        glyph = Glyph.SETTINGS,
+                        contentDescription = hardwareLabel,
+                        onClick = onOpenStationHardware,
+                        modifier = Modifier.testTag("header-station-hardware"),
+                    )
+                }
+                if (hasSideNav) {
+                    PosTopBarIconButton(
+                        glyph = Glyph.REFRESH,
+                        contentDescription = copy(Copy.RENEW_SESSION),
+                        onClick = { runtime.refreshLocalSession(token) },
+                        enabled = !presentation.refreshingSession,
+                        tint = PrimaryEmerald,
+                        modifier = Modifier.testTag("header-renew-session"),
+                    )
+                }
+                PosTopBarDivider()
+                PosTopBarIconButton(
+                    glyph = Glyph.LOCK,
+                    contentDescription = copy(Copy.LOCK_WORKSPACE),
+                    onClick = { runtime.lock(token) },
+                    modifier = Modifier.testTag("header-lock"),
+                )
+            }
+            if (!hasSideNav && state.isWorkspace) {
+                PosTopBarIconButton(
+                    glyph = Glyph.EXIT,
+                    contentDescription = copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT),
+                    onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
+                    modifier = Modifier.testTag("header-exit"),
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -502,111 +498,156 @@ private fun Sidebar(
     }
     val initial = actorPrimary.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 
-    Column(
-        Modifier.width(if (narrow) 184.dp else 236.dp).fillMaxHeight().background(Forest).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(color = PrimaryEmerald, shape = RoundedCornerShape(10.dp)) {
-                PosIcon(Glyph.BAG, modifier = Modifier.padding(6.dp).size(18.dp), tint = Color.White)
-            }
-            Column {
-                Text(copy(Copy.BRAND), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
-                Text(
-                    if (trainingSurface) copy(Copy.TRAINING) else copy(Copy.LOCAL_BUILD),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF94B8AE),
-                    maxLines = 1,
-                )
-            }
-        }
-        HorizontalDivider(color = Color(0xFF1E403E))
-        val navScroll = rememberScrollState()
+    val tokens = LocalUkkeraTokens.current
+    Row(Modifier.fillMaxHeight()) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(navScroll),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier
+                .width(if (narrow) 204.dp else 248.dp)
+                .fillMaxHeight()
+                .background(tokens.surface.card)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            grouped.forEachIndexed { groupIdx, (group, areas) ->
-                if (groupIdx > 0) Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (language == AppLanguage.ARABIC) group.ar else group.en.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8FB5AA),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                )
-                areas.forEach { area ->
-                    val isSelected = state.selectedArea == area
-                    Button(
-                        onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .touchTarget()
-                            .testTag("nav-sidebar-${area.name}")
-                            .semantics { selected = isSelected },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSelected) Mint else Color.Transparent,
-                            contentColor = if (isSelected) OnMint else Color(0xFFE2EFEA),
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+            Row(
+                Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(color = tokens.brand.primary, shape = RoundedCornerShape(tokens.radius.lg)) {
+                    PosIcon(Glyph.BAG, modifier = Modifier.padding(7.dp).size(18.dp), tint = tokens.brand.actionOn)
+                }
+                Column {
+                    Text(
+                        copy(Copy.BRAND),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = tokens.text.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (trainingSurface) copy(Copy.TRAINING) else copy(Copy.LOCAL_BUILD),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.text.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            HorizontalDivider(color = tokens.border.subtle)
+            val navScroll = rememberScrollState()
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(navScroll),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                grouped.forEachIndexed { groupIdx, (group, areas) ->
+                    if (groupIdx > 0) Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (language == AppLanguage.ARABIC) group.ar else group.en.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.text.muted,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                    areas.forEach { area ->
+                        val isSelected = state.selectedArea == area
+                        Surface(
+                            onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
+                            color = if (isSelected) tokens.brand.container else Color.Transparent,
+                            shape = RoundedCornerShape(tokens.radius.lg),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .touchTarget()
+                                .testTag("nav-sidebar-${area.name}")
+                                .semantics {
+                                    role = Role.Button
+                                    selected = isSelected
+                                },
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .width(3.dp)
+                                        .height(20.dp)
+                                        .background(
+                                            if (isSelected) tokens.brand.primary else Color.Transparent,
+                                            RoundedCornerShape(tokens.radius.pill),
+                                        ),
+                                )
+                                PosIcon(
+                                    areaGlyph(area),
+                                    tint = if (isSelected) tokens.brand.action else tokens.text.secondary,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                                Text(
+                                    areaTitle(area),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) tokens.brand.onContainer else tokens.text.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = tokens.border.subtle)
+            Surface(
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(tokens.radius.xl),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(32.dp).background(tokens.brand.action, CircleShape),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        PosIcon(areaGlyph(area), tint = if (isSelected) OnMint else Color(0xFFA7CFC3), modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(10.dp))
+                        Text(initial, color = tokens.brand.actionOn, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            areaTitle(area),
-                            modifier = Modifier.weight(1f),
+                            actorPrimary,
+                            color = tokens.text.primary,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            actorRole ?: copy(if (presentation.training) Copy.TRAINING else Copy.LOCAL_SESSION),
+                            color = tokens.text.secondary,
+                            style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-        }
-        HorizontalDivider(color = Color(0xFF1E403E))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(32.dp).background(PrimaryEmerald, CircleShape),
-                contentAlignment = Alignment.Center,
+            OutlinedButton(
+                onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
+                modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-sign-out"),
+                shape = RoundedCornerShape(tokens.radius.lg),
+                border = BorderStroke(1.dp, tokens.border.default),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.text.primary),
             ) {
-                Text(initial, color = Color.White, style = MaterialTheme.typography.labelLarge)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(actorPrimary, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    actorRole ?: copy(if (presentation.training) Copy.TRAINING else Copy.LOCAL_SESSION),
-                    color = Color(0xFF94B8AE),
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                PosIcon(Glyph.EXIT, tint = tokens.text.secondary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT))
             }
         }
-        OutlinedButton(
-            onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
-            modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-sign-out"),
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, Color(0xFF2D5552)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-        ) {
-            PosIcon(Glyph.EXIT, tint = Color.White, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT))
-        }
+        VerticalDivider(thickness = 1.dp, color = tokens.border.subtle)
     }
 }
 
-/** Sleek 84dp Navigation Rail for medium / tablet viewports (600–919dp). */
+/** Sleek 80dp UXM AppRail for medium / tablet viewports (600–839dp). */
 @Composable
 private fun NavigationRailBar(
     runtime: UkkeraRuntime,
@@ -615,66 +656,93 @@ private fun NavigationRailBar(
     exit: () -> Unit,
     trainingSurface: Boolean,
 ) {
-    Column(
-        Modifier.width(84.dp).fillMaxHeight().background(Forest).padding(horizontal = 6.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Surface(color = PrimaryEmerald, shape = RoundedCornerShape(10.dp)) {
-            PosIcon(Glyph.BAG, modifier = Modifier.padding(8.dp).size(20.dp), tint = Color.White)
-        }
-        Spacer(Modifier.height(4.dp))
-        val scroll = rememberScrollState()
-        val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
+    Row(Modifier.fillMaxHeight()) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            Modifier
+                .width(80.dp)
+                .fillMaxHeight()
+                .background(tokens.surface.card)
+                .padding(horizontal = 6.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            state.stacks.keys.forEach { area ->
-                val isSelected = state.selectedArea == area
-                val railLabel = when (area) {
-                    AppArea.DRAWER -> if (language == AppLanguage.ARABIC) "الدرج" else "Drawer"
-                    AppArea.CATALOG -> if (language == AppLanguage.ARABIC) "الأصناف" else "Catalog"
-                    AppArea.PURCHASING -> if (language == AppLanguage.ARABIC) "الشراء" else "Buying"
-                    AppArea.PEOPLE -> if (language == AppLanguage.ARABIC) "الأفراد" else "People"
-                    AppArea.COMPANY_SETTINGS -> if (language == AppLanguage.ARABIC) "الشركة" else "Company"
-                    else -> areaTitle(area)
-                }
-                Surface(
-                    onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                    color = if (isSelected) Mint else Color.Transparent,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .touchTarget()
-                        .testTag("nav-rail-${area.name}")
-                        .semantics { selected = isSelected },
-                ) {
-                    Column(
-                        Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+            Surface(color = tokens.brand.primary, shape = RoundedCornerShape(tokens.radius.lg)) {
+                PosIcon(Glyph.BAG, modifier = Modifier.padding(8.dp).size(20.dp), tint = tokens.brand.actionOn)
+            }
+            Spacer(Modifier.height(4.dp))
+            val scroll = rememberScrollState()
+            val language = LocalAppLanguage.current
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                state.stacks.keys.forEach { area ->
+                    val isSelected = state.selectedArea == area
+                    val railLabel = when (area) {
+                        AppArea.DRAWER -> if (language == AppLanguage.ARABIC) "الدرج" else "Drawer"
+                        AppArea.CATALOG -> if (language == AppLanguage.ARABIC) "الأصناف" else "Catalog"
+                        AppArea.PURCHASING -> if (language == AppLanguage.ARABIC) "الشراء" else "Buying"
+                        AppArea.PEOPLE -> if (language == AppLanguage.ARABIC) "الأفراد" else "People"
+                        AppArea.COMPANY_SETTINGS -> if (language == AppLanguage.ARABIC) "الشركة" else "Company"
+                        else -> areaTitle(area)
+                    }
+                    Surface(
+                        onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
+                        color = if (isSelected) tokens.brand.container else Color.Transparent,
+                        shape = RoundedCornerShape(tokens.radius.lg),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .touchTarget()
+                            .testTag("nav-rail-${area.name}")
+                            .semantics { selected = isSelected },
                     ) {
-                        PosIcon(areaGlyph(area), tint = if (isSelected) OnMint else Color(0xFFA7CFC3), modifier = Modifier.size(20.dp))
-                        Text(
-                            railLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) OnMint else Color(0xFFE2EFEA),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
+                        Column(
+                            Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .width(20.dp)
+                                    .height(3.dp)
+                                    .background(
+                                        if (isSelected) tokens.brand.primary else Color.Transparent,
+                                        RoundedCornerShape(tokens.radius.pill),
+                                    ),
+                            )
+                            PosIcon(
+                                areaGlyph(area),
+                                tint = if (isSelected) tokens.brand.action else tokens.text.secondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                railLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) tokens.brand.onContainer else tokens.text.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
+            HorizontalDivider(color = tokens.border.subtle)
+            IconButton(
+                onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
+                modifier = Modifier.touchTarget().testTag("nav-rail-sign-out"),
+            ) {
+                PosIcon(
+                    Glyph.EXIT,
+                    copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT),
+                    tint = tokens.text.secondary,
+                )
+            }
         }
-        IconButton(
-            onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
-            modifier = Modifier.touchTarget().testTag("nav-rail-sign-out"),
-        ) {
-            PosIcon(Glyph.EXIT, copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT), tint = Color.White)
-        }
+        VerticalDivider(thickness = 1.dp, color = tokens.border.subtle)
     }
 }
 
@@ -691,19 +759,22 @@ private fun CompactBottomBar(
     val (primary, overflow) = remember(allAreas) { partitionCompactAreas(allAreas) }
     val selectedInOverflow = state.selectedArea in overflow
 
-    Surface(color = SurfaceWhite, shadowElevation = 6.dp) {
+    val tokens = LocalUkkeraTokens.current
+    Surface(color = tokens.surface.card, shadowElevation = 4.dp) {
         Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = Outline)
+            HorizontalDivider(color = tokens.border.subtle)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 primary.forEach { area ->
                     val isSelected = state.selectedArea == area
-                    val compactLabel = if (area == AppArea.DRAWER && language == AppLanguage.ENGLISH) {
-                        "Drawer"
-                    } else {
-                        areaTitle(area)
+                    val compactLabel = when (area) {
+                        AppArea.DRAWER -> if (language == AppLanguage.ARABIC) "الدرج" else "Drawer"
+                        AppArea.CATALOG -> if (language == AppLanguage.ARABIC) "الأصناف" else "Catalog"
+                        AppArea.PEOPLE -> if (language == AppLanguage.ARABIC) "الأفراد" else "People"
+                        AppArea.PURCHASING -> if (language == AppLanguage.ARABIC) "الشراء" else "Buying"
+                        else -> areaTitle(area)
                     }
                     BottomNavItem(
                         label = compactLabel,

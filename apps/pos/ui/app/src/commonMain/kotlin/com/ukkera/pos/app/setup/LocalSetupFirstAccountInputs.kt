@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BrandContainerBorder
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
@@ -563,7 +564,7 @@ private fun NumberedCardHeading(
         Surface(
             color = if (completed) PrimaryEmerald else Mint,
             shape = CircleShape,
-            border = if (completed) null else BorderStroke(1.dp, Color(0xFFA7F3D0)),
+            border = if (completed) null else BorderStroke(1.dp, BrandContainerBorder),
             modifier = Modifier.padding(top = 2.dp).size(26.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {

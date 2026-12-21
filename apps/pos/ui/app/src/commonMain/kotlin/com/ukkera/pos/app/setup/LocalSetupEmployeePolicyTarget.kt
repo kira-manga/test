@@ -14,6 +14,7 @@ public data class LocalSetupEmployeePolicyTarget(
     public val scope: BranchScope,
     public val actorId: DomainId,
     public val expectedPolicyRevision: Revision,
+    public val login: String? = null,
 ) {
     init { require(expectedPolicyRevision.value < Long.MAX_VALUE) }
     override fun toString(): String = "LocalSetupEmployeePolicyTarget([REDACTED])"

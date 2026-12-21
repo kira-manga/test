@@ -119,6 +119,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
     var retainedActionId by drafts.retainedActionId
     var pendingRefreshRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    var workingIsRead by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
     // A failed initial read stays visible until explicit refresh. The sibling card's
     // busy/ready transitions must not create an automatic retry loop.
     var initialStatusRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(drafts.lifetime.accessDenied) }
@@ -171,8 +172,9 @@ internal fun LocalCompanyCatalogPublicationCard(
             is LocalCompanyCatalogReviewResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(requireParentReady: Boolean = true, secret: CharArray? = null, body: suspend () -> Unit): Boolean {
+    fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend () -> Unit): Boolean {
         if (!callbackCurrent() || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
+        workingIsRead = isRead
         working = true; problem = null; nativeProblem = null
         val ticket = ++generation
         syncGuard()
@@ -192,7 +194,7 @@ internal fun LocalCompanyCatalogPublicationCard(
         return true
     }
     fun readStatus() {
-        val started = runAction {
+        val started = runAction(isRead = true) {
             val result = gateway.status()
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -230,190 +232,255 @@ internal fun LocalCompanyCatalogPublicationCard(
     }
     val ready = parentReady && !working && owns()
     fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceWhite, border = BorderStroke(1.dp, Outline), shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(label("Native local company catalog publication", "إصدار كتالوج الشركة المحلية الأصلي"))
-            Notice(label("For this originally founded local company only, not central registration or an imported company. Propose a new stocked SKU with explicit tracking and quantity precision, review exact content, authenticate the separate named company head, then activate under the branch employee's current CATALOG_ACTIVATE / ADMINISTER permission.",
-                "للشركة المحلية المؤسسة أصلًا فقط، وليس تسجيلًا مركزيًا أو شركة مستوردة. اقترح صنفًا مخزونًا جديدًا مع تحديد التتبع ودقة الكمية، وراجع المحتوى الدقيق، ثم تحقق من رئيس الشركة المنفصل المحدد، ثم فعِّل الصنف بصلاحية موظف الفرع الحالية CATALOG_ACTIVATE / ADMINISTER."))
+            CardHeading(
+                title = label("Add & publish product", "إضافة منتج ونشره"),
+                subtitle = label(
+                    "Enter basic product details, sign as store head, then activate for this branch.",
+                    "أدخل بيانات المنتج الأساسية ثم اعتمده بصفتك رئيس الشركة وفعّله للفرع.",
+                ),
+            )
             if (working) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(label("Waiting for the original native/journal operation. Lock remains available; leaving never erases retained evidence.",
-                    "بانتظار العملية الأصلية في الحفظ الأصلي أو السجل. يظل القفل متاحًا؛ المغادرة لا تمحو الأدلة المحفوظة."),
+                val progressText = if (workingIsRead) {
+                    label("Loading product drafts…", "جارٍ تحميل مسودات المنتجات…")
+                } else {
+                    label("Saving product details…", "جارٍ حفظ بيانات المنتج…")
+                }
+                Text(progressText,
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             problem?.let { Notice(localProblem(it), caution = true) }
             nativeProblem?.let {
                 Text(label("Native result: ${it.name}. Read the original retained action before any continuation.",
-                    "النتيجة الأصلية: ${it.name}. اقرأ الإجراء الأصلي المحفوظ قبل أي متابعة."), style = MaterialTheme.typography.bodySmall)
+                    "النتيجة الأصلية: ${it.name}. اقرأ الإجراء الأصلي المحفوظ قبل أي متابعة."), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             notice?.let { Notice(language.text(it), caution = true) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { readStatus() }, enabled = !working && parentReady, modifier = Modifier.touchTarget()) {
-                    Text(label("Read retained publications", "قراءة الإصدارات المحفوظة"))
-                }
-                Button(onClick = {
-                    if (callbackCurrent() && ready && mayStartNew && status?.mayPrepareNewItem == true) {
-                        editor = CompanySkuEditor(); review = null; completed = null; headSecret = ""; approvedExact = false
-                        retainedActionId = null
-                        notice = null; problem = null; nativeProblem = null; syncGuard()
-                    }
-                }, enabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null,
-                    modifier = Modifier.touchTarget()) { Text(label("Propose new stocked SKU", "اقتراح صنف مخزون جديد")) }
+                PosPrimaryButton(
+                    text = label("Add new product", "إضافة منتج جديد"),
+                    glyph = Glyph.PLUS,
+                    onClick = {
+                        if (callbackCurrent() && ready && mayStartNew && status?.mayPrepareNewItem == true) {
+                            editor = CompanySkuEditor(
+                                baseUnitCode = "EA",
+                                unitDimension = UnitDimension.COUNT,
+                                baseMaximumScale = 0,
+                                quantityScale = 0,
+                                canPurchase = true,
+                            )
+                            review = null; completed = null; headSecret = ""; approvedExact = false
+                            retainedActionId = null
+                            notice = null; problem = null; nativeProblem = null; syncGuard()
+                        }
+                    },
+                    enabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null,
+                )
+                PosSecondaryButton(
+                    text = label("Saved drafts", "المسودات المحفوظة"),
+                    glyph = Glyph.REFRESH,
+                    onClick = { readStatus() },
+                    enabled = !working && parentReady,
+                )
             }
 
             editor?.let { draft ->
                 CompanySkuEditorForm(draft, ready && !draft.frozen, edit = { changed ->
                     if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
                 })
-                IdentifierText(label("Retained publication identity for this draft", "معرف الإصدار المحفوظ لهذه المسودة"), draft.publicationId.value)
-                Button(onClick = {
-                    if (!callbackCurrent() || working || !latestParentReady) return@Button
-                    val exactDraft = try {
-                        editor?.toDraft()
-                    }
-                    catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                    catch (_: CharacterCodingException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                    if (exactDraft == null) return@Button
-                    val template = draft.template
-                    // Retention may complete even if its reply is lost. Keep the exact unit,
-                    // conversion and commercial content until its original has been read.
-                    editor = draft.copy(frozen = true)
-                    runAction {
-                        val result = when (template) {
-                            CompanySkuTemplate.RETAIL -> gateway.prepare(exactDraft)
-                            CompanySkuTemplate.INGREDIENT -> gateway.prepareIngredient(LocalCompanyIngredientSkuDraft(exactDraft))
-                            CompanySkuTemplate.FOOD_OUTPUT -> gateway.prepareFoodOutput(LocalCompanyFoodOutputSkuDraft(exactDraft))
-                        }
-                        currentCoroutineContext().ensureActive()
-                        if (owns()) adopt(result)
-                    }
-                }, enabled = ready && draft.complete && mayStartNew, modifier = Modifier.touchTarget()) {
-                    Text(label("Retain exact proposal and review — NOT sign", "حفظ الاقتراح الدقيق ومراجعته — دون توقيع"))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = label("Retain exact proposal and review — NOT sign", "حفظ الاقتراح الدقيق ومراجعته — دون توقيع"),
+                        glyph = Glyph.CHECK,
+                        onClick = {
+                            if (!callbackCurrent() || working || !latestParentReady) return@PosPrimaryButton
+                            val exactDraft = try {
+                                editor?.toDraft()
+                            }
+                            catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
+                            catch (_: CharacterCodingException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
+                            if (exactDraft == null) return@PosPrimaryButton
+                            val template = draft.template
+                            // Retention may complete even if its reply is lost. Keep the exact unit,
+                            // conversion and commercial content until its original has been read.
+                            editor = draft.copy(frozen = true)
+                            runAction {
+                                val result = when (template) {
+                                    CompanySkuTemplate.RETAIL -> gateway.prepare(exactDraft)
+                                    CompanySkuTemplate.INGREDIENT -> gateway.prepareIngredient(LocalCompanyIngredientSkuDraft(exactDraft))
+                                    CompanySkuTemplate.FOOD_OUTPUT -> gateway.prepareFoodOutput(LocalCompanyFoodOutputSkuDraft(exactDraft))
+                                }
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result)
+                            }
+                        },
+                        enabled = ready && draft.complete && mayStartNew,
+                    )
+                    PosSecondaryButton(
+                        text = label("Cancel", "إلغاء"),
+                        onClick = {
+                            if (callbackCurrent() && ready) {
+                                editor = null; syncGuard()
+                                notice = LocalText("Draft closed. Any saved proposal remains in Saved drafts.",
+                                    "أُغلقت المسودة. تبقى أي مسودة محفوظة ضمن المسودات المحفوظة.")
+                            }
+                        },
+                        enabled = ready && !draft.frozen,
+                    )
                 }
                 if (draft.frozen) Notice(label("This proposal is frozen after retention was requested. Retry these exact bytes or read its original retained publication; no revision/signature is reconstructed.",
                     "جُمِّد هذا الاقتراح بعد طلب حفظه. أعد محاولة هذه البيانات الدقيقة أو اقرأ إصداره الأصلي المحفوظ؛ لا تُعاد صياغة مراجعة أو توقيع."), caution = true)
-                OutlinedButton(onClick = {
-                    if (callbackCurrent() && ready) {
-                        editor = null; syncGuard()
-                        notice = LocalText("Editor dismissed. Any native retained proposal remains under its original ID; read retained publications to continue it.",
-                            "أُغلقت المسودة. يظل أي اقتراح محفوظ أصليًا بمعرفه الأصلي؛ اقرأ الإصدارات المحفوظة لمتابعته.")
-                    }
-                }, enabled = ready && !draft.frozen, modifier = Modifier.touchTarget()) { Text(label("Dismiss editor; preserve any retained proposal", "إغلاق المسودة مع حفظ أي اقتراح محفوظ")) }
             }
 
             if (review == null && completed == null) retainedActionId?.let { original ->
-                IdentifierText(label("Original publication retained across session refresh", "الإصدار الأصلي المحفوظ بعد تجديد الجلسة"), original.value)
-                OutlinedButton(onClick = {
-                    runAction {
-                        val result = gateway.review(original)
-                        currentCoroutineContext().ensureActive()
-                        if (owns()) adopt(result)
-                    }
-                }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(label("Read SAME original publication before continuing", "قراءة الإصدار الأصلي نفسه قبل المتابعة"))
-                }
-            }
-
-            review?.let { exact ->
-                SectionHeading(label("Exact company-head approval review", "مراجعة موافقة رئيس الشركة الدقيقة"))
-                CompanySkuPreview(exact.preview)
-                IdentifierText(label("Original native action", "الإجراء الأصلي"), exact.displayAction.originalActionId.value)
-                IdentifierText(label("Endorsed signing key identity", "معرف مفتاح التوقيع المجاز"), exact.displayAction.signingKeyId.value)
-                IdentifierText(label("Company / organization", "الشركة أو المؤسسة"),
-                    "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                IdentifierText(label("Root fingerprint", "بصمة جذر الثقة"), exact.displayAction.rootFingerprint)
-                IdentifierText(label("Content SHA-256", "بصمة المحتوى SHA-256"), exact.displayAction.proposal.contentDigest.value)
-                Text(label("Company: ${exact.displayAction.companyName}. Separate head: ${exact.displayAction.headName} (${exact.displayAction.headLogin}).",
-                    "الشركة: ${exact.displayAction.companyName}. الرئيس المنفصل: ${exact.displayAction.headName} (${exact.displayAction.headLogin})."))
-                Notice(label("This fresh ceremony endorses only the displayed exact content and one ephemeral Ed25519 key through the original native P-256 root. Purchasing-policy or installation approval is NOT catalog-signing authority. No employee login or grant replaces the head's password.",
-                    "يجيز هذا الإجراء الجديد المحتوى الدقيق المعروض ومفتاح Ed25519 مؤقتًا واحدًا عبر جذر P-256 الأصلي. موافقة سياسة المشتريات أو التثبيت ليست صلاحية توقيع كتالوج. لا يحل دخول الموظف أو منحه محل كلمة مرور الرئيس."), caution = true)
-                OutlinedTextField(headLogin, { if (callbackCurrent() && ready && it.length <= 128) headLogin = it },
-                    label = { Text(label("Separate company-head login", "اسم دخول رئيس الشركة المنفصل")) }, singleLine = true,
-                    enabled = ready, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(headSecret, { if (callbackCurrent() && ready && it.length <= 256) headSecret = it },
-                    label = { Text(label("Company-head password (never employee password)", "كلمة مرور رئيس الشركة — ليست كلمة مرور الموظف")) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = ready, modifier = Modifier.fillMaxWidth())
-                CompanyCheck(label("I approve this exact item, price, tax snapshot, identities and native-root endorsement.",
-                    "أوافق على هذا الصنف وسعره ولقطته الضريبية ومعرفاته وإجازة الجذر الأصلي بدقة."), approvedExact, ready) { approvedExact = it }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        val password = headSecret.toCharArray(); headSecret = ""; approvedExact = false
-                        if (!runAction(secret = password) {
-                            try {
-                                val result = gateway.approve(exact, headLogin, password)
-                                currentCoroutineContext().ensureActive()
-                                if (owns()) when (result) {
-                                    is LocalCompanyCatalogApprovalResult.Completed -> adopt(LocalCompanyCatalogReviewResult.Completed(result.publication))
-                                    is LocalCompanyCatalogApprovalResult.Unavailable -> unavailable(result.problem, result.nativeReason)
-                                }
-                            } finally { password.fill('\u0000') }
-                        }) password.fill('\u0000')
-                    }, enabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank(), modifier = Modifier.touchTarget()) {
-                        Text(label("Authenticate head and sign exact publication", "التحقق من الرئيس وتوقيع الإصدار الدقيق"))
-                    }
-                    OutlinedButton(onClick = {
-                        headSecret = ""; approvedExact = false
-                        runAction {
-                            val result = gateway.review(exact.displayAction.originalActionId)
+                PosSecondaryButton(
+                    text = label("Read SAME original publication before continuing", "قراءة الإصدار الأصلي نفسه قبل المتابعة"),
+                    onClick = {
+                        runAction(isRead = true) {
+                            val result = gateway.review(original)
                             currentCoroutineContext().ensureActive()
                             if (owns()) adopt(result)
                         }
-                    }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Refresh exact retained review", "تحديث مراجعة المحتوى المحفوظ الدقيق")) }
+                    },
+                    enabled = ready,
+                )
+            }
+
+            review?.let { exact ->
+                CardHeading(
+                    title = label("Approve & sign product", "اعتماد وتوقيع المنتج"),
+                    subtitle = label(
+                        "Company: ${exact.displayAction.companyName} · Approver: ${exact.displayAction.headName} (${exact.displayAction.headLogin})",
+                        "الشركة: ${exact.displayAction.companyName} · المعتمد: ${exact.displayAction.headName} (${exact.displayAction.headLogin})",
+                    ),
+                )
+                CompanySkuPreview(exact.preview)
+                ExpandableDetailsSection(
+                    title = label("Cryptographic proof details", "تفاصيل التوقيع والتحقق الرقمي"),
+                    initiallyExpanded = false,
+                ) {
+                    IdentifierText(label("Original native action", "الإجراء الأصلي"), exact.displayAction.originalActionId.value)
+                    IdentifierText(label("Endorsed signing key identity", "معرف مفتاح التوقيع المجاز"), exact.displayAction.signingKeyId.value)
+                    IdentifierText(label("Company / organization", "الشركة أو المؤسسة"),
+                        "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
+                    IdentifierText(label("Root fingerprint", "بصمة جذر الثقة"), exact.displayAction.rootFingerprint)
+                    IdentifierText(label("Content SHA-256", "بصمة المحتوى SHA-256"), exact.displayAction.proposal.contentDigest.value)
+                }
+                OutlinedTextField(headLogin, { if (callbackCurrent() && ready && it.length <= 128) headLogin = it },
+                    label = { Text(label("Company head login", "اسم دخول رئيس الشركة")) }, singleLine = true,
+                    enabled = ready, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(headSecret, { if (callbackCurrent() && ready && it.length <= 256) headSecret = it },
+                    label = { Text(label("Company head password", "كلمة مرور رئيس الشركة")) }, singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    enabled = ready, modifier = Modifier.fillMaxWidth())
+                CompanyCheck(label("I approve this product, price, and tax details.",
+                    "أوافق على بيانات هذا المنتج وسعره وضريبته بدقة."), approvedExact, ready) { approvedExact = it }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = label("Approve & sign product", "اعتماد وتوقيع المنتج"),
+                        glyph = Glyph.SHIELD,
+                        onClick = {
+                            val password = headSecret.toCharArray(); headSecret = ""; approvedExact = false
+                            if (!runAction(secret = password) {
+                                try {
+                                    val result = gateway.approve(exact, headLogin, password)
+                                    currentCoroutineContext().ensureActive()
+                                    if (owns()) when (result) {
+                                        is LocalCompanyCatalogApprovalResult.Completed -> adopt(LocalCompanyCatalogReviewResult.Completed(result.publication))
+                                        is LocalCompanyCatalogApprovalResult.Unavailable -> unavailable(result.problem, result.nativeReason)
+                                    }
+                                } finally { password.fill('\u0000') }
+                            }) password.fill('\u0000')
+                        },
+                        enabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank(),
+                    )
+                    PosSecondaryButton(
+                        text = label("Refresh review", "تحديث المراجعة"),
+                        onClick = {
+                            headSecret = ""; approvedExact = false
+                            runAction(isRead = true) {
+                                val result = gateway.review(exact.displayAction.originalActionId)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result)
+                            }
+                        },
+                        enabled = ready,
+                    )
                 }
             }
 
             completed?.let { signed ->
-                SectionHeading(label("Company signing completed — activation separate", "اكتمل توقيع الشركة — التفعيل منفصل"))
+                CardHeading(
+                    title = label("Signed — ready to activate in branch", "تم التوقيع — جاهز للتفعيل في الفرع"),
+                    subtitle = label(
+                        "Stage branch activation below to make this product live on registers.",
+                        "احفظ تفعيل الفرع أدناه ليصبح المنتج متاحًا للبيع على نقاط البيع.",
+                    ),
+                )
                 CompanySkuPreview(signed.preview)
-                IdentifierText(label("Original signing / branch activation identity", "معرف التوقيع الأصلي وتفعيل الفرع"), signed.originalActionId.value)
-                Button(onClick = {
-                    runAction {
-                        val result = gateway.stageActivation(signed.originalActionId)
-                        currentCoroutineContext().ensureActive()
-                        if (owns()) when (result) {
-                            is LocalStageResult.Staged -> {
-                                notice = LocalText("The exact branch activation request is retained (not newly signed). Review/submit or read its original result in saved operations below; only a durable APPLIED result confirms activation. Then configure stock separately.",
-                                    "حُفظ طلب تفعيل الفرع الدقيق دون توقيع جديد. راجع الطلب وأرسله أو اقرأ نتيجته الأصلية في العمليات المحفوظة أدناه؛ تؤكد النتيجة الدائمة المُطبقة وحدها التفعيل. ثم اضبط المخزون منفصلًا.")
-                                pendingRefreshRequested = true
-                            }
-                            is LocalStageResult.NotStaged -> unavailable(result.problem)
-                            is LocalStageResult.Uncertain -> {
-                                unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-                                notice = LocalText("Activation retention is uncertain. Keep original identity ${result.operationId.value}; read saved operations. Do not create a replacement operation or SKU.",
-                                    "حفظ التفعيل غير مؤكد. احتفظ بالمعرف الأصلي ${result.operationId.value} واقرأ العمليات المحفوظة. لا تنشئ عملية أو صنفًا بديلًا.")
-                                pendingRefreshRequested = true
+                PosPrimaryButton(
+                    text = label("Stage branch activation — no signing or stock", "حفظ تفعيل الفرع — دون توقيع أو مخزون"),
+                    glyph = Glyph.CHECK,
+                    onClick = {
+                        runAction {
+                            val result = gateway.stageActivation(signed.originalActionId)
+                            currentCoroutineContext().ensureActive()
+                            if (owns()) when (result) {
+                                is LocalStageResult.Staged -> {
+                                    notice = LocalText("Branch activation staged. Submit it in Pending operations below to publish live.",
+                                        "حُفظ طلب التفعيل. أرسله من العمليات المعلّقة أدناه لنشره مباشرةً.")
+                                    pendingRefreshRequested = true
+                                }
+                                is LocalStageResult.NotStaged -> unavailable(result.problem)
+                                is LocalStageResult.Uncertain -> {
+                                    unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                                    notice = LocalText("Activation retention is uncertain. Check Pending operations below before retrying.",
+                                        "حفظ التفعيل غير مؤكد. راجع العمليات المعلّقة أدناه قبل إعادة المحاولة.")
+                                    pendingRefreshRequested = true
+                                }
                             }
                         }
-                    }
-                }, enabled = ready, modifier = Modifier.touchTarget()) { Text(label("Stage branch activation — no signing or stock", "حفظ تفعيل الفرع — دون توقيع أو مخزون")) }
+                    },
+                    enabled = ready,
+                )
             }
 
-            status?.let { retained ->
-                Text(label("Native retained publications: ${retained.references.size}. Master observation: ${retained.masterObservedAt.canonicalString()}.",
-                    "الإصدارات المحفوظة أصلًا: ${retained.references.size}. رصد الجهاز الرئيسي: ${retained.masterObservedAt.canonicalString()}."),
-                    style = MaterialTheme.typography.bodySmall)
-                retained.references.drop(page * 8).take(8).forEach { reference ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IdentifierText(label("Publication · ${reference.phase.name}", "الإصدار · ${reference.phase.name}"), reference.publicationId.value)
-                        if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(label(
-                            "HELD signing intent: a key/signature may already have been used. No key regeneration, signing retry, replacement or automatic repair is permitted.",
-                            "نية توقيع معلقة: قد استُخدم المفتاح أو التوقيع بالفعل. لا يُسمح بإعادة توليد المفتاح أو تكرار التوقيع أو الاستبدال أو الإصلاح التلقائي."), caution = true)
-                        else OutlinedButton(onClick = {
-                            runAction {
-                                val result = gateway.review(reference.originalActionId)
-                                currentCoroutineContext().ensureActive()
-                                if (owns()) adopt(result)
+            status?.takeIf { it.references.isNotEmpty() }?.let { retained ->
+                ExpandableDetailsSection(
+                    title = label("Saved product proposals (${retained.references.size})", "مسودات المنتجات المحفوظة (${retained.references.size})"),
+                    initiallyExpanded = false,
+                ) {
+                    retained.references.drop(page * 8).take(8).forEach { reference ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                StatusPill(reference.phase.name.replace('_', ' '), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
+                                Text(reference.publicationId.value.takeLast(12), style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
-                        }, enabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId), modifier = Modifier.touchTarget()) {
-                            Text(label("Read exact original action / completed output", "قراءة الإجراء الأصلي الدقيق أو ناتجه المكتمل"))
+                            if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
+                                PosSecondaryButton(
+                                    text = label("Open", "فتح"),
+                                    onClick = {
+                                        runAction(isRead = true) {
+                                            val result = gateway.review(reference.originalActionId)
+                                            currentCoroutineContext().ensureActive()
+                                            if (owns()) adopt(result)
+                                        }
+                                    },
+                                    enabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId),
+                                )
+                            }
                         }
                     }
-                }
-                if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0, modifier = Modifier.touchTarget()) { Text(label("Previous retained page", "صفحة محفوظة سابقة")) }
-                    OutlinedButton(onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size,
-                        modifier = Modifier.touchTarget()) { Text(label("Next retained page", "صفحة محفوظة تالية")) }
+                    if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosSecondaryButton(text = label("Previous", "السابق"), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
+                        PosSecondaryButton(text = label("Next", "التالي"), onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size)
+                    }
                 }
             }
         }
@@ -581,257 +648,297 @@ private fun validOptionalReturnPromiseDays(content: String, minimum: Int, maximu
 private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit: (CompanySkuEditor) -> Unit) {
     val language = LocalAppLanguage.current
     fun label(english: String, arabic: String): String = language.text(LocalText(english, arabic))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CompanySkuTemplate.entries.forEach { template ->
-            FilterChip(value.template == template, { edit(value.copy(template = template, canPurchase = template == CompanySkuTemplate.INGREDIENT,
-                tracking = if (template == CompanySkuTemplate.FOOD_OUTPUT || template == CompanySkuTemplate.INGREDIENT && value.tracking == LocalCompanyStockTracking.SERIAL)
-                    LocalCompanyStockTracking.QUANTITY else value.tracking, requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT)) },
-                enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
-                label = { Text(when (template) {
-                    CompanySkuTemplate.RETAIL -> label("Retail stocked SKU", "صنف مخزون للتجزئة")
-                    CompanySkuTemplate.INGREDIENT -> label("Raw ingredient", "مكوّن خام")
-                    CompanySkuTemplate.FOOD_OUTPUT -> label("Made-to-order output", "منتج طعام حسب الطلب")
-                }) }, modifier = Modifier.touchTarget())
-        }
+
+    // --- SIMPLE RETAIL PRODUCT FORM (EVERYDAY STORE OWNER FIELDS ONLY) ---
+    CompanyField(label("Product name (English)", "اسم المنتج بالإنجليزية"), value.englishName, 160, enabled) { edit(value.copy(englishName = it)) }
+    CompanyField(label("Product name (Arabic, optional)", "اسم المنتج بالعربية (اختياري)"), value.arabicName, 160, enabled) { edit(value.copy(arabicName = it)) }
+
+    CompanyField(label("Selling price (EGP)", "سعر البيع (جنيه)"), value.price, 64, enabled, decimal = true) { edit(value.copy(price = it)) }
+
+    Text(label("Sold by (unit)", "وحدة البيع"), style = MaterialTheme.typography.labelMedium, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PosChip(
+            selected = value.baseUnitCode == "EA" && value.unitDimension == UnitDimension.COUNT && value.quantityScale == 0,
+            enabled = enabled,
+            onClick = { edit(value.copy(baseUnitCode = "EA", unitDimension = UnitDimension.COUNT, baseMaximumScale = 0, quantityScale = 0)) },
+            label = label("Piece / Each", "قطعة / حبة"),
+        )
+        PosChip(
+            selected = value.baseUnitCode == "KG" && value.unitDimension == UnitDimension.MASS,
+            enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
+            onClick = { edit(value.copy(baseUnitCode = "KG", unitDimension = UnitDimension.MASS, baseMaximumScale = 3, quantityScale = 3)) },
+            label = label("Kilogram (kg)", "كيلوجرام"),
+        )
+        PosChip(
+            selected = value.baseUnitCode == "L" && value.unitDimension == UnitDimension.VOLUME,
+            enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
+            onClick = { edit(value.copy(baseUnitCode = "L", unitDimension = UnitDimension.VOLUME, baseMaximumScale = 3, quantityScale = 3)) },
+            label = label("Liter (L)", "لتر"),
+        )
     }
-    if (value.template == CompanySkuTemplate.RETAIL) Text(label("Template: new sellable stocked SKU. Choose exact unit definitions and optional same-dimension conversion. Stock starts unchanged; counted opening/receiving is separate.",
-        "القالب: صنف مخزون جديد قابل للبيع. اختر تعريفات الوحدة الدقيقة وتحويلًا اختياريًا ضمن البُعد نفسه. لا يتغير المخزون؛ الجرد الافتتاحي أو الاستلام منفصل."))
-    if (value.template != CompanySkuTemplate.RETAIL) Notice(label(if (value.template == CompanySkuTemplate.INGREDIENT)
-        "Separate ingredient template: purchasable raw quantity/lot stock, not directly sellable, signed SKU revision 0. Recipe quantities use this exact base unit; receiving/opening remain separate."
-    else "Separate food-output template: active, sellable MADE_TO_ORDER with QUANTITY tracking, no purchase/expiry. This NEW output is genuinely signed at SKU revision 1; no old revision-0 signature is rewritten. Recipe ingredients issue only on kitchen send.",
-        if (value.template == CompanySkuTemplate.INGREDIENT)
-            "قالب مكوّن منفصل: مخزون خام قابل للشراء وتتبع الكمية أو الدفعة، وليس للبيع المباشر، بمراجعة صنف موقعة 0. تستخدم الوصفة الوحدة الأساسية الدقيقة؛ الاستلام والجرد الافتتاحي منفصلان."
-        else "قالب منتج طعام منفصل: نشط وقابل للبيع حسب الطلب MADE_TO_ORDER مع تتبع QUANTITY، ودون شراء أو صلاحية. يُوقَّع هذا المنتج الجديد فعلًا بمراجعة صنف 1؛ لا يُعدل توقيع قديم بمراجعة 0. تُصرف المكونات عند إرسال المطبخ فقط."), caution = true)
-    CompanyField(label("English name", "الاسم بالإنجليزية"), value.englishName, 160, enabled) { edit(value.copy(englishName = it)) }
-    CompanyField(label("Arabic name", "الاسم بالعربية"), value.arabicName, 160, enabled) { edit(value.copy(arabicName = it)) }
-    Text(label("Shared product definition and selected variant", "تعريف المنتج المشترك والمتغير المختار"), style = MaterialTheme.typography.titleSmall)
-    CompanyField(label("Exact product identity (reuse for sibling SKUs)", "معرف المنتج الدقيق — أعد استخدامه للأصناف التابعة"),
-        value.productIdentity, 36, enabled) { edit(value.copy(productIdentity = it)) }
-    CompanyCheck(label("Enter or edit product metadata (otherwise reuse it, or create a new simple product from SKU names)",
-        "أدخل بيانات المنتج أو عدلها (وإلا أعد استخدامها، أو أنشئ منتجًا بسيطًا جديدًا بأسماء الصنف)"),
-        value.defineProduct, enabled) { edit(value.copy(defineProduct = it)) }
-    Notice(label("Product and SKU revisions are independent. The original native company history assigns a new product revision only for an explicit metadata change; signing and branch activation remain separate. A legacy product without version evidence requires a controlled migration, not a guessed revision.",
-        "مراجعتا المنتج والصنف مستقلتان. يحدد سجل الشركة الأصلي مراجعة منتج جديدة عند تغيير بياناته صراحةً فقط؛ ويظل التوقيع منفصلًا عن تفعيل الفرع. يتطلب المنتج القديم بلا دليل مراجعة انتقالًا مضبوطًا، لا مراجعة مخمّنة."), caution = true)
-    if (value.defineProduct) {
-        CompanyField(label("Product English name (blank names use this new SKU's names)", "اسم المنتج بالإنجليزية — يستخدم الاسمين الحاليين إن تُرك الاسمان فارغين"),
-            value.productEnglishName, 160, enabled) { edit(value.copy(productEnglishName = it)) }
-        CompanyField(label("Product Arabic name", "اسم المنتج بالعربية"), value.productArabicName, 160, enabled) { edit(value.copy(productArabicName = it)) }
-        OutlinedTextField(value.productCategories, { if (it.length <= 1183) edit(value.copy(productCategories = it)) },
-            label = { Text(label("Category identities, one per line (metadata, not purchasing authority)", "معرفات الفئات، واحد لكل سطر — بيانات وليست صلاحية شراء")) },
-            enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
+
+    Text(label("Tax", "الضريبة"), style = MaterialTheme.typography.labelMedium, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PosChip(
+            selected = value.taxPercent == "14" && value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+            enabled = enabled,
+            onClick = { edit(value.copy(taxCategory = "VAT_STANDARD", taxPercent = "14", inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) },
+            label = label("14% VAT (Included)", "ضريبة 14% شاملة"),
+        )
+        PosChip(
+            selected = value.taxPercent == "14" && value.inclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
+            enabled = enabled,
+            onClick = { edit(value.copy(taxCategory = "VAT_STANDARD", taxPercent = "14", inclusion = LocalCompanyPriceTaxInclusion.EXCLUDED, taxConfirmed = false)) },
+            label = label("14% VAT (Added)", "ضريبة 14% مضافة"),
+        )
+        PosChip(
+            selected = value.taxPercent == "0" && value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+            enabled = enabled,
+            onClick = { edit(value.copy(taxCategory = "EXEMPT", taxPercent = "0", inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) },
+            label = label("0% Tax-Exempt", "معفى من الضريبة 0%"),
+        )
     }
-    value.variantAxes.forEachIndexed { index, axis ->
-        Text(label("Variant axis ${index + 1} — declare values and select exactly one", "محور المتغير ${index + 1} — عرّف القيم واختر واحدة فقط"))
-        fun update(changed: CompanyVariantAxisEditor) = edit(value.copy(variantAxes = value.variantAxes.mapIndexed { i, old -> if (i == index) changed else old }))
-        CompanyField(label("Exact axis identity", "معرف المحور الدقيق"), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
-        CompanyField(label("Axis code (for example size or color)", "رمز المحور — مثل المقاس أو اللون"), axis.code, 256, enabled) { update(axis.copy(code = it)) }
-        OutlinedTextField(axis.values, { if (it.length <= LocalCompanyProductDraftProfile.MAX_AXIS_VALUES * 257 - 1)
-                update(axis.copy(values = it, selected = axis.selected.takeIf { selected -> selected in it.lines() } ?: "")) },
-            label = { Text(label("Declared values, one per line (up to ${LocalCompanyProductDraftProfile.MAX_AXIS_VALUES})",
-                "القيم المعلنة، واحدة لكل سطر (حتى ${LocalCompanyProductDraftProfile.MAX_AXIS_VALUES})")) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            axis.values.lines().filter { it.isNotEmpty() }.take(LocalCompanyProductDraftProfile.MAX_AXIS_VALUES).forEach { choice ->
-                FilterChip(axis.selected == choice, { update(axis.copy(selected = choice)) }, enabled = enabled,
-                    label = { Text(choice) }, modifier = Modifier.touchTarget())
-            }
-        }
-        OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(label("Remove axis", "إزالة المحور"))
-        }
-    }
-    OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes + CompanyVariantAxisEditor())) },
-        enabled = enabled && value.variantAxes.size < 16, modifier = Modifier.touchTarget()) { Text(label("Add variant axis", "إضافة محور متغير")) }
-    if (value.defineProduct) {
-        CompanyCheck(label("Declare allowed variant combinations", "عرّف مجموعات المتغيرات المسموح بها"),
-            value.declareAllowedVariantCombinations, enabled) { edit(value.copy(declareAllowedVariantCombinations = it)) }
-        if (value.declareAllowedVariantCombinations) {
-            Notice(label("Select one value per axis and add the complete combination. Repeat for each allowed combination, then select this SKU's combination. Every listed combination and this SKU's selection must use the declared axes and values.",
-                "اختر قيمة لكل محور وأضف المجموعة الكاملة. كرر لكل مجموعة مسموح بها، ثم اختر مجموعة هذا الصنف. يجب أن تستخدم كل مجموعة مدرجة واختيار الصنف المحاور والقيم المعلنة."))
-            val selectedCombination = value.selectedVariantCombination()
-            OutlinedButton({ selectedCombination?.let { row ->
-                edit(value.copy(allowedVariantCombinations = value.allowedVariantCombinations + listOf(row.toList())))
-            } }, enabled = enabled && selectedCombination != null &&
-                value.allowedVariantCombinations.size < LocalCompanyProductDraftProfile.MAX_ALLOWED_VARIANT_COMBINATIONS &&
-                value.allowedVariantCombinations.none { row -> row.associate { it.axisId to it.value } == selectedCombination.associate { it.axisId to it.value } },
-                modifier = Modifier.touchTarget()) { Text(label("Add selected allowed combination", "أضف المجموعة المختارة إلى المسموح")) }
-            value.allowedVariantCombinations.forEachIndexed { index, row ->
-                Text(label("Allowed combination ${index + 1}", "المجموعة المسموح بها ${index + 1}"))
-                if (row.isEmpty()) Text(label("Simple product: no variant axes", "منتج بسيط: بلا محاور متغيرات"))
-                row.forEach { choice -> IdentifierText(label("Axis / allowed value", "المحور / القيمة المسموح بها"),
-                    "${choice.axisId.value} / ${choice.value.original}") }
-                OutlinedButton({ edit(value.copy(allowedVariantCombinations = value.allowedVariantCombinations.filterIndexed { i, _ -> i != index })) },
-                    enabled = enabled, modifier = Modifier.touchTarget()) { Text(label("Remove allowed combination", "أزل المجموعة المسموح بها")) }
-            }
-            if (!value.allowedVariantCombinationsComplete) Notice(label("To review this product, keep at least one complete allowed combination and select one of the listed combinations for this SKU.",
-                "لمراجعة هذا المنتج، احتفظ بمجموعة مسموح بها كاملة واحدة على الأقل واختر للصنف إحدى المجموعات المدرجة."), caution = true)
-        }
-        value.productAttributes.forEachIndexed { index, attribute ->
-            fun update(changed: CompanyProductAttributeEditor) = edit(value.copy(productAttributes = value.productAttributes.mapIndexed { i, old -> if (i == index) changed else old }))
-            CompanyField(label("Attribute key", "مفتاح السمة"), attribute.key, 256, enabled) { update(attribute.copy(key = it)) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CompanyAttributeType.entries.forEach { type -> FilterChip(attribute.type == type, { update(attribute.copy(type = type, value = "")) },
-                    enabled = enabled, label = { Text(type.name) }, modifier = Modifier.touchTarget()) }
-            }
-            if (attribute.type == CompanyAttributeType.FLAG) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("true", "false").forEach { flag -> FilterChip(attribute.value == flag, { update(attribute.copy(value = flag)) },
-                    enabled = enabled, label = { Text(flag) }, modifier = Modifier.touchTarget()) }
-            } else CompanyField(label("Exact attribute value", "قيمة السمة الدقيقة"), attribute.value, 256, enabled,
-                decimal = attribute.type == CompanyAttributeType.DECIMAL) { update(attribute.copy(value = it)) }
-            OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(label("Remove attribute", "إزالة السمة"))
-            }
-        }
-        OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes + CompanyProductAttributeEditor())) },
-            enabled = enabled && value.productAttributes.size < 32, modifier = Modifier.touchTarget()) { Text(label("Add typed attribute", "إضافة سمة محددة النوع")) }
-    }
-    CompanyField(label("Unique SKU code (ASCII; preserve identifiers)", "رمز صنف فريد بحروف ASCII — مع حفظ المعرفات"), value.code, 96, enabled) { edit(value.copy(code = it)) }
+
+    CompanyField(label("SKU code (e.g. WATER01)", "رمز الصنف (مثل WATER01)"), value.code, 96, enabled) { edit(value.copy(code = it)) }
     OutlinedTextField(value.barcodes, { if (it.length <= 4127) edit(value.copy(barcodes = it)) },
-        label = { Text(label("Barcodes, one per line (optional; preserve leading zeros)", "باركود واحد بكل سطر — اختياري مع حفظ الأصفار الأولى")) },
-        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5)
-    Notice(label("Enter exact unit identities and codes. Reusing a known unit requires its exact definition; a typed identity or code is not authority. The Master checks signed native and activated history. Prices are per base unit; conversion alone never posts stock or changes a price.",
-        "أدخل معرفات الوحدات ورموزها الدقيقة. تتطلب إعادة استخدام وحدة معروفة تعريفها الدقيق؛ إدخال المعرف أو الرمز لا يمنح صلاحية. يتحقق الجهاز الرئيسي من السجل الأصلي الموقع والمفعّل. الأسعار لكل وحدة أساسية؛ ولا يرحّل التحويل وحده مخزونًا أو يغير سعرًا."), caution = true)
-    CompanyField(label("Exact base-unit identity (lowercase UUID)", "معرف الوحدة الأساسية الدقيق — UUID صغير الأحرف"),
-        value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
-    CompanyField(label("Exact base-unit code", "رمز الوحدة الأساسية الدقيق"), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
-    Text(label("Explicit unit dimension", "البُعد الصريح للوحدة"))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        UnitDimension.entries.forEach { dimension ->
-            FilterChip(value.unitDimension == dimension, { edit(value.copy(unitDimension = dimension)) },
-                enabled = enabled && (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) ||
-                    dimension == UnitDimension.COUNT),
-                label = { Text(unitDimensionText(dimension, language)) }, modifier = Modifier.touchTarget())
-        }
+        label = { Text(label("Barcode (optional)", "الباركود (اختياري)")) },
+        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 1, maxLines = 3)
+
+    if (value.template == CompanySkuTemplate.RETAIL) {
+        CompanyCheck(label("Available for purchasing & restocking", "متاح للشراء وإعادة التخزين"), value.canPurchase, enabled) { edit(value.copy(canPurchase = it)) }
     }
-    Text(label("Base-unit maximum decimal precision", "أقصى دقة عشرية للوحدة الأساسية"))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (0..6).forEach { scale ->
-            FilterChip(value.baseMaximumScale == scale, { edit(value.copy(baseMaximumScale = scale)) },
-                enabled = enabled && scale >= value.quantityScale, label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
-        }
+    CompanyCheck(label("I confirm the tax rate and price inclusion above.",
+        "أؤكد نسبة الضريبة وتضمينها في السعر أعلاه."), value.taxConfirmed, enabled) { edit(value.copy(taxConfirmed = it)) }
+
+    // --- ADVANCED / TECHNICAL OPTIONS (COLLAPSED BY DEFAULT FOR EVERYDAY RETAIL, AUTO-EXPANDED FOR PACK/UNIT AUTHORING) ---
+    val initiallyAdvanced = remember(value.publicationId) {
+        value.packEnabled ||
+            value.baseUnitIdentity != value.baseUnitId.value ||
+            value.baseUnitCode.isBlank() ||
+            value.unitDimension == null ||
+            value.baseMaximumScale == null ||
+            value.defineProduct ||
+            value.variantAxes.isNotEmpty() ||
+            value.returnPromiseEnabled ||
+            value.containerDepositEnabled
     }
-    CompanyCheck(label("Add a same-dimension pack/source conversion (optional)", "إضافة تحويل عبوة أو وحدة مصدر ضمن البُعد نفسه — اختياري"),
-        value.packEnabled, enabled) { edit(value.copy(packEnabled = it)) }
-    if (value.packEnabled) {
-        CompanyField(label("Exact source-unit identity (different from base)", "معرف وحدة المصدر الدقيق — مختلف عن الأساس"),
-            value.packUnitIdentity, 36, enabled) { edit(value.copy(packUnitIdentity = it)) }
-        CompanyField(label("Exact source-unit code", "رمز وحدة المصدر الدقيق"), value.packUnitCode, 256, enabled) { edit(value.copy(packUnitCode = it)) }
-        Text(label("Source-unit maximum decimal precision (same dimension as base)", "أقصى دقة عشرية لوحدة المصدر — نفس بُعد الأساس"))
+    val advancedActive = initiallyAdvanced || value.packEnabled
+    ExpandableDetailsSection(
+        title = label("Advanced product options", "خيارات المنتج المتقدمة"),
+        subtitle = label(
+            "Product type, variants, custom tax, pack units, lot/serial tracking, deposits & returns",
+            "نوع المنتج والمتغيرات والضريبة المخصصة والعبوات والتتبع بالدفعة أو الرقم التسلسلي والمرتجعات",
+        ),
+        initiallyExpanded = advancedActive,
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompanySkuTemplate.entries.forEach { template ->
+                FilterChip(value.template == template, { edit(value.copy(template = template, canPurchase = template == CompanySkuTemplate.INGREDIENT,
+                    tracking = if (template == CompanySkuTemplate.FOOD_OUTPUT || template == CompanySkuTemplate.INGREDIENT && value.tracking == LocalCompanyStockTracking.SERIAL)
+                        LocalCompanyStockTracking.QUANTITY else value.tracking, requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT)) },
+                    enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
+                    label = { Text(when (template) {
+                        CompanySkuTemplate.RETAIL -> label("Retail stocked SKU", "صنف مخزون للتجزئة")
+                        CompanySkuTemplate.INGREDIENT -> label("Raw ingredient", "مكوّن خام")
+                        CompanySkuTemplate.FOOD_OUTPUT -> label("Made-to-order output", "منتج طعام حسب الطلب")
+                    }) }, modifier = Modifier.touchTarget())
+            }
+        }
+        CompanyField(label("Exact base-unit identity (lowercase UUID)", "معرف الوحدة الأساسية الدقيق — UUID صغير الأحرف"),
+            value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
+        CompanyField(label("Exact base-unit code", "رمز الوحدة الأساسية الدقيق"), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
+        Text(label("Explicit unit dimension", "البُعد الصريح للوحدة"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UnitDimension.entries.forEach { dimension ->
+                FilterChip(value.unitDimension == dimension, { edit(value.copy(unitDimension = dimension)) },
+                    enabled = enabled && (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) ||
+                        dimension == UnitDimension.COUNT),
+                    label = { Text(unitDimensionText(dimension, language)) }, modifier = Modifier.touchTarget())
+            }
+        }
+        Text(label("Base-unit maximum decimal precision", "أقصى دقة عشرية للوحدة الأساسية"), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..6).forEach { scale ->
-                FilterChip(value.packMaximumScale == scale, { edit(value.copy(packMaximumScale = scale)) }, enabled = enabled,
+                FilterChip(value.baseMaximumScale == scale, { edit(value.copy(baseMaximumScale = scale)) },
+                    enabled = enabled && scale >= value.quantityScale, label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
+            }
+        }
+        CompanyCheck(label("Add a same-dimension pack/source conversion (optional)", "إضافة تحويل عبوة أو وحدة مصدر ضمن البُعد نفسه — اختياري"),
+            value.packEnabled, enabled) { edit(value.copy(packEnabled = it)) }
+        if (value.packEnabled) {
+            CompanyField(label("Exact source-unit identity (different from base)", "معرف وحدة المصدر الدقيق — مختلف عن الأساس"),
+                value.packUnitIdentity, 36, enabled) { edit(value.copy(packUnitIdentity = it)) }
+            CompanyField(label("Exact source-unit code", "رمز وحدة المصدر الدقيق"), value.packUnitCode, 256, enabled) { edit(value.copy(packUnitCode = it)) }
+            Text(label("Source-unit maximum decimal precision (same dimension as base)", "أقصى دقة عشرية لوحدة المصدر — نفس بُعد الأساس"), style = MaterialTheme.typography.labelMedium, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (0..6).forEach { scale ->
+                    FilterChip(value.packMaximumScale == scale, { edit(value.copy(packMaximumScale = scale)) }, enabled = enabled,
+                        label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
+                }
+            }
+            CompanyField(label("Exact conversion identity — new version 0", "معرف التحويل الدقيق — مراجعة جديدة 0"),
+                value.conversionIdentity, 36, enabled) { edit(value.copy(conversionIdentity = it)) }
+            CompanyField(label("Base units per source unit: positive integer numerator", "وحدات الأساس لكل وحدة مصدر: بسط صحيح موجب"),
+                value.conversionNumerator, 19, enabled) { edit(value.copy(conversionNumerator = it)) }
+            CompanyField(label("Positive integer denominator", "مقام صحيح موجب"),
+                value.conversionDenominator, 19, enabled) { edit(value.copy(conversionDenominator = it)) }
+        }
+        CompanyField(label("Custom tax category", "الفئة الضريبية المخصصة"), value.taxCategory, 128, enabled) { edit(value.copy(taxCategory = it, taxConfirmed = false)) }
+        CompanyField(label("Custom tax percentage", "نسبة الضريبة المخصصة"), value.taxPercent, 64, enabled, decimal = true) { edit(value.copy(taxPercent = it, taxConfirmed = false)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+                { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) }, enabled = enabled,
+                label = { Text(label("Price includes tax", "السعر شامل الضريبة")) }, modifier = Modifier.touchTarget())
+            FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
+                { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.EXCLUDED, taxConfirmed = false)) }, enabled = enabled,
+                label = { Text(label("Price excludes tax", "السعر غير شامل الضريبة")) }, modifier = Modifier.touchTarget())
+        }
+        Text(label("Stock tracking", "تتبع المخزون"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LocalCompanyStockTracking.entries.forEach { tracking ->
+                FilterChip(value.tracking == tracking,
+                    { edit(value.copy(tracking = tracking, requiresExpiry = value.requiresExpiry && tracking == LocalCompanyStockTracking.LOT)) },
+                    enabled = enabled && (!value.containerDepositEnabled || tracking == LocalCompanyStockTracking.QUANTITY) &&
+                        (tracking != LocalCompanyStockTracking.SERIAL || value.quantityScale == 0) && when (value.template) {
+                        CompanySkuTemplate.RETAIL -> true
+                        CompanySkuTemplate.INGREDIENT -> tracking != LocalCompanyStockTracking.SERIAL
+                        CompanySkuTemplate.FOOD_OUTPUT -> tracking == LocalCompanyStockTracking.QUANTITY
+                    },
+                    label = { Text(when (tracking) {
+                        LocalCompanyStockTracking.QUANTITY -> label("Quantity", "الكمية")
+                        LocalCompanyStockTracking.LOT -> label("Lot / batch", "الدفعة")
+                        LocalCompanyStockTracking.SERIAL -> label("Serial number", "الرقم التسلسلي")
+                    }) }, modifier = Modifier.touchTarget())
+            }
+        }
+        if (value.tracking == LocalCompanyStockTracking.LOT) {
+            CompanyCheck(label("Require expiry for every received lot", "تاريخ الصلاحية مطلوب لكل دفعة مستلمة"),
+                value.requiresExpiry, enabled) { edit(value.copy(requiresExpiry = it)) }
+        }
+        Text(label("Decimal places (0 = whole units)", "المنازل العشرية (0 للوحدات الكاملة)"), style = MaterialTheme.typography.labelMedium, color = Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..6).forEach { scale ->
+                FilterChip(value.quantityScale == scale, { edit(value.copy(quantityScale = scale)) },
+                    enabled = enabled && value.baseMaximumScale?.let { scale <= it } == true &&
+                        (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) || scale == 0),
                     label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyField(label("Exact conversion identity — new version 0", "معرف التحويل الدقيق — مراجعة جديدة 0"),
-            value.conversionIdentity, 36, enabled) { edit(value.copy(conversionIdentity = it)) }
-        CompanyField(label("Base units per source unit: positive integer numerator", "وحدات الأساس لكل وحدة مصدر: بسط صحيح موجب"),
-            value.conversionNumerator, 19, enabled) { edit(value.copy(conversionNumerator = it)) }
-        CompanyField(label("Positive integer denominator", "مقام صحيح موجب"), value.conversionDenominator, 19, enabled) { edit(value.copy(conversionDenominator = it)) }
-        Notice(label("Exact rational conversion only. No cross-dimension evidence is inferred; actual entered quantities must fit the signed precision without rounding.",
-            "تحويل كسري دقيق فقط. لا يُستنتج دليل بين أبعاد مختلفة؛ ويجب أن تتوافق الكميات المدخلة مع الدقة الموقعة دون تقريب."), caution = true)
-    }
-    Text(label("Stock tracking (cannot be casually changed after publication)", "تتبع المخزون — لا يمكن تغييره دون ضوابط بعد الإصدار"))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LocalCompanyStockTracking.entries.forEach { tracking ->
-            FilterChip(value.tracking == tracking,
-                { edit(value.copy(tracking = tracking, requiresExpiry = value.requiresExpiry && tracking == LocalCompanyStockTracking.LOT)) },
-                enabled = enabled && (!value.containerDepositEnabled || tracking == LocalCompanyStockTracking.QUANTITY) &&
-                    (tracking != LocalCompanyStockTracking.SERIAL || value.quantityScale == 0) && when (value.template) {
-                    CompanySkuTemplate.RETAIL -> true
-                    CompanySkuTemplate.INGREDIENT -> tracking != LocalCompanyStockTracking.SERIAL
-                    CompanySkuTemplate.FOOD_OUTPUT -> tracking == LocalCompanyStockTracking.QUANTITY
-                },
-                label = { Text(when (tracking) {
-                    LocalCompanyStockTracking.QUANTITY -> label("Quantity", "الكمية")
-                    LocalCompanyStockTracking.LOT -> label("Lot / batch", "الدفعة")
-                    LocalCompanyStockTracking.SERIAL -> label("Serial number", "الرقم التسلسلي")
-                }) }, modifier = Modifier.touchTarget())
+        CompanyField(label("Shared product identity (UUID)", "معرف المنتج المشترك (UUID)"),
+            value.productIdentity, 36, enabled) { edit(value.copy(productIdentity = it)) }
+        CompanyCheck(label("Edit shared product metadata & categories", "تعديل بيانات المنتج المشترك والفئات"),
+            value.defineProduct, enabled) { edit(value.copy(defineProduct = it)) }
+        if (value.defineProduct) {
+            CompanyField(label("Product English name", "اسم المنتج بالإنجليزية"), value.productEnglishName, 160, enabled) { edit(value.copy(productEnglishName = it)) }
+            CompanyField(label("Product Arabic name", "اسم المنتج بالعربية"), value.productArabicName, 160, enabled) { edit(value.copy(productArabicName = it)) }
+            OutlinedTextField(value.productCategories, { if (it.length <= 1183) edit(value.copy(productCategories = it)) },
+                label = { Text(label("Category IDs (one per line)", "معرفات الفئات (واحد لكل سطر)")) },
+                enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
         }
-    }
-    Text(label("Base-unit decimal places (0 = whole units; serials require 0)", "المنازل العشرية للوحدة الأساسية — 0 للوحدات الكاملة، وهو مطلوب للأرقام التسلسلية"))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (0..6).forEach { scale ->
-            FilterChip(value.quantityScale == scale, { edit(value.copy(quantityScale = scale)) },
-                enabled = enabled && value.baseMaximumScale?.let { scale <= it } == true &&
-                    (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) || scale == 0),
-                label = { Text(scale.toString()) }, modifier = Modifier.touchTarget())
-        }
-    }
-    if (value.tracking == LocalCompanyStockTracking.LOT) {
-        CompanyCheck(label("Require expiry for every received lot", "تاريخ الصلاحية مطلوب لكل دفعة مستلمة"),
-            value.requiresExpiry, enabled) { edit(value.copy(requiresExpiry = it)) }
-    }
-    CompanyField(label("EGP unit price (exact, no rounding)", "سعر الوحدة بالجنيه — دقيق دون تقريب"), value.price, 64, enabled, decimal = true) { edit(value.copy(price = it)) }
-    CompanyField(label("Explicit tax category / classification", "الفئة أو التصنيف الضريبي الصريح"), value.taxCategory, 128, enabled) { edit(value.copy(taxCategory = it, taxConfirmed = false)) }
-    CompanyField(label("Explicit tax percentage (enter 0 only if justified)", "النسبة الضريبية الصريحة — أدخل 0 فقط بمبرر"), value.taxPercent, 64, enabled, decimal = true) { edit(value.copy(taxPercent = it, taxConfirmed = false)) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
-            { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.INCLUDED, taxConfirmed = false)) }, enabled = enabled,
-            label = { Text(label("Price includes tax", "السعر شامل الضريبة")) }, modifier = Modifier.touchTarget())
-        FilterChip(value.inclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
-            { edit(value.copy(inclusion = LocalCompanyPriceTaxInclusion.EXCLUDED, taxConfirmed = false)) }, enabled = enabled,
-            label = { Text(label("Price excludes tax", "السعر غير شامل الضريبة")) }, modifier = Modifier.touchTarget())
-    }
-    if (value.template == CompanySkuTemplate.RETAIL) CompanyCheck(label("Purchasable / available to authorized receiving setup", "قابل للشراء والإعداد للاستلام المصرح به"), value.canPurchase, enabled) { edit(value.copy(canPurchase = it)) }
-    if (value.template == CompanySkuTemplate.RETAIL) {
-        CompanyCheck(label("Include a refundable container deposit (whole units only)", "تضمين تأمين عبوة قابل للاسترداد — للوحدات الكاملة فقط"),
-            value.containerDepositEnabled, enabled && (value.canAddContainerDeposit || value.containerDepositEnabled)) {
-            edit(value.copy(containerDepositEnabled = it))
-        }
-        if (value.containerDepositEnabled) {
-            CompanyField(label("Deposit per container (EGP)", "مبلغ التأمين لكل عبوة بالجنيه"),
-                value.depositAmount, 32, enabled, decimal = true) { edit(value.copy(depositAmount = it)) }
-            CompanyField(label("Deposit liability mapping (lowercase UUID)", "معرف بند التزام التأمين — UUID صغير الأحرف"),
-                value.depositLiabilityMappingId, 36, enabled) { edit(value.copy(depositLiabilityMappingId = it)) }
-            CompanyField(label("Deposit tax category (lowercase UUID)", "معرف الفئة الضريبية للتأمين — UUID صغير الأحرف"),
-                value.depositTaxCategoryId, 36, enabled) { edit(value.copy(depositTaxCategoryId = it)) }
-            if (!value.containerDepositComplete) Text(label(
-                "Enter a positive amount with up to two decimal places and both mapping identifiers.",
-                "أدخل مبلغًا موجبًا بمنزلتين عشريتين على الأكثر ومعرّفي الربط."),
-                style = MaterialTheme.typography.bodySmall)
-        }
-    }
-    if (value.template == CompanySkuTemplate.RETAIL) {
-        CompanyCheck(label("Include an exact company commercial return promise in this signed SKU (optional)",
-            "تضمين وعد إرجاع تجاري دقيق للشركة في هذا الصنف الموقع — اختياري"),
-            value.returnPromiseEnabled, enabled) { edit(value.copy(returnPromiseEnabled = it)) }
-        if (value.returnPromiseEnabled) {
-            Notice(label("Enter only the actual commercial promise you intend the company head to sign. No legal periods, eligibility, waiver or delivery dates are inferred. New normalized sales preserve it; legacy quotes cannot silently discard it.",
-                "أدخل فقط الوعد التجاري الفعلي الذي سيوقعه رئيس الشركة. لا تُستنتج مدد قانونية أو أهلية أو تنازل أو تواريخ تسليم. تحفظه المبيعات الجديدة المطبّعة؛ ولا يجوز لعروض البيع القديمة إسقاطه ضمنيًا."), caution = true)
-            CompanyField(label("Commercial policy identity (canonical lowercase UUID)", "معرف السياسة التجارية — UUID صغير الأحرف"),
-                value.returnPolicyId, 36, enabled) { edit(value.copy(returnPolicyId = it)) }
-            CompanyField(label("Exact commercial policy revision", "مراجعة السياسة التجارية الدقيقة"),
-                value.returnPolicyRevision, 19, enabled) { edit(value.copy(returnPolicyRevision = it)) }
-            CompanyField(label("Return category code", "رمز فئة الإرجاع"), value.returnCategory, 128, enabled) { edit(value.copy(returnCategory = it)) }
-            Notice(label("Leave unspecified periods blank; they stay unqualified. Enter whole days without signs, spaces or leading zeroes. Enter the defective-goods receipt window and resolution together. No periods, legal dates or eligibility are inferred from the English or Arabic terms.",
-                "اترك المدد غير المحددة فارغة؛ وتظل غير مؤهلة. أدخل أيامًا صحيحة دون إشارات أو مسافات أو أصفار بادئة. أدخل مهلة استلام السلع المعيبة ومدة تسويتها معًا. لا تُستنتج مدد أو تواريخ قانونية أو أهلية من الشروط الإنجليزية أو العربية."), caution = true)
-            CompanyOptionalDaysField(label("Change-of-mind receipt window (days, optional; at least 14)",
-                "مهلة تغيير الرأي من الاستلام — أيام اختيارية، 14 على الأقل"), value.changeOfMindReceiptWindowDays, enabled,
-                !validOptionalReturnPromiseDays(value.changeOfMindReceiptWindowDays, 14)) {
-                edit(value.copy(changeOfMindReceiptWindowDays = it))
+        value.variantAxes.forEachIndexed { index, axis ->
+            Text(label("Variant axis ${index + 1}", "محور المتغير ${index + 1}"))
+            fun update(changed: CompanyVariantAxisEditor) = edit(value.copy(variantAxes = value.variantAxes.mapIndexed { i, old -> if (i == index) changed else old }))
+            CompanyField(label("Axis identity", "معرف المحور"), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
+            CompanyField(label("Axis code (e.g. size or color)", "رمز المحور (مثل المقاس أو اللون)"), axis.code, 256, enabled) { update(axis.copy(code = it)) }
+            OutlinedTextField(axis.values, { if (it.length <= LocalCompanyProductDraftProfile.MAX_AXIS_VALUES * 257 - 1)
+                    update(axis.copy(values = it, selected = axis.selected.takeIf { selected -> selected in it.lines() } ?: "")) },
+                label = { Text(label("Values (one per line)", "القيم (واحدة لكل سطر)")) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                axis.values.lines().filter { it.isNotEmpty() }.take(LocalCompanyProductDraftProfile.MAX_AXIS_VALUES).forEach { choice ->
+                    FilterChip(axis.selected == choice, { update(axis.copy(selected = choice)) }, enabled = enabled,
+                        label = { Text(choice) }, modifier = Modifier.touchTarget())
+                }
             }
-            val defectivePairIncomplete = value.defectiveReceiptWindowDays.isEmpty() != value.defectiveResolutionDays.isEmpty()
-            CompanyOptionalDaysField(label("Defective-goods receipt window (days, optional; at least 30)",
-                "مهلة السلع المعيبة من الاستلام — أيام اختيارية، 30 على الأقل"), value.defectiveReceiptWindowDays, enabled,
-                defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveReceiptWindowDays, 30)) {
-                edit(value.copy(defectiveReceiptWindowDays = it))
+            OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+                Text(label("Remove axis", "إزالة المحور"))
             }
-            CompanyOptionalDaysField(label("Defective-goods resolution (days, optional; 1–7)",
-                "تسوية السلع المعيبة — أيام اختيارية، من 1 إلى 7"), value.defectiveResolutionDays, enabled,
-                defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveResolutionDays, 1, 7)) {
-                edit(value.copy(defectiveResolutionDays = it))
-            }
-            OutlinedTextField(value.returnEnglishTerms, { if (it.length <= 4_096) edit(value.copy(returnEnglishTerms = it)) },
-                label = { Text(label("Exact English commercial terms", "الشروط التجارية الإنجليزية الدقيقة")) },
-                enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
-            OutlinedTextField(value.returnArabicTerms, { if (it.length <= 4_096) edit(value.copy(returnArabicTerms = it)) },
-                label = { Text(label("Exact Arabic commercial terms", "الشروط التجارية العربية الدقيقة")) },
-                enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
         }
+        OutlinedButton({ edit(value.copy(variantAxes = value.variantAxes + CompanyVariantAxisEditor())) },
+            enabled = enabled && value.variantAxes.size < 16, modifier = Modifier.touchTarget()) { Text(label("Add variant axis", "إضافة محور متغير")) }
+        if (value.defineProduct) {
+            CompanyCheck(label("Declare allowed variant combinations", "عرّف مجموعات المتغيرات المسموح بها"),
+                value.declareAllowedVariantCombinations, enabled) { edit(value.copy(declareAllowedVariantCombinations = it)) }
+            if (value.declareAllowedVariantCombinations) {
+                val selectedCombination = value.selectedVariantCombination()
+                OutlinedButton({ selectedCombination?.let { row ->
+                    edit(value.copy(allowedVariantCombinations = value.allowedVariantCombinations + listOf(row.toList())))
+                } }, enabled = enabled && selectedCombination != null &&
+                    value.allowedVariantCombinations.size < LocalCompanyProductDraftProfile.MAX_ALLOWED_VARIANT_COMBINATIONS &&
+                    value.allowedVariantCombinations.none { row -> row.associate { it.axisId to it.value } == selectedCombination.associate { it.axisId to it.value } },
+                    modifier = Modifier.touchTarget()) { Text(label("Add selected allowed combination", "أضف المجموعة المختارة")) }
+                value.allowedVariantCombinations.forEachIndexed { index, row ->
+                    Text(label("Allowed combination ${index + 1}", "المجموعة المسموح بها ${index + 1}"))
+                    if (row.isEmpty()) Text(label("Simple product: no variant axes", "منتج بسيط: بلا محاور متغيرات"))
+                    row.forEach { choice -> IdentifierText(label("Axis / value", "المحور / القيمة"),
+                        "${choice.axisId.value} / ${choice.value.original}") }
+                    OutlinedButton({ edit(value.copy(allowedVariantCombinations = value.allowedVariantCombinations.filterIndexed { i, _ -> i != index })) },
+                        enabled = enabled, modifier = Modifier.touchTarget()) { Text(label("Remove combination", "إزالة المجموعة")) }
+                }
+            }
+            value.productAttributes.forEachIndexed { index, attribute ->
+                fun update(changed: CompanyProductAttributeEditor) = edit(value.copy(productAttributes = value.productAttributes.mapIndexed { i, old -> if (i == index) changed else old }))
+                CompanyField(label("Attribute key", "مفتاح السمة"), attribute.key, 256, enabled) { update(attribute.copy(key = it)) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompanyAttributeType.entries.forEach { type -> FilterChip(attribute.type == type, { update(attribute.copy(type = type, value = "")) },
+                        enabled = enabled, label = { Text(type.name) }, modifier = Modifier.touchTarget()) }
+                }
+                if (attribute.type == CompanyAttributeType.FLAG) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("true", "false").forEach { flag -> FilterChip(attribute.value == flag, { update(attribute.copy(value = flag)) },
+                        enabled = enabled, label = { Text(flag) }, modifier = Modifier.touchTarget()) }
+                } else CompanyField(label("Attribute value", "قيمة السمة"), attribute.value, 256, enabled,
+                    decimal = attribute.type == CompanyAttributeType.DECIMAL) { update(attribute.copy(value = it)) }
+                OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes.filterIndexed { i, _ -> i != index })) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+                    Text(label("Remove attribute", "إزالة السمة"))
+                }
+            }
+            OutlinedButton({ edit(value.copy(productAttributes = value.productAttributes + CompanyProductAttributeEditor())) },
+                enabled = enabled && value.productAttributes.size < 32, modifier = Modifier.touchTarget()) { Text(label("Add typed attribute", "إضافة سمة")) }
+        }
+        if (value.template == CompanySkuTemplate.RETAIL) {
+            CompanyCheck(label("Include a refundable container deposit", "تضمين تأمين عبوة قابل للاسترداد"),
+                value.containerDepositEnabled, enabled && (value.canAddContainerDeposit || value.containerDepositEnabled)) {
+                edit(value.copy(containerDepositEnabled = it))
+            }
+            if (value.containerDepositEnabled) {
+                CompanyField(label("Deposit per container (EGP)", "مبلغ التأمين لكل عبوة بالجنيه"),
+                    value.depositAmount, 32, enabled, decimal = true) { edit(value.copy(depositAmount = it)) }
+                CompanyField(label("Deposit liability mapping (UUID)", "معرف بند التزام التأمين (UUID)"),
+                    value.depositLiabilityMappingId, 36, enabled) { edit(value.copy(depositLiabilityMappingId = it)) }
+                CompanyField(label("Deposit tax category (UUID)", "معرف الفئة الضريبية للتأمين (UUID)"),
+                    value.depositTaxCategoryId, 36, enabled) { edit(value.copy(depositTaxCategoryId = it)) }
+            }
+            CompanyCheck(label("Include custom commercial return promise", "تضمين وعد إرجاع تجاري مخصص"),
+                value.returnPromiseEnabled, enabled) { edit(value.copy(returnPromiseEnabled = it)) }
+            if (value.returnPromiseEnabled) {
+                CompanyField(label("Commercial policy identity (UUID)", "معرف السياسة التجارية (UUID)"),
+                    value.returnPolicyId, 36, enabled) { edit(value.copy(returnPolicyId = it)) }
+                CompanyField(label("Commercial policy revision", "مراجعة السياسة التجارية"),
+                    value.returnPolicyRevision, 19, enabled) { edit(value.copy(returnPolicyRevision = it)) }
+                CompanyField(label("Return category code", "رمز فئة الإرجاع"), value.returnCategory, 128, enabled) { edit(value.copy(returnCategory = it)) }
+                CompanyOptionalDaysField(label("Change-of-mind window (days, ≥ 14)", "مهلة تغيير الرأي (أيام، 14 فأكثر)"),
+                    value.changeOfMindReceiptWindowDays, enabled, !validOptionalReturnPromiseDays(value.changeOfMindReceiptWindowDays, 14)) {
+                    edit(value.copy(changeOfMindReceiptWindowDays = it))
+                }
+                val defectivePairIncomplete = value.defectiveReceiptWindowDays.isEmpty() != value.defectiveResolutionDays.isEmpty()
+                CompanyOptionalDaysField(label("Defective window (days, ≥ 30)", "مهلة السلع المعيبة (أيام، 30 فأكثر)"),
+                    value.defectiveReceiptWindowDays, enabled, defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveReceiptWindowDays, 30)) {
+                    edit(value.copy(defectiveReceiptWindowDays = it))
+                }
+                CompanyOptionalDaysField(label("Defective resolution (days, 1–7)", "تسوية السلع المعيبة (أيام، 1–7)"),
+                    value.defectiveResolutionDays, enabled, defectivePairIncomplete || !validOptionalReturnPromiseDays(value.defectiveResolutionDays, 1, 7)) {
+                    edit(value.copy(defectiveResolutionDays = it))
+                }
+                OutlinedTextField(value.returnEnglishTerms, { if (it.length <= 4_096) edit(value.copy(returnEnglishTerms = it)) },
+                    label = { Text(label("English return terms", "شروط الإرجاع بالإنجليزية")) },
+                    enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
+                OutlinedTextField(value.returnArabicTerms, { if (it.length <= 4_096) edit(value.copy(returnArabicTerms = it)) },
+                    label = { Text(label("Arabic return terms", "شروط الإرجاع بالعربية")) },
+                    enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8)
+            }
+        }
+        IdentifierText(label("Draft publication ID", "معرف مسودة الإصدار"), value.publicationId.value)
     }
-    CompanyCheck(label("I explicitly selected the appropriate tax category, percentage and price inclusion. This is not fiscal certification.",
-        "اخترت صراحةً الفئة الضريبية والنسبة وتضمين الضريبة المناسبين. هذا ليس اعتمادًا ضريبيًا."), value.taxConfirmed, enabled) { edit(value.copy(taxConfirmed = it)) }
 }
 
 @Composable

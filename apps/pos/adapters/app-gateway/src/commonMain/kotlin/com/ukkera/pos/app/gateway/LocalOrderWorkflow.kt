@@ -122,8 +122,8 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         val read = result.reply
         if (result.orders.any { it.ownerId != access.view.actorId }) unavailable()
         return LocalWorkflowPage(query.workflow, result.orders.filter { query.search.isBlank() || it.orderId.value.contains(query.search) }.map(::orderRecord), emptyList(),
-            text("Your unsettled orders. For an explicit incoming handoff use handoff:ORDER_ID; for a permitted read-only manager review use manager:ORDER_ID. This page is not a historical sales report. ${readCut(read).english}",
-                "طلباتك غير المسواة. للتسليم الموجه إليك استخدم handoff:ORDER_ID؛ ولمراجعة مدير مصرح بها للقراءة فقط استخدم manager:ORDER_ID. هذه الصفحة ليست تقرير مبيعات تاريخيًا. ${readCut(read).arabic}"), cursor("orders", result.nextAfter))
+            text("Your unsettled orders. Use Incoming handoff or Manager review above to inspect another order. This page is not a historical sales report. ${readCut(read).english}",
+                "طلباتك غير المسواة. استخدم خيار التسليم الوارد أو مراجعة المدير أعلاه لفحص طلب آخر. هذه الصفحة ليست تقرير مبيعات تاريخيًا. ${readCut(read).arabic}"), cursor("orders", result.nextAfter))
     }
 
     val reference = query.reference

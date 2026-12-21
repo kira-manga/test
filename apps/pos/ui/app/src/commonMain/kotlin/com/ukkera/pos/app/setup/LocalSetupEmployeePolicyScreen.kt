@@ -1,8 +1,8 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
@@ -48,12 +50,24 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     val enabled = view.work == null && view.localClientConnected
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            LazyColumn(modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    LocalSetupCompositionNotice(controller)
-                    SetupToolbar(controller, language, onLanguageChange, onBack)
-                    SectionHeading(t("Staff permissions", "صلاحيات الموظفين"))
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    LazyColumn(
+                        Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item {
+                            SetupToolbar(
+                                controller = controller,
+                                language = language,
+                                change = onLanguageChange,
+                                back = onBack,
+                                title = t("Staff Permissions", "صلاحيات الموظفين"),
+                            )
+                        }
+                        item {
+                            LocalSetupCompositionNotice(controller)
+                            SectionHeading(t("Staff permissions", "صلاحيات الموظفين"))
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -143,6 +157,8 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
                             Text(t("Inspect / look up only this original", "فحص / الاستعلام عن هذا الأصل فقط"))
                         }
+                    }
+                }
                     }
                 }
             }

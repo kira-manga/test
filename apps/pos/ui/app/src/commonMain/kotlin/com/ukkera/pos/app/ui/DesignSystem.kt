@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -31,12 +33,16 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
@@ -65,73 +71,278 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Money
 
-// Commercial POS Color System (neutral canvas, crisp elevated white surfaces, deep slate/emerald brand)
-public val CanvasBg: Color = Color(0xFFF5F7FA)
-internal val Paper: Color = CanvasBg
-public val SurfaceWhite: Color = Color(0xFFFFFFFF)
-internal val SurfaceSubtle: Color = Color(0xFFF1F5F9)
-public val Forest: Color = Color(0xFF102A2A)
-public val PrimaryEmerald: Color = Color(0xFF047857)
-internal val PrimaryPressed: Color = Color(0xFF065F46)
-internal val Mint: Color = Color(0xFFD1FAE5)
-internal val OnMint: Color = Color(0xFF064E3B)
-internal val TextPrimary: Color = Color(0xFF0F172A)
-internal val Muted: Color = Color(0xFF475569)
-internal val Outline: Color = Color(0xFFE2E8F0)
-internal val InputOutline: Color = Color(0xFF64748B)
-internal val AmberSurface: Color = Color(0xFFFEF3C7)
-internal val AmberText: Color = Color(0xFF92400E)
-internal val AmberBorder: Color = Color(0xFFFDE68A)
-internal val ErrorSurface: Color = Color(0xFFFEE2E2)
-internal val ErrorText: Color = Color(0xFFB91C1C)
-internal val ErrorBorder: Color = Color(0xFFFECACA)
-internal val InfoSurface: Color = Color(0xFFDBEAFE)
-internal val InfoText: Color = Color(0xFF1E40AF)
-internal val InfoBorder: Color = Color(0xFFBFDBFE)
+/**
+ * Official Ukkera Modern UX (`UXM-2.1`) semantic token architecture for POS KMP/Compose.
+ *
+ * Values map directly to `MainUtil/DesignSystem/tokens/` (`semantic.light.ts`, `scales.ts`,
+ * and UXM-2.1 governed contrast roles):
+ * - Brand primary (`#00A699` Ukkera Teal) owns active rail bars and brand badges; high-contrast
+ *   brand-teal `#00665E` + white halo (`border.focus`) owns two-tone keyboard focus rings.
+ * - Governed `brand.action` (`#215968` Deep Teal) + `brand.actionOn` (`#FFFFFF`) guarantee
+ *   WCAG 2.2 AA/AAA contrast (7.73:1 text, 7.73:1 fill-vs-card boundary).
+ * - Governed `danger.action` (`#BB3E3E`) + `danger.on` (`#FFFFFF`) guarantee >= 5.4:1 contrast.
+ * - Surface chrome stays native (`#FFFFFF` cards & rails on `#F8FAFC` workspace canvas).
+ */
+public data class UkBrandTokens(
+    val primary: Color,
+    val primaryDark: Color,
+    val primaryDeep: Color,
+    val secondary: Color,
+    val action: Color,
+    val actionOn: Color,
+    val container: Color,
+    val containerBorder: Color,
+    val onContainer: Color,
+    val ink: Color,
+)
 
-// Every Material 3 role is explicitly bound to the Ukkera commercial palette — zero inherited purple/lavender.
+public data class UkSurfaceTokens(
+    val page: Color,
+    val card: Color,
+    val raised: Color,
+    val sunken: Color,
+    val hover: Color,
+    val input: Color,
+    val scrim: Color,
+    val disabled: Color,
+)
+
+public data class UkTextTokens(
+    val primary: Color,
+    val secondary: Color,
+    val muted: Color,
+    val disabled: Color,
+    val onBrand: Color,
+    val link: Color,
+    val inverse: Color,
+)
+
+public data class UkBorderTokens(
+    val subtle: Color,
+    val default: Color,
+    val strong: Color,
+    val focus: Color,
+    val input: Color,
+)
+
+public data class UkStatusTone(
+    val main: Color,
+    val action: Color,
+    val on: Color,
+    val surface: Color,
+    val text: Color,
+    val border: Color,
+)
+
+public data class UkStatusTokens(
+    val success: UkStatusTone,
+    val warning: UkStatusTone,
+    val danger: UkStatusTone,
+    val info: UkStatusTone,
+    val neutral: UkStatusTone,
+)
+
+public data class UkSpacingTokens(
+    val space1: Dp = 4.dp,
+    val space2: Dp = 8.dp,
+    val space3: Dp = 12.dp,
+    val space4: Dp = 16.dp,
+    val space5: Dp = 20.dp,
+    val space6: Dp = 24.dp,
+    val space8: Dp = 32.dp,
+    val page: Dp = 20.dp,
+)
+
+public data class UkRadiusTokens(
+    val sm: Dp = 4.dp,
+    val md: Dp = 6.dp,
+    val lg: Dp = 8.dp,
+    val xl: Dp = 12.dp,
+    val xxl: Dp = 16.dp,
+    val pill: Dp = 999.dp,
+)
+
+public data class UkMotionTokens(
+    val fastMs: Int = 120,
+    val baseMs: Int = 200,
+    val slowMs: Int = 320,
+)
+
+public data class UkkeraTokens(
+    val brand: UkBrandTokens,
+    val surface: UkSurfaceTokens,
+    val text: UkTextTokens,
+    val border: UkBorderTokens,
+    val status: UkStatusTokens,
+    val spacing: UkSpacingTokens = UkSpacingTokens(),
+    val radius: UkRadiusTokens = UkRadiusTokens(),
+    val motion: UkMotionTokens = UkMotionTokens(),
+)
+
+public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
+    brand = UkBrandTokens(
+        primary = Color(0xFF00A699),         // --u-brand-primary (Ukkera Teal)
+        primaryDark = Color(0xFF215968),     // --u-brand-primary-dark (Ukkera Deep Teal)
+        primaryDeep = Color(0xFF0891B2),     // --u-brand-primary-deep
+        secondary = Color(0xFF4F46E5),       // --u-brand-secondary
+        action = Color(0xFF215968),          // --u-brand-action (governed WCAG AA 7.73:1 vs #FFF)
+        actionOn = Color(0xFFFFFFFF),        // --u-brand-action-on
+        container = Color(0xFFE0F4F3),       // composite of rgba(0,166,153,0.12) over #FFFFFF
+        containerBorder = Color(0xFF99DAD4), // composite of rgba(0,166,153,0.38) over #FFFFFF
+        onContainer = Color(0xFF15434F),     // >= 9.9:1 on container
+        ink = Color(0xFF0F172A),             // --u-brand-ink
+    ),
+    surface = UkSurfaceTokens(
+        page = Color(0xFFF8FAFC),            // --u-surface-sunken (crisp workspace backdrop)
+        card = Color(0xFFFFFFFF),            // --u-surface-card
+        raised = Color(0xFFFFFFFF),          // --u-surface-raised
+        sunken = Color(0xFFF4F6F8),          // subtle sunken control / chip track
+        hover = Color(0xFFF4F4F5),           // --u-surface-hover
+        input = Color(0xFFFDFDFD),           // --u-surface-input
+        scrim = Color(0x4D090C12),           // --u-scrim (rgba(9,12,18,0.30))
+        disabled = Color(0xFFE2E8F0),
+    ),
+    text = UkTextTokens(
+        primary = Color(0xFF1A1A1A),         // --u-text-primary (17.4:1 on #FFFFFF)
+        secondary = Color(0xFF555555),       // --u-text-secondary (7.46:1 on #FFFFFF)
+        muted = Color(0xFF64748B),           // WCAG AA 4.76:1 on #FFFFFF / 4.55:1 on #F8FAFC
+        disabled = Color(0xFF64748B),
+        onBrand = Color(0xFFFFFFFF),         // --u-text-on-brand
+        link = Color(0xFF215968),            // governed AA link ink
+        inverse = Color(0xFFFFFFFF),         // --u-text-inverse
+    ),
+    border = UkBorderTokens(
+        subtle = Color(0xFFEEEEEE),          // --u-border-subtle
+        default = Color(0xFFDDDDDD),         // --u-border-default
+        strong = Color(0xFFD2D2D2),          // --u-border-strong
+        focus = Color(0xFF00665E),           // --u-border-focus (WCAG 2.2 AA 6.86:1 vs #FFF, 5.27:1 vs #D0E6E6)
+        input = Color(0xFF7C8B9A),           // >= 3.4:1 UI component boundary on #FFFFFF
+    ),
+    status = UkStatusTokens(
+        success = UkStatusTone(
+            main = Color(0xFF215968),
+            action = Color(0xFF215968),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFFE6F7F5),
+            text = Color(0xFF046C4E),        // >= 5.8:1 on surface
+            border = Color(0xFF99DFD4),
+        ),
+        warning = UkStatusTone(
+            main = Color(0xFFFFB800),
+            action = Color(0xFFB45309),
+            on = Color(0xFF1A1A1A),
+            surface = Color(0xFFFEF6D8),
+            text = Color(0xFF92400E),        // >= 6.7:1 on surface
+            border = Color(0xFFF5D576),
+        ),
+        danger = UkStatusTone(
+            main = Color(0xFFD94848),
+            action = Color(0xFFBB3E3E),      // --u-danger-action (5.4:1 vs #FFFFFF)
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFFFEECEC),
+            text = Color(0xFFB91C1C),        // >= 5.7:1 on surface
+            border = Color(0xFFF8C4C4),
+        ),
+        info = UkStatusTone(
+            main = Color(0xFF1B7BBB),
+            action = Color(0xFF1B7BBB),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFFE8F4FB),
+            text = Color(0xFF145D8E),        // >= 6.3:1 on surface
+            border = Color(0xFFB6DCF2),
+        ),
+        neutral = UkStatusTone(
+            main = Color(0xFF64748B),
+            action = Color(0xFF475569),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFFF1F5F9),
+            text = Color(0xFF475569),        // >= 6.8:1 on surface
+            border = Color(0xFFCBD5E1),
+        ),
+    ),
+)
+
+public val LocalUkkeraTokens = staticCompositionLocalOf { UkkeraLightTokens }
+
+// Semantic POS token aliases bound directly to official Ukkera UXM tokens — zero raw hex sprawl.
+public val BrandTeal: Color = UkkeraLightTokens.brand.primary
+public val CanvasBg: Color = UkkeraLightTokens.surface.page
+internal val Paper: Color = UkkeraLightTokens.surface.page
+public val SurfaceWhite: Color = UkkeraLightTokens.surface.card
+internal val SurfaceSubtle: Color = UkkeraLightTokens.surface.sunken
+public val Forest: Color = UkkeraLightTokens.brand.primaryDark
+public val PrimaryEmerald: Color = UkkeraLightTokens.brand.action
+internal val PrimaryPressed: Color = UkkeraLightTokens.brand.onContainer
+internal val Mint: Color = UkkeraLightTokens.brand.container
+internal val OnMint: Color = UkkeraLightTokens.brand.onContainer
+internal val BrandContainerBorder: Color = UkkeraLightTokens.brand.containerBorder
+internal val TextPrimary: Color = UkkeraLightTokens.text.primary
+internal val Muted: Color = UkkeraLightTokens.text.secondary
+internal val TextMuted: Color = UkkeraLightTokens.text.muted
+internal val Outline: Color = UkkeraLightTokens.border.default
+internal val OutlineSubtle: Color = UkkeraLightTokens.border.subtle
+internal val InputOutline: Color = UkkeraLightTokens.border.input
+internal val DisabledSurface: Color = UkkeraLightTokens.surface.disabled
+internal val DisabledText: Color = UkkeraLightTokens.text.disabled
+internal val SuccessSurface: Color = UkkeraLightTokens.status.success.surface
+internal val SuccessBorder: Color = UkkeraLightTokens.status.success.border
+internal val SuccessText: Color = UkkeraLightTokens.status.success.text
+internal val AmberSurface: Color = UkkeraLightTokens.status.warning.surface
+internal val AmberText: Color = UkkeraLightTokens.status.warning.text
+internal val AmberBorder: Color = UkkeraLightTokens.status.warning.border
+internal val ErrorSurface: Color = UkkeraLightTokens.status.danger.surface
+internal val ErrorText: Color = UkkeraLightTokens.status.danger.text
+internal val ErrorBorder: Color = UkkeraLightTokens.status.danger.border
+internal val DangerAction: Color = UkkeraLightTokens.status.danger.action
+internal val InfoSurface: Color = UkkeraLightTokens.status.info.surface
+internal val InfoText: Color = UkkeraLightTokens.status.info.text
+internal val InfoBorder: Color = UkkeraLightTokens.status.info.border
+
+// Every Material 3 role is explicitly bound to Ukkera UXM tokens — zero inherited purple/lavender.
 private val PosColorScheme = lightColorScheme(
-    primary = PrimaryEmerald,
-    onPrimary = Color.White,
-    primaryContainer = Mint,
-    onPrimaryContainer = OnMint,
-    secondary = Color(0xFF334155),
-    onSecondary = Color.White,
-    secondaryContainer = Mint,
-    onSecondaryContainer = OnMint,
-    tertiary = Color(0xFF0F766E),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFCCFBF1),
-    onTertiaryContainer = Color(0xFF134E4A),
-    background = CanvasBg,
-    onBackground = TextPrimary,
-    surface = SurfaceWhite,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceSubtle,
-    onSurfaceVariant = Muted,
+    primary = UkkeraLightTokens.brand.action,
+    onPrimary = UkkeraLightTokens.brand.actionOn,
+    primaryContainer = UkkeraLightTokens.brand.container,
+    onPrimaryContainer = UkkeraLightTokens.brand.onContainer,
+    secondary = UkkeraLightTokens.status.neutral.action,
+    onSecondary = UkkeraLightTokens.text.onBrand,
+    secondaryContainer = UkkeraLightTokens.brand.container,
+    onSecondaryContainer = UkkeraLightTokens.brand.onContainer,
+    tertiary = UkkeraLightTokens.brand.primaryDeep,
+    onTertiary = UkkeraLightTokens.text.onBrand,
+    tertiaryContainer = UkkeraLightTokens.status.info.surface,
+    onTertiaryContainer = UkkeraLightTokens.status.info.text,
+    background = UkkeraLightTokens.surface.page,
+    onBackground = UkkeraLightTokens.text.primary,
+    surface = UkkeraLightTokens.surface.card,
+    onSurface = UkkeraLightTokens.text.primary,
+    surfaceVariant = UkkeraLightTokens.surface.sunken,
+    onSurfaceVariant = UkkeraLightTokens.text.secondary,
     surfaceTint = Color.Transparent,
-    inverseSurface = Forest,
-    inverseOnSurface = Color.White,
-    inversePrimary = Color(0xFF6EE7B7),
-    outline = InputOutline,
-    outlineVariant = Outline,
-    error = ErrorText,
-    onError = Color.White,
-    errorContainer = ErrorSurface,
-    onErrorContainer = Color(0xFF7F1D1D),
-    surfaceBright = SurfaceWhite,
-    surfaceDim = Color(0xFFE2E8F0),
-    surfaceContainerLowest = SurfaceWhite,
-    surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = SurfaceSubtle,
-    surfaceContainerHigh = Color(0xFFE2E8F0),
-    surfaceContainerHighest = Mint,
+    inverseSurface = UkkeraLightTokens.brand.ink,
+    inverseOnSurface = UkkeraLightTokens.text.inverse,
+    inversePrimary = UkkeraLightTokens.brand.primary,
+    outline = UkkeraLightTokens.border.input,
+    outlineVariant = UkkeraLightTokens.border.default,
+    error = UkkeraLightTokens.status.danger.action,
+    onError = UkkeraLightTokens.status.danger.on,
+    errorContainer = UkkeraLightTokens.status.danger.surface,
+    onErrorContainer = UkkeraLightTokens.status.danger.text,
+    scrim = UkkeraLightTokens.surface.scrim,
+    surfaceBright = UkkeraLightTokens.surface.card,
+    surfaceDim = UkkeraLightTokens.border.default,
+    surfaceContainerLowest = UkkeraLightTokens.surface.card,
+    surfaceContainerLow = UkkeraLightTokens.surface.page,
+    surfaceContainer = UkkeraLightTokens.surface.sunken,
+    surfaceContainerHigh = UkkeraLightTokens.surface.hover,
+    surfaceContainerHighest = UkkeraLightTokens.brand.container,
 )
 
 private val PosEnglishTypography = Typography(
@@ -168,22 +379,24 @@ private val PosArabicTypography = Typography(
 )
 
 private val PosShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(UkkeraLightTokens.radius.sm),
+    small = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+    medium = RoundedCornerShape(UkkeraLightTokens.radius.xl),
+    large = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
     extraLarge = RoundedCornerShape(20.dp),
 )
 
 @Composable
 public fun PosTheme(content: @Composable () -> Unit) {
     val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) PosArabicTypography else PosEnglishTypography
-    MaterialTheme(
-        colorScheme = PosColorScheme,
-        typography = typography,
-        shapes = PosShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalUkkeraTokens provides UkkeraLightTokens) {
+        MaterialTheme(
+            colorScheme = PosColorScheme,
+            typography = typography,
+            shapes = PosShapes,
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -447,7 +660,7 @@ internal fun Notice(
         error -> Quad(ErrorSurface, ErrorBorder, ErrorText, Glyph.WARNING)
         caution -> Quad(AmberSurface, AmberBorder, AmberText, Glyph.WARNING)
         info -> Quad(InfoSurface, InfoBorder, InfoText, Glyph.INFO)
-        else -> Quad(Color(0xFFECFDF5), Color(0xFFA7F3D0), OnMint, Glyph.INFO)
+        else -> Quad(SuccessSurface, SuccessBorder, SuccessText, Glyph.INFO)
     }
     Surface(
         modifier.fillMaxWidth(),
@@ -536,9 +749,9 @@ internal fun KpiMetricTile(
 ) {
     Surface(
         modifier = modifier,
-        color = if (accent) Color(0xFFECFDF5) else SurfaceWhite,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (accent) Color(0xFFA7F3D0) else Outline),
+        color = if (accent) SuccessSurface else SurfaceWhite,
+        shape = RoundedCornerShape(UkkeraLightTokens.radius.xl),
+        border = BorderStroke(1.dp, if (accent) SuccessBorder else Outline),
     ) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -731,21 +944,340 @@ internal fun PosPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
         colors = ButtonDefaults.buttonColors(
             containerColor = PrimaryEmerald,
-            contentColor = Color.White,
-            disabledContainerColor = Color(0xFFCBD5E1),
-            disabledContentColor = Color(0xFF64748B),
+            contentColor = UkkeraLightTokens.brand.actionOn,
+            disabledContainerColor = DisabledSurface,
+            disabledContentColor = DisabledText,
         ),
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         modifier = modifier.touchTarget(),
     ) {
         if (glyph != null) {
-            PosIcon(glyph, tint = if (enabled) Color.White else Color(0xFF64748B), modifier = Modifier.size(18.dp))
+            PosIcon(
+                glyph,
+                tint = if (enabled) UkkeraLightTokens.brand.actionOn else DisabledText,
+                modifier = Modifier.size(18.dp),
+            )
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Refined tonal secondary button — clear visual step below PosPrimaryButton without boxy outline noise. */
+@Composable
+internal fun PosSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    glyph: Glyph? = null,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = SurfaceWhite,
+            contentColor = TextPrimary,
+            disabledContainerColor = SurfaceSubtle,
+            disabledContentColor = DisabledText,
+        ),
+        border = BorderStroke(1.dp, Outline),
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+        modifier = modifier.touchTarget(),
+    ) {
+        if (glyph != null) {
+            PosIcon(glyph, tint = if (enabled) PrimaryEmerald else DisabledText, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Modern commercial Top App Bar shared across Entry, Setup, Pairing, and Workspace screens.
+ * Crisp white surface, subtle hairline bottom divider, balanced 58dp rhythm, and sleek pill/tonal actions.
+ */
+@Composable
+internal fun PosTopAppBar(
+    title: String,
+    subtitle: String? = null,
+    statusPill: (@Composable () -> Unit)? = null,
+    showBrandMark: Boolean = false,
+    compact: Boolean = false,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Surface(color = SurfaceWhite, shadowElevation = 0.dp) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = if (compact) 12.dp else 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+            ) {
+                if (navigationIcon != null) {
+                    navigationIcon()
+                }
+                if (showBrandMark) {
+                    Surface(
+                        color = BrandTeal,
+                        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+                    ) {
+                        PosIcon(
+                            Glyph.BAG,
+                            tint = UkkeraLightTokens.brand.actionOn,
+                            modifier = Modifier.padding(7.dp).size(17.dp),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (statusPill != null) {
+                            statusPill()
+                        }
+                    }
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    content = actions,
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = OutlineSubtle)
+        }
+    }
+}
+
+/** Sleek tonal 36dp icon button inside a 48dp accessible hit area for Top App Bars and compact toolbars. */
+@Composable
+internal fun PosTopBarIconButton(
+    glyph: Glyph,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = TextPrimary,
+    emphasized: Boolean = false,
+) {
+    val bg = when {
+        !enabled -> SurfaceSubtle.copy(alpha = 0.5f)
+        emphasized -> Mint
+        else -> SurfaceSubtle
+    }
+    val border = when {
+        !enabled -> Outline.copy(alpha = 0.6f)
+        emphasized -> BrandContainerBorder
+        else -> OutlineSubtle
+    }
+    Box(
+        modifier = modifier
+            .touchTarget()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            color = bg,
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, border),
+        ) {
+            PosIcon(
+                glyph = glyph,
+                tint = if (enabled) tint else Muted.copy(alpha = 0.5f),
+                modifier = Modifier.padding(8.dp).size(18.dp),
+            )
+        }
+    }
+}
+
+/** Compact pill-shaped button for Top App Bar text actions (Language switch, Lock setup, Back label). */
+@Composable
+internal fun PosTopBarPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    glyph: Glyph? = null,
+    contentDescriptionText: String? = null,
+) {
+    Box(
+        modifier = modifier
+            .touchTarget()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .let { base ->
+                if (contentDescriptionText != null) base.semantics { contentDescription = contentDescriptionText } else base
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            color = SurfaceSubtle,
+            shape = RoundedCornerShape(999.dp),
+            border = BorderStroke(1.dp, Outline),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (glyph != null) {
+                    PosIcon(
+                        glyph = glyph,
+                        tint = if (enabled) TextPrimary else Muted,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) TextPrimary else Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Subtle vertical hairline separator between Top App Bar action groups. */
+@Composable
+internal fun PosTopBarDivider() {
+    VerticalDivider(
+        modifier = Modifier.height(22.dp).padding(horizontal = 2.dp),
+        thickness = 1.dp,
+        color = Outline,
+    )
+}
+
+/**
+ * Structured commercial interactive row (Square / Shopify / Linear settings & hub list item).
+ * Eliminates piles of stacked full-width outlined buttons.
+ */
+@Composable
+internal fun PosActionRow(
+    title: String,
+    subtitle: String? = null,
+    glyph: Glyph,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    accent: Boolean = false,
+    badge: String? = null,
+) {
+    val iconBg = when {
+        !enabled -> SurfaceSubtle
+        accent -> Mint
+        else -> SurfaceSubtle
+    }
+    val iconTint = when {
+        !enabled -> Muted.copy(alpha = 0.5f)
+        accent -> PrimaryEmerald
+        else -> Forest
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .touchTarget()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Surface(color = iconBg, shape = RoundedCornerShape(10.dp)) {
+            PosIcon(glyph = glyph, tint = iconTint, modifier = Modifier.padding(9.dp).size(19.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (enabled) TextPrimary else Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (!badge.isNullOrBlank()) {
+                    StatusPill(text = badge, info = true)
+                }
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        PosIcon(
+            glyph = Glyph.CHEVRON_RIGHT,
+            tint = if (enabled) Muted else Muted.copy(alpha = 0.4f),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** Crisp elevated white container grouping multiple PosActionRows with clean hairline dividers. */
+@Composable
+internal fun PosActionCardGroup(
+    modifier: Modifier = Modifier,
+    headerTitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!headerTitle.isNullOrBlank()) {
+            Text(
+                text = headerTitle,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Muted,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Outline),
+            shadowElevation = 1.dp,
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
+        }
     }
 }
 
@@ -776,10 +1308,32 @@ private class VisibleKeyboardFocusNode : Modifier.Node(), FocusEventModifierNode
     override fun ContentDrawScope.draw() {
         drawContent()
         if (focused) {
-            val inset = 1.5.dp.toPx()
-            val radius = CornerRadius(11.dp.toPx())
-            val bounds = Size((size.width - inset * 2).coerceAtLeast(0f), (size.height - inset * 2).coerceAtLeast(0f))
-            drawRoundRect(PrimaryEmerald.copy(alpha = 0.85f), Offset(inset, inset), bounds, radius, style = Stroke(2.dp.toPx()))
+            // Two-tone WCAG 2.2 AA focus ring: inner white separation halo (>= 5.42:1 vs dark CTAs)
+            // plus outer deep Ukkera brand-teal stroke (>= 5.27:1 vs white, page, and #D0E6E6 nav fill).
+            val innerInset = 3.dp.toPx()
+            val innerBounds = Size(
+                (size.width - innerInset * 2).coerceAtLeast(0f),
+                (size.height - innerInset * 2).coerceAtLeast(0f),
+            )
+            drawRoundRect(
+                UkkeraLightTokens.surface.card,
+                Offset(innerInset, innerInset),
+                innerBounds,
+                CornerRadius(9.dp.toPx()),
+                style = Stroke(1.5.dp.toPx()),
+            )
+            val outerInset = 1.dp.toPx()
+            val outerBounds = Size(
+                (size.width - outerInset * 2).coerceAtLeast(0f),
+                (size.height - outerInset * 2).coerceAtLeast(0f),
+            )
+            drawRoundRect(
+                UkkeraLightTokens.border.focus,
+                Offset(outerInset, outerInset),
+                outerBounds,
+                CornerRadius(11.dp.toPx()),
+                style = Stroke(2.dp.toPx()),
+            )
         }
     }
 }

@@ -331,9 +331,9 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryEmerald,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFFCBD5E1),
-                    disabledContentColor = Color(0xFF64748B),
+                    contentColor = UkkeraLightTokens.brand.actionOn,
+                    disabledContainerColor = DisabledSurface,
+                    disabledContentColor = DisabledText,
                 ),
                 modifier = Modifier.fillMaxWidth().touchTarget().semantics { contentDescription = countLabel },
             ) {
@@ -396,7 +396,7 @@ private fun ProductRow(product: TrainingProduct, add: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Surface(color = Color(0xFFECFDF5), shape = CircleShape) {
+                Surface(color = SuccessSurface, shape = CircleShape) {
                     PosIcon(Glyph.PLUS, tint = PrimaryEmerald, modifier = Modifier.padding(8.dp).size(18.dp))
                 }
             }
@@ -463,7 +463,7 @@ private fun ProductTile(product: TrainingProduct, add: () -> Unit) {
                         tint = badgeFg,
                     )
                 }
-                Surface(color = Color(0xFFECFDF5), shape = CircleShape) {
+                Surface(color = SuccessSurface, shape = CircleShape) {
                     PosIcon(Glyph.PLUS, modifier = Modifier.padding(7.dp).size(16.dp), tint = PrimaryEmerald)
                 }
             }

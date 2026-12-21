@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,14 +62,21 @@ import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
+import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.KpiMetricTile
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.Outline
+import com.ukkera.pos.app.ui.PosActionCardGroup
+import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.PosTopAppBar
+import com.ukkera.pos.app.ui.PosTopBarPillButton
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
@@ -105,6 +113,9 @@ public fun LocalSetupScreen(
     clientOnlyMode: Boolean = false,
     masterOnlyMode: Boolean = false,
     onOpenRegister: (() -> Unit)? = null,
+    onOpenMasterAdmin: (() -> Unit)? = null,
+    onPairCounterRegister: (() -> Unit)? = null,
+    onOpenPeoplePermissions: (() -> Unit)? = null,
 ) {
     val view by controller.state.collectAsState()
     val safeModifier = modifier.safeDrawingPadding()
@@ -174,17 +185,33 @@ public fun LocalSetupScreen(
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(safeModifier.fillMaxSize(), color = CanvasBg) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    val scroll = rememberScrollState()
-                    LaunchedEffect(view.phase) { scroll.scrollTo(0) }
-                    Column(
-                        Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        SetupToolbar(controller, language, onLanguageChange, onBack, view.locked)
-                        if (compositionMode == LocalSetupCompositionMode.TRAINING) {
-                            StatusPill(t("Demo mode · Separate store", "وضع تجريبي · متجر منفصل"), caution = true)
-                        }
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = onBack,
+                        locked = view.locked,
+                        title = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
+                            t("Demo Store Setup", "إعداد المتجر التجريبي")
+                        } else if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
+                            view.native?.branchName ?: t("Store Hub", "لوحة المتجر")
+                        } else {
+                            t("Store Setup", "إعداد المتجر")
+                        },
+                        statusPill = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
+                            { StatusPill(t("Demo mode", "وضع تجريبي"), caution = true) }
+                        } else if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
+                            { StatusPill(t("Ready", "جاهز")) }
+                        } else null,
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        val scroll = rememberScrollState()
+                        LaunchedEffect(view.phase) { scroll.scrollTo(0) }
+                        Column(
+                            Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
                         if (view.locked) {
                             PosCard {
                                 SectionHeading(
@@ -224,10 +251,17 @@ public fun LocalSetupScreen(
                                 view.problem == LocalSetupProblem.NATIVE_UNAVAILABLE
                             if (lanAutoStartNotice) {
                                 Notice(
-                                    t(
-                                        "Local network didn't start automatically. You can open POS Register now, or reopen setup / use Offline (.bin) Pairing to add devices.",
-                                        "لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح نقطة البيع الآن، أو إعادة فتح الإعداد أو استخدام الربط بملفات ‎.bin لإضافة أجهزة.",
-                                    ),
+                                    if (onOpenRegister != null) {
+                                        t(
+                                            "Local network didn't start automatically. You can open Counter Checkout now, or pair devices offline (.bin).",
+                                            "لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح شاشة الكاشير الآن، أو ربط الأجهزة دون اتصال بملفات ‎.bin.",
+                                        )
+                                    } else {
+                                        t(
+                                            "Local network didn't start automatically. You can open Master Admin now, or pair a Counter Register below.",
+                                            "لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح إدارة الخادم الآن، أو ربط جهاز كاشير أدناه.",
+                                        )
+                                    },
                                     caution = true,
                                 )
                             } else {
@@ -296,19 +330,126 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.INSTALLATION_RETAINED -> if (view.localClientConnected) {
                                 LocalSetupEmployeePolicySelection(employeePolicyTarget, editable, controller, onEmployeePolicyTargetCleared)
                                 PosCard {
-                                    SectionHeading(t("Store Ready", "المتجر جاهز"), view.native?.branchName)
-                                    onOpenRegister?.let {
-                                        PosPrimaryButton(t("Open POS Register", "فتح نقطة البيع"), it, Modifier.fillMaxWidth(), editable)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        SectionHeading(
+                                            t("Store Ready", "المتجر جاهز"),
+                                            view.native?.branchName,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        val lanListening = view.lan.status == LocalSetupLanStatus.LISTENING
+                                        StatusPill(
+                                            text = when {
+                                                lanListening -> t("LAN Active", "الشبكة نشطة")
+                                                onOpenRegister != null -> t("Checkout Ready", "الكاشير جاهز")
+                                                else -> t("Master Ready", "الخادم جاهز")
+                                            },
+                                            info = !lanListening,
+                                        )
                                     }
-                                    SetupAction(t("Add Device (QR)", "إضافة جهاز برمز QR"), editable) {
-                                        pairing.openMaster()
-                                        controller.openFreshDevicePairing()
+                                    if (onOpenRegister != null) {
+                                        PosPrimaryButton(
+                                            text = t("Open Counter Checkout", "فتح شاشة الكاشير"),
+                                            onClick = onOpenRegister,
+                                            glyph = Glyph.BAG,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            enabled = editable,
+                                        )
+                                    }
+                                    if (onOpenMasterAdmin != null) {
+                                        if (onOpenRegister == null) {
+                                            PosPrimaryButton(
+                                                text = t("Open Master Admin", "فتح إدارة الخادم الرئيسي"),
+                                                onClick = onOpenMasterAdmin,
+                                                glyph = Glyph.SHIELD,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                enabled = editable,
+                                            )
+                                        } else {
+                                            PosSecondaryButton(
+                                                text = t("Open Master Admin", "فتح إدارة الخادم الرئيسي"),
+                                                onClick = onOpenMasterAdmin,
+                                                glyph = Glyph.SHIELD,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                enabled = editable,
+                                            )
+                                        }
+                                    }
+                                    if (onOpenRegister == null && onPairCounterRegister != null) {
+                                        Notice(
+                                            t(
+                                                "This PC is running the Master Admin service. To ring up counter sales on this PC too, pair it as a Counter Register below.",
+                                                "يعمل هذا الحاسوب كخدمة إدارة الخادم الرئيسي. لتنفيذ عمليات البيع والكاشير على هذا الحاسوب أيضًا، اربطه كنقطة بيع كاشير أدناه.",
+                                            ),
+                                            info = true,
+                                        )
                                     }
                                 }
-                                ExpandableDetailsSection(t("Staff & permissions", "الموظفون والصلاحيات")) {
-                                    SetupAction(t("+ Add Employee", "+ إضافة موظف"), editable, controller::openEmployeeEnrollment)
-                                    SetupAction(t("Edit permissions", "تعديل الصلاحيات"), editable, controller::openEmployeePolicies)
-                                    SetupAction(t("Manage devices", "إدارة الأجهزة"), editable, controller::openDeviceAdmissions)
+                                PosActionCardGroup(headerTitle = t("Manage Store", "إدارة المتجر")) {
+                                    if (onOpenRegister == null && onPairCounterRegister != null) {
+                                        PosActionRow(
+                                            title = t("Pair this PC as a Counter Register", "ربط هذا الحاسوب كنقطة بيع كاشير"),
+                                            subtitle = t(
+                                                "Enable Sell, Orders, and Cash Drawer directly on this PC.",
+                                                "فعّل شاشة الكاشير والطلبات ودرج النقدية مباشرةً على هذا الحاسوب.",
+                                            ),
+                                            glyph = Glyph.BAG,
+                                            accent = true,
+                                            enabled = editable,
+                                            onClick = onPairCounterRegister,
+                                        )
+                                        HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+                                    }
+                                    PosActionRow(
+                                        title = t("Add Device (QR)", "إضافة جهاز برمز QR"),
+                                        subtitle = t(
+                                            "Pair a phone, tablet, or second register over branch Wi-Fi/LAN.",
+                                            "اربط هاتفًا أو جهازًا لوحيًا أو نقطة بيع ثانية عبر الشبكة المحلية.",
+                                        ),
+                                        glyph = Glyph.PRINTER,
+                                        accent = true,
+                                        enabled = editable,
+                                        onClick = {
+                                            pairing.openMaster()
+                                            controller.openFreshDevicePairing()
+                                        },
+                                    )
+                                    HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+                                    PosActionRow(
+                                        title = t("+ Add Employee", "+ إضافة موظف"),
+                                        subtitle = t(
+                                            "Create a cashier or manager login for this branch.",
+                                            "أنشئ حساب كاشير أو مدير لهذا الفرع.",
+                                        ),
+                                        glyph = Glyph.PERSON,
+                                        enabled = editable,
+                                        onClick = controller::openEmployeeEnrollment,
+                                    )
+                                    HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+                                    PosActionRow(
+                                        title = t("Edit permissions", "تعديل الصلاحيات"),
+                                        subtitle = t(
+                                            "Pick an employee from the staff list and adjust access.",
+                                            "اختر موظفًا من قائمة الموظفين وعدّل صلاحياته.",
+                                        ),
+                                        glyph = Glyph.SHIELD,
+                                        enabled = editable,
+                                        onClick = onOpenPeoplePermissions ?: controller::openEmployeePolicies,
+                                    )
+                                    HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+                                    PosActionRow(
+                                        title = t("Manage devices", "إدارة الأجهزة"),
+                                        subtitle = t(
+                                            "Review pending pairing requests and admitted stations.",
+                                            "راجع طلبات الربط المعلقة والأجهزة المقبولة.",
+                                        ),
+                                        glyph = Glyph.SETTINGS,
+                                        enabled = editable,
+                                        onClick = controller::openDeviceAdmissions,
+                                    )
                                 }
                             }
                             LocalSetupPhase.CLOSING -> Text(t("Closing…", "جارٍ الإغلاق…"))
@@ -316,12 +457,30 @@ public fun LocalSetupScreen(
                             else -> Unit
                         }
                         if (view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
-                            SetupAction(t("Advanced & Recovery", "خيارات متقدمة واستعادة") + if (advanced) " −" else " +", true) {
-                                advanced = !advanced
-                                manual = advanced
-                                if (advanced) guide.stop()
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                TextButton(
+                                    onClick = {
+                                        advanced = !advanced
+                                        manual = advanced
+                                        if (advanced) guide.stop()
+                                    },
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    Text(
+                                        t("Advanced & Recovery", "خيارات متقدمة واستعادة") + if (advanced) " −" else " +",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Muted,
+                                    )
+                                }
                             }
                             if (advanced) {
+                                if (onOpenPeoplePermissions != null && view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
+                                    SetupAction(
+                                        t("Company-head policy ceremony (Advanced)", "تعديل سياسة بموافقة رئيس الشركة (متقدم)"),
+                                        editable,
+                                        controller::openEmployeePolicies,
+                                    )
+                                }
                                 RecoveryActions(controller, view, editable, clientOnlyMode, masterOnlyMode)
                                 if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED || view.lan.role != null) {
                                     ExpandableDetailsSection(t("Advanced network settings", "إعدادات الشبكة المتقدمة")) {
@@ -329,6 +488,7 @@ public fun LocalSetupScreen(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -339,25 +499,49 @@ public fun LocalSetupScreen(
 
 @Composable
 internal fun SetupAction(label: String, enabled: Boolean, action: () -> Unit) {
-    OutlinedButton(onClick = action, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) { Text(label) }
+    PosSecondaryButton(text = label, onClick = action, enabled = enabled, modifier = Modifier.fillMaxWidth())
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SetupToolbar(controller: LocalSetupController, language: AppLanguage,
-    change: (AppLanguage) -> Unit, back: (() -> Unit)?, locked: Boolean = false) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        back?.let {
-            TextButton(onClick = { controller.lockPresentation(); it() }, modifier = Modifier.touchTarget()) {
-                Text(t("Device choices", "خيارات الجهاز"))
-            }
-        }
-        if (!locked) TextButton(onClick = controller::lockPresentation, modifier = Modifier.touchTarget()) {
-            Text(t("Lock setup", "قفل الإعداد"))
-        }
-        TextButton(onClick = { change(language.toggle()) }, modifier = Modifier.touchTarget()) {
-            Text(if (language == AppLanguage.ARABIC) "English" else "العربية")
-        }
+internal fun SetupToolbar(
+    controller: LocalSetupController,
+    language: AppLanguage,
+    change: (AppLanguage) -> Unit,
+    back: (() -> Unit)?,
+    locked: Boolean = false,
+    title: String? = null,
+    statusPill: (@Composable () -> Unit)? = null,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 600.dp
+        PosTopAppBar(
+            title = if (compact && back != null) "" else (title ?: t("Store Setup", "إعداد المتجر")),
+            showBrandMark = back == null,
+            compact = compact,
+            statusPill = if (compact && back != null) null else statusPill,
+            navigationIcon = back?.let { goBack ->
+                {
+                    PosTopBarPillButton(
+                        text = t("Device choices", "خيارات الجهاز"),
+                        glyph = Glyph.BACK,
+                        onClick = { controller.lockPresentation(); goBack() },
+                    )
+                }
+            },
+            actions = {
+                if (!locked) {
+                    PosTopBarPillButton(
+                        text = t("Lock setup", "قفل الإعداد"),
+                        glyph = if (compact) null else Glyph.LOCK,
+                        onClick = controller::lockPresentation,
+                    )
+                }
+                PosTopBarPillButton(
+                    text = if (language == AppLanguage.ARABIC) "English" else "العربية",
+                    onClick = { change(language.toggle()) },
+                )
+            },
+        )
     }
 }
 

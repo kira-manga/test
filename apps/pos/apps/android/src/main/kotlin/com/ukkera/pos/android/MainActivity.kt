@@ -23,6 +23,7 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.files.AndroidLocalBranchReportFiles
 import com.ukkera.pos.app.files.AndroidLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.AndroidLocalPurchasingDocumentFiles
@@ -186,6 +187,8 @@ class MainActivity : ComponentActivity() {
     // Explicit selection DATA only; never saved in Bundle, journal, Intent or logs.
     private var liveEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
     private var trainingEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
+    private var preferredLiveArea by mutableStateOf<AppArea?>(null)
+    private var preferredTrainingArea by mutableStateOf<AppArea?>(null)
     private var trainingSlot by mutableStateOf<LocalTrainingCompositionSlot?>(null)
 
     private enum class EntryRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
@@ -242,7 +245,14 @@ class MainActivity : ComponentActivity() {
                         LocalSetupScreen(owner.controller, language, ::updateLanguage,
                             onBack = { owner.lockPresentation(); choose(EntryRoute.CHOICE) },
                             compositionMode = LocalSetupCompositionMode.TRAINING,
-                            onOpenRegister = { choose(EntryRoute.TRAINING_EMPLOYEE) },
+                            onOpenRegister = {
+                                preferredTrainingArea = null
+                                choose(EntryRoute.TRAINING_EMPLOYEE)
+                            },
+                            onOpenPeoplePermissions = {
+                                preferredTrainingArea = AppArea.PEOPLE
+                                choose(EntryRoute.TRAINING_EMPLOYEE)
+                            },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
                             lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
@@ -260,7 +270,14 @@ class MainActivity : ComponentActivity() {
                         onBack = { choose(EntryRoute.CHOICE) })
                     else LocalSetupScreen(actual, language, ::updateLanguage,
                         onBack = { choose(EntryRoute.CHOICE) },
-                        onOpenRegister = { choose(EntryRoute.EMPLOYEE) },
+                        onOpenRegister = {
+                            preferredLiveArea = null
+                            choose(EntryRoute.EMPLOYEE)
+                        },
+                        onOpenPeoplePermissions = {
+                            preferredLiveArea = AppArea.PEOPLE
+                            choose(EntryRoute.EMPLOYEE)
+                        },
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
                         lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
@@ -279,7 +296,9 @@ class MainActivity : ComponentActivity() {
                         onEmployeePolicyRequest = if (localRole == LocalClientRole.MASTER) ({ target ->
                             choose(EntryRoute.SETUP)
                             liveEmployeePolicyTarget = target
-                        }) else null)
+                        }) else null,
+                        preferredInitialArea = preferredLiveArea,
+                        onPreferredInitialAreaConsumed = { preferredLiveArea = null })
                 }
                 EntryRoute.TRAINING_EMPLOYEE -> {
                     val trainingRuntime = (application as PosApplication).trainingRuntime
@@ -293,7 +312,9 @@ class MainActivity : ComponentActivity() {
                         onEmployeePolicyRequest = if (trainingRole == LocalClientRole.MASTER && trainingSlot != null) ({ target ->
                             choose(EntryRoute.TRAINING_SETUP)
                             trainingEmployeePolicyTarget = target
-                        }) else null)
+                        }) else null,
+                        preferredInitialArea = preferredTrainingArea,
+                        onPreferredInitialAreaConsumed = { preferredTrainingArea = null })
                 }
             }
             LocalMasterOperatingNotice(hosting, language)
@@ -382,6 +403,8 @@ class MainActivity : ComponentActivity() {
         if (!changingConfigurations) {
             liveEmployeePolicyTarget = null
             trainingEmployeePolicyTarget = null
+            preferredLiveArea = null
+            preferredTrainingArea = null
         }
         visible = false
         qrScanner.dismiss()
@@ -470,6 +493,8 @@ class MainActivity : ComponentActivity() {
         qrScanner.dismiss()
         liveEmployeePolicyTarget = null
         trainingEmployeePolicyTarget = null
+        if (next != EntryRoute.EMPLOYEE) preferredLiveArea = null
+        if (next != EntryRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
         if (route == EntryRoute.SETUP && next != EntryRoute.SETUP) setup.controller.value?.lockPresentation()
         if (route == EntryRoute.TRAINING_SETUP && next != EntryRoute.TRAINING_SETUP) {
             trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }

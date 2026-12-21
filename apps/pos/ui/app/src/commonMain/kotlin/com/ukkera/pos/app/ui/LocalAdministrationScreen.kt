@@ -195,24 +195,23 @@ internal fun LocalAdministrationScreen(
                 }
             }
 
+            val creationHasActiveWork = state.creation.displayed != null ||
+                state.creation.original != null ||
+                state.creation.problem != null ||
+                state.creation.observation != null
+
             if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.employeeCreationConfigured) {
-                item {
+                item(key = "employee-creation-primary") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalEmployeeCreationInputs(controller, state, token)
-                        LocalEmployeeCreationRecoveryCard(controller, state, token)
+                        if (creationHasActiveWork) {
+                            LocalEmployeeCreationRecoveryCard(controller, state, token)
+                        }
                     }
                 }
             }
 
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
-                item(key = "staff-roles") {
-                    ExpandableDetailsSection(adminText("Manage roles", "إدارة الأدوار")) {
-                        LocalRoleTemplatesSection(controller, state, token)
-                    }
-                }
-            }
-
-            // Directory entries (Employees or Devices)
+            // Directory entries (Employees or Devices) — shown immediately above the fold!
             if (view != null) {
                 if (view.accounts.isEmpty() && view.devices.isEmpty()) {
                     item {
@@ -294,15 +293,19 @@ internal fun LocalAdministrationScreen(
                     }
                 }
 
-                // Selected Employee Details & Actions
+                // Selected Employee Details & Actions — Live Permission Editor FIRST!
                 if (detail != null) {
+                    if (area == AppArea.PEOPLE && controller.roleTemplatesConfigured) {
+                        item { LocalLiveEmployeePolicyEditorCard(controller, state, view, detail, token) }
+                    }
+
                     item {
                         PosCard {
                             CardHeading(
                                 title = adminText("Account actions", "إجراءات الحساب"),
                                 subtitle = adminText(
-                                    "Credential resets revoke active sessions; disabling preserves cash, orders, and responsibility.",
-                                    "إعادة تعيين بيانات الدخول تلغي الجلسات النشطة؛ والتعطيل يحفظ النقد والطلبات والمسؤولية.",
+                                    "Reset password or enable/disable this employee's access.",
+                                    "أعد تعيين كلمة المرور أو فعّل أو عطّل وصول هذا الموظف.",
                                 ),
                             )
                             FlowRow(
@@ -317,9 +320,9 @@ internal fun LocalAdministrationScreen(
                                 ) {
                                     Text(
                                         if (detail.account.credentialPresent) {
-                                            adminText("Prepare password reset", "تحضير إعادة تعيين كلمة المرور")
+                                            adminText("Reset password", "إعادة تعيين كلمة المرور")
                                         } else {
-                                            adminText("Prepare credential activation", "تحضير تفعيل بيانات الدخول")
+                                            adminText("Set password", "تعيين كلمة المرور")
                                         },
                                     )
                                 }
@@ -330,7 +333,7 @@ internal fun LocalAdministrationScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
-                                    Text(adminText("Prepare first credential and account activation", "تحضير بيانات الدخول الأولى وتفعيل الحساب"))
+                                    Text(adminText("Activate account", "تفعيل الحساب"))
                                 }
                                 OutlinedButton(
                                     onClick = { controller.prepare(LocalAdministrationAction.REACTIVATE_ACCOUNT, view, token) },
@@ -339,7 +342,7 @@ internal fun LocalAdministrationScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
-                                    Text(adminText("Prepare account reactivation", "تحضير إعادة تفعيل الحساب"))
+                                    Text(adminText("Reactivate account", "إعادة تفعيل الحساب"))
                                 }
                                 OutlinedButton(
                                     onClick = { controller.prepare(LocalAdministrationAction.DISABLE_ACCOUNT, view, token) },
@@ -347,13 +350,13 @@ internal fun LocalAdministrationScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
-                                    Text(adminText("Prepare account disable", "تحضير تعطيل الحساب"))
+                                    Text(adminText("Disable account", "تعطيل الحساب"))
                                 }
                             }
                             if (area == AppArea.PEOPLE && onEmployeePolicyRequest != null) {
                                 HorizontalDivider(color = Outline)
-                                PosPrimaryButton(
-                                    text = adminText("Review this employee’s policy in local setup", "مراجعة سياسة هذا الموظف في الإعداد المحلي"),
+                                PosSecondaryButton(
+                                    text = adminText("Advanced: company-head policy review", "متقدم: مراجعة السياسة برئيس الشركة"),
                                     glyph = Glyph.SHIELD,
                                     onClick = {
                                         controller.employeePolicyTarget(view, token)?.let { target ->
@@ -364,20 +367,8 @@ internal fun LocalAdministrationScreen(
                                     enabled = state.canPrepare && !state.passwordEntryOpen,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                Text(
-                                    adminText(
-                                        "Opens local setup to author this employee's complete policy; the named company head must approve and activate.",
-                                        "يفتح الإعداد المحلي لتعريف سياسة هذا الموظف كاملةً؛ ويجب أن يعتمد رئيس الشركة المسمّى ويفعّلها.",
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Muted,
-                                )
                             }
                         }
-                    }
-
-                    if (area == AppArea.PEOPLE && controller.roleTemplatesConfigured) {
-                        item { LocalLiveEmployeePolicyEditorCard(controller, state, view, detail, token) }
                     }
 
                     item {
@@ -458,6 +449,31 @@ internal fun LocalAdministrationScreen(
                                 color = Muted,
                             )
                         }
+                    }
+                }
+            }
+
+            // --- SECONDARY ADMINISTRATION: MANAGE ROLES & IDLE CREATION RECOVERY ---
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
+                item(key = "staff-roles") {
+                    ExpandableDetailsSection(
+                        title = adminText("Manage roles", "إدارة الأدوار"),
+                        subtitle = adminText("Reusable branch role templates", "قوالب أدوار الفرع القابلة لإعادة الاستخدام"),
+                        initiallyExpanded = false,
+                    ) {
+                        LocalRoleTemplatesSection(controller, state, token)
+                    }
+                }
+            }
+
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.employeeCreationConfigured && !creationHasActiveWork) {
+                item(key = "employee-creation-recovery-idle") {
+                    ExpandableDetailsSection(
+                        title = adminText("Employee-creation recovery", "استعادة طلب إنشاء موظف"),
+                        subtitle = adminText("No saved employee-creation request · inspect or reload", "لا يوجد طلب محفوظ · فحص أو إعادة تحميل"),
+                        initiallyExpanded = false,
+                    ) {
+                        LocalEmployeeCreationRecoveryCard(controller, state, token)
                     }
                 }
             }

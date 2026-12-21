@@ -11,6 +11,7 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
 import com.ukkera.pos.app.gateway.peripherals.IosPeripheralStationConfigStore
@@ -121,6 +122,8 @@ public class IosPosSceneHost private constructor(
     private var language by mutableStateOf(defaultDeviceLanguage())
     private var employeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
     private var trainingEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
+    private var preferredLiveArea by mutableStateOf<AppArea?>(null)
+    private var preferredTrainingArea by mutableStateOf<AppArea?>(null)
     private var activeTrainingSlot by mutableStateOf<LocalTrainingCompositionSlot?>(null)
     private var activeTrainingOwner by mutableStateOf<TrainingOwner?>(null)
     private var trainingSwitching by mutableStateOf(false)
@@ -209,7 +212,14 @@ public class IosPosSceneHost private constructor(
                             language = language,
                             onLanguageChange = ::updateLanguage,
                             onBack = { choose(SceneRoute.CHOICE) },
-                            onOpenRegister = { choose(SceneRoute.EMPLOYEE) },
+                            onOpenRegister = {
+                                preferredLiveArea = null
+                                choose(SceneRoute.EMPLOYEE)
+                            },
+                            onOpenPeoplePermissions = {
+                                preferredLiveArea = AppArea.PEOPLE
+                                choose(SceneRoute.EMPLOYEE)
+                            },
                             employeePolicyTarget = employeePolicyTarget,
                             onEmployeePolicyTargetCleared = { employeePolicyTarget = null },
                             onScanPairingQr = { onScanned ->
@@ -248,7 +258,14 @@ public class IosPosSceneHost private constructor(
                                 choose(SceneRoute.CHOICE)
                             },
                             compositionMode = LocalSetupCompositionMode.TRAINING,
-                            onOpenRegister = { choose(SceneRoute.TRAINING_EMPLOYEE) },
+                            onOpenRegister = {
+                                preferredTrainingArea = null
+                                choose(SceneRoute.TRAINING_EMPLOYEE)
+                            },
+                            onOpenPeoplePermissions = {
+                                preferredTrainingArea = AppArea.PEOPLE
+                                choose(SceneRoute.TRAINING_EMPLOYEE)
+                            },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
                             onScanPairingQr = { onScanned ->
@@ -274,6 +291,8 @@ public class IosPosSceneHost private constructor(
                             choose(SceneRoute.SETUP)
                             employeePolicyTarget = target
                         }) else null,
+                        preferredInitialArea = preferredLiveArea,
+                        onPreferredInitialAreaConsumed = { preferredLiveArea = null },
                     )
                 }
                 SceneRoute.TRAINING_EMPLOYEE -> {
@@ -292,6 +311,8 @@ public class IosPosSceneHost private constructor(
                             choose(SceneRoute.TRAINING_SETUP)
                             trainingEmployeePolicyTarget = target
                         }) else null,
+                        preferredInitialArea = preferredTrainingArea,
+                        onPreferredInitialAreaConsumed = { preferredTrainingArea = null },
                     )
                 }
             }
@@ -329,6 +350,8 @@ public class IosPosSceneHost private constructor(
         if (isClosedOrClosing) return
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
+        preferredLiveArea = null
+        preferredTrainingArea = null
         sceneForeground = false
         qrScanner.dismiss()
         setupServices?.setSceneForeground(false)
@@ -725,6 +748,8 @@ public class IosPosSceneHost private constructor(
         qrScanner.dismiss()
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
+        if (next != SceneRoute.EMPLOYEE) preferredLiveArea = null
+        if (next != SceneRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
         if (route == SceneRoute.SETUP && next != SceneRoute.SETUP) {
             setupCoordinator?.lockPresentation()
         }

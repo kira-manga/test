@@ -79,7 +79,15 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = onBack,
+                        title = t("Manage Devices", "إدارة الأجهزة"),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (showStatus) {
@@ -99,16 +107,6 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                 item(key = "admission-header") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalSetupCompositionNotice(controller)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            onBack?.let { back -> OutlinedButton(onClick = { controller.lockPresentation(); back() },
-                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(t("Device choices", "خيارات الجهاز")) } }
-                            OutlinedButton(onClick = controller::lockPresentation, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                                Text(t("Lock setup", "قفل الإعداد"))
-                            }
-                            OutlinedButton(onClick = { onLanguageChange(language.toggle()) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                                Text(if (language == AppLanguage.ENGLISH) "العربية" else "English")
-                            }
-                        }
                         SectionHeading(
                             t("Approve & admit device", "اعتماد وقبول الجهاز"),
                             t("Review the pairing request, approve as company head, then admit the device.", "راجع طلب الاقتران واعتمده بصفتك رئيس الشركة ثم اقبل الجهاز."),
@@ -253,6 +251,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         "يبقى العمل غير المحسوم في مسار استعادة الأصل للقراءة فقط. لا يلغي قفل العرض أو مغادرته العمل الأصلي ولا يحذف نيته."), caution = true)
                 }
             }
+                    }
                 }
             }
         }
