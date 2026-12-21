@@ -138,7 +138,13 @@ jobs:
                 }
                 & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
                 if (\$curDns.Count -gt 0) {
-                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$curDns[0] register=primary validate=no | Out-Host
+                  \$dns0 = \$curDns[0]
+                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$dns0 register=primary validate=no | Out-Host
+                  for (\$i = 1; \$i -lt \$curDns.Count; \$i++) {
+                    \$dnsI = \$curDns[\$i]
+                    \$idxI = \$i + 1
+                    & netsh interface ipv4 add dnsservers name=\"\$ifName\" address=\$dnsI index=\$idxI validate=no | Out-Host
+                  }
                 }
                 if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
                   & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
@@ -481,7 +487,13 @@ jobs:
                 }
                 & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
                 if (\$curDns.Count -gt 0) {
-                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$curDns[0] register=primary validate=no | Out-Host
+                  \$dns0 = \$curDns[0]
+                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$dns0 register=primary validate=no | Out-Host
+                  for (\$i = 1; \$i -lt \$curDns.Count; \$i++) {
+                    \$dnsI = \$curDns[\$i]
+                    \$idxI = \$i + 1
+                    & netsh interface ipv4 add dnsservers name=\"\$ifName\" address=\$dnsI index=\$idxI validate=no | Out-Host
+                  }
                 }
                 if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
                   & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
