@@ -328,6 +328,7 @@ public interface LocalSetupClient {
         LocalCompanyAuthorityResult<LocalSetupEmployeeConnection>
     public suspend fun reviewEmployeeEnrollment(originalActionId: DomainId): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction>
     public suspend fun retainedEmployeeEnrollments(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>>
+    public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? = null
     public suspend fun enrollApprovedEmployee(originalRequestId: DomainId, password: CharArray): LocalEnrollmentResult
     public suspend fun lookupEmployeeEnrollment(originalRequestId: DomainId): LocalEnrollmentResult
     public suspend fun acquireEmployeeIntentJournal(originalRequestId: DomainId, action: NativeEmployeeClientJournalAction): Boolean

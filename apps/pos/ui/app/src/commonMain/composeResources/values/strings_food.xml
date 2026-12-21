@@ -152,7 +152,7 @@
     <string name="pos_food_one_portion_in_same_output_base_unit_ar">حصة واحدة بالوحدة الأساسية نفسها — دقيقة</string>
     <string name="pos_food_company_proposed_complete_choice_rou_en">Company-proposed complete choice / route key</string>
     <string name="pos_food_company_proposed_complete_choice_rou_ar">اختيار الشركة الكامل ومفتاح المسار المقترح</string>
-    <string name="pos_food_pricing_uses_the_selected_output_s_a_en">Pricing uses the selected output\'s actual current SKU; no manually calculated price is signed here.</string>
+    <string name="pos_food_pricing_uses_the_selected_output_s_a_en">Pricing uses the selected output's actual current SKU; no manually calculated price is signed here.</string>
     <string name="pos_food_pricing_uses_the_selected_output_s_a_ar">يستخدم التسعير صنف المنتج الحالي الفعلي المختار؛ لا يُوقع هنا سعر محسوب يدويًا.</string>
     <string name="pos_food_choose_actual_purchasable_raw_quanti_en">Choose actual purchasable raw quantity/lot ingredient</string>
     <string name="pos_food_choose_actual_purchasable_raw_quanti_ar">اختيار مكوّن خام فعلي قابل للشراء وتتبع الكمية أو الدفعة</string>
@@ -216,7 +216,7 @@
     <string name="pos_food_actual_sku_signed_revision_storage_r_ar">الصنف الفعلي ومراجعته الموقعة ومراجعة تخزينه</string>
     <string name="pos_food_exact_base_unit_precision_en">Exact base unit / precision</string>
     <string name="pos_food_exact_base_unit_precision_ar">الوحدة الأساسية الدقيقة ودقتها</string>
-    <string name="pos_food_browse_configured_floors_and_tables_en">Browse configured floors and tables; start assignment from your check\'s current table view.</string>
+    <string name="pos_food_browse_configured_floors_and_tables_en">Browse configured floors and tables; start assignment from your check's current table view.</string>
     <string name="pos_food_browse_configured_floors_and_tables_ar">تصفح القاعات والطاولات المُعدّة؛ ابدأ التعيين من عرض الطاولة الحالية لطلبك.</string>
     <string name="pos_food_open_a_floor_or_table_to_view_your_a_en">Open a floor or table to view your authorized occupancy, seats, and open checks.</string>
     <string name="pos_food_open_a_floor_or_table_to_view_your_a_ar">افتح قاعة أو طاولة لعرض الإشغال والمقاعد والفواتير المفتوحة المصرح بها.</string>
@@ -380,7 +380,7 @@
     <string name="pos_food_read_station_label_ar">قراءة وصف المحطة</string>
     <string name="pos_food_read_this_task_and_its_actions_en">Read this task and its actions</string>
     <string name="pos_food_read_this_task_and_its_actions_ar">قراءة هذه المهمة وإجراءاتها</string>
-    <string name="pos_food_read_this_station_s_tasks_en">Read this station\'s tasks</string>
+    <string name="pos_food_read_this_station_s_tasks_en">Read this station's tasks</string>
     <string name="pos_food_read_this_station_s_tasks_ar">قراءة مهام هذه المحطة</string>
     <string name="pos_food_add_configured_servings_en">Add configured servings</string>
     <string name="pos_food_add_configured_servings_ar">إضافة حصص مُعدّة</string>
@@ -454,7 +454,7 @@
     <string name="pos_food_all_required_stations_ar">جميع المحطات المطلوبة</string>
     <string name="pos_food_handover_not_payment_en">Handover (not payment)</string>
     <string name="pos_food_handover_not_payment_ar">التسليم (ليس الدفع)</string>
-    <string name="pos_food_this_station_s_task_en">This station\'s task</string>
+    <string name="pos_food_this_station_s_task_en">This station's task</string>
     <string name="pos_food_this_station_s_task_ar">مهمة هذه المحطة</string>
     <string name="pos_food_inspect_exact_source_details_en">Inspect exact source details</string>
     <string name="pos_food_inspect_exact_source_details_ar">فحص تفاصيل المصدر الدقيقة</string>
@@ -612,7 +612,7 @@
     <string name="pos_food_delivery_ar">توصيل</string>
     <string name="pos_food_delivery_draft_only_item_quotations_en">Delivery draft only. Item quotations do not resolve delivery fees, their tax or the final amount due. Sending, collection and dispatch remain blocked until real kitchen and delivery support is available. Existing recorded payments and original-operation recovery keep their separate rules.</string>
     <string name="pos_food_delivery_draft_only_item_quotations_ar">مسودة توصيل فقط. عروض أسعار الأصناف لا تحسم رسوم التوصيل أو ضريبتها أو المبلغ النهائي المستحق. يبقى الإرسال والتحصيل والتوصيل محظورًا حتى تتاح خدمات المطبخ والتوصيل الفعلية. تبقى المدفوعات المسجلة واستعادة العملية الأصلية خاضعة لقواعدها المنفصلة.</string>
-    <string name="pos_food_this_check_s_detail_is_unavailable_t_en">This check\'s detail is unavailable through this connection. Delivery check details require a compatible workflow. A failed read does not establish an absent table assignment.</string>
+    <string name="pos_food_this_check_s_detail_is_unavailable_t_en">This check's detail is unavailable through this connection. Delivery check details require a compatible workflow. A failed read does not establish an absent table assignment.</string>
     <string name="pos_food_this_check_s_detail_is_unavailable_t_ar">تفاصيل هذا الطلب غير متاحة عبر هذا الاتصال. تتطلب تفاصيل طلب التوصيل مسارًا متوافقًا. فشل القراءة لا يثبت عدم وجود تعيين للطاولة.</string>
     <string name="pos_food_check_id_en">Check ID</string>
     <string name="pos_food_check_id_ar">معرف الطلب</string>
@@ -626,7 +626,7 @@
     <string name="pos_food_assignment_changes_only_the_typed_ta_ar">التعيين يغير ربط الطاولة فقط، وليس مالك الطلب أو أوصاف الخدمة أو المخزون أو عمل المطبخ أو المدفوعات. يعيد الجهاز الرئيسي التحقق من الوجهة.</string>
     <string name="pos_food_closed_work_or_a_pending_ownership_h_en">Closed work or a pending ownership handoff cannot be moved.</string>
     <string name="pos_food_closed_work_or_a_pending_ownership_h_ar">لا يمكن نقل طلب أُغلق عمله أو ينتظر تسليم الملكية.</string>
-    <string name="pos_food_table_assignment_is_not_currently_av_en">Table assignment is not currently available with this session\'s permissions.</string>
+    <string name="pos_food_table_assignment_is_not_currently_av_en">Table assignment is not currently available with this session's permissions.</string>
     <string name="pos_food_table_assignment_is_not_currently_av_ar">تعيين الطاولة غير متاح حاليًا بصلاحيات هذه الجلسة.</string>
     <string name="pos_food_choose_destination_table_en">Choose destination table</string>
     <string name="pos_food_choose_destination_table_ar">اختيار الطاولة الوجهة</string>
@@ -732,7 +732,7 @@
     <string name="pos_food_fixed_resolution_id_ar">معرف التسوية الثابت</string>
     <string name="pos_food_read_this_exact_attempt_never_repeat_en">Read this exact attempt — never repeat payout/capture</string>
     <string name="pos_food_read_this_exact_attempt_never_repeat_ar">قراءة هذه المحاولة الدقيقة — دون تكرار الدفع أو التسجيل</string>
-    <string name="pos_food_no_genuine_own_native_slot_selector_en">No genuine own native-slot selector is available here. Another payer\'s custody or older unsupported recording stays held; never manufacture IDs or start a replacement payout.</string>
+    <string name="pos_food_no_genuine_own_native_slot_selector_en">No genuine own native-slot selector is available here. Another payer's custody or older unsupported recording stays held; never manufacture IDs or start a replacement payout.</string>
     <string name="pos_food_no_genuine_own_native_slot_selector_ar">لا يتاح هنا محدد أصلي موثوق خاص لخانة التخزين. تظل عهدة موظف آخر أو التسجيل القديم غير المدعوم معلقة؛ لا تختلق معرفات أو تبدأ ردًا بديلًا.</string>
     <string name="pos_food_own_food_payout_pending_separate_rep_en">Own FOOD payout pending — separate replacing pages</string>
     <string name="pos_food_own_food_payout_pending_separate_rep_ar">معلقات رد الطعام الخاصة — صفحات مستقلة تستبدل المعروضة</string>
@@ -756,7 +756,7 @@
     <string name="pos_food_read_own_immutable_original_for_reso_ar">قراءة الأصل الثابت الخاص للتسوية</string>
     <string name="pos_food_fresh_read_of_the_same_original_en">Fresh read of the same ORIGINAL</string>
     <string name="pos_food_fresh_read_of_the_same_original_ar">قراءة جديدة للأصل نفسه</string>
-    <string name="pos_food_read_this_progress_s_original_paying_en">Read this progress\'s original paying-cashier fact</string>
+    <string name="pos_food_read_this_progress_s_original_paying_en">Read this progress's original paying-cashier fact</string>
     <string name="pos_food_read_this_progress_s_original_paying_ar">قراءة إفادة الموظف الدافع الأصلية لهذا التقدم</string>
     <string name="pos_food_authenticated_own_original_read_data_en">Authenticated own original-read DATA only: not a supervisor audit, instruction or takeover permission. Current paying custody and native retention are checked again on continuation.</string>
     <string name="pos_food_authenticated_own_original_read_data_ar">بيانات قراءة أصل خاص موثوقة فقط: ليست تدقيق مشرف أو تعليمات حركة أو صلاحية استحواذ. تُفحص عهدة الدفع الحالية والحفظ الأصلي مجددًا عند المتابعة.</string>

@@ -51,6 +51,7 @@ public interface LocalSetupController {
     public fun recoverOriginalLocalClientWrites() { }
     /** Dedicated genuine head/full-policy ceremony; never the minimal fresh-ID enrollment form. */
     public fun openEmployeeEnrollment() { }
+    public fun closeEmployeeEnrollment() { }
     public fun beginEmployeeEnrollment() { }
     public fun inspectEmployeeEnrollment(originalRequestId: DomainId) { }
     public fun prepareEmployeeEnrollment(account: LocalAccountProvisioning) { }

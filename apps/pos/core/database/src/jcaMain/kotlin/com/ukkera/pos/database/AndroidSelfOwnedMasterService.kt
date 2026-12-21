@@ -111,6 +111,8 @@ public class AndroidOriginalLocalClient internal constructor(
         service.reviewEmployeeEnrollment(this, originalActionId)
     public suspend fun retainedEmployeeEnrollments(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
         service.retainedEmployeeEnrollments(this)
+    public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
+        service.currentAdmittedDeviceIds(this)
 
     /** Selects an already genuinely delivered same-lifetime connection; scalar absence grants nothing. */
     public fun originalEmployeeEnrollment(requestId: DomainId): AndroidLocalEmployeeEnrollmentConnection? =
@@ -473,6 +475,12 @@ public class AndroidSelfOwnedMasterService private constructor(
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
         if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeRetainedWork(original))
+    }
+    internal suspend fun currentAdmittedDeviceIds(original: AndroidOriginalLocalClient): Set<DomainId>? {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original)) return null
+        if (!installationSlot.tryAcquire()) return null
+        return launchEmployeeOwned(EmployeeAdmittedDevicesWork(original))
     }
     internal suspend fun prepareEmployeePolicy(original: AndroidOriginalLocalClient, requestId: DomainId,
         nextPolicy: ActivatedLocalPolicy): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> {
@@ -1181,6 +1189,13 @@ public class AndroidSelfOwnedMasterService private constructor(
         EmployeeAuthorityWork<List<LocalEmployeeEnrollmentReference>>(original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
             sameEmployeeBridge(original).native.retained()
+    }
+    private inner class EmployeeAdmittedDevicesWork(override val original: AndroidOriginalLocalClient):
+        EmployeeWork<Set<DomainId>?> {
+        override fun unavailable(): Set<DomainId>? = null
+        override fun busy(): Set<DomainId>? = null
+        override suspend fun perform(): Set<DomainId>? =
+            sameEmployeeBridge(original).currentAdmittedDeviceIds().takeIf { ownsOriginalClient(original) }
     }
     private inner class EmployeeDefinitionWork(val value: AndroidLocalEmployeeEnrollmentConnection, val requestId: DomainId,
         val login: LocalLoginIdentifier): EmployeeWork<LocalAccountProvisioning?> {

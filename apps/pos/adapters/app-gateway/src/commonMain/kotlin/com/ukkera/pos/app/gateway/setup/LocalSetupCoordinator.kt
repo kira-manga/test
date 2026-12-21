@@ -1865,6 +1865,19 @@ public class LocalSetupCoordinator(
         }
     }
 
+    override fun closeEmployeeEnrollment() {
+        start(LocalSetupWork.READING_EMPLOYEE_ENROLLMENT, setOf(LocalSetupPhase.EMPLOYEE_ENROLLMENT)) {
+            val target = requireEmployeeTarget()
+            operation {
+                // Return to local setup without discarding any persisted original intent on disk.
+                target.employeeIdentity = null; target.employeeAction = null; target.employeeConnection = null
+                target.employeeJournalOpenedRequestId = null
+                change { it.copy(phase = LocalSetupPhase.INSTALLATION_RETAINED, employeeEnrollments = null,
+                    employeeEnrollment = null, problem = null) }
+            }
+        }
+    }
+
     override fun beginEmployeeEnrollment() {
         start(LocalSetupWork.RETAINING_EMPLOYEE_ENROLLMENT, setOf(LocalSetupPhase.EMPLOYEE_ENROLLMENT)) {
             val target = requireEmployeeTarget()
@@ -1883,12 +1896,16 @@ public class LocalSetupCoordinator(
                 requireOriginal(identity.actorId != material.firstActorId)
                 target.employeeIdentity = identity
                 target.employeeAction = null; target.employeeConnection = null; target.employeeJournalOpenedRequestId = null
+                val admittedDevices = client.currentAdmittedDeviceIds()?.takeIf { identity.deviceId in it }
+                    ?: setOf(identity.deviceId)
                 // Publish the original IDs before the first exclusive write. Unknown writes keep
                 // those same IDs visible for inspection, never another fresh allocation.
                 change { it.copy(employeeEnrollments = LocalSetupEmployeeEnrollments(originals, false),
-                    employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED)) }
+                    employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
+                        admittedDeviceIds = admittedDevices)) }
                 employeeSetupIntents.begin(identity)
-                change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.DEFINITION), problem = null) }
+                change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.DEFINITION,
+                    admittedDeviceIds = admittedDevices), problem = null) }
             }
         }
     }
@@ -1906,14 +1923,16 @@ public class LocalSetupCoordinator(
             val target = requireEmployeeTarget()
             val client = requireNotNull(target.localClient)
             val identity = requireNotNull(target.employeeIdentity)
+            val expectedDevices = view.employeeEnrollment?.admittedDeviceIds.orEmpty()
             requireOriginal(view.employeeEnrollment?.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION &&
                 account.actorId == identity.actorId && account.policy.scope == identity.scope &&
-                account.admittedDeviceIds == setOf(identity.deviceId))
+                identity.deviceId in expectedDevices && account.admittedDeviceIds == expectedDevices)
             operation {
                 val original = employeeSetupIntents.readOriginal(identity)
                 requireOriginal(!original.preparing && original.actionId == null && !original.complete)
                 employeeSetupIntents.markPreparing(identity) // BEFORE native prepare can allocate/admit anything.
-                change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED)) }
+                change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
+                    admittedDeviceIds = account.admittedDeviceIds)) }
                 when (val result = client.prepareEmployeeEnrollment(identity.requestId, account)) {
                     is LocalCompanyAuthorityResult.Value -> {
                         val action = result.value
@@ -4688,9 +4707,11 @@ public class LocalSetupCoordinator(
             val existing = requireNotNull(record)
             target.employeeIdentity = existing.identity
             target.employeeAction = null; target.employeeConnection = null
+            val admittedDevices = client.currentAdmittedDeviceIds()?.takeIf { existing.identity.deviceId in it }
+                ?: setOf(existing.identity.deviceId)
             change { it.copy(employeeEnrollment = employeeView(existing.identity, if (!existing.preparing && existing.actionId == null)
                 LocalSetupEmployeeEnrollmentStage.DEFINITION else LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
-                existing.actionId), problem = if (existing.preparing) LocalSetupProblem.STATE_UNCERTAIN else null) }
+                existing.actionId, admittedDeviceIds = admittedDevices), problem = if (existing.preparing) LocalSetupProblem.STATE_UNCERTAIN else null) }
             return // Absence never permits automatic re-prepare of a previously attempted original.
         }
         record?.let { requireOriginal(it.identity.actorId == reference.actorId &&
@@ -4755,9 +4776,10 @@ public class LocalSetupCoordinator(
 
     private fun presentEmployeeReview(identity: LocalEmployeeSetupIntents.Identity, action: LocalEmployeeEnrollmentAction) {
         requireOriginal(action.requested.request.requestId == identity.requestId && action.requested.request.targetId == identity.actorId &&
-            action.requested.request.scope == identity.scope && action.requested.definition.admittedDeviceIds == setOf(identity.deviceId))
+            action.requested.request.scope == identity.scope && identity.deviceId in action.requested.definition.admittedDeviceIds)
         change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.REVIEW,
-            action.originalActionId, LocalEmployeeEnrollmentPhase.PREPARED).copy(requested = action.requested,
+            action.originalActionId, LocalEmployeeEnrollmentPhase.PREPARED,
+            admittedDeviceIds = action.requested.definition.admittedDeviceIds).copy(requested = action.requested,
             companyName = action.companyName, headName = action.headName, headLogin = action.headLogin,
             rootFingerprint = action.rootFingerprint), problem = null) }
     }
@@ -4769,11 +4791,13 @@ public class LocalSetupCoordinator(
         requireOriginal(services.ownsEmployeeConnection(connection) && connection.originalRequestId == identity.requestId &&
             connection.actorId == identity.actorId && connection.originalActionId == record.actionId &&
             connection.requested.definitionDigest.value == record.definitionDigest && connection.requested.request.scope == identity.scope &&
-            connection.requested.definition.admittedDeviceIds == setOf(identity.deviceId))
+            identity.deviceId in connection.requested.definition.admittedDeviceIds)
         target.employeeConnection = connection
         val previous = view.employeeEnrollment?.takeIf { it.originalRequestId == identity.requestId }
-        change { it.copy(employeeEnrollment = (previous ?: employeeView(identity, LocalSetupEmployeeEnrollmentStage.APPROVED))
+        change { it.copy(employeeEnrollment = (previous ?: employeeView(identity, LocalSetupEmployeeEnrollmentStage.APPROVED,
+            admittedDeviceIds = connection.requested.definition.admittedDeviceIds))
             .copy(reviewId = DomainId.random(), originalActionId = connection.originalActionId, nativePhase = phase,
+                admittedDeviceIds = connection.requested.definition.admittedDeviceIds,
                 requested = connection.requested, rootFingerprint = connection.approval.rootFingerprint,
                 stage = if (record.passwordAttempted || phase != LocalEmployeeEnrollmentPhase.APPROVED)
                     LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED else LocalSetupEmployeeEnrollmentStage.APPROVED,
@@ -4796,9 +4820,10 @@ public class LocalSetupCoordinator(
     }
 
     private fun employeeView(identity: LocalEmployeeSetupIntents.Identity, stage: LocalSetupEmployeeEnrollmentStage,
-        actionId: DomainId? = null, phase: LocalEmployeeEnrollmentPhase? = null): LocalSetupEmployeeEnrollmentView =
+        actionId: DomainId? = null, phase: LocalEmployeeEnrollmentPhase? = null,
+        admittedDeviceIds: Set<DomainId> = setOf(identity.deviceId)): LocalSetupEmployeeEnrollmentView =
         LocalSetupEmployeeEnrollmentView(DomainId.random(), identity.requestId, identity.actorId, identity.scope,
-            setOf(identity.deviceId), stage, originalActionId = actionId, nativePhase = phase)
+            admittedDeviceIds, stage, originalActionId = actionId, nativePhase = phase)
 
     private fun employeeAuthorityFailure(result: LocalCompanyAuthorityResult.Unavailable) {
         change { it.copy(phase = LocalSetupPhase.EMPLOYEE_ENROLLMENT, problem = authorityProblem(result)) }

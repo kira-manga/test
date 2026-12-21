@@ -65,4 +65,13 @@ internal class RoomSelfOwnedEmployeeEnrollments(
         check(owner.operational && original.record.pending == null)
         return native.prepare(requested, original)
     }
+
+    suspend fun currentAdmittedDeviceIds(): Set<DomainId> {
+        currentCoroutineContext().ensureActive()
+        check(owner.operational)
+        return store.transaction { transaction ->
+            transaction.ensureAuthorizationHealthy()
+            transaction.admittedDeviceIds(owner.originalScope)
+        }
+    }
 }

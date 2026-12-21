@@ -233,6 +233,7 @@ public class DesktopRemoteSetupController private constructor(
     override fun reconnectOriginalLocalClient(): Unit = call("reconnectOriginalLocalClient")
     override fun recoverOriginalLocalClientWrites(): Unit = call("recoverOriginalLocalClientWrites")
     override fun openEmployeeEnrollment(): Unit = call("openEmployeeEnrollment")
+    override fun closeEmployeeEnrollment(): Unit = call("closeEmployeeEnrollment")
     override fun beginEmployeeEnrollment(): Unit = call("beginEmployeeEnrollment")
     override fun inspectEmployeeEnrollment(originalRequestId: DomainId): Unit = call("inspectEmployeeEnrollment", originalRequestId)
     override fun prepareEmployeeEnrollment(account: LocalAccountProvisioning): Unit =

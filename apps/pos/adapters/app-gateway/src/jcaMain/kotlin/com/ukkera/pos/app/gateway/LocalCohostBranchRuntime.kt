@@ -170,6 +170,13 @@ public open class LocalCohostBranchRuntime internal constructor(
         return if (isCurrent()) result else employeeUnavailable()
     }
 
+    public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return null
+        val result = original.currentAdmittedDeviceIds()
+        return if (isCurrent()) result else null
+    }
+
     /** Native owner delegation only. The original service independently validates the
      * complete policy/predecessor, dedicated head approval and actual writer authority. */
     public suspend fun prepareEmployeePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy):

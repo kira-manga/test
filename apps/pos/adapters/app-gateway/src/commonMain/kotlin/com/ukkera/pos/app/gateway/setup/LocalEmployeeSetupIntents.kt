@@ -75,7 +75,7 @@ public class LocalEmployeeSetupIntents(private val storage: LocalSetupIntentStor
     /** Original native-reviewed reference only; this operation issues no head/employee authority. */
     public fun retainNativeOriginal(identity: Identity, action: LocalEmployeeEnrollmentAction): Record = withSetupLock(monitor) {
         require(action.requested.request.requestId == identity.requestId && action.requested.request.targetId == identity.actorId &&
-            action.requested.request.scope == identity.scope && action.requested.definition.admittedDeviceIds == setOf(identity.deviceId))
+            action.requested.request.scope == identity.scope && identity.deviceId in action.requested.definition.admittedDeviceIds)
         val old = records(identity.installationId, identity.scope, identity.deviceId)
         old.singleOrNull { it.identity.requestId == identity.requestId }?.let { require(it.identity == identity) } ?: begin(identity)
         mark(identity, "prepare")

@@ -23,8 +23,11 @@ internal class ClientReadViewPurpose(
     val keyId: DomainId = id("key")
     override val fixedKind: ClientJournalKind get() = ClientJournalKind.READ_VIEWS_V1
     override val rootName: String get() = parentBinding.rootName + "-read-views-v1"
-    override val keyAliasNamespace: String get() = parentBinding.keyAliasNamespace + "read-views.v1/"
-    override val headAliasNamespace: String get() = parentBinding.headAliasNamespace + "read-views.v1/"
+    // Compact, collision-free, domain-separated namespaces so full Windows CNG head key names
+    // (NAMESPACE + headAliasNamespace + journalId + keyId + seq + sha256) stay well under the
+    // 255-char Windows KSP key-name limit across every live/training/profile binding.
+    override val keyAliasNamespace: String get() = compactAliasNamespace("ukkera.rv.v1/", parentBinding.keyAliasNamespace)
+    override val headAliasNamespace: String get() = compactAliasNamespace("ukkera.rvh.v1/", parentBinding.headAliasNamespace)
     override val aeadDomain: String get() = parentBinding.aeadDomain + "/read-views/v1"
     override val headDigestDomain: String get() = parentBinding.headDigestDomain + "/read-views/v1"
     override val employeeEnrollmentCommitment: String? get() = parentBinding.employeeEnrollmentCommitment
@@ -56,6 +59,15 @@ internal class ClientReadViewPurpose(
     companion object {
         const val MAX_QUARANTINES = 4
         const val MAX_RESET_HEAD_KEYS = 256
+
+        internal fun compactAliasNamespace(prefix: String, parentNamespace: String): String {
+            val digest = parentNamespace.encodeToByteArray().useWiped { bytes ->
+                MessageDigest.getInstance("SHA-256").digest(bytes).useWiped { hash ->
+                    encodeHex(hash).take(16)
+                }
+            }
+            return "$prefix$digest/"
+        }
     }
 }
 

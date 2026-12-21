@@ -70,7 +70,7 @@
     <string name="pos_admin_original_generation_ar">الجيل الأصلي</string>
     <string name="pos_admin_authentication_purpose_code_en">Authentication purpose code</string>
     <string name="pos_admin_authentication_purpose_code_ar">رمز غرض التحقق</string>
-    <string name="pos_admin_prepare_this_session_s_revocation_en">Prepare this session\'s revocation</string>
+    <string name="pos_admin_prepare_this_session_s_revocation_en">Prepare this session's revocation</string>
     <string name="pos_admin_prepare_this_session_s_revocation_ar">تحضير إلغاء هذه الجلسة</string>
     <string name="pos_admin_new_actions_wait_until_your_prior_re_en">New actions wait until your prior request has a known outcome and you acknowledge it. Leaving or signing out does not delete the saved request.</string>
     <string name="pos_admin_new_actions_wait_until_your_prior_re_ar">تنتظر الإجراءات الجديدة حتى تُعرف نتيجة طلبك السابق وتقر بها. المغادرة أو تسجيل الخروج لا يحذف الطلب المحفوظ.</string>
@@ -88,7 +88,7 @@
     <string name="pos_admin_last_observed_prepared_locally_not_a_ar">آخر حالة مرصودة: محضّر محليًا؛ ليس إجراءً إداريًا مكتملًا.</string>
     <string name="pos_admin_dispatch_was_retained_outcome_may_be_en">Dispatch was retained. Outcome may be unknown; recover the original request.</string>
     <string name="pos_admin_dispatch_was_retained_outcome_may_be_ar">حُفظ الإرسال. قد تكون النتيجة غير معروفة؛ استعد الطلب الأصلي.</string>
-    <string name="pos_admin_original_action_applied_this_is_hist_en">Original action applied. This is historical, not a statement of today\'s target state.</string>
+    <string name="pos_admin_original_action_applied_this_is_hist_en">Original action applied. This is historical, not a statement of today's target state.</string>
     <string name="pos_admin_original_action_applied_this_is_hist_ar">طُبق الإجراء الأصلي. هذه نتيجة تاريخية وليست وصفًا لحالة الهدف اليوم.</string>
     <string name="pos_admin_original_id_cancelled_without_applyi_en">Original ID cancelled without applying its action; that ID is fenced against later execution.</string>
     <string name="pos_admin_original_id_cancelled_without_applyi_ar">أُلغي المعرّف الأصلي دون تطبيق الإجراء؛ مُنع تنفيذ ذلك المعرّف لاحقًا.</string>
@@ -132,7 +132,7 @@
     <string name="pos_admin_revoke_the_selected_retained_session_ar">إلغاء الجلسة المحفوظة المختارة</string>
     <string name="pos_admin_establish_reset_credential_and_revok_en">Establish/reset credential and revoke account sessions</string>
     <string name="pos_admin_establish_reset_credential_and_revok_ar">تعيين بيانات الدخول أو إعادة تعيينها وإلغاء جلسات الحساب</string>
-    <string name="pos_admin_revoke_this_device_s_branch_admissio_en">Revoke this device\'s branch admission</string>
+    <string name="pos_admin_revoke_this_device_s_branch_admissio_en">Revoke this device's branch admission</string>
     <string name="pos_admin_revoke_this_device_s_branch_admissio_ar">إلغاء قبول هذا الجهاز في الفرع</string>
     <string name="pos_admin_exact_target_id_en">Exact target ID</string>
     <string name="pos_admin_exact_target_id_ar">معرّف الهدف الدقيق</string>
@@ -152,9 +152,9 @@
     <string name="pos_admin_this_is_a_newer_explicit_resolution_ar">هذا قرار صريح أحدث. تبقى الجلسات الملغاة ملغاة؛ وعلى الموظف تسجيل الدخول مجددًا. تُحفظ الأموال والطلبات والمسؤولية والنتائج غير المحسومة الموجودة.</string>
     <string name="pos_admin_confirm_credential_reset_activation_en">Confirm credential reset / activation</string>
     <string name="pos_admin_confirm_credential_reset_activation_ar">تأكيد إعادة تعيين بيانات الدخول / تفعيلها</string>
-    <string name="pos_admin_the_transient_password_establishes_t_en">The transient password establishes this account\'s first credential and enables it atomically. No session or permission is created; a fresh employee login is required. A lost reply is recovered by the same original ID, never by entering another password for dispatch.</string>
+    <string name="pos_admin_the_transient_password_establishes_t_en">The transient password establishes this account's first credential and enables it atomically. No session or permission is created; a fresh employee login is required. A lost reply is recovered by the same original ID, never by entering another password for dispatch.</string>
     <string name="pos_admin_the_transient_password_establishes_t_ar">تُنشئ كلمة المرور المؤقتة بيانات الدخول الأولى لهذا الحساب وتُفعّله ذريًا. لا تُنشأ جلسة أو صلاحية؛ يلزم تسجيل دخول جديد للموظف. تُستعاد الاستجابة المفقودة بمعرّف الطلب الأصلي نفسه، وليس بإدخال كلمة مرور أخرى لإرسال جديد.</string>
-    <string name="pos_admin_the_new_password_is_transient_and_no_en">The new password is transient and not saved for retry. This revokes the account\'s sessions; it does not enable a disabled account or grant permissions.</string>
+    <string name="pos_admin_the_new_password_is_transient_and_no_en">The new password is transient and not saved for retry. This revokes the account's sessions; it does not enable a disabled account or grant permissions.</string>
     <string name="pos_admin_the_new_password_is_transient_and_no_ar">كلمة المرور الجديدة مؤقتة ولا تُحفظ لإعادة المحاولة. يُلغي هذا جلسات الحساب ولا يفعّل حسابًا معطّلًا ولا يمنح صلاحيات.</string>
     <string name="pos_admin_new_password_4_1024_characters_en">New password (4–1024 characters)</string>
     <string name="pos_admin_new_password_4_1024_characters_ar">كلمة المرور الجديدة (⁦4–1024⁩ محرفًا)</string>
@@ -204,7 +204,7 @@
     <string name="pos_admin_next_page_in_this_snapshot_ar">الصفحة التالية من هذه اللقطة</string>
     <string name="pos_admin_account_actions_en">Account actions</string>
     <string name="pos_admin_account_actions_ar">إجراءات الحساب</string>
-    <string name="pos_admin_reset_password_or_enable_disable_thi_en">Reset password or enable/disable this employee\'s access.</string>
+    <string name="pos_admin_reset_password_or_enable_disable_thi_en">Reset password or enable/disable this employee's access.</string>
     <string name="pos_admin_reset_password_or_enable_disable_thi_ar">أعد تعيين كلمة المرور أو فعّل أو عطّل وصول هذا الموظف.</string>
     <string name="pos_admin_reset_password_en">Reset password</string>
     <string name="pos_admin_reset_password_ar">إعادة تعيين كلمة المرور</string>
@@ -710,7 +710,7 @@
     <string name="pos_admin_no_result_was_observed_at_the_protec_ar">لم تُرصد نتيجة أثناء القراءة المحمية. احتفظ بهذا الطلب الأصلي؛ فهذا لا يثبت التراجع ولا يسمح بإرسال آخر.</string>
     <string name="pos_admin_the_prepared_request_was_removed_loc_en">The prepared request was removed locally before dispatch. No server cancellation was recorded by this action.</string>
     <string name="pos_admin_the_prepared_request_was_removed_loc_ar">أُزيل الطلب المحضّر محليًا قبل الإرسال. لم يسجّل هذا الإجراء إلغاءً على الجهاز الرئيسي.</string>
-    <string name="pos_admin_the_terminal_local_record_was_acknow_en">The terminal local record was acknowledged. The Master\'s original and audit remain retained.</string>
+    <string name="pos_admin_the_terminal_local_record_was_acknow_en">The terminal local record was acknowledged. The Master's original and audit remain retained.</string>
     <string name="pos_admin_the_terminal_local_record_was_acknow_ar">تم الإقرار بالسجل المحلي المنتهي. يبقى الطلب الأصلي وتدقيقه محفوظين على الجهاز الرئيسي.</string>
     <string name="pos_admin_original_request_en">Original request</string>
     <string name="pos_admin_original_request_ar">الطلب الأصلي</string>
@@ -752,7 +752,7 @@
     <string name="pos_admin_the_retained_original_was_applied_th_ar">نُفّذ الطلب الأصلي المحفوظ. لم تثبّت هذه الاستعادة كلمة مرور جديدة ولم تنشئ جلسة موظف. يسجّل الموظف دخوله منفصلًا.</string>
     <string name="pos_admin_the_master_retained_a_cancellation_f_en">The Master retained a cancellation for this exact original. This is not an instruction to recreate the request.</string>
     <string name="pos_admin_the_master_retained_a_cancellation_f_ar">حفظ الجهاز الرئيسي إلغاءً لهذا الطلب الأصلي الدقيق. هذه ليست تعليمات لإعادة إنشاء الطلب.</string>
-    <string name="pos_admin_the_original_identity_conflicts_with_en">The original identity conflicts with retained history. Acknowledging this local record does not resolve or replace the Master\'s original.</string>
+    <string name="pos_admin_the_original_identity_conflicts_with_en">The original identity conflicts with retained history. Acknowledging this local record does not resolve or replace the Master's original.</string>
     <string name="pos_admin_the_original_identity_conflicts_with_ar">تتعارض الهوية الأصلية مع السجل المحفوظ. لا يحل الإقرار بهذا السجل المحلي التعارض ولا يستبدل الطلب الأصلي على الجهاز الرئيسي.</string>
     <string name="pos_admin_no_saved_employee_creation_request_o_en">No saved employee-creation request on this device.</string>
     <string name="pos_admin_no_saved_employee_creation_request_o_ar">لا يوجد طلب محفوظ لإنشاء موظف على هذا الجهاز.</string>
@@ -1046,7 +1046,7 @@
     <string name="pos_admin_use_this_complete_profile_for_this_e_ar">استخدام هذا الإعداد الكامل لهذا الموظف</string>
     <string name="pos_admin_this_profile_names_a_different_recip_en">This profile names a different recipient and cannot configure this employee.</string>
     <string name="pos_admin_this_profile_names_a_different_recip_ar">يسمّي هذا الإعداد مستفيدًا آخر ولا يمكن استخدامه لإعداد هذا الموظف.</string>
-    <string name="pos_admin_include_this_exact_choice_in_the_emp_en">Include this exact choice in the employee\'s onward creation catalogue</string>
+    <string name="pos_admin_include_this_exact_choice_in_the_emp_en">Include this exact choice in the employee's onward creation catalogue</string>
     <string name="pos_admin_include_this_exact_choice_in_the_emp_ar">تضمين هذا الخيار الدقيق في قائمة الإنشاء التي يمكن للموظف تفويضها</string>
     <string name="pos_admin_set_a_password_at_confirmation_en">Set a password at confirmation</string>
     <string name="pos_admin_set_a_password_at_confirmation_ar">تعيين كلمة مرور عند التأكيد</string>

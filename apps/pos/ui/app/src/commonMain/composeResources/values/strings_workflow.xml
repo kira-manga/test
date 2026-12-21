@@ -296,7 +296,7 @@
     <string name="pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar">أدخل payment-correction:SALE_UUID ثم اختر الدفع الأصلي لمراجعة سجله. يسجل التصحيح تصنيفًا تاريخيًا بالمعرفات والمبلغ والسبب والإثبات الأصلية الدقيقة. احفظ وأرسل في خطوتين منفصلتين ثم استرد النتيجة الأصلية وأكد استلامها. تتطلب كل قراءة وعملية إذنًا حاليًا من الجهاز الرئيسي.</string>
     <string name="pos_workflow_supplier_directory_only_each_page_is_en">Supplier directory only. Each page is a fresh current read; changes, original recovery and acknowledgement require their own current Master authorization. Other purchasing and physical workflows are unavailable on this connection.</string>
     <string name="pos_workflow_supplier_directory_only_each_page_is_ar">دليل الموردين فقط. كل صفحة قراءة حالية جديدة؛ ويتطلب التعديل واستعادة العملية الأصلية وتأكيد استلام النتيجة إذنًا ساريًا خاصًا من الجهاز الرئيسي. لا تتوفر مسارات الشراء الأخرى أو الإجراءات الفعلية على هذا الاتصال.</string>
-    <string name="pos_workflow_capture_the_supplier_s_actual_goods_en">Capture the supplier\'s actual goods, amounts and literal references. An existing purchase order is optional context. Review and save, then submit separately; recover and acknowledge the same original result. Captured claims remain unmatched and unapproved and create no receipt, stock, recognized payable or payment. Reads, costs, capture and recovery each require current Master permission. Other purchasing, configuration and physical workflows are unavailable on this connection.</string>
+    <string name="pos_workflow_capture_the_supplier_s_actual_goods_en">Capture the supplier's actual goods, amounts and literal references. An existing purchase order is optional context. Review and save, then submit separately; recover and acknowledge the same original result. Captured claims remain unmatched and unapproved and create no receipt, stock, recognized payable or payment. Reads, costs, capture and recovery each require current Master permission. Other purchasing, configuration and physical workflows are unavailable on this connection.</string>
     <string name="pos_workflow_capture_the_supplier_s_actual_goods_ar">احفظ بضاعة المورد ومبالغه ومراجعه النصية الفعلية. أمر الشراء الموجود سياق اختياري. راجع واحفظ ثم أرسل في خطوة منفصلة؛ واستعد النتيجة الأصلية نفسها وأكد استلامها. تبقى المطالبة غير مطابقة وغير معتمدة ولا تنشئ استلامًا أو مخزونًا أو مستحقًا معترفًا به أو دفعًا. تتطلب القراءة والتكلفة والحفظ والاسترداد إذنًا حاليًا من الجهاز الرئيسي لكل منها. لا تتوفر مسارات الشراء الأخرى أو الإعداد أو الإجراءات الفعلية على هذا الاتصال.</string>
     <string name="pos_workflow_select_a_captured_invoice_and_the_ex_en">Select a captured invoice and the exact accepted goods from its approved purchase order and receipt. Review and save the original request, then submit separately; recover and acknowledge the same original result. Matching authority is checked against the full original supplier claim, not only this slice. Reads, costs, matching and recovery each need current Master permission. This does not alter the original claim, approve discrepancies, move stock or pay the supplier. Capture, legacy matching, credit, settlement, configuration and physical workflows are unavailable on this connection.</string>
     <string name="pos_workflow_select_a_captured_invoice_and_the_ex_ar">اختر فاتورة محفوظة والبضاعة المقبولة الدقيقة من أمر شرائها المعتمد والاستلام. راجع الطلب الأصلي واحفظه ثم أرسله في خطوة منفصلة؛ واستعد نتيجته الأصلية نفسها وأكد استلامها. تُفحص صلاحية المطابقة مقابل مطالبة المورد الأصلية كاملة، لا هذا الجزء فقط. تتطلب القراءة والتكلفة والمطابقة والاسترداد إذنًا حاليًا من الجهاز الرئيسي لكل منها. لا يغير ذلك المطالبة الأصلية ولا يعتمد فروقًا ولا ينقل مخزونًا ولا يدفع للمورد. لا يتوفر على هذا الاتصال الحفظ أو المطابقة القديمة أو إشعارات الدائن أو التسوية أو الإعداد أو الإجراءات الفعلية.</string>
@@ -690,7 +690,7 @@
     <string name="pos_workflow_allowed_media_purposes_ar">الوسائط / الأغراض المسموحة</string>
     <string name="pos_workflow_retention_class_revision_en">Retention class / revision</string>
     <string name="pos_workflow_retention_class_revision_ar">فئة الاحتفاظ / المراجعة</string>
-    <string name="pos_workflow_approver_s_own_local_account_en">Approver\'s own local account</string>
+    <string name="pos_workflow_approver_s_own_local_account_en">Approver's own local account</string>
     <string name="pos_workflow_approver_s_own_local_account_ar">الحساب المحلي الخاص بالموافق</string>
     <string name="pos_workflow_no_session_or_drawer_is_switched_cre_en">No session or drawer is switched. Credentials are used only for this exact approval.</string>
     <string name="pos_workflow_no_session_or_drawer_is_switched_cre_ar">لا تتغير الجلسة أو الدرج. تُستخدم بيانات الدخول فقط لهذه الموافقة المحددة.</string>
@@ -746,7 +746,7 @@
     <string name="pos_workflow_saved_child_document_id_ar">معرف المستند المرفق المحفوظ</string>
     <string name="pos_workflow_immutable_refused_completion_operati_en">Immutable refused completion operation</string>
     <string name="pos_workflow_immutable_refused_completion_operati_ar">عملية الإكمال المرفوضة الثابتة</string>
-    <string name="pos_workflow_enter_the_parent_s_current_attachmen_en">Enter the parent\'s current attachments revision after reviewing its metadata. Saving this retry retains the original file and refusal. Transfer remains a separate action.</string>
+    <string name="pos_workflow_enter_the_parent_s_current_attachmen_en">Enter the parent's current attachments revision after reviewing its metadata. Saving this retry retains the original file and refusal. Transfer remains a separate action.</string>
     <string name="pos_workflow_enter_the_parent_s_current_attachmen_ar">أدخل مراجعة مرفقات الأصل الأب الحالية بعد مراجعة بياناته. يحفظ إعداد المحاولة الملف الأصلي والرفض السابق. يظل النقل إجراءً منفصلًا.</string>
     <string name="pos_workflow_reviewed_parent_attachments_revision_en">Reviewed parent attachments revision</string>
     <string name="pos_workflow_reviewed_parent_attachments_revision_ar">مراجعة مرفقات الأصل الأب التي تمت مراجعتها</string>
@@ -968,7 +968,7 @@
     <string name="pos_workflow_read_remaining_amount_and_current_te_ar">قراءة المبلغ المتبقي ووسائل الدفع الحالية</string>
     <string name="pos_workflow_read_own_accepted_return_dues_en">Read own accepted-return dues</string>
     <string name="pos_workflow_read_own_accepted_return_dues_ar">قراءة مستحقات المرتجعات المقبولة الخاصة</string>
-    <string name="pos_workflow_read_this_accepted_return_s_actual_p_en">Read this accepted return\'s actual payout dues</string>
+    <string name="pos_workflow_read_this_accepted_return_s_actual_p_en">Read this accepted return's actual payout dues</string>
     <string name="pos_workflow_read_this_accepted_return_s_actual_p_ar">قراءة مستحقات الصرف الفعلية لهذا المرتجع المقبول</string>
     <string name="pos_workflow_read_saved_food_requests_own_origina_en">Read saved FOOD requests + own ORIGINAL pending (replaces page)</string>
     <string name="pos_workflow_read_saved_food_requests_own_origina_ar">قراءة طلبات الطعام المحفوظة والأصول المعلقة الخاصة — تستبدل الصفحة</string>
@@ -1082,7 +1082,7 @@
     <string name="pos_workflow_an_earlier_refund_attempt_is_unresol_ar">محاولة رد سابقة غير محسومة. يظل إعداد أي صرف جديد لهذا المرتجع محظورًا؛ سوِّ المحاولة الأصلية دون دفع مجدد.</string>
     <string name="pos_workflow_prepare_refund_of_this_actual_due_en">Prepare refund of this actual due</string>
     <string name="pos_workflow_prepare_refund_of_this_actual_due_ar">إعداد رد هذا المستحق الفعلي</string>
-    <string name="pos_workflow_this_read_exposes_no_own_unresolved_en">This read exposes no own unresolved-attempt selector. Do not guess another payer\'s private IDs or interpret missing disclosure as permission to pay again.</string>
+    <string name="pos_workflow_this_read_exposes_no_own_unresolved_en">This read exposes no own unresolved-attempt selector. Do not guess another payer's private IDs or interpret missing disclosure as permission to pay again.</string>
     <string name="pos_workflow_this_read_exposes_no_own_unresolved_ar">لا تعرض هذه القراءة معرف محاولة معلقة خاصة بالمستخدم الحالي. لا تخمّن معرفات دافع آخر الخاصة، ولا تعتبر غياب الإفصاح إذنًا للدفع مجددًا.</string>
     <string name="pos_workflow_own_existing_attempts_read_only_same_en">Own existing attempts — read-only same-ID recovery</string>
     <string name="pos_workflow_own_existing_attempts_read_only_same_ar">المحاولات الأصلية الخاصة — استرداد للقراءة بنفس المعرف</string>
@@ -1090,11 +1090,11 @@
     <string name="pos_workflow_existing_refund_attempt_ar">محاولة الرد الأصلية</string>
     <string name="pos_workflow_original_intent_operation_en">Original intent operation</string>
     <string name="pos_workflow_original_intent_operation_ar">عملية الطلب الأصلية</string>
-    <string name="pos_workflow_existing_attempt_s_paying_session_en">Existing attempt\'s paying session</string>
+    <string name="pos_workflow_existing_attempt_s_paying_session_en">Existing attempt's paying session</string>
     <string name="pos_workflow_existing_attempt_s_paying_session_ar">الجلسة الدافعة للمحاولة الأصلية</string>
     <string name="pos_workflow_original_reserved_observation_en">Original reserved observation</string>
     <string name="pos_workflow_original_reserved_observation_ar">الإفادة الأصلية المحجوزة</string>
-    <string name="pos_workflow_read_this_existing_v3_refund_attempt_en">Read this existing V3 refund attempt\'s SQL progress</string>
+    <string name="pos_workflow_read_this_existing_v3_refund_attempt_en">Read this existing V3 refund attempt's SQL progress</string>
     <string name="pos_workflow_read_this_existing_v3_refund_attempt_ar">قراءة تقدم قاعدة البيانات لمحاولة الرد الأصلية V3</string>
     <string name="pos_workflow_this_attempt_exposes_legacy_or_no_ge_en">This attempt exposes legacy or no genuine V3 recovery selectors. Its protocol is not reinterpreted here. Keep the original IDs; no new payout, capture or fallback is authorized by this panel.</string>
     <string name="pos_workflow_this_attempt_exposes_legacy_or_no_ge_ar">تعرض المحاولة معرفات بروتوكول سابق أو لا تعرض معرفات استرداد أصلية V3. لا يُعاد تفسير بروتوكولها هنا. احتفظ بالمعرفات الأصلية؛ لا يجيز القسم صرفًا أو تسجيلًا جديدًا أو مسارًا بديلًا.</string>
@@ -1258,7 +1258,7 @@
     <string name="pos_workflow_actual_supplier_id_ar">معرف المورد الفعلي</string>
     <string name="pos_workflow_posted_invoice_id_leave_empty_for_pa_en">Posted invoice ID (leave empty for paid advance)</string>
     <string name="pos_workflow_posted_invoice_id_leave_empty_for_pa_ar">معرف فاتورة مرحّلة (اتركه فارغًا لدفعة مقدمة)</string>
-    <string name="pos_workflow_today_s_cash_payout_egp_en">Today\'s cash payout (EGP)</string>
+    <string name="pos_workflow_today_s_cash_payout_egp_en">Today's cash payout (EGP)</string>
     <string name="pos_workflow_today_s_cash_payout_egp_ar">الدفعة النقدية اليوم (ج.م)</string>
     <string name="pos_workflow_payout_reason_code_letters_digits_en">Payout reason code (letters/digits/._-)</string>
     <string name="pos_workflow_payout_reason_code_letters_digits_ar">رمز سبب الصرف (أحرف أو أرقام أو ._- )</string>
@@ -1312,7 +1312,7 @@
     <string name="pos_workflow_original_observation_id_ar">معرف الإفادة الأصلي</string>
     <string name="pos_workflow_original_pre_reserved_resolution_id_en">Original pre-reserved resolution ID</string>
     <string name="pos_workflow_original_pre_reserved_resolution_id_ar">معرف التسوية الأصلي المحجوز مسبقًا</string>
-    <string name="pos_workflow_today_s_actual_instructed_payout_en">Today\'s actual instructed payout: %1$s</string>
+    <string name="pos_workflow_today_s_actual_instructed_payout_en">Today's actual instructed payout: %1$s</string>
     <string name="pos_workflow_today_s_actual_instructed_payout_ar">الصرف الفعلي الموجه اليوم: %1$s</string>
     <string name="pos_workflow_historical_instructed_amount_not_ano_en">Historical instructed amount — NOT another payout: %1$s</string>
     <string name="pos_workflow_historical_instructed_amount_not_ano_ar">مبلغ التعليمات التاريخي — ليس صرفًا آخر: %1$s</string>
@@ -1354,7 +1354,7 @@
     <string name="pos_workflow_enter_the_original_supplier_referenc_ar">أدخل مرجع المورد الأصلي من حرف إلى 192 حرفًا. يُحفظ نصه ومسافاته كما أُدخلت.</string>
     <string name="pos_workflow_use_the_exact_document_date_in_yyyy_en">Use the exact document date in YYYY-MM-DD form, or leave it empty when unspecified.</string>
     <string name="pos_workflow_use_the_exact_document_date_in_yyyy_ar">استخدم تاريخ المستند الدقيق بصيغة YYYY-MM-DD، أو اتركه فارغًا إذا كان غير محدد.</string>
-    <string name="pos_workflow_choose_the_document_s_declared_purpo_en">Choose the document\'s declared purpose.</string>
+    <string name="pos_workflow_choose_the_document_s_declared_purpo_en">Choose the document's declared purpose.</string>
     <string name="pos_workflow_choose_the_document_s_declared_purpo_ar">اختر الغرض المعلن للمستند.</string>
     <string name="pos_workflow_choose_the_complete_original_jpeg_pn_en">Choose the complete original JPEG, PNG or PDF file.</string>
     <string name="pos_workflow_choose_the_complete_original_jpeg_pn_ar">اختر الملف الأصلي الكامل بصيغة JPEG أو PNG أو PDF.</string>
@@ -1362,7 +1362,7 @@
     <string name="pos_workflow_the_original_filename_is_unavailable_f3562e_ar">اسم الملف الأصلي غير متاح أو غير صالح. اختر ملفًا باسم أصلي صالح.</string>
     <string name="pos_workflow_enter_the_exact_captured_parent_orig_en">Enter the exact captured parent original ID.</string>
     <string name="pos_workflow_enter_the_exact_captured_parent_orig_ar">أدخل معرف الأصل الأب المحفوظ الدقيق.</string>
-    <string name="pos_workflow_enter_the_parent_s_current_attachmen_23ac79_en">Enter the parent\'s current attachments revision as a positive whole number.</string>
+    <string name="pos_workflow_enter_the_parent_s_current_attachmen_23ac79_en">Enter the parent's current attachments revision as a positive whole number.</string>
     <string name="pos_workflow_enter_the_parent_s_current_attachmen_23ac79_ar">أدخل مراجعة مرفقات الأصل الأب الحالية كعدد صحيح موجب.</string>
     <string name="pos_workflow_enter_the_exact_original_id_this_new_en">Enter the exact original ID this new correction refers to.</string>
     <string name="pos_workflow_enter_the_exact_original_id_this_new_ar">أدخل معرف الأصل الدقيق الذي يشير إليه هذا التصحيح الجديد.</string>

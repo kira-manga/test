@@ -304,6 +304,7 @@ public class DesktopSetupIpcServer(
             "reconnectOriginalLocalClient" -> s.reconnectOriginalLocalClient()
             "recoverOriginalLocalClientWrites" -> s.recoverOriginalLocalClientWrites()
             "openEmployeeEnrollment" -> s.openEmployeeEnrollment()
+            "closeEmployeeEnrollment" -> s.closeEmployeeEnrollment()
             "beginEmployeeEnrollment" -> s.beginEmployeeEnrollment()
             "openEmployeePolicies" -> s.openEmployeePolicies()
             "closeEmployeePolicies" -> s.closeEmployeePolicies()
@@ -458,7 +459,7 @@ public class DesktopSetupIpcServer(
         val NO_ARGUMENT: Set<String> = setOf("chooseNewLocalCompany", "inspectOriginalCompany", "resumeOriginalCompany",
             "inspectOriginalInstallation", "prepareOriginalNativeTarget", "openOriginalFirstAccount",
             "resumeOriginalInstallationAcknowledgement", "enrollOriginalLocalClient", "continueOriginalLocalClientEnrollment",
-            "reconnectOriginalLocalClient", "recoverOriginalLocalClientWrites", "openEmployeeEnrollment", "beginEmployeeEnrollment",
+            "reconnectOriginalLocalClient", "recoverOriginalLocalClientWrites", "openEmployeeEnrollment", "closeEmployeeEnrollment", "beginEmployeeEnrollment",
             "openEmployeePolicies", "closeEmployeePolicies", "beginEmployeePolicy", "openDeviceAdmissions", "closeDeviceAdmissions",
             "openFreshDevicePairing", "beginFreshDevicePairing", "closeFreshDevicePairing", "stopLanPairingCourier",
             "reopenOperationalMasterForLanHost", "refreshLanAttachment",

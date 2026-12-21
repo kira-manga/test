@@ -191,6 +191,7 @@ class ZeroHardcodedUiStringsTest {
         val entries = LinkedHashMap<String, String>()
         val duplicates = mutableListOf<String>()
         val emptyValues = mutableListOf<String>()
+        val escapedQuotes = mutableListOf<String>()
         for (xmlFile in xmlFiles) {
             val doc = factory.newDocumentBuilder().parse(xmlFile)
             val nodes = doc.getElementsByTagName("string")
@@ -204,11 +205,19 @@ class ZeroHardcodedUiStringsTest {
                 if (value.isEmpty()) {
                     emptyValues += "${xmlFile.name}:$name"
                 }
+                if (value.contains("\\'") || value.contains("\\\"")) {
+                    escapedQuotes += "${xmlFile.name}:$name -> ${value.take(80)}"
+                }
             }
         }
 
         assertTrue(duplicates.isEmpty(), "Duplicate XML string keys found: ${duplicates.take(20)}")
         assertTrue(emptyValues.isEmpty(), "Empty XML string values found: ${emptyValues.take(20)}")
+        assertTrue(
+            escapedQuotes.isEmpty(),
+            "Compose Multiplatform XML strings must not contain Android-style \\' or \\\" escapes " +
+                "(Compose renders the backslash literally): ${escapedQuotes.take(20)}",
+        )
 
         val missingPairs = mutableListOf<String>()
         for (key in entries.keys) {

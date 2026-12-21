@@ -101,6 +101,10 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             modifier = Modifier.fillMaxWidth().touchTarget()) {
                             Text(posText(Res.string.pos_admin_refresh_en, Res.string.pos_admin_refresh_ar))
                         }
+                        OutlinedButton(onClick = controller::closeEmployeeEnrollment, enabled = view.work == null,
+                            modifier = Modifier.touchTarget()) {
+                            Text(posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar))
+                        }
                     } else {
                         ExpandableDetailsSection(posText(Res.string.pos_setup_request_details_en, Res.string.pos_setup_request_details_ar)) {
                             ScopeDetails(selected.scope)
@@ -202,6 +206,13 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         onClick = { controller.inspectEmployeeEnrollment(selected.originalRequestId) }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Text(posText(Res.string.pos_setup_inspect_recover_only_this_original_en, Res.string.pos_setup_inspect_recover_only_this_original_ar))
+                    }
+                    if (selected != null) OutlinedButton(
+                        onClick = controller::closeEmployeeEnrollment,
+                        enabled = view.work == null,
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar))
                     }
                 }
                         }
