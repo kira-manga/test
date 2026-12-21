@@ -267,6 +267,10 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     poll_idx = 0
     while time.monotonic() < deadline:
         poll_idx += 1
+        if ui.find_node("Understood", timeout_ms=400, scroll_attempts=0):
+            ui.screenshot("01_onboarding", "ios_foreground_master_notice", "iOS Foreground-only local Master disclosure notice")
+            safe_click_any(ui, ["Understood"], timeout_ms=4000, scroll_attempts=0, exact_only=True)
+            time.sleep(0.6)
         if ui.find_node("Store Ready", timeout_ms=1500, scroll_attempts=0) or \
            ui.find_node("Open Counter Checkout", timeout_ms=800, scroll_attempts=0) or \
            ui.find_node("Open Master Admin", timeout_ms=800, scroll_attempts=0) or \
@@ -419,9 +423,10 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
             b = node.get("bounds") or {}
             cx = int(b["x"] + b["width"] / 2.0) if b.get("width", 0) > 0 else -1
             cy = int(b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else -1
-            if 10 <= cx <= ui.width - 10 and 80 <= cy <= 260:
+            # Match either top tab strip (y=80..260) OR UXM CompactBottomBar (y=height-125..height-10)
+            if 10 <= cx <= ui.width - 10 and (80 <= cy <= 260 or (ui.height - 125 <= cy <= ui.height - 10)):
                 ui.cmd("pointer.click", {"x": cx, "y": cy})
-                time.sleep(0.5)
+                time.sleep(0.55)
                 return label
             try:
                 ui._bring_onscreen_and_click(label, timeout_ms=2000, scroll_attempts=0, exact_only=True)
@@ -433,6 +438,22 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
     hit = _try_click_visible_tab()
     if hit:
         return hit
+
+    # UXM CompactBottomBar: overflow destinations (People, Devices, Stock, Reports, etc.) live in "More" / "المزيد".
+    more_label = "المزيد" if rtl else "More"
+    more_node = ui.find_node(more_label, timeout_ms=1000, scroll_attempts=0, exact_only=True)
+    if more_node:
+        mb = (more_node.get("node") or {}).get("bounds") or {}
+        if mb.get("width", 0) > 0 and mb.get("height", 0) > 0:
+            ui.cmd("pointer.click", {"x": int(mb["x"] + mb["width"] / 2.0), "y": int(mb["y"] + mb["height"] / 2.0)})
+            time.sleep(0.7)
+            picked = safe_click_any(ui, candidates, timeout_ms=3000, scroll_attempts=2, exact_only=True)
+            if picked:
+                time.sleep(0.5)
+                return picked
+            # Dismiss More sheet if target was not in it
+            ui.cmd("pointer.click", {"x": ui.width // 2, "y": 140}, check=False)
+            time.sleep(0.4)
     tab_y = max(130, min(int(ui.height * 0.176), 175))
     for anchor in ("Sell", "Orders", "Cash drawer", "Stock", "Devices", "Catalog & prices", "Reports", "بيع", "الطلبات", "درج النقدية"):
         found = ui.find_node(anchor, timeout_ms=600, scroll_attempts=0, exact_only=True)
@@ -694,28 +715,28 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         ar_tour = (
-            ("بيع", "cashier_register_ar_rtl"),
-            ("الطلبات", "orders_ar_rtl"),
-            ("درج النقدية", "drawer_ar_rtl"),
-            ("الأصناف والأسعار", "catalog_ar_rtl"),
-            ("الأفراد والصلاحيات", "people_roles_ar_rtl"),
-            ("الأجهزة", "devices_peripherals_ar_rtl"),
+            (["بيع"], "cashier_register_ar_rtl"),
+            (["الطلبات"], "orders_ar_rtl"),
+            (["الدرج", "درج النقدية"], "drawer_ar_rtl"),
+            (["الأصناف", "الأصناف والأسعار"], "catalog_ar_rtl"),
+            (["الأفراد والصلاحيات", "الأفراد"], "people_roles_ar_rtl"),
+            (["الأجهزة"], "devices_peripherals_ar_rtl"),
         ) if ui.platform == "ios" else (
-            ("بيع", "cashier_register_ar_rtl"),
-            ("الطلبات", "orders_ar_rtl"),
-            ("درج النقدية", "drawer_ar_rtl"),
-            ("المخزون", "stock_ar_rtl"),
-            ("التقارير", "reports_ar_rtl"),
-            ("الأصناف والأسعار", "catalog_ar_rtl"),
-            ("الأفراد والصلاحيات", "people_roles_ar_rtl"),
-            ("المشتريات", "purchasing_ar_rtl"),
-            ("الأجهزة", "devices_peripherals_ar_rtl"),
+            (["بيع"], "cashier_register_ar_rtl"),
+            (["الطلبات"], "orders_ar_rtl"),
+            (["درج النقدية", "الدرج"], "drawer_ar_rtl"),
+            (["المخزون"], "stock_ar_rtl"),
+            (["التقارير"], "reports_ar_rtl"),
+            (["الأصناف والأسعار", "الأصناف"], "catalog_ar_rtl"),
+            (["الأفراد والصلاحيات", "الأفراد"], "people_roles_ar_rtl"),
+            (["المشتريات", "الشراء"], "purchasing_ar_rtl"),
+            (["الأجهزة"], "devices_peripherals_ar_rtl"),
         )
-        for ar_label, slug in ar_tour:
-            if _click_workspace_tab(ui, [ar_label], rtl=True):
+        for ar_labels, slug in ar_tour:
+            if _click_workspace_tab(ui, ar_labels, rtl=True):
                 time.sleep(0.8)
                 _wait_until_settled(ui, timeout_s=8.0)
-                ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_label}")
+                ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_labels[0]}")
         # On Android, also capture genuine compact phone viewport (411dp x 731dp @ 420dpi) in BOTH AR RTL & EN LTR!
         if ui.platform == "android" and ui.device:
             adb = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
