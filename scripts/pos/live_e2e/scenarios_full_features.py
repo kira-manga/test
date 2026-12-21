@@ -733,8 +733,8 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                         time.sleep(0.5)
 
     # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces using exact strings.xml AR labels!
-    # On macOS AXUIElement, contentDescriptionText="Language" overrides visible text "العربية", so match both.
-    if safe_click_any(ui, ["العربية", "Language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
+    # On macOS AXUIElement, contentDescriptionText="Change language" overrides visible text "العربية", so match both.
+    if safe_click_any(ui, ["العربية", "Change language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         ar_tour = (
@@ -794,7 +794,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
                 time.sleep(1.5)
         else:
             # Toggle back to English
-            safe_click_any(ui, ["English", "اللغة", "Language", "Switch language"], timeout_ms=4000, scroll_attempts=3)
+            safe_click_any(ui, ["English", "تغيير اللغة", "Change language", "Switch language"], timeout_ms=4000, scroll_attempts=3)
             time.sleep(0.8)
 
 
