@@ -559,10 +559,8 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
         time.sleep(4.5)
-        for token in ("Could not", "refused", "failed", "unreachable", "timed out", "error"):
-            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
-                break
-        ui.scroll_down()
+        ui.find_node("Failed before dispatch", timeout_ms=2500, scroll_attempts=4, direction="down") or \
+            ui.find_node("Failed before dispatch", timeout_ms=1500, scroll_attempts=4, direction="up")
         time.sleep(0.3)
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("19999", "9100", scroll_attempts=12, direction="up", exact_only=True)
@@ -591,9 +589,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
         time.sleep(4.5)
-        for token in ("Could not", "refused", "failed", "unreachable", "timed out"):
-            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
-                break
+        ui.find_node("Failed before dispatch", timeout_ms=2500, scroll_attempts=4, direction="down") or \
+            ui.find_node("Failed before dispatch", timeout_ms=1500, scroll_attempts=4, direction="up")
+        time.sleep(0.3)
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui._bring_onscreen_and_click("Port", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
         ui.cmd("key.combo", {"keys": ["Control_L", "a"]}, check=False)
@@ -608,9 +606,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
         time.sleep(4.5)
-        for token in ("Could not", "refused", "failed", "unreachable", "timed out"):
-            if ui.find_node(token, timeout_ms=800, scroll_attempts=4, direction="down"):
-                break
+        ui.find_node("Failed before dispatch", timeout_ms=2500, scroll_attempts=4, direction="down") or \
+            ui.find_node("Failed before dispatch", timeout_ms=1500, scroll_attempts=4, direction="up")
+        time.sleep(0.3)
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
@@ -665,18 +663,22 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
             _wait_until_settled(ui, timeout_s=15.0)
             time.sleep(0.4)
             ui.screenshot(feature, slug, caption)
-            # Inside Catalog, capture the simplified everyday "Add new product" 5-field form (Gap #3 closure)
+            # Inside Catalog, click "Add product" to open the publication card, wait for drafts load,
+            # then click "Add new product" to open the settled 5-field everyday form (Gap #3 closure).
             if "Catalog & prices" in nav_labels:
                 _wait_until_settled(ui, timeout_s=15.0)
-                if safe_click_any(ui, ["Add new product", "+ Add new product"], timeout_ms=5000, scroll_attempts=8, exact_only=True):
+                if safe_click_any(ui, ["Add product", "Product & Barcode"], timeout_ms=5000, scroll_attempts=6):
                     time.sleep(0.8)
-                    _wait_until_settled(ui, timeout_s=10.0)
-                    # Scroll to reveal the 5-field everyday form + Unit/Tax presets
-                    ui.find_node("Barcode (optional)", timeout_ms=3000, scroll_attempts=4, direction="down")
-                    time.sleep(0.4)
-                    ui.screenshot("03_catalog", "catalog_add_product_simple_en", "Simplified 5-field Add Product form with Unit/Tax presets (EN)")
-                    safe_click_any(ui, ["Cancel", "Close"], timeout_ms=3000, scroll_attempts=6)
+                    _wait_until_settled(ui, timeout_s=15.0)
                     time.sleep(0.5)
+                    if safe_click_any(ui, ["Add new product", "+ Add new product"], timeout_ms=5000, scroll_attempts=6):
+                        time.sleep(0.8)
+                        _wait_until_settled(ui, timeout_s=10.0)
+                        ui.find_node("Barcode (optional)", timeout_ms=3000, scroll_attempts=5, direction="down")
+                        time.sleep(0.4)
+                        ui.screenshot("03_catalog", "catalog_add_product_simple_en", "Simplified 5-field Add Product form with Unit/Tax presets (EN)")
+                        safe_click_any(ui, ["Cancel", "Close"], timeout_ms=3000, scroll_attempts=6)
+                        time.sleep(0.5)
             # Inside People, click "Open employee" to capture the real loaded Role Preset Permissions Editor (Gap #2 closure)
             if "People & access" in nav_labels:
                 if safe_click_any(ui, ["Open employee"], timeout_ms=5000, scroll_attempts=6):
