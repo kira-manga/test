@@ -853,7 +853,18 @@ class PosLiveUiSession:
         )
 
     def scroll_down(self, multiplier: int = 1) -> None:
-        if self.platform in ("android", "ios"):
+        if self.platform == "ios":
+            # Keep drag start strictly above the iOS software keyboard (y >= 530 on 402x874)
+            # so scroll_down always scrolls the Compose LazyColumn even while a text field is focused.
+            cx = max(100, self.width // 2)
+            y1 = int(self.height * 0.48)
+            y2 = int(self.height * 0.22)
+            self.cmd(
+                "pointer.drag",
+                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                check=False,
+            )
+        elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.72)
             y2 = int(self.height * 0.28)
@@ -887,7 +898,16 @@ class PosLiveUiSession:
             self.cmd("pointer.scroll", {"x": cx, "y": cy, "dy": dy}, check=False)
 
     def scroll_up(self, multiplier: int = 1) -> None:
-        if self.platform in ("android", "ios"):
+        if self.platform == "ios":
+            cx = max(100, self.width // 2)
+            y1 = int(self.height * 0.22)
+            y2 = int(self.height * 0.48)
+            self.cmd(
+                "pointer.drag",
+                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                check=False,
+            )
+        elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.28)
             y2 = int(self.height * 0.72)
