@@ -171,13 +171,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     )
     for field_label, val in company_fields:
         if ui.platform == "ios" and field_label == "Company head login":
-            # Tap the keyboard 'next' button (ImeAction.Next) or scroll above keyboard so
-            # Company head login scrolls into the visible area above the iOS software keyboard.
-            if not ui.find_node(field_label, timeout_ms=1000, scroll_attempts=0, prefer_editable=True):
-                safe_click_any(ui, ["next"], timeout_ms=1200, scroll_attempts=0, exact_only=True)
-                time.sleep(0.5)
-                ui.scroll_down()
-                time.sleep(0.4)
+            # Scroll above the iOS software keyboard so Company head login is visible immediately.
+            ui.scroll_down()
+            time.sleep(0.35)
         ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
     if ui.platform == "ios":
         # Scroll down above the keyboard so Continue is cleanly visible before tapping it.

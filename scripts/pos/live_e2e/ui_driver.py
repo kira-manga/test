@@ -704,8 +704,8 @@ class PosLiveUiSession:
             time.sleep(0.5)
         # Tap label_contains again to pop open the native iOS edit callout ('Select All' / 'Paste').
         for _ in range(2):
-            if self.find_node("Paste", timeout_ms=900, scroll_attempts=0, exact_only=True) or \
-               self.find_node("Select All", timeout_ms=500, scroll_attempts=0, exact_only=True):
+            if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
+               self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
                 break
             self._bring_onscreen_and_click(
                 label_contains,
@@ -713,12 +713,12 @@ class PosLiveUiSession:
                 scroll_attempts=0,
                 prefer_editable=True,
             )
-            time.sleep(0.55)
-        sel_all = self.find_node("Select All", timeout_ms=1200, scroll_attempts=0, exact_only=True)
+            time.sleep(0.35)
+        sel_all = self.find_node("Select All", timeout_ms=800, scroll_attempts=0, exact_only=True)
         if sel_all:
             self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
-            time.sleep(0.5)
-        paste = self.find_node("Paste", timeout_ms=2000, scroll_attempts=0, exact_only=True)
+            time.sleep(0.35)
+        paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if not paste:
             self._bring_onscreen_and_click(
                 label_contains,
@@ -726,11 +726,11 @@ class PosLiveUiSession:
                 scroll_attempts=0,
                 prefer_editable=True,
             )
-            time.sleep(0.55)
-            paste = self.find_node("Paste", timeout_ms=2000, scroll_attempts=0, exact_only=True)
+            time.sleep(0.35)
+            paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if paste:
             self.cmd("element.click", self._click_params(paste["snapshot_id"], paste["node"]["id"]), check=False)
-            time.sleep(0.5)
+            time.sleep(0.35)
             return True
         return False
 
