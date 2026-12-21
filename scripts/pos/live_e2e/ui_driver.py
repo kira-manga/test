@@ -669,20 +669,43 @@ class PosLiveUiSession:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
-    def _ios_pbcopy_paste(self, value: str, label_contains: str) -> None:
-        """Copy exact text to the iOS Simulator pasteboard and paste via the native iOS Select All -> Paste callout."""
+    def _ios_field_has_value(self, label_contains: str, value: str) -> bool:
+        """Verify that the specific iOS textbox for label_contains contains value."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        nodes = snap.get("nodes") or []
+        probe = value.strip()
+        lbl = label_contains.strip()
+        for n in nodes:
+            if not self._is_editable_node(n):
+                continue
+            combined = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
+            if lbl in combined and probe in combined:
+                return True
+        return False
+
+    def _ios_pbcopy_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
+        """Copy exact text to iOS Simulator pasteboard and paste via native iOS Select All -> Paste callout."""
         if not self.device:
-            return
+            return False
         subprocess.run(
             ["xcrun", "simctl", "pbcopy", self.device],
             input=value.encode("utf-8"),
             check=False,
         )
-        time.sleep(0.25)
-        # Tap the field up to twice until the native iOS edit callout ('Select All' / 'Paste') opens.
+        time.sleep(0.2)
+        # Always focus label_contains first if not guaranteed already focused.
+        if not already_focused:
+            self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=5000,
+                scroll_attempts=4,
+                prefer_editable=True,
+            )
+            time.sleep(0.5)
+        # Tap label_contains again to pop open the native iOS edit callout ('Select All' / 'Paste').
         for _ in range(2):
-            if self.find_node("Paste", timeout_ms=1000, scroll_attempts=0, exact_only=True) or \
-               self.find_node("Select All", timeout_ms=600, scroll_attempts=0, exact_only=True):
+            if self.find_node("Paste", timeout_ms=900, scroll_attempts=0, exact_only=True) or \
+               self.find_node("Select All", timeout_ms=500, scroll_attempts=0, exact_only=True):
                 break
             self._bring_onscreen_and_click(
                 label_contains,
@@ -690,12 +713,12 @@ class PosLiveUiSession:
                 scroll_attempts=0,
                 prefer_editable=True,
             )
-            time.sleep(0.6)
-        sel_all = self.find_node("Select All", timeout_ms=1500, scroll_attempts=0, exact_only=True)
+            time.sleep(0.55)
+        sel_all = self.find_node("Select All", timeout_ms=1200, scroll_attempts=0, exact_only=True)
         if sel_all:
             self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
-            time.sleep(0.6)
-        paste = self.find_node("Paste", timeout_ms=2500, scroll_attempts=0, exact_only=True)
+            time.sleep(0.5)
+        paste = self.find_node("Paste", timeout_ms=2000, scroll_attempts=0, exact_only=True)
         if not paste:
             self._bring_onscreen_and_click(
                 label_contains,
@@ -703,17 +726,13 @@ class PosLiveUiSession:
                 scroll_attempts=0,
                 prefer_editable=True,
             )
-            time.sleep(0.6)
-            paste = self.find_node("Paste", timeout_ms=2500, scroll_attempts=0, exact_only=True)
+            time.sleep(0.55)
+            paste = self.find_node("Paste", timeout_ms=2000, scroll_attempts=0, exact_only=True)
         if paste:
             self.cmd("element.click", self._click_params(paste["snapshot_id"], paste["node"]["id"]), check=False)
-            time.sleep(0.6)
-        else:
-            # Fallback to Cmd+A -> Cmd+V if callout did not appear
-            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-            time.sleep(0.15)
-            self.cmd("key.combo", {"keys": ["Meta", "v"]}, check=False)
-            time.sleep(0.45)
+            time.sleep(0.5)
+            return True
+        return False
 
     def fill_field(
         self,
@@ -734,14 +753,24 @@ class PosLiveUiSession:
             prefer_editable=True,
         )
         if self.platform == "ios":
+            # Prefer atomic simctl pbcopy + native iOS Paste callout so multi-char fields
+            # (like login inputs with live validation supportingText) never drop keystrokes!
+            time.sleep(0.45)
+            pasted = self._ios_pbcopy_paste(value, label_contains, already_focused=True)
+            if pasted and self._ios_field_has_value(label_contains, value):
+                return
+            if self.find_node(value.strip(), timeout_ms=1000, scroll_attempts=0):
+                return
+            print(f"[ios] fill_field Paste fallback -> text.insert for {label_contains!r}", flush=True)
+            self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=5000,
+                scroll_attempts=2,
+                direction=direction,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
             self._enter_focused_text(value, replace=replace)
-            probe = value.strip()
-            matched = bool(probe and self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
-            if probe and not matched:
-                print(f"[ios] fill_field verify missed {probe!r} for {label_contains!r}; pasting via native iOS callout", flush=True)
-                self._ios_pbcopy_paste(value, label_contains)
-                matched2 = bool(self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
-                print(f"[ios] fill_field after native iOS Paste {label_contains!r} matched={matched2}", flush=True)
             return
         self._enter_focused_text(value, replace=replace)
 

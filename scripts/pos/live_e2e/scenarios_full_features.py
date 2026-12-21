@@ -168,11 +168,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     for field_label, val in company_fields:
         ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
     if ui.platform == "ios":
-        # Re-verify all 5 fields before Continue; repair any field cleared by focus transition.
+        # Re-verify each specific field owns its exact value before clicking Continue.
         for field_label, val in company_fields:
-            if not ui.find_node(val, timeout_ms=1000, scroll_attempts=0):
+            if not ui._ios_field_has_value(field_label, val):
                 print(f"[ios] Re-filling {field_label!r} before Continue via native Paste", flush=True)
-                ui._ios_pbcopy_paste(val, field_label)
+                ui._ios_pbcopy_paste(val, field_label, already_focused=False)
 
     ui.screenshot("01_onboarding", "create_company_filled", "Filled company & head form")
     ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
