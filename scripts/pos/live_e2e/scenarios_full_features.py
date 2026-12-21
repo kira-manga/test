@@ -165,11 +165,14 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ("Company head name", creds["head_name"]),
         ("Company head login", creds["head_login"]),
     )
-    for field_label, val in company_fields:
+    # On iOS (402x874), fill bottom-to-top so lower fields (Company head login y=612,
+    # Company head name y=533) are focused BEFORE any upper field opens an input session!
+    ordered_fields = tuple(reversed(company_fields)) if ui.platform == "ios" else company_fields
+    for field_label, val in ordered_fields:
         ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
     if ui.platform == "ios":
         # Re-verify all 5 fields before Continue; repair any field cleared by focus transition.
-        for field_label, val in company_fields:
+        for field_label, val in ordered_fields:
             if not ui.find_node(val, timeout_ms=1000, scroll_attempts=0):
                 print(f"[ios] Re-filling {field_label!r} before Continue", flush=True)
                 ui.fill_field(field_label, val, scroll_attempts=3, replace=True)

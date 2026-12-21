@@ -709,9 +709,10 @@ class PosLiveUiSession:
             probe = value.strip()
             matched = bool(probe and self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
             if probe and not matched:
+                meaningful = [ln for ln in self.dump_tree_text(max_nodes=400) if ln not in ("group", "scrollarea")][:25]
                 print(
                     f"[ios] fill_field verify missed {probe!r} for {label_contains!r}; "
-                    f"tree={self.dump_tree_text(max_nodes=40)[:18]}; trying pbcopy+Cmd+V",
+                    f"nodes={meaningful}; trying pbcopy+Cmd+V",
                     flush=True,
                 )
                 self._bring_onscreen_and_click(
@@ -725,9 +726,10 @@ class PosLiveUiSession:
                 time.sleep(0.8)
                 self._ios_pbcopy_paste(value)
                 matched2 = bool(self.find_node(probe, timeout_ms=1500, scroll_attempts=0))
+                meaningful2 = [ln for ln in self.dump_tree_text(max_nodes=400) if ln not in ("group", "scrollarea")][:25]
                 print(
                     f"[ios] fill_field after pbcopy+Cmd+V {label_contains!r} matched={matched2} "
-                    f"tree={self.dump_tree_text(max_nodes=40)[:18]}",
+                    f"nodes={meaningful2}",
                     flush=True,
                 )
             return
