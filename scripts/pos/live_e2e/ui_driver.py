@@ -451,8 +451,19 @@ class PosLiveUiSession:
             return bool(node.get("visible", True))
         cy = b["y"] + b["height"] / 2.0
         role = str(node.get("role") or "").lower()
-        is_header_clipped = self.platform in ("windows", "macos") and (
-            role in ("textbox", "text", "edittext", "password") or b.get("height", 0) < 32
+        node_text = " ".join(str(node.get(k) or "") for k in ("name", "label", "text", "value"))
+        is_sticky_header = any(
+            hdr in node_text
+            for hdr in (
+                "العربية", "English", "Sign out", "تسجيل الخروج",
+                "Lock now", "القفل الآن", "Device choices", "Back to device choices",
+                "Lock setup", "Review setup again", "Switch language", "تغيير اللغة",
+            )
+        )
+        is_header_clipped = (
+            self.platform in ("windows", "macos")
+            and not is_sticky_header
+            and (role in ("textbox", "text", "edittext", "password") or b.get("height", 0) < 32)
         )
         if is_header_clipped:
             top_margin = 125
@@ -460,16 +471,7 @@ class PosLiveUiSession:
             # On iPhone (402x874), TopAppBar (y=60..124, containing 'العربية'/Lock/Sign out)
             # and the Workspace Tab LazyRow (y=124..186) are sticky overlays above scrollable content.
             # Keep body controls below y=200 so taps never accidentally hit 'العربية' or tabs!
-            node_text = " ".join(str(node.get(k) or "") for k in ("name", "label", "text", "value"))
-            is_ios_sticky_header = any(
-                hdr in node_text
-                for hdr in (
-                    "العربية", "English", "Sign out", "تسجيل الخروج",
-                    "Lock now", "القفل الآن", "Device choices", "Back to device choices",
-                    "Lock setup", "Review setup again", "Switch language", "تغيير اللغة",
-                )
-            )
-            top_margin = 55 if is_ios_sticky_header else 200
+            top_margin = 55 if is_sticky_header else 200
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
         bottom_margin = 110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55))
