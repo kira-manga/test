@@ -225,11 +225,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         time.sleep(0.15)
     safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
 
-    # Add Manager (3 grants), Inventory (10 grants, including CATALOG_ACTIVATE), and Cashier (15 grants, No ceiling)
+    # Add Manager (3 grants), Cashier (15 grants, No ceiling), and Inventory (9 new grants, No ceiling, including CATALOG_ACTIVATE)
     grant_presets = [
         ("Manager", False, "Add 3 grants"),
-        ("Inventory", False, "Add 10 grants"),
         ("Cashier", True, "Add 15 grants"),
+        ("Inventory", True, "Add 9 grants"),
     ]
     for idx, (preset_label, needs_ceiling, add_btn_substr) in enumerate(grant_presets):
         clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="down", exact_only=True)
