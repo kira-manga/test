@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ukkera POS — Live Cross-Platform Screens & Verification Report</title>
+<title>Ukkera POS — UXM-2.1 Live 5-OS Screens &amp; Verification Gallery</title>
 <style>
   :root {
     --bg: #0b1116;
@@ -12,8 +12,8 @@
     --border: #253442;
     --text: #e8eff5;
     --muted: #8fa3b5;
-    --accent: #10b981;
-    --accent-dark: #0e6b47;
+    --accent: #00a699;
+    --accent-dark: #215968;
     --warn: #f59e0b;
     --info: #38bdf8;
   }
@@ -26,7 +26,7 @@
     line-height: 1.5;
   }
   header {
-    background: linear-gradient(135deg, #0d211b 0%, #101923 65%, #121a22 100%);
+    background: linear-gradient(135deg, #0b2626 0%, #101923 65%, #121a22 100%);
     border-bottom: 1px solid var(--border);
     padding: 28px 24px 24px;
   }
@@ -36,9 +36,9 @@
   .subtitle { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .pill {
-    background: rgba(16,185,129,0.12);
-    border: 1px solid rgba(16,185,129,0.35);
-    color: #6ee7b7;
+    background: rgba(0,166,153,0.14);
+    border: 1px solid rgba(0,166,153,0.40);
+    color: #5eead4;
     padding: 4px 10px;
     border-radius: 999px;
     font-size: 12px;
@@ -46,8 +46,6 @@
   }
   .pill.neutral { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
   main { padding: 24px; }
-
-  /* Status comparison cards */
   .split {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -66,8 +64,6 @@
   .panel ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
   .panel li { margin: 6px 0; color: #d5e0ea; }
   .panel li strong { color: #fff; }
-
-  /* Toolbar */
   .toolbar {
     position: sticky;
     top: 0;
@@ -99,7 +95,7 @@
     margin-top: 10px;
     align-items: center;
   }
-  input[type="search"], select {
+  input[type=search], select {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
@@ -107,23 +103,20 @@
     padding: 8px 12px;
     font-size: 13px;
   }
-  input[type="search"] { min-width: 260px; flex: 1; max-width: 420px; }
+  input[type=search] { min-width: 280px; flex: 1; max-width: 440px; }
   select { max-width: 420px; }
-  .count-info { color: var(--muted); font-size: 13px; margin-left: auto; }
-
-  /* Android notice */
+  .count-info { color: var(--muted); font-size: 12.5px; margin-left: auto; }
   .notice {
     display: none;
-    background: rgba(56,189,248,0.09);
-    border: 1px solid rgba(56,189,248,0.35);
+    background: rgba(0,166,153,0.10);
+    border: 1px solid rgba(0,166,153,0.35);
     border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 20px;
-    font-size: 14px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: #d5f5f2;
   }
   .notice.show { display: block; }
-
-  /* Gallery Grid */
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -147,54 +140,42 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    position: relative;
+    border-bottom: 1px solid var(--border);
   }
   .thumb-box img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    display: block;
   }
-  .card-body { padding: 11px 13px; flex: 1; display: flex; flex-direction: column; gap: 5px; }
-  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .card-body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 6px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .badge {
     font-size: 10.5px;
     font-weight: 700;
     padding: 2px 7px;
-    border-radius: 5px;
-    background: rgba(16,185,129,0.16);
-    color: #6ee7b7;
-    text-transform: uppercase;
+    border-radius: 999px;
+    background: rgba(0,166,153,0.16);
+    color: #5eead4;
+    border: 1px solid rgba(0,166,153,0.35);
   }
-  .badge.e2e { background: rgba(56,189,248,0.16); color: #7dd3fc; }
-  .badge.cross { background: rgba(168,85,247,0.18); color: #d8b4fe; }
+  .badge.e2e { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.3); }
+  .badge.cross { background: rgba(168,85,247,0.16); color: #d8b4fe; border-color: rgba(168,85,247,0.32); }
   .run-link { font-size: 11px; color: var(--muted); text-decoration: none; }
   .run-link:hover { color: var(--info); text-decoration: underline; }
-  .card-title { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
   .card-group { font-size: 11.5px; color: var(--muted); }
-
-  /* Lightbox */
   .lightbox {
     display: none;
     position: fixed;
     inset: 0;
+    background: rgba(5,9,13,0.95);
     z-index: 100;
-    background: rgba(4,7,10,0.94);
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    padding: 16px 20px;
+    gap: 12px;
   }
   .lightbox.open { display: flex; }
-  .lb-bar {
-    width: 100%;
-    max-width: 1320px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+  .lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .lb-caption { font-size: 15px; font-weight: 600; }
   .lb-sub { font-size: 12px; color: var(--muted); }
   .lb-btns { display: flex; gap: 8px; }
@@ -225,15 +206,13 @@
     border: 1px solid var(--border);
     background: #000;
   }
-
-  /* Installers table */
   .section-title { margin: 34px 0 12px; font-size: 19px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border-radius: 10px; overflow: hidden; }
   th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; }
   th { background: var(--surface-2); color: #cbd5e1; }
   td a { color: var(--info); text-decoration: none; }
   td a:hover { text-decoration: underline; }
-  .ok { color: var(--accent); font-weight: 700; }
+  .ok { color: #34d399; font-weight: 700; }
   code { background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 </style>
 </head>
@@ -242,16 +221,18 @@
   <div class="wrap">
     <div class="hero-top">
       <div>
-        <h1>Ukkera POS — Live Screens &amp; Verification Gallery</h1>
-        <p class="subtitle">Real live screenshots captured on Windows, macOS, Linux, and iOS from promoted <code>ukkera/kmp-apps@main</code> (<code>172d1cb99</code>)</p>
+        <h1>Ukkera POS — Official UXM-2.1 5-OS Live Screens &amp; Verification Gallery</h1>
+        <p class="subtitle">Real full-color live screenshots across Windows, macOS, Linux, Android (Tablet + Phone 411dp), and iOS from promoted <code>ukkera/kmp-apps@main</code> (<code>73bbfee52</code>, PR #807)</p>
       </div>
     </div>
     <div class="pills">
-      <span class="pill">11 / 11 Cross-OS &amp; 3-Way E2E GREEN</span>
-      <span class="pill">5 / 5 Standalone 13-Feature E2E GREEN</span>
-      <span class="pill">All 5 Platform Installers Built from 172d1cb99</span>
-      <span class="pill neutral">5-Way apps/pos Tree: 099751c9</span>
-      <span class="pill neutral">486 Verified Screens (FLAG_SECURE black frames excluded)</span>
+      <span class="pill">Official Ukkera UXM-2.1 Design System</span>
+      <span class="pill">5 / 5 OSes Visually Signed Off (gpt-6.3-astra high)</span>
+      <span class="pill">All 3 Desktop UX Gaps Closed</span>
+      <span class="pill">Real Android Tablet + Phone 411dp Pixels</span>
+      <span class="pill">Android FLAG_SECURE 100% Active in Production</span>
+      <span class="pill neutral">5-Way apps/pos Tree: 9ba8149857</span>
+      <span class="pill neutral">455 Verified Screens</span>
     </div>
   </div>
 </header>
@@ -259,69 +240,61 @@
 <main class="wrap">
   <section class="split">
     <div class="panel pass">
-      <h2>✅ Exactly What IS Tested &amp; Verified Live</h2>
+      <h2>✅ Verified Live in Promoted <code>73bbfee52</code> (PR #807 + #809)</h2>
       <ul>
-        <li><strong>All 5 OS Builds &amp; Launch:</strong> Windows Unified Service MSI (with Firewall rule + Desktop shortcut), macOS ARM64 &amp; Intel x64 DMGs, Linux <code>.deb</code>/<code>.tar.gz</code>, Android APK (with ART Baseline Profile), iOS Release <code>.xcarchive</code> &amp; Simulator <code>.app</code>.</li>
-        <li><strong>Real-Device Crash Fixes Verified:</strong> Physical iPhone sandbox boot-session &amp; main-queue fix (PR #797), Android cold-start 1.76–2.25s with 0 watchdog crashes (PR #798), Windows <code>X</code> close button cleanly exits app in &lt;3.35s while background service stays running (PR #799).</li>
-        <li><strong>All 11/11 Cross-OS &amp; 3-Way LAN Pairs:</strong> <code>A→L</code>, <code>L→A</code>, <code>W→L</code>, <code>W→A</code>, <code>L→W</code>, <code>A→W</code>, <code>L→(W+A) 3-Way</code>, <code>A→M</code>, <code>W→M</code>, <code>M→A</code>, and <strong><code>L→iOS</code></strong> (zero-touch mDNS auto-connect PR #803 + iOS K/N LAN sign-in fix PR #805 + outage recovery + Arabic RTL).</li>
-        <li><strong>13-Feature Live POS Workflows (5/5 OSes):</strong> Onboarding, Staff Auth &amp; Role Grants, Catalog &amp; Pricing, Cart &amp; Checkout, Orders &amp; Returns, Cash Drawer (<code>ESC p</code>), TCP-9100 Thermal Receipt Printer (1,134 bytes verified), Barcode &amp; EAN-13 Scale Labels, Inventory &amp; Purchasing, Promotions, Reports, Training/Demo Isolation, Full Arabic RTL.</li>
-        <li><strong>Independent Security Audits:</strong> Every production PR (#797, #798, #799, #801, #803, #805) passed independent read-only Gemini 4 Neon security &amp; authority audit with 0 Critical/High/Medium findings.</li>
+        <li><strong>Official Ukkera UXM-2.1 Overhaul:</strong> Brand teal (<code>#00A699</code>) badges &amp; 3dp active rail bar, WCAG 2.2 AA primary CTA (<code>#215968</code>/<code>#FFFFFF</code> 7.80:1), native light <code>#FFFFFF</code> Sidebar &amp; Rail, modern <code>PosTopAppBar</code>, and two-tone WCAG 2.2 AA focus ring (<code>#00665E</code> + <code>#FFFFFF</code> halo, verified 5.18:1–6.44:1 in rendered pixels).</li>
+        <li><strong>All 3 Open Desktop UX Gaps Closed:</strong> Store Ready separation &amp; truthful status pills (<code>LAN Active</code> / <code>Master Ready</code> / <code>Checkout Ready</code>); People &amp; access employee-first directory + <code>+ Add Employee</code> above fold with collapsed roles/recovery; Catalog &amp; prices simplified 5-field <code>Add new product</code> form with Unit/Tax presets &amp; collapsed idle <code>Pending operations</code>.</li>
+        <li><strong>Real-Pixel 5-OS Visual QA Sign-Off:</strong> <code>gpt-6.3-astra (high)</code> inspected all <strong>180 fresh live screenshots</strong> across Windows, macOS, Linux, Android Tablet + Phone 411dp (EN + AR RTL non-truncated 5-tab bottom bar), and iOS (EN + all 7 AR RTL screens) — <strong>PASS WITH MINOR NOTES</strong> (0 light-mode visual blockers).</li>
+        <li><strong>Security &amp; Independent Audit:</strong> Independent <code>Gemini 4 Neon</code> v7 delta re-audit: <strong>PASS</strong> (0 Critical/High/Medium/Low). Fast JVM tests (<code>50733872686</code>), Platform Desktop+Android compile (<code>50733878059</code>), and Apple exact-source compile (<code>50733883960</code>): all green. <code>FLAG_SECURE</code> confirmed 100% active in <code>main</code> and final Android APK.</li>
+        <li><strong>11/11 Cross-OS &amp; 3-Way LAN Pairs + Live Hardware:</strong> TCP-9100 ESC/POS receipts, RJ-11 cash drawer kick, EAN-13 weighted barcode decoding, fail-closed unreachable printer handling, and full bilingual Arabic RTL mirroring.</li>
       </ul>
     </div>
     <div class="panel pending">
-      <h2>⏳ What Is NOT Tested Yet (Honest Scope)</h2>
+      <h2>⏳ Honest Remaining Scope (Separate Lanes)</h2>
       <ul>
-        <li><strong>Your Physical Devices (Owner Acceptance #61):</strong> Installing these new <code>172d1cb99</code> builds directly on your real iPhone (iOS 27), Huawei Android phone, Windows PC, and MacBook over your real home/store Wi-Fi router.</li>
-        <li><strong>Physical Peripherals:</strong> Real camera QR optical scanning (tested via live <code>UKK1-...</code> payload &amp; UI paste), real USB/Bluetooth/LAN thermal printer paper feed (tested via live TCP-9100 ESC/POS capture), physical RJ-11 cash drawer solenoid, and physical RS-232 weighing scale serial cable.</li>
-        <li><strong>Android Pixel Screenshots:</strong> Android's security <code>FLAG_SECURE</code> intentionally blacks out screen captures on live Android POS screens — Android flows were verified via UI accessibility tree + live network/RPC traffic, not pixel inspection.</li>
-        <li><strong>Desktop Master-Only Console UX Polish:</strong> On Desktop Master service mode, clicking <em>Open POS Register</em> opens the Master administration console (Catalog, People, Devices, Setup), while Counter Checkout runs on paired Client/Register stations. Adding a clearer label or direct counter route on Master-only Desktop + directory-based employee picker for policy edits remain UX polish items.</li>
-        <li><strong>Central Cloud Services (#11, #44–#47):</strong> Intentionally HELD per project rules until local owner acceptance is complete.</li>
+        <li><strong>Physical Devices &amp; Peripherals (Owner Acceptance #61):</strong> Installing these new <code>73bbfee52</code> installers on physical iPhone, Android phone, Windows PC, and MacBook with real camera QR scanning, thermal receipt paper, RJ-11 cash drawer solenoid, and serial weighing scale.</li>
+        <li><strong>Android Pixel Capture Disclosure:</strong> The 53 full-color Android screenshots shown in this gallery were captured on a temporary, disposable QA branch with <code>FLAG_SECURE</code> briefly toggled off solely for visual inspection. That temporary branch has been permanently deleted, and the final production Android APK (<code>50742552803</code>) ships with <code>FLAG_SECURE</code> 100% ON.</li>
+        <li><strong>Dark Mode &amp; Full Scored UXM Gate:</strong> Current release sign-off covers light-mode POS screens across all 5 OSes; dark mode remains a future phase.</li>
+        <li><strong>Central Cloud Services (#11, #44–#47):</strong> Held per project rules until local owner acceptance is complete.</li>
       </ul>
     </div>
   </section>
 
   <div class="toolbar">
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="latest">✨ Latest UI (64)</button>
-      <button class="tab" data-tab="windows">🪟 Windows (58)</button>
-      <button class="tab" data-tab="macos">🍎 macOS (47)</button>
-      <button class="tab" data-tab="ios">📱 iPhone / iOS (47)</button>
-      <button class="tab" data-tab="linux">🐧 Linux (53)</button>
-      <button class="tab" data-tab="android">🤖 Android (FLAG_SECURE)</button>
+      <button class="tab active" data-tab="latest">✨ UXM-2.1 Latest 5-OS (171)</button>
+      <button class="tab" data-tab="windows">🪟 Windows (31)</button>
+      <button class="tab" data-tab="macos">🍎 macOS (28)</button>
+      <button class="tab" data-tab="linux">🐧 Linux (29)</button>
+      <button class="tab" data-tab="android">🤖 Android Real Pixels (51)</button>
+      <button class="tab" data-tab="ios">📱 iPhone / iOS (35)</button>
       <button class="tab" data-tab="cross-os">🔗 Cross-OS &amp; 3-Way (281)</button>
-      <button class="tab" data-tab="all">All Screens (486)</button>
+      <button class="tab" data-tab="all">All Screens (455)</button>
     </div>
     <div class="controls">
-      <input type="search" id="search" placeholder="Filter screens (e.g. Arabic, QR, Register, Close, Recovery)...">
+      <input type="search" id="search" placeholder="Filter screens (e.g. Arabic, Phone, Catalog, People, Printer, Focus)...">
       <select id="groupFilter"><option value="">All groups / pairs</option></select>
       <span class="count-info" id="countInfo"></span>
     </div>
   </div>
 
   <div class="notice" id="androidNotice">
-    <strong>Why there are no Android UI pixels here:</strong> Ukkera POS intentionally sets Android <code>WindowManager.LayoutParams.FLAG_SECURE</code> to protect live store credentials, setup ceremonies, and financial screens from screen recording/capture.
-    <br><br>
-    <strong>What WAS live-tested on Android (and passed):</strong>
-    <ul style="margin:6px 0 0;padding-left:20px;">
-      <li>Cold-start stability with PR #798 ART Baseline Profile: <strong>1.76–2.25s launch, 0 watchdog crashes</strong> through full Company + Branch + First Account + Master activation (Run <a href="https://github.com/kira-manga/test/actions/runs/50602164877" target="_blank">50602164877</a>).</li>
-      <li>Standalone 13-feature E2E: <strong>13/13 PASS</strong> including TCP-9100 printer + drawer kick + RTL (Run <a href="https://github.com/kira-manga/test/actions/runs/50255845927" target="_blank">50255845927</a>).</li>
-      <li>Live Cross-OS &amp; 3-Way LAN Pairing &amp; Sign-In: <strong>6/6 Android pairs PASS</strong> (<code>A→L</code> 50327350504, <code>L→A</code> 50336507087, <code>W→A</code> 50406719290, <code>A→W</code> 50440475416, <code>L→(W+A) 3-Way</code> 50443054826, <code>A→M</code> 50501884720, <code>M→A</code> 50575475785).</li>
-    </ul>
+    <strong>Android Real-Pixel Visual QA Disclosure:</strong> These <strong>51 real full-color Android screenshots</strong> (Tablet EN + AR RTL and Phone 411dp EN + AR RTL) were captured on a temporary disposable branch (<code>test/android-pixel-qa-temp</code>, now permanently deleted) with <code>FLAG_SECURE</code> temporarily disabled strictly for visual QA inspection. Production <code>ukkera/kmp-apps@main</code> (<code>73bbfee52</code>) and the final downloadable Android APK (<code>50742552803</code>) keep <code>WindowManager.LayoutParams.FLAG_SECURE</code> <strong>100% ON</strong>.
   </div>
 
   <div class="grid" id="grid"></div>
 
-  <h2 class="section-title">📦 Final All-5-Platform Installers (Promoted <code>172d1cb99</code>)</h2>
+  <h2 class="section-title">📦 Final All-5-Platform Production Installers (Promoted <code>73bbfee52</code>)</h2>
   <table>
     <thead><tr><th>Platform</th><th>GitHub Actions Run</th><th>Artifact Name</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td>Windows — Unified Option A Service MSI (Service + Firewall + Desktop Shortcut)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50644213746" target="_blank">50644213746</a></td><td><code>pos-windows-fresh-service-test-msi-50644213746</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>macOS — Apple Silicon ARM64 &amp; Intel x64 DMGs</td><td><a href="https://github.com/kira-manga/test/actions/runs/50648585150" target="_blank">50648585150</a></td><td><code>pos-macos-dmg-arm64-50648585150-1</code> / <code>pos-macos-dmg-x64-50648585150-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>Linux x64 — <code>.deb</code> + <code>.tar.gz</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50642015492" target="_blank">50642015492</a></td><td><code>pos-linux-deb-x64-50642015492-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>Android — Fresh Signed APK (with ART Baseline Profile)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50642026980" target="_blank">50642026980</a></td><td><code>pos-android-fresh-apk-50642026980</code></td><td class="ok">APK SUCCESS</td></tr>
-      <tr><td>iOS — Physical iPhone/iPad Release <code>.xcarchive</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50650511680" target="_blank">50650511680</a></td><td><code>pos-ios-device-archive-50650511680-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>iOS — Entitled Simulator <code>.app</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50642011326" target="_blank">50642011326</a></td><td><code>pos-ios-simulator-app-50642011326-1</code></td><td class="ok">SUCCESS</td></tr>
-      <tr><td>30-Day Full E2E Visual Report ZIP (all 16 green runs)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50650605887" target="_blank">50650605887</a></td><td><code>ukkera-pos-live-e2e-visual-report-50650605887</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Windows — Unified Option A Service MSI (Service + Firewall + Desktop Shortcut)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50745398590" target="_blank">50745398590</a></td><td><code>pos-windows-fresh-service-test-msi-50745398590</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Windows — Base MSI (x64)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742547527" target="_blank">50742547527</a></td><td><code>pos-windows-msi-50742547527-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>macOS — Apple Silicon ARM64 &amp; Intel x64 DMGs</td><td><a href="https://github.com/kira-manga/test/actions/runs/50747637892" target="_blank">50747637892</a></td><td><code>pos-macos-dmg-arm64-50747637892-1</code> / <code>pos-macos-dmg-x64-50747637892-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Linux x64 — <code>.deb</code> + <code>.tar.gz</code> (with live desktop smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742542253" target="_blank">50742542253</a></td><td><code>pos-linux-deb-x64-50742542253-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Android — Final Signed APK (<strong><code>FLAG_SECURE</code> ON</strong> + ART Baseline Profile)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742552803" target="_blank">50742552803</a></td><td><code>pos-android-fresh-apk-50742552803</code></td><td class="ok">APK SUCCESS</td></tr>
+      <tr><td>iOS — Entitled Simulator <code>.app</code> (with launch smoke)</td><td><a href="https://github.com/kira-manga/test/actions/runs/50742536492" target="_blank">50742536492</a></td><td><code>pos-ios-simulator-app-50742536492-1</code></td><td class="ok">SUCCESS</td></tr>
+      <tr><td>iOS — Physical iPhone/iPad Release <code>.xcarchive</code></td><td><a href="https://github.com/kira-manga/test/actions/runs/50750846910" target="_blank">50750846910</a></td><td><code>pos-ios-device-archive-50750846910-1</code></td><td class="ok">SUCCESS</td></tr>
     </tbody>
   </table>
 </main>
