@@ -455,7 +455,7 @@ class PosLiveUiSession:
         is_sticky_header = any(
             hdr in node_text
             for hdr in (
-                "العربية", "English", "Sign out", "تسجيل الخروج",
+                "العربية", "English", "Language", "اللغة", "Sign out", "تسجيل الخروج",
                 "Lock now", "القفل الآن", "Device choices", "Back to device choices",
                 "Lock setup", "Review setup again", "Switch language", "تغيير اللغة",
             )
