@@ -437,7 +437,10 @@ class InstalledUi:
                        and (node.get("properties") or {}).get("focused")
                        and (node.get("properties") or {}).get("editable")]
             if len(focused) == 1:
-                return True
+                node = focused[0]
+                combined = " ".join(str(node.get(f) or "") for f in ("name", "text", "label", "hint"))
+                if not label or label in combined:
+                    return True
             if time.monotonic() >= deadline:
                 return False
             time.sleep(0.15)
@@ -452,12 +455,14 @@ class InstalledUi:
                 self.choose_password(label, scroll=0, secret_index=secret_index, secret_count=secret_count)
             self.require_focused_password(label)
         else:
-            self.choose(label, scroll=scroll)
-            if not self.require_focused_editable(label):
-                self.choose(label, scroll=0)
-                assert self.require_focused_editable(label), f"Android text field did not focus: {label}"
+            for attempt in range(3):
+                self.choose(label, scroll=scroll if attempt == 0 else 0)
+                if self.require_focused_editable(label):
+                    break
+                time.sleep(0.25)
+            assert self.require_focused_editable(label), f"Android text field did not focus: {label}"
         adb(self.device, "shell", "input", "text", value.replace(" ", "%s"))
-        time.sleep(0.15)
+        time.sleep(0.2)
         if secret_field:
             self.require_focused_password(label)
         ime_state = adb(self.device, "shell", "dumpsys", "input_method")
@@ -647,9 +652,9 @@ def master_onboarding(ui, observation, scope_queue):
     # Key protection defaults to OS_ISOLATED under the collapsible "Key protection" section.
     ui.choose("Continue", scroll=5)
     try:
-        ui.find("Hosted Training Company", scroll=-8, wait=15000)
+        ui.find("Create company", scroll=8, wait=15000)
     except AssertionError:
-        ui.find("Hosted Training Company", scroll=10, wait=5000)
+        ui.find("Create company", scroll=-8, wait=5000)
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
