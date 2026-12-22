@@ -86,13 +86,63 @@ public fun posCombinedBilingual(
 
 internal expect fun resolvePosStringBlocking(resource: StringResource): String
 
-internal expect fun resolvePosStringBlocking(resource: StringResource, vararg args: Any): String
+internal fun resolvePosStringBlocking(resource: StringResource, vararg args: Any): String {
+    val template = resolvePosStringBlocking(resource)
+    return if (args.isEmpty()) template else formatPosResourceArgs(template, args)
+}
 
 internal fun formatPosResourceArgs(template: String, args: Array<out Any>): String {
-    if (args.isEmpty()) return template
-    val pattern = Regex("""%(\d+)\$[sd]""")
-    return pattern.replace(template) { match ->
-        val index = match.groupValues[1].toIntOrNull()?.minus(1) ?: return@replace match.value
-        if (index in args.indices) args[index].toString() else match.value
+    if (args.isEmpty() || !template.contains('%')) return template
+    val out = StringBuilder(template.length + args.size * 8)
+    var nextSequential = 0
+    var i = 0
+    val len = template.length
+    while (i < len) {
+        val ch = template[i]
+        if (ch != '%' || i + 1 >= len) {
+            out.append(ch)
+            i += 1
+            continue
+        }
+        val next = template[i + 1]
+        when {
+            next == '%' -> {
+                out.append('%')
+                i += 2
+            }
+            next == 's' || next == 'd' -> {
+                if (nextSequential in args.indices) {
+                    out.append(args[nextSequential].toString())
+                    nextSequential += 1
+                } else {
+                    out.append('%').append(next)
+                }
+                i += 2
+            }
+            next in '0'..'9' -> {
+                var j = i + 1
+                while (j < len && template[j] in '0'..'9') {
+                    j += 1
+                }
+                if (j + 1 < len && template[j] == '$' && (template[j + 1] == 's' || template[j + 1] == 'd')) {
+                    val position = template.substring(i + 1, j).toIntOrNull()
+                    val index = if (position != null && position >= 1) position - 1 else -1
+                    if (index in args.indices) {
+                        out.append(args[index].toString())
+                    } else {
+                        out.append(template.substring(i, j + 2))
+                    }
+                    i = j + 2
+                } else {
+                    out.append('%')
+                    i += 1
+                }
+            }
+            else -> {
+                out.append('%')
+                i += 1
+            }
+        }
     }
+    return out.toString()
 }

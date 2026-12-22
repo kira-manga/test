@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
@@ -80,26 +81,19 @@ private fun unescapeAndroidXmlString(raw: String): String {
     return out.toString()
 }
 
-internal actual fun resolvePosStringBlocking(resource: StringResource): String =
-    androidStringCache.computeIfAbsent(resource.key) {
-        try {
-            runBlocking { getString(resource) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            hostXmlFallbackStrings[resource.key]
-                ?: error("Missing Compose string resource '${resource.key}'")
-        }
-    }
+private fun androidCacheKey(resource: StringResource): String =
+    "${Locale.getDefault().toLanguageTag()}\u0000${resource.key}"
 
-internal actual fun resolvePosStringBlocking(resource: StringResource, vararg args: Any): String {
-    if (args.isEmpty()) return resolvePosStringBlocking(resource)
-    return try {
-        runBlocking { getString(resource, *args) }
+internal actual fun resolvePosStringBlocking(resource: StringResource): String {
+    val cacheKey = androidCacheKey(resource)
+    androidStringCache[cacheKey]?.let { return it }
+    val resolved = try {
+        runBlocking { getString(resource) }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        val template = resolvePosStringBlocking(resource)
-        formatPosResourceArgs(template, args)
+        hostXmlFallbackStrings[resource.key]
+            ?: error("Missing Compose string resource '${resource.key}'")
     }
+    return androidStringCache.putIfAbsent(cacheKey, resolved) ?: resolved
 }

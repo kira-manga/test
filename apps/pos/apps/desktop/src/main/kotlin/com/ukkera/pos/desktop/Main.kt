@@ -1,19 +1,35 @@
 package com.ukkera.pos.desktop
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.ukkera.pos.app.setup.LocalEntryScreen
-import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
-import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
-import com.ukkera.pos.app.setup.LocalSetupScreen
-import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
@@ -27,13 +43,35 @@ import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.gateway.peripherals.DesktopPeripheralStationConfigStore
 import com.ukkera.pos.app.gateway.peripherals.createDesktopPeripheralHardwareGateway
 import com.ukkera.pos.app.navigation.NavigationAction
-import com.ukkera.pos.app.ui.AppLanguage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.setup.LocalEntryScreen
+import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
+import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
+import com.ukkera.pos.app.setup.LocalSetupScreen
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BrandTeal
+import com.ukkera.pos.app.ui.CanvasBg
+import com.ukkera.pos.app.ui.Glyph
+import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.Outline
+import com.ukkera.pos.app.ui.PosIcon
+import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.PrimaryEmerald
+import com.ukkera.pos.app.ui.SurfaceWhite
+import com.ukkera.pos.app.ui.TextPrimary
+import com.ukkera.pos.app.ui.UkkeraLightTokens
 import com.ukkera.pos.app.ui.posResolvedText
+import com.ukkera.pos.app.ui.posText
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Default remains explicitly unconfigured until trusted local composition supplies dependencies. */
 fun main(args: Array<String>) {
@@ -73,22 +111,54 @@ fun main(args: Array<String>) {
     // Configure short owner-only AF_UNIX tmpdir before interactive composition opens any
     // Selector/UnixDomainSockets (read-only probes and --service mode remain untouched above).
     DesktopWindowsUnixSocketTmpDir.configure()
-    val composition = DesktopClientComposition.observe()
-    val livePeripherals = createDesktopPeripheralHardwareGateway(
-        configStore = DesktopPeripheralStationConfigStore(),
+    // Open the Desktop Compose window immediately while native composition & peripheral probes run on Dispatchers.IO.
+    runUkkeraDesktopShell(
+        args = args,
+        initialBootstrap = null,
+        loadBootstrap = { loadDesktopBootstrap() },
     )
-    val dependencies = AppDependencies(
-        platform = PlatformCapabilities(PlatformFamily.DESKTOP),
-        peripherals = livePeripherals,
-    )
-    runUkkeraDesktop(composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies, args, composition)
     // Standalone desktop UI process: exit cleanly once the Compose window loop returns so lingering
     // AWT/Skiko/IPC threads never leave UkkeraPOS.exe stuck in Windows Task Manager. The Master
     // service runs in a separate OS process (--service) and is unaffected.
     kotlin.system.exitProcess(0)
 }
 
+internal data class DesktopBootstrapResult(
+    val dependencies: AppDependencies,
+    val composition: DesktopClientComposition?,
+)
+
+/**
+ * Loads native desktop client composition and peripheral hardware adapters off the AWT/UI thread
+ * so the desktop window renders its initial frame immediately on cold start.
+ */
+internal suspend fun loadDesktopBootstrap(
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    observeComposition: () -> DesktopClientComposition? = { DesktopClientComposition.observe() },
+    createPeripherals: () -> LocalPeripheralHardwareGateway = {
+        createDesktopPeripheralHardwareGateway(
+            configStore = DesktopPeripheralStationConfigStore(),
+        )
+    },
+): DesktopBootstrapResult = withContext(dispatcher) {
+    val composition = observeComposition()
+    val livePeripherals = createPeripherals()
+    val dependencies = AppDependencies(
+        platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+        peripherals = livePeripherals,
+    )
+    DesktopBootstrapResult(
+        dependencies = composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies,
+        composition = composition,
+    )
+}
+
 private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
+
+private class DesktopWindowCallbacks(
+    var onCloseRequest: () -> Unit,
+    var onExit: () -> Unit,
+)
 
 /**
  * Typed launcher for the actual root-composed client. Never opens/stops a master or invents a
@@ -97,8 +167,164 @@ private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
 fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String> = emptyArray()) = runUkkeraDesktop(dependencies, args, null)
 
 internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>, composition: DesktopClientComposition?) =
-    application(exitProcessOnExit = false) {
-    val host = remember { DesktopAppHost(dependencies) }
+    runUkkeraDesktopShell(
+        args = args,
+        initialBootstrap = DesktopBootstrapResult(dependencies, composition),
+        loadBootstrap = null,
+    )
+
+private fun runUkkeraDesktopShell(
+    args: Array<String>,
+    initialBootstrap: DesktopBootstrapResult?,
+    loadBootstrap: (suspend () -> DesktopBootstrapResult)?,
+) = application(exitProcessOnExit = false) {
+    var bootstrap by remember { mutableStateOf(initialBootstrap) }
+    var closingBeforeReady by remember { mutableStateOf(false) }
+    var windowTitle by remember {
+        mutableStateOf(
+            posResolvedText(
+                AppLanguage.ENGLISH,
+                Res.string.pos_setup_ukkera_pos_en,
+                Res.string.pos_setup_ukkera_pos_ar,
+            ),
+        )
+    }
+    val callbacks = remember {
+        DesktopWindowCallbacks(
+            onCloseRequest = {
+                closingBeforeReady = true
+                exitApplication()
+            },
+            onExit = {
+                closingBeforeReady = true
+                exitApplication()
+            },
+        )
+    }
+    if (bootstrap == null && loadBootstrap != null) {
+        LaunchedEffect(loadBootstrap) {
+            val loaded = loadBootstrap()
+            if (!closingBeforeReady) {
+                bootstrap = loaded
+            }
+        }
+    }
+    val workArea = remember {
+        runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+    }
+    val (initialWidthDp, initialHeightDp) = clampedDesktopWindowSize(
+        availableWidthDp = workArea?.width,
+        availableHeightDp = workArea?.height,
+    )
+    Window(
+        title = windowTitle,
+        state = rememberWindowState(
+            width = initialWidthDp.dp,
+            height = initialHeightDp.dp,
+            position = WindowPosition.Aligned(Alignment.Center),
+        ),
+        onCloseRequest = { callbacks.onCloseRequest() },
+    ) {
+        val ready = bootstrap
+        if (ready == null) {
+            DesktopColdStartLoadingFrame()
+        } else {
+            DesktopReadyShell(
+                dependencies = ready.dependencies,
+                composition = ready.composition,
+                window = window,
+                callbacks = callbacks,
+                onWindowTitleChange = { windowTitle = it },
+                exitApplication = { exitApplication() },
+            )
+        }
+        // Explicit bounded local launch check; never enters training or simulates authentication.
+        if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); callbacks.onExit() }
+    }
+}
+
+@Composable
+private fun DesktopColdStartLoadingFrame(language: AppLanguage = AppLanguage.ENGLISH) {
+    CompositionLocalProvider(
+        LocalAppLanguage provides language,
+        LocalLayoutDirection provides language.direction,
+    ) {
+        PosTheme {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = CanvasBg,
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(UkkeraLightTokens.spacing.space6),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        modifier = Modifier.widthIn(min = 320.dp, max = 420.dp),
+                        color = SurfaceWhite,
+                        shape = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
+                        border = BorderStroke(1.dp, Outline),
+                        shadowElevation = 1.dp,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(
+                                horizontal = UkkeraLightTokens.spacing.space8,
+                                vertical = UkkeraLightTokens.spacing.space8,
+                            ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(UkkeraLightTokens.spacing.space3),
+                        ) {
+                            Surface(
+                                color = BrandTeal,
+                                shape = RoundedCornerShape(UkkeraLightTokens.radius.xl),
+                            ) {
+                                PosIcon(
+                                    glyph = Glyph.BAG,
+                                    tint = UkkeraLightTokens.brand.actionOn,
+                                    modifier = Modifier.padding(14.dp).size(28.dp),
+                                )
+                            }
+                            Text(
+                                text = posText(Res.string.brand_en, Res.string.brand_ar),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TextPrimary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = posText(Res.string.local_build_en, Res.string.local_build_ar),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Muted,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(UkkeraLightTokens.spacing.space2))
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 3.dp,
+                                color = PrimaryEmerald,
+                            )
+                            Text(
+                                text = posText(Res.string.loading_local_en, Res.string.loading_local_ar),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Muted,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopReadyShell(
+    dependencies: AppDependencies,
+    composition: DesktopClientComposition?,
+    window: java.awt.Window,
+    callbacks: DesktopWindowCallbacks,
+    onWindowTitleChange: (String) -> Unit,
+    exitApplication: () -> Unit,
+) {
+    val host = remember(dependencies) { DesktopAppHost(dependencies) }
     val runtime = host.runtime
     val presentation by runtime.presentation.collectAsState()
     val scope = rememberCoroutineScope()
@@ -138,6 +364,17 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
             }
         }
     }
+    SideEffect {
+        callbacks.onCloseRequest = {
+            val activeRuntime = masterRuntime ?: runtime.takeIf { route == DesktopEntryRoute.EMPLOYEE }
+            if (activeRuntime != null) {
+                activeRuntime.navigate(NavigationAction.CloseHost, activeRuntime.navigator.token(), exit)
+            } else {
+                exit()
+            }
+        }
+        callbacks.onExit = exit
+    }
     LaunchedEffect(composition) { composition?.reopenRetainedClient() }
     DisposableEffect(host, composition) { onDispose {
         composition?.requestRetirement()
@@ -146,81 +383,56 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
             host.close()
         }
     } }
-    val arabic = presentation.language == AppLanguage.ARABIC
     val title = posResolvedText(presentation.language, Res.string.pos_setup_ukkera_pos_en, Res.string.pos_setup_ukkera_pos_ar)
     val trainingTitle = trainingSlot?.takeIf { route == DesktopEntryRoute.MASTER }?.let { slot ->
         val number = slot.ordinal + 1
         posResolvedText(presentation.language, Res.string.pos_platform_training_en, Res.string.pos_platform_training_ar, number)
     }.orEmpty()
-    val workArea = remember {
-        runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+    val computedTitle = title + trainingTitle
+    LaunchedEffect(computedTitle) { onWindowTitleChange(computedTitle) }
+    DisposableEffect(window, host) {
+        val binding = host.bind(window)
+        val documents = composition?.pairingDocuments?.bind(window)
+        onDispose { binding.close(); documents?.close() }
     }
-    val (initialWidthDp, initialHeightDp) = clampedDesktopWindowSize(
-        availableWidthDp = workArea?.width,
-        availableHeightDp = workArea?.height,
-    )
-    Window(
-        title = title + trainingTitle,
-        state = rememberWindowState(
-            width = initialWidthDp.dp,
-            height = initialHeightDp.dp,
-            position = WindowPosition.Aligned(Alignment.Center),
-        ),
-        onCloseRequest = {
-            val activeRuntime = masterRuntime ?: runtime.takeIf { route == DesktopEntryRoute.EMPLOYEE }
-            if (activeRuntime != null) {
-                activeRuntime.navigate(NavigationAction.CloseHost, activeRuntime.navigator.token(), exit)
-            } else {
-                exit()
-            }
-        },
-    ) {
-        DisposableEffect(window, host) {
-            val binding = host.bind(window)
-            val documents = composition?.pairingDocuments?.bind(window)
-            onDispose { binding.close(); documents?.close() }
+    val language = presentation.language
+    val changeLanguage: (AppLanguage) -> Unit = { runtime.changeLanguage(it) }
+    when (route) {
+        DesktopEntryRoute.CHOICE -> LocalEntryScreen(language, changeLanguage,
+            onSetup = { route = DesktopEntryRoute.SETUP }, onEmployee = { route = DesktopEntryRoute.EMPLOYEE },
+            clientOnlyMode = true,
+            onMasterService = composition?.let { { trainingSlot = null; route = DesktopEntryRoute.MASTER } },
+            onDemo = composition?.let { {
+                trainingSlot = LocalTrainingCompositionSlot.entries.first()
+                route = DesktopEntryRoute.MASTER
+            } })
+        DesktopEntryRoute.MASTER -> DesktopMasterConsole(
+            composition!!,
+            language,
+            changeLanguage,
+            window,
+            trainingSlot,
+            livePeripherals = dependencies.peripherals,
+            onRuntime = { masterRuntime = it },
+            onOpenCounterCheckout = { choose(DesktopEntryRoute.EMPLOYEE) },
+            onPairCounterRegister = { choose(DesktopEntryRoute.SETUP) },
+            onBack = { route = DesktopEntryRoute.CHOICE },
+        )
+        DesktopEntryRoute.SETUP -> if (composition == null) {
+            // Unpackaged/unsigned process: no native custody exists, never a demonstration fallback.
+            LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, changeLanguage,
+                onRetry = null, onBack = { route = DesktopEntryRoute.CHOICE })
+        } else {
+            LocalSetupScreen(remember(composition) { composition.setup() }, language, changeLanguage,
+                clientOnlyMode = true, onOpenRegister = { choose(DesktopEntryRoute.EMPLOYEE) },
+                onBack = { route = DesktopEntryRoute.CHOICE })
         }
-        val language = presentation.language
-        val changeLanguage: (AppLanguage) -> Unit = { runtime.changeLanguage(it) }
-        when (route) {
-            DesktopEntryRoute.CHOICE -> LocalEntryScreen(language, changeLanguage,
-                onSetup = { route = DesktopEntryRoute.SETUP }, onEmployee = { route = DesktopEntryRoute.EMPLOYEE },
-                clientOnlyMode = true,
-                onMasterService = composition?.let { { trainingSlot = null; route = DesktopEntryRoute.MASTER } },
-                onDemo = composition?.let { {
-                    trainingSlot = LocalTrainingCompositionSlot.entries.first()
-                    route = DesktopEntryRoute.MASTER
-                } })
-            DesktopEntryRoute.MASTER -> DesktopMasterConsole(
-                composition!!,
-                language,
-                changeLanguage,
-                window,
-                trainingSlot,
-                livePeripherals = dependencies.peripherals,
-                onRuntime = { masterRuntime = it },
-                onOpenCounterCheckout = { choose(DesktopEntryRoute.EMPLOYEE) },
-                onPairCounterRegister = { choose(DesktopEntryRoute.SETUP) },
-                onBack = { route = DesktopEntryRoute.CHOICE },
-            )
-            DesktopEntryRoute.SETUP -> if (composition == null) {
-                // Unpackaged/unsigned process: no native custody exists, never a demonstration fallback.
-                LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, changeLanguage,
-                    onRetry = null, onBack = { route = DesktopEntryRoute.CHOICE })
-            } else {
-                LocalSetupScreen(remember(composition) { composition.setup() }, language, changeLanguage,
-                    clientOnlyMode = true, onOpenRegister = { choose(DesktopEntryRoute.EMPLOYEE) },
-                    onBack = { route = DesktopEntryRoute.CHOICE })
-            }
-            DesktopEntryRoute.EMPLOYEE -> UkkeraApp(
-                runtime,
-                onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
-                onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) },
-                onMasterServiceRequest = composition?.let { { trainingSlot = null; choose(DesktopEntryRoute.MASTER) } },
-            )
-        }
-        // Explicit bounded local launch check; never enters training or simulates authentication.
-        if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); exit() }
+        DesktopEntryRoute.EMPLOYEE -> UkkeraApp(
+            runtime,
+            onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
+            onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) },
+            onMasterServiceRequest = composition?.let { { trainingSlot = null; choose(DesktopEntryRoute.MASTER) } },
+        )
     }
 }
 
