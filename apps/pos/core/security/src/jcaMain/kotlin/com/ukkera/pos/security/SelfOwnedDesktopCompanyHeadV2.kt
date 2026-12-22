@@ -12,12 +12,15 @@ import javax.security.auth.Destroyable
  * own purpose/key revisions; business publication, employee enrollment and employee policy
  * activation are separate ceremonies that never borrow either purpose (exactly as Android V1).
  */
-internal enum class SelfOwnedDesktopHeadCeremonyV2(val purpose: LocalCompanyHeadPurposeV1?) {
+internal enum class SelfOwnedDesktopHeadCeremonyV2(
+    val purpose: LocalCompanyHeadPurposeV1?,
+    val multiStepActionDeadline: Boolean = false,
+) {
     POLICY_PUBLISH(LocalCompanyHeadPurposeV1.POLICY_PUBLISH),
     FULL_D7_INSTALLATION_APPROVE(LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE),
     BUSINESS_PUBLICATION(null),
-    EMPLOYEE_ENROLLMENT(null),
-    EMPLOYEE_POLICY_ACTIVATION(null),
+    EMPLOYEE_ENROLLMENT(null, multiStepActionDeadline = true),
+    EMPLOYEE_POLICY_ACTIVATION(null, multiStepActionDeadline = true),
 }
 
 /**
@@ -88,7 +91,7 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         if (work.clock() >= actionDeadline) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val verified = verifyCredential(purpose, login, secret, { requireCeremony(it.head, ceremony) }) { requireCeremony(it.head, ceremony) }
         val company = verified.company; val account = verified.account
-        val expires = minOf(actionDeadline, work.currentDeadlineMillis())
+        val expires = if (ceremony.multiStepActionDeadline) actionDeadline else minOf(actionDeadline, work.currentDeadlineMillis())
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return Approval(this, ceremony, originalActionId, actionDigest, company.original.rootId, company.headAuthorityId,
             company.headEnrollmentId, account.accountRevision, account.credentialRevision,
@@ -178,7 +181,7 @@ internal class SelfOwnedDesktopCompanyHeadV2(
         val retained = retainCompany(reserved.company, current, current.next(head = completed))
         if (!derived.matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         work.requireActive(); issuance.requireIssuance(purpose)
-        val expires = minOf(reserved.actionDeadline, work.currentDeadlineMillis())
+        val expires = if (reserved.ceremony.multiStepActionDeadline) reserved.actionDeadline else minOf(reserved.actionDeadline, work.currentDeadlineMillis())
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         val company = reserved.company; val account = retained.head
         return Approval(this, reserved.ceremony, reserved.originalActionId, reserved.actionDigest, company.original.rootId,

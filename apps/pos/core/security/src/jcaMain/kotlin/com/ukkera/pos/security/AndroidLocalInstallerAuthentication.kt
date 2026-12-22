@@ -575,7 +575,7 @@ internal class AndroidLocalInstallerAuthentication(
         val retained = registry.retainCompanyState(current.next(head = completed), keys)
         if (!matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         work.requireActive(); requireHeadIssuance(null)
-        val expires = minOf(actionDeadline, work.currentDeadlineMillis())
+        val expires = actionDeadline
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return EmployeeEnrollmentHeadApproval(this, originalActionId, actionDigest, original.original.rootId,
             original.headAuthorityId, original.headEnrollmentId, account.accountRevision, account.credentialRevision,
@@ -659,7 +659,7 @@ internal class AndroidLocalInstallerAuthentication(
         val retained = registry.retainCompanyState(current.next(head = completed), keys)
         if (!matched) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
         work.requireActive(); requireHeadIssuance(null)
-        val expires = minOf(actionDeadline, work.currentDeadlineMillis())
+        val expires = actionDeadline
         if (work.clock() >= expires) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         return EmployeePolicyActivationHeadApproval(this, originalActionId, actionDigest, original.original.rootId,
             original.headAuthorityId, original.headEnrollmentId, account.accountRevision, account.credentialRevision,

@@ -1147,6 +1147,25 @@ public class IosSelfOwnedSigningKey private constructor(
         }
 
         /**
+         * Verifies a 64-byte canonical low-S IEEE P1363 ECDSA-SHA256 P-256 signature over a
+         * domain-separated payload framed identically to [signDomainSeparated].
+         */
+        internal fun verifyDomainSeparatedLowSP1363(
+            publicPoint65: ByteArray,
+            domain: String,
+            payload: ByteArray,
+            signatureP1363: ByteArray,
+        ): Boolean {
+            if (payload.isEmpty()) return false
+            val framed = frameDomainPayload(domain, payload)
+            return try {
+                verifyP256LowSP1363(publicPoint65, framed, signatureP1363)
+            } finally {
+                framed.fill(0)
+            }
+        }
+
+        /**
          * Verifies a 64-byte canonical low-S IEEE P1363 ECDSA-SHA256 P-256 signature against a
          * 65-byte uncompressed X9.63 P-256 public key point (`0x04 || X || Y`) using Apple Security.
          */

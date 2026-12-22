@@ -21,6 +21,10 @@ import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * Maps an imperative UI read using ONE Master batch observation. Discovery results are never
@@ -116,8 +120,14 @@ internal class LocalWorkflowReadViewCoordinator(
                 val batch = StoredClientReadViewBatchV1(store.owner, access.lease.credentials.connectionId,
                     lifetimeId, used.map { index -> StoredClientReadViewV1.from(selections[index], snapshots[index]) })
                 batch.validate(store.owner)
-                if (store.replace(batch) != JournalWrite.DURABLE)
+                currentCoroutineContext().ensureActive()
+                // Shield routine UI tab-switch cancellation around the durable native head rotation:
+                // direct cancellation of ProtectedClientReadViews.replace must keep failing closed,
+                // while a cancelled read here waits for the accepted native commit before rethrowing.
+                val written = withContext(NonCancellable) { store.replace(batch) }
+                if (written != JournalWrite.DURABLE)
                     throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                currentCoroutineContext().ensureActive()
                 access.checkCurrent()
                 retainedQuery = query
                 return page
@@ -190,8 +200,11 @@ internal class LocalWorkflowReadViewCoordinator(
 
     suspend fun invalidate() {
         retainedQuery = null
-        if (store.replace(null) != JournalWrite.DURABLE)
+        currentCoroutineContext().ensureActive()
+        val written = withContext(NonCancellable) { store.replace(null) }
+        if (written != JournalWrite.DURABLE)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+        currentCoroutineContext().ensureActive()
     }
 
     private suspend fun stored(): StoredClientReadViewBatchV1? = when (val result = store.load()) {

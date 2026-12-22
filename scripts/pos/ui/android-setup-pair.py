@@ -624,16 +624,15 @@ def device_approval_refusal(message):
 def setup_entry(ui):
     # Activity launch and the accessibility connection can settle before
     # Compose publishes the first usable app screen. Wait for that exact UI.
-    ui.choose("Set up or inspect the original local branch", wait=10000)
-    ui.find("Choose the setup composition", wait=10000)
-    ui.choose("SYNTHETIC TRAINING 1 - NOT LIVE")
-    ui.find("Synthetic training composition", wait=10000)
+    ui.choose("Branch Setup", wait=10000)
+    ui.choose("Try Demo Mode", wait=10000)
+    ui.find("Demo Store Setup", wait=10000)
 
 
 def master_onboarding(ui, observation, scope_queue):
     setup_entry(ui)
-    ui.choose("Create a new local company", scroll=5)
-    ui.find("Name the company and both people", scroll=-5)
+    ui.choose("Create a company", scroll=5)
+    ui.find("Your company", scroll=-5)
     observation["master_form_verified"] = True
     for label, value in (
         ("Company name", "Hosted Training Company"),
@@ -643,49 +642,48 @@ def master_onboarding(ui, observation, scope_queue):
         ("Company head login", "traininghead"),
     ):
         ui.enter(label, value, scroll=4)
-    ui.choose("OS-isolated AndroidKeyStore", scroll=6)
-    ui.choose("Prepare and review the original company", scroll=5)
+    # Key protection defaults to OS_ISOLATED under the collapsible "Key protection" section.
+    ui.choose("Continue", scroll=5)
     try:
-        ui.find("Confirm this original company", scroll=-8, wait=15000)
+        ui.find("Hosted Training Company", scroll=-8, wait=15000)
     except AssertionError:
-        ui.find("Confirm this original company", scroll=10, wait=5000)
+        ui.find("Hosted Training Company", scroll=10, wait=5000)
     observation["master_original_company_review_verified"] = True
     installer = secrets.token_hex(16)
     head = secrets.token_hex(16)
-    ui.enter("New installer password", installer, scroll=6, secret_index=0, secret_count=2)
-    ui.enter("Independent new head password", head, scroll=5, secret_index=1, secret_count=2)
-    ui.choose("I reviewed this original root", scroll=5)
+    ui.enter("Installer password", installer, scroll=6, secret_index=0, secret_count=2)
+    ui.enter("Company head password", head, scroll=5, secret_index=1, secret_count=2)
+    ui.choose("The company head can approve installation and publish policies.", scroll=5)
     adb(ui.device, "logcat", "-b", "crash", "-c")
     observation["master_pre_submit_state"] = ui.visible_setup_outcome()
-    ui.choose("Retain this local company and head", scroll=5)
+    ui.choose("Create company", scroll=5)
     observation["master_company_submit_sent"] = True
     try:
         try:
-            ui.find("Local company retained", scroll=-9)
+            ui.find("Branch name", scroll=-9, wait=25000)
         except AssertionError:
             observation["master_first_wait_state"] = ui.visible_setup_outcome()
-            ui.find("Local company retained", wait=25000)
+            ui.find("Branch name", wait=25000)
         observation["master_native_company_retained"] = True
         observation["master_screenshot_sha256"] = ui.screenshot("android-master-company-retained")
-        ui.enter("Original branch name", "Hosted Training Branch", scroll=12)
-        ui.choose("Prepare the original branch allocation", scroll=5)
-        ui.find("Original branch allocation", scroll=-10)
+        ui.enter("Branch name", "Hosted Training Branch", scroll=12)
+        ui.choose("Continue", scroll=5)
+        ui.find("Hosted Training Branch", scroll=-10, wait=15000)
         observation["master_branch_review_verified"] = True
         if ACTIVATE:
+            ui.choose("Branch details", scroll=5)
             scope = tuple(ui.review_identifier(label) for label in ("Organization", "Company", "Branch"))
             assert len(set(scope)) == 3
             scope_queue.put(scope)
-        ui.enter("Fresh installer password", installer, scroll=9)
+        ui.enter("Installer password", installer, scroll=9)
         observation["master_branch_secure_input_focus_verified"] = True
-        ui.choose("Prepare only these original branch/device IDs", scroll=5)
-        ui.choose("Retain original preparation", scroll=5)
+        ui.choose("Set up this device for this branch", scroll=5)
+        ui.choose("Set up branch", scroll=5)
         observation["master_branch_submit_sent"] = True
-        try:
-            ui.find("Prepare only the original target", wait=25000)
-        except AssertionError:
-            pass
-        ui.choose("Prepare only the original target", scroll=8)
-        ui.find("Original native material retained", scroll=-10)
+        # StoreSetupGuide automatically advances ORIGINAL_PREPARATION_RETAINED ->
+        # prepareOriginalNativeTarget -> ORIGINAL_TARGET_RETAINED -> openOriginalFirstAccount ->
+        # FIRST_ACCOUNT_DETAILS ("First employee").
+        ui.find("First employee", scroll=-10, wait=45000)
         observation["master_original_target_retained"] = True
         employee = None
         if ACTIVATE:
@@ -848,7 +846,9 @@ def prepare_client_target(ui, observation, scope):
 
 def client_onboarding(ui, observation):
     setup_entry(ui)
-    ui.choose("Prepare this new device as a pairing target", scroll=7)
+    ui.choose("Pair with a store", scroll=7)
+    ui.find("Pair This Device", wait=10000)
+    ui.choose("Advanced / Offline (.bin) Pairing", scroll=7)
     ui.find("Pair a new physical device", wait=10000)
     ui.find("Review a distinct new target", scroll=7)
     observation["client_target_form_verified"] = True

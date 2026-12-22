@@ -229,15 +229,16 @@ interface LocalPeripheralHardwareGateway {
 /** Fail-closed default when no native peripheral driver is wired (e.g., training or headless tests). */
 object UnavailableLocalPeripheralHardware : LocalPeripheralHardwareGateway {
     private val immutableConfig = MutableStateFlow(LocalPeripheralStationConfig()).asStateFlow()
-    override val capabilities: LocalPeripheralDriverCapabilities = LocalPeripheralDriverCapabilities(
-        platformFamily = PlatformFamily.DESKTOP,
-        supportsTcpEscPos = false,
-        supportsUsbEscPos = false,
-        supportsBluetoothEscPos = false,
-        supportsSerialScanner = false,
-        supportsSerialScale = false,
-        transportNotes = posLocalText(Res.string.pos_platform_native_peripheral_drivers_are_not_at_en, Res.string.pos_platform_native_peripheral_drivers_are_not_at_ar),
-    )
+    override val capabilities: LocalPeripheralDriverCapabilities
+        get() = LocalPeripheralDriverCapabilities(
+            platformFamily = PlatformFamily.DESKTOP,
+            supportsTcpEscPos = false,
+            supportsUsbEscPos = false,
+            supportsBluetoothEscPos = false,
+            supportsSerialScanner = false,
+            supportsSerialScale = false,
+            transportNotes = posLocalText(Res.string.pos_platform_native_peripheral_drivers_are_not_at_en, Res.string.pos_platform_native_peripheral_drivers_are_not_at_ar),
+        )
     override val config: StateFlow<LocalPeripheralStationConfig> = immutableConfig
 
     override fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> =

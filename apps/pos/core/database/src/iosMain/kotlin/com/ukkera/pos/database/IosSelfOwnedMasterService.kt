@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import com.ukkera.pos.recovery.AuthorityIdentity
+import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.CredentialBinding
 import com.ukkera.pos.security.IosDeviceProtectedLocalStorage
@@ -45,6 +46,7 @@ import com.ukkera.pos.security.ThrottleDimension
 import com.ukkera.pos.security.ThrottleKey
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import dev.p2pkit.core.PeerFingerprint
@@ -60,6 +62,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSRecursiveLock
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 
 public sealed interface IosSelfOwnedMasterOpenResult {
@@ -97,11 +100,10 @@ public class IosSelfOwnedMasterService private constructor(
     private val dynamicPeers: MutableMap<DomainId, LocalAuthenticatedPeer>,
     private val lifecycleOnly: Boolean,
     private val pauseBeforeExplicitAck: Boolean,
-    initialMode: LocalMasterLifecycleMode,
+    private val modeFlow: MutableStateFlow<LocalMasterLifecycleMode>,
     initialReceipt: LocalBranchInstallationReceiptV2?,
 ) {
     private val gate = Mutex()
-    private val modeFlow = MutableStateFlow(initialMode)
     public val mode: StateFlow<LocalMasterLifecycleMode> = modeFlow.asStateFlow()
     public val coordinates: SelfOwnedAllocationCoordinatesV1 get() = custody.coordinates
     public val scope: BranchScope get() = custody.coordinates.scope
@@ -112,8 +114,8 @@ public class IosSelfOwnedMasterService private constructor(
     private var retainedSnapshot: LocalBranchInstallationSnapshotV2? = null
     private var pendingAckContext: PendingAckContext? = null
     private var committedReceipt: LocalBranchInstallationReceiptV2? = initialReceipt
-    private var denied = false
-    private var closed = false
+    @Volatile private var denied = false
+    @Volatile private var closed = false
 
     private class PendingAckContext(
         val snapshot: LocalBranchInstallationSnapshotV2,
@@ -122,6 +124,9 @@ public class IosSelfOwnedMasterService private constructor(
         val receipt: LocalBranchInstallationReceiptV2,
         val child: LocalInstallationCompletedChildFactsV2,
     )
+
+    internal fun isOperationalForRuntime(): Boolean =
+        !closed && !denied && !lifecycleOnly && modeFlow.value == LocalMasterLifecycleMode.OPERATIONAL
 
     public suspend fun readOwnedOriginalNativeBindingIosV1(): SelfOwnedIosNativeReadResultV1 =
         if (closed) SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
@@ -656,6 +661,7 @@ public class IosSelfOwnedMasterService private constructor(
 
     public fun denyNewWork() {
         denied = true
+        runCatching { custody.denyNewCeremonies() }
         runCatching { composition.endpoint.stopAccepting() }
     }
 
@@ -671,6 +677,7 @@ public class IosSelfOwnedMasterService private constructor(
                     if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
                 }
             }
+            step { custody.denyNewCeremonies() }
             step { composition.endpoint.stopAccepting() }
             try {
                 composition.endpoint.awaitQuiescence()
@@ -757,6 +764,66 @@ public class IosSelfOwnedMasterService private constructor(
                     maximumConcurrentAuthentication = 8,
                 )
                 val authority = AuthorityIdentity(c.assignmentId, c.deviceId, Revision(1L))
+                val modeFlow = MutableStateFlow(LocalMasterLifecycleMode.ALLOCATION_ONLY)
+                val runtimeState = object {
+                    @Volatile var active: Boolean = true
+                    @Volatile var service: IosSelfOwnedMasterService? = null
+                }
+                val runtimeVerifier: MasterRuntimeVerifier = if (lifecycleOnly) {
+                    UnqualifiedMasterRuntime
+                } else {
+                    object : MasterRuntimeVerifier {
+                        override suspend fun writer(observation: BranchObservation): RuntimeVerification {
+                            val current = runtimeState.service ?: return RuntimeVerification.UNAVAILABLE
+                            if (!runtimeState.active || !current.isOperationalForRuntime()) return RuntimeVerification.UNAVAILABLE
+                            if (observation.scope != c.scope || observation.authority != authority) {
+                                return RuntimeVerification.UNAVAILABLE
+                            }
+                            val custodyOk = runCatching {
+                                openedRoom.assertActive()
+                                custody.assertContinuity()
+                                true
+                            }.getOrDefault(false)
+                            return if (custodyOk) RuntimeVerification.VERIFIED else RuntimeVerification.UNAVAILABLE
+                        }
+
+                        override suspend fun absentOperation(
+                            observation: BranchObservation,
+                            identity: OperationIdentity,
+                        ): RuntimeVerification {
+                            if (writer(observation) != RuntimeVerification.VERIFIED || identity.branchId != c.scope.branchId) {
+                                return RuntimeVerification.UNAVAILABLE
+                            }
+                            val scopeKey = observation.scope.storageKey()
+                            val opId = identity.operationId.value
+                            val dao = openedRoom.database.facts()
+                            if (dao.operation(scopeKey, opId) != null || dao.retainedJournal(scopeKey, opId) != null) {
+                                return RuntimeVerification.REFUSED
+                            }
+                            return RuntimeVerification.VERIFIED
+                        }
+
+                        override suspend fun reservableOperation(
+                            observation: BranchObservation,
+                            operationId: OperationId,
+                            actorId: DomainId,
+                        ): RuntimeVerification {
+                            if (writer(observation) != RuntimeVerification.VERIFIED) {
+                                return RuntimeVerification.UNAVAILABLE
+                            }
+                            val scopeKey = observation.scope.storageKey()
+                            val opId = operationId.value
+                            val dao = openedRoom.database.facts()
+                            if (dao.operation(scopeKey, opId) != null ||
+                                dao.retainedJournal(scopeKey, opId) != null ||
+                                dao.aggregate(scopeKey, ReservedOperations.KIND, opId) != null
+                            ) {
+                                return RuntimeVerification.REFUSED
+                            }
+                            return RuntimeVerification.VERIFIED
+                        }
+                    }
+                }
                 val composition = RoomLocalMasterComposition(
                     database = openedRoom.database,
                     scope = c.scope,
@@ -764,9 +831,12 @@ public class IosSelfOwnedMasterService private constructor(
                     handlers = if (lifecycleOnly) emptyList() else handlers,
                     readHandlers = if (lifecycleOnly) emptyList() else readHandlers,
                     security = securityDeps,
-                    runtime = UnqualifiedMasterRuntime,
+                    runtime = runtimeVerifier,
                     clock = { UtcInstant(Clock.System.now()) },
-                    retirement = { _ -> activeFlag = false },
+                    retirement = { _ ->
+                        activeFlag = false
+                        runtimeState.active = false
+                    },
                     watchdogDispatcher = Dispatchers.Default,
                     dispatcher = dispatcher,
                     workers = 2,
@@ -789,7 +859,7 @@ public class IosSelfOwnedMasterService private constructor(
                     tx.readOriginalInstallationReceipt(c.scope, c.installationId)
                 }
                 val existingAck = custody.readRecordedExplicitAcknowledgement()
-                val initialMode = when {
+                modeFlow.value = when {
                     existingReceipt == null -> LocalMasterLifecycleMode.ALLOCATION_ONLY
                     existingAck == null -> LocalMasterLifecycleMode.INSTALLATION_ACK_PENDING
                     else -> {
@@ -816,9 +886,10 @@ public class IosSelfOwnedMasterService private constructor(
                     dynamicPeers = dynamicPeers,
                     lifecycleOnly = lifecycleOnly,
                     pauseBeforeExplicitAck = pauseBeforeExplicitAck,
-                    initialMode = initialMode,
+                    modeFlow = modeFlow,
                     initialReceipt = existingReceipt,
                 )
+                runtimeState.service = service
                 return IosSelfOwnedMasterOpenResult.Opened(service)
             } catch (cancelled: CancellationException) {
                 runCatching { room?.close() }

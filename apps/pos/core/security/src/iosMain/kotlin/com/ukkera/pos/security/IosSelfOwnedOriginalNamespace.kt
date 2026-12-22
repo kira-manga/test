@@ -1077,6 +1077,7 @@ internal class IosPrivateNamespaceLease private constructor(
                 journalScope.startsWith("intent-") -> "intent-"
                 journalScope.startsWith("cred-") -> "cred-"
                 journalScope.startsWith("pairing-") -> "pairing-"
+                journalScope.startsWith("pub-") -> "pub-"
                 else -> throw IllegalArgumentException("Invalid iOS per-owner journal scope prefix")
             }
             val hex = journalScope.removePrefix(prefix)

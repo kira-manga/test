@@ -30,6 +30,7 @@ import com.ukkera.pos.app.setup.LocalSetupLanNetwork
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
 import com.ukkera.pos.catalog.store.LocalBranchCommerceRegistry
 import com.ukkera.pos.catalog.store.LocalCatalogReturnPolicySource
+import com.ukkera.pos.catalog.store.NativeCompanyPublicationSignatureVerifier
 import com.ukkera.pos.catalog.store.UnavailableCompanyPublicationSignatureVerifier
 import com.ukkera.pos.database.IosSelfOwnedMasterOpenResult
 import com.ukkera.pos.database.IosSelfOwnedMasterService
@@ -63,6 +64,7 @@ import com.ukkera.pos.security.LocalBranchInstallationDefinitionV2
 import com.ukkera.pos.security.LocalBranchInstallationSnapshotV2
 import com.ukkera.pos.security.LocalCompanyAuthorityFailure
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
+import com.ukkera.pos.security.LocalCompanyBusinessPublications
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
 import com.ukkera.pos.security.LocalDevicePairingApprovedMaster
 import com.ukkera.pos.security.LocalDevicePairingChallenge
@@ -96,6 +98,7 @@ import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
 import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeReadResult
 import com.ukkera.pos.security.iosProfileKeyId
+import com.ukkera.pos.security.readOriginalBusinessPublications
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -685,11 +688,18 @@ public class IosLocalSetupNativeServices private constructor(
         val holder = Master()
         val opened = LocalSetupMasterOpenResult.Opened(holder)
         masterTransfer = holder
+        val publications = when (val read = context.readOriginalBusinessPublications()) {
+            is LocalCompanyAuthorityResult.Value -> read.value
+            is LocalCompanyAuthorityResult.Unavailable -> null
+        }
+        val signatures = publications?.let { NativeCompanyPublicationSignatureVerifier(it.trust) }
+            ?: UnavailableCompanyPublicationSignatureVerifier
         val commerce = LocalBranchCommerceRegistry(
-            signatures = UnavailableCompanyPublicationSignatureVerifier,
-            returnPolicy = LocalCatalogReturnPolicySource(UnavailableCompanyPublicationSignatureVerifier),
+            signatures = signatures,
+            returnPolicy = LocalCatalogReturnPolicySource(signatures),
             recordingCapacity = UnavailableSalesRecordingCapacity,
             physicalRecordingCapacity = UnavailableSalesPhysicalRecordingCapacityV2,
+            nativePublications = publications,
         )
         return when (val native = IosSelfOwnedMasterService.open(
             context = context,
@@ -701,7 +711,7 @@ public class IosLocalSetupNativeServices private constructor(
             pauseBeforeExplicitAck = pauseBeforeExplicitAck,
         )) {
             is IosSelfOwnedMasterOpenResult.Opened -> {
-                holder.capture(native.service, commerce)
+                holder.capture(native.service, commerce, publications)
                 refreshHostingState()
                 opened
             }
@@ -791,7 +801,7 @@ public class IosLocalSetupNativeServices private constructor(
             labels = LocalBranchDisplayLabels(c.scope, service.companyName, service.branchName),
             retailPhysicalBinding = null,
             administrationClient = service.endpoint,
-            companyPublications = null,
+            companyPublications = actual.publications,
             currentLifetime = { runCatching { service.room.assertActive(); true }.getOrDefault(false) },
         )
         val connFlow = MutableStateFlow<LocalMasterClientConnection?>(connection)
@@ -909,7 +919,7 @@ public class IosLocalSetupNativeServices private constructor(
             labels = LocalBranchDisplayLabels(service.scope, service.companyName, service.branchName),
             retailPhysicalBinding = null,
             administrationClient = service.endpoint,
-            companyPublications = null,
+            companyPublications = actual.publications,
             currentLifetime = { runCatching { service.room.assertActive(); true }.getOrDefault(false) },
         )
     }
@@ -1829,12 +1839,18 @@ public class IosLocalSetupNativeServices private constructor(
         val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
         var service: IosSelfOwnedMasterService? = null
         var commerce: LocalBranchCommerceRegistry? = null
+        var publications: LocalCompanyBusinessPublications? = null
         private val trustedClientsLock = NSRecursiveLock()
         private val trustedClients = mutableSetOf<PeerFingerprint>()
 
-        fun capture(svc: IosSelfOwnedMasterService, reg: LocalBranchCommerceRegistry) {
+        fun capture(
+            svc: IosSelfOwnedMasterService,
+            reg: LocalBranchCommerceRegistry,
+            pubs: LocalCompanyBusinessPublications?,
+        ) {
             service = svc
             commerce = reg
+            publications = pubs
         }
 
         fun trustedClientFingerprints(): Set<PeerFingerprint> {
@@ -1939,6 +1955,7 @@ public class IosLocalSetupNativeServices private constructor(
                 masterTransfer = null
                 service = null
                 commerce = null
+                publications = null
             }
             refreshHostingState()
             return closed
