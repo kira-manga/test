@@ -319,7 +319,7 @@ private fun DesktopColdStartLoadingFrame(language: AppLanguage = AppLanguage.ENG
 private fun DesktopReadyShell(
     dependencies: AppDependencies,
     composition: DesktopClientComposition?,
-    window: java.awt.Window,
+    window: java.awt.Frame,
     callbacks: DesktopWindowCallbacks,
     onWindowTitleChange: (String) -> Unit,
     exitApplication: () -> Unit,
