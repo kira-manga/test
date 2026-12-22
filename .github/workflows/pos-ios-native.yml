@@ -208,7 +208,7 @@ jobs:
     name: iOS unsigned device archive (${{ inputs.device_archive_configuration }})
     if: ${{ inputs.build_device_archive }}
     runs-on: ${{ inputs.macos_runner || 'macos-26' }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - name: Verify authorized auxiliary repository
         shell: bash
