@@ -141,6 +141,8 @@ public fun LocalSetupConnectionScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onRetry: (() -> Unit)? = null,
     onBack: () -> Unit,
+    diagnostics: LocalMasterStartupDiagnostics? = null,
+    onRunAutoFix: (() -> Unit)? = null,
 ) {
     EntryLayout(language, onLanguageChange) {
         PosCard {
@@ -178,10 +180,17 @@ public fun LocalSetupConnectionScreen(
                     )
                 }
             } else {
-                Notice(
-                    posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
-                    caution = true,
-                )
+                if (diagnostics != null) {
+                    MasterStartupDiagnosticsCard(
+                        diagnostics = diagnostics,
+                        onRunAutoFix = onRunAutoFix,
+                    )
+                } else {
+                    Notice(
+                        posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
+                        caution = true,
+                    )
+                }
                 if (onRetry != null) {
                     PosPrimaryButton(
                         text = posText(Res.string.pos_setup_reconnect_to_setup_en, Res.string.pos_setup_reconnect_to_setup_ar),

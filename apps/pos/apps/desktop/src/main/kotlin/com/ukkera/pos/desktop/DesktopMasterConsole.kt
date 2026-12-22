@@ -56,6 +56,7 @@ import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.resources.*
@@ -83,6 +84,7 @@ internal fun DesktopMasterConsole(
     var attempt by remember { mutableIntStateOf(0) }
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
     var unavailable by remember { mutableStateOf(false) }
+    var diagnostics by remember { mutableStateOf<com.ukkera.pos.app.setup.LocalMasterStartupDiagnostics?>(null) }
     var employee by remember { mutableStateOf(false) }
     var demoCounterRegister by remember { mutableStateOf(false) }
     var preferredAdminArea by remember { mutableStateOf<AppArea?>(null) }
@@ -92,6 +94,7 @@ internal fun DesktopMasterConsole(
         demoCounterRegister = false
         preferredAdminArea = null
         unavailable = false
+        diagnostics = null
         controller?.close()
         controller = null
         controller = withContext(Dispatchers.IO) {
@@ -101,6 +104,11 @@ internal fun DesktopMasterConsole(
             }.getOrNull()
         }
         unavailable = controller == null
+        if (unavailable) {
+            diagnostics = withContext(Dispatchers.IO) {
+                runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+            }
+        }
     }
     DisposableEffect(Unit) { onDispose { controller?.close() } }
     val current = controller
@@ -109,22 +117,49 @@ internal fun DesktopMasterConsole(
             PosTheme {
                 Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                     Column(Modifier.fillMaxSize()) {
-                        if (unavailable && (Platform.isMac() || Platform.isLinux())) {
-                            Surface(color = SurfaceWhite) {
-                                Column(Modifier.fillMaxWidth()) {
-                                    if (Platform.isMac()) MacServiceAgentActions(language, actionScope = scope) { attempt++ }
-                                    if (Platform.isLinux()) LinuxServiceAgentActions(language, actionScope = scope) { attempt++ }
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                }
-                            }
-                        }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             LocalSetupConnectionScreen(
-                                if (unavailable) LocalSetupConnectionPhase.UNAVAILABLE else LocalSetupConnectionPhase.CONNECTING,
-                                language,
-                                onLanguageChange,
+                                phase = if (unavailable) LocalSetupConnectionPhase.UNAVAILABLE else LocalSetupConnectionPhase.CONNECTING,
+                                language = language,
+                                onLanguageChange = onLanguageChange,
                                 onRetry = { attempt++ },
                                 onBack = onBack,
+                                diagnostics = diagnostics,
+                                onRunAutoFix = if (diagnostics != null) ({
+                                    val currentDiag = diagnostics
+                                    if (currentDiag != null && !currentDiag.fixInProgress) {
+                                        diagnostics = currentDiag.copy(fixInProgress = true, lastFixMessage = null)
+                                        scope.launch {
+                                            val fixErr = withContext(Dispatchers.IO) {
+                                                DesktopMasterDiagnostics.runAutoFix().exceptionOrNull()?.message
+                                            }
+                                            if (fixErr == null) {
+                                                // Give the newly started Master service up to 5s to bind its IPC channel.
+                                                repeat(10) {
+                                                    delay(500)
+                                                    val ready = withContext(Dispatchers.IO) {
+                                                        runCatching {
+                                                            openMasterConsole(slot).close()
+                                                            true
+                                                        }.getOrDefault(false)
+                                                    }
+                                                    if (ready) {
+                                                        attempt++
+                                                        return@launch
+                                                    }
+                                                }
+                                            }
+                                            val refreshed = withContext(Dispatchers.IO) {
+                                                runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+                                            }
+                                            diagnostics = (refreshed ?: currentDiag).copy(
+                                                fixInProgress = false,
+                                                lastFixMessage = fixErr,
+                                            )
+                                            if (fixErr == null) attempt++
+                                        }
+                                    }
+                                }) else null,
                             )
                         }
                     }
