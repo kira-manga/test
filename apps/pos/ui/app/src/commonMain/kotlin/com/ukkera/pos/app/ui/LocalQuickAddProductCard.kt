@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -199,8 +200,10 @@ internal fun LocalQuickAddProductCard(
     val hasUnsavedInput = englishName.isNotBlank() || arabicName.isNotBlank() ||
         priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || pendingReview != null
 
-    DisposableEffect(session, attachmentKey, hasUnsavedInput, working) {
+    LaunchedEffect(session, attachmentKey, hasUnsavedInput, working) {
         latestGuard(hasUnsavedInput, working)
+    }
+    DisposableEffect(session, attachmentKey) {
         onDispose {
             activeJob?.cancel()
             ownerPassword = ""

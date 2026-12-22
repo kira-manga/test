@@ -1133,18 +1133,21 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     })
                     // Automatic debounced search so staff never need to click a manual Refresh button.
                     var lastWorkflowAutoSearch by remember(controller, state.workflow) { mutableStateOf(state.search) }
-                    LaunchedEffect(state.search, state.workflow) {
+                    LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
                         if (state.search == lastWorkflowAutoSearch) return@LaunchedEffect
                         if (state.search.contains(':') || state.search.startsWith("arrival2")) {
                             lastWorkflowAutoSearch = state.search
                             return@LaunchedEffect
                         }
+                        if (localBusy || state.formFrozen || state.form != null) return@LaunchedEffect
                         delay(350)
                         if (!localBusy && !state.formFrozen && state.form == null) {
                             lastWorkflowAutoSearch = state.search
                             controller.refresh(token)
                         }
                     }
+                    val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
+                        state.search.contains(':') || state.search.startsWith("arrival2")
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1187,24 +1190,35 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     }
                                 } else false
                             })
-                        if (!compact) {
+                        if (needsExplicitLookup) {
+                            OutlinedButton(
+                                onClick = { controller.refresh(token) },
+                                enabled = !localBusy && !state.formFrozen,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(copy(Copy.REFRESH))
+                            }
+                        } else if (!compact) {
                             StatusPill(
                                 text = posText(
                                     Res.string.pos_workflow_live_auto_sync_en,
                                     Res.string.pos_workflow_live_auto_sync_ar,
                                 ),
                             )
-                            if (state.reference != null) {
-                                OutlinedButton(
-                                    onClick = { controller.selectRecord(null, token) },
-                                    enabled = !localBusy && !state.formFrozen,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
-                                        else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
-                                        else copy(Copy.ALL_RECORDS))
-                                }
+                        }
+                        if (!compact && state.reference != null) {
+                            OutlinedButton(
+                                onClick = { controller.selectRecord(null, token) },
+                                enabled = !localBusy && !state.formFrozen,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                                    else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
+                                    else copy(Copy.ALL_RECORDS))
                             }
                         }
                     }

@@ -182,7 +182,11 @@ public class LocalEndpointCompanyCatalogGateway(
             return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         } ?: return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.NOT_CONFIGURED)
         val (login, secret) = creds
-        return approve(review, login, secret)
+        return try {
+            approve(review, login, secret)
+        } finally {
+            secret.fill('\u0000')
+        }
     }
 
     override suspend fun completed(originalActionId: DomainId): LocalCompanyCatalogApprovalResult = actions.withLock {

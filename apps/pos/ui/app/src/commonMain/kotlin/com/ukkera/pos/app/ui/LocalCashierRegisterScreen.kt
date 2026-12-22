@@ -981,9 +981,10 @@ internal fun LocalCashierRegisterScreen(
 
     // Automatic debounced search so cashiers never need to tap a manual Refresh button.
     var lastRegisterAutoSearch by remember(controller) { mutableStateOf(state.search) }
-    LaunchedEffect(state.search, phase) {
+    LaunchedEffect(state.search, phase, state.working, mutationInFlight) {
         if (phase !is RegisterPhase.Building) return@LaunchedEffect
         if (state.search == lastRegisterAutoSearch) return@LaunchedEffect
+        if (state.working || mutationInFlight || pendingWeightScan != null) return@LaunchedEffect
         delay(300)
         if (!state.working && !mutationInFlight && pendingWeightScan == null) {
             lastRegisterAutoSearch = state.search
