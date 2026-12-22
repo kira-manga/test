@@ -624,8 +624,8 @@ def device_approval_refusal(message):
 def setup_entry(ui):
     # Activity launch and the accessibility connection can settle before
     # Compose publishes the first usable app screen. Wait for that exact UI.
-    ui.choose("Branch Setup", wait=10000)
-    ui.choose("Try Demo Mode", wait=10000)
+    # On LocalEntryScreen, "Try Demo Mode" enters Demo Store Setup directly.
+    ui.choose("Try Demo Mode", scroll=4, wait=10000)
     ui.find("Demo Store Setup", wait=10000)
 
 
