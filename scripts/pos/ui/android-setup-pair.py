@@ -460,8 +460,10 @@ class InstalledUi:
         time.sleep(0.15)
         if secret_field:
             self.require_focused_password(label)
-        adb(self.device, "shell", "input", "keyevent", "KEYCODE_BACK")
-        time.sleep(0.2)
+        ime_state = adb(self.device, "shell", "dumpsys", "input_method")
+        if "mInputShown=true" in ime_state:
+            adb(self.device, "shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(0.2)
 
     def has_focused_password(self):
         deadline = time.monotonic() + 1.5
