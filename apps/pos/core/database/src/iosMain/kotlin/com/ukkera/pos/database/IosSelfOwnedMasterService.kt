@@ -568,11 +568,12 @@ public class IosSelfOwnedMasterService private constructor(
         val admissions = security.originalStore.transaction { tx -> tx.readAdmissions(scope) }
         buildMap {
             for (admission in admissions) {
+                val fpStr = admission.publicFingerprint
                 if (admission.admitted &&
                     admission.deviceId != coordinates.deviceId &&
-                    admission.publicFingerprint.isNotBlank()
+                    !fpStr.isNullOrBlank()
                 ) {
-                    runCatching { PeerFingerprint(admission.publicFingerprint) }.getOrNull()?.let { fp ->
+                    runCatching { PeerFingerprint(fpStr) }.getOrNull()?.let { fp ->
                         put(fp, admission.deviceId)
                     }
                 }

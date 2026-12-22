@@ -252,7 +252,7 @@ internal val selfRegistrationBranchInfoProcedure: RpcProcedure<
     LocalRpcBranchInfoResponse,
     LocalRpcSelfRegistrationError,
 > = RpcProcedure(
-    name = "pos.registration.branch_info",
+    name = "pos.registration.branch-info",
     version = 1,
     request = LocalRpcBranchInfoRequest.serializer(),
     response = LocalRpcBranchInfoResponse.serializer(),
