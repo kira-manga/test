@@ -252,4 +252,6 @@
     <string name="pos_platform_this_camera_does_not_report_qr_metad_ar">لا تدعم هذه الكاميرا قراءة رموز QR. الصق رمز الاقتران UKK1-... يدويًا.</string>
     <string name="pos_platform_camera_access_was_not_granted_you_ca_en">Camera access was not granted. You can enable Camera permission in Android Settings or paste the Master's UKK1-... pairing code manually.</string>
     <string name="pos_platform_camera_access_was_not_granted_you_ca_ar">لم يُمنح إذن الكاميرا. يمكنك منح الإذن من إعدادات Android أو لصق رمز الاقتران UKK1-... يدويًا.</string>
+    <string name="pos_platform_dashboard_short_en">Dashboard</string>
+    <string name="pos_platform_dashboard_short_ar">لوحة المدير</string>
 </resources>

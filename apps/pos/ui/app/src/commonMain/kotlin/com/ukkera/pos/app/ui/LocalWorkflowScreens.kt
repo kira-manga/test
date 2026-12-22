@@ -388,19 +388,39 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         return
     }
     if (area == AppArea.REPORTS) {
-        if (state.workflow == LocalWorkflow.REPORTS) LocalBranchReportScreen(
-            state, controller.reportDisplayCurrent(token),
-            selectSection = { controller.selectBranchReportSection(it, token) },
-            selectReportSale = { controller.selectReportSale(it, token) },
-            selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
-            restart = { controller.restartBranchReport(token) },
-            next = { controller.nextBranchReportPage(token) },
-            retry = { controller.retryBranchReport(token) },
-            filesBound = controller.reportFilesBound(),
-            export = { controller.exportBranchReport(token, it) },
-            exportHistory = { controller.branchReportExportHistory(token, it) },
-            recoverExport = { controller.recoverBranchReportExport(it, token) },
-            cancelExport = { controller.cancelBranchReportExport(token) })
+        if (state.workflow == LocalWorkflow.REPORTS) {
+            val session = runtime.localSessionFor(token)
+            val display = runtimePresentation.display
+            val dashboardContext = if (session != null && display != null) {
+                ManagerDashboardContext(
+                    branchName = display.branchName ?: display.companyName ?: "",
+                    companyName = display.companyName,
+                    actorName = display.actorName,
+                    allowedAreas = display.allowedAreas,
+                    administration = session.administration,
+                    onNavigateArea = { targetArea ->
+                        runtime.navigate(NavigationAction.SelectArea(targetArea), token)
+                    },
+                )
+            } else {
+                null
+            }
+            LocalBranchReportScreen(
+                state, controller.reportDisplayCurrent(token),
+                selectSection = { controller.selectBranchReportSection(it, token) },
+                selectReportSale = { controller.selectReportSale(it, token) },
+                selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
+                restart = { controller.restartBranchReport(token) },
+                next = { controller.nextBranchReportPage(token) },
+                retry = { controller.retryBranchReport(token) },
+                filesBound = controller.reportFilesBound(),
+                export = { controller.exportBranchReport(token, it) },
+                exportHistory = { controller.branchReportExportHistory(token, it) },
+                recoverExport = { controller.recoverBranchReportExport(it, token) },
+                cancelExport = { controller.cancelBranchReportExport(token) },
+                dashboardContext = dashboardContext,
+            )
+        }
         return
     }
     val language = LocalAppLanguage.current

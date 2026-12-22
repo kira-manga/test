@@ -60,6 +60,7 @@ internal fun LocalBranchReportScreen(
     recoverExport: (DomainId) -> Unit,
     cancelExport: () -> Unit,
     selectReportPeriod: (UtcInstant?, UtcInstant?) -> Unit = { _, _ -> },
+    dashboardContext: ManagerDashboardContext? = null,
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
@@ -127,6 +128,15 @@ internal fun LocalBranchReportScreen(
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (dashboardContext != null) {
+                item(key = "manager-dashboard-overview") {
+                    LocalManagerDashboardCard(
+                        context = dashboardContext,
+                        summary = page?.wholePeriodSummary,
+                    )
+                }
+            }
+
             item {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -134,7 +144,11 @@ internal fun LocalBranchReportScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SectionHeading(
-                        title = posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar),
+                        title = if (dashboardContext != null) {
+                            posText(Res.string.pos_dashboard_reports_detail_en, Res.string.pos_dashboard_reports_detail_ar)
+                        } else {
+                            posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar)
+                        },
                         subtitle = posText(Res.string.pos_reports_live_branch_sales_cash_custody_retur_en, Res.string.pos_reports_live_branch_sales_cash_custody_retur_ar),
                     )
                     StatusPill(posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar))
