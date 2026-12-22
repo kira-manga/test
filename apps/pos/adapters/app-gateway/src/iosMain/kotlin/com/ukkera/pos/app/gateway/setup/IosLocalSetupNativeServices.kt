@@ -951,6 +951,7 @@ public class IosLocalSetupNativeServices private constructor(
         lifecycleIntents = lifecycleIntents,
         stopBindingIntents = stopBindingIntents,
         lanLaunchRecord = lanLaunchRecord,
+        headCustody = createPlatformMasterHeadCustody("ios-master"),
     )
 
     private inner class FreshDeviceTarget : LocalSetupFreshDeviceTarget {

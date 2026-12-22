@@ -42,6 +42,9 @@ internal class AndroidLocalSetupOwner(
             AndroidLocalMasterLifecycleIntentStorage(application)),
         stopBindingIntents = LocalMasterLifecycleIntentStore(
             AndroidLocalMasterLifecycleIntentStorage(application, AndroidLifecyclePrivateNamespace.STOP_BINDING)),
+        headCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
+            java.io.File(application.filesDir, "ukkera-master-head-custody.dat"),
+        ),
     )
 
     /** Scheduled-backup & idle 90-day storage maintenance due checks via the operational Master. */

@@ -2,8 +2,14 @@ package com.ukkera.pos.app.gateway.setup.ipc
 
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalBusinessType
+import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
 import com.ukkera.pos.app.setup.LocalLanPairingCourierView
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
+import com.ukkera.pos.app.setup.LocalPendingEmployeeRegistrationView
+import com.ukkera.pos.app.setup.LocalSelfRegistrationStatus
+import com.ukkera.pos.app.setup.LocalSetupQuickBranchInput
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyView
@@ -178,6 +184,8 @@ internal sealed class IpcMessage {
         val kind: String? = null,
         val payload: String? = null,
         val newCompany: IpcNewCompany? = null,
+        val quickBranch: IpcQuickBranch? = null,
+        val actions: List<String>? = null,
         val policyTarget: IpcPolicyTarget? = null,
         val freshTarget: IpcFreshTargetInput? = null,
         val lan: IpcLanInput? = null,
@@ -188,6 +196,66 @@ internal sealed class IpcMessage {
 
 @Serializable internal data class IpcNewCompany(val companyName: String, val installerName: String, val installerLogin: String,
     val headName: String, val headLogin: String, val protection: String)
+@Serializable internal data class IpcQuickBranch(
+    val branchName: String,
+    val businessType: String,
+    val currencyCode: String,
+    val taxRatePercent: String,
+    val ownerDisplayName: String,
+    val ownerLogin: String,
+    val protection: String,
+) {
+    fun value() = LocalSetupQuickBranchInput(
+        branchName = branchName,
+        businessType = LocalBusinessType.valueOf(businessType),
+        currencyCode = currencyCode,
+        taxRatePercent = taxRatePercent,
+        ownerDisplayName = ownerDisplayName,
+        ownerLogin = ownerLogin,
+        protection = SelfOwnedKeyProtectionV1.valueOf(protection),
+    )
+    companion object {
+        fun of(i: LocalSetupQuickBranchInput) = IpcQuickBranch(
+            branchName = i.branchName,
+            businessType = i.businessType.name,
+            currencyCode = i.currencyCode,
+            taxRatePercent = i.taxRatePercent,
+            ownerDisplayName = i.ownerDisplayName,
+            ownerLogin = i.ownerLogin,
+            protection = i.protection.name,
+        )
+    }
+}
+@Serializable internal data class IpcPendingRegistration(
+    val requestId: String,
+    val login: String,
+    val displayName: String,
+    val requestedRole: String,
+    val requestedActions: List<String>,
+    val sourceDeviceName: String,
+    val status: String,
+) {
+    fun value() = LocalPendingEmployeeRegistrationView(
+        requestId = DomainId(requestId),
+        login = login,
+        displayName = displayName,
+        requestedRole = LocalEmployeeRolePreset.valueOf(requestedRole),
+        requestedActions = requestedActions.mapNotNull { runCatching { SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+        sourceDeviceName = sourceDeviceName,
+        status = LocalSelfRegistrationStatus.valueOf(status),
+    )
+    companion object {
+        fun of(v: LocalPendingEmployeeRegistrationView) = IpcPendingRegistration(
+            requestId = v.requestId.value,
+            login = v.login,
+            displayName = v.displayName,
+            requestedRole = v.requestedRole.name,
+            requestedActions = v.requestedActions.map { it.name }.sorted(),
+            sourceDeviceName = v.sourceDeviceName,
+            status = v.status.name,
+        )
+    }
+}
 @Serializable internal data class IpcScope(val organizationId: String, val companyId: String, val branchId: String) {
     fun value() = BranchScope(DomainId(organizationId), DomainId(companyId), DomainId(branchId))
     companion object { fun of(s: BranchScope) = IpcScope(s.organizationId.value, s.companyId.value, s.branchId.value) }
@@ -227,6 +295,9 @@ internal data class IpcView(
     val freshDevicePairing: IpcPairing? = null, val lan: IpcLan = IpcLan(), val lifecycleStopPending: Boolean = false,
     val masterBackups: IpcMasterBackups? = null,
     val storageMaintenance: IpcStorageMaintenance? = null,
+    val quickOwnerCustodyAvailable: Boolean = false,
+    val branchBusinessType: String? = null,
+    val pendingEmployeeRegistrations: List<IpcPendingRegistration> = emptyList(),
 ) {
     fun value(): LocalSetupView = LocalSetupView(
         LocalSetupPhase.valueOf(phase), work?.let { LocalSetupWork.valueOf(it) }, locked,
@@ -236,7 +307,11 @@ internal data class IpcView(
         firstClientEnrollmentAvailable, firstClientEnrollmentContinuationAvailable,
         employeeEnrollments?.value(), employeeEnrollment?.value(), employeePolicies?.value(), employeePolicy?.value(),
         deviceAdmissions?.value(), deviceAdmission?.value(), freshDevicePairing?.value(), lan.value(), lifecycleStopPending,
-        masterBackups?.value(), storageMaintenance?.value())
+        masterBackups?.value(), storageMaintenance?.value(),
+        quickOwnerCustodyAvailable = quickOwnerCustodyAvailable,
+        branchBusinessType = branchBusinessType?.let { runCatching { LocalBusinessType.valueOf(it) }.getOrNull() },
+        pendingEmployeeRegistrations = pendingEmployeeRegistrations.map { it.value() },
+    )
 
     companion object {
         fun of(v: LocalSetupView) = IpcView(v.phase.name, v.work?.name, v.locked, v.companyReview?.let(IpcCompanyReview::of),
@@ -248,7 +323,9 @@ internal data class IpcView(
             v.employeePolicies?.let(IpcPolicies::of), v.employeePolicy?.let(IpcPolicy::of),
             v.deviceAdmissions?.let(IpcAdmissions::of), v.deviceAdmission?.let(IpcAdmission::of),
             v.freshDevicePairing?.let(IpcPairing::of), IpcLan.of(v.lan), v.lifecycleStopPending,
-            v.masterBackups?.let(IpcMasterBackups::of), v.storageMaintenance?.let(IpcStorageMaintenance::of))
+            v.masterBackups?.let(IpcMasterBackups::of), v.storageMaintenance?.let(IpcStorageMaintenance::of),
+            v.quickOwnerCustodyAvailable, v.branchBusinessType?.name,
+            v.pendingEmployeeRegistrations.map(IpcPendingRegistration::of))
     }
 }
 
@@ -444,6 +521,9 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
     val statusEnglish: String? = null,
     val statusArabic: String? = null,
     val statusCaution: Boolean = false,
+    val matchCode: String? = null,
+    val incomingDeviceName: String? = null,
+    val manualHostPortHint: String? = null,
 ) {
     fun value(): LocalLanPairingCourierView {
         val status = if (statusEnglish != null && statusArabic != null) LocalText(statusEnglish, statusArabic) else null
@@ -456,6 +536,9 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
             approvedMasterPublishedOnLan = approvedMasterPublishedOnLan,
             statusMessage = status,
             statusCaution = statusCaution,
+            matchCode = matchCode,
+            incomingDeviceName = incomingDeviceName,
+            manualHostPortHint = manualHostPortHint,
         )
     }
     companion object {
@@ -469,6 +552,9 @@ private fun idList(values: Set<DomainId>) = values.map { it.value }.sorted()
             statusEnglish = c.statusMessage?.english,
             statusArabic = c.statusMessage?.arabic,
             statusCaution = c.statusCaution,
+            matchCode = c.matchCode,
+            incomingDeviceName = c.incomingDeviceName,
+            manualHostPortHint = c.manualHostPortHint,
         )
     }
 }

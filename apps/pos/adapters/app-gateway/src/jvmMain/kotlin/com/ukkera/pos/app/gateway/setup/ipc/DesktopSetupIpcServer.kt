@@ -262,6 +262,19 @@ public class DesktopSetupIpcServer(
                     it.headName, it.headLogin, SelfOwnedKeyProtectionV1.valueOf(it.protection)))
             }
             "completeNewLocalCompany" -> s.completeNewLocalCompany(id(), secret(0), secret(1))
+            "createStoreWithSingleOwner" -> s.createStoreWithSingleOwner(requireNotNull(c.quickBranch).value(), secret(0))
+            "approvePendingEmployeeRegistration" -> s.approvePendingEmployeeRegistration(
+                id(),
+                c.actions.orEmpty().mapNotNull { runCatching { com.ukkera.pos.security.SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+            )
+            "submitClientEmployeeRegistration" -> s.submitClientEmployeeRegistration(
+                displayName = requireNotNull(c.text),
+                login = requireNotNull(c.text2),
+                password = secret(0),
+                requestedRole = com.ukkera.pos.app.setup.LocalEmployeeRolePreset.valueOf(requireNotNull(c.kind)),
+                requestedActions = c.actions.orEmpty().mapNotNull { runCatching { com.ukkera.pos.security.SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+                sourceDeviceName = c.payload.orEmpty(),
+            )
             "prepareOriginalBranch" -> s.prepareOriginalBranch(requireNotNull(c.text))
             "issueOriginalBranch" -> s.issueOriginalBranch(id(), secret(0))
             "prepareFirstAccount" -> s.prepareFirstAccount(LocalSetupFirstAccountInput(
@@ -327,12 +340,15 @@ public class DesktopSetupIpcServer(
             "refreshStorageMaintenance" -> s.refreshStorageMaintenance()
             "runStorageCompactionNow" -> s.runStorageCompactionNow()
             "pruneClientArchiveNow" -> s.pruneClientArchiveNow()
+            "refreshPendingEmployeeRegistrations" -> s.refreshPendingEmployeeRegistrations()
         }
     }
 
     private fun idArgument(method: String, id: DomainId) {
         val s = controller
         when (method) {
+            "approveDeviceAdmissionWithCustody" -> s.approveDeviceAdmissionWithCustody(id)
+            "rejectPendingEmployeeRegistration" -> s.rejectPendingEmployeeRegistration(id)
             "inspectEmployeeEnrollment" -> s.inspectEmployeeEnrollment(id)
             "enrollEmployeeIntentJournal" -> s.enrollEmployeeIntentJournal(id)
             "reopenEmployeeIntentJournal" -> s.reopenEmployeeIntentJournal(id)
@@ -465,10 +481,11 @@ public class DesktopSetupIpcServer(
             "reopenOperationalMasterForLanHost", "refreshLanAttachment",
             "closeLanAttachment", "refreshLanNetworks", "refreshOriginalStatus", "lockPresentation", "resumePresentation",
             "refreshMasterBackups", "createMasterBackup", "refreshStorageMaintenance", "runStorageCompactionNow",
-            "pruneClientArchiveNow")
+            "pruneClientArchiveNow", "refreshPendingEmployeeRegistrations")
         val ID_ARGUMENT: Set<String> = setOf("inspectEmployeeEnrollment", "enrollEmployeeIntentJournal", "reopenEmployeeIntentJournal",
             "recoverEmployeeIntentJournalWrites", "finishEmployeeEnrollment", "inspectEmployeePolicy", "activateApprovedEmployeePolicy",
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",
+            "approveDeviceAdmissionWithCustody", "rejectPendingEmployeeRegistration",
             "inspectFreshDevicePairing", "importFreshDeviceIdentity", "prepareFreshDeviceChallenge", "importFreshDevicePossession",
             "proveFreshDeviceTarget", "reviewUnsignedDevicePairingRetirement", "retireUnsignedDevicePairing",
             "recoverFreshDevicePairing", "handoffFreshDeviceAdmission", "receiveFreshDeviceIdentityFromLan",

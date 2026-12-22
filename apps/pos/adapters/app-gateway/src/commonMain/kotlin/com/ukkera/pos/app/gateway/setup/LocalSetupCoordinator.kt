@@ -3,8 +3,17 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.LocalEnrollmentResult
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1
+import com.ukkera.pos.app.setup.LocalBusinessType
+import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
+import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalLanPairingCourierView
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
+import com.ukkera.pos.app.setup.LocalPendingEmployeeRegistrationView
+import com.ukkera.pos.app.setup.LocalSelfRegistrationStatus
+import com.ukkera.pos.app.setup.LocalSetupQuickBranchInput
+import com.ukkera.pos.app.setup.computePairingMatchCodeV1
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentView
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollments
@@ -166,6 +175,8 @@ public class LocalSetupCoordinator(
     private val stopBindingIntents: LocalMasterLifecycleIntentStore? = null,
     /** Separate role/network intent. It can reopen existing native owners only. */
     private val lanLaunchRecord: LocalLanLaunchRecord? = null,
+    /** OS-protected local Master custody for single-owner branch setup & 1-click approvals. */
+    private val headCustody: LocalMasterHeadCustody = InMemoryLocalMasterHeadCustody(),
 ) : LocalSetupController {
     private val gate = LocalSetupMonitor()
     private val scope = CoroutineScope(SupervisorJob() + execution.dispatcher)
@@ -192,6 +203,23 @@ public class LocalSetupCoordinator(
     private var lanPairingExpiryJob: Job? = null
     private var lanPairingStatus: LocalText? = null
     private var lanPairingStatusCaution: Boolean = false
+    private var lanDiscoveryBroadcaster: LanDiscoveryHandle? = null
+    private var lanDiscoveryScanner: LanDiscoveryHandle? = null
+    private val discoveredLanBeacons = LinkedHashMap<String, LocalLanPairingBeaconV1>()
+    private var manualProbeStatus: LocalText? = null
+    private val pendingSelfRegistrations = LinkedHashMap<DomainId, PendingSelfRegistrationRecord>()
+    private var clientSelfRegStatus: LocalSelfRegistrationStatus? = null
+    private var clientSelfRegError: LocalText? = null
+
+    private class PendingSelfRegistrationRecord(
+        var view: LocalPendingEmployeeRegistrationView,
+        var password: CharArray?,
+    ) {
+        fun clearSecret() {
+            password?.fill('\u0000')
+            password = null
+        }
+    }
     private var active: Work? = null
     private var retiring = false
     private var retirement: CompletableDeferred<Unit>? = null
@@ -234,6 +262,424 @@ public class LocalSetupCoordinator(
     override fun inspectOriginalInstallation() {
         start(LocalSetupWork.READING_ORIGINAL_RECEIPT, setOf(LocalSetupPhase.CHOOSE_ROUTE)) {
             operation { readOriginalTarget() }
+        }
+    }
+
+    override fun createStoreWithSingleOwner(input: LocalSetupQuickBranchInput, ownerPassword: CharArray) {
+        try {
+            start(
+                LocalSetupWork.PREPARING_COMPANY,
+                setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.NEW_COMPANY_DETAILS),
+            ) {
+                require(ownerPassword.size in 4..256) { "Owner password must be 4..256 characters" }
+                val branchName = input.branchName.trim()
+                val ownerName = input.ownerDisplayName.trim()
+                val ownerLogin = input.ownerLogin.trim()
+                val ownedPassword = ownerPassword.copyOf()
+                val tag = DomainId.random().value.replace("-", "").take(8).lowercase()
+                val internalInstallerLogin = "inst.$tag"
+                val internalHeadLogin = "head.$tag"
+                val installerSecret = generateRandomInternalSecret(32)
+                var headSecret = generateRandomInternalSecret(32)
+                while (installerSecret.contentEquals(headSecret)) {
+                    headSecret.fill('\u0000')
+                    headSecret = generateRandomInternalSecret(32)
+                }
+                val finalHeadSecret = headSecret
+                val foundingFacts = LocalCompanyFoundingFactsV1(
+                    SelfOwnedCompanyFactsV1(branchName, ownerName, internalInstallerLogin, input.protection),
+                    ownerName,
+                    internalHeadLogin,
+                    LocalCompanyHeadLifetimeV1.UNTIL_LOCAL_DISABLE,
+                    LocalCompanyHeadPurposeV1.entries.toSet(),
+                )
+                try {
+                    operation(clear = {
+                        ownedPassword.fill('\u0000')
+                        installerSecret.fill('\u0000')
+                        finalHeadSecret.fill('\u0000')
+                    }) {
+                        // 1. Provision company root & internal head authority (real OS-custodied keys).
+                        val owner = acquireProvisioner(originalOnly = false) ?: return@operation
+                        if (!continueWork()) return@operation
+                        when (val existing = owner.value.inspect()) {
+                            LocalProvisionerInspection.Unenrolled -> {
+                                val founding = when (val prep = owner.value.companyAuthority.prepareNewCompanyAndHead(foundingFacts)) {
+                                    is LocalCompanyAuthorityResult.Value -> prep.value
+                                    is LocalCompanyAuthorityResult.Unavailable -> {
+                                        authorityFailure(prep); return@operation
+                                    }
+                                }
+                                foundingAction = founding
+                                if (!continueWork()) return@operation
+                                when (val done = owner.value.companyAuthority.completeNewCompanyAndHead(founding, installerSecret, finalHeadSecret)) {
+                                    is LocalCompanyAuthorityResult.Value -> Unit
+                                    is LocalCompanyAuthorityResult.Unavailable -> {
+                                        authorityFailure(done); return@operation
+                                    }
+                                }
+                            }
+                            else -> {
+                                inspectCompany(owner, existing)
+                                return@operation
+                            }
+                        }
+                        if (!continueWork()) return@operation
+                        val companyInspect = owner.value.inspect() as? LocalProvisionerInspection.Enrolled
+                            ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@operation }
+
+                        // 2. Allocate branch and issue original native grant.
+                        val branchFacts = SelfOwnedBranchFactsV1(
+                            companyInspect.company.rootFingerprint,
+                            branchName,
+                            companyInspect.company.protection,
+                        )
+                        val pendingBranch = when (val prep = owner.value.prepareBranchWithEnrolledCompany(branchFacts)) {
+                            is LocalProvisionerPreparation.Prepared -> prep.action
+                            is LocalProvisionerPreparation.Unavailable -> {
+                                nativeFailure(prep.reason); return@operation
+                            }
+                        }
+                        branchAction = pendingBranch
+                        if (!continueWork()) return@operation
+                        val grant = when (val issued = issueOriginalGrant(owner.value, pendingBranch, installerSecret)) {
+                            is OriginalGrant.Retained -> issued
+                            is OriginalGrant.Unresolved -> {
+                                nativeFailure(issued.reason); return@operation
+                            }
+                        }
+                        retainedPreparation = grant.coordinates
+                        if (!continueWork()) return@operation
+
+                        // 3. Hand off P1 -> P2 native target and open original installation owner.
+                        closeNativeOwner(owner)
+                        if (!continueWork()) return@operation
+                        val prepTarget = acquireTarget(preparation = true) ?: return@operation
+                        if (!continueWork()) return@operation
+                        if (!readNative(prepTarget, grant.coordinates, branchName)) return@operation
+                        if (!continueWork()) return@operation
+                        openOriginalInstallation()
+                        if (!continueWork()) return@operation
+
+                        // 4. Install the single Super-User Owner account (full permissions, epoch 0).
+                        val target = withSetupLock(gate) { native as? Target }
+                            ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@operation }
+                        val master = target.master
+                            ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@operation }
+                        val coords = target.context.materialAtOpen.coordinates
+                        val superAccount = buildSuperUserAccountProvisioning(
+                            scope = coords.scope,
+                            actorId = coords.firstActorId,
+                            admittedDeviceIds = setOf(coords.deviceId),
+                            ownerLogin = ownerLogin,
+                        )
+                        val snapshot = master.prepareOriginalDefinition(superAccount, com.ukkera.pos.types.Revision(0))
+                        target.definition = snapshot
+                        if (!continueWork()) return@operation
+
+                        // Persist Master-only head custody so 1-click pairing & employee approvals need zero second password.
+                        saveHeadCustodyCached(
+                            headLogin = internalHeadLogin,
+                            headSecret = finalHeadSecret,
+                            profile = LocalMasterQuickBranchProfile(
+                                branchName = branchName,
+                                businessType = input.businessType,
+                                currencyCode = input.currencyCode,
+                                taxRatePercent = input.taxRatePercent,
+                                ownerLogin = ownerLogin,
+                                ownerDisplayName = ownerName,
+                            ),
+                        )
+                        withSetupLock(gate) { target.installedInThisLifetime = true }
+                        change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null) }
+                        presentInstallationResult(
+                            master.installOriginal(snapshot.definition, internalHeadLogin, finalHeadSecret, ownedPassword),
+                        )
+                    }
+                } catch (failure: Throwable) {
+                    ownedPassword.fill('\u0000')
+                    installerSecret.fill('\u0000')
+                    finalHeadSecret.fill('\u0000')
+                    throw failure
+                }
+            }
+        } finally {
+            ownerPassword.fill('\u0000')
+        }
+    }
+
+    override fun approveDeviceAdmissionWithCustody(reviewId: DomainId) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
+        try {
+            approveDeviceAdmission(reviewId, secret)
+        } finally {
+            secret.fill('\u0000')
+        }
+    }
+
+    override fun startLanPairingDiscovery() {
+        withSetupLock(gate) {
+            if (retiring || view.locked) return@withSetupLock
+            if (lanDiscoveryScanner != null) return@withSetupLock
+            manualProbeStatus = null
+            lanDiscoveryScanner = startLanDiscoveryScanner(scope) { beacon ->
+                withSetupLock(gate) {
+                    if (!retiring && lanDiscoveryScanner != null) {
+                        val existing = discoveredLanBeacons[beacon.key]
+                        if (existing != beacon) {
+                            discoveredLanBeacons[beacon.key] = beacon
+                            publishLocked()
+                        }
+                    }
+                }
+            }
+            publishLocked()
+        }
+    }
+
+    override fun stopLanPairingDiscovery() {
+        withSetupLock(gate) {
+            runCatching { lanDiscoveryScanner?.close() }
+            lanDiscoveryScanner = null
+            publishLocked()
+        }
+    }
+
+    override fun probeManualLanMaster(hostAddress: String, port: Int) {
+        val trimmed = hostAddress.trim()
+        if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed) || port !in 1..65535) {
+            withSetupLock(gate) {
+                manualProbeStatus = LocalText(
+                    "Enter a valid local IP address (e.g. 192.168.1.10) and port.",
+                    "أدخل عنوان IP محليًا صالحًا (مثل 192.168.1.10) ورقم منفذ.",
+                )
+                publishLocked()
+            }
+            return
+        }
+        withSetupLock(gate) {
+            manualProbeStatus = LocalText(
+                "Checking $trimmed:$port...",
+                "جارٍ التحقق من \u2066$trimmed:$port\u2069...",
+            )
+            publishLocked()
+        }
+        scope.launch {
+            val result = probeLanPairingEndpointInfo(trimmed, port)
+            withSetupLock(gate) {
+                if (retiring) return@withSetupLock
+                when (result) {
+                    is LanPairingClientResult.Ok -> {
+                        val beacon = LocalLanPairingBeaconV1.decodeWire(result.bytes)
+                        if (beacon != null) {
+                            discoveredLanBeacons[beacon.key] = beacon
+                            manualProbeStatus = LocalText(
+                                "Found ${beacon.branchName}. Select it above to connect.",
+                                "تم العثور على ${beacon.branchName}. اختره أعلاه للاتصال.",
+                            )
+                        } else {
+                            manualProbeStatus = LocalText(
+                                "A service responded, but it is not a Ukkera POS Master.",
+                                "استجابت خدمة لكنها ليست الجهاز الرئيسي لـ Ukkera POS.",
+                            )
+                        }
+                    }
+                    is LanPairingClientResult.Pending -> {
+                        manualProbeStatus = LocalText(
+                            "Master is not accepting new devices yet. Open Pair New Device on Master first.",
+                            "الجهاز الرئيسي لا يقبل أجهزة جديدة بعد. افتح إقران جهاز جديد على الرئيسي أولًا.",
+                        )
+                    }
+                    is LanPairingClientResult.Failed -> {
+                        manualProbeStatus = LocalText(
+                            "Could not reach Master at $trimmed:$port. Check Wi-Fi and firewall.",
+                            "تعذر الوصول إلى الرئيسي على \u2066$trimmed:$port\u2069. تحقق من الواي فاي وجدار الحماية.",
+                        )
+                    }
+                }
+                publishLocked()
+            }
+        }
+    }
+
+    override fun selectDiscoveredLanMaster(beacon: LocalLanPairingBeaconV1) {
+        withSetupLock(gate) {
+            if (retiring || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
+                view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.FRESH_TARGET) return@withSetupLock
+            runCatching { lanDiscoveryScanner?.close() }
+            lanDiscoveryScanner = null
+            lanPairingInvite = beacon.toCourierInvite()
+            lanPairingStatus = LocalText(
+                "Connecting to ${beacon.branchName}...",
+                "جارٍ الاتصال بفرع ${beacon.branchName}...",
+            )
+            lanPairingStatusCaution = false
+            publishLocked()
+        }
+    }
+
+    override fun submitClientEmployeeRegistration(
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: LocalEmployeeRolePreset,
+        requestedActions: Set<SecurityAction>,
+        sourceDeviceName: String,
+    ) {
+        val ownedPassword = password.copyOf()
+        password.fill('\u0000')
+        val cleanLogin = login.trim().lowercase()
+        val cleanName = displayName.trim()
+        if (cleanName.isBlank() || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) || ownedPassword.size !in 4..256) {
+            ownedPassword.fill('\u0000')
+            withSetupLock(gate) {
+                clientSelfRegError = LocalText(
+                    "Enter a valid name, username (3+ lowercase letters/digits), and password (4+ characters).",
+                    "أدخل اسمًا صحيحًا واسم مستخدم (3 أحرف صغيرة/أرقام على الأقل) وكلمة مرور (4 أحرف على الأقل).",
+                )
+                publishLocked()
+            }
+            return
+        }
+        val effectiveActions = requestedActions.ifEmpty { defaultActionsForRolePreset(requestedRole) }
+        val requestId = DomainId.random()
+        withSetupLock(gate) {
+            pendingSelfRegistrations[requestId] = PendingSelfRegistrationRecord(
+                view = LocalPendingEmployeeRegistrationView(
+                    requestId = requestId,
+                    login = cleanLogin,
+                    displayName = cleanName,
+                    requestedRole = requestedRole,
+                    requestedActions = effectiveActions,
+                    sourceDeviceName = sourceDeviceName.ifBlank { "Paired register" },
+                    status = LocalSelfRegistrationStatus.PENDING,
+                ),
+                password = ownedPassword,
+            )
+            clientSelfRegStatus = LocalSelfRegistrationStatus.PENDING
+            clientSelfRegError = null
+            publishLocked()
+        }
+    }
+
+    override fun refreshPendingEmployeeRegistrations() {
+        withSetupLock(gate) { publishLocked() }
+    }
+
+    override fun rejectPendingEmployeeRegistration(requestId: DomainId) {
+        withSetupLock(gate) {
+            val rec = pendingSelfRegistrations[requestId] ?: return@withSetupLock
+            rec.clearSecret()
+            rec.view = rec.view.copy(status = LocalSelfRegistrationStatus.REJECTED)
+            clientSelfRegStatus = LocalSelfRegistrationStatus.REJECTED
+            publishLocked()
+        }
+    }
+
+    override fun approvePendingEmployeeRegistration(
+        requestId: DomainId,
+        approvedActions: Set<SecurityAction>,
+    ) {
+        val headSecret = headCustody.readHeadSecretCopy()
+        val record = withSetupLock(gate) { pendingSelfRegistrations[requestId] }
+        val employeePassword = withSetupLock(gate) { record?.password?.copyOf() }
+        if (headSecret == null || record == null || employeePassword == null ||
+            record.view.status != LocalSelfRegistrationStatus.PENDING) {
+            headSecret?.fill('\u0000')
+            employeePassword?.fill('\u0000')
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
+        start(LocalSetupWork.ENROLLING_EMPLOYEE_ACCOUNT, EMPLOYEE_OPEN_PHASES) {
+            val target = requireEmployeeTarget()
+            val client = requireNotNull(target.localClient)
+            val finalActions = approvedActions.ifEmpty { record.view.requestedActions }
+            operation(clear = {
+                headSecret.fill('\u0000')
+                employeePassword.fill('\u0000')
+            }) {
+                val material = target.context.materialAtOpen.coordinates
+                val identity = LocalEmployeeSetupIntents.Identity(
+                    material.installationId,
+                    material.scope,
+                    material.deviceId,
+                    DomainId.random(),
+                    DomainId.random(),
+                )
+                val admittedDevices = client.currentAdmittedDeviceIds()?.takeIf { identity.deviceId in it }
+                    ?: setOf(identity.deviceId)
+                val account = buildEmployeeAccountProvisioning(
+                    scope = material.scope,
+                    actorId = identity.actorId,
+                    admittedDeviceIds = admittedDevices,
+                    login = record.view.login,
+                    actions = finalActions,
+                    ownerAccess = if (record.view.requestedRole == LocalEmployeeRolePreset.MANAGER) {
+                        com.ukkera.pos.security.OwnerAccess.ANY_OWNER
+                    } else {
+                        com.ukkera.pos.security.OwnerAccess.OWN_ONLY
+                    },
+                    enableSelfApproval = record.view.requestedRole == LocalEmployeeRolePreset.MANAGER,
+                )
+                employeeSetupIntents.begin(identity)
+                employeeSetupIntents.markPreparing(identity)
+                val action = when (val prep = client.prepareEmployeeEnrollment(identity.requestId, account)) {
+                    is LocalCompanyAuthorityResult.Value -> prep.value
+                    is LocalCompanyAuthorityResult.Unavailable -> {
+                        employeeAuthorityFailure(prep); return@operation
+                    }
+                }
+                employeeSetupIntents.retainNativeOriginal(identity, action)
+                employeeSetupIntents.markHeadAttempt(identity)
+                when (val approved = client.approveEmployeeEnrollment(action, action.headLogin, headSecret)) {
+                    is LocalCompanyAuthorityResult.Value -> Unit
+                    is LocalCompanyAuthorityResult.Unavailable -> {
+                        employeeAuthorityFailure(approved); return@operation
+                    }
+                }
+                employeeSetupIntents.markPasswordAttempt(identity)
+                when (client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
+                    LocalEnrollmentResult.Created -> {
+                        // Connect employee intent journal so the new employee is immediately operational.
+                        employeeSetupIntents.markJournalAttempt(identity)
+                        val journalOk = client.acquireEmployeeIntentJournal(
+                            identity.requestId,
+                            NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
+                        )
+                        if (!journalOk) {
+                            fail(LocalSetupProblem.STATE_UNCERTAIN)
+                            return@operation
+                        }
+                        employeeSetupIntents.markComplete(identity)
+                        withSetupLock(gate) {
+                            record.clearSecret()
+                            record.view = record.view.copy(
+                                requestedActions = finalActions,
+                                status = LocalSelfRegistrationStatus.APPROVED,
+                            )
+                            clientSelfRegStatus = LocalSelfRegistrationStatus.APPROVED
+                            clientSelfRegError = null
+                            publishLocked()
+                        }
+                    }
+                    is LocalEnrollmentResult.Rejected -> {
+                        employeeSetupIntents.markRejectedComplete(identity)
+                        withSetupLock(gate) {
+                            record.clearSecret()
+                            record.view = record.view.copy(status = LocalSelfRegistrationStatus.REJECTED)
+                            clientSelfRegStatus = LocalSelfRegistrationStatus.REJECTED
+                            publishLocked()
+                        }
+                    }
+                    LocalEnrollmentResult.Unresolved -> {
+                        fail(LocalSetupProblem.STATE_UNCERTAIN)
+                    }
+                }
+            }
         }
     }
 
@@ -3135,6 +3581,19 @@ public class LocalSetupCoordinator(
                     hostPort = handle.boundPort,
                     pairingToken = token,
                 )
+                val profile = headCustody.readBranchProfile()
+                val beacon = LocalLanPairingBeaconV1(
+                    branchName = profile?.branchName?.ifBlank { null } ?: view.native?.branchName ?: "Main Branch",
+                    companyName = view.company?.companyName ?: profile?.branchName ?: "Ukkera POS",
+                    businessType = profile?.businessType ?: LocalBusinessType.RETAIL,
+                    scope = invite.scope,
+                    hostAddress = handle.boundAddress,
+                    pairingPort = handle.boundPort,
+                    sessionTag = token,
+                    masterFingerprintShort = view.native?.targetFingerprint?.take(12).orEmpty(),
+                )
+                courierState.setPublicBeacon(beacon)
+                lanDiscoveryBroadcaster = startLanDiscoveryBroadcaster(beacon, scope)
                 lanPairingServer = handle
                 lanPairingState = courierState
                 lanPairingInvite = invite
@@ -3144,8 +3603,8 @@ public class LocalSetupCoordinator(
                         if (lanPairingState === courierState) {
                             stopLanPairingCourierLocked()
                             lanPairingStatus = LocalText(
-                                "QR & LAN pairing session expired after 15 minutes. Start a new session to pair another device.",
-                                "انتهت مهلة جلسة اقتران QR والشبكة المحلية بعد 15 دقيقة. ابدأ جلسة جديدة لاقتران جهاز آخر.",
+                                "Pairing session expired after 15 minutes. Start a new session to pair another device.",
+                                "انتهت مهلة جلسة الاقتران بعد 15 دقيقة. ابدأ جلسة جديدة لاقتران جهاز آخر.",
                             )
                             lanPairingStatusCaution = false
                             publishLocked()
@@ -3153,8 +3612,8 @@ public class LocalSetupCoordinator(
                     }
                 }
                 lanPairingStatus = LocalText(
-                    "QR & LAN pairing active on ${handle.boundAddress}:${handle.boundPort} (valid 15 min). Scan or paste the code on the new device.",
-                    "اقتران QR والشبكة المحلية نشط على \u2066${handle.boundAddress}:${handle.boundPort}\u2069 (صالح 15 دقيقة). امسح الرمز أو الصقه على الجهاز الجديد.",
+                    "Master is visible on local Wi-Fi / LAN. Open Register Device on the new device to pair.",
+                    "الجهاز الرئيسي ظاهر على الشبكة المحلية. افتح تسجيل جهاز على الجهاز الجديد للاقتران.",
                 )
                 lanPairingStatusCaution = false
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -3616,6 +4075,10 @@ public class LocalSetupCoordinator(
     private fun stopLanPairingCourierLocked() {
         lanPairingExpiryJob?.cancel()
         lanPairingExpiryJob = null
+        runCatching { lanDiscoveryBroadcaster?.close() }
+        lanDiscoveryBroadcaster = null
+        runCatching { lanDiscoveryScanner?.close() }
+        lanDiscoveryScanner = null
         runCatching { lanPairingServer?.close() }
         lanPairingServer = null
         lanPairingState?.clearSecrets()
@@ -3629,6 +4092,26 @@ public class LocalSetupCoordinator(
         if (retiring || view.locked) return LocalLanPairingCourierView()
         val state = lanPairingState
         val invite = lanPairingInvite
+        val freshTarget = native as? FreshDeviceTarget
+        val masterTarget = native as? Target
+        val pairingDeviceId = freshTarget?.original?.identity?.target?.admission?.deviceId
+            ?: masterTarget?.freshPairingOriginal?.identity?.target?.admission?.deviceId
+            ?: masterTarget?.deviceAdmissionOriginal?.deviceId
+        val challengeDigest = freshTarget?.original?.challenge?.challengeDigest?.value
+            ?: masterTarget?.freshPairingOriginal?.action?.challenge?.challengeDigest?.value
+            ?: masterTarget?.deviceAdmissionOriginal?.action?.challenge?.challengeDigest?.value
+        val incomingName = freshTarget?.original?.input?.deviceName
+            ?: pairingDeviceId?.value?.takeLast(8)?.let { "Device $it" }
+        val matchCode = if (invite != null && pairingDeviceId != null && !challengeDigest.isNullOrBlank()) {
+            computePairingMatchCodeV1(
+                scope = invite.scope,
+                sessionTag = invite.pairingToken,
+                deviceId = pairingDeviceId,
+                materialDigestHex = challengeDigest,
+            )
+        } else {
+            null
+        }
         return LocalLanPairingCourierView(
             active = lanPairingServer != null || invite != null,
             invite = invite,
@@ -3638,6 +4121,9 @@ public class LocalSetupCoordinator(
             approvedMasterPublishedOnLan = state?.hasApprovedMaster() == true,
             statusMessage = lanPairingStatus,
             statusCaution = lanPairingStatusCaution,
+            matchCode = matchCode,
+            incomingDeviceName = incomingName,
+            manualHostPortHint = invite?.let { "${it.hostAddress}:${it.hostPort}" },
         )
     }
 
@@ -5272,6 +5758,8 @@ public class LocalSetupCoordinator(
             retirement = result
             retiring = true
             stopLanPairingCourierLocked()
+            pendingSelfRegistrations.values.forEach { it.clearSecret() }
+            pendingSelfRegistrations.clear()
             retiringAt = try { elapsed() } catch (_: Exception) { null }
             admitted = active
             captured = native
@@ -5780,16 +6268,76 @@ public class LocalSetupCoordinator(
         view = view.copy(problem = problem)
         publishLocked()
     }
+    private var cachedQuickProfileLoaded = false
+    private var cachedQuickProfile: LocalMasterQuickBranchProfile? = null
+    private var cachedHasCustody = false
+
+    private fun saveHeadCustodyCached(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ) {
+        headCustody.saveHeadCustody(headLogin, headSecret, profile)
+        withSetupLock(gate) {
+            cachedQuickProfile = profile
+            cachedHasCustody = true
+            cachedQuickProfileLoaded = true
+        }
+    }
+
+    private fun readQuickProfileCachedLocked(): LocalMasterQuickBranchProfile? {
+        if (!cachedQuickProfileLoaded) {
+            cachedQuickProfile = headCustody.readBranchProfile()
+            cachedHasCustody = headCustody.hasHeadCustody()
+            cachedQuickProfileLoaded = true
+        }
+        return cachedQuickProfile
+    }
+
+    private fun hasHeadCustodyCachedLocked(): Boolean {
+        if (!cachedQuickProfileLoaded) {
+            cachedQuickProfile = headCustody.readBranchProfile()
+            cachedHasCustody = headCustody.hasHeadCustody()
+            cachedQuickProfileLoaded = true
+        }
+        return cachedHasCustody
+    }
+
     private fun publishLocked() {
+        val quickProfile = readQuickProfileCachedLocked()
+        val branchInfo = quickProfile?.let {
+            LocalBranchRegistrationInfoV1(
+                branchName = it.branchName,
+                companyName = view.company?.companyName ?: it.branchName,
+                businessType = it.businessType,
+                currencyCode = it.currencyCode,
+            )
+        } ?: view.native?.let {
+            LocalBranchRegistrationInfoV1(
+                branchName = it.branchName,
+                companyName = view.company?.companyName ?: it.branchName,
+            )
+        }
         view = view.copy(
             lan = lanViewLocked(),
             freshDevicePairing = view.freshDevicePairing?.copy(lanCourier = lanCourierViewLocked()),
+            quickOwnerCustodyAvailable = hasHeadCustodyCachedLocked(),
+            branchBusinessType = quickProfile?.businessType,
+            lanPairingDiscoveryActive = !retiring && !view.locked && lanDiscoveryScanner != null,
+            discoveredLanMasters = if (retiring || view.locked) emptyList() else discoveredLanBeacons.values.toList(),
+            manualProbeStatus = if (retiring || view.locked) null else manualProbeStatus,
+            pendingEmployeeRegistrations = if (retiring || view.locked) emptyList() else pendingSelfRegistrations.values.map { it.view },
+            clientRegistrationBranchInfo = if (retiring || view.locked) null else branchInfo,
+            clientRegistrationStatus = if (retiring || view.locked) null else clientSelfRegStatus,
+            clientRegistrationError = if (retiring || view.locked) null else clientSelfRegError,
         )
         published.value = if (view.locked) view.copy(companyReview = null, company = null,
             branchReview = null, native = null, receipt = null, firstAccountHeadLogin = null, definitionReview = null,
             employeeEnrollment = null, employeeEnrollments = null, employeePolicy = null, employeePolicies = null,
             deviceAdmission = null, deviceAdmissions = null, freshDevicePairing = null, retainedReadmission = null,
-            masterBackups = null, storageMaintenance = null) else view
+            masterBackups = null, storageMaintenance = null, discoveredLanMasters = emptyList(),
+            pendingEmployeeRegistrations = emptyList(), manualProbeStatus = null,
+            clientRegistrationBranchInfo = null, clientRegistrationStatus = null, clientRegistrationError = null) else view
     }
 
     private fun lanViewLocked(): LocalSetupLanView {

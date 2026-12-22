@@ -218,6 +218,9 @@ internal class DesktopMasterServiceHost private constructor(
             pairingDocuments = documents,
             lifecycleIntents = LocalMasterLifecycleIntentStore(storages.lifecycle),
             stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
+            headCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
+                root.resolve("master-head-custody.dat").toFile(),
+            ),
         )
         val server = DesktopSetupIpcServer(
             controller = coordinator,

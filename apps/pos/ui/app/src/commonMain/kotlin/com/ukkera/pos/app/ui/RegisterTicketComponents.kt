@@ -451,16 +451,21 @@ internal fun cashierRegisterUsesWideHeader(availableWidthDp: Float, fontScale: F
 internal fun CashierRegisterHeader(
     wideHeader: Boolean,
     busy: Boolean,
-    onRefresh: () -> Unit,
-    onOpenAdvanced: () -> Unit,
+    onRefresh: () -> Unit = {},
+    onOpenAdvanced: () -> Unit = {},
     saleCompleted: Boolean = false,
+    hasPendingRecovery: Boolean = false,
 ) {
-    val language = LocalAppLanguage.current
     val title = posText(Res.string.pos_register_cashier_register_en, Res.string.pos_register_cashier_register_ar)
     val subtitle = if (saleCompleted) {
         posText(Res.string.pos_register_sale_recorded_ready_for_next_custome_en, Res.string.pos_register_sale_recorded_ready_for_next_custome_ar)
     } else {
         posText(Res.string.pos_register_tap_items_or_scan_a_barcode_en, Res.string.pos_register_tap_items_or_scan_a_barcode_ar)
+    }
+    val syncLabel = if (busy) {
+        posText(Res.string.pos_register_syncing_en, Res.string.pos_register_syncing_ar)
+    } else {
+        posText(Res.string.pos_register_live_sync_en, Res.string.pos_register_live_sync_ar)
     }
     if (wideHeader) {
         Row(
@@ -485,18 +490,15 @@ internal fun CashierRegisterHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            PosTopBarPillButton(
-                text = copy(Copy.REFRESH),
-                glyph = Glyph.REFRESH,
-                onClick = onRefresh,
-                enabled = !busy,
-            )
-            PosTopBarPillButton(
-                text = posText(Res.string.pos_register_advanced_recovery_en, Res.string.pos_register_advanced_recovery_ar),
-                glyph = Glyph.SETTINGS,
-                onClick = onOpenAdvanced,
-                enabled = !busy,
-            )
+            StatusPill(text = syncLabel, info = busy)
+            if (hasPendingRecovery) {
+                PosTopBarPillButton(
+                    text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
+                    glyph = Glyph.WARNING,
+                    onClick = onOpenAdvanced,
+                    enabled = !busy,
+                )
+            }
         }
     } else {
         Column(
@@ -524,18 +526,15 @@ internal fun CashierRegisterHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PosTopBarPillButton(
-                    text = copy(Copy.REFRESH),
-                    glyph = Glyph.REFRESH,
-                    onClick = onRefresh,
-                    enabled = !busy,
-                )
-                PosTopBarPillButton(
-                    text = posText(Res.string.pos_register_advanced_recovery_en, Res.string.pos_register_advanced_recovery_ar),
-                    glyph = Glyph.SETTINGS,
-                    onClick = onOpenAdvanced,
-                    enabled = !busy,
-                )
+                StatusPill(text = syncLabel, info = busy)
+                if (hasPendingRecovery) {
+                    PosTopBarPillButton(
+                        text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
+                        glyph = Glyph.WARNING,
+                        onClick = onOpenAdvanced,
+                        enabled = !busy,
+                    )
+                }
             }
         }
     }
