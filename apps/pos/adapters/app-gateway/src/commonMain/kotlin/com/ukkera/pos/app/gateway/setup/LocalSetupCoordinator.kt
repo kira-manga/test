@@ -460,7 +460,13 @@ public class LocalSetupCoordinator(
                                 }
                                 foundingAction = founding
                                 if (!continueWork()) return@operation
-                                when (val done = owner.value.companyAuthority.completeNewCompanyAndHead(founding, installerSecret, finalHeadSecret)) {
+                                // Native companyAuthority wipes its CharArray arguments; pass copies so
+                                // installerSecret and finalHeadSecret stay intact for grant & install steps.
+                                when (val done = owner.value.companyAuthority.completeNewCompanyAndHead(
+                                    founding,
+                                    installerSecret.copyOf(),
+                                    finalHeadSecret.copyOf(),
+                                )) {
                                     is LocalCompanyAuthorityResult.Value -> Unit
                                     is LocalCompanyAuthorityResult.Unavailable -> {
                                         authorityFailure(done); return@operation
@@ -490,7 +496,7 @@ public class LocalSetupCoordinator(
                         }
                         branchAction = pendingBranch
                         if (!continueWork()) return@operation
-                        val grant = when (val issued = issueOriginalGrant(owner.value, pendingBranch, installerSecret)) {
+                        val grant = when (val issued = issueOriginalGrant(owner.value, pendingBranch, installerSecret.copyOf())) {
                             is OriginalGrant.Retained -> issued
                             is OriginalGrant.Unresolved -> {
                                 nativeFailure(issued.reason); return@operation
@@ -525,24 +531,70 @@ public class LocalSetupCoordinator(
                         target.definition = snapshot
                         if (!continueWork()) return@operation
 
-                        // Persist Master-only head custody so 1-click pairing & employee approvals need zero second password.
-                        saveHeadCustodyCached(
-                            headLogin = internalHeadLogin,
-                            headSecret = finalHeadSecret,
-                            profile = LocalMasterQuickBranchProfile(
-                                branchName = branchName,
-                                businessType = input.businessType,
-                                currencyCode = input.currencyCode,
-                                taxRatePercent = input.taxRatePercent,
-                                ownerLogin = ownerLogin,
-                                ownerDisplayName = ownerName,
-                            ),
-                        )
                         withSetupLock(gate) { target.installedInThisLifetime = true }
                         change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null) }
-                        presentInstallationResult(
-                            master.installOriginal(snapshot.definition, internalHeadLogin, finalHeadSecret, ownedPassword),
+                        val installOutcome = master.installOriginal(
+                            snapshot.definition,
+                            internalHeadLogin,
+                            finalHeadSecret.copyOf(),
+                            ownedPassword.copyOf(),
                         )
+                        presentInstallationResult(installOutcome)
+                        if (installOutcome is LocalMasterInstallationOutcome.Installed) {
+                            // Persist Master-only head custody so 1-click pairing, employee approvals,
+                            // and Quick Add Product auto-sign need zero second password.
+                            val custodyCopy = finalHeadSecret.copyOf()
+                            try {
+                                saveHeadCustodyCached(
+                                    headLogin = internalHeadLogin,
+                                    headSecret = custodyCopy,
+                                    profile = LocalMasterQuickBranchProfile(
+                                        branchName = branchName,
+                                        businessType = input.businessType,
+                                        currencyCode = input.currencyCode,
+                                        taxRatePercent = input.taxRatePercent,
+                                        ownerLogin = ownerLogin,
+                                        ownerDisplayName = ownerName,
+                                    ),
+                                )
+                            } finally {
+                                custodyCopy.fill('\u0000')
+                            }
+                            if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
+                                // Enroll the first local client journal, then cleanly reopen into the
+                                // operational existing-only target so Register + LAN Pairing work immediately.
+                                beforeClientHosting()
+                                val firstAction = if (master.permitsFirstClientEnrollment()) {
+                                    LocalOriginalClientJournalAction.ENROLL_FIRST
+                                } else {
+                                    LocalOriginalClientJournalAction.CONNECT_EXISTING
+                                }
+                                attachOriginalClient(target, master, firstAction, automatic = false)
+                                if (continueWork() && target.localClient != null) {
+                                    openOriginalInstallation(keepPendingOwner = false)
+                                    if (continueWork()) {
+                                        val reopened = withSetupLock(gate) {
+                                            (native as? Target)?.takeIf {
+                                                !retiring &&
+                                                    view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                                                    it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                                                    it.localClient == null
+                                            }
+                                        }
+                                        val reopenedMaster = reopened?.master
+                                        if (reopened != null && reopenedMaster != null) {
+                                            beforeClientHosting()
+                                            attachOriginalClient(
+                                                reopened,
+                                                reopenedMaster,
+                                                LocalOriginalClientJournalAction.REOPEN_EXISTING,
+                                                automatic = false,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 } catch (failure: Throwable) {
                     ownedPassword.fill('\u0000')
