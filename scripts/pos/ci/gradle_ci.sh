@@ -32,6 +32,7 @@ declare -a cmd=(
   --parallel
   "--max-workers=$workers"
   "-Dorg.gradle.daemon=$daemon"
+  "-Dorg.gradle.vfs.watch=false"
   "-Dorg.gradle.jvmargs=$jvmargs"
   "-Pkotlin.incremental=$incremental"
 )

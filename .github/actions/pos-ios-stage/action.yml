@@ -113,11 +113,13 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper
+          ~/.gradle/wrapper/dists
+          ~/.gradle/caches/modules-2/files-2.1
+          ~/.gradle/caches/modules-2/metadata-2.*
           ~/.konan
-        key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+        key: pos-ios-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
         restore-keys: |
+          pos-ios-deps-v2-${{ runner.os }}-${{ runner.arch }}-
           pos-ios-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Restore rolling Gradle build cache (${{ inputs.cache_bucket }})
@@ -167,10 +169,11 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper
+          ~/.gradle/wrapper/dists
+          ~/.gradle/caches/modules-2/files-2.1
+          ~/.gradle/caches/modules-2/metadata-2.*
           ~/.konan
-        key: pos-ios-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+        key: pos-ios-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
 
     - name: Validate public artifact staging
       id: public_safe

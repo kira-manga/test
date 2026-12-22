@@ -357,7 +357,16 @@ def compute_impact(
         or any(modules[m].has_ios for m in affected_compile if m in modules)
     )
 
-    if force_lane == "fast":
+    if force_lane == "smoke":
+        # Fastest-Platform-First single-runner JVM unit smoke: keep only fast JVM unit tasks
+        # (or default lightweight smoke tasks when no specific fast module was impacted).
+        component_modules = []
+        run_desktop_compile = False
+        run_android_compile = False
+        run_ios_compile = False
+        if not fast_tasks:
+            fast_tasks = [":core:types:jvmTest", ":domain:pricing:jvmTest"]
+    elif force_lane == "fast":
         component_modules = []
         run_desktop_compile = False
         run_android_compile = False
@@ -441,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--files", nargs="*", help="Explicit list of changed files")
     parser.add_argument(
         "--lane",
-        choices=["auto", "fast", "component", "platform", "full"],
+        choices=["auto", "smoke", "fast", "component", "platform", "full"],
         default="auto",
     )
     parser.add_argument("--github-output", help="Path to $GITHUB_OUTPUT file")

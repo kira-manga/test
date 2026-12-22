@@ -65,7 +65,7 @@ concurrency:
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
   GRADLE_OPTS: >-
-    -Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+    -Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
 jobs:
   ios-kotlin-tests:
@@ -87,6 +87,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Run iOS Kotlin/Native tests stage
         uses: ./.github/actions/pos-ios-stage
@@ -125,6 +130,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Run iOS negative unentitled gateway probe stage
         uses: ./.github/actions/pos-ios-stage
@@ -162,6 +172,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Run iOS simulator app stage
         uses: ./.github/actions/pos-ios-stage
@@ -169,6 +184,7 @@ jobs:
           stage_name: ios-simulator-app
           artifact_name: pos-ios-simulator-app-${{ github.run_id }}-${{ github.run_attempt }}
           cache_bucket: simapp
+          extra_buildcache_fallback: pos-ios-buildcache-${{ runner.os }}-${{ runner.arch }}-tests-
           save_deps_cache: ${{ !inputs.run_ios_kotlin_tests && 'true' || 'false' }}
           source_revision: ${{ inputs.source_revision }}
           xcode_developer_dir: ${{ inputs.xcode_developer_dir }}
@@ -198,6 +214,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Run iOS unsigned device archive stage
         uses: ./.github/actions/pos-ios-stage

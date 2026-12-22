@@ -112,6 +112,19 @@ class AffectedModulesTest(unittest.TestCase):
         self.assertTrue(impact["run_android_compile"])
         self.assertTrue(impact["run_ios_compile"])
 
+    def test_smoke_lane_skips_heavy_component_and_platform_lanes(self) -> None:
+        impact = am.compute_impact(
+            REPO_ROOT,
+            ["apps/pos/domain/pricing/src/commonMain/kotlin/com/ukkera/pos/pricing/Price.kt"],
+            force_lane="smoke",
+        )
+        self.assertTrue(impact["run_ci"])
+        self.assertIn(":domain:pricing:jvmTest", impact["fast_tasks"])
+        self.assertEqual(impact["component_modules"], [])
+        self.assertFalse(impact["run_desktop_compile"])
+        self.assertFalse(impact["run_android_compile"])
+        self.assertFalse(impact["run_ios_compile"])
+
 
 if __name__ == "__main__":
     unittest.main()

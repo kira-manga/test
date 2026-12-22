@@ -1,4 +1,4 @@
-name: POS DarwinKit GHCR & x86sim probe (manual, auxiliary)
+name: POS DarwinKit GHCR & toolchain probe (manual, auxiliary)
 
 on:
   workflow_dispatch:
@@ -12,18 +12,43 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Probe accessible GHCR packages via DARWINKIT_GHCR_TOKEN (names only, never secrets)
+      - name: Install ORAS CLI
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128
+        with:
+          version: 1.4.0
+
+      - name: Verify public zero-auth DarwinKit v1.1.11 toolchain on Ubuntu 24.04
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'true'
+          install_x86sim: 'true'
+          install_rcodesign: 'true'
+          install_packaging_tools: 'true'
+
+      - name: Check installed public toolchain binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "xtool=$(command -v xtool || echo missing)"
+          echo "x86sim=$(command -v x86sim || echo missing)"
+          echo "rcodesign=$(command -v rcodesign || echo missing)"
+          echo "dmg=$(command -v dmg || echo missing)"
+          echo "hfsplus=$(command -v hfsplus || echo missing)"
+          echo "mkbom=$(command -v mkbom || echo missing)"
+          rcodesign --version || true
+
+      - name: Probe accessible GHCR packages and OCI manifests via DARWINKIT_GHCR_TOKEN (names/metadata only, never secrets)
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
         run: |
           set -euo pipefail
+          umask 077
           if [[ -z "${GHCR_TOKEN:-}" ]]; then
             echo "DARWINKIT_GHCR_TOKEN is empty"
             exit 1
           fi
           echo "DARWINKIT_GHCR_TOKEN_PRESENT=true"
-          # Query user login & container packages accessible to this PAT (never echoing token)
           USER_JSON="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/user || echo '{}')"
           LOGIN="$(printf '%s' "$USER_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))')"
           echo "PAT_OWNER_LOGIN=${LOGIN:-unknown}"
@@ -40,7 +65,6 @@ jobs:
               print("USER_PACKAGES_RESP:", data.get("message", "non-list"))
           '
           fi
-          # Also probe ios-linux org public/accessible packages
           ORG_PKGS="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/orgs/ios-linux/packages?package_type=container&per_page=50" 2>/dev/null || echo '[]')"
           printf '%s' "$ORG_PKGS" | python3 -c '
           import json, sys
@@ -52,16 +76,33 @@ jobs:
           else:
               print("IOS_LINUX_ORG_RESP:", data.get("message", "non-list"))
           '
-          # Check if ghcr.io/ios-linux/darwinkit or ghcr.io/$LOGIN/* manifest is pullable
-          docker login ghcr.io -u "${LOGIN:-kira-manga}" --password-stdin <<< "$GHCR_TOKEN"
-          for img in \
-            "ghcr.io/ios-linux/darwinkit:latest" \
-            "ghcr.io/ios-linux/darwinkit:v1.1.11" \
-            "ghcr.io/ios-linux/xcode-sdk:latest" \
-            "ghcr.io/${LOGIN:-kira-manga}/darwinkit:latest" \
-            "ghcr.io/${LOGIN:-kira-manga}/xcode-sdk:latest" \
-            "ghcr.io/${LOGIN:-kira-manga}/ios-sdk:latest"; do
-            if docker manifest inspect "$img" >/dev/null 2>&1; then
-              echo "PULLABLE_IMAGE=$img"
+
+          REG_CFG="$RUNNER_TEMP/oras-probe.json"
+          trap 'rm -f "$REG_CFG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | oras login --registry-config "$REG_CFG" --username "${LOGIN:-oauth2}" --password-stdin ghcr.io >/dev/null
+          OWNER_LOWER="$(printf '%s' "${LOGIN:-apdelrahman1911}" | tr '[:upper:]' '[:lower:]')"
+          for repo in \
+            "ghcr.io/${OWNER_LOWER}/apple-sdk-staging-private/xcode-sdk-slim" \
+            "ghcr.io/${OWNER_LOWER}/passvault-xcode-inputs" \
+            "ghcr.io/${OWNER_LOWER}/passvault-apple-inputs-private" \
+            "ghcr.io/ios-linux/qualification-xcode-27.2-27b52-arm64"; do
+            echo "--- Inspecting $repo ---"
+            TAGS="$(oras repo tags --registry-config "$REG_CFG" "$repo" 2>/dev/null || true)"
+            if [[ -z "$TAGS" ]]; then
+              echo "  no tags listed (or untagged digest-only)"
+              continue
+            fi
+            echo "$TAGS" | head -n 10 | sed 's/^/  TAG: /'
+            FIRST_TAG="$(echo "$TAGS" | tail -n 1)"
+            MANIFEST="$(oras manifest fetch --registry-config "$REG_CFG" "${repo}:${FIRST_TAG}" 2>/dev/null || true)"
+            if [[ -n "$MANIFEST" ]]; then
+              printf '%s' "$MANIFEST" | python3 -c '
+          import json, sys
+          m = json.load(sys.stdin)
+          print("  mediaType:", m.get("mediaType"), "artifactType:", m.get("artifactType"))
+          for l in m.get("layers", []):
+              title = (l.get("annotations") or {}).get("org.opencontainers.image.title", "")
+              print(f"  LAYER: mediaType={l.get(\"mediaType\")} size={l.get(\"size\")} title={title}")
+          ' || true
             fi
           done

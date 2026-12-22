@@ -30,7 +30,7 @@ concurrency:
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
   GRADLE_OPTS: >-
-    -Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
+    -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
 jobs:
   macos:
@@ -56,6 +56,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            docs/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Locate POS independent Gradle build
         id: pos
@@ -92,15 +98,24 @@ jobs:
           uname -m
           sw_vers
 
-      - name: Cache Gradle
+      - name: Cache Gradle dependencies (shared immutable)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: pos-desktop-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+          key: pos-desktop-deps-v2-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
           restore-keys: |
-            pos-desktop-${{ runner.os }}-${{ matrix.arch }}-
+            pos-desktop-deps-v2-${{ runner.os }}-${{ matrix.arch }}-
+
+      - name: Cache Gradle build cache (rolling)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-desktop-bc-v2-${{ runner.os }}-${{ matrix.arch }}-${{ github.run_id }}
+          restore-keys: |
+            pos-desktop-bc-v2-${{ runner.os }}-${{ matrix.arch }}-
 
       - name: Import Developer ID signing certificate
         shell: bash
@@ -198,6 +213,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            docs/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Locate POS independent Gradle build
         id: pos
@@ -213,6 +234,11 @@ jobs:
             echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
             exit 1
           fi
+
+      - name: Exclude CI build directories from Windows Defender
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath "$env:RUNNER_TEMP", "$env:GITHUB_WORKSPACE", "$env:USERPROFILE\.gradle" -ErrorAction SilentlyContinue
 
       - name: Set up JDK 17 (bundled Windows runtime for P2pKit OrganizationLan compatibility)
         id: jdk17
@@ -240,15 +266,24 @@ jobs:
           fi
           uname -m
 
-      - name: Cache Gradle
+      - name: Cache Gradle dependencies (shared immutable)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: pos-desktop-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+          key: pos-desktop-deps-v2-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
           restore-keys: |
-            pos-desktop-${{ runner.os }}-x64-
+            pos-desktop-deps-v2-${{ runner.os }}-x64-
+
+      - name: Cache Gradle build cache (rolling)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
+          restore-keys: |
+            pos-desktop-bc-v2-${{ runner.os }}-x64-
 
       - name: Build unsigned Windows MSI and collect diagnostics
         shell: bash
@@ -276,7 +311,7 @@ jobs:
           # The bash step output is a POSIX-style path; PowerShell needs the native workspace path.
           $env:POS_ROOT = Join-Path $env:GITHUB_WORKSPACE 'apps/pos'
           Push-Location $env:POS_ROOT
-          ./gradlew.bat --no-daemon :apps:desktop:createDistributable --console=plain
+          ./gradlew.bat --no-daemon --build-cache --parallel --max-workers=4 -Dorg.gradle.vfs.watch=false "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :apps:desktop:createDistributable --console=plain
           if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
           Pop-Location
           $relFile = "$env:POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS/runtime/release"
@@ -349,6 +384,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            docs/pos
+            qa
+            SOURCE-REVISION.txt
 
       - name: Locate POS independent Gradle build
         id: pos
@@ -371,12 +412,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Linux packaging and headless display tools
+      - name: Install Linux packaging and headless display tools (only if missing)
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fakeroot dpkg-dev binutils xvfb
+          if ! command -v fakeroot >/dev/null || ! command -v dpkg-deb >/dev/null || ! command -v objdump >/dev/null || ! command -v xvfb-run >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends fakeroot dpkg-dev binutils xvfb
+          fi
 
       - name: Show runner native toolchain
         shell: bash
@@ -388,15 +431,24 @@ jobs:
           uname -a
           jpackage --version
 
-      - name: Cache Gradle
+      - name: Cache Gradle dependencies (shared immutable)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: pos-desktop-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/**/*.gradle.kts') }}
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+          key: pos-desktop-deps-v2-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
           restore-keys: |
-            pos-desktop-${{ runner.os }}-x64-
+            pos-desktop-deps-v2-${{ runner.os }}-x64-
+
+      - name: Cache Gradle build cache (rolling)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
+          restore-keys: |
+            pos-desktop-bc-v2-${{ runner.os }}-x64-
 
       - name: Build Linux DEB + tar.gz and run native custody probes
         shell: bash

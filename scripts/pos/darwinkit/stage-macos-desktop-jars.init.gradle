@@ -1,0 +1,112 @@
+// Runner-only Gradle init script for Linux-hosted macOS Desktop cross-packaging.
+// Keeps apps/pos/apps/desktop/build.gradle.kts completely untouched to preserve
+// 5-way apps/pos Git tree parity with ukkera/kmp-apps.
+
+gradle.afterProject { proj ->
+    if (proj.path != ':apps:desktop') return
+
+    def targetArch = (proj.findProperty('ukkera.macos.cross.arch') ?: System.getenv('UKKERA_MACOS_CROSS_ARCH') ?: 'arm64').toString().trim()
+    if (!(targetArch in ['arm64', 'x64'])) {
+        throw new GradleException("Unsupported ukkera.macos.cross.arch='${targetArch}' (expected arm64 or x64)")
+    }
+    def outDirProp = (proj.findProperty('ukkera.macos.cross.out') ?: System.getenv('UKKERA_MACOS_CROSS_OUT') ?: '').toString().trim()
+    def outDir = outDirProp ? new File(outDirProp) : proj.layout.buildDirectory.dir("macos-cross/${targetArch}").get().asFile
+
+    def skikoPlatform = "macos-${targetArch}"
+    def runtimeCfg = proj.configurations.getByName('runtimeClasspath')
+
+    proj.tasks.register('stageMacOsDesktopCrossContent') {
+        dependsOn(proj.tasks.named('jar'))
+        doLast {
+            def resolved = runtimeCfg.resolvedConfiguration.resolvedArtifacts
+            def skikoVersion = null
+            resolved.each { art ->
+                if (art.moduleVersion.id.group == 'org.jetbrains.skiko' &&
+                    art.moduleVersion.id.name.startsWith('skiko-awt-runtime-')) {
+                    skikoVersion = art.moduleVersion.id.version
+                }
+            }
+            if (!skikoVersion) {
+                throw new GradleException('Could not determine org.jetbrains.skiko version from :apps:desktop:runtimeClasspath')
+            }
+
+            def macSkikoCfg = proj.configurations.detachedConfiguration(
+                proj.dependencies.create("org.jetbrains.skiko:skiko-awt-runtime-${skikoPlatform}:${skikoVersion}")
+            )
+            macSkikoCfg.transitive = false
+            def macSkikoFiles = macSkikoCfg.resolve()
+            if (macSkikoFiles.size() != 1) {
+                throw new GradleException("Expected 1 macOS Skiko runtime jar, found ${macSkikoFiles.size()}: ${macSkikoFiles}")
+            }
+            def macSkikoJar = macSkikoFiles.iterator().next()
+
+            def appOut = new File(outDir, 'content/app')
+            if (outDir.exists()) outDir.deleteDir()
+            appOut.mkdirs()
+
+            def classpathNames = new LinkedHashSet<String>()
+            def mainJar = proj.tasks.named('jar').get().archiveFile.get().asFile
+            def mainJarDst = new File(appOut, mainJar.name)
+            mainJarDst.bytes = mainJar.bytes
+            classpathNames.add(mainJarDst.name)
+
+            resolved.each { art ->
+                def id = art.moduleVersion.id
+                // Replace the host Linux Skiko runtime jar with the target macOS Skiko runtime jar.
+                if (id.group == 'org.jetbrains.skiko' && id.name.startsWith('skiko-awt-runtime-')) {
+                    return
+                }
+                def src = art.file
+                if (src.isFile() && src.name.endsWith('.jar')) {
+                    def name = src.name
+                    def dst = new File(appOut, name)
+                    if (dst.exists() && dst.length() != src.length()) {
+                        name = "${id.group.replace('.', '_')}-${src.name}"
+                        dst = new File(appOut, name)
+                    }
+                    dst.bytes = src.bytes
+                    classpathNames.add(dst.name)
+                }
+            }
+
+            def macSkikoDst = new File(appOut, macSkikoJar.name)
+            macSkikoDst.bytes = macSkikoJar.bytes
+            classpathNames.add(macSkikoDst.name)
+
+            def jvmArgs = []
+            ['teamIdentifier', 'designatedRequirementSha256'].each { key ->
+                def v = proj.findProperty("ukkera.mac.signing.${key}")?.toString()?.trim()
+                if (v) {
+                    jvmArgs.add("-Dukkera.mac.signing.${key}=${v}")
+                }
+            }
+
+            def launch = [
+                target: "macos-${targetArch}",
+                arch: targetArch,
+                packageName: 'UkkeraPOS',
+                bundleId: 'com.ukkera.pos.local.desktop',
+                version: '1.0.0',
+                minimumSystemVersion: '15.0',
+                mainClass: 'com.ukkera.pos.desktop.MainKt',
+                copyright: '(c) 2026 Ukkera',
+                appCategory: 'public.app-category.business',
+                modules: [
+                    'java.base',
+                    'java.desktop',
+                    'java.logging',
+                    'java.management',
+                    'jdk.accessibility',
+                    'jdk.crypto.ec',
+                    'jdk.net',
+                ],
+                jvmArgs: jvmArgs,
+                classpath: classpathNames.toList(),
+                skikoVersion: skikoVersion,
+            ]
+            def launchFile = new File(outDir, 'launch.json')
+            launchFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)) + '\n', 'UTF-8')
+            println("POS_MACOS_CROSS_STAGED arch=${targetArch} jars=${classpathNames.size()} skiko=${macSkikoJar.name} out=${outDir}")
+        }
+    }
+}

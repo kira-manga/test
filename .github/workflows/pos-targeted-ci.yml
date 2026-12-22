@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: Execution lane (auto uses changed_files impact; full runs all lanes)
+        description: Execution lane (auto uses changed_files impact; smoke is Fastest-Platform-First 1-2 min JVM verification; full runs all lanes)
         type: choice
-        options: [auto, fast, component, platform, full]
+        options: [auto, smoke, fast, component, platform, full]
         default: auto
+      target_module:
+        description: Optional single Gradle module for lane=smoke (e.g. :domain:pricing, :adapters:app-gateway, :ui:app, :apps:desktop)
+        type: string
+        required: false
+        default: ""
       changed_files:
         description: Optional space-separated changed repo paths for targeted impact resolution
         type: string
@@ -86,9 +91,31 @@ jobs:
         env:
           CHANGED_FILES: ${{ inputs.changed_files }}
           LANE_INPUT: ${{ inputs.lane }}
+          TARGET_MODULE: ${{ inputs.target_module }}
         run: |
           set -euo pipefail
-          if [[ -n "$CHANGED_FILES" ]]; then
+          if [[ "$LANE_INPUT" == "smoke" && -n "$TARGET_MODULE" ]]; then
+            # Fastest-Platform-First single-module verification (skips full impact fan-out).
+            mod="${TARGET_MODULE}"
+            if [[ "$mod" != :* ]]; then mod=":$mod"; fi
+            if [[ "$mod" == ":apps:desktop" ]]; then
+              task=":apps:desktop:test"
+            else
+              task="${mod}:jvmTest"
+            fi
+            {
+              echo "run_ci=true"
+              echo "reason=Fastest-Platform-First smoke for single module ${mod}"
+              echo "full_rebuild=false"
+              echo "fast_tasks=${task}"
+              echo "component_modules_json=[]"
+              echo "has_component_modules=false"
+              echo "run_desktop_compile=false"
+              echo "run_android_compile=false"
+              echo "run_ios_compile=false"
+              echo "changed_modules=${mod}"
+            } >> "$GITHUB_OUTPUT"
+          elif [[ -n "$CHANGED_FILES" ]]; then
             # shellcheck disable=SC2086
             python3 scripts/pos/ci/affected_modules.py \
               --repo-root . \
@@ -239,18 +266,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies and build cache
+      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-${{ github.run_id }}
+          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
           restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Gradle build cache (fast lane rolling)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
       - name: Cache Android compile SDK 37 metadata (no NDK for JVM fast lane)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -270,13 +303,20 @@ jobs:
       - name: Run affected JVM unit tests
         env:
           FAST_TASKS: ${{ needs.plan.outputs.fast_tasks }}
+          TEST_FILTER: ${{ inputs.test_filter }}
+          POS_TEST_SYSPROPS: ${{ inputs.test_sysprops }}
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
         run: |
           set -euo pipefail
           echo "### Fast Lane" >> "$GITHUB_STEP_SUMMARY"
-          # shellcheck disable=SC2086
-          bash scripts/pos/ci/gradle_ci.sh --continue $FAST_TASKS
+          if [[ -n "$TEST_FILTER" ]]; then
+            # shellcheck disable=SC2086
+            bash scripts/pos/ci/gradle_ci.sh $FAST_TASKS --tests "$TEST_FILTER"
+          else
+            # shellcheck disable=SC2086
+            bash scripts/pos/ci/gradle_ci.sh --continue $FAST_TASKS
+          fi
 
   desktop-compile:
     name: Platform lane (Desktop JVM compile)
@@ -297,18 +337,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies and build cache
+      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-${{ github.run_id }}
+          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
           restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Gradle build cache (desktop rolling)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
       - name: Cache Android compile SDK 37 metadata (no NDK)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -353,18 +399,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies and build cache
+      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-${{ github.run_id }}
+          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
           restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Gradle build cache (android rolling)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
       - name: Cache Android SDK 37 + NDK 27.2.12479018
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -419,19 +471,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies and build cache
+      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-${{ github.run_id }}
+          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
           restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.module }}-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Gradle build cache (component shard rolling)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-${{ github.run_id }}
+          restore-keys: |
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.module }}-
+            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
       - name: Cache Android compile SDK 37 metadata (no NDK)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
