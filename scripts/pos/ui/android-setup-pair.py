@@ -428,21 +428,108 @@ class InstalledUi:
             f"Expected accessible password control is missing: {label} (index={secret_index}/{secret_count})"
         )
 
-    def require_focused_editable(self, label):
+    def choose_editable_for_label(self, label, scroll=0):
+        # On Compose OutlinedTextField, the label ("Company name", etc.) is often a
+        # non-editable child/sibling Text node inside the EditText bounds while the
+        # EditText itself has empty text/name/label until typed. Locate the exact visible
+        # non-password EditText overlapping/containing the label and tap it directly.
+        total_scrolls = abs(scroll)
+        step_dy = min(20, self.height // 55) if scroll >= 0 else -min(20, self.height // 55)
+        for attempt in range(total_scrolls + 1):
+            for retry in range(3):
+                snapshot = self.action("tree.snapshot")
+                nodes = snapshot["nodes"]
+                pkg_nodes = [
+                    n for n in nodes
+                    if n.get("visible")
+                    and (n.get("properties") or {}).get("package") == PACKAGE
+                    and isinstance(n.get("bounds"), dict)
+                ]
+                label_nodes = [
+                    n for n in pkg_nodes
+                    if any(label in str(n.get(f) or "") for f in ("text", "name", "label"))
+                ]
+                if not label_nodes:
+                    break
+                if len(label_nodes) > 1:
+                    exact = [
+                        n for n in label_nodes
+                        if any(str(n.get(f) or "") == label for f in ("text", "name", "label"))
+                    ]
+                    if len(exact) == 1:
+                        label_nodes = exact
+                lbl = label_nodes[0]
+                if (lbl.get("properties") or {}).get("editable") and not (lbl.get("properties") or {}).get("password"):
+                    target = lbl
+                else:
+                    lb = lbl["bounds"]
+                    lcx = lb["x"] + lb["width"] / 2.0
+                    lcy = lb["y"] + lb["height"] / 2.0
+                    edit_nodes = [
+                        n for n in pkg_nodes
+                        if n.get("enabled", True)
+                        and (n.get("properties") or {}).get("editable")
+                        and not (n.get("properties") or {}).get("password")
+                        and n["bounds"].get("height", 0) >= 30
+                    ]
+                    containing = [
+                        n for n in edit_nodes
+                        if n["bounds"]["x"] - 20 <= lcx <= n["bounds"]["x"] + n["bounds"]["width"] + 20
+                        and n["bounds"]["y"] - 20 <= lcy <= n["bounds"]["y"] + n["bounds"]["height"] + 20
+                    ]
+                    if len(containing) == 1:
+                        target = containing[0]
+                    elif containing:
+                        containing.sort(key=lambda n: abs((n["bounds"]["y"] + n["bounds"]["height"] / 2.0) - lcy))
+                        target = containing[0]
+                    elif edit_nodes:
+                        # Fallback: nearest editable node below or overlapping label within 120px
+                        near = [
+                            n for n in edit_nodes
+                            if -40 <= (n["bounds"]["y"] - lb["y"]) <= 120
+                        ]
+                        target = min(near, key=lambda n: abs(n["bounds"]["y"] - lb["y"])) if near else lbl
+                    else:
+                        target = lbl
+                if attempt > 0 and retry == 0:
+                    time.sleep(0.3)
+                    continue
+                try:
+                    self.action("element.click", snapshot_id=snapshot["snapshot_id"], id=target["id"])
+                    return target["bounds"]
+                except ClientError as error:
+                    if error.status == 409 and retry < 2:
+                        time.sleep(0.15)
+                        continue
+                    if error.status == 422 and retry < 2:
+                        nudge = min(10, self.height // 90)
+                        self.action("pointer.scroll", x=self.width // 2, y=self.height // 2,
+                                    dy=(nudge if scroll >= 0 else -nudge))
+                        time.sleep(0.2)
+                        continue
+                    raise
+            if attempt < total_scrolls:
+                self.action("pointer.scroll", x=self.width // 2, y=self.height // 2, dy=step_dy)
+                time.sleep(0.15)
+        raise AssertionError(f"Expected accessible editable control is missing: {label}")
+
+    def require_focused_editable(self, expected_bounds=None):
         deadline = time.monotonic() + 1.5
         while True:
             nodes = self.action("tree.snapshot")["nodes"]
             focused = [node for node in nodes if node.get("visible")
                        and (node.get("properties") or {}).get("package") == PACKAGE
                        and (node.get("properties") or {}).get("focused")
-                       and (node.get("properties") or {}).get("editable")]
+                       and (node.get("properties") or {}).get("editable")
+                       and not (node.get("properties") or {}).get("password")]
             if len(focused) == 1:
-                node = focused[0]
-                combined = " ".join(str(node.get(f) or "") for f in ("name", "text", "label", "hint"))
-                if not label or label in combined:
-                    return True
+                if expected_bounds is None:
+                    return focused[0]
+                fb = focused[0].get("bounds") or {}
+                if abs(fb.get("y", -9999) - expected_bounds.get("y", 0)) <= 160:
+                    return focused[0]
             if time.monotonic() >= deadline:
-                return False
+                return None
             time.sleep(0.15)
 
     def enter(self, label, value, scroll=0, secret_index=0, secret_count=1):
@@ -455,16 +542,29 @@ class InstalledUi:
                 self.choose_password(label, scroll=0, secret_index=secret_index, secret_count=secret_count)
             self.require_focused_password(label)
         else:
+            focused_node = None
             for attempt in range(3):
-                self.choose(label, scroll=scroll if attempt == 0 else 0)
-                if self.require_focused_editable(label):
+                target_bounds = self.choose_editable_for_label(label, scroll=scroll if attempt == 0 else 0)
+                focused_node = self.require_focused_editable(target_bounds)
+                if focused_node is not None:
                     break
                 time.sleep(0.25)
-            assert self.require_focused_editable(label), f"Android text field did not focus: {label}"
+            assert focused_node is not None, f"Android text field did not focus: {label}"
         adb(self.device, "shell", "input", "text", value.replace(" ", "%s"))
-        time.sleep(0.2)
+        time.sleep(0.25)
         if secret_field:
             self.require_focused_password(label)
+        else:
+            # Verify the typed value actually landed in the focused field.
+            nodes = self.action("tree.snapshot")["nodes"]
+            matched_value = any(
+                value in str(n.get(f) or "")
+                for n in nodes
+                if (n.get("properties") or {}).get("package") == PACKAGE
+                and (n.get("properties") or {}).get("editable")
+                for f in ("text", "name")
+            )
+            assert matched_value, f"Android text field did not receive value for: {label}"
         ime_state = adb(self.device, "shell", "dumpsys", "input_method")
         if "mInputShown=true" in ime_state:
             adb(self.device, "shell", "input", "keyevent", "KEYCODE_BACK")
