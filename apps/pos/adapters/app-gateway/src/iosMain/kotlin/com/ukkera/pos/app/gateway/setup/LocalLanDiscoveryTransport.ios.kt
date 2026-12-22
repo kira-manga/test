@@ -28,7 +28,6 @@ import platform.posix.SO_REUSEADDR
 import platform.posix.SO_REUSEPORT
 import platform.posix.bind
 import platform.posix.close
-import platform.posix.inet_addr
 import platform.posix.memset
 import platform.posix.poll
 import platform.posix.pollfd
@@ -69,6 +68,17 @@ private fun openUdpSocket(bindPort: Int?): Int = memScoped {
 }
 
 @OptIn(ExperimentalForeignApi::class)
+private fun ipv4NetworkOrder(ip: String): UInt {
+    val parts = ip.split('.')
+    require(parts.size == 4) { "Invalid IPv4 literal: $ip" }
+    val b0 = parts[0].toUInt() and 0xFFu
+    val b1 = parts[1].toUInt() and 0xFFu
+    val b2 = parts[2].toUInt() and 0xFFu
+    val b3 = parts[3].toUInt() and 0xFFu
+    return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
+}
+
+@OptIn(ExperimentalForeignApi::class)
 private fun sendUdp(fd: Int, payload: ByteArray, targetIp: String, port: Int) {
     if (fd < 0 || payload.isEmpty()) return
     memScoped {
@@ -76,7 +86,7 @@ private fun sendUdp(fd: Int, payload: ByteArray, targetIp: String, port: Int) {
         memset(dest.ptr, 0, sizeOf<sockaddr_in>().convert())
         dest.sin_family = AF_INET.convert()
         dest.sin_port = htons16(port)
-        dest.sin_addr.s_addr = inet_addr(targetIp)
+        dest.sin_addr.s_addr = ipv4NetworkOrder(targetIp)
         payload.usePinned { pinned ->
             sendto(
                 fd,

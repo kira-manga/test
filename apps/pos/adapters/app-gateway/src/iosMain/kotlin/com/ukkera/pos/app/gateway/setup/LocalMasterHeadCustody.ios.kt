@@ -242,14 +242,14 @@ public class IosKeychainMasterHeadCustody(
         }
     }
 
-    private fun deleteKeychainItem() = memScoped {
+    private fun deleteKeychainItem(): Unit = memScoped {
         val owned = mutableListOf<CFTypeRef>()
         val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
             kCFAllocatorDefault,
             0,
             kCFTypeDictionaryKeyCallBacks.ptr,
             kCFTypeDictionaryValueCallBacks.ptr,
-        ) ?: return
+        ) ?: return@memScoped
         try {
             fun setStr(k: CFStringRef?, v: String) {
                 val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return
@@ -261,6 +261,7 @@ public class IosKeychainMasterHeadCustody(
             setStr(kSecAttrAccount, accountKey)
             CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
             SecItemDelete(dict)
+            Unit
         } finally {
             CFRelease(dict)
             owned.asReversed().forEach { CFRelease(it) }
