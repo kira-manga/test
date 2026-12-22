@@ -132,7 +132,9 @@ case "$XCODE_MAJOR" in
   ''|*[!0-9]*) fail "could not determine Xcode version from: $XCODE_VERSION_OUTPUT" ;;
 esac
 [[ "$XCODE_MAJOR" -ge 16 ]] || fail "Xcode 16 or newer is required; installed: $XCODE_VERSION ($XCODE_BUILD)"
-[[ "$(uname -m)" == "arm64" ]] || fail "POS declares iosSimulatorArm64 only; use an arm64 macOS runner (macos-26)."
+if [[ "$RUN_IOS_KOTLIN_TESTS" == "1" || "$RUN_NEGATIVE_GATEWAY_PROBE_ONLY" == "1" || ( "$BUILD_SIMULATOR" == "1" && "$SIMULATOR_SMOKE" == "1" ) ]]; then
+  [[ "$(uname -m)" == "arm64" ]] || fail "Running arm64 iOS Simulator tests/smoke requires an arm64 macOS runner (macos-26)."
+fi
 SDK_SIMULATOR="$(xcrun --sdk iphonesimulator --show-sdk-version)"
 SDK_DEVICE="$(xcrun --sdk iphoneos --show-sdk-version)"
 [[ -n "$SDK_SIMULATOR" && -n "$SDK_DEVICE" ]] || fail "iPhone SDKs are not available to xcodebuild."

@@ -103,9 +103,11 @@ runs:
         xcodebuild -showsdks
         echo "iphonesimulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)"
         echo "iphoneos_sdk=$(xcrun --sdk iphoneos --show-sdk-version)"
-        if [[ "$(uname -m)" != "arm64" ]]; then
-          echo "::error::POS declares iosSimulatorArm64 only; use an arm64 macOS runner."
-          exit 1
+        if [[ "${{ inputs.run_ios_kotlin_tests }}" == "1" || "${{ inputs.run_negative_gateway_probe_only }}" == "1" || ( "${{ inputs.build_simulator }}" == "1" && "${{ inputs.simulator_smoke }}" == "1" ) ]]; then
+          if [[ "$(uname -m)" != "arm64" ]]; then
+            echo "::error::Running arm64 iOS Simulator tests/smoke requires an arm64 macOS runner."
+            exit 1
+          fi
         fi
 
     - name: Restore Gradle dependencies and Kotlin/Native toolchain
