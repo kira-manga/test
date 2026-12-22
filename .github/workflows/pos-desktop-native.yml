@@ -311,7 +311,7 @@ jobs:
           # The bash step output is a POSIX-style path; PowerShell needs the native workspace path.
           $env:POS_ROOT = Join-Path $env:GITHUB_WORKSPACE 'apps/pos'
           Push-Location $env:POS_ROOT
-          ./gradlew.bat --no-daemon --build-cache --parallel --max-workers=4 -Dorg.gradle.vfs.watch=false "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :apps:desktop:createDistributable --console=plain
+          ./gradlew.bat --no-daemon --build-cache --parallel --max-workers=4 "-Dorg.gradle.vfs.watch=false" "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :apps:desktop:createDistributable --console=plain
           if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
           Pop-Location
           $relFile = "$env:POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS/runtime/release"
