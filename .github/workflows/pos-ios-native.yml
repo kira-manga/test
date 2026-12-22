@@ -92,6 +92,11 @@ jobs:
             scripts/pos
             qa
             SOURCE-REVISION.txt
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
+.github/actions
 
       - name: Run iOS Kotlin/Native tests stage
         uses: ./.github/actions/pos-ios-stage
@@ -135,6 +140,11 @@ jobs:
             scripts/pos
             qa
             SOURCE-REVISION.txt
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
+.github/actions
 
       - name: Run iOS negative unentitled gateway probe stage
         uses: ./.github/actions/pos-ios-stage
@@ -177,6 +187,11 @@ jobs:
             scripts/pos
             qa
             SOURCE-REVISION.txt
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
+.github/actions
 
       - name: Run iOS simulator app stage
         uses: ./.github/actions/pos-ios-stage
@@ -219,6 +234,11 @@ jobs:
             scripts/pos
             qa
             SOURCE-REVISION.txt
+            apps/pos
+            scripts/pos
+            qa
+            SOURCE-REVISION.txt
+.github/actions
 
       - name: Run iOS unsigned device archive stage
         uses: ./.github/actions/pos-ios-stage
