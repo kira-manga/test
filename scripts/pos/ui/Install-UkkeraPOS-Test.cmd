@@ -4,12 +4,13 @@ setlocal EnableExtensions
 :: 1-click self-signed test installer for Ukkera POS on Windows.
 :: Self-elevates once via UAC, trusts UkkeraPOS-Test-Signing.cer, installs UkkeraPOS-Test-Service.msi,
 :: configures Private LAN & UDP 47471 discovery firewall rules, and strictly verifies that
-:: UkkeraPOSTestMaster reaches Running status (never reports false success on silent failure).
+:: UkkeraPOSTestMaster reaches and stays in Running status (never reports false success).
 
 net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo Requesting Administrator permission to install Ukkera POS...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    set "SCRIPT_PATH=%~f0"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath $env:SCRIPT_PATH -Verb RunAs"
     exit /b %errorlevel%
 )
 
@@ -32,11 +33,11 @@ echo [1/4] Trusting Ukkera POS test signing certificate...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$ErrorActionPreference='Stop';" ^
     "$expected='998f39e61839e620384736fab82fec773e827314580fb69bfaccf66446026f6c';" ^
-    "$actual=(Get-FileHash -LiteralPath '%CERT%' -Algorithm SHA256).Hash.ToLowerInvariant();" ^
-    "if ($actual -ne $expected) { throw 'Certificate SHA-256 mismatch: ' + $actual }" ^
-    "Import-Certificate -FilePath '%CERT%' -CertStoreLocation Cert:\LocalMachine\Root | Out-Null;" ^
-    "Import-Certificate -FilePath '%CERT%' -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null;" ^
-    "Import-Certificate -FilePath '%CERT%' -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null;"
+    "$actual=(Get-FileHash -LiteralPath $env:CERT -Algorithm SHA256).Hash.ToLowerInvariant();" ^
+    "if ($actual -ne $expected) { throw 'Certificate SHA-256 mismatch: ' + $actual };" ^
+    "Import-Certificate -FilePath $env:CERT -CertStoreLocation Cert:\LocalMachine\Root | Out-Null;" ^
+    "Import-Certificate -FilePath $env:CERT -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null;" ^
+    "Import-Certificate -FilePath $env:CERT -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null;"
 if %errorlevel% neq 0 (
     echo ERROR: Failed to import test certificate.
     pause
@@ -45,29 +46,36 @@ if %errorlevel% neq 0 (
 
 echo [2/4] Installing Ukkera POS Unified Service Installer...
 msiexec /i "%MSI%" /qb /norestart
-if %errorlevel% neq 0 (
-    echo ERROR: Windows Installer exited with code %errorlevel%.
+set "MSI_RC=%errorlevel%"
+if %MSI_RC% neq 0 if %MSI_RC% neq 3010 (
+    echo ERROR: Windows Installer exited with code %MSI_RC%.
     echo If an older Ukkera POS Test build is installed, uninstall it from Settings - Apps first and re-run this script.
     pause
-    exit /b %errorlevel%
+    exit /b %MSI_RC%
+)
+if %MSI_RC% equ 3010 (
+    echo NOTE: Windows reported a pending reboot after installation (code 3010). Continuing verification...
 )
 
 echo [3/4] Configuring Private LAN profile and LAN auto-discovery firewall (UDP 47471)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$publicProfiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' };" ^
     "foreach ($p in $publicProfiles) { try { Set-NetConnectionProfile -InterfaceIndex $p.InterfaceIndex -NetworkCategory Private -ErrorAction Stop; Write-Host ('Switched network to Private: ' + $p.Name) } catch { Write-Warning ('Could not switch network profile ' + $p.Name + ' to Private: ' + $_.Exception.Message) } };" ^
-    "if (-not (Get-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -Direction Inbound -Protocol UDP -LocalPort 47471 -Profile Private -Action Allow | Out-Null };"
+    "$rule = Get-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue;" ^
+    "if ($rule) { Enable-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue | Out-Null } else { New-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -Direction Inbound -Protocol UDP -LocalPort 47471 -Profile Private -Action Allow | Out-Null };"
 
 echo [4/4] Starting and verifying Ukkera POS Master background service...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$ErrorActionPreference='Stop';" ^
     "$svc = Get-Service -Name UkkeraPOSTestMaster -ErrorAction SilentlyContinue;" ^
-    "if (-not $svc) { Write-Error 'UkkeraPOSTestMaster service was not registered by the MSI installer.'; exit 2 };" ^
+    "if (-not $svc) { Write-Host 'ERROR: UkkeraPOSTestMaster service was not registered by the MSI installer.'; exit 2 };" ^
     "if ($svc.Status -ne 'Running') { Start-Service -Name UkkeraPOSTestMaster -ErrorAction Stop };" ^
     "$deadline = (Get-Date).AddSeconds(15);" ^
     "do { Start-Sleep -Milliseconds 500; $svc.Refresh() } while ($svc.Status -ne 'Running' -and (Get-Date) -lt $deadline);" ^
-    "if ($svc.Status -ne 'Running') { Write-Error ('UkkeraPOSTestMaster failed to reach Running state. Current status: ' + $svc.Status); exit 3 };" ^
-    "Write-Host 'Verified: UkkeraPOSTestMaster is Running.'"
+    "if ($svc.Status -ne 'Running') { Write-Host ('ERROR: UkkeraPOSTestMaster failed to reach Running state: ' + $svc.Status); exit 3 };" ^
+    "Start-Sleep -Milliseconds 2500; $svc.Refresh();" ^
+    "if ($svc.Status -ne 'Running') { Write-Host ('ERROR: UkkeraPOSTestMaster exited right after startup: ' + $svc.Status); exit 4 };" ^
+    "Write-Host 'Verified: UkkeraPOSTestMaster is Running and stable.'"
 if %errorlevel% neq 0 (
     echo.
     echo ============================================================
