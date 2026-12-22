@@ -6,6 +6,8 @@ import com.ukkera.pos.app.setup.MasterDiagnosticCategory
 import com.ukkera.pos.app.setup.MasterDiagnosticCheck
 import com.ukkera.pos.app.setup.MasterDiagnosticFixKind
 import com.ukkera.pos.app.setup.MasterDiagnosticSeverity
+import java.io.File
+import java.util.Base64
 
 /**
  * Real OS-level Master background service self-diagnostics and 1-click guided repair
@@ -138,17 +140,34 @@ internal object DesktopMasterDiagnostics {
         when {
             Platform.isWindows() -> fixWindows().getOrThrow()
             Platform.isMac() -> DesktopMacServiceAgent.install().getOrThrow()
-            Platform.isLinux() -> DesktopLinuxServiceAgent.install().getOrThrow()
+            Platform.isLinux() -> {
+                if (DesktopLinuxServiceAgent.isInstalled()) {
+                    DesktopLinuxServiceAgent.restart().getOrThrow()
+                } else {
+                    DesktopLinuxServiceAgent.install().getOrThrow()
+                }
+            }
             else -> error("Unsupported platform")
         }
     }
 
+    private fun windowsSystemExecutable(relativePath: String): String {
+        val root = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
+        val candidate = File(root, relativePath)
+        return if (candidate.isFile) candidate.absolutePath else relativePath.substringAfterLast('\\')
+    }
+
+    internal fun encodePowerShellUtf16LeBase64(script: String): String =
+        Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
+
     private fun probeWindows(): LocalMasterStartupDiagnostics {
         val serviceName = runCatching { DesktopWindowsServiceIdentity.current().serviceName }
             .getOrDefault(DesktopWindowsServiceIdentity.TEST.serviceName)
+        val scExe = windowsSystemExecutable("System32\\sc.exe")
+        val psExe = windowsSystemExecutable("System32\\WindowsPowerShell\\v1.0\\powershell.exe")
         val scResult = runCatching {
             DesktopMacServiceAgent.runBoundedProcess(
-                listOf("sc.exe", "query", serviceName),
+                listOf(scExe, "query", serviceName),
                 timeoutMillis = 5_000L,
                 maxOutputChars = 1024,
             )
@@ -157,7 +176,7 @@ internal object DesktopMasterDiagnostics {
         val netProfileOut = runCatching {
             DesktopMacServiceAgent.runBoundedProcess(
                 listOf(
-                    "powershell.exe",
+                    psExe,
                     "-NoProfile",
                     "-NonInteractive",
                     "-Command",
@@ -177,16 +196,27 @@ internal object DesktopMasterDiagnostics {
     private fun fixWindows(): Result<Unit> = runCatching {
         val serviceName = DesktopWindowsServiceIdentity.current().serviceName
         require(serviceName.all { it.isLetterOrDigit() || it in "._-" }) { "Invalid service name" }
-        val script = "Start-Service -Name '$serviceName' -ErrorAction Stop; " +
-            "Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { \$_.NetworkCategory -eq 'Public' } | " +
-            "ForEach-Object { Set-NetConnectionProfile -InterfaceIndex \$_.InterfaceIndex -NetworkCategory Private -ErrorAction SilentlyContinue }"
+        val psExe = windowsSystemExecutable("System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+        val innerScript = buildString {
+            append("\$ErrorActionPreference='Stop'; ")
+            append("Start-Service -Name '").append(serviceName).append("' -ErrorAction Stop; ")
+            append("Get-NetConnectionProfile -ErrorAction SilentlyContinue | ")
+            append("Where-Object { \$_.NetworkCategory -eq 'Public' } | ")
+            append("ForEach-Object { Set-NetConnectionProfile -InterfaceIndex \$_.InterfaceIndex -NetworkCategory Private -ErrorAction SilentlyContinue }; ")
+            append("if (-not (Get-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue)) { ")
+            append("New-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -Direction Inbound -Protocol UDP -LocalPort 47471 -Profile Private -Action Allow | Out-Null }")
+        }
+        val encodedInner = encodePowerShellUtf16LeBase64(innerScript)
+        val launcherScript = buildString {
+            append("\$ErrorActionPreference='Stop'; ")
+            append("\$p = Start-Process -FilePath '").append(psExe.replace("'", "''")).append("' ")
+            append("-Verb RunAs -Wait -PassThru ")
+            append("-ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','").append(encodedInner).append("'); ")
+            append("exit \$p.ExitCode")
+        }
+        val encodedLauncher = encodePowerShellUtf16LeBase64(launcherScript)
         val (code, output) = DesktopMacServiceAgent.runBoundedProcess(
-            listOf(
-                "powershell.exe",
-                "-NoProfile",
-                "-Command",
-                "Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-Command',\"$script\"",
-            ),
+            listOf(psExe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedLauncher),
             timeoutMillis = 30_000L,
             maxOutputChars = 512,
         )
