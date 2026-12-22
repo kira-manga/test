@@ -5,22 +5,33 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataGetTypeID
+import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFGetTypeID
+import platform.CoreFoundation.CFMutableDictionaryRef
 import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringCreateWithCString
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFAllocatorDefault
+import platform.CoreFoundation.kCFBooleanFalse
 import platform.CoreFoundation.kCFBooleanTrue
-import platform.Foundation.CFBridgingRelease
-import platform.Foundation.CFBridgingRetain
-import platform.Foundation.NSData
-import platform.Foundation.NSString
-import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.dataUsingEncoding
+import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
@@ -30,14 +41,16 @@ import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 import platform.Security.kSecAttrAccount
 import platform.Security.kSecAttrService
+import platform.Security.kSecAttrSynchronizable
 import platform.Security.kSecClass
 import platform.Security.kSecClassGenericPassword
 import platform.Security.kSecMatchLimit
 import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecRandomDefault
 import platform.Security.kSecReturnData
+import platform.Security.kSecUseAuthenticationUI
+import platform.Security.kSecUseAuthenticationUIFail
 import platform.Security.kSecValueData
-import platform.posix.memcpy
 
 private const val IOS_SECRET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
 
@@ -80,7 +93,7 @@ public class IosKeychainMasterHeadCustody(
             val lines = listOf(
                 FORMAT_V1,
                 sanitize(headLogin),
-                String(headSecret),
+                headSecret.concatToString(),
                 sanitize(profile.branchName),
                 profile.businessType.name,
                 sanitize(profile.currencyCode),
@@ -144,74 +157,113 @@ public class IosKeychainMasterHeadCustody(
     }
 
     private fun writeKeychainItem(value: String) {
-        val nsVal = value as NSString
-        val data = nsVal.dataUsingEncoding(NSUTF8StringEncoding) ?: return
-        val dict = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null) ?: return
-        val serviceRef = CFBridgingRetain(SERVICE_NAME)
-        val accountRef = CFBridgingRetain(accountKey)
-        val dataRef = CFBridgingRetain(data)
+        val rawBytes = value.encodeToByteArray()
+        if (rawBytes.isEmpty()) return
+        val owned = mutableListOf<CFTypeRef>()
+        val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            0,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: run {
+            rawBytes.fill(0)
+            return
+        }
         try {
-            CFDictionarySetValue(dict, kSecClass, kSecClassGenericPassword)
-            CFDictionarySetValue(dict, kSecAttrService, serviceRef)
-            CFDictionarySetValue(dict, kSecAttrAccount, accountRef)
-            CFDictionarySetValue(dict, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
-            CFDictionarySetValue(dict, kSecValueData, dataRef)
+            fun setStr(k: CFStringRef?, v: String) = memScoped {
+                val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return@memScoped
+                owned += cf
+                CFDictionarySetValue(dict, checkNotNull(k), cf)
+            }
+            val cfData = rawBytes.usePinned { pinned ->
+                CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), rawBytes.size.toLong())
+            } ?: return
+            owned += cfData
+            CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+            setStr(kSecAttrService, SERVICE_NAME)
+            setStr(kSecAttrAccount, accountKey)
+            CFDictionarySetValue(dict, checkNotNull(kSecAttrAccessible), checkNotNull(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly))
+            CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+            CFDictionarySetValue(dict, checkNotNull(kSecValueData), cfData)
             SecItemAdd(dict, null)
         } finally {
+            rawBytes.fill(0)
             CFRelease(dict)
-            if (serviceRef != null) CFRelease(serviceRef)
-            if (accountRef != null) CFRelease(accountRef)
-            if (dataRef != null) CFRelease(dataRef)
+            owned.asReversed().forEach { CFRelease(it) }
         }
     }
 
     private fun readKeychainItem(): String? = memScoped {
-        val dict = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null) ?: return null
-        val serviceRef = CFBridgingRetain(SERVICE_NAME)
-        val accountRef = CFBridgingRetain(accountKey)
+        val owned = mutableListOf<CFTypeRef>()
+        val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            0,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: return null
         val resultVar = alloc<CFTypeRefVar>()
+        resultVar.value = null
         try {
-            CFDictionarySetValue(dict, kSecClass, kSecClassGenericPassword)
-            CFDictionarySetValue(dict, kSecAttrService, serviceRef)
-            CFDictionarySetValue(dict, kSecAttrAccount, accountRef)
-            CFDictionarySetValue(dict, kSecReturnData, kCFBooleanTrue)
-            CFDictionarySetValue(dict, kSecMatchLimit, kSecMatchLimitOne)
-            val status = SecItemCopyMatching(dict, resultVar.ptr)
-            if (status != errSecSuccess) return null
-            val nsData = CFBridgingRelease(resultVar.value) as? NSData ?: return null
-            val len = nsData.length.toInt()
-            if (len <= 0) return null
-            val bytes = ByteArray(len)
-            bytes.usePinned { pinned ->
-                memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
+            fun setStr(k: CFStringRef?, v: String) {
+                val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return
+                owned += cf
+                CFDictionarySetValue(dict, checkNotNull(k), cf)
             }
+            CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+            setStr(kSecAttrService, SERVICE_NAME)
+            setStr(kSecAttrAccount, accountKey)
+            CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+            CFDictionarySetValue(dict, checkNotNull(kSecUseAuthenticationUI), checkNotNull(kSecUseAuthenticationUIFail))
+            CFDictionarySetValue(dict, checkNotNull(kSecReturnData), checkNotNull(kCFBooleanTrue))
+            CFDictionarySetValue(dict, checkNotNull(kSecMatchLimit), checkNotNull(kSecMatchLimitOne))
+            val status = SecItemCopyMatching(dict, resultVar.ptr)
+            val result = resultVar.value
+            if (status != errSecSuccess || result == null) return null
             try {
-                bytes.decodeToString(throwOnInvalidSequence = true)
+                if (CFGetTypeID(result) != CFDataGetTypeID()) return null
+                val cfData: CFDataRef = result.reinterpret()
+                val len = CFDataGetLength(cfData).toInt()
+                if (len <= 0) return null
+                val ptr = CFDataGetBytePtr(cfData) ?: return null
+                val bytes = ptr.readBytes(len)
+                try {
+                    bytes.decodeToString(throwOnInvalidSequence = true)
+                } finally {
+                    bytes.fill(0)
+                }
             } finally {
-                bytes.fill(0)
+                CFRelease(result)
             }
         } catch (_: Exception) {
             null
         } finally {
             CFRelease(dict)
-            if (serviceRef != null) CFRelease(serviceRef)
-            if (accountRef != null) CFRelease(accountRef)
+            owned.asReversed().forEach { CFRelease(it) }
         }
     }
 
-    private fun deleteKeychainItem() {
-        val dict = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, null, null) ?: return
-        val serviceRef = CFBridgingRetain(SERVICE_NAME)
-        val accountRef = CFBridgingRetain(accountKey)
+    private fun deleteKeychainItem() = memScoped {
+        val owned = mutableListOf<CFTypeRef>()
+        val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            0,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: return
         try {
-            CFDictionarySetValue(dict, kSecClass, kSecClassGenericPassword)
-            CFDictionarySetValue(dict, kSecAttrService, serviceRef)
-            CFDictionarySetValue(dict, kSecAttrAccount, accountRef)
+            fun setStr(k: CFStringRef?, v: String) {
+                val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return
+                owned += cf
+                CFDictionarySetValue(dict, checkNotNull(k), cf)
+            }
+            CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+            setStr(kSecAttrService, SERVICE_NAME)
+            setStr(kSecAttrAccount, accountKey)
+            CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
             SecItemDelete(dict)
         } finally {
             CFRelease(dict)
-            if (serviceRef != null) CFRelease(serviceRef)
-            if (accountRef != null) CFRelease(accountRef)
+            owned.asReversed().forEach { CFRelease(it) }
         }
     }
 

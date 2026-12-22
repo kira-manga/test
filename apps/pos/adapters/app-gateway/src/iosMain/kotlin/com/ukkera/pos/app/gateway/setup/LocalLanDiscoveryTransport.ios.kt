@@ -38,6 +38,9 @@ import platform.posix.sockaddr_in
 import platform.posix.socket
 import platform.posix.socklen_tVar
 import platform.posix.setsockopt
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalForeignApi::class)
 private fun htons16(port: Int): UShort =
@@ -56,7 +59,7 @@ private fun openUdpSocket(bindPort: Int?): Int = memScoped {
         memset(addr.ptr, 0, sizeOf<sockaddr_in>().convert())
         addr.sin_family = AF_INET.convert()
         addr.sin_port = htons16(bindPort)
-        addr.sin_addr.s_addr = INADDR_ANY
+        addr.sin_addr.s_addr = INADDR_ANY.convert()
         if (bind(fd, addr.ptr.reinterpret(), sizeOf<sockaddr_in>().convert()) != 0) {
             close(fd)
             return -1
@@ -165,15 +168,14 @@ internal actual fun startLanDiscoveryScanner(
     val listenJob = scope.launch(Dispatchers.IO) {
         if (fd < 0) return@launch
         val probeFd = openUdpSocket(bindPort = null)
-        var lastProbeMs = 0L
+        var lastProbe: TimeMark? = null
         try {
             val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
             memScoped {
                 val pfd = alloc<pollfd>()
                 while (isActive && !withSetupLock(closeLock) { closed }) {
-                    val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-                    if (now - lastProbeMs >= 2_000L) {
-                        lastProbeMs = now
+                    if (lastProbe == null || lastProbe.elapsedNow() >= 2.seconds) {
+                        lastProbe = TimeSource.Monotonic.markNow()
                         val txFd = if (probeFd >= 0) probeFd else fd
                         sendUdp(txFd, probeBytes, "255.255.255.255", LocalLanPairingBeaconV1.UDP_PORT)
                         sendUdp(txFd, probeBytes, "127.0.0.1", LocalLanPairingBeaconV1.UDP_PORT)
