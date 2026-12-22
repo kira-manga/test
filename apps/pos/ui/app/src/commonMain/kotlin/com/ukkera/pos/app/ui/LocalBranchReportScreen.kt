@@ -128,11 +128,12 @@ internal fun LocalBranchReportScreen(
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (dashboardContext != null) {
+            if (dashboardContext != null && capabilityCurrent) {
                 item(key = "manager-dashboard-overview") {
                     LocalManagerDashboardCard(
                         context = dashboardContext,
                         summary = page?.wholePeriodSummary,
+                        capabilityCurrent = capabilityCurrent,
                     )
                 }
             }

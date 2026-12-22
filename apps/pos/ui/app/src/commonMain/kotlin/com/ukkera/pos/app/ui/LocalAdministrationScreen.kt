@@ -78,7 +78,16 @@ internal fun LocalAdministrationScreen(
         while (currentCoroutineContext().isActive) {
             delay(10_000)
             val s = latestState
-            if (!s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.readProblem == null) {
+            val safeToAutoRefresh = !s.working &&
+                !s.passwordEntryOpen &&
+                !s.creationOwnsInput &&
+                s.readProblem == null &&
+                !s.restartRequired &&
+                s.query.targetId == null &&
+                s.query.cursor == null &&
+                s.targetInput.isEmpty() &&
+                s.original == null
+            if (safeToAutoRefresh) {
                 controller.refresh(latestToken)
             }
         }
