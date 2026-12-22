@@ -93,16 +93,25 @@ jobs:
               continue
             fi
             echo "$TAGS" | head -n 10 | sed 's/^/  TAG: /'
-            FIRST_TAG="$(echo "$TAGS" | tail -n 1)"
+            FIRST_TAG="$(printf '%s\n' "$TAGS" | grep -x 'latest' || printf '%s\n' "$TAGS" | tail -n 1)"
+            echo "  INSPECTING_TAG=${FIRST_TAG}"
             MANIFEST="$(oras manifest fetch --registry-config "$REG_CFG" "${repo}:${FIRST_TAG}" 2>/dev/null || true)"
             if [[ -n "$MANIFEST" ]]; then
               printf '%s' "$MANIFEST" | python3 -c '
           import json, sys
           m = json.load(sys.stdin)
           print("  mediaType:", m.get("mediaType"), "artifactType:", m.get("artifactType"))
-          for l in m.get("layers", []):
+          layers = m.get("layers", [])
+          titles = []
+          for l in layers:
               title = (l.get("annotations") or {}).get("org.opencontainers.image.title", "")
-              print(f"  LAYER: mediaType={l.get(\"mediaType\")} size={l.get(\"size\")} title={title}")
-          ' || true
+              titles.append(title)
+              media = l.get("mediaType")
+              size = l.get("size")
+              print(f"  LAYER: mediaType={media} size={size} title={title}")
+          is_age = any(t.endswith(".age") for t in titles) or any("age" in (l.get("mediaType") or "").lower() for l in layers)
+          status = "age-encrypted" if is_age else "unencrypted"
+          print(f"  ENCRYPTION_STATUS={status} (layers={len(layers)})")
+          '
             fi
           done
