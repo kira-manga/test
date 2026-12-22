@@ -24,8 +24,12 @@ internal class AndroidLocalSetupOwner(
     beforeRetirement: (AndroidLocalSetupOwner, Deferred<Unit>) -> Unit,
     beforeClientHosting: () -> Unit,
 ) {
+    private val headCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
+        java.io.File(application.filesDir, "ukkera-master-head-custody.dat"),
+    )
+
     val controller = LocalSetupCoordinator(
-        services = AndroidLocalSetupNativeServices(application),
+        services = AndroidLocalSetupNativeServices(application, headCustody = headCustody),
         employeeSetupIntents = LocalEmployeeSetupIntents(AndroidSetupIntentStorage(application)),
         launchRecord = LocalMasterLaunchRecord(AndroidLocalMasterLaunchStorage(application)),
         lanLaunchRecord = LocalLanLaunchRecord(AndroidLocalMasterLaunchStorage(application,
@@ -42,6 +46,7 @@ internal class AndroidLocalSetupOwner(
             AndroidLocalMasterLifecycleIntentStorage(application)),
         stopBindingIntents = LocalMasterLifecycleIntentStore(
             AndroidLocalMasterLifecycleIntentStorage(application, AndroidLifecyclePrivateNamespace.STOP_BINDING)),
+        headCustody = headCustody,
     )
 
     /** Scheduled-backup & idle 90-day storage maintenance due checks via the operational Master. */

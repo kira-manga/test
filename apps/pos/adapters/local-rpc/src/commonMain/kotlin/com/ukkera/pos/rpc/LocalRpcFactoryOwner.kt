@@ -494,6 +494,82 @@ public class LocalRpcFactoryOwner private constructor(
         }
     }
 
+    internal suspend fun callSelectedClientBranchInfo(): LocalRpcBranchInfoResponse? {
+        var admitted = false
+        try {
+            currentCoroutineContext().ensureActive()
+            val retained = gate.withLock {
+                requireSelectedClientConnected()
+                checkNotNull(role as? OwnedRole.Client).also { authenticationCalls++; admitted = true }
+            }
+            val reply = retained.branchInfoCall(LocalRpcBranchInfoRequest())
+            gate.withLock {
+                currentCoroutineContext().ensureActive()
+                requireSelectedClientConnected()
+                check(role === retained) { "Selected original RPC Client differs" }
+            }
+            return when (reply) {
+                is RpcReply.Success -> reply.value
+                is RpcReply.ApplicationError -> null
+            }
+        } finally {
+            if (admitted) withContext(NonCancellable) { gate.withLock { releaseAuthenticationCall() } }
+        }
+    }
+
+    internal suspend fun callSelectedClientSubmitSelfRegistration(
+        request: LocalRpcSelfRegistrationSubmitRequest,
+    ): LocalRpcSelfRegistrationStatusResponse? {
+        var admitted = false
+        try {
+            currentCoroutineContext().ensureActive()
+            require(request.validateShape()) { "Self-registration submit request is invalid" }
+            val retained = gate.withLock {
+                requireSelectedClientConnected()
+                checkNotNull(role as? OwnedRole.Client).also { authenticationCalls++; admitted = true }
+            }
+            val reply = retained.selfRegistrationSubmitCall(request)
+            gate.withLock {
+                currentCoroutineContext().ensureActive()
+                requireSelectedClientConnected()
+                check(role === retained) { "Selected original RPC Client differs" }
+            }
+            return when (reply) {
+                is RpcReply.Success -> reply.value
+                is RpcReply.ApplicationError -> null
+            }
+        } finally {
+            request.destroy()
+            if (admitted) withContext(NonCancellable) { gate.withLock { releaseAuthenticationCall() } }
+        }
+    }
+
+    internal suspend fun callSelectedClientSelfRegistrationStatus(
+        request: LocalRpcSelfRegistrationStatusRequest,
+    ): LocalRpcSelfRegistrationStatusResponse? {
+        var admitted = false
+        try {
+            currentCoroutineContext().ensureActive()
+            require(request.validateShape()) { "Self-registration status request is invalid" }
+            val retained = gate.withLock {
+                requireSelectedClientConnected()
+                checkNotNull(role as? OwnedRole.Client).also { authenticationCalls++; admitted = true }
+            }
+            val reply = retained.selfRegistrationStatusCall(request)
+            gate.withLock {
+                currentCoroutineContext().ensureActive()
+                requireSelectedClientConnected()
+                check(role === retained) { "Selected original RPC Client differs" }
+            }
+            return when (reply) {
+                is RpcReply.Success -> reply.value
+                is RpcReply.ApplicationError -> null
+            }
+        } finally {
+            if (admitted) withContext(NonCancellable) { gate.withLock { releaseAuthenticationCall() } }
+        }
+    }
+
     /** The SDK role stays private; only its owning module's fixed invocation bridge receives it. */
     internal suspend fun retainSupplierBridge(original: LocalDevicePairingSdkOriginal,
         approved: LocalDevicePairingApprovedMaster, lifetime: Job, connectionId: DomainId): LocalMasterClientRpcBridgeV1 =
@@ -829,6 +905,18 @@ private sealed interface OwnedRole {
             request: LocalRpcCurrentIdentityRequest,
         ): RpcReply<LocalRpcCurrentIdentityResponse, LocalRpcSessionError> =
             value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+        suspend fun branchInfoCall(
+            request: LocalRpcBranchInfoRequest,
+        ): RpcReply<LocalRpcBranchInfoResponse, LocalRpcSelfRegistrationError> =
+            value.call(selfRegistrationBranchInfoProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+        suspend fun selfRegistrationSubmitCall(
+            request: LocalRpcSelfRegistrationSubmitRequest,
+        ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> =
+            value.call(selfRegistrationSubmitProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+        suspend fun selfRegistrationStatusCall(
+            request: LocalRpcSelfRegistrationStatusRequest,
+        ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> =
+            value.call(selfRegistrationStatusProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
         fun directoryBridge(original: LocalDevicePairingSdkOriginal, approved: LocalDevicePairingApprovedMaster,
             lifetime: Job, connectionId: DomainId, profile: LocalMasterRpcWorkflowProfile): LocalMasterClientRpcBridgeV1 =
             LocalMasterClientRpcBridgeV1.bind(value, original, approved, lifetime, connectionId, profile)

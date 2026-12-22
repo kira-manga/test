@@ -32,6 +32,44 @@ public interface LocalSetupController {
     public fun inspectOriginalInstallation()
     public fun prepareNewLocalCompany(input: LocalSetupNewCompanyInput)
     public fun completeNewLocalCompany(reviewId: DomainId, installerSecret: CharArray, headSecret: CharArray)
+    /**
+     * Single-account commercial Master setup: creates the branch and ONE Super-User Owner
+     * account with full permissions in one uninterrupted cryptographic flow (zero exposed
+     * Installer/Company-Head multi-password ceremonies). Clears [ownerPassword] on all outcomes.
+     */
+    public fun createStoreWithSingleOwner(input: LocalSetupQuickBranchInput, ownerPassword: CharArray) {
+        ownerPassword.fill('\u0000')
+    }
+    /** 1-click Master Accept for an incoming Client device after verifying the matching 6-digit code. */
+    public fun approveDeviceAdmissionWithCustody(reviewId: DomainId) { }
+    /** Starts Client-side UDP LAN discovery so Register Device lists nearby Masters automatically. */
+    public fun startLanPairingDiscovery() { }
+    /** Stops Client-side UDP LAN discovery cleanly. */
+    public fun stopLanPairingDiscovery() { }
+    /** Quiet manual router fallback: probes a Master's pairing TCP endpoint directly by IP & port. */
+    public fun probeManualLanMaster(hostAddress: String, port: Int) { }
+    /** Selects a discovered (or manually probed) Master and enters the 6-digit pairing handshake. */
+    public fun selectDiscoveredLanMaster(beacon: LocalLanPairingBeaconV1) { }
+    /** Submits a new employee self-registration request from an already-paired Client device. */
+    public fun submitClientEmployeeRegistration(
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: LocalEmployeeRolePreset,
+        requestedActions: Set<com.ukkera.pos.security.SecurityAction>,
+        sourceDeviceName: String = "",
+    ) {
+        password.fill('\u0000')
+    }
+    /** Refreshes pending employee self-registration requests on the Master (or checks status on Client). */
+    public fun refreshPendingEmployeeRegistrations() { }
+    /** 1-click Manager approval of a Client-submitted employee registration (no password re-prompt). */
+    public fun approvePendingEmployeeRegistration(
+        requestId: DomainId,
+        approvedActions: Set<com.ukkera.pos.security.SecurityAction>,
+    ) { }
+    /** Rejects a Client-submitted employee registration request cleanly. */
+    public fun rejectPendingEmployeeRegistration(requestId: DomainId) { }
     public fun prepareOriginalBranch(branchName: String)
     public fun issueOriginalBranch(reviewId: DomainId, installerSecret: CharArray)
     public fun prepareOriginalNativeTarget()
@@ -422,6 +460,24 @@ public data class LocalSetupView(
     /** 90-day storage compaction & client archive maintenance status (Decision #6); redacted when locked. */
     public val storageMaintenance: LocalSetupMaintenanceView? = null,
     public val retainedReadmission: LocalSetupRetainedReadmissionView? = null,
+    /** True when this Master holds OS-custodied single-owner head signing keys (enables 1-click approvals). */
+    public val quickOwnerCustodyAvailable: Boolean = false,
+    /** Business type chosen during single-owner Master setup. */
+    public val branchBusinessType: LocalBusinessType? = null,
+    /** True while the Client Register Device screen is actively scanning the local LAN for Masters. */
+    public val lanPairingDiscoveryActive: Boolean = false,
+    /** Non-secret Master beacons discovered automatically on the local Wi-Fi / LAN. */
+    public val discoveredLanMasters: List<LocalLanPairingBeaconV1> = emptyList(),
+    /** Optional status message for the quiet manual host/port fallback on Register Device. */
+    public val manualProbeStatus: com.ukkera.pos.app.LocalText? = null,
+    /** Pending employee self-registration requests awaiting 1-click Manager approval on Master. */
+    public val pendingEmployeeRegistrations: List<LocalPendingEmployeeRegistrationView> = emptyList(),
+    /** Auto-fetched branch metadata on a paired Client for zero-config employee registration. */
+    public val clientRegistrationBranchInfo: LocalBranchRegistrationInfoV1? = null,
+    /** Current status of the Client's submitted employee registration request. */
+    public val clientRegistrationStatus: LocalSelfRegistrationStatus? = null,
+    /** Human-readable error if employee registration submission failed. */
+    public val clientRegistrationError: com.ukkera.pos.app.LocalText? = null,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
 }

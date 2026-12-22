@@ -1,0 +1,283 @@
+package com.ukkera.pos.app.setup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.SectionHeading
+import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.app.ui.posFilterChipColors
+import com.ukkera.pos.app.ui.posText
+import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.delay
+
+/**
+ * Paired-Client Employee Self-Registration card.
+ * Automatically displays the branch info fetched from the connected Master (zero IP/port/company entry),
+ * lets the employee choose username, password, and requested role, and waits for 1-click Manager approval.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ClientEmployeeRegisterCard(
+    controller: LocalSetupController,
+    view: LocalSetupView,
+    enabled: Boolean,
+    onOpenSignIn: (() -> Unit)?,
+    onClose: () -> Unit,
+) {
+    var displayName by remember { mutableStateOf("") }
+    var login by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf(LocalEmployeeRolePreset.CASHIER) }
+    var submitted by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            password = ""
+            confirm = ""
+        }
+    }
+
+    LaunchedEffect(view.clientRegistrationStatus) {
+        while (view.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING) {
+            delay(2_000L)
+            controller.refreshPendingEmployeeRegistrations()
+        }
+    }
+
+    val branchTitle = view.clientRegistrationBranchInfo?.branchName
+        ?: view.native?.branchName
+        ?: posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar)
+
+    PosCard {
+        when (view.clientRegistrationStatus) {
+            LocalSelfRegistrationStatus.PENDING -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_setup_waiting_manager_approval_en, Res.string.pos_setup_waiting_manager_approval_ar),
+                    subtitle = posText(Res.string.pos_setup_waiting_manager_approval_sub_en, Res.string.pos_setup_waiting_manager_approval_sub_ar),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
+            }
+            LocalSelfRegistrationStatus.APPROVED -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_setup_registration_approved_en, Res.string.pos_setup_registration_approved_ar),
+                    subtitle = posText(Res.string.pos_setup_registration_approved_sub_en, Res.string.pos_setup_registration_approved_sub_ar),
+                )
+                onOpenSignIn?.let { signIn ->
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_setup_sign_in_as_employee_en, Res.string.pos_setup_sign_in_as_employee_ar),
+                        onClick = signIn,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = enabled,
+                    )
+                }
+            }
+            LocalSelfRegistrationStatus.REJECTED -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_setup_registration_rejected_en, Res.string.pos_setup_registration_rejected_ar),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
+            }
+            LocalSelfRegistrationStatus.EXPIRED -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_setup_registration_expired_en, Res.string.pos_setup_registration_expired_ar),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
+            }
+            null -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar),
+                    subtitle = branchTitle,
+                )
+                Text(
+                    text = posText(Res.string.pos_setup_register_account_sub_en, Res.string.pos_setup_register_account_sub_ar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+                val cleanLogin = login.trim().lowercase()
+                val loginValid = Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin)
+                SetupInput(
+                    value = displayName,
+                    change = { displayName = it },
+                    label = posText(Res.string.pos_setup_manager_full_name_en, Res.string.pos_setup_manager_full_name_ar),
+                    enabled = enabled,
+                    maximum = 128,
+                    error = if ((submitted || displayName.isNotEmpty()) && displayName.isBlank())
+                        posText(Res.string.pos_setup_enter_a_name_en, Res.string.pos_setup_enter_a_name_ar) else null,
+                )
+                SetupInput(
+                    value = login,
+                    change = { login = it.lowercase() },
+                    label = posText(Res.string.pos_setup_manager_username_en, Res.string.pos_setup_manager_username_ar),
+                    enabled = enabled,
+                    maximum = 64,
+                    error = if ((submitted || login.isNotEmpty()) && !loginValid)
+                        posText(Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_en, Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_ar) else null,
+                )
+                SetupSecret(
+                    value = password,
+                    change = { password = it },
+                    label = posText(Res.string.pos_setup_password_en, Res.string.pos_setup_password_ar),
+                    enabled = enabled,
+                    error = passwordError(password, min = 6),
+                )
+                SetupSecret(
+                    value = confirm,
+                    change = { confirm = it },
+                    label = posText(Res.string.pos_setup_confirm_password_en, Res.string.pos_setup_confirm_password_ar),
+                    enabled = enabled,
+                    error = if ((submitted || confirm.isNotEmpty()) && confirm != password)
+                        posText(Res.string.pos_setup_passwords_must_match_en, Res.string.pos_setup_passwords_must_match_ar) else null,
+                )
+                Text(
+                    text = posText(Res.string.pos_setup_requested_role_en, Res.string.pos_setup_requested_role_ar),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Muted,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LocalEmployeeRolePreset.entries.forEach { preset ->
+                        FilterChip(
+                            selected = role == preset,
+                            enabled = enabled,
+                            onClick = { role = preset },
+                            colors = posFilterChipColors(),
+                            label = { Text(rolePresetLabel(preset)) },
+                            modifier = Modifier.touchTarget(),
+                        )
+                    }
+                }
+                view.clientRegistrationError?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
+                val ready = enabled && displayName.isNotBlank() && loginValid && password.length in 6..256 && password == confirm
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_setup_submit_registration_en, Res.string.pos_setup_submit_registration_ar),
+                    onClick = {
+                        submitted = true
+                        if (!ready) return@PosPrimaryButton
+                        val owned = password.toCharArray()
+                        password = ""
+                        confirm = ""
+                        try {
+                            controller.submitClientEmployeeRegistration(
+                                displayName = displayName.trim(),
+                                login = cleanLogin,
+                                password = owned,
+                                requestedRole = role,
+                                requestedActions = emptySet(),
+                            )
+                        } finally {
+                            owned.fill('\u0000')
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = ready,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 1-Click Manager approval card on Master for pending employee self-registration requests
+ * submitted from paired Client devices. Zero Manager password re-prompt required.
+ */
+@Composable
+internal fun MasterPendingEmployeeApprovalsCard(
+    pending: List<LocalPendingEmployeeRegistrationView>,
+    enabled: Boolean,
+    onApprove: (DomainId, Set<SecurityAction>) -> Unit,
+    onReject: (DomainId) -> Unit,
+) {
+    val activePending = pending.filter { it.status == LocalSelfRegistrationStatus.PENDING }
+    if (activePending.isEmpty()) return
+    PosCard {
+        SectionHeading(
+            title = posText(Res.string.pos_setup_pending_staff_approvals_en, Res.string.pos_setup_pending_staff_approvals_ar),
+        )
+        activePending.forEach { item ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "${item.displayName} (${item.login})",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    StatusPill(rolePresetLabel(item.requestedRole), info = true)
+                }
+                Text(
+                    text = item.sourceDeviceName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_setup_approve_1click_en, Res.string.pos_setup_approve_1click_ar),
+                        onClick = { onApprove(item.requestId, item.requestedActions) },
+                        modifier = Modifier.weight(1f),
+                        enabled = enabled,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
+                        onClick = { onReject(item.requestId) },
+                        modifier = Modifier.weight(1f),
+                        enabled = enabled,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rolePresetLabel(role: LocalEmployeeRolePreset): String = when (role) {
+    LocalEmployeeRolePreset.CASHIER -> posText(Res.string.pos_setup_preset_cashier_title_en, Res.string.pos_setup_preset_cashier_title_ar)
+    LocalEmployeeRolePreset.INVENTORY -> posText(Res.string.pos_setup_preset_inventory_title_en, Res.string.pos_setup_preset_inventory_title_ar)
+    LocalEmployeeRolePreset.RETURNS_REFUNDS -> posText(Res.string.pos_setup_preset_returns_title_en, Res.string.pos_setup_preset_returns_title_ar)
+    LocalEmployeeRolePreset.MANAGER -> posText(Res.string.pos_setup_preset_manager_title_en, Res.string.pos_setup_preset_manager_title_ar)
+}

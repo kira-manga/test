@@ -460,13 +460,15 @@ public class DesktopLocalBranchRuntime private constructor(
     journals: DesktopSameCohostClientJournals,
     retailPhysical: LocalRetailPhysicalBinding?,
     publications: com.ukkera.pos.security.LocalCompanyBusinessPublications?,
-) : LocalCohostBranchRuntime(original, journals, retailPhysical, publications) {
+    companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
+) : LocalCohostBranchRuntime(original, journals, retailPhysical, publications, companyAutoApproveCredentials) {
     override fun toString(): String = "DesktopLocalBranchRuntime([REDACTED])"
 
     public companion object {
         /** Called by the retained service platform owner only, never by a serialized body. */
         public suspend fun connectOriginal(host: SelfOwnedMasterHostOwner, master: AndroidSelfOwnedMasterService,
-            action: LocalOriginalClientJournalAction, storage: DesktopClientJournalStorage): DesktopLocalBranchRuntime? {
+            action: LocalOriginalClientJournalAction, storage: DesktopClientJournalStorage,
+            companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null): DesktopLocalBranchRuntime? {
             currentCoroutineContext().ensureActive()
             val original = master.originalLocalClient()
             if (!original.belongsTo(host)) return null
@@ -482,7 +484,9 @@ public class DesktopLocalBranchRuntime private constructor(
                 currentCoroutineContext().ensureActive()
                 check(original.isCurrent())
                 val journals = DesktopSameCohostClientJournals(host, original, acquired, storage)
-                val runtime = DesktopLocalBranchRuntime(original, journals, retailPhysical, publications).also { candidate = it }
+                val runtime = DesktopLocalBranchRuntime(
+                    original, journals, retailPhysical, publications, companyAutoApproveCredentials,
+                ).also { candidate = it }
                 check(runtime.isCurrent())
                 return runtime.also { delivered = true }
             } finally {

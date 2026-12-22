@@ -21,16 +21,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Verifies the cashier register header stacks cleanly on compact phone widths (e.g., 402dp iPhone)
- * instead of crushing the title into single-character vertical columns next to action buttons,
- * while preserving the horizontal row on wide tablet/desktop layouts in both English and Arabic.
+ * Verifies the decluttered commercial cashier register header stacks cleanly on compact phone
+ * widths (e.g., 402dp iPhone) in both English and Arabic, shows live auto-sync status instead of
+ * manual Refresh / Advanced clutter during normal selling, and surfaces recovery automatically
+ * when pending operations require attention.
  */
 class CashierRegisterHeaderLayoutTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun compactPhoneWidthStacksTitleAboveActionButtonsWithoutOverlapInEnglish() {
-        var refreshClicks = 0
+    fun compactPhoneWidthStacksTitleAboveLiveSyncAndRecoveryWithoutOverlapInEnglish() {
         var advancedClicks = 0
         compose.setContent {
             CompositionLocalProvider(
@@ -43,8 +43,8 @@ class CashierRegisterHeaderLayoutTest {
                             CashierRegisterHeader(
                                 wideHeader = cashierRegisterUsesWideHeader(maxWidth.value, LocalDensity.current.fontScale),
                                 busy = false,
-                                onRefresh = { refreshClicks++ },
                                 onOpenAdvanced = { advancedClicks++ },
+                                hasPendingRecovery = true,
                             )
                         }
                     }
@@ -53,34 +53,34 @@ class CashierRegisterHeaderLayoutTest {
         }
 
         val titleNode = compose.onNodeWithText("Cashier register").assertIsDisplayed()
-        val refreshNode = compose.onNodeWithText("Refresh current data").assertIsDisplayed()
-        val advancedNode = compose.onNodeWithText("Advanced / Recovery").assertIsDisplayed()
+        val syncNode = compose.onNodeWithText("Live sync").assertIsDisplayed()
+        val resolveNode = compose.onNodeWithText("Resolve now").assertIsDisplayed()
+        compose.onNodeWithText("Refresh current data").assertDoesNotExist()
+        compose.onNodeWithText("Advanced / Recovery").assertDoesNotExist()
 
         val titleBounds = titleNode.fetchSemanticsNode().boundsInRoot
-        val refreshBounds = refreshNode.fetchSemanticsNode().boundsInRoot
-        val advancedBounds = advancedNode.fetchSemanticsNode().boundsInRoot
+        val syncBounds = syncNode.fetchSemanticsNode().boundsInRoot
+        val resolveBounds = resolveNode.fetchSemanticsNode().boundsInRoot
 
         assertTrue(
             titleBounds.width > titleBounds.height * 2f,
             "Compact title must render horizontally without single-character vertical wrap: $titleBounds",
         )
         assertTrue(
-            titleBounds.bottom <= refreshBounds.top + 1f,
-            "Action buttons must sit cleanly below stacked title on compact widths: title=$titleBounds refresh=$refreshBounds",
+            titleBounds.bottom <= syncBounds.top + 1f,
+            "Live sync badge must sit cleanly below stacked title on compact widths: title=$titleBounds sync=$syncBounds",
         )
         assertTrue(
-            titleBounds.bottom <= advancedBounds.top + 1f,
-            "Advanced/Recovery button must sit cleanly below stacked title: title=$titleBounds advanced=$advancedBounds",
+            titleBounds.bottom <= resolveBounds.top + 1f,
+            "Recovery action must sit cleanly below stacked title: title=$titleBounds resolve=$resolveBounds",
         )
 
-        refreshNode.performClick()
-        advancedNode.performClick()
-        assertEquals(1, refreshClicks)
+        resolveNode.performClick()
         assertEquals(1, advancedClicks)
     }
 
     @Test
-    fun compactPhoneWidthStacksTitleAboveActionButtonsInArabicRtl() {
+    fun compactPhoneWidthStacksTitleAboveLiveSyncInArabicRtl() {
         compose.setContent {
             CompositionLocalProvider(
                 LocalAppLanguage provides AppLanguage.ARABIC,
@@ -92,8 +92,7 @@ class CashierRegisterHeaderLayoutTest {
                             CashierRegisterHeader(
                                 wideHeader = cashierRegisterUsesWideHeader(maxWidth.value, LocalDensity.current.fontScale),
                                 busy = false,
-                                onRefresh = {},
-                                onOpenAdvanced = {},
+                                hasPendingRecovery = false,
                             )
                         }
                     }
@@ -102,14 +101,15 @@ class CashierRegisterHeaderLayoutTest {
         }
 
         val titleBounds = compose.onNodeWithText("شاشة الكاشير").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val advancedBounds = compose.onNodeWithText("متقدم / الاسترداد").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val syncBounds = compose.onNodeWithText("مزامنة تلقائية").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("متقدم / الاسترداد").assertDoesNotExist()
         assertTrue(
             titleBounds.width > titleBounds.height * 1.5f,
             "Compact Arabic title must render horizontally without vertical wrap: $titleBounds",
         )
         assertTrue(
-            titleBounds.bottom <= advancedBounds.top + 1f,
-            "Arabic action buttons must sit cleanly below stacked title on compact widths: title=$titleBounds advanced=$advancedBounds",
+            titleBounds.bottom <= syncBounds.top + 1f,
+            "Arabic live sync pill must sit cleanly below stacked title on compact widths: title=$titleBounds sync=$syncBounds",
         )
     }
 
@@ -126,8 +126,7 @@ class CashierRegisterHeaderLayoutTest {
                             CashierRegisterHeader(
                                 wideHeader = cashierRegisterUsesWideHeader(maxWidth.value, LocalDensity.current.fontScale),
                                 busy = false,
-                                onRefresh = {},
-                                onOpenAdvanced = {},
+                                hasPendingRecovery = false,
                             )
                         }
                     }
@@ -136,10 +135,12 @@ class CashierRegisterHeaderLayoutTest {
         }
 
         val titleBounds = compose.onNodeWithText("Cashier register").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val refreshBounds = compose.onNodeWithText("Refresh current data").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val syncBounds = compose.onNodeWithText("Live sync").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("Refresh current data").assertDoesNotExist()
+        compose.onNodeWithText("Advanced / Recovery").assertDoesNotExist()
         assertTrue(
-            titleBounds.right <= refreshBounds.left + 1f,
-            "Wide desktop header must place actions to the right of title: title=$titleBounds refresh=$refreshBounds",
+            titleBounds.right <= syncBounds.left + 1f,
+            "Wide desktop header must place live sync pill to the right of title: title=$titleBounds sync=$syncBounds",
         )
     }
 

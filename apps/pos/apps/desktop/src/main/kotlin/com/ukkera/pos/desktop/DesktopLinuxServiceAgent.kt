@@ -76,6 +76,17 @@ internal object DesktopLinuxServiceAgent {
         isDirectFallbackAlive()
     }.getOrDefault(false)
 
+    fun restart(): Result<Unit> = runCatching {
+        requireLinux()
+        if (systemdUserAvailable() && Files.isRegularFile(unitPath(), LinkOption.NOFOLLOW_LINKS)) {
+            val (code, out) = systemctl("restart", UNIT_NAME)
+            check(code == 0) { "systemctl --user restart failed ($code): $out" }
+        } else {
+            stopDirectFallback()
+            startDirectFallback(serviceCommand())
+        }
+    }
+
     private fun requireLinux() = check(Platform.isLinux()) { "The Linux Master service agent is available only on Linux" }
 
     private fun home(): Path = Path.of(checkNotNull(System.getProperty("user.home"))).also { check(it.isAbsolute) }

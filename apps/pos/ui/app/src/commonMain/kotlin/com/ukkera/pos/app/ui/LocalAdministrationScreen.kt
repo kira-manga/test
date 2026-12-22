@@ -24,11 +24,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -66,6 +71,27 @@ internal fun LocalAdministrationScreen(
         if (active) controller.activate(directory)
         onDispose { controller.deactivate() }
     }
+    val latestToken by rememberUpdatedState(token)
+    val latestState by rememberUpdatedState(state)
+    LaunchedEffect(controller, active, directory) {
+        if (!active) return@LaunchedEffect
+        while (currentCoroutineContext().isActive) {
+            delay(10_000)
+            val s = latestState
+            val safeToAutoRefresh = !s.working &&
+                !s.passwordEntryOpen &&
+                !s.creationOwnsInput &&
+                s.readProblem == null &&
+                !s.restartRequired &&
+                s.query.targetId == null &&
+                s.query.cursor == null &&
+                s.targetInput.isEmpty() &&
+                s.original == null
+            if (safeToAutoRefresh) {
+                controller.refresh(latestToken)
+            }
+        }
+    }
     if (!active) return
     if (!controller.displayCurrent(token)) { LiveUnavailableScreen(area); return }
     val view = state.view
@@ -101,14 +127,9 @@ internal fun LocalAdministrationScreen(
                             posText(Res.string.pos_admin_configure_station_peripherals_and_ma_en, Res.string.pos_admin_configure_station_peripherals_and_ma_ar)
                         },
                     )
-                    OutlinedButton(
-                        onClick = { controller.refresh(token) },
-                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(posText(Res.string.pos_admin_refresh_en, Res.string.pos_admin_refresh_ar))
-                    }
+                    StatusPill(
+                        text = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
+                    )
                 }
             }
 
@@ -135,13 +156,35 @@ internal fun LocalAdministrationScreen(
             }
 
             state.readProblem?.let { problem ->
-                item { Notice(localProblem(problem), caution = true) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Notice(localProblem(problem), caution = true)
+                        OutlinedButton(
+                            onClick = { controller.refresh(token) },
+                            enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                        }
+                    }
+                }
             }
             if (state.restartRequired) item {
-                Notice(
-                    posText(Res.string.pos_admin_the_directory_or_your_authorization_en, Res.string.pos_admin_the_directory_or_your_authorization_ar),
-                    caution = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Notice(
+                        posText(Res.string.pos_admin_the_directory_or_your_authorization_en, Res.string.pos_admin_the_directory_or_your_authorization_ar),
+                        caution = true,
+                    )
+                    OutlinedButton(
+                        onClick = { controller.refresh(token) },
+                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                    }
+                }
             }
 
             // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---

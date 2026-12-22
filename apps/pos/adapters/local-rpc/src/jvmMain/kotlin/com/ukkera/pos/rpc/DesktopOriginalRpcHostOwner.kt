@@ -43,17 +43,29 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
         public fun retainExisting(host: SelfOwnedMasterHostOwner, applicationScope: CoroutineScope,
             original: AndroidOriginalLocalClient, lan: OrganizationLan, advertise: Boolean,
             identityStore: () -> JvmSecureIdentityStore): DesktopOriginalRpcHostOwner =
-            retainExistingOnPlatform(host, applicationScope, original, lan, advertise) { RpcPlatform.jvm(identityStore()) }
+            retainExistingOnPlatform(host, applicationScope, original, lan, advertise, null) { RpcPlatform.jvm(identityStore()) }
+
+        /** Explicit advertisement + paired-device self-registration handler configuration. */
+        public fun retainExisting(host: SelfOwnedMasterHostOwner, applicationScope: CoroutineScope,
+            original: AndroidOriginalLocalClient, lan: OrganizationLan, advertise: Boolean,
+            selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+            identityStore: () -> JvmSecureIdentityStore): DesktopOriginalRpcHostOwner =
+            retainExistingOnPlatform(host, applicationScope, original, lan, advertise, selfRegistrationHandler) {
+                RpcPlatform.jvm(identityStore())
+            }
 
         internal fun retainExistingOnPlatform(host: SelfOwnedMasterHostOwner, applicationScope: CoroutineScope,
             original: AndroidOriginalLocalClient, lan: OrganizationLan, advertise: Boolean,
+            selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
             platform: () -> RpcPlatform): DesktopOriginalRpcHostOwner {
             val lifetime = LocalRpcOriginalHostOwner.retentionLifetime(applicationScope)
             require(original.belongsTo(host)) { "The original desktop Master is unavailable" }
             val resource = DesktopMasterRpcHostResource(original)
             resource.registration = original.retainRpcHostResource(resource)
             try {
-                val retained = LocalRpcOriginalHostOwner(applicationScope, lifetime, resource, platform, lan, advertise)
+                val retained = LocalRpcOriginalHostOwner(
+                    applicationScope, lifetime, resource, platform, lan, advertise, selfRegistrationHandler,
+                )
                 resource.captured.complete(retained)
                 return DesktopOriginalRpcHostOwner(retained)
             } catch (failure: Throwable) {

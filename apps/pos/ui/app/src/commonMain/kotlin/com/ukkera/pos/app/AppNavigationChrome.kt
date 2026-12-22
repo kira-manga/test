@@ -68,9 +68,14 @@ private fun navGroupFor(area: AppArea): NavGroup = when (area) {
 }
 
 /** Up to 4 primary bottom-bar tabs on compact phones; overflow moves into the More sheet. */
-private fun partitionCompactAreas(areas: List<AppArea>): Pair<List<AppArea>, List<AppArea>> {
+internal fun partitionCompactAreas(areas: List<AppArea>): Pair<List<AppArea>, List<AppArea>> {
     if (areas.size <= 4) return areas to emptyList()
-    val preferred = listOf(AppArea.CASHIER, AppArea.ORDERS, AppArea.DRAWER, AppArea.STOCK)
+    // Managers on phones get 1-tap access to the cross-platform Manager Dashboard right on the bottom bar.
+    val preferred = if (AppArea.REPORTS in areas) {
+        listOf(AppArea.CASHIER, AppArea.ORDERS, AppArea.DRAWER, AppArea.REPORTS)
+    } else {
+        listOf(AppArea.CASHIER, AppArea.ORDERS, AppArea.DRAWER, AppArea.STOCK)
+    }
     val primary = mutableListOf<AppArea>()
     for (p in preferred) {
         if (p in areas && primary.size < 4) primary.add(p)
@@ -410,6 +415,7 @@ internal fun NavigationRailBar(
                         AppArea.DRAWER -> posResolvedText(language, Res.string.pos_platform_drawer_en, Res.string.pos_platform_drawer_ar)
                         AppArea.CATALOG -> posResolvedText(language, Res.string.pos_platform_catalog_en, Res.string.pos_platform_catalog_ar)
                         AppArea.PURCHASING -> posResolvedText(language, Res.string.pos_platform_buying_en, Res.string.pos_platform_buying_ar)
+                        AppArea.REPORTS -> posResolvedText(language, Res.string.pos_platform_dashboard_short_en, Res.string.pos_platform_dashboard_short_ar)
                         AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_platform_people_en, Res.string.pos_platform_people_ar)
                         AppArea.COMPANY_SETTINGS -> posResolvedText(language, Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar)
                         else -> areaTitle(area)
@@ -498,6 +504,7 @@ internal fun CompactBottomBar(
                     val compactLabel = when (area) {
                         AppArea.DRAWER -> posResolvedText(language, Res.string.pos_platform_drawer_en, Res.string.pos_platform_drawer_ar)
                         AppArea.CATALOG -> posResolvedText(language, Res.string.pos_platform_catalog_en, Res.string.pos_platform_catalog_ar)
+                        AppArea.REPORTS -> posResolvedText(language, Res.string.pos_platform_dashboard_short_en, Res.string.pos_platform_dashboard_short_ar)
                         AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_platform_people_en, Res.string.pos_platform_people_ar)
                         AppArea.PURCHASING -> posResolvedText(language, Res.string.pos_platform_buying_en, Res.string.pos_platform_buying_ar)
                         else -> areaTitle(area)

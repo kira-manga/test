@@ -134,9 +134,13 @@ internal class LocalRpcMasterSessionIngress(
     private val registration: LocalMasterRpcPeerRegistration, cleanupScope: CoroutineScope,
     private val parent: Job,
     private val ownsRegistration: Boolean = true,
+    private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
 ) {
     private val authenticationIngress = LocalRpcMasterAuthenticationIngress(registration, cleanupScope, parent, ownsRegistration)
     private val physicalOriginalIngress = LocalRpcMasterPhysicalOriginalIngress(registration, cleanupScope, parent)
+    private val selfRegistrationIngress = selfRegistrationHandler?.let {
+        LocalRpcMasterSelfRegistrationIngress(registration, it, ::isRetired)
+    }
     private val physicalCalls = LocalRpcPhysicalCallScopes()
     private val physicalReplies = LocalRpcPhysicalReplyRetention<com.ukkera.pos.database.LocalMasterPhysicalRpcDelivery>()
     private val businessRequestCustody = LocalRpcBusinessRequestCustody(::isRetired)
@@ -173,6 +177,7 @@ internal class LocalRpcMasterSessionIngress(
                 discardExpiredEntries()
                 businessRequestCustody.reap()
                 currentIdentityRequestCustody.reap()
+                selfRegistrationIngress?.reapExpired()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -190,6 +195,7 @@ internal class LocalRpcMasterSessionIngress(
             handler = ::currentIdentity)
         authenticationIngress.install(configuration)
         physicalOriginalIngress.install(configuration)
+        selfRegistrationIngress?.install(configuration)
         configuration.registerScopedWithPhysicalSession(ownedBusinessProcedure(LocalMasterPhysicalRpcProtocolV1.INTERACTIVE),
             authenticate = ::authenticatePhysical, authorize = ::authorizePhysical, handler = ::physicalInteractive)
         installBusiness(configuration, LocalMasterRpcWorkflowProfile.SUPPLIERS,
@@ -287,6 +293,7 @@ internal class LocalRpcMasterSessionIngress(
         currentIdentityRequestCustody.deny()
         authenticationIngress.deny()
         physicalOriginalIngress.deny()
+        selfRegistrationIngress?.deny()
         if (ownsRegistration) registration.retireAll()
     }
 
@@ -312,6 +319,7 @@ internal class LocalRpcMasterSessionIngress(
         cleanupJob.cancelAndJoin()
         authenticationIngress.closeOwned()
         physicalOriginalIngress.closeOwned()
+        selfRegistrationIngress?.closeOwned()
         gate.withLock { if (callbacks == 0) drained.complete(Unit) }
         // RPC closes links but does not join application callbacks. Drain our exact owned work.
         drained.await()

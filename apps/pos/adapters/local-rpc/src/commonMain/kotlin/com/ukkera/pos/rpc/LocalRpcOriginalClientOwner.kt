@@ -23,6 +23,7 @@ import dev.p2pkit.rpc.RpcSelectedHost
 import dev.p2pkit.rpc.RpcTrustPurpose
 import dev.p2pkit.rpc.RpcTrustStore
 import dev.p2pkit.transport.lan.OrganizationLan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -687,6 +688,77 @@ internal class LocalRpcOriginalClientOwner private constructor(
         return gate.withLock {
             companion.takeIf { directoryClientCurrent(client) && factory === selected.first &&
                 directoryBridge === selected.second && it.isCurrent() }
+        }
+    }
+
+    /** Paired-device mTLS branch metadata fetch for zero-config Client employee registration. */
+    internal suspend fun fetchSelfRegistrationBranchInfo(): LocalRpcBranchInfoResponse? {
+        currentCoroutineContext().ensureActive()
+        val retainedFactory = gate.withLock {
+            if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
+            factory
+        } ?: return null
+        return try {
+            retainedFactory.callSelectedClientBranchInfo()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Paired-device mTLS employee self-registration submission; wipes [password] immediately. */
+    internal suspend fun submitSelfRegistration(
+        requestId: DomainId,
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: String,
+        requestedActions: List<String>,
+        sourceDeviceName: String,
+    ): LocalRpcSelfRegistrationStatusResponse? {
+        val ownedPassword = password.copyOf()
+        password.fill('\u0000')
+        val request = LocalRpcSelfRegistrationSubmitRequest(
+            requestId = requestId.value,
+            displayName = displayName,
+            login = login,
+            password = ownedPassword,
+            requestedRole = requestedRole,
+            requestedActions = requestedActions,
+            sourceDeviceName = sourceDeviceName,
+        )
+        return try {
+            currentCoroutineContext().ensureActive()
+            val retainedFactory = gate.withLock {
+                if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
+                factory
+            } ?: return null
+            retainedFactory.callSelectedClientSubmitSelfRegistration(request)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        } finally {
+            request.destroy()
+        }
+    }
+
+    /** Paired-device mTLS employee self-registration status check scoped to this Client's peer cert. */
+    internal suspend fun querySelfRegistrationStatus(requestId: DomainId): LocalRpcSelfRegistrationStatusResponse? {
+        currentCoroutineContext().ensureActive()
+        val retainedFactory = gate.withLock {
+            if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
+            factory
+        } ?: return null
+        return try {
+            retainedFactory.callSelectedClientSelfRegistrationStatus(
+                LocalRpcSelfRegistrationStatusRequest(requestId.value),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
         }
     }
 

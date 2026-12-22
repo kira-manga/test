@@ -218,6 +218,38 @@ public class DesktopRemoteSetupController private constructor(
             input.protection.name)))
     override fun completeNewLocalCompany(reviewId: DomainId, installerSecret: CharArray, headSecret: CharArray): Unit =
         send(IpcMessage.Command("completeNewLocalCompany", id = reviewId.value), installerSecret, headSecret)
+    override fun createStoreWithSingleOwner(
+        input: com.ukkera.pos.app.setup.LocalSetupQuickBranchInput,
+        ownerPassword: CharArray,
+    ): Unit = send(IpcMessage.Command("createStoreWithSingleOwner", quickBranch = IpcQuickBranch.of(input)), ownerPassword)
+    override fun approveDeviceAdmissionWithCustody(reviewId: DomainId): Unit =
+        call("approveDeviceAdmissionWithCustody", reviewId)
+    override fun refreshPendingEmployeeRegistrations(): Unit =
+        call("refreshPendingEmployeeRegistrations")
+    override fun approvePendingEmployeeRegistration(
+        requestId: DomainId,
+        approvedActions: Set<com.ukkera.pos.security.SecurityAction>,
+    ): Unit = send(IpcMessage.Command("approvePendingEmployeeRegistration", id = requestId.value, actions = approvedActions.map { it.name }.sorted()))
+    override fun rejectPendingEmployeeRegistration(requestId: DomainId): Unit =
+        call("rejectPendingEmployeeRegistration", requestId)
+    override fun submitClientEmployeeRegistration(
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: com.ukkera.pos.app.setup.LocalEmployeeRolePreset,
+        requestedActions: Set<com.ukkera.pos.security.SecurityAction>,
+        sourceDeviceName: String,
+    ): Unit = send(
+        IpcMessage.Command(
+            method = "submitClientEmployeeRegistration",
+            text = displayName,
+            text2 = login,
+            kind = requestedRole.name,
+            payload = sourceDeviceName,
+            actions = requestedActions.map { it.name }.sorted(),
+        ),
+        password,
+    )
     override fun prepareOriginalBranch(branchName: String): Unit = send(IpcMessage.Command("prepareOriginalBranch", text = branchName))
     override fun issueOriginalBranch(reviewId: DomainId, installerSecret: CharArray): Unit =
         send(IpcMessage.Command("issueOriginalBranch", id = reviewId.value), installerSecret)

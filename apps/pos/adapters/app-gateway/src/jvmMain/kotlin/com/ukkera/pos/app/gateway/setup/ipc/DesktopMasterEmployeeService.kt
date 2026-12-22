@@ -51,7 +51,8 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
                                     s.companyCatalog.releases.configured, s.companyCatalog.serialRegistrations.configured,
                                     s.setupClosure.availability(),
                                     s.administration.roleTemplatesAndPolicies.configured,
-                                    s.administration.employeeCreation.configured)
+                                    s.administration.employeeCreation.configured,
+                                    s.companyCatalog.supportsAutoSign)
                             }
                         }
                     }
@@ -171,6 +172,7 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             "catalog.prepare" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.prepare(data[0] as LocalCompanySkuDraft) }
             "catalog.review" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.review(data[0] as DomainId) }
             "catalog.approve" -> { require(data.size == 2 && frame.secrets.size == 1); s.companyCatalog.approve(retainedReview<LocalCompanyCatalogReview>(data[0] as DomainId), data[1] as String, frame.secrets.getOrNull(0)?.copyOf() ?: error("Missing transient secret")) }
+            "catalog.autoApprove" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.autoApprove(retainedReview<LocalCompanyCatalogReview>(data[0] as DomainId)) }
             "catalog.completed" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.completed(data[0] as DomainId) }
             "catalog.stageActivation" -> { require(data.size == 1 && frame.secrets.size == 0); s.companyCatalog.stageActivation(data[0] as DomainId) }
             "food.status" -> { require(data.size == 0 && frame.secrets.size == 0); s.companyCatalog.foodConfiguration.status() }

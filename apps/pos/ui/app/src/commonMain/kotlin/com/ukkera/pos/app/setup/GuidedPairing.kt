@@ -10,10 +10,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.ukkera.pos.app.ui.Mint
+import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.OnMint
+import com.ukkera.pos.app.ui.Outline
+import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PrimaryEmerald
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -302,6 +315,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         }
         return
     }
+    var showRegisterAccount by remember(controller, connected) { mutableStateOf(false) }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
@@ -311,65 +325,128 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                         language = language,
                         change = change,
                         back = back,
-                        title = if (journey.master) posText(Res.string.pos_setup_pair_new_device_en, Res.string.pos_setup_pair_new_device_ar) else posText(Res.string.pos_setup_pair_this_device_en, Res.string.pos_setup_pair_this_device_ar),
+                        title = if (journey.master) {
+                            posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar)
+                        } else {
+                            posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar)
+                        },
                     )
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val wide = maxWidth >= 840.dp
-                        val qrSize = if (wide) 300.dp else (maxHeight * 0.35f).coerceIn(152.dp, 280.dp)
                         val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
                             selected?.readmission == null && selected?.retirement == null
-                        Column(Modifier.widthIn(max = if (wide && journey.master) 960.dp else 560.dp)
+                        Column(Modifier.widthIn(max = if (wide && journey.master) 760.dp else 560.dp)
                             .fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             LocalSetupCompositionNotice(controller)
-                        val invite = journey.invite ?: courier?.invite
-                        val approval = view.deviceAdmission
-                        when {
-                            connected -> PosCard {
-                                SectionHeading(posText(Res.string.pos_setup_connected_en, Res.string.pos_setup_connected_ar))
-                                openRegister?.let { PosPrimaryButton(posText(Res.string.pos_setup_sign_in_as_employee_en, Res.string.pos_setup_sign_in_as_employee_ar), it,
-                                    Modifier.fillMaxWidth(), idle) }
-                            }
-                            published -> PosCard {
-                                SectionHeading(posText(Res.string.pos_setup_device_approved_en, Res.string.pos_setup_device_approved_ar),
-                                    posText(Res.string.pos_setup_wait_for_the_new_device_to_connect_b_en, Res.string.pos_setup_wait_for_the_new_device_to_connect_b_ar))
-                                SetupAction(posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar), idle) {
-                                    journey.reset()
-                                    controller.closeFreshDevicePairing()
+                            val invite = journey.invite ?: courier?.invite
+                            val approval = view.deviceAdmission
+                            val matchCode = courier?.matchCode
+                            when {
+                                connected && showRegisterAccount -> ClientEmployeeRegisterCard(
+                                    controller = controller,
+                                    view = view,
+                                    enabled = idle,
+                                    onOpenSignIn = openRegister,
+                                    onClose = { showRegisterAccount = false },
+                                )
+                                connected -> PosCard {
+                                    SectionHeading(posText(Res.string.pos_setup_connected_en, Res.string.pos_setup_connected_ar))
+                                    openRegister?.let {
+                                        PosPrimaryButton(
+                                            posText(Res.string.pos_setup_sign_in_as_employee_en, Res.string.pos_setup_sign_in_as_employee_ar),
+                                            it,
+                                            Modifier.fillMaxWidth(),
+                                            idle,
+                                        )
+                                    }
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar),
+                                        onClick = { showRegisterAccount = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = idle,
+                                    )
                                 }
-                            }
-                            expired || needsRecovery -> PosCard {
-                                SectionHeading(if (expired) posText(Res.string.pos_setup_qr_code_expired_en, Res.string.pos_setup_qr_code_expired_ar)
-                                    else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
-                                if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
-                                    SetupAction(posText(Res.string.pos_setup_new_qr_code_en, Res.string.pos_setup_new_qr_code_ar), idle) { journey.openMaster() }
-                                } else Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
-                                if (canCloseIdlePairing) {
-                                    SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
+                                published -> PosCard {
+                                    SectionHeading(posText(Res.string.pos_setup_device_approved_en, Res.string.pos_setup_device_approved_ar),
+                                        posText(Res.string.pos_setup_wait_for_the_new_device_to_connect_b_en, Res.string.pos_setup_wait_for_the_new_device_to_connect_b_ar))
+                                    SetupAction(posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar), idle) {
                                         journey.reset()
                                         controller.closeFreshDevicePairing()
                                     }
                                 }
-                            }
-                            !permission && requestPermission != null ->
-                                SetupAction(posText(Res.string.pos_setup_allow_local_network_access_en, Res.string.pos_setup_allow_local_network_access_ar), idle, requestPermission)
-                            selected?.stage == Stage.TARGET_INPUT && journey.input == null ->
-                                ConnectDevice(controller, journey, idle && permission, scan)
-                            journey.master && invite != null -> {
-                                val status: @Composable () -> Unit = {
+                                expired || needsRecovery -> PosCard {
+                                    SectionHeading(if (expired) posText(Res.string.pos_setup_session_expired_title_en, Res.string.pos_setup_session_expired_title_ar)
+                                        else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
+                                    if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
+                                        SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
+                                    } else Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
+                                    if (canCloseIdlePairing) {
+                                        SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
+                                            journey.reset()
+                                            controller.closeFreshDevicePairing()
+                                        }
+                                    }
+                                }
+                                !permission && requestPermission != null ->
+                                    SetupAction(posText(Res.string.pos_setup_allow_local_network_access_en, Res.string.pos_setup_allow_local_network_access_ar), idle, requestPermission)
+                                selected?.stage == Stage.TARGET_INPUT && journey.input == null ->
+                                    RegisterDeviceDiscoveryCard(controller, view, journey, idle && permission)
+                                journey.master && invite != null -> {
                                     PosCard {
                                         if (approval?.stage == LocalSetupDeviceAdmissionStage.HEAD_REVIEW &&
                                             approval.originalActionId == journey.action) {
-                                            DeviceApproval(approval, invite, ready && !journey.approved) { secret ->
-                                                journey.approved = true
-                                                controller.approveDeviceAdmission(approval.reviewId, secret)
-                                            }
+                                            val computedHeadMatchCode = approval.challengeDigest
+                                                ?.takeIf { it.isNotBlank() }
+                                                ?.let { digest ->
+                                                    computePairingMatchCodeV1(
+                                                        scope = invite.scope,
+                                                        sessionTag = invite.pairingToken,
+                                                        deviceId = approval.deviceId,
+                                                        materialDigestHex = digest,
+                                                    )
+                                                }
+                                            DeviceApproval(
+                                                review = approval,
+                                                matchCode = computedHeadMatchCode ?: matchCode ?: invite.shortVerificationCode,
+                                                deviceName = courier?.incomingDeviceName,
+                                                useOneClickCustody = view.quickOwnerCustodyAvailable,
+                                                enabled = ready && !journey.approved,
+                                                onOneClickAccept = {
+                                                    journey.approved = true
+                                                    controller.approveDeviceAdmissionWithCustody(approval.reviewId)
+                                                },
+                                                onLegacyApprove = { secret ->
+                                                    journey.approved = true
+                                                    controller.approveDeviceAdmission(approval.reviewId, secret)
+                                                },
+                                                onReject = {
+                                                    journey.reset()
+                                                    controller.closeDeviceAdmissions()
+                                                },
+                                            )
                                         } else {
                                             StatusPill(if (courier?.identityReceivedOnLan == false)
-                                                posText(Res.string.pos_setup_waiting_for_device_to_scan_en, Res.string.pos_setup_waiting_for_device_to_scan_ar)
+                                                posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar)
                                             else posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar))
-                                            Text(invite.shortVerificationCode, style = MaterialTheme.typography.headlineSmall)
+                                            SectionHeading(
+                                                title = posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar),
+                                                subtitle = posText(Res.string.pos_setup_master_broadcasting_sub_en, Res.string.pos_setup_master_broadcasting_sub_ar),
+                                            )
+                                            matchCode?.let { code ->
+                                                SixDigitConfirmationBadge(
+                                                    code = code,
+                                                    subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),
+                                                )
+                                            }
+                                            courier?.manualHostPortHint?.let { hint ->
+                                                Text(
+                                                    text = posText(Res.string.pos_setup_manual_address_help_en, Res.string.pos_setup_manual_address_help_ar, hint),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = Muted,
+                                                )
+                                            }
                                             if (canCloseIdlePairing) {
                                                 SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
                                                     journey.reset()
@@ -379,51 +456,40 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                         }
                                     }
                                 }
-                                if (wide) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        QrCodeCard(invite, qrSize, Modifier.weight(1f))
-                                        Column(Modifier.weight(1f)) { status() }
+                                else -> PosCard {
+                                    SectionHeading(when {
+                                        journey.master -> posText(Res.string.pos_setup_preparing_lan_pairing_en, Res.string.pos_setup_preparing_lan_pairing_ar)
+                                        selected?.stage == Stage.TARGET_POSSESSION_READY ->
+                                            posText(Res.string.pos_setup_waiting_for_store_approval_en, Res.string.pos_setup_waiting_for_store_approval_ar)
+                                        else -> posText(Res.string.pos_setup_connecting_to_store_en, Res.string.pos_setup_connecting_to_store_ar)
+                                    })
+                                    if (!journey.master && matchCode != null) {
+                                        SixDigitConfirmationBadge(
+                                            code = matchCode,
+                                            subtitle = posText(Res.string.pos_setup_confirm_6digit_client_sub_en, Res.string.pos_setup_confirm_6digit_client_sub_ar),
+                                        )
                                     }
-                                } else {
-                                    if (approval == null && !journey.inAdmission) QrCodeCard(invite, qrSize)
-                                    status()
-                                }
-                            }
-                            else -> PosCard {
-                                SectionHeading(when {
-                                    journey.master -> posText(Res.string.pos_setup_preparing_qr_code_en, Res.string.pos_setup_preparing_qr_code_ar)
-                                    selected?.stage == Stage.TARGET_POSSESSION_READY ->
-                                        posText(Res.string.pos_setup_waiting_for_store_approval_en, Res.string.pos_setup_waiting_for_store_approval_ar)
-                                    else -> posText(Res.string.pos_setup_connecting_to_store_en, Res.string.pos_setup_connecting_to_store_ar)
-                                }, invite?.shortVerificationCode)
-                                selected?.identity?.target?.admission?.deviceId?.value?.takeLast(8)?.let { id ->
-                                    Text(posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, id))
-                                }
-                                if (journey.master && view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
-                                    Text(
-                                        posText(Res.string.pos_setup_local_network_is_unavailable_in_this_en, Res.string.pos_setup_local_network_is_unavailable_in_this_ar),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                                if (canCloseIdlePairing) {
-                                    SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
-                                        journey.reset()
-                                        controller.closeFreshDevicePairing()
+                                    selected?.identity?.target?.admission?.deviceId?.value?.takeLast(8)?.let { id ->
+                                        Text(posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, id))
+                                    }
+                                    if (journey.master && view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
+                                        Text(
+                                            posText(Res.string.pos_setup_local_network_is_unavailable_in_this_en, Res.string.pos_setup_local_network_is_unavailable_in_this_ar),
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                    if (canCloseIdlePairing) {
+                                        SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
+                                            journey.reset()
+                                            controller.closeFreshDevicePairing()
+                                        }
                                     }
                                 }
                             }
-                        }
-                        view.problem?.let { Notice(problemText(it), caution = true) }
-                        if (journey.stalled || courier?.statusCaution == true || view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
-                            Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true)
-                        }
-                        if (!published && !connected) TextButton(enabled = idle, onClick = {
-                            journey.manual = true
-                            journey.action = null
-                        }, modifier = Modifier.touchTarget()) {
-                            Text(posText(Res.string.pos_setup_advanced_offline_bin_pairing_en, Res.string.pos_setup_advanced_offline_bin_pairing_ar))
-                        }
+                            view.problem?.let { Notice(problemText(it), caution = true) }
+                            if (journey.stalled || courier?.statusCaution == true || view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
+                                Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true)
+                            }
                         }
                     }
                 }
@@ -433,53 +499,245 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
 }
 
 @Composable
-private fun ConnectDevice(controller: LocalSetupController, journey: PairingJourney, enabled: Boolean,
-    scan: (((String) -> Unit) -> Unit)?) {
-    var code by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    val invite = remember(code) { LocalLanPairingInviteV1.parse(code) }
-    val profile = controller.compositionProfile
-    val input = remember(invite, name, profile) {
-        if (invite == null || profile == null) null else runCatching {
-            LocalSetupFreshDeviceTargetInput(invite.scope, emptySet(), profile.appId(invite.scope).value, name.trim())
-        }.getOrNull()
-    }
-    PosCard {
-        SectionHeading(posText(Res.string.pos_setup_pair_this_device_4c4b33_en, Res.string.pos_setup_pair_this_device_4c4b33_ar), invite?.shortVerificationCode)
-        scan?.let {
-            SetupAction(posText(Res.string.pos_setup_scan_master_qr_en, Res.string.pos_setup_scan_master_qr_ar), enabled) { it { raw -> code = raw.take(512) } }
+private fun SixDigitConfirmationBadge(code: String, subtitle: String) {
+    Surface(
+        color = Mint,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar),
+                style = MaterialTheme.typography.labelLarge,
+                color = OnMint,
+            )
+            Text(
+                text = code,
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = PrimaryEmerald,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = OnMint,
+                textAlign = TextAlign.Center,
+            )
         }
-        SetupInput(code, { code = it }, posText(Res.string.pos_setup_paste_ukk1_code_en, Res.string.pos_setup_paste_ukk1_code_ar), enabled, 512,
-            if (code.isNotEmpty() && invite == null) posText(Res.string.pos_setup_check_the_pairing_code_en, Res.string.pos_setup_check_the_pairing_code_ar) else null)
-        SetupInput(name, { name = it }, posText(Res.string.pos_setup_device_name_en, Res.string.pos_setup_device_name_ar), enabled, 255,
-            if (name.isNotEmpty() && (name.isBlank() || name.trim().encodeToByteArray().size > 255))
-                posText(Res.string.pos_setup_enter_a_short_device_name_en, Res.string.pos_setup_enter_a_short_device_name_ar) else null)
-        Text(posText(Res.string.pos_setup_connect_and_set_up_employee_sign_in_en, Res.string.pos_setup_connect_and_set_up_employee_sign_in_ar), style = MaterialTheme.typography.bodySmall)
-        PosPrimaryButton(posText(Res.string.pos_setup_connect_to_store_en, Res.string.pos_setup_connect_to_store_ar), {
-            journey.input = input
-            journey.invite = invite
-            controller.acceptLanPairingInvite(code)
-        }, Modifier.fillMaxWidth(), enabled && input != null && name.isNotBlank())
     }
 }
 
 @Composable
-private fun DeviceApproval(review: LocalSetupDeviceAdmissionView, invite: LocalLanPairingInviteV1,
-    enabled: Boolean, approve: (CharArray) -> Unit) {
-    var login by remember(review.reviewId) { mutableStateOf("") }
-    var password by remember(review.reviewId) { mutableStateOf("") }
-    DisposableEffect(review.reviewId, enabled) {
-        onDispose { password = "" }
+private fun RegisterDeviceDiscoveryCard(
+    controller: LocalSetupController,
+    view: LocalSetupView,
+    journey: PairingJourney,
+    enabled: Boolean,
+) {
+    var selectedBeacon by remember { mutableStateOf<LocalLanPairingBeaconV1?>(null) }
+    var deviceName by remember { mutableStateOf("Counter 2") }
+    var showManualFallback by remember { mutableStateOf(false) }
+    var manualIp by remember { mutableStateOf("") }
+    var manualPort by remember { mutableStateOf("") }
+    val profile = controller.compositionProfile
+
+    DisposableEffect(controller) {
+        controller.startLanPairingDiscovery()
+        onDispose { controller.stopLanPairingDiscovery() }
     }
-    val device = review.deviceId.value.takeLast(8)
-    SectionHeading(posText(Res.string.pos_setup_approve_device_en, Res.string.pos_setup_approve_device_ar, device), invite.shortVerificationCode)
-    SetupInput(login, { login = it }, posText(Res.string.pos_setup_company_head_login_en, Res.string.pos_setup_company_head_login_ar), enabled, 64,
-        if (login.isNotEmpty() && login != review.headLogin) posText(Res.string.pos_setup_check_the_login_en, Res.string.pos_setup_check_the_login_ar) else null)
-    SetupSecret(password, { password = it }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
-        enabled, error = passwordError(password))
-    PosPrimaryButton(posText(Res.string.pos_setup_approve_connect_en, Res.string.pos_setup_approve_connect_ar), {
-        val owned = password.toCharArray()
-        password = ""
-        try { approve(owned) } finally { owned.fill('\u0000') }
-    }, Modifier.fillMaxWidth(), enabled && login == review.headLogin && password.length in 12..256)
+
+    val masters = view.discoveredLanMasters
+    LaunchedEffect(masters) {
+        if (selectedBeacon == null && masters.size == 1) {
+            selectedBeacon = masters.first()
+        }
+    }
+
+    PosCard {
+        SectionHeading(
+            title = posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar),
+            subtitle = posText(Res.string.pos_setup_register_device_sub_en, Res.string.pos_setup_register_device_sub_ar),
+        )
+        if (masters.isEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.padding(4.dp), strokeWidth = 2.5.dp, color = PrimaryEmerald)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = posText(Res.string.pos_setup_searching_masters_en, Res.string.pos_setup_searching_masters_ar),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = posText(Res.string.pos_setup_no_masters_found_yet_en, Res.string.pos_setup_no_masters_found_yet_ar),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = posText(Res.string.pos_setup_available_masters_en, Res.string.pos_setup_available_masters_ar),
+                style = MaterialTheme.typography.labelLarge,
+                color = Muted,
+            )
+            masters.forEach { beacon ->
+                val isSelected = selectedBeacon?.key == beacon.key
+                Surface(
+                    color = if (isSelected) Mint else CanvasBg,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(beacon.branchName, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = businessTypeLabel(beacon.businessType),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Muted,
+                            )
+                        }
+                        if (isSelected) {
+                            StatusPill(posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar))
+                        } else {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_setup_connect_to_store_en, Res.string.pos_setup_connect_to_store_ar),
+                                onClick = { selectedBeacon = beacon },
+                                enabled = enabled,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selectedBeacon != null) {
+            Spacer(Modifier.height(4.dp))
+            SetupInput(
+                value = deviceName,
+                change = { deviceName = it },
+                label = posText(Res.string.pos_setup_device_name_en, Res.string.pos_setup_device_name_ar),
+                enabled = enabled,
+                maximum = 255,
+                error = if (deviceName.isNotEmpty() && (deviceName.isBlank() || deviceName.trim().encodeToByteArray().size > 255))
+                    posText(Res.string.pos_setup_enter_a_short_device_name_en, Res.string.pos_setup_enter_a_short_device_name_ar) else null,
+            )
+            val chosen = selectedBeacon!!
+            val targetInput = remember(chosen, deviceName, profile) {
+                if (profile == null || deviceName.isBlank()) null else runCatching {
+                    LocalSetupFreshDeviceTargetInput(chosen.scope, emptySet(), profile.appId(chosen.scope).value, deviceName.trim())
+                }.getOrNull()
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_request_pairing_btn_en, Res.string.pos_setup_request_pairing_btn_ar),
+                onClick = {
+                    val req = targetInput ?: return@PosPrimaryButton
+                    journey.input = req
+                    journey.invite = chosen.toCourierInvite()
+                    controller.selectDiscoveredLanMaster(chosen)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && targetInput != null,
+            )
+        }
+
+        HorizontalDivider(color = Outline)
+        TextButton(
+            onClick = { showManualFallback = !showManualFallback },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().touchTarget(),
+        ) {
+            Text(
+                text = posText(Res.string.pos_setup_cant_see_master_fallback_en, Res.string.pos_setup_cant_see_master_fallback_ar),
+                style = MaterialTheme.typography.labelMedium,
+                color = Muted,
+            )
+        }
+        if (showManualFallback) {
+            SetupInput(
+                value = manualIp,
+                change = { manualIp = it.trim() },
+                label = posText(Res.string.pos_setup_manual_master_ip_en, Res.string.pos_setup_manual_master_ip_ar),
+                enabled = enabled,
+                maximum = 64,
+            )
+            SetupInput(
+                value = manualPort,
+                change = { next -> if (next.length <= 5 && next.all { it.isDigit() }) manualPort = next },
+                label = posText(Res.string.pos_setup_manual_master_port_en, Res.string.pos_setup_manual_master_port_ar),
+                enabled = enabled,
+                maximum = 5,
+            )
+            view.manualProbeStatus?.let { Notice(LocalAppLanguage.current.text(it), info = true) }
+            val parsedPort = manualPort.toIntOrNull()
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_find_master_btn_en, Res.string.pos_setup_find_master_btn_ar),
+                onClick = {
+                    if (parsedPort != null) controller.probeManualLanMaster(manualIp, parsedPort)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && manualIp.isNotBlank() && parsedPort != null && parsedPort in 1..65535,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceApproval(
+    review: LocalSetupDeviceAdmissionView,
+    matchCode: String,
+    deviceName: String?,
+    useOneClickCustody: Boolean,
+    enabled: Boolean,
+    onOneClickAccept: () -> Unit,
+    onLegacyApprove: (CharArray) -> Unit,
+    onReject: () -> Unit,
+) {
+    val label = deviceName?.takeIf { it.isNotBlank() } ?: review.deviceId.value.takeLast(8)
+    SectionHeading(posText(Res.string.pos_setup_approve_device_en, Res.string.pos_setup_approve_device_ar, label))
+    SixDigitConfirmationBadge(
+        code = matchCode,
+        subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),
+    )
+    if (useOneClickCustody) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_accept_device_btn_en, Res.string.pos_setup_accept_device_btn_ar),
+                onClick = onOneClickAccept,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
+                onClick = onReject,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+        }
+    } else {
+        var login by remember(review.reviewId) { mutableStateOf("") }
+        var password by remember(review.reviewId) { mutableStateOf("") }
+        DisposableEffect(review.reviewId, enabled) {
+            onDispose { password = "" }
+        }
+        SetupInput(login, { login = it }, posText(Res.string.pos_setup_company_head_login_en, Res.string.pos_setup_company_head_login_ar), enabled, 64,
+            if (login.isNotEmpty() && login != review.headLogin) posText(Res.string.pos_setup_check_the_login_en, Res.string.pos_setup_check_the_login_ar) else null)
+        SetupSecret(password, { password = it }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
+            enabled, error = passwordError(password))
+        PosPrimaryButton(posText(Res.string.pos_setup_approve_connect_en, Res.string.pos_setup_approve_connect_ar), {
+            val owned = password.toCharArray()
+            password = ""
+            try { onLegacyApprove(owned) } finally { owned.fill('\u0000') }
+        }, Modifier.fillMaxWidth(), enabled && login == review.headLogin && password.length in 12..256)
+    }
 }

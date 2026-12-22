@@ -64,7 +64,7 @@ internal fun RegisterCatalogEmptyOrUnavailableState(
             glyph = Glyph.WARNING,
             title = posResolvedText(language, Res.string.pos_register_catalog_unavailable_en, Res.string.pos_register_catalog_unavailable_ar),
             subtitle = localProblem(readProblem),
-            actionLabel = copy(Copy.REFRESH),
+            actionLabel = posResolvedText(language, Res.string.pos_register_retry_connection_en, Res.string.pos_register_retry_connection_ar),
             onAction = onRefresh,
             modifier = modifier,
         )
