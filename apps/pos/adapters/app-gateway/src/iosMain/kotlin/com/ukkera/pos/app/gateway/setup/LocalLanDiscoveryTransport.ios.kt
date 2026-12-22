@@ -28,7 +28,6 @@ import platform.posix.SO_REUSEADDR
 import platform.posix.SO_REUSEPORT
 import platform.posix.bind
 import platform.posix.close
-import platform.posix.inet_addr
 import platform.posix.memset
 import platform.posix.poll
 import platform.posix.pollfd
@@ -38,6 +37,9 @@ import platform.posix.sockaddr_in
 import platform.posix.socket
 import platform.posix.socklen_tVar
 import platform.posix.setsockopt
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalForeignApi::class)
 private fun htons16(port: Int): UShort =
@@ -56,13 +58,24 @@ private fun openUdpSocket(bindPort: Int?): Int = memScoped {
         memset(addr.ptr, 0, sizeOf<sockaddr_in>().convert())
         addr.sin_family = AF_INET.convert()
         addr.sin_port = htons16(bindPort)
-        addr.sin_addr.s_addr = INADDR_ANY
+        addr.sin_addr.s_addr = INADDR_ANY.convert()
         if (bind(fd, addr.ptr.reinterpret(), sizeOf<sockaddr_in>().convert()) != 0) {
             close(fd)
             return -1
         }
     }
     fd
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun ipv4NetworkOrder(ip: String): UInt {
+    val parts = ip.split('.')
+    require(parts.size == 4) { "Invalid IPv4 literal: $ip" }
+    val b0 = parts[0].toUInt() and 0xFFu
+    val b1 = parts[1].toUInt() and 0xFFu
+    val b2 = parts[2].toUInt() and 0xFFu
+    val b3 = parts[3].toUInt() and 0xFFu
+    return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -73,7 +86,7 @@ private fun sendUdp(fd: Int, payload: ByteArray, targetIp: String, port: Int) {
         memset(dest.ptr, 0, sizeOf<sockaddr_in>().convert())
         dest.sin_family = AF_INET.convert()
         dest.sin_port = htons16(port)
-        dest.sin_addr.s_addr = inet_addr(targetIp)
+        dest.sin_addr.s_addr = ipv4NetworkOrder(targetIp)
         payload.usePinned { pinned ->
             sendto(
                 fd,
@@ -165,15 +178,14 @@ internal actual fun startLanDiscoveryScanner(
     val listenJob = scope.launch(Dispatchers.IO) {
         if (fd < 0) return@launch
         val probeFd = openUdpSocket(bindPort = null)
-        var lastProbeMs = 0L
+        var lastProbe: TimeMark? = null
         try {
             val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
             memScoped {
                 val pfd = alloc<pollfd>()
                 while (isActive && !withSetupLock(closeLock) { closed }) {
-                    val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-                    if (now - lastProbeMs >= 2_000L) {
-                        lastProbeMs = now
+                    if (lastProbe == null || lastProbe.elapsedNow() >= 2.seconds) {
+                        lastProbe = TimeSource.Monotonic.markNow()
                         val txFd = if (probeFd >= 0) probeFd else fd
                         sendUdp(txFd, probeBytes, "255.255.255.255", LocalLanPairingBeaconV1.UDP_PORT)
                         sendUdp(txFd, probeBytes, "127.0.0.1", LocalLanPairingBeaconV1.UDP_PORT)

@@ -98,7 +98,7 @@ public class IosOriginalRpcHostOwner(
     private val gate = Mutex()
     private val regScopeLock = Mutex()
     private val activeRegScopes = mutableMapOf<RpcApplicationSession, IosRegScopeEntry>()
-    private val submitCustody = LocalRpcBusinessRequestCustody { closed }
+    private val submitCustody = LocalRpcBusinessRequestCustody(isRetired = { closed })
     private var host: RpcHost? = null
     private var started = false
     @kotlin.concurrent.Volatile

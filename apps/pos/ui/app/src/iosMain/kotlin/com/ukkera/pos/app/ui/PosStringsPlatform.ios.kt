@@ -22,7 +22,7 @@ private inline fun <T> NSRecursiveLock.withCacheLock(block: () -> T): T {
 private fun currentIosLocaleTag(): String =
     (NSLocale.preferredLanguages.firstOrNull() as? String)
         ?.takeIf { it.isNotEmpty() }
-        ?: NSLocale.currentLocale.languageCode
+        ?: "en"
 
 internal actual fun resolvePosStringBlocking(resource: StringResource): String {
     val cacheKey = "${currentIosLocaleTag()}\u0000${resource.key}"

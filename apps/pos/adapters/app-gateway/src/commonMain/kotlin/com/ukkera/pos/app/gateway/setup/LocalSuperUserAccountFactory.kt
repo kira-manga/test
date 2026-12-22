@@ -31,7 +31,61 @@ private val NON_LOCAL_HUMAN_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.DEVICE_STATUS,
     SecurityAction.MASTER_COMMIT,
     SecurityAction.CENTRAL_INGESTION,
+    // Excluded from frozen LocalBranchInstallationV2 wire action table (74-action set).
+    SecurityAction.BRANCH_ACTIVITY_ACTIVATE,
 )
+
+private val ADMINISTER_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.CATALOG_ACTIVATE,
+    SecurityAction.WAREHOUSE_CONFIGURE,
+    SecurityAction.TENDER_CONFIGURE,
+    SecurityAction.OPENING_INVENTORY_APPROVE,
+    SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION,
+    SecurityAction.DEVICE_ADMINISTRATION,
+    SecurityAction.MASTER_LIFECYCLE,
+    SecurityAction.SUPPLIER_ADMINISTRATION,
+    SecurityAction.FLOOR_CONFIGURE,
+    SecurityAction.RECOVERY_COPY,
+    SecurityAction.RECOVERY_ACTIVATION,
+    SecurityAction.RECOVERY_RECONCILIATION,
+)
+
+private val EXPORT_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.BRANCH_REPORT,
+    SecurityAction.PURCHASING_DOCUMENT_READ,
+)
+
+private fun verbsForAction(action: SecurityAction, includeApproveAndRequest: Boolean): List<PermissionVerb> = buildList {
+    when (action) {
+        in ADMINISTER_ACTIONS -> {
+            add(PermissionVerb.ADMINISTER)
+            if (includeApproveAndRequest) add(PermissionVerb.PERFORM)
+        }
+        SecurityAction.PURCHASING_APPROVE -> {
+            add(PermissionVerb.ADMINISTER)
+            add(PermissionVerb.PERFORM)
+            if (includeApproveAndRequest) {
+                add(PermissionVerb.REQUEST)
+                add(PermissionVerb.APPROVE)
+            }
+        }
+        SecurityAction.INVENTORY_ADJUST -> {
+            add(PermissionVerb.PERFORM)
+            if (includeApproveAndRequest) {
+                add(PermissionVerb.REQUEST)
+                add(PermissionVerb.APPROVE)
+            }
+        }
+        in EXPORT_ACTIONS -> {
+            add(PermissionVerb.PERFORM)
+            add(PermissionVerb.EXPORT)
+        }
+        else -> {
+            add(PermissionVerb.PERFORM)
+            if (includeApproveAndRequest) add(PermissionVerb.APPROVE)
+        }
+    }
+}
 
 /** All branch-level operational, catalog, inventory, purchasing, reporting, and management actions. */
 public val ALL_SUPER_USER_LOCAL_ACTIONS: Set<SecurityAction> =
@@ -108,7 +162,7 @@ public fun buildEmployeeAccountProvisioning(
     enableSelfApproval: Boolean = false,
 ): LocalAccountProvisioning {
     val safeActions = actions.filterNot { it in NON_LOCAL_HUMAN_ACTIONS }
-    val grants = safeActions.map { action ->
+    val grants = safeActions.flatMap { action ->
         val limits = when (action.requiredLimits) {
             RequiredLimits.NONE -> PermissionLimits()
             RequiredLimits.AMOUNT -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
@@ -117,14 +171,16 @@ public fun buildEmployeeAccountProvisioning(
                 noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP),
             )
         }
-        PermissionGrant(
-            permission = Permission(action, PermissionVerb.PERFORM),
-            scope = scope,
-            effect = GrantEffect.ALLOW,
-            limits = limits,
-            ownerAccess = ownerAccess,
-            namedSubjectId = actorId,
-        )
+        verbsForAction(action, includeApproveAndRequest = enableSelfApproval).map { verb ->
+            PermissionGrant(
+                permission = Permission(action, verb),
+                scope = scope,
+                effect = GrantEffect.ALLOW,
+                limits = limits,
+                ownerAccess = ownerAccess,
+                namedSubjectId = actorId,
+            )
+        }
     }
     val approvalPolicy = if (enableSelfApproval && safeActions.isNotEmpty()) {
         LocalApprovalPolicy(
