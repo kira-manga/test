@@ -55,7 +55,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             selfRegistrationBranchInfoProcedure,
             authenticate = { context, request ->
                 if (!request.validateShape()) null
-                else authenticatePairedDevice(context, selfRegistrationBranchInfoProcedure.name, "branch_info")
+                else authenticatePairedDevice(context, selfRegistrationBranchInfoProcedure.name, "branch-info")
             },
             authorize = { context -> authorizePairedDevice(context, selfRegistrationBranchInfoProcedure.name) },
             handler = { context, request -> handleBranchInfo(context, request) },
