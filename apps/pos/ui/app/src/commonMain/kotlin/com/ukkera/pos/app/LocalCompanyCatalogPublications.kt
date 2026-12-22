@@ -291,6 +291,8 @@ sealed interface LocalCompanyCatalogApprovalResult {
 /** Company signing and employee branch activation are deliberately separate calls/authorities. */
 interface LocalCompanyCatalogGateway {
     val configured: Boolean
+    /** True when the Master holds custodied owner signing authority for transparent background signing. */
+    val supportsAutoSign: Boolean get() = false
     /** Same original native owner/session/journal; an absent implementation remains unavailable. */
     val foodConfiguration: LocalFoodConfigurationGateway get() = UnavailableLocalFoodConfiguration
     val returnRights: LocalReturnRightsPublicationGateway get() = UnavailableLocalReturnRightsPublication
@@ -306,6 +308,9 @@ interface LocalCompanyCatalogGateway {
     suspend fun review(originalActionId: DomainId): LocalCompanyCatalogReviewResult
     /** The password is transient and transfers on all outcomes; never store it in a draft/journal. */
     suspend fun approve(review: LocalCompanyCatalogReview, headLogin: String, headSecret: CharArray): LocalCompanyCatalogApprovalResult
+    /** Transparently signs using Master's OS-custodied owner signing credentials when enabled. */
+    suspend fun autoApprove(review: LocalCompanyCatalogReview): LocalCompanyCatalogApprovalResult =
+        LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.NOT_CONFIGURED)
     suspend fun completed(originalActionId: DomainId): LocalCompanyCatalogApprovalResult
     /** Native completed output only; immutable activation request is retained in the employee journal. */
     suspend fun stageActivation(originalActionId: DomainId): LocalStageResult

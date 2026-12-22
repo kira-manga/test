@@ -75,6 +75,7 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
@@ -978,6 +979,18 @@ internal fun LocalCashierRegisterScreen(
         onDispose { registerSearchShortcut(null) }
     }
 
+    // Automatic debounced search so cashiers never need to tap a manual Refresh button.
+    var lastRegisterAutoSearch by remember(controller) { mutableStateOf(state.search) }
+    LaunchedEffect(state.search, phase) {
+        if (phase !is RegisterPhase.Building) return@LaunchedEffect
+        if (state.search == lastRegisterAutoSearch) return@LaunchedEffect
+        delay(300)
+        if (!state.working && !mutationInFlight && pendingWeightScan == null) {
+            lastRegisterAutoSearch = state.search
+            controller.refresh(token)
+        }
+    }
+
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -995,6 +1008,8 @@ internal fun LocalCashierRegisterScreen(
         val wideHeader = cashierRegisterUsesWideHeader(availableWidth.value, fontScale)
         val busy = state.working || phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing
 
+        val hasPendingRecovery = state.pending.isNotEmpty() || state.pendingProblem != null || state.recoveryRequired
+
         Column(Modifier.fillMaxSize().padding(if (split && availableWidth >= 800.dp) 20.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CashierRegisterHeader(
                 wideHeader = wideHeader,
@@ -1002,6 +1017,7 @@ internal fun LocalCashierRegisterScreen(
                 onRefresh = { controller.refresh(token) },
                 onOpenAdvanced = { openAdvancedWithRecovery(null) },
                 saleCompleted = phase is RegisterPhase.Completed,
+                hasPendingRecovery = hasPendingRecovery,
             )
 
             if (busy) {

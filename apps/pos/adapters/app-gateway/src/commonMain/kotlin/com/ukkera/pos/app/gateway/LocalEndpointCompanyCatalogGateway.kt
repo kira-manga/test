@@ -27,10 +27,12 @@ public class LocalEndpointCompanyCatalogGateway(
     private val journal: LocalClientIntentJournal,
     private val credentials: LocalWorkflowCredentialSource,
     private val installed: LocalWorkflowInstallation,
+    private val autoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
 ) : LocalCompanyCatalogGateway {
     // This is NOT the financial journal mutex. Head entry/review never locks ordinary session work.
     private val actions = Mutex()
     override public val configured: Boolean = true
+    override public val supportsAutoSign: Boolean get() = autoApproveCredentials != null
     override val foodConfiguration: LocalFoodConfigurationGateway = LocalEndpointFoodConfigurationGateway(
         publications, endpoint, journal, credentials, installed)
     override val returnRights: LocalReturnRightsPublicationGateway = LocalEndpointReturnRightsPublicationGateway(
@@ -167,6 +169,20 @@ public class LocalEndpointCompanyCatalogGateway(
                 catch (_: Exception) { LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
             }
         } finally { headSecret.fill('\u0000') }
+    }
+
+    override suspend fun autoApprove(review: LocalCompanyCatalogReview): LocalCompanyCatalogApprovalResult {
+        val provider = autoApproveCredentials
+            ?: return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.NOT_CONFIGURED)
+        val creds = try {
+            provider()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+        } ?: return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.NOT_CONFIGURED)
+        val (login, secret) = creds
+        return approve(review, login, secret)
     }
 
     override suspend fun completed(originalActionId: DomainId): LocalCompanyCatalogApprovalResult = actions.withLock {

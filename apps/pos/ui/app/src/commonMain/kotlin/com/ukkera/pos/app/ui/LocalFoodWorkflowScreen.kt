@@ -747,12 +747,6 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                     else -> null
                 }
                 activeStationId?.let { FoodIdentifier(foodCopy(FoodCopy.STATION_ID), it.value) }
-                OutlinedButton(
-                    onClick = { controller.refresh(token) },
-                    enabled = browse,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(foodCopy(FoodCopy.REFRESH_FIRST)) }
                 if (state.form == null) KitchenStationLookupFields(state, controller, token, browse)
             } else {
                 if (controller.foodCashFinancialOnly) {

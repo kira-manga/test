@@ -111,21 +111,23 @@ public class LocalMasterClientConnection(
     public val installationId: DomainId? = null,
     /** Native receipt identity DATA only; the master rechecks it inside every checkpoint write. */
     public val setupOriginalBinding: com.ukkera.pos.catalog.store.setup.LocalSetupOriginalBindingV1? = null,
+    /** Optional OS-custodied owner signing credentials for transparent commercial auto-publish. */
+    public val companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
     private val currentLifetime: () -> Boolean,
 ) : LocalAuthenticationClientConnection {
     /** Older roots do not acquire company authority by adding an employee UI property. */
     public constructor(endpoint: LocalMasterClient, peer: LocalAuthenticatedPeer, serviceIncarnationId: DomainId,
         installed: LocalWorkflowInstallation, labels: LocalBranchDisplayLabels, retailPhysicalBinding: LocalRetailPhysicalBinding?,
         administrationClient: LocalMasterAdministrationClient?, currentLifetime: () -> Boolean) :
-        this(endpoint, peer, serviceIncarnationId, installed, labels, retailPhysicalBinding, administrationClient, null, null, null, currentLifetime)
+        this(endpoint, peer, serviceIncarnationId, installed, labels, retailPhysicalBinding, administrationClient, null, null, null, null, currentLifetime)
     /** Explicit absent administration for an older root; an interface cast never installs it. */
     public constructor(endpoint: LocalMasterClient, peer: LocalAuthenticatedPeer, serviceIncarnationId: DomainId,
         installed: LocalWorkflowInstallation, labels: LocalBranchDisplayLabels, retailPhysicalBinding: LocalRetailPhysicalBinding?,
-        currentLifetime: () -> Boolean) : this(endpoint, peer, serviceIncarnationId, installed, labels, retailPhysicalBinding, null, null, null, null, currentLifetime)
+        currentLifetime: () -> Boolean) : this(endpoint, peer, serviceIncarnationId, installed, labels, retailPhysicalBinding, null, null, null, null, null, currentLifetime)
     /** Preserve the old constructor/trailing-lambda form; absent native binding stays unavailable. */
     public constructor(endpoint: LocalMasterClient, peer: LocalAuthenticatedPeer, serviceIncarnationId: DomainId,
         installed: LocalWorkflowInstallation, labels: LocalBranchDisplayLabels, currentLifetime: () -> Boolean) :
-        this(endpoint, peer, serviceIncarnationId, installed, labels, null, null, null, null, null, currentLifetime)
+        this(endpoint, peer, serviceIncarnationId, installed, labels, null, null, null, null, null, null, currentLifetime)
 
     init {
         require(setupOriginalBinding == null || setupOriginalBinding.installationId == installationId)
@@ -811,7 +813,14 @@ public class LocalEndpointBranchGateway private constructor(
             } ?: UnavailableLocalAdministration
             val companyCatalog: LocalCompanyCatalogGateway = business?.let { actual ->
                 actual.fullConnection?.companyPublications?.let { publications ->
-                    LocalEndpointCompanyCatalogGateway(publications, actual.endpoint, actual.journal, source, actual.installed)
+                    LocalEndpointCompanyCatalogGateway(
+                        publications,
+                        actual.endpoint,
+                        actual.journal,
+                        source,
+                        actual.installed,
+                        actual.fullConnection.companyAutoApproveCredentials,
+                    )
                 }
             } ?: UnavailableLocalCompanyCatalog
             // Setup closure is bound only to the actual full branch connection whose native

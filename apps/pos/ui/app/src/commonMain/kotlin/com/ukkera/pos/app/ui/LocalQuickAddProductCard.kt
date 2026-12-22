@@ -1,0 +1,729 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.*
+import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.catalog.CatalogUnit
+import com.ukkera.pos.catalog.UnitDimension
+import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.Code
+import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+
+/**
+ * Generates a clean, valid ASCII SKU code from product name when the user leaves SKU blank.
+ * Guarantees only printable ASCII `[0x21..0x7e]` characters (required by [LocalCompanySkuDraft]).
+ */
+internal fun suggestQuickSkuCode(englishName: String, arabicName: String, fallbackId: DomainId): String {
+    val asciiSlug = englishName.trim().uppercase()
+        .map { if (it in 'A'..'Z' || it in '0'..'9') it else '-' }
+        .joinToString("")
+        .replace(Regex("-+"), "-")
+        .trim('-')
+        .take(12)
+    val suffix = fallbackId.value.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()
+    return if (asciiSlug.isNotEmpty()) "$asciiSlug-$suffix" else "PRD-$suffix"
+}
+
+/**
+ * Builds a complete, cryptographically valid [LocalCompanySkuDraft] from everyday store inputs.
+ */
+internal fun buildQuickProductSkuDraft(
+    englishName: String,
+    arabicName: String,
+    sellingPriceEgp: String,
+    skuCodeInput: String,
+    barcodeInput: String,
+    baseUnitCode: String,
+    unitDimension: UnitDimension,
+    quantityScale: Int,
+    taxCategory: String,
+    taxPercent: String,
+    taxInclusion: LocalCompanyPriceTaxInclusion,
+    canPurchase: Boolean,
+    publicationId: DomainId = DomainId.random(),
+    skuId: DomainId = DomainId.random(),
+    productId: DomainId = DomainId.random(),
+    baseUnitId: DomainId = DomainId.random(),
+    priceRuleId: DomainId = DomainId.random(),
+    taxPolicyId: DomainId = DomainId.random(),
+): LocalCompanySkuDraft? {
+    val cleanEn = englishName.trim()
+    val cleanAr = arabicName.trim()
+    val cleanPrice = sellingPriceEgp.trim().replace('٫', '.')
+    if ((cleanEn.isEmpty() && cleanAr.isEmpty()) || cleanPrice.isEmpty()) return null
+    val resolvedCode = skuCodeInput.trim().ifEmpty { suggestQuickSkuCode(cleanEn, cleanAr, skuId) }
+    val barcodes = barcodeInput.lines()
+        .flatMap { it.split(',') }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+    val unit = CatalogUnit(
+        id = baseUnitId,
+        code = Code.exact(baseUnitCode),
+        dimension = unitDimension,
+        maximumScale = quantityScale,
+    )
+    return try {
+        LocalCompanySkuDraft(
+            publicationId = publicationId,
+            skuId = skuId,
+            productId = productId,
+            baseUnitId = baseUnitId,
+            priceRuleId = priceRuleId,
+            taxPolicyId = taxPolicyId,
+            englishName = cleanEn.ifEmpty { cleanAr },
+            arabicName = cleanAr.ifEmpty { cleanEn },
+            code = resolvedCode,
+            barcodes = barcodes,
+            unitPriceEgp = cleanPrice,
+            taxCategory = taxCategory,
+            taxPercent = taxPercent,
+            taxInclusion = taxInclusion,
+            canPurchase = canPurchase,
+            quantityScale = quantityScale,
+            tracking = LocalCompanyStockTracking.QUANTITY,
+            requiresExpiry = false,
+            unitDefinitions = listOf(unit),
+        ).also { it.validatePublicationInput() }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+/**
+ * Effortless 1-step commercial Add Product card.
+ *
+ * Silently runs the genuine cryptographic prepare -> sign -> stageActivation -> submit -> acknowledge
+ * pipeline in the background so store owners add products in one click while keeping full signing
+ * verification, key custody, and Master-enforced RBAC intact.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LocalQuickAddProductCard(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    parentReady: Boolean,
+    mayStartNew: Boolean,
+    guardChanged: (draft: Boolean, working: Boolean) -> Unit,
+    employeeAccessDenied: () -> Unit,
+    onPublished: (NavigationToken) -> Unit,
+    onPendingRecovery: (NavigationToken) -> Unit,
+    onClose: () -> Unit,
+) {
+    val session = runtime.localSessionFor(token) ?: return
+    val presentation by runtime.presentation.collectAsState()
+    val attachmentKey = presentation.localAttachment
+    val gateway = remember(session, attachmentKey) { session.companyCatalog }
+    val language = LocalAppLanguage.current
+    if (!gateway.configured) {
+        Notice(
+            posText(
+                Res.string.pos_admin_native_local_company_publication_is_en,
+                Res.string.pos_admin_native_local_company_publication_is_ar,
+            ),
+            caution = true,
+        )
+        return
+    }
+
+    val scope = rememberCoroutineScope()
+    val latestToken by rememberUpdatedState(token)
+    val latestGuard by rememberUpdatedState(guardChanged)
+    val latestDenied by rememberUpdatedState(employeeAccessDenied)
+    val latestPublished by rememberUpdatedState(onPublished)
+    val latestPendingRecovery by rememberUpdatedState(onPendingRecovery)
+
+    var englishName by remember(session, attachmentKey) { mutableStateOf("") }
+    var arabicName by remember(session, attachmentKey) { mutableStateOf("") }
+    var priceEgp by remember(session, attachmentKey) { mutableStateOf("") }
+    var skuCode by remember(session, attachmentKey) { mutableStateOf("") }
+    var barcode by remember(session, attachmentKey) { mutableStateOf("") }
+    var baseUnitCode by remember(session, attachmentKey) { mutableStateOf("EA") }
+    var unitDimension by remember(session, attachmentKey) { mutableStateOf(UnitDimension.COUNT) }
+    var quantityScale by remember(session, attachmentKey) { mutableStateOf(0) }
+    var taxCategory by remember(session, attachmentKey) { mutableStateOf("VAT_STANDARD") }
+    var taxPercent by remember(session, attachmentKey) { mutableStateOf("14") }
+    var taxInclusion by remember(session, attachmentKey) { mutableStateOf(LocalCompanyPriceTaxInclusion.INCLUDED) }
+    var canPurchase by remember(session, attachmentKey) { mutableStateOf(true) }
+
+    var working by remember(session, attachmentKey) { mutableStateOf(false) }
+    var activeJob by remember(session, attachmentKey) { mutableStateOf<Job?>(null) }
+    var pendingReview by remember(session, attachmentKey) { mutableStateOf<LocalCompanyCatalogReview?>(null) }
+    var ownerLogin by remember(session, attachmentKey) { mutableStateOf("") }
+    var ownerPassword by remember(session, attachmentKey) { mutableStateOf("") }
+    var errorProblem by remember(session, attachmentKey) { mutableStateOf<LocalServiceProblem?>(null) }
+    var errorNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
+    var successNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
+
+    val hasUnsavedInput = englishName.isNotBlank() || arabicName.isNotBlank() ||
+        priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || pendingReview != null
+
+    DisposableEffect(session, attachmentKey, hasUnsavedInput, working) {
+        latestGuard(hasUnsavedInput, working)
+        onDispose {
+            activeJob?.cancel()
+            ownerPassword = ""
+            latestGuard(false, false)
+        }
+    }
+
+    fun handleUnavailable(problem: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
+        ownerPassword = ""
+        if (problem == LocalServiceProblem.DENIED && native != SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) {
+            latestDenied()
+            return
+        }
+        if (problem == LocalServiceProblem.SESSION_ENDED) {
+            runtime.localSessionEnded(session)
+        }
+        errorProblem = problem
+        errorNotice = null
+    }
+
+    suspend fun finishActivation(originalActionId: DomainId) {
+        when (val staged = gateway.stageActivation(originalActionId)) {
+            is LocalStageResult.Staged -> {
+                val opId = staged.operation.operationId
+                when (val submitted = session.workflows.submit(opId)) {
+                    is LocalOperationResult.Recorded -> {
+                        try {
+                            session.workflows.acknowledgeRecorded(submitted.operationId)
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (_: Exception) {}
+                        if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                            englishName = ""
+                            arabicName = ""
+                            priceEgp = ""
+                            skuCode = ""
+                            barcode = ""
+                            pendingReview = null
+                            ownerPassword = ""
+                            errorProblem = null
+                            errorNotice = null
+                            successNotice = posLocalText(
+                                Res.string.pos_workflow_quick_add_saved_live_en,
+                                Res.string.pos_workflow_quick_add_saved_live_ar,
+                            )
+                            latestPublished(latestToken)
+                        } else {
+                            errorNotice = submitted.message
+                            latestPendingRecovery(latestToken)
+                        }
+                    }
+                    is LocalOperationResult.Pending,
+                    is LocalOperationResult.Unresolved,
+                    -> {
+                        pendingReview = null
+                        errorNotice = posLocalText(
+                            Res.string.pos_workflow_quick_add_pending_recovery_en,
+                            Res.string.pos_workflow_quick_add_pending_recovery_ar,
+                        )
+                        latestPendingRecovery(latestToken)
+                    }
+                }
+            }
+            is LocalStageResult.NotStaged -> handleUnavailable(staged.problem)
+            is LocalStageResult.Uncertain -> {
+                pendingReview = null
+                errorNotice = posLocalText(
+                    Res.string.pos_workflow_quick_add_pending_recovery_en,
+                    Res.string.pos_workflow_quick_add_pending_recovery_ar,
+                )
+                latestPendingRecovery(latestToken)
+            }
+        }
+    }
+
+    fun startSaveProduct() {
+        if (working || !parentReady || !mayStartNew) return
+        val draft = buildQuickProductSkuDraft(
+            englishName = englishName,
+            arabicName = arabicName,
+            sellingPriceEgp = priceEgp,
+            skuCodeInput = skuCode,
+            barcodeInput = barcode,
+            baseUnitCode = baseUnitCode,
+            unitDimension = unitDimension,
+            quantityScale = quantityScale,
+            taxCategory = taxCategory,
+            taxPercent = taxPercent,
+            taxInclusion = taxInclusion,
+            canPurchase = canPurchase,
+        )
+        if (draft == null) {
+            errorNotice = posLocalText(
+                Res.string.pos_workflow_quick_add_invalid_price_en,
+                Res.string.pos_workflow_quick_add_invalid_price_ar,
+            )
+            return
+        }
+        working = true
+        errorProblem = null
+        errorNotice = null
+        successNotice = null
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                when (val prepared = gateway.prepare(draft)) {
+                    is LocalCompanyCatalogReviewResult.Completed -> {
+                        finishActivation(prepared.publication.originalActionId)
+                    }
+                    is LocalCompanyCatalogReviewResult.Review -> {
+                        val review = prepared.review
+                        if (gateway.supportsAutoSign) {
+                            when (val approved = gateway.autoApprove(review)) {
+                                is LocalCompanyCatalogApprovalResult.Completed -> {
+                                    finishActivation(approved.publication.originalActionId)
+                                }
+                                is LocalCompanyCatalogApprovalResult.Unavailable -> {
+                                    if (approved.problem == LocalServiceProblem.NOT_CONFIGURED) {
+                                        pendingReview = review
+                                        ownerLogin = review.displayAction.headLogin
+                                    } else {
+                                        handleUnavailable(approved.problem, approved.nativeReason)
+                                    }
+                                }
+                            }
+                        } else {
+                            pendingReview = review
+                            ownerLogin = review.displayAction.headLogin
+                        }
+                    }
+                    is LocalCompanyCatalogReviewResult.Unavailable -> {
+                        handleUnavailable(prepared.problem, prepared.nativeReason)
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                handleUnavailable(LocalServiceProblem.UNAVAILABLE)
+            } finally {
+                working = false
+            }
+        }
+        activeJob = job
+        job.start()
+    }
+
+    fun confirmWithOwnerPassword(review: LocalCompanyCatalogReview) {
+        if (working || !parentReady || ownerLogin.isBlank() || ownerPassword.length !in 4..256) return
+        val secret = ownerPassword.toCharArray()
+        ownerPassword = ""
+        working = true
+        errorProblem = null
+        errorNotice = null
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val approved = try {
+                    gateway.approve(review, ownerLogin.trim(), secret)
+                } finally {
+                    secret.fill('\u0000')
+                }
+                when (approved) {
+                    is LocalCompanyCatalogApprovalResult.Completed -> {
+                        finishActivation(approved.publication.originalActionId)
+                    }
+                    is LocalCompanyCatalogApprovalResult.Unavailable -> {
+                        handleUnavailable(approved.problem, approved.nativeReason)
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                handleUnavailable(LocalServiceProblem.UNAVAILABLE)
+            } finally {
+                secret.fill('\u0000')
+                working = false
+            }
+        }
+        job.invokeOnCompletion { secret.fill('\u0000') }
+        activeJob = job
+        job.start()
+    }
+
+    val ready = parentReady && !working
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceWhite,
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CardHeading(
+                title = posText(
+                    Res.string.pos_workflow_quick_add_product_title_en,
+                    Res.string.pos_workflow_quick_add_product_title_ar,
+                ),
+                subtitle = posText(
+                    Res.string.pos_workflow_quick_add_product_subtitle_en,
+                    Res.string.pos_workflow_quick_add_product_subtitle_ar,
+                ),
+            )
+
+            if (working) {
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = PrimaryEmerald, trackColor = Mint)
+                Text(
+                    posText(
+                        Res.string.pos_workflow_quick_add_saving_en,
+                        Res.string.pos_workflow_quick_add_saving_ar,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
+            successNotice?.let {
+                Notice(
+                    language.text(it),
+                    info = true,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            errorProblem?.let {
+                Notice(
+                    localProblem(it),
+                    caution = true,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                )
+            }
+            errorNotice?.let {
+                Notice(
+                    language.text(it),
+                    caution = true,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                )
+            }
+
+            val awaitingOwnerSign = pendingReview
+            if (awaitingOwnerSign != null) {
+                Notice(
+                    posText(
+                        Res.string.pos_workflow_quick_add_confirm_owner_en,
+                        Res.string.pos_workflow_quick_add_confirm_owner_ar,
+                    ),
+                    info = true,
+                )
+                OutlinedTextField(
+                    value = ownerLogin,
+                    onValueChange = { if (it.length <= 128) ownerLogin = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_add_owner_login_en,
+                                Res.string.pos_workflow_quick_add_owner_login_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = ownerPassword,
+                    onValueChange = { if (it.length <= 256) ownerPassword = it },
+                    enabled = ready,
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_add_owner_password_en,
+                                Res.string.pos_workflow_quick_add_owner_password_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosPrimaryButton(
+                        text = posText(
+                            Res.string.pos_workflow_quick_add_confirm_publish_en,
+                            Res.string.pos_workflow_quick_add_confirm_publish_ar,
+                        ),
+                        glyph = Glyph.CHECK,
+                        onClick = { confirmWithOwnerPassword(awaitingOwnerSign) },
+                        enabled = ready && ownerLogin.isNotBlank() && ownerPassword.length in 4..256,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                        onClick = {
+                            pendingReview = null
+                            ownerPassword = ""
+                            errorProblem = null
+                            errorNotice = null
+                        },
+                        enabled = ready,
+                    )
+                }
+            } else {
+                OutlinedTextField(
+                    value = englishName,
+                    onValueChange = { if (it.length <= 160) englishName = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_admin_product_name_english_en,
+                                Res.string.pos_admin_product_name_english_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = arabicName,
+                    onValueChange = { if (it.length <= 160) arabicName = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_admin_product_name_arabic_optional_en,
+                                Res.string.pos_admin_product_name_arabic_optional_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = priceEgp,
+                    onValueChange = { if (it.length <= 32) priceEgp = it },
+                    enabled = ready,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_admin_selling_price_egp_en,
+                                Res.string.pos_admin_selling_price_egp_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Text(
+                    posText(Res.string.pos_admin_sold_by_unit_en, Res.string.pos_admin_sold_by_unit_ar),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosChip(
+                        selected = baseUnitCode == "EA" && unitDimension == UnitDimension.COUNT,
+                        enabled = ready,
+                        onClick = {
+                            baseUnitCode = "EA"
+                            unitDimension = UnitDimension.COUNT
+                            quantityScale = 0
+                        },
+                        label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
+                    )
+                    PosChip(
+                        selected = baseUnitCode == "KG" && unitDimension == UnitDimension.MASS,
+                        enabled = ready,
+                        onClick = {
+                            baseUnitCode = "KG"
+                            unitDimension = UnitDimension.MASS
+                            quantityScale = 3
+                        },
+                        label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
+                    )
+                    PosChip(
+                        selected = baseUnitCode == "L" && unitDimension == UnitDimension.VOLUME,
+                        enabled = ready,
+                        onClick = {
+                            baseUnitCode = "L"
+                            unitDimension = UnitDimension.VOLUME
+                            quantityScale = 3
+                        },
+                        label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
+                    )
+                }
+
+                Text(
+                    posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosChip(
+                        selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+                        enabled = ready,
+                        onClick = {
+                            taxCategory = "VAT_STANDARD"
+                            taxPercent = "14"
+                            taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
+                        },
+                        label = posText(
+                            Res.string.pos_admin_s_14_vat_included_en,
+                            Res.string.pos_admin_s_14_vat_included_ar,
+                        ),
+                    )
+                    PosChip(
+                        selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
+                        enabled = ready,
+                        onClick = {
+                            taxCategory = "VAT_STANDARD"
+                            taxPercent = "14"
+                            taxInclusion = LocalCompanyPriceTaxInclusion.EXCLUDED
+                        },
+                        label = posText(
+                            Res.string.pos_admin_s_14_vat_added_en,
+                            Res.string.pos_admin_s_14_vat_added_ar,
+                        ),
+                    )
+                    PosChip(
+                        selected = taxPercent == "0" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+                        enabled = ready,
+                        onClick = {
+                            taxCategory = "EXEMPT"
+                            taxPercent = "0"
+                            taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
+                        },
+                        label = posText(
+                            Res.string.pos_admin_s_0_tax_exempt_en,
+                            Res.string.pos_admin_s_0_tax_exempt_ar,
+                        ),
+                    )
+                }
+
+                OutlinedTextField(
+                    value = skuCode,
+                    onValueChange = { if (it.length <= 96) skuCode = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_add_sku_optional_en,
+                                Res.string.pos_workflow_quick_add_sku_optional_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = barcode,
+                    onValueChange = { if (it.length <= 128) barcode = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_admin_barcode_optional_en,
+                                Res.string.pos_admin_barcode_optional_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = canPurchase,
+                            enabled = ready,
+                            role = Role.Checkbox,
+                            onValueChange = { canPurchase = it },
+                        )
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Checkbox(checked = canPurchase, onCheckedChange = null, enabled = ready)
+                    Text(
+                        posText(
+                            Res.string.pos_workflow_quick_add_can_purchase_en,
+                            Res.string.pos_workflow_quick_add_can_purchase_ar,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
+                    )
+                }
+
+                val canSubmit = ready && mayStartNew &&
+                    (englishName.isNotBlank() || arabicName.isNotBlank()) &&
+                    priceEgp.isNotBlank()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosPrimaryButton(
+                        text = posText(
+                            Res.string.pos_workflow_quick_add_save_btn_en,
+                            Res.string.pos_workflow_quick_add_save_btn_ar,
+                        ),
+                        glyph = Glyph.CHECK,
+                        onClick = ::startSaveProduct,
+                        enabled = canSubmit,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                        onClick = onClose,
+                        enabled = ready,
+                    )
+                }
+            }
+        }
+    }
+}
+

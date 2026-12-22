@@ -226,4 +226,10 @@
     <string name="pos_register_items_b8998e_ar">%1$s صنفًا</string>
     <string name="pos_register_cart_qty_badge_en">×%1$s</string>
     <string name="pos_register_cart_qty_badge_ar">%1$s×</string>
+    <string name="pos_register_live_sync_en">Live sync</string>
+    <string name="pos_register_live_sync_ar">مزامنة تلقائية</string>
+    <string name="pos_register_syncing_en">Syncing…</string>
+    <string name="pos_register_syncing_ar">جارٍ التحديث…</string>
+    <string name="pos_register_retry_connection_en">Retry</string>
+    <string name="pos_register_retry_connection_ar">إعادة المحاولة</string>
 </resources>

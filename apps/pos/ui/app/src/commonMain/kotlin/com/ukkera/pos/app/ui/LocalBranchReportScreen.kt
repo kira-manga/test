@@ -442,27 +442,25 @@ internal fun LocalBranchReportScreen(
                 }
             }
 
-            item {
+            if (state.branchReportQuery.after != null || page?.nextAfter != null) item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(
-                        onClick = restart,
-                        enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(
-                            if (selectedReport) posText(Res.string.pos_reports_refresh_this_selected_sale_en, Res.string.pos_reports_refresh_this_selected_sale_ar)
-                            else if (wholePeriodReport) posText(Res.string.pos_reports_refresh_whole_period_summary_en, Res.string.pos_reports_refresh_whole_period_summary_ar)
-                            else posText(Res.string.pos_reports_restart_at_first_page_en, Res.string.pos_reports_restart_at_first_page_ar),
-                        )
+                    if (state.branchReportQuery.after != null) {
+                        OutlinedButton(
+                            onClick = restart,
+                            enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posText(Res.string.pos_reports_restart_at_first_page_en, Res.string.pos_reports_restart_at_first_page_ar))
+                        }
                     }
-                    if (!selectedReport && !wholePeriodReport) {
+                    if (!selectedReport && !wholePeriodReport && page?.nextAfter != null) {
                         OutlinedButton(
                             onClick = next,
-                            enabled = canRead && page?.nextAfter != null,
+                            enabled = canRead,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) {
