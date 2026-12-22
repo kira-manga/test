@@ -299,4 +299,119 @@ class IosMasterCommerceAndPublicationsNativeTest {
             removeTempRoot(base)
         }
     }
+
+    @Test
+    fun iosMasterWithDefaultEpochZeroServesCommerceReadsAcrossInstallAndColdReopen(): Unit = runBlocking {
+        val base = createTempRoot("master-epoch0")
+        try {
+            // Regression test: LocalSetupFirstAccountInputs defaults authorityEpoch to Revision(0).
+            // IosSelfOwnedMasterService must bind RoomLocalMasterComposition and runtimeVerifier
+            // to the committed receipt's actual authorityEpoch (not a hardcoded Revision(1)).
+            val services = IosLocalSetupNativeServices.forSimulatorFixture(
+                composition = composition,
+                expectedTarget = expectedTarget,
+                containerBase = base,
+            )
+            val coordinator = services.createCoordinator()
+            try {
+                coordinator.chooseNewLocalCompany()
+                coordinator.prepareNewLocalCompany(
+                    LocalSetupNewCompanyInput(
+                        companyName = "Synthetic iOS Epoch0 Co",
+                        installerName = "Synthetic Installer",
+                        installerLogin = "installer.zero",
+                        headName = "Synthetic Head",
+                        headLogin = "head.zero",
+                        protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+                    ),
+                )
+                val company = assertNotNull(coordinator.settle(LocalSetupPhase.COMPANY_REVIEW, "prepare company").companyReview)
+                coordinator.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
+                coordinator.settle(LocalSetupPhase.COMPANY_RETAINED, "complete company")
+
+                coordinator.prepareOriginalBranch("iOS Epoch0 Branch")
+                val branch = assertNotNull(coordinator.settle(LocalSetupPhase.BRANCH_REVIEW, "prepare branch").branchReview)
+                coordinator.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
+                coordinator.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "issue iOS branch grant")
+
+                coordinator.prepareOriginalNativeTarget()
+                coordinator.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "prepare iOS target custody")
+
+                coordinator.openOriginalFirstAccount()
+                coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open operational iOS Master")
+                coordinator.prepareFirstAccount(LocalSetupFirstAccountInput(firstAccount(branch), Revision(0)))
+                val review = assertNotNull(coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "review first account").definitionReview)
+
+                coordinator.installFirstAccount(review.reviewId, headSecret.toCharArray(), ownerPassword.toCharArray())
+                coordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "install first account epoch 0")
+
+                coordinator.enrollOriginalLocalClient()
+                assertTrue(coordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enroll cohost client").localClientConnected)
+
+                val signedIn = assertIs<SignInResult.Authenticated<*>>(
+                    services.localClient.signIn("owner.one", ownerPassword.toCharArray()),
+                )
+                val session = signedIn.session as BranchUiSession
+                try {
+                    assertTrue(session.companyCatalog.configured, "iOS Master (epoch 0) must expose configured company publications")
+                    for (workflow in listOf(
+                        LocalWorkflow.CATALOG,
+                        LocalWorkflow.CHECKOUT,
+                        LocalWorkflow.ORDERS,
+                        LocalWorkflow.CASH,
+                    )) {
+                        val result = session.workflows.read(LocalWorkflowQuery(workflow))
+                        assertIs<LocalReadResult.Available>(
+                            result,
+                            "Freshly installed iOS Master (epoch 0) read for $workflow must succeed; got $result",
+                        )
+                    }
+                } finally {
+                    session.close()
+                }
+            } finally {
+                assertNotNull(withTimeoutOrNull(60_000L) { coordinator.requestRetirement().await(); true })
+            }
+
+            // Cold reopen must recover authorityEpoch == Revision(0) from the persisted Room receipt.
+            val reopenedServices = IosLocalSetupNativeServices.forSimulatorFixture(
+                composition = composition,
+                expectedTarget = expectedTarget,
+                containerBase = base,
+            )
+            val reopenedCoordinator = reopenedServices.createCoordinator()
+            try {
+                reopenedCoordinator.openOriginalFirstAccount()
+                val retained = reopenedCoordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "reopen epoch 0 iOS Master")
+                if (!retained.localClientConnected) {
+                    reopenedCoordinator.reconnectOriginalLocalClient()
+                    assertTrue(reopenedCoordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "reconnect cohost client").localClientConnected)
+                }
+                val signedIn = assertIs<SignInResult.Authenticated<*>>(
+                    reopenedServices.localClient.signIn("owner.one", ownerPassword.toCharArray()),
+                )
+                val session = signedIn.session as BranchUiSession
+                try {
+                    for (workflow in listOf(
+                        LocalWorkflow.CATALOG,
+                        LocalWorkflow.CHECKOUT,
+                        LocalWorkflow.ORDERS,
+                        LocalWorkflow.CASH,
+                    )) {
+                        val result = session.workflows.read(LocalWorkflowQuery(workflow))
+                        assertIs<LocalReadResult.Available>(
+                            result,
+                            "Cold-reopened iOS Master (epoch 0) read for $workflow must succeed; got $result",
+                        )
+                    }
+                } finally {
+                    session.close()
+                }
+            } finally {
+                assertNotNull(withTimeoutOrNull(60_000L) { reopenedCoordinator.requestRetirement().await(); true })
+            }
+        } finally {
+            removeTempRoot(base)
+        }
+    }
 }

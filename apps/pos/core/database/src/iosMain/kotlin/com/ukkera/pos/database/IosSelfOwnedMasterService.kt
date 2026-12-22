@@ -90,9 +90,11 @@ public class IosSelfOwnedMasterService private constructor(
     public val serviceIncarnationId: DomainId,
     public val localPeer: LocalAuthenticatedPeer,
     private val context: SelfOwnedLocalSecurityContext,
-    private val composition: RoomLocalMasterComposition,
-    private val security: LocalMasterSecurity,
-    private val lifecycleService: RoomLocalMasterLifecycleService,
+    private val compositionFactory: (AuthorityIdentity) -> RoomLocalMasterComposition,
+    private val runtimeAuthoritySink: (AuthorityIdentity) -> Unit,
+    initialComposition: RoomLocalMasterComposition?,
+    initialSecurity: LocalMasterSecurity,
+    initialLifecycleService: RoomLocalMasterLifecycleService,
     private val boot: IosOriginalBootSession,
     private val bootId: DomainId,
     private val issuerContextId: DomainId,
@@ -104,10 +106,16 @@ public class IosSelfOwnedMasterService private constructor(
     initialReceipt: LocalBranchInstallationReceiptV2?,
 ) {
     private val gate = Mutex()
+    @Volatile private var activeComposition: RoomLocalMasterComposition? = initialComposition
+    @Volatile private var security: LocalMasterSecurity = initialSecurity
+    @Volatile private var lifecycleService: RoomLocalMasterLifecycleService = initialLifecycleService
     public val mode: StateFlow<LocalMasterLifecycleMode> = modeFlow.asStateFlow()
     public val coordinates: SelfOwnedAllocationCoordinatesV1 get() = custody.coordinates
     public val scope: BranchScope get() = custody.coordinates.scope
-    public val endpoint: LocalMasterEndpoint get() = composition.endpoint
+    public val endpoint: LocalMasterEndpoint
+        get() = checkNotNull(activeComposition) {
+            "iOS Master operational composition is not active before branch installation"
+        }.endpoint
     public val branchName: String get() = custody.branchName
     public val companyName: String get() = custody.companyName
 
@@ -116,6 +124,26 @@ public class IosSelfOwnedMasterService private constructor(
     private var committedReceipt: LocalBranchInstallationReceiptV2? = initialReceipt
     @Volatile private var denied = false
     @Volatile private var closed = false
+
+    private fun ensureCompositionLocked(receipt: LocalBranchInstallationReceiptV2) {
+        val c = custody.coordinates
+        val authority = AuthorityIdentity(c.assignmentId, c.deviceId, receipt.core.authorityEpoch)
+        runtimeAuthoritySink(authority)
+        if (activeComposition == null) {
+            val created = compositionFactory(authority)
+            val createdSecurity = created.masterSecurity
+            activeComposition = created
+            security = createdSecurity
+            lifecycleService = RoomLocalMasterLifecycleService(
+                scope = c.scope,
+                coordinates = c,
+                store = createdSecurity.originalStore,
+                source = createdSecurity.originalSource,
+                peers = createdSecurity.originalPeers,
+                principals = createdSecurity.principalFactory,
+            )
+        }
+    }
 
     private class PendingAckContext(
         val snapshot: LocalBranchInstallationSnapshotV2,
@@ -347,6 +375,7 @@ public class IosSelfOwnedMasterService private constructor(
                     )
                     retainedSnapshot = snapshot
                     committedReceipt = readBack
+                    ensureCompositionLocked(readBack)
                     pendingAckContext = PendingAckContext(snapshot, attempt, approvals, readBack, childFacts)
 
                     if (pauseBeforeExplicitAck) {
@@ -382,6 +411,7 @@ public class IosSelfOwnedMasterService private constructor(
                 tx.readOriginalInstallationReceipt(c.scope, c.installationId)
             } ?: return@withLock LocalMasterInstallationOutcome.Unresolved
             committedReceipt = roomReceipt
+            ensureCompositionLocked(roomReceipt)
 
             val existingAck = custody.readRecordedExplicitAcknowledgement()
             if (existingAck != null) {
@@ -662,7 +692,7 @@ public class IosSelfOwnedMasterService private constructor(
     public fun denyNewWork() {
         denied = true
         runCatching { custody.denyNewCeremonies() }
-        runCatching { composition.endpoint.stopAccepting() }
+        runCatching { activeComposition?.endpoint?.stopAccepting() }
     }
 
     public suspend fun quiesceAndClose(): Boolean = withContext(NonCancellable) {
@@ -678,9 +708,10 @@ public class IosSelfOwnedMasterService private constructor(
                 }
             }
             step { custody.denyNewCeremonies() }
-            step { composition.endpoint.stopAccepting() }
+            val currentEndpoint = activeComposition?.endpoint
+            step { currentEndpoint?.stopAccepting() }
             try {
-                composition.endpoint.awaitQuiescence()
+                currentEndpoint?.awaitQuiescence()
             } catch (t: Throwable) {
                 val existing = firstError
                 if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
@@ -763,10 +794,17 @@ public class IosSelfOwnedMasterService private constructor(
                     peers = peerSource,
                     maximumConcurrentAuthentication = 8,
                 )
-                val authority = AuthorityIdentity(c.assignmentId, c.deviceId, Revision(1L))
+                val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps)
+                val existingReceipt = bootstrapSecurity.originalStore.transaction { tx ->
+                    tx.readOriginalInstallationReceipt(c.scope, c.installationId)
+                }
+                val initialAuthority = existingReceipt?.let {
+                    AuthorityIdentity(c.assignmentId, c.deviceId, it.core.authorityEpoch)
+                }
                 val modeFlow = MutableStateFlow(LocalMasterLifecycleMode.ALLOCATION_ONLY)
                 val runtimeState = object {
                     @Volatile var active: Boolean = true
+                    @Volatile var authority: AuthorityIdentity? = initialAuthority
                     @Volatile var service: IosSelfOwnedMasterService? = null
                 }
                 val runtimeVerifier: MasterRuntimeVerifier = if (lifecycleOnly) {
@@ -775,8 +813,9 @@ public class IosSelfOwnedMasterService private constructor(
                     object : MasterRuntimeVerifier {
                         override suspend fun writer(observation: BranchObservation): RuntimeVerification {
                             val current = runtimeState.service ?: return RuntimeVerification.UNAVAILABLE
+                            val expectedAuthority = runtimeState.authority ?: return RuntimeVerification.UNAVAILABLE
                             if (!runtimeState.active || !current.isOperationalForRuntime()) return RuntimeVerification.UNAVAILABLE
-                            if (observation.scope != c.scope || observation.authority != authority) {
+                            if (observation.scope != c.scope || observation.authority != expectedAuthority) {
                                 return RuntimeVerification.UNAVAILABLE
                             }
                             val custodyOk = runCatching {
@@ -824,40 +863,40 @@ public class IosSelfOwnedMasterService private constructor(
                         }
                     }
                 }
-                val composition = RoomLocalMasterComposition(
-                    database = openedRoom.database,
-                    scope = c.scope,
-                    authority = authority,
-                    handlers = if (lifecycleOnly) emptyList() else handlers,
-                    readHandlers = if (lifecycleOnly) emptyList() else readHandlers,
-                    security = securityDeps,
-                    runtime = runtimeVerifier,
-                    clock = { UtcInstant(Clock.System.now()) },
-                    retirement = { _ ->
-                        activeFlag = false
-                        runtimeState.active = false
-                    },
-                    watchdogDispatcher = Dispatchers.Default,
-                    dispatcher = dispatcher,
-                    workers = 2,
-                    maximumQueuedRequests = 192,
-                    maximumRequestMillis = 15_000L,
-                    physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
-                    stockProjection = if (lifecycleOnly) null else stockProjection,
-                )
-                val masterSecurity = composition.masterSecurity
-                val lifecycleService = RoomLocalMasterLifecycleService(
+                val compositionFactory: (AuthorityIdentity) -> RoomLocalMasterComposition = { resolvedAuthority ->
+                    RoomLocalMasterComposition(
+                        database = openedRoom.database,
+                        scope = c.scope,
+                        authority = resolvedAuthority,
+                        handlers = if (lifecycleOnly) emptyList() else handlers,
+                        readHandlers = if (lifecycleOnly) emptyList() else readHandlers,
+                        security = securityDeps,
+                        runtime = runtimeVerifier,
+                        clock = { UtcInstant(Clock.System.now()) },
+                        retirement = { _ ->
+                            activeFlag = false
+                            runtimeState.active = false
+                        },
+                        watchdogDispatcher = Dispatchers.Default,
+                        dispatcher = dispatcher,
+                        workers = 2,
+                        maximumQueuedRequests = 192,
+                        maximumRequestMillis = 15_000L,
+                        physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
+                        stockProjection = if (lifecycleOnly) null else stockProjection,
+                    )
+                }
+                val initialComposition = initialAuthority?.let(compositionFactory)
+                val initialSecurity = initialComposition?.masterSecurity ?: bootstrapSecurity
+                val initialLifecycleService = RoomLocalMasterLifecycleService(
                     scope = c.scope,
                     coordinates = c,
-                    store = masterSecurity.originalStore,
-                    source = masterSecurity.originalSource,
-                    peers = masterSecurity.originalPeers,
-                    principals = masterSecurity.principalFactory,
+                    store = initialSecurity.originalStore,
+                    source = initialSecurity.originalSource,
+                    peers = initialSecurity.originalPeers,
+                    principals = initialSecurity.principalFactory,
                 )
 
-                val existingReceipt = masterSecurity.originalStore.transaction { tx ->
-                    tx.readOriginalInstallationReceipt(c.scope, c.installationId)
-                }
                 val existingAck = custody.readRecordedExplicitAcknowledgement()
                 modeFlow.value = when {
                     existingReceipt == null -> LocalMasterLifecycleMode.ALLOCATION_ONLY
@@ -876,9 +915,11 @@ public class IosSelfOwnedMasterService private constructor(
                     serviceIncarnationId = serviceIncarnationId,
                     localPeer = localPeer,
                     context = context,
-                    composition = composition,
-                    security = masterSecurity,
-                    lifecycleService = lifecycleService,
+                    compositionFactory = compositionFactory,
+                    runtimeAuthoritySink = { resolvedAuthority -> runtimeState.authority = resolvedAuthority },
+                    initialComposition = initialComposition,
+                    initialSecurity = initialSecurity,
+                    initialLifecycleService = initialLifecycleService,
                     boot = boot,
                     bootId = bootId,
                     issuerContextId = issuerContextId,

@@ -16,6 +16,10 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupClient
 import com.ukkera.pos.app.gateway.setup.LocalSetupMaster
 import com.ukkera.pos.app.gateway.setup.LocalSetupMasterOpenResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupNativeServices
+import com.ukkera.pos.app.gateway.setup.ipc.DesktopRemoteSetupController
+import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcDocuments
+import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcServer
+import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupUnixIpc
 import com.ukkera.pos.app.gateway.setup.independent.existingonlystartup.ExistingOnlyStartupFixtures
 import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage
@@ -33,6 +37,7 @@ import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
+import com.ukkera.pos.security.DesktopOriginalOs
 import com.ukkera.pos.security.DesktopSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
 import com.ukkera.pos.security.GrantEffect
@@ -44,11 +49,14 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
+import com.ukkera.pos.security.NoMonetaryCeiling
 import com.ukkera.pos.security.OwnerAccess
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionLimits
 import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.RequiredLimits
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
@@ -57,8 +65,10 @@ import com.ukkera.pos.security.SelfOwnedNativeProfileV1
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.security.desktopmasterv2.LinuxTestOs
 import com.ukkera.pos.security.frozen.nativeprovisionerv2.NativeProvisionerV2Fixture as N
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import java.util.concurrent.atomic.AtomicLong
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -73,6 +83,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -358,6 +372,299 @@ class DesktopMasterCohostCeremoniesV2EndToEndTest {
         assertEquals(LocalMasterLifecycleMode.CLOSED, observed.masters.single().mode.value)
         assertEquals(1, observed.withdrawals.size, "Close must join the same withdrawal")
         println("OWNED-PUBLISHED-RUN-MISMATCH confirmed native close")
+    }
+
+    /**
+     * Reproduces live E2E multi-step employee enrollment with the full 15-grant Cashier preset
+     * (including NoMonetaryCeiling(EGP)), an active owner1 session during enrollment, and a
+     * 45-second human delay between Company Head approval and Save employee (> 30s single-call
+     * watchdog, < 5-minute PENDING_ACTION_MILLIS).
+     */
+    @Test
+    fun secondEmployeeWithCashierPresetSurvives45SecondPostApprovalWaitAndActiveOwnerSession(): Unit = runBlocking {
+        val extraNanos = AtomicLong(0L)
+        val diagMessages = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val baseOs = LinuxTestOs(base, N.binding(N.macIdentity)) { msg ->
+            diagMessages += msg
+            System.err.println("Desktop delayed-cashier fixture $msg")
+        }
+        val clockedOs = object : DesktopOriginalOs by baseOs {
+            override fun elapsedRealtimeNanos(): Long = baseOs.elapsedRealtimeNanos() + extraNanos.get()
+            override fun elapsedMillis(): Long = elapsedRealtimeNanos() / 1_000_000L
+        }
+        val storages = DesktopSetupStorages(Files.createDirectory(base.resolve("setup-delayed-cashier"), ownerOnly))
+        val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
+        val services = DesktopMasterSetupNativeServices(DesktopMasterSetupPlatform(
+            openProvisioner = { originalOnly -> DesktopSelfOwnedEnrollmentSource.open(clockedOs, profile, existingOriginal = originalOnly) },
+            openTarget = { preparation ->
+                if (preparation) DesktopSelfOwnedInstallationOwner.prepare(clockedOs, profile) else DesktopSelfOwnedInstallationOwner.open(clockedOs, profile)
+            },
+            factory = factory,
+            identityStore = { error("The LAN host is not exercised by this check") },
+            clientJournals = { DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(clockedOs, profile).also { custody = it }) },
+        ), slot)
+        val setup = LocalSetupCoordinator(
+            services = services,
+            employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
+            launchRecord = LocalMasterLaunchRecord(storages.launch),
+            execution = DesktopLocalSetupExecution(),
+            beforeRetirement = { _, _ -> },
+            beforeClientHosting = {},
+            lifecycleIntents = LocalMasterLifecycleIntentStore(storages.lifecycle),
+            stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
+        )
+        try {
+            installOriginal(setup)
+            setup.enrollOriginalLocalClient()
+            assertTrue(setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enroll original local client").localClientConnected)
+
+            // Active owner session during second-employee enrollment (matches live E2E).
+            val ownerSignIn = assertIs<SignInResult.Authenticated<*>>(
+                services.localClient.signIn("owner.one", ownerPassword.toCharArray()),
+                "owner sign-in must succeed",
+            )
+            val ownerSession = ownerSignIn.session as com.ukkera.pos.app.BranchUiSession
+            try {
+                setup.openEmployeeEnrollment()
+                val opened = setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "open employee enrollment")
+                assertEquals(true, opened.employeeEnrollments?.newDefinitionAvailable)
+                setup.beginEmployeeEnrollment()
+                val defView = assertNotNull(setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "begin employee enrollment").employeeEnrollment)
+                assertEquals(LocalSetupEmployeeEnrollmentStage.DEFINITION, defView.stage)
+
+                val cashierActions = listOf(
+                    SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.ORDER_READ, SecurityAction.ORDER_EDIT,
+                    SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_TRANSFER,
+                    SecurityAction.CASH_RECEIVE, SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_BEGIN,
+                    SecurityAction.COLLECTION_ATTEST, SecurityAction.COLLECTION_FINALIZE, SecurityAction.COLLECTION_FINALIZE_ZERO,
+                    SecurityAction.OPERATION_RESULT_RECOVERY,
+                )
+                val cashierGrants = cashierActions.map { action ->
+                    val limits = if (action.requiredLimits == RequiredLimits.NONE) PermissionLimits()
+                    else PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
+                    PermissionGrant(
+                        Permission(action, PermissionVerb.PERFORM),
+                        defView.scope,
+                        GrantEffect.ALLOW,
+                        limits,
+                        OwnerAccess.OWN_ONLY,
+                        namedSubjectId = defView.actorId,
+                    )
+                }
+                val cashierAccount = LocalAccountProvisioning(
+                    actorId = defView.actorId,
+                    login = LocalLoginIdentifier("cashier1"),
+                    policy = ActivatedLocalPolicy(
+                        scope = defView.scope,
+                        actorId = defView.actorId,
+                        revision = Revision(0),
+                        grants = cashierGrants,
+                        sessionPolicy = LocalSessionPolicy(2),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = null,
+                    ),
+                    tokenPolicy = LocalTokenPolicy(60L * 60_000L, 8L * 3_600_000L),
+                    admittedDeviceIds = defView.admittedDeviceIds,
+                )
+
+                setup.prepareEmployeeEnrollment(cashierAccount)
+                val reviewed = assertNotNull(setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "prepare cashier1").employeeEnrollment)
+                assertEquals(LocalSetupEmployeeEnrollmentStage.REVIEW, reviewed.stage,
+                    "prepare failed: problem=${setup.state.value.problem} native=${setup.state.value.nativeProblem}")
+
+                setup.approveEmployeeEnrollment(reviewed.reviewId, headSecret.toCharArray())
+                val approved = assertNotNull(setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "approve cashier1").employeeEnrollment)
+                assertEquals(LocalSetupEmployeeEnrollmentStage.APPROVED, approved.stage,
+                    "approve failed: problem=${setup.state.value.problem} native=${setup.state.value.nativeProblem}")
+
+                // Simulate human spending 45 seconds typing the employee's password (> 30s single-call watchdog).
+                extraNanos.addAndGet(45_000L * 1_000_000L)
+
+                setup.enrollApprovedEmployee(approved.reviewId, "CashierPass123!".toCharArray())
+                val created = assertNotNull(setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "enroll cashier1 after 45s").employeeEnrollment)
+                assertEquals(
+                    LocalSetupEmployeeEnrollmentStage.ACCOUNT_CREATED,
+                    created.stage,
+                    "enrollApprovedEmployee after 45s failed: stage=${created.stage} nativePhase=${created.nativePhase} " +
+                        "serviceProblem=${created.serviceProblem} problem=${setup.state.value.problem} " +
+                        "native=${setup.state.value.nativeProblem} diag=${diagMessages.takeLast(12)}",
+                )
+
+                setup.enrollEmployeeIntentJournal(created.reviewId)
+                val journal = assertNotNull(setup.settle(LocalSetupPhase.EMPLOYEE_ENROLLMENT, "enroll cashier1 journal").employeeEnrollment)
+                assertEquals(LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED, journal.stage)
+                setup.finishEmployeeEnrollment(journal.reviewId)
+                setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "finish cashier1 enrollment")
+            } finally {
+                ownerSession.close()
+            }
+
+            // Verify cashier1 signs in cleanly with the password set after the 45s delay.
+            val cashierSignIn = assertIs<SignInResult.Authenticated<*>>(
+                services.localClient.signIn("cashier1", "CashierPass123!".toCharArray()),
+                "cashier1 sign-in must succeed",
+            )
+            (cashierSignIn.session as com.ukkera.pos.app.BranchUiSession).close()
+        } finally {
+            setup.retireAndAwait()
+        }
+    }
+
+    /**
+     * Reproduces live E2E flow AFTER reopenOperationalMasterForLanHost() AND over real
+     * DesktopSetupIpcServer / DesktopRemoteSetupController Unix IPC with 45s post-approval delay.
+     */
+    @Test
+    fun secondEmployeeAfterLanReopenOverRealIpcWith45SecondDelay(): Unit = runBlocking {
+        val extraNanos = AtomicLong(0L)
+        val diagMessages = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val baseOs = LinuxTestOs(base, N.binding(N.macIdentity)) { msg ->
+            diagMessages += msg
+            System.err.println("Desktop lan-reopen-ipc fixture $msg")
+        }
+        val clockedOs = object : DesktopOriginalOs by baseOs {
+            override fun elapsedRealtimeNanos(): Long = baseOs.elapsedRealtimeNanos() + extraNanos.get()
+            override fun elapsedMillis(): Long = elapsedRealtimeNanos() / 1_000_000L
+        }
+        val storages = DesktopSetupStorages(Files.createDirectory(base.resolve("setup-lan-reopen-ipc"), ownerOnly))
+        val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
+        val services = DesktopMasterSetupNativeServices(DesktopMasterSetupPlatform(
+            openProvisioner = { originalOnly -> DesktopSelfOwnedEnrollmentSource.open(clockedOs, profile, existingOriginal = originalOnly) },
+            openTarget = { preparation ->
+                if (preparation) DesktopSelfOwnedInstallationOwner.prepare(clockedOs, profile) else DesktopSelfOwnedInstallationOwner.open(clockedOs, profile)
+            },
+            factory = factory,
+            identityStore = { error("The LAN host is not exercised by this check") },
+            clientJournals = { DesktopClientJournalStorages.masterService(DesktopMasterClientJournalCustody.of(clockedOs, profile).also { custody = it }) },
+        ), slot)
+        val setup = LocalSetupCoordinator(
+            services = services,
+            employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
+            launchRecord = LocalMasterLaunchRecord(storages.launch),
+            execution = DesktopLocalSetupExecution(),
+            beforeRetirement = { _, _ -> },
+            beforeClientHosting = {},
+            lifecycleIntents = LocalMasterLifecycleIntentStore(storages.lifecycle),
+            stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
+        )
+        val ipcScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = DesktopSetupIpcServer(setup, DesktopSetupIpcDocuments(), ipcScope)
+        val ipcDir = Files.createDirectory(base.resolve("ipc-lan-reopen"), ownerOnly)
+        server.serve(DesktopSetupUnixIpc.listen(ipcDir))
+        val remote = DesktopRemoteSetupController.connectMaster(
+            DesktopSetupUnixIpc.connect(ipcDir),
+            null,
+            ipcScope,
+            LocalTrainingSdkProfileV1(slot),
+        )
+        try {
+            installOriginal(setup)
+            setup.enrollOriginalLocalClient()
+            assertTrue(setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enroll original local client").localClientConnected)
+
+            // Reopen operational Master for LAN host (exact step performed before pairing Windows Client in live E2E).
+            setup.reopenOperationalMasterForLanHost()
+            val reopened = setup.settle(LocalSetupPhase.INSTALLATION_RETAINED, "reopen operational Master for LAN host")
+            assertTrue(reopened.localClientConnected, "cohost client must remain connected after LAN reopen")
+
+            // Wait for remote IPC view to observe INSTALLATION_RETAINED + localClientConnected.
+            assertNotNull(withTimeoutOrNull(30_000L) {
+                remote.state.first { it.phase == LocalSetupPhase.INSTALLATION_RETAINED && it.localClientConnected && it.work == null }
+            }, "remote IPC did not sync INSTALLATION_RETAINED")
+
+            remote.openEmployeeEnrollment()
+            val opened = assertNotNull(withTimeoutOrNull(30_000L) {
+                remote.state.first { it.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT && it.work == null && it.employeeEnrollments != null }
+            }, "remote openEmployeeEnrollment")
+            assertEquals(true, opened.employeeEnrollments?.newDefinitionAvailable)
+
+            remote.beginEmployeeEnrollment()
+            val defView = assertNotNull(withTimeoutOrNull(30_000L) {
+                remote.state.first { it.work == null && it.employeeEnrollment?.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION }
+            }, "remote beginEmployeeEnrollment").employeeEnrollment!!
+
+            val cashierActions = listOf(
+                SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.ORDER_READ, SecurityAction.ORDER_EDIT,
+                SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_TRANSFER,
+                SecurityAction.CASH_RECEIVE, SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_BEGIN,
+                SecurityAction.COLLECTION_ATTEST, SecurityAction.COLLECTION_FINALIZE, SecurityAction.COLLECTION_FINALIZE_ZERO,
+                SecurityAction.OPERATION_RESULT_RECOVERY,
+            )
+            val cashierGrants = cashierActions.map { action ->
+                val limits = if (action.requiredLimits == RequiredLimits.NONE) PermissionLimits()
+                else PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
+                PermissionGrant(
+                    Permission(action, PermissionVerb.PERFORM),
+                    defView.scope,
+                    GrantEffect.ALLOW,
+                    limits,
+                    OwnerAccess.OWN_ONLY,
+                    namedSubjectId = defView.actorId,
+                )
+            }
+            val cashierAccount = LocalAccountProvisioning(
+                actorId = defView.actorId,
+                login = LocalLoginIdentifier("cashier1"),
+                policy = ActivatedLocalPolicy(
+                    scope = defView.scope,
+                    actorId = defView.actorId,
+                    revision = Revision(0),
+                    grants = cashierGrants,
+                    sessionPolicy = LocalSessionPolicy(2),
+                    throttlePolicy = ThrottlePolicy(),
+                    approvalPolicy = null,
+                ),
+                tokenPolicy = LocalTokenPolicy(60L * 60_000L, 8L * 3_600_000L),
+                admittedDeviceIds = defView.admittedDeviceIds,
+            )
+
+            remote.prepareEmployeeEnrollment(cashierAccount)
+            val reviewed = assertNotNull(withTimeoutOrNull(30_000L) {
+                remote.state.first { it.work == null && it.employeeEnrollment?.stage == LocalSetupEmployeeEnrollmentStage.REVIEW }
+            }, "remote prepareEmployeeEnrollment: state=${remote.state.value}").employeeEnrollment!!
+
+            remote.approveEmployeeEnrollment(reviewed.reviewId, headSecret.toCharArray())
+            val approved = assertNotNull(withTimeoutOrNull(60_000L) {
+                remote.state.first { it.work == null && it.employeeEnrollment?.stage == LocalSetupEmployeeEnrollmentStage.APPROVED }
+            }, "remote approveEmployeeEnrollment: state=${remote.state.value}").employeeEnrollment!!
+
+            extraNanos.addAndGet(45_000L * 1_000_000L)
+
+            remote.enrollApprovedEmployee(approved.reviewId, "CashierPass123!".toCharArray())
+            val afterSave = assertNotNull(withTimeoutOrNull(60_000L) {
+                remote.state.first {
+                    it.work == null && it.employeeEnrollment?.stage != LocalSetupEmployeeEnrollmentStage.APPROVED
+                }
+            }, "remote enrollApprovedEmployee did not transition: state=${remote.state.value}")
+            val created = assertNotNull(afterSave.employeeEnrollment)
+            assertEquals(
+                LocalSetupEmployeeEnrollmentStage.ACCOUNT_CREATED,
+                created.stage,
+                "IPC enrollApprovedEmployee after LAN reopen + 45s failed: stage=${created.stage} " +
+                    "nativePhase=${created.nativePhase} serviceProblem=${created.serviceProblem} " +
+                    "problem=${afterSave.problem} native=${afterSave.nativeProblem} diag=${diagMessages.takeLast(12)}",
+            )
+
+            remote.enrollEmployeeIntentJournal(created.reviewId)
+            val journal = assertNotNull(withTimeoutOrNull(60_000L) {
+                remote.state.first { it.work == null && it.employeeEnrollment?.stage == LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED }
+            }, "remote enrollEmployeeIntentJournal: state=${remote.state.value}").employeeEnrollment!!
+            remote.finishEmployeeEnrollment(journal.reviewId)
+            assertNotNull(withTimeoutOrNull(30_000L) {
+                remote.state.first { it.work == null && it.phase == LocalSetupPhase.INSTALLATION_RETAINED }
+            }, "remote finishEmployeeEnrollment")
+
+            val cashierSignIn = assertIs<SignInResult.Authenticated<*>>(
+                services.localClient.signIn("cashier1", "CashierPass123!".toCharArray()),
+                "cashier1 sign-in after LAN reopen + IPC must succeed",
+            )
+            (cashierSignIn.session as com.ukkera.pos.app.BranchUiSession).close()
+        } finally {
+            remote.close()
+            server.close()
+            ipcScope.cancel()
+            setup.retireAndAwait()
+        }
     }
 
     private suspend fun LocalSetupCoordinator.retireAndAwait() {
