@@ -37,11 +37,11 @@ class PosStringsCacheTest {
         )
         assertEquals(
             "Order #42 for Omar (42)",
-            formatPosResourceArgs("Order #%1\$d for %2\$s (%1\$d)", arrayOf(42, "Omar")),
+            formatPosResourceArgs("Order #%1\$d for %2\$s (%1\$d)", arrayOf<Any>(42, "Omar")),
         )
         assertEquals(
             "Order #42 for Omar",
-            formatPosResourceArgs("Order #%d for %s", arrayOf(42, "Omar")),
+            formatPosResourceArgs("Order #%d for %s", arrayOf<Any>(42, "Omar")),
         )
         assertEquals(
             "Second=B, First=A",
@@ -53,7 +53,7 @@ class PosStringsCacheTest {
         )
         assertEquals(
             "طلب رقم 7 للعميل سارة",
-            formatPosResourceArgs("طلب رقم %d للعميل %s", arrayOf(7, "سارة")),
+            formatPosResourceArgs("طلب رقم %d للعميل %s", arrayOf<Any>(7, "سارة")),
         )
         assertEquals(
             "Discount 15% (100% ready for Coffee)",
