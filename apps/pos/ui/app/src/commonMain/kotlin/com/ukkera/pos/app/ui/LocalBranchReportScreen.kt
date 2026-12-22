@@ -60,6 +60,7 @@ internal fun LocalBranchReportScreen(
     recoverExport: (DomainId) -> Unit,
     cancelExport: () -> Unit,
     selectReportPeriod: (UtcInstant?, UtcInstant?) -> Unit = { _, _ -> },
+    dashboardContext: ManagerDashboardContext? = null,
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
@@ -127,6 +128,16 @@ internal fun LocalBranchReportScreen(
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (dashboardContext != null && capabilityCurrent) {
+                item(key = "manager-dashboard-overview") {
+                    LocalManagerDashboardCard(
+                        context = dashboardContext,
+                        summary = page?.wholePeriodSummary,
+                        capabilityCurrent = capabilityCurrent,
+                    )
+                }
+            }
+
             item {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -134,7 +145,11 @@ internal fun LocalBranchReportScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SectionHeading(
-                        title = posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar),
+                        title = if (dashboardContext != null) {
+                            posText(Res.string.pos_dashboard_reports_detail_en, Res.string.pos_dashboard_reports_detail_ar)
+                        } else {
+                            posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar)
+                        },
                         subtitle = posText(Res.string.pos_reports_live_branch_sales_cash_custody_retur_en, Res.string.pos_reports_live_branch_sales_cash_custody_retur_ar),
                     )
                     StatusPill(posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar))
@@ -442,27 +457,25 @@ internal fun LocalBranchReportScreen(
                 }
             }
 
-            item {
+            if (state.branchReportQuery.after != null || page?.nextAfter != null) item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(
-                        onClick = restart,
-                        enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(
-                            if (selectedReport) posText(Res.string.pos_reports_refresh_this_selected_sale_en, Res.string.pos_reports_refresh_this_selected_sale_ar)
-                            else if (wholePeriodReport) posText(Res.string.pos_reports_refresh_whole_period_summary_en, Res.string.pos_reports_refresh_whole_period_summary_ar)
-                            else posText(Res.string.pos_reports_restart_at_first_page_en, Res.string.pos_reports_restart_at_first_page_ar),
-                        )
+                    if (state.branchReportQuery.after != null) {
+                        OutlinedButton(
+                            onClick = restart,
+                            enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posText(Res.string.pos_reports_restart_at_first_page_en, Res.string.pos_reports_restart_at_first_page_ar))
+                        }
                     }
-                    if (!selectedReport && !wholePeriodReport) {
+                    if (!selectedReport && !wholePeriodReport && page?.nextAfter != null) {
                         OutlinedButton(
                             onClick = next,
-                            enabled = canRead && page?.nextAfter != null,
+                            enabled = canRead,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.touchTarget(),
                         ) {

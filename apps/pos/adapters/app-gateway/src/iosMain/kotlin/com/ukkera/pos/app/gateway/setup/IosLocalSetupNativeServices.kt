@@ -712,6 +712,9 @@ public class IosLocalSetupNativeServices private constructor(
         )) {
             is IosSelfOwnedMasterOpenResult.Opened -> {
                 holder.capture(native.service, commerce, publications)
+                runCatching { native.service.readAdmittedLanDevices() }
+                    .getOrDefault(emptyMap())
+                    .forEach { (fp, devId) -> holder.addTrustedClientFingerprint(fp, devId) }
                 refreshHostingState()
                 opened
             }
@@ -802,6 +805,7 @@ public class IosLocalSetupNativeServices private constructor(
             retailPhysicalBinding = null,
             administrationClient = service.endpoint,
             companyPublications = actual.publications,
+            companyAutoApproveCredentials = headCustody.autoApproveCredentialsProvider(),
             currentLifetime = { runCatching { service.room.assertActive(); true }.getOrDefault(false) },
         )
         val connFlow = MutableStateFlow<LocalMasterClientConnection?>(connection)
@@ -859,6 +863,13 @@ public class IosLocalSetupNativeServices private constructor(
         master: LocalSetupMaster,
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
+    ): LocalSetupLanHost = retainLanHost(master, scope, settings, null)
+
+    override fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
     ): LocalSetupLanHost {
         val actual = master as? Master
         check(actual != null && actual.owner === this && masterTransfer === actual)
@@ -871,6 +882,8 @@ public class IosLocalSetupNativeServices private constructor(
             lan = settings.lan,
             trustedClientsProvider = { actual.trustedClientFingerprints() },
             advertise = settings.advertiseHost,
+            selfRegistrationHandler = selfRegistrationHandler,
+            deviceIdForFingerprint = { fp -> actual.deviceIdForTrustedFingerprint(fp) },
         )
         return object : LocalSetupLanHost {
             override suspend fun start(): LocalSetupLanEndpoint {
@@ -906,7 +919,7 @@ public class IosLocalSetupNativeServices private constructor(
         val service = checkNotNull(actual.service) { "iOS Master service is not operational" }
         val commerce = checkNotNull(actual.commerce) { "iOS Master commerce registry is not initialized" }
         val authenticatedPeer = service.admitPairedLanDevice(deviceId, peerFingerprint)
-        actual.addTrustedClientFingerprint(peerFingerprint)
+        actual.addTrustedClientFingerprint(peerFingerprint, deviceId)
         val installed = LocalWorkflowInstallation(
             commands = commerce.commands.map { it.key }.toSet(),
             reads = commerce.reads.map { it.key }.toSet(),
@@ -935,6 +948,9 @@ public class IosLocalSetupNativeServices private constructor(
         }
     }
 
+    private val headCustody: LocalMasterHeadCustody =
+        createPlatformMasterHeadCustody("ios-master-${composition.directoryLabel}")
+
     /** Creates the genuine shared [LocalSetupCoordinator] wired to this iOS native services stack. */
     public fun createCoordinator(
         onBeforeRetirement: (LocalSetupCoordinator, kotlinx.coroutines.Deferred<Unit>) -> Unit = { _, _ -> },
@@ -951,6 +967,7 @@ public class IosLocalSetupNativeServices private constructor(
         lifecycleIntents = lifecycleIntents,
         stopBindingIntents = stopBindingIntents,
         lanLaunchRecord = lanLaunchRecord,
+        headCustody = headCustody,
     )
 
     private inner class FreshDeviceTarget : LocalSetupFreshDeviceTarget {
@@ -1560,6 +1577,56 @@ public class IosLocalSetupNativeServices private constructor(
             return stateLock.withIosLock { authentication }?.takeIf { it.isCurrent() }
         }
 
+        override suspend fun fetchSelfRegistrationBranchInfo(): com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1? {
+            currentCoroutineContext().ensureActive()
+            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+            val res = captured.await().fetchSelfRegistrationBranchInfo() ?: return null
+            val bType = runCatching { com.ukkera.pos.app.setup.LocalBusinessType.valueOf(res.businessType) }
+                .getOrDefault(com.ukkera.pos.app.setup.LocalBusinessType.RETAIL)
+            return com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1(
+                branchName = res.branchName,
+                companyName = res.companyName,
+                businessType = bType,
+                currencyCode = res.currencyCode,
+            )
+        }
+
+        override suspend fun submitRemoteEmployeeRegistration(
+            requestId: DomainId,
+            displayName: String,
+            login: String,
+            password: CharArray,
+            requestedRole: com.ukkera.pos.app.setup.LocalEmployeeRolePreset,
+            requestedActions: Set<com.ukkera.pos.security.SecurityAction>,
+            sourceDeviceName: String,
+        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+            return try {
+                currentCoroutineContext().ensureActive()
+                if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+                val res = captured.await().submitSelfRegistration(
+                    requestId = requestId,
+                    displayName = displayName,
+                    login = login,
+                    password = password,
+                    requestedRole = requestedRole.name,
+                    requestedActions = requestedActions.map { it.name }.sorted(),
+                    sourceDeviceName = sourceDeviceName,
+                ) ?: return null
+                runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+
+        override suspend fun queryRemoteEmployeeRegistrationStatus(
+            requestId: DomainId,
+        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+            currentCoroutineContext().ensureActive()
+            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+            val res = captured.await().querySelfRegistrationStatus(requestId) ?: return null
+            return runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+        }
+
         private inner class LanAuthentication(
             val actualGateway: LocalEndpointBranchGateway,
             private val rpcCurrent: () -> Boolean,
@@ -1853,14 +1920,26 @@ public class IosLocalSetupNativeServices private constructor(
             publications = pubs
         }
 
+        private val trustedClientDeviceIds = linkedMapOf<PeerFingerprint, DomainId>()
+
         fun trustedClientFingerprints(): Set<PeerFingerprint> {
             trustedClientsLock.lock()
             return try { trustedClients.toSet() } finally { trustedClientsLock.unlock() }
         }
 
-        fun addTrustedClientFingerprint(fingerprint: PeerFingerprint) {
+        fun deviceIdForTrustedFingerprint(fingerprint: PeerFingerprint): DomainId? {
             trustedClientsLock.lock()
-            try { trustedClients += fingerprint } finally { trustedClientsLock.unlock() }
+            return try { trustedClientDeviceIds[fingerprint] } finally { trustedClientsLock.unlock() }
+        }
+
+        fun addTrustedClientFingerprint(fingerprint: PeerFingerprint, deviceId: DomainId? = null) {
+            trustedClientsLock.lock()
+            try {
+                trustedClients += fingerprint
+                if (deviceId != null) trustedClientDeviceIds[fingerprint] = deviceId
+            } finally {
+                trustedClientsLock.unlock()
+            }
         }
 
         override suspend fun readOwnedOriginalNativeBinding(): SelfOwnedNativeReadResult =

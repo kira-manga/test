@@ -42,6 +42,21 @@ public class AndroidOriginalRpcClientOwner private constructor(private val share
         shared.directoryClient(profile)
     public suspend fun employeeCreationClient(directory: LocalRpcRemoteDirectoryClient): LocalRpcRemoteEmployeeCreationClient =
         shared.employeeCreationClient(directory)
+    public suspend fun fetchSelfRegistrationBranchInfo(): LocalRpcBranchInfoResponse? =
+        shared.fetchSelfRegistrationBranchInfo()
+    public suspend fun submitSelfRegistration(
+        requestId: DomainId,
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: String,
+        requestedActions: List<String>,
+        sourceDeviceName: String,
+    ): LocalRpcSelfRegistrationStatusResponse? = shared.submitSelfRegistration(
+        requestId, displayName, login, password, requestedRole, requestedActions, sourceDeviceName,
+    )
+    public suspend fun querySelfRegistrationStatus(requestId: DomainId): LocalRpcSelfRegistrationStatusResponse? =
+        shared.querySelfRegistrationStatus(requestId)
     public suspend fun close(): Unit = shared.close()
     override fun toString(): String = "AndroidOriginalRpcClientOwner([REDACTED])"
 

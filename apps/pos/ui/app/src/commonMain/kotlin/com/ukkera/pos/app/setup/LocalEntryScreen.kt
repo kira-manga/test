@@ -105,12 +105,12 @@ public fun LocalEntryScreen(
             }
             PosActionRow(
                 title = if (clientOnlyMode) {
-                    posText(Res.string.pos_setup_pair_this_pc_as_a_client_en, Res.string.pos_setup_pair_this_pc_as_a_client_ar)
+                    posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar)
                 } else {
                     posText(Res.string.pos_setup_branch_setup_en, Res.string.pos_setup_branch_setup_ar)
                 },
                 subtitle = if (clientOnlyMode) {
-                    posText(Res.string.pos_setup_connect_this_station_to_an_existing_en, Res.string.pos_setup_connect_this_station_to_an_existing_ar)
+                    posText(Res.string.pos_setup_register_device_sub_en, Res.string.pos_setup_register_device_sub_ar)
                 } else {
                     posText(Res.string.pos_setup_set_up_a_new_store_on_this_device_or_en, Res.string.pos_setup_set_up_a_new_store_on_this_device_or_ar)
                 },
@@ -141,6 +141,8 @@ public fun LocalSetupConnectionScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onRetry: (() -> Unit)? = null,
     onBack: () -> Unit,
+    diagnostics: LocalMasterStartupDiagnostics? = null,
+    onRunAutoFix: (() -> Unit)? = null,
 ) {
     EntryLayout(language, onLanguageChange) {
         PosCard {
@@ -178,10 +180,17 @@ public fun LocalSetupConnectionScreen(
                     )
                 }
             } else {
-                Notice(
-                    posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
-                    caution = true,
-                )
+                if (diagnostics != null) {
+                    MasterStartupDiagnosticsCard(
+                        diagnostics = diagnostics,
+                        onRunAutoFix = onRunAutoFix,
+                    )
+                } else {
+                    Notice(
+                        posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
+                        caution = true,
+                    )
+                }
                 if (onRetry != null) {
                     PosPrimaryButton(
                         text = posText(Res.string.pos_setup_reconnect_to_setup_en, Res.string.pos_setup_reconnect_to_setup_ar),

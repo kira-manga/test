@@ -170,6 +170,12 @@ internal class DesktopMasterServiceHost private constructor(
     private fun startConsole(slot: LocalTrainingCompositionSlot?): Console {
         val documents = DesktopSetupIpcDocuments()
         val factory = DesktopSelfOwnedMasterServiceFactory(DesktopSelfOwnedMasterNativeOwner, DesktopSelfOwnedMasterDiagnostics)
+        val root = if (slot == null) DesktopMasterServiceDirectories.setup(service)
+            else DesktopMasterServiceDirectories.setupTraining(service, slot)
+        val storages = DesktopSetupStorages(root)
+        val headCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
+            root.resolve("master-head-custody.dat").toFile(),
+        )
         val services = DesktopMasterSetupNativeServices(DesktopMasterSetupPlatform(
             openProvisioner = { originalOnly ->
                 when {
@@ -201,10 +207,7 @@ internal class DesktopMasterServiceHost private constructor(
                     else DesktopMasterBackupCustody.openTraining(service, slot)
                 DesktopMasterBackups.open(custody)
             },
-        ), slot)
-        val root = if (slot == null) DesktopMasterServiceDirectories.setup(service)
-            else DesktopMasterServiceDirectories.setupTraining(service, slot)
-        val storages = DesktopSetupStorages(root)
+        ), slot, headCustody)
         val coordinator = LocalSetupCoordinator(
             services = services,
             employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
@@ -218,6 +221,7 @@ internal class DesktopMasterServiceHost private constructor(
             pairingDocuments = documents,
             lifecycleIntents = LocalMasterLifecycleIntentStore(storages.lifecycle),
             stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
+            headCustody = headCustody,
         )
         val server = DesktopSetupIpcServer(
             controller = coordinator,

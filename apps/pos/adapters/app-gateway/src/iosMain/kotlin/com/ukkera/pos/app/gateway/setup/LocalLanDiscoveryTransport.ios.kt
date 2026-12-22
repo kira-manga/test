@@ -1,0 +1,205 @@
+package com.ukkera.pos.app.gateway.setup
+
+import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import platform.posix.AF_INET
+import platform.posix.INADDR_ANY
+import platform.posix.POLLIN
+import platform.posix.SOCK_DGRAM
+import platform.posix.SOL_SOCKET
+import platform.posix.SO_BROADCAST
+import platform.posix.SO_REUSEADDR
+import platform.posix.SO_REUSEPORT
+import platform.posix.bind
+import platform.posix.close
+import platform.posix.inet_addr
+import platform.posix.memset
+import platform.posix.poll
+import platform.posix.pollfd
+import platform.posix.recvfrom
+import platform.posix.sendto
+import platform.posix.sockaddr_in
+import platform.posix.socket
+import platform.posix.socklen_tVar
+import platform.posix.setsockopt
+
+@OptIn(ExperimentalForeignApi::class)
+private fun htons16(port: Int): UShort =
+    (((port and 0xFF) shl 8) or ((port ushr 8) and 0xFF)).toUShort()
+
+@OptIn(ExperimentalForeignApi::class)
+private fun openUdpSocket(bindPort: Int?): Int = memScoped {
+    val fd = socket(AF_INET, SOCK_DGRAM, 0)
+    if (fd < 0) return -1
+    val one = alloc<IntVar>().apply { value = 1 }
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, one.ptr, sizeOf<IntVar>().convert())
+    setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, one.ptr, sizeOf<IntVar>().convert())
+    setsockopt(fd, SOL_SOCKET, SO_BROADCAST, one.ptr, sizeOf<IntVar>().convert())
+    if (bindPort != null) {
+        val addr = alloc<sockaddr_in>()
+        memset(addr.ptr, 0, sizeOf<sockaddr_in>().convert())
+        addr.sin_family = AF_INET.convert()
+        addr.sin_port = htons16(bindPort)
+        addr.sin_addr.s_addr = INADDR_ANY
+        if (bind(fd, addr.ptr.reinterpret(), sizeOf<sockaddr_in>().convert()) != 0) {
+            close(fd)
+            return -1
+        }
+    }
+    fd
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun sendUdp(fd: Int, payload: ByteArray, targetIp: String, port: Int) {
+    if (fd < 0 || payload.isEmpty()) return
+    memScoped {
+        val dest = alloc<sockaddr_in>()
+        memset(dest.ptr, 0, sizeOf<sockaddr_in>().convert())
+        dest.sin_family = AF_INET.convert()
+        dest.sin_port = htons16(port)
+        dest.sin_addr.s_addr = inet_addr(targetIp)
+        payload.usePinned { pinned ->
+            sendto(
+                fd,
+                pinned.addressOf(0),
+                payload.size.convert(),
+                0,
+                dest.ptr.reinterpret(),
+                sizeOf<sockaddr_in>().convert(),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun startLanDiscoveryBroadcaster(
+    beacon: LocalLanPairingBeaconV1,
+    scope: CoroutineScope,
+): LanDiscoveryHandle {
+    val payload = beacon.encodeWire()
+    val sendFd = openUdpSocket(bindPort = null)
+    val listenFd = openUdpSocket(bindPort = LocalLanPairingBeaconV1.UDP_PORT)
+    val closeLock = LocalSetupMonitor()
+    var closed = false
+
+    val broadcastJob = scope.launch(Dispatchers.IO) {
+        try {
+            while (isActive && !withSetupLock(closeLock) { closed }) {
+                sendUdp(sendFd, payload, "255.255.255.255", LocalLanPairingBeaconV1.UDP_PORT)
+                sendUdp(sendFd, payload, "127.0.0.1", LocalLanPairingBeaconV1.UDP_PORT)
+                delay(1_500L)
+            }
+        } finally {
+            if (sendFd >= 0) close(sendFd)
+        }
+    }
+
+    val respondJob = scope.launch(Dispatchers.IO) {
+        if (listenFd < 0) return@launch
+        try {
+            val buf = ByteArray(128)
+            memScoped {
+                val pfd = alloc<pollfd>()
+                val src = alloc<sockaddr_in>()
+                val srcLen = alloc<socklen_tVar>()
+                while (isActive && !withSetupLock(closeLock) { closed }) {
+                    pfd.fd = listenFd
+                    pfd.events = POLLIN.toShort()
+                    pfd.revents = 0
+                    if (poll(pfd.ptr, 1u, 300) <= 0) continue
+                    srcLen.value = sizeOf<sockaddr_in>().convert()
+                    val n = buf.usePinned { pinned ->
+                        recvfrom(listenFd, pinned.addressOf(0), buf.size.convert(), 0, src.ptr.reinterpret(), srcLen.ptr)
+                    }.toInt()
+                    if (n <= 0) continue
+                    val text = runCatching { buf.copyOf(n).decodeToString().trim() }.getOrNull()
+                    if (text == LocalLanPairingBeaconV1.PROBE_MAGIC) {
+                        payload.usePinned { pinned ->
+                            sendto(listenFd, pinned.addressOf(0), payload.size.convert(), 0, src.ptr.reinterpret(), srcLen.value)
+                        }
+                    }
+                }
+            }
+        } finally {
+            close(listenFd)
+        }
+    }
+
+    return object : LanDiscoveryHandle {
+        override fun close() {
+            withSetupLock(closeLock) { closed = true }
+            broadcastJob.cancel()
+            respondJob.cancel()
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun startLanDiscoveryScanner(
+    scope: CoroutineScope,
+    onDiscovered: (LocalLanPairingBeaconV1) -> Unit,
+): LanDiscoveryHandle {
+    val probeBytes = LocalLanPairingBeaconV1.PROBE_MAGIC.encodeToByteArray()
+    val fd = openUdpSocket(bindPort = LocalLanPairingBeaconV1.UDP_PORT).let { bound ->
+        if (bound >= 0) bound else openUdpSocket(bindPort = null)
+    }
+    val closeLock = LocalSetupMonitor()
+    var closed = false
+
+    val listenJob = scope.launch(Dispatchers.IO) {
+        if (fd < 0) return@launch
+        val probeFd = openUdpSocket(bindPort = null)
+        var lastProbeMs = 0L
+        try {
+            val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
+            memScoped {
+                val pfd = alloc<pollfd>()
+                while (isActive && !withSetupLock(closeLock) { closed }) {
+                    val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                    if (now - lastProbeMs >= 2_000L) {
+                        lastProbeMs = now
+                        val txFd = if (probeFd >= 0) probeFd else fd
+                        sendUdp(txFd, probeBytes, "255.255.255.255", LocalLanPairingBeaconV1.UDP_PORT)
+                        sendUdp(txFd, probeBytes, "127.0.0.1", LocalLanPairingBeaconV1.UDP_PORT)
+                    }
+                    pfd.fd = fd
+                    pfd.events = POLLIN.toShort()
+                    pfd.revents = 0
+                    if (poll(pfd.ptr, 1u, 300) <= 0) continue
+                    val n = buf.usePinned { pinned ->
+                        recvfrom(fd, pinned.addressOf(0), buf.size.convert(), 0, null, null)
+                    }.toInt()
+                    if (n <= 0) continue
+                    val parsed = LocalLanPairingBeaconV1.decodeWire(buf.copyOf(n))
+                    if (parsed != null) onDiscovered(parsed)
+                }
+            }
+        } finally {
+            if (probeFd >= 0) close(probeFd)
+            close(fd)
+        }
+    }
+
+    return object : LanDiscoveryHandle {
+        override fun close() {
+            withSetupLock(closeLock) { closed = true }
+            listenJob.cancel()
+        }
+    }
+}

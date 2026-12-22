@@ -1,0 +1,161 @@
+package com.ukkera.pos.app.gateway.setup
+
+import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
+import com.ukkera.pos.security.ActivatedLocalPolicy
+import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.GrantEffect
+import com.ukkera.pos.security.LocalAccountProvisioning
+import com.ukkera.pos.security.LocalApprovalPolicy
+import com.ukkera.pos.security.LocalLoginIdentifier
+import com.ukkera.pos.security.LocalSessionPolicy
+import com.ukkera.pos.security.LocalTokenPolicy
+import com.ukkera.pos.security.NoMonetaryCeiling
+import com.ukkera.pos.security.OwnerAccess
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionGrant
+import com.ukkera.pos.security.PermissionLimits
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.RequiredLimits
+import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
+
+private val NON_LOCAL_HUMAN_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.COMPANY_STRUCTURE,
+    SecurityAction.COMPANY_PEOPLE,
+    SecurityAction.COMPANY_CATALOG,
+    SecurityAction.COMPANY_POLICY,
+    SecurityAction.COMPANY_REPORT,
+    SecurityAction.DEVICE_STATUS,
+    SecurityAction.MASTER_COMMIT,
+    SecurityAction.CENTRAL_INGESTION,
+)
+
+/** All branch-level operational, catalog, inventory, purchasing, reporting, and management actions. */
+public val ALL_SUPER_USER_LOCAL_ACTIONS: Set<SecurityAction> =
+    SecurityAction.entries.filterNotTo(LinkedHashSet()) { it in NON_LOCAL_HUMAN_ACTIONS }
+
+/** Standard commercial preset action sets selectable during employee registration or management. */
+public fun defaultActionsForRolePreset(role: LocalEmployeeRolePreset): Set<SecurityAction> = when (role) {
+    LocalEmployeeRolePreset.CASHIER -> setOf(
+        SecurityAction.CATALOG_READ,
+        SecurityAction.ORDER_CREATE,
+        SecurityAction.ORDER_READ,
+        SecurityAction.ORDER_EDIT,
+        SecurityAction.CASH_READ,
+        SecurityAction.CASH_OPEN,
+        SecurityAction.CASH_MOVE,
+        SecurityAction.CASH_TRANSFER,
+        SecurityAction.CASH_RECEIVE,
+        SecurityAction.CASH_CLOSE,
+        SecurityAction.COLLECTION_BEGIN,
+        SecurityAction.COLLECTION_ATTEST,
+        SecurityAction.COLLECTION_FINALIZE,
+        SecurityAction.COLLECTION_FINALIZE_ZERO,
+        SecurityAction.OPERATION_RESULT_RECOVERY,
+    )
+    LocalEmployeeRolePreset.INVENTORY -> setOf(
+        SecurityAction.CATALOG_READ,
+        SecurityAction.INVENTORY_QUANTITY_READ,
+        SecurityAction.PURCHASING_READ,
+        SecurityAction.INVENTORY_COST_READ,
+        SecurityAction.INVENTORY_ADJUST,
+        SecurityAction.CATALOG_ACTIVATE,
+        SecurityAction.WAREHOUSE_CONFIGURE,
+        SecurityAction.CASH_CONFIGURE,
+        SecurityAction.TENDER_CONFIGURE,
+        SecurityAction.OPENING_INVENTORY_APPROVE,
+    )
+    LocalEmployeeRolePreset.RETURNS_REFUNDS -> setOf(
+        SecurityAction.ORDER_READ,
+        SecurityAction.RETURN_CLAIM,
+        SecurityAction.RETURN_RECEIPT_LOOKUP,
+        SecurityAction.RETURN_ACCEPT,
+        SecurityAction.REFUND_RECORD,
+        SecurityAction.OPERATION_RESULT_RECOVERY,
+    )
+    LocalEmployeeRolePreset.MANAGER -> ALL_SUPER_USER_LOCAL_ACTIONS
+}
+
+/** Builds the complete Super-User / Owner account provisioning for single-account Master branch creation. */
+public fun buildSuperUserAccountProvisioning(
+    scope: BranchScope,
+    actorId: DomainId,
+    admittedDeviceIds: Set<DomainId>,
+    ownerLogin: String,
+): LocalAccountProvisioning = buildEmployeeAccountProvisioning(
+    scope = scope,
+    actorId = actorId,
+    admittedDeviceIds = admittedDeviceIds,
+    login = ownerLogin,
+    actions = ALL_SUPER_USER_LOCAL_ACTIONS,
+    ownerAccess = OwnerAccess.ANY_OWNER,
+    maxConcurrentSessions = 4,
+    enableSelfApproval = true,
+)
+
+/** Builds a clean, valid [LocalAccountProvisioning] for any requested/approved branch action set. */
+public fun buildEmployeeAccountProvisioning(
+    scope: BranchScope,
+    actorId: DomainId,
+    admittedDeviceIds: Set<DomainId>,
+    login: String,
+    actions: Set<SecurityAction>,
+    ownerAccess: OwnerAccess = OwnerAccess.OWN_ONLY,
+    maxConcurrentSessions: Int = 2,
+    enableSelfApproval: Boolean = false,
+): LocalAccountProvisioning {
+    val safeActions = actions.filterNot { it in NON_LOCAL_HUMAN_ACTIONS }
+    val grants = safeActions.map { action ->
+        val limits = when (action.requiredLimits) {
+            RequiredLimits.NONE -> PermissionLimits()
+            RequiredLimits.AMOUNT -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
+            RequiredLimits.AMOUNT_AND_PERCENTAGE -> PermissionLimits(
+                maximumPercentageBasisPoints = 10_000,
+                noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP),
+            )
+        }
+        PermissionGrant(
+            permission = Permission(action, PermissionVerb.PERFORM),
+            scope = scope,
+            effect = GrantEffect.ALLOW,
+            limits = limits,
+            ownerAccess = ownerAccess,
+            namedSubjectId = actorId,
+        )
+    }
+    val approvalPolicy = if (enableSelfApproval && safeActions.isNotEmpty()) {
+        LocalApprovalPolicy(
+            validForMillis = 10L * 60_000L,
+            namedSelfApprovalActions = safeActions.toSet(),
+        )
+    } else {
+        null
+    }
+    val policy = ActivatedLocalPolicy(
+        scope = scope,
+        actorId = actorId,
+        revision = Revision(0),
+        grants = grants,
+        sessionPolicy = LocalSessionPolicy(maxConcurrentSessions.coerceIn(1, 8)),
+        throttlePolicy = ThrottlePolicy(
+            freeFailures = 5,
+            initialDelayMillis = 1_000L,
+            maximumDelayMillis = 5L * 60_000L,
+            attemptTimeoutMillis = 30_000L,
+        ),
+        approvalPolicy = approvalPolicy,
+    )
+    return LocalAccountProvisioning(
+        actorId = actorId,
+        login = LocalLoginIdentifier(login.trim()),
+        policy = policy,
+        tokenPolicy = LocalTokenPolicy(
+            accessLifetimeMillis = 60L * 60_000L,
+            workLifetimeMillis = 12L * 3_600_000L,
+        ),
+        admittedDeviceIds = admittedDeviceIds,
+    )
+}

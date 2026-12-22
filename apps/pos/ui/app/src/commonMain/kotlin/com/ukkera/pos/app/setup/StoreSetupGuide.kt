@@ -39,7 +39,7 @@ internal class StoreSetupGuide {
                 if (!view.firstClientEnrollmentAvailable || view.localClientConnected) return stop()
                 next = StoreStep.REOPEN
                 controller.enrollOriginalLocalClient()
-            } else if (view.phase != LocalSetupPhase.FIRST_ACCOUNT_REVIEW) {
+            } else if (view.phase !in setOf(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, LocalSetupPhase.NEW_COMPANY_DETAILS, LocalSetupPhase.CHOOSE_ROUTE)) {
                 stop()
             }
             StoreStep.REOPEN -> if (view.localClientConnected) {

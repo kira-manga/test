@@ -89,6 +89,11 @@ public interface LocalSetupNativeServices {
     /** Native retention must precede construction; exceptions leave custody unresolved. */
     public fun retainLanHost(master: LocalSetupMaster, scope: CoroutineScope,
         settings: LocalSetupLanSettings): LocalSetupLanHost = throw UnsupportedOperationException("LAN Host is unavailable")
+    /** Overload accepting an optional paired-device employee self-registration RPC handler. */
+    public fun retainLanHost(master: LocalSetupMaster, scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?): LocalSetupLanHost =
+        retainLanHost(master, scope, settings)
     /** The exact fresh target and its original native pairing action, never caller-supplied trust. */
     public fun retainLanClient(target: LocalSetupFreshDeviceTarget, scope: CoroutineScope,
         originalPairingActionId: DomainId, settings: LocalSetupLanSettings): LocalSetupLanClient =

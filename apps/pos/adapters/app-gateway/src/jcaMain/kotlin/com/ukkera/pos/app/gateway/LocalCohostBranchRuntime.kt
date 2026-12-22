@@ -66,6 +66,7 @@ public open class LocalCohostBranchRuntime internal constructor(
     private val journals: SameCohostClientJournals,
     retailPhysical: LocalRetailPhysicalBinding?,
     publications: LocalCompanyBusinessPublications?,
+    companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
 ) {
     private val connections = MutableStateFlow<LocalMasterClientConnection?>(LocalMasterClientConnection(
         original.client, original.peer, original.serviceIncarnationId,
@@ -80,6 +81,7 @@ public open class LocalCohostBranchRuntime internal constructor(
             original.material.coordinates.installationId, original.receipt.core.originalRequestId,
             original.receipt.core.issuedAttemptId, original.receipt.core.attemptSequence,
             original.receipt.core.definitionDigest, original.receipt.genesis, original.receipt.digest),
+        companyAutoApproveCredentials = companyAutoApproveCredentials,
         currentLifetime = original::isCurrent))
     private val gateway = LocalEndpointBranchGateway(connections, journals.credentials, journals)
     private val employeePublications = MutableStateFlow<LocalEnrollmentPublication?>(null)

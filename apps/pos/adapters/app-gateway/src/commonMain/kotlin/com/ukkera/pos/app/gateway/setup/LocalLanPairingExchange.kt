@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import kotlinx.coroutines.CoroutineScope
@@ -10,6 +11,8 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 internal enum class LanPairingVerb(val wire: String, val maxPayloadBytes: Int) {
+    /** Public non-secret Master discovery info for quiet manual IP/port fallback (token = "PROBE"). */
+    GET_INFO("GET_INFO", 0),
     PUT_IDENTITY("PUT_IDENTITY", LocalSetupPairingDocumentKind.SDK_IDENTITY.maximumBytes),
     GET_CHALLENGE("GET_CHALLENGE", 0),
     PUT_POSSESSION("PUT_POSSESSION", LocalSetupPairingDocumentKind.POSSESSION.maximumBytes),
@@ -19,6 +22,8 @@ internal enum class LanPairingVerb(val wire: String, val maxPayloadBytes: Int) {
         fun fromWire(value: String): LanPairingVerb? = entries.firstOrNull { it.wire == value }
     }
 }
+
+internal const val LAN_PAIRING_PROBE_TOKEN: String = "PROBE"
 
 internal sealed interface LanPairingClientResult {
     data class Ok(val bytes: ByteArray) : LanPairingClientResult
@@ -45,6 +50,13 @@ internal class LanPairingCourierState(
     private var challengeBytes: ByteArray? = null
     private var possessionBytes: ByteArray? = null
     private var approvedMasterBytes: ByteArray? = null
+    private var publicBeaconBytes: ByteArray? = null
+
+    fun setPublicBeacon(beacon: LocalLanPairingBeaconV1) {
+        withSetupLock(lock) {
+            if (!isExpiredLocked()) publicBeaconBytes = beacon.encodeWire()
+        }
+    }
 
     fun isExpired(): Boolean = withSetupLock(lock) { isExpiredLocked() }
 
@@ -96,11 +108,12 @@ internal class LanPairingCourierState(
      */
     fun validateHeader(token: String, verbWire: String, declaredLength: Int): LanPairingHeaderValidation {
         if (isExpired()) return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("EXPIRED", ByteArray(0)))
-        if (!constantTimeEquals(token, pairingToken)) {
-            return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("UNAUTHORIZED", ByteArray(0)))
-        }
         val verb = LanPairingVerb.fromWire(verbWire)
             ?: return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("INVALID", ByteArray(0)))
+        val isPublicInfoProbe = verb == LanPairingVerb.GET_INFO && token == LAN_PAIRING_PROBE_TOKEN
+        if (!isPublicInfoProbe && !constantTimeEquals(token, pairingToken)) {
+            return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("UNAUTHORIZED", ByteArray(0)))
+        }
         if (declaredLength < 0 || declaredLength > verb.maxPayloadBytes) {
             return LanPairingHeaderValidation.Rejected(encodeLanPairingResponse("TOO_LARGE", ByteArray(0)))
         }
@@ -112,6 +125,12 @@ internal class LanPairingCourierState(
         if (isExpired()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
         if (payload.size > verb.maxPayloadBytes) return encodeLanPairingResponse("TOO_LARGE", ByteArray(0))
         return when (verb) {
+            LanPairingVerb.GET_INFO -> {
+                val data = withSetupLock(lock) { if (isExpiredLocked()) null else publicBeaconBytes?.copyOf() }
+                if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
+                else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
+                else encodeLanPairingResponse("OK", data)
+            }
             LanPairingVerb.PUT_IDENTITY -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
                 withSetupLock(lock) {
@@ -206,4 +225,10 @@ internal expect suspend fun executeLanPairingClientRequest(
     invite: LocalLanPairingInviteV1,
     verb: LanPairingVerb,
     payload: ByteArray = ByteArray(0),
+): LanPairingClientResult
+
+/** Direct TCP probe for quiet manual router fallback (returns non-secret Master beacon). */
+internal expect suspend fun probeLanPairingEndpointInfo(
+    hostAddress: String,
+    port: Int,
 ): LanPairingClientResult

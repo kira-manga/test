@@ -73,6 +73,7 @@ import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalDraftValue
@@ -388,19 +389,39 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         return
     }
     if (area == AppArea.REPORTS) {
-        if (state.workflow == LocalWorkflow.REPORTS) LocalBranchReportScreen(
-            state, controller.reportDisplayCurrent(token),
-            selectSection = { controller.selectBranchReportSection(it, token) },
-            selectReportSale = { controller.selectReportSale(it, token) },
-            selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
-            restart = { controller.restartBranchReport(token) },
-            next = { controller.nextBranchReportPage(token) },
-            retry = { controller.retryBranchReport(token) },
-            filesBound = controller.reportFilesBound(),
-            export = { controller.exportBranchReport(token, it) },
-            exportHistory = { controller.branchReportExportHistory(token, it) },
-            recoverExport = { controller.recoverBranchReportExport(it, token) },
-            cancelExport = { controller.cancelBranchReportExport(token) })
+        if (state.workflow == LocalWorkflow.REPORTS) {
+            val session = runtime.localSessionFor(token)
+            val display = runtimePresentation.display
+            val dashboardContext = if (session != null && display != null) {
+                ManagerDashboardContext(
+                    branchName = display.branchName ?: display.companyName ?: "",
+                    companyName = display.companyName,
+                    actorName = display.actorName,
+                    allowedAreas = display.allowedAreas,
+                    administration = session.administration,
+                    onNavigateArea = { targetArea ->
+                        runtime.navigate(NavigationAction.SelectArea(targetArea), token)
+                    },
+                )
+            } else {
+                null
+            }
+            LocalBranchReportScreen(
+                state, controller.reportDisplayCurrent(token),
+                selectSection = { controller.selectBranchReportSection(it, token) },
+                selectReportSale = { controller.selectReportSale(it, token) },
+                selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
+                restart = { controller.restartBranchReport(token) },
+                next = { controller.nextBranchReportPage(token) },
+                retry = { controller.retryBranchReport(token) },
+                filesBound = controller.reportFilesBound(),
+                export = { controller.exportBranchReport(token, it) },
+                exportHistory = { controller.branchReportExportHistory(token, it) },
+                recoverExport = { controller.recoverBranchReportExport(it, token) },
+                cancelExport = { controller.cancelBranchReportExport(token) },
+                dashboardContext = dashboardContext,
+            )
+        }
         return
     }
     val language = LocalAppLanguage.current
@@ -463,6 +484,9 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
     var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
+    var quickAddDraft by remember(controller, area) { mutableStateOf(false) }
+    var quickAddWorking by remember(controller, area) { mutableStateOf(false) }
+    val showQuickAddProductCard = showCatalogPublicationCards && (quickAddDraft || quickAddWorking || catalogStep == CatalogPublicationStep.QUICK_ADD)
     val showCompanyCatalogCard = showCatalogPublicationCards && (companyCatalogBusy || catalogStep == CatalogPublicationStep.PRODUCT_SKU || catalogStep == CatalogPublicationStep.ALL)
     val showFoodConfigCard = showCatalogPublicationCards && (foodConfigurationBusy || catalogStep == CatalogPublicationStep.FOOD_CONFIG || catalogStep == CatalogPublicationStep.ALL)
     val showReturnRightsCard = showCatalogPublicationCards && (returnRightsBusy || catalogStep == CatalogPublicationStep.RETURN_RIGHTS || catalogStep == CatalogPublicationStep.ALL)
@@ -470,7 +494,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val showCatalogReleaseCard = showCatalogPublicationCards && (catalogReleaseBusy || catalogStep == CatalogPublicationStep.CATALOG_RELEASE || catalogStep == CatalogPublicationStep.ALL)
     val showSerialRegistrationCard = showCatalogPublicationCards && (serialRegistrationBusy || catalogStep == CatalogPublicationStep.SERIAL_REGISTRATION || catalogStep == CatalogPublicationStep.ALL)
     val visibleCatalogCardsCount = (if (showCatalogPublicationCards) 1 else 0) +
-        listOf(showCompanyCatalogCard, showFoodConfigCard, showReturnRightsCard, showPricePolicyCard, showCatalogReleaseCard, showSerialRegistrationCard).count { it }
+        listOf(showQuickAddProductCard, showCompanyCatalogCard, showFoodConfigCard, showReturnRightsCard, showPricePolicyCard, showCatalogReleaseCard, showSerialRegistrationCard).count { it }
     val searchItemIndex = 1 + visibleCatalogCardsCount + (if (state.working) 1 else 0)
     val focusSearch: () -> Unit = {
         if (state.form == null && !localBusy && !state.workflow.usesFoodQueries) {
@@ -780,6 +804,30 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     selectedStep = catalogStep,
                     onSelectStep = { catalogStep = it },
                     enabled = !state.working && state.form == null && !state.formFrozen,
+                )
+            }
+            if (showQuickAddProductCard) item(key = "quick-add-product-card") {
+                LocalQuickAddProductCard(
+                    runtime = runtime,
+                    token = token,
+                    parentReady = !state.attachmentReviewRequired && !otherBusy && !serialRegistrationBusy && !companyCatalogBusy && !foodConfigurationBusy && !returnRightsBusy && !pricePolicyBusy && !catalogReleaseBusy && state.form == null && !state.formFrozen,
+                    mayStartNew = state.canStart,
+                    guardChanged = { draft, working ->
+                        quickAddDraft = draft
+                        quickAddWorking = working
+                        controller.companyCatalogGuard(draft || model.companyCatalogDrafts.hasDraft, working)
+                    },
+                    employeeAccessDenied = ::employeeConfigurationAccessDenied,
+                    onPublished = { activeToken ->
+                        controller.refresh(activeToken)
+                    },
+                    onPendingRecovery = { activeToken ->
+                        controller.refreshConfigurationPending(activeToken)
+                    },
+                    onClose = {
+                        quickAddDraft = false
+                        catalogStep = CatalogPublicationStep.NONE
+                    },
                 )
             }
             if (showCompanyCatalogCard) item(key = "native-company-catalog-publication") {
@@ -1103,7 +1151,23 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
                         else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
                     })
-                    val refreshText = copy(Copy.REFRESH)
+                    // Automatic debounced search so staff never need to click a manual Refresh button.
+                    var lastWorkflowAutoSearch by remember(controller, state.workflow) { mutableStateOf(state.search) }
+                    LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
+                        if (state.search == lastWorkflowAutoSearch) return@LaunchedEffect
+                        if (state.search.contains(':') || state.search.startsWith("arrival2")) {
+                            lastWorkflowAutoSearch = state.search
+                            return@LaunchedEffect
+                        }
+                        if (localBusy || state.formFrozen || state.form != null) return@LaunchedEffect
+                        delay(350)
+                        if (!localBusy && !state.formFrozen && state.form == null) {
+                            lastWorkflowAutoSearch = state.search
+                            controller.refresh(token)
+                        }
+                    }
+                    val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
+                        state.search.contains(':') || state.search.startsWith("arrival2")
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1146,24 +1210,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                                     }
                                 } else false
                             })
-                        if (compact) {
-                            OutlinedButton(
-                                onClick = { controller.refresh(token) },
-                                enabled = !localBusy && !state.formFrozen,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, InputOutline),
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .semantics { contentDescription = refreshText },
-                            ) {
-                                PosIcon(
-                                    Glyph.REFRESH,
-                                    tint = if (!localBusy && !state.formFrozen) TextPrimary else Muted,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        } else {
+                        if (needsExplicitLookup) {
                             OutlinedButton(
                                 onClick = { controller.refresh(token) },
                                 enabled = !localBusy && !state.formFrozen,
@@ -1172,19 +1219,26 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             ) {
                                 PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(refreshText)
+                                Text(copy(Copy.REFRESH))
                             }
-                            if (state.reference != null) {
-                                OutlinedButton(
-                                    onClick = { controller.selectRecord(null, token) },
-                                    enabled = !localBusy && !state.formFrozen,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
-                                        else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
-                                        else copy(Copy.ALL_RECORDS))
-                                }
+                        } else if (!compact) {
+                            StatusPill(
+                                text = posText(
+                                    Res.string.pos_workflow_live_auto_sync_en,
+                                    Res.string.pos_workflow_live_auto_sync_ar,
+                                ),
+                            )
+                        }
+                        if (!compact && state.reference != null) {
+                            OutlinedButton(
+                                onClick = { controller.selectRecord(null, token) },
+                                enabled = !localBusy && !state.formFrozen,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                                    else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
+                                    else copy(Copy.ALL_RECORDS))
                             }
                         }
                     }
@@ -1216,8 +1270,18 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             }
             state.readProblem?.let { problem -> item {
                 val foodReason = state.foodUnavailable
-                Notice(if (state.workflow.usesFoodQueries && foodReason != null) language.text(foodUnavailableText(foodReason))
-                    else localProblem(problem), caution = true)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Notice(if (state.workflow.usesFoodQueries && foodReason != null) language.text(foodUnavailableText(foodReason))
+                        else localProblem(problem), caution = true)
+                    OutlinedButton(
+                        onClick = { controller.refresh(token) },
+                        enabled = !localBusy && !state.formFrozen,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar))
+                    }
+                }
             } }
             state.page?.notice?.let { notice -> item {
                 Surface(

@@ -99,16 +99,9 @@ internal fun FoodNavigation(state: LocalWorkspaceState, controller: LocalWorkflo
                     )
                 }
             }
-            OutlinedButton(
-                onClick = { controller.refresh(token) },
-                enabled = browse || !state.working && !state.formFrozen && !state.recoveryRequired && state.form?.descriptor?.action in foodSelectionActions,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) {
-                PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(copy(Copy.REFRESH))
-            }
+            StatusPill(
+                text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+            )
         }
     }
 }
@@ -186,12 +179,9 @@ private fun FoodCashFinancialNavigation(state: LocalWorkspaceState, controller: 
             onClick = { controller.selectFood(LocalFoodUiQuery.OwnPendingPayments(), token) },
             label = posText(Res.string.pos_food_own_pending_payment_originals_en, Res.string.pos_food_own_pending_payment_originals_ar),
         )
-        OutlinedButton(onClick = { controller.refresh(token) }, enabled = browse && !state.attachmentReviewRequired,
-            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-            PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(copy(Copy.REFRESH))
-        }
+        StatusPill(
+            text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+        )
     }
 }
 
@@ -286,16 +276,9 @@ private fun KitchenNavigation(state: LocalWorkspaceState, controller: LocalWorkf
                 leadingGlyph = Glyph.BACK,
             )
         }
-        OutlinedButton(
-            onClick = { controller.refresh(token) },
-            enabled = browse,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.touchTarget(),
-        ) {
-            PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(copy(Copy.REFRESH))
-        }
+        StatusPill(
+            text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+        )
     }
 }
 

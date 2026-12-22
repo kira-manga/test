@@ -561,6 +561,25 @@ public class IosSelfOwnedMasterService private constructor(
         peer
     }
 
+    /** Reads all persisted admitted paired LAN client devices (fingerprint -> deviceId) for host reopen. */
+    public suspend fun readAdmittedLanDevices(): Map<PeerFingerprint, DomainId> = gate.withLock {
+        if (closed || denied || lifecycleOnly) return@withLock emptyMap()
+        room.assertActive()
+        val admissions = security.originalStore.transaction { tx -> tx.readAdmissions(scope) }
+        buildMap {
+            for (admission in admissions) {
+                if (admission.admitted &&
+                    admission.deviceId != coordinates.deviceId &&
+                    admission.publicFingerprint.isNotBlank()
+                ) {
+                    runCatching { PeerFingerprint(admission.publicFingerprint) }.getOrNull()?.let { fp ->
+                        put(fp, admission.deviceId)
+                    }
+                }
+            }
+        }
+    }
+
     public fun registerActiveLanPeer(peer: LocalAuthenticatedPeer) {
         require(peer.scope == scope) { "LAN peer scope mismatch" }
         peerLock.lock()

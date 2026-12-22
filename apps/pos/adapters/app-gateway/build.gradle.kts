@@ -40,10 +40,10 @@ kotlin {
         val jcaMain by creating { dependsOn(commonMain.get()) }
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
-        jcaMain.dependencies { api(project(":adapters:local-rpc")) }
         commonMain.dependencies {
             api(project(":ui:app"))
             api(project(":core:database"))
+            api(project(":adapters:local-rpc"))
             api(project(":adapters:recovery-store"))
             implementation(project(":adapters:catalog-store"))
             implementation(project(":adapters:sales-store"))
@@ -53,15 +53,9 @@ kotlin {
             api(libs.p2pkit.lan)
             api(libs.p2pkit.rpc)
         }
-        androidMain.dependencies {
-            api(project(":adapters:local-rpc"))
-        }
         jvmMain.dependencies {
             implementation(libs.jna)
             implementation(libs.jna.platform)
-        }
-        iosMain.dependencies {
-            api(project(":adapters:local-rpc"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

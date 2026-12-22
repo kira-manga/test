@@ -236,17 +236,20 @@ public fun LocalSetupScreen(
                         }
                         if (!progressing || !lanPermissionGranted && view.localClientConnected) when (view.phase) {
                             LocalSetupPhase.CHOOSE_ROUTE -> PosCard {
-                                if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_a_company_en, Res.string.pos_setup_create_a_company_ar),
+                                if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
                                     controller::chooseNewLocalCompany, Modifier.fillMaxWidth(), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
-                                    SetupAction(posText(Res.string.pos_setup_pair_with_a_store_en, Res.string.pos_setup_pair_with_a_store_ar), editable && !interrupted) {
+                                    SetupAction(posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar), editable && !interrupted) {
                                         pairing.reset()
                                         controller.chooseFreshDeviceTarget()
                                     }
                                 }
                             }
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
-                                CompanyInputs(editable, controller::prepareNewLocalCompany)
+                                CreateYourStoreCard(editable) { input, password ->
+                                    if (!manual) guide.next = StoreStep.ENROLL
+                                    controller.createStoreWithSingleOwner(input, password)
+                                }
                             }
                             LocalSetupPhase.COMPANY_REVIEW -> view.companyReview?.let {
                                 PosCard { CompanyReview(it, editable, controller::completeNewLocalCompany) }
@@ -343,6 +346,12 @@ public fun LocalSetupScreen(
                                         )
                                     }
                                 }
+                                MasterPendingEmployeeApprovalsCard(
+                                    pending = view.pendingEmployeeRegistrations,
+                                    enabled = editable,
+                                    onApprove = { reqId, actions -> controller.approvePendingEmployeeRegistration(reqId, actions) },
+                                    onReject = { reqId -> controller.rejectPendingEmployeeRegistration(reqId) },
+                                )
                                 PosActionCardGroup(headerTitle = posText(Res.string.pos_setup_manage_store_en, Res.string.pos_setup_manage_store_ar)) {
                                     if (onOpenRegister == null && onPairCounterRegister != null) {
                                         PosActionRow(
@@ -356,8 +365,8 @@ public fun LocalSetupScreen(
                                         HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
                                     }
                                     PosActionRow(
-                                        title = posText(Res.string.pos_setup_add_device_qr_en, Res.string.pos_setup_add_device_qr_ar),
-                                        subtitle = posText(Res.string.pos_setup_pair_a_phone_tablet_or_second_regist_en, Res.string.pos_setup_pair_a_phone_tablet_or_second_regist_ar),
+                                        title = posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar),
+                                        subtitle = posText(Res.string.pos_setup_add_device_lan_sub_en, Res.string.pos_setup_add_device_lan_sub_ar),
                                         glyph = Glyph.PRINTER,
                                         accent = true,
                                         enabled = editable,

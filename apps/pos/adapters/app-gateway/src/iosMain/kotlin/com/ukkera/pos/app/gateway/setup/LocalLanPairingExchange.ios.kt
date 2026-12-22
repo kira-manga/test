@@ -345,6 +345,57 @@ internal actual suspend fun executeLanPairingClientRequest(
 }
 
 @OptIn(ExperimentalForeignApi::class)
+internal actual suspend fun probeLanPairingEndpointInfo(
+    hostAddress: String,
+    port: Int,
+): LanPairingClientResult {
+    if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(hostAddress) || port !in 1..65535) {
+        return LanPairingClientResult.Failed("Enter a valid private LAN IPv4 address and port")
+    }
+    return withContext(Dispatchers.IO) {
+        try {
+            memScoped {
+                val hints = alloc<addrinfo>()
+                memset(hints.ptr, 0, sizeOf<addrinfo>().convert())
+                hints.ai_family = AF_INET
+                hints.ai_socktype = SOCK_STREAM
+                val resPtr = alloc<CPointerVar<addrinfo>>()
+                if (getaddrinfo(hostAddress, port.toString(), hints.ptr, resPtr.ptr) != 0 || resPtr.value == null) {
+                    return@memScoped LanPairingClientResult.Failed("Could not resolve Master address")
+                }
+                val first = resPtr.value!!
+                var fd = -1
+                try {
+                    val ai = first.pointed
+                    fd = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+                    if (fd < 0) return@memScoped LanPairingClientResult.Failed("Socket error")
+                    val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
+                    applySocketTimeoutsMillis(fd, 4_000L)
+                    if (connect(fd, ai.ai_addr, ai.ai_addrlen) != 0) {
+                        return@memScoped LanPairingClientResult.Failed("Could not reach Master at $hostAddress:$port")
+                    }
+                    val req = encodeLanPairingRequest(LAN_PAIRING_PROBE_TOKEN, LanPairingVerb.GET_INFO, ByteArray(0))
+                    if (!sendPosixAll(fd, req)) return@memScoped LanPairingClientResult.Failed("Send failed")
+                    val status = readPosixLine(fd, 32, deadline) ?: return@memScoped LanPairingClientResult.Failed("No reply")
+                    val lenStr = readPosixLine(fd, 16, deadline) ?: return@memScoped LanPairingClientResult.Failed("No length")
+                    val len = lenStr.toIntOrNull()?.takeIf { it in 0..4096 } ?: return@memScoped LanPairingClientResult.Failed("Bad length")
+                    val body = readPosixExact(fd, len, deadline) ?: return@memScoped LanPairingClientResult.Failed("Truncated body")
+                    if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
+                } finally {
+                    if (fd >= 0) close(fd)
+                    freeaddrinfo(first)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            coroutineContext.ensureActive()
+            LanPairingClientResult.Failed(e.message ?: "Could not reach Master")
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
 private fun applySocketTimeoutsMillis(fd: Int, millis: Long) = memScoped {
     val safeMs = millis.coerceAtLeast(1L)
     val one = alloc<IntVar>().apply { value = 1 }

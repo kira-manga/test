@@ -44,6 +44,7 @@ import com.ukkera.pos.app.resources.*
 
 internal enum class CatalogPublicationStep {
     NONE,
+    QUICK_ADD,
     PRODUCT_SKU,
     PRICE_POLICY,
     CATALOG_RELEASE,
@@ -60,20 +61,16 @@ internal fun LocalCatalogQuickGuideCard(
     onSelectStep: (CatalogPublicationStep) -> Unit,
     enabled: Boolean,
 ) {
-    val language = LocalAppLanguage.current
-    val extraSteps = setOf(
+    val advancedSteps = setOf(
+        CatalogPublicationStep.PRODUCT_SKU,
+        CatalogPublicationStep.PRICE_POLICY,
+        CatalogPublicationStep.CATALOG_RELEASE,
         CatalogPublicationStep.FOOD_CONFIG,
         CatalogPublicationStep.RETURN_RIGHTS,
         CatalogPublicationStep.SERIAL_REGISTRATION,
         CatalogPublicationStep.ALL,
     )
-    var showMoreTools by remember(selectedStep) { mutableStateOf(selectedStep in extraSteps) }
-    val activeCoreIndex = when (selectedStep) {
-        CatalogPublicationStep.PRODUCT_SKU -> 0
-        CatalogPublicationStep.PRICE_POLICY -> 1
-        CatalogPublicationStep.CATALOG_RELEASE -> 2
-        else -> -1
-    }
+    var showAdvancedTools by remember(selectedStep) { mutableStateOf(selectedStep in advancedSteps) }
     PosCard(padding = PaddingValues(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -81,13 +78,18 @@ internal fun LocalCatalogQuickGuideCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CardHeading(
-                title = posText(Res.string.pos_workflow_product_branch_pricing_en, Res.string.pos_workflow_product_branch_pricing_ar),
-                subtitle = posText(Res.string.pos_workflow_create_a_product_set_its_selling_pri_en, Res.string.pos_workflow_create_a_product_set_its_selling_pri_ar),
+                title = posText(Res.string.pos_workflow_catalog_header_title_en, Res.string.pos_workflow_catalog_header_title_ar),
+                subtitle = posText(Res.string.pos_workflow_catalog_header_subtitle_en, Res.string.pos_workflow_catalog_header_subtitle_ar),
                 modifier = Modifier.weight(1f),
             )
             PosPrimaryButton(
                 text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
-                onClick = { onSelectStep(CatalogPublicationStep.PRODUCT_SKU) },
+                onClick = {
+                    onSelectStep(
+                        if (selectedStep == CatalogPublicationStep.QUICK_ADD) CatalogPublicationStep.NONE
+                        else CatalogPublicationStep.QUICK_ADD,
+                    )
+                },
                 enabled = enabled,
                 glyph = Glyph.PLUS,
             )
@@ -97,80 +99,18 @@ internal fun LocalCatalogQuickGuideCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val coreSteps = listOf(
-                Triple(CatalogPublicationStep.PRODUCT_SKU, 0, posLocalText(Res.string.pos_workflow_product_barcode_en, Res.string.pos_workflow_product_barcode_ar)),
-                Triple(CatalogPublicationStep.PRICE_POLICY, 1, posLocalText(Res.string.pos_workflow_selling_price_en, Res.string.pos_workflow_selling_price_ar)),
-                Triple(CatalogPublicationStep.CATALOG_RELEASE, 2, posLocalText(Res.string.pos_workflow_publish_to_branch_en, Res.string.pos_workflow_publish_to_branch_ar)),
-            )
-            coreSteps.forEach { (step, index, label) ->
-                val selected = selectedStep == step
-                val completed = activeCoreIndex > index
-                Surface(
-                    onClick = { onSelectStep(if (selected) CatalogPublicationStep.NONE else step) },
-                    enabled = enabled,
-                    color = when {
-                        selected -> Color(0xFFECFDF5)
-                        completed -> SurfaceSubtle
-                        else -> SurfaceWhite
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(
-                        width = if (selected) 1.5.dp else 1.dp,
-                        color = when {
-                            selected -> PrimaryEmerald
-                            completed -> Color(0xFFA7F3D0)
-                            else -> Outline
-                        },
-                    ),
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(
-                                    color = when {
-                                        selected || completed -> PrimaryEmerald
-                                        else -> SurfaceSubtle
-                                    },
-                                    shape = CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (completed) {
-                                PosIcon(Glyph.CHECK, tint = Color.White, modifier = Modifier.size(14.dp))
-                            } else {
-                                Text(
-                                    language.digits((index + 1).toString()),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) Color.White else Muted,
-                                )
-                            }
-                        }
-                        Text(
-                            language.text(label),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) OnMint else if (completed) TextPrimary else Muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
             PosChip(
-                selected = showMoreTools || selectedStep in extraSteps,
+                selected = showAdvancedTools || selectedStep in advancedSteps,
                 enabled = enabled,
-                onClick = { showMoreTools = !showMoreTools },
-                label = posText(Res.string.pos_workflow_more_catalog_tools_en, Res.string.pos_workflow_more_catalog_tools_ar),
-                leadingGlyph = if (showMoreTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                onClick = { showAdvancedTools = !showAdvancedTools },
+                label = posText(
+                    Res.string.pos_workflow_quick_add_advanced_tools_en,
+                    Res.string.pos_workflow_quick_add_advanced_tools_ar,
+                ),
+                leadingGlyph = if (showAdvancedTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
             )
         }
-        AnimatedVisibility(visible = showMoreTools) {
+        AnimatedVisibility(visible = showAdvancedTools) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider(color = Outline)
                 FlowRow(
@@ -178,28 +118,88 @@ internal fun LocalCatalogQuickGuideCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     PosChip(
+                        selected = selectedStep == CatalogPublicationStep.PRODUCT_SKU,
+                        enabled = enabled,
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.PRODUCT_SKU) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.PRODUCT_SKU,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_quick_add_full_form_en,
+                            Res.string.pos_workflow_quick_add_full_form_ar,
+                        ),
+                    )
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.PRICE_POLICY,
+                        enabled = enabled,
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.PRICE_POLICY) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.PRICE_POLICY,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_quick_add_price_policy_en,
+                            Res.string.pos_workflow_quick_add_price_policy_ar,
+                        ),
+                    )
+                    PosChip(
+                        selected = selectedStep == CatalogPublicationStep.CATALOG_RELEASE,
+                        enabled = enabled,
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.CATALOG_RELEASE) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.CATALOG_RELEASE,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_quick_add_catalog_release_en,
+                            Res.string.pos_workflow_quick_add_catalog_release_ar,
+                        ),
+                    )
+                    PosChip(
                         selected = selectedStep == CatalogPublicationStep.FOOD_CONFIG,
                         enabled = enabled,
-                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.FOOD_CONFIG) CatalogPublicationStep.NONE else CatalogPublicationStep.FOOD_CONFIG) },
-                        label = posText(Res.string.pos_workflow_food_kitchen_setup_en, Res.string.pos_workflow_food_kitchen_setup_ar),
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.FOOD_CONFIG) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.FOOD_CONFIG,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_food_kitchen_setup_en,
+                            Res.string.pos_workflow_food_kitchen_setup_ar,
+                        ),
                     )
                     PosChip(
                         selected = selectedStep == CatalogPublicationStep.RETURN_RIGHTS,
                         enabled = enabled,
-                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.RETURN_RIGHTS) CatalogPublicationStep.NONE else CatalogPublicationStep.RETURN_RIGHTS) },
-                        label = posText(Res.string.pos_workflow_return_rights_policy_en, Res.string.pos_workflow_return_rights_policy_ar),
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.RETURN_RIGHTS) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.RETURN_RIGHTS,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_return_rights_policy_en,
+                            Res.string.pos_workflow_return_rights_policy_ar,
+                        ),
                     )
                     PosChip(
                         selected = selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION,
                         enabled = enabled,
-                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION) CatalogPublicationStep.NONE else CatalogPublicationStep.SERIAL_REGISTRATION) },
-                        label = posText(Res.string.pos_workflow_serial_registration_en, Res.string.pos_workflow_serial_registration_ar),
-                    )
-                    PosChip(
-                        selected = selectedStep == CatalogPublicationStep.ALL,
-                        enabled = enabled,
-                        onClick = { onSelectStep(if (selectedStep == CatalogPublicationStep.ALL) CatalogPublicationStep.NONE else CatalogPublicationStep.ALL) },
-                        label = posText(Res.string.pos_workflow_show_all_6_panels_en, Res.string.pos_workflow_show_all_6_panels_ar),
+                        onClick = {
+                            onSelectStep(
+                                if (selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION) CatalogPublicationStep.NONE
+                                else CatalogPublicationStep.SERIAL_REGISTRATION,
+                            )
+                        },
+                        label = posText(
+                            Res.string.pos_workflow_serial_registration_en,
+                            Res.string.pos_workflow_serial_registration_ar,
+                        ),
                     )
                 }
             }

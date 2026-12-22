@@ -308,13 +308,22 @@ internal fun FastMasterLanPairingCard(
                 }
             }
             PosPrimaryButton(
-                text = posText(Res.string.pos_setup_show_qr_start_lan_pairing_en, Res.string.pos_setup_show_qr_start_lan_pairing_ar),
+                text = posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar),
                 onClick = { controller.startLanPairingCourier(trimmedBind) },
                 enabled = enabled && trimmedBind.isNotEmpty() && LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmedBind),
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            QrCodeCard(invite = courier.invite)
+            courier.matchCode?.let { code ->
+                Text(
+                    text = "${posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar)}: $code",
+                )
+            }
+            courier.manualHostPortHint?.let { hint ->
+                Text(
+                    text = posText(Res.string.pos_setup_manual_address_help_en, Res.string.pos_setup_manual_address_help_ar, hint),
+                )
+            }
             if (courier.identityReceivedOnLan &&
                 (selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT ||
                     selected.stage == LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_REVIEW)

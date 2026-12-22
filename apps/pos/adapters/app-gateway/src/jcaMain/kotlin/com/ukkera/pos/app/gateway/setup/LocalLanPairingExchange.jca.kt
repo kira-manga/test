@@ -159,6 +159,41 @@ internal actual suspend fun executeLanPairingClientRequest(
     }
 }
 
+internal actual suspend fun probeLanPairingEndpointInfo(
+    hostAddress: String,
+    port: Int,
+): LanPairingClientResult = withContext(Dispatchers.IO) {
+    if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(hostAddress) || port !in 1..65535) {
+        return@withContext LanPairingClientResult.Failed("Enter a valid private LAN IPv4 address and port")
+    }
+    try {
+        val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
+        Socket().use { socket ->
+            socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
+            socket.connect(InetSocketAddress(InetAddress.getByName(hostAddress), port), 4_000)
+            val frame = encodeLanPairingRequest(LAN_PAIRING_PROBE_TOKEN, LanPairingVerb.GET_INFO, ByteArray(0))
+            val out = socket.getOutputStream()
+            out.write(frame)
+            out.flush()
+            val input = BufferedInputStream(socket.getInputStream())
+            val status = readBoundedLine(socket, input, 32, deadline)
+                ?: return@withContext LanPairingClientResult.Failed("No response from Master")
+            val lengthStr = readBoundedLine(socket, input, 16, deadline)
+                ?: return@withContext LanPairingClientResult.Failed("Invalid response from Master")
+            val length = lengthStr.toIntOrNull()?.takeIf { it in 0..4096 }
+                ?: return@withContext LanPairingClientResult.Failed("Invalid response length")
+            val body = readExactBytes(socket, input, length, deadline)
+                ?: return@withContext LanPairingClientResult.Failed("Incomplete response from Master")
+            if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        coroutineContext.ensureActive()
+        LanPairingClientResult.Failed(e.message ?: "Could not reach Master at $hostAddress:$port")
+    }
+}
+
 private fun applyRemainingTimeout(socket: Socket, deadline: TimeMark): Boolean {
     val remainingMs = (-deadline.elapsedNow()).inWholeMilliseconds
     if (remainingMs <= 0L) return false

@@ -97,6 +97,25 @@ public interface LocalSetupLanClient {
         throw LocalSetupLanClientNetworkUnavailable()
     /** Same original owner only; absent explicit custody never creates a fallback. */
     public suspend fun authentication(): LocalSetupLanAuthentication? = null
+    /** Paired-device mTLS branch metadata fetch for zero-config Client employee registration. */
+    public suspend fun fetchSelfRegistrationBranchInfo(): com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1? = null
+    /** Paired-device mTLS employee self-registration submission; caller password is wiped immediately. */
+    public suspend fun submitRemoteEmployeeRegistration(
+        requestId: DomainId,
+        displayName: String,
+        login: String,
+        password: CharArray,
+        requestedRole: com.ukkera.pos.app.setup.LocalEmployeeRolePreset,
+        requestedActions: Set<com.ukkera.pos.security.SecurityAction>,
+        sourceDeviceName: String,
+    ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+        password.fill('\u0000')
+        return null
+    }
+    /** Paired-device mTLS employee self-registration status check scoped to this Client's peer cert. */
+    public suspend fun queryRemoteEmployeeRegistrationStatus(
+        requestId: DomainId,
+    ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? = null
     public suspend fun close()
 }
 

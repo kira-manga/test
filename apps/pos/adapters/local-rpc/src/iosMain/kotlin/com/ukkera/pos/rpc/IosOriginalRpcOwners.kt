@@ -4,17 +4,22 @@ import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import dev.p2pkit.core.FeatureState
 import dev.p2pkit.core.PeerFingerprint
+import dev.p2pkit.rpc.RpcApplicationSession
+import dev.p2pkit.rpc.RpcAuthorizationScope
 import dev.p2pkit.rpc.RpcClient
 import dev.p2pkit.rpc.RpcConnectionState
 import dev.p2pkit.rpc.RpcEndpoint
 import dev.p2pkit.rpc.RpcHost
 import dev.p2pkit.rpc.RpcLocalIdentity
+import dev.p2pkit.rpc.RpcPhysicalSession
 import dev.p2pkit.rpc.RpcPlatform
+import dev.p2pkit.rpc.RpcReply
 import dev.p2pkit.rpc.RpcSelectedHost
 import dev.p2pkit.rpc.RpcTrustPurpose
 import dev.p2pkit.rpc.RpcTrustStore
 import dev.p2pkit.rpc.ios
 import dev.p2pkit.transport.lan.OrganizationLan
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -80,10 +85,23 @@ public class IosOriginalRpcHostOwner(
     public val lan: OrganizationLan,
     private val trustedClientsProvider: () -> Set<PeerFingerprint>,
     public val advertise: Boolean = true,
+    private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
+    private val deviceIdForFingerprint: ((PeerFingerprint) -> DomainId?)? = null,
 ) {
+    private class IosRegScopeEntry(
+        val physical: RpcPhysicalSession,
+        val procedureName: String,
+        val scope: RpcAuthorizationScope,
+        val deviceId: DomainId,
+    )
+
     private val gate = Mutex()
+    private val regScopeLock = Mutex()
+    private val activeRegScopes = mutableMapOf<RpcApplicationSession, IosRegScopeEntry>()
+    private val submitCustody = LocalRpcBusinessRequestCustody { closed }
     private var host: RpcHost? = null
     private var started = false
+    @kotlin.concurrent.Volatile
     private var closed = false
 
     public suspend fun acquireIdentity(): RpcLocalIdentity = gate.withLock {
@@ -114,13 +132,16 @@ public class IosOriginalRpcHostOwner(
     public suspend fun close(): Unit = withContext(NonCancellable) {
         gate.withLock {
             if (closed) return@withLock
+            closed = true
+            submitCustody.deny()
+            regScopeLock.withLock { activeRegScopes.clear() }
             val existing = host
             host = null
             started = false
             if (existing != null) {
                 existing.close()
             }
-            closed = true
+            submitCustody.destroyAfterDrain()
         }
     }
 
@@ -138,6 +159,178 @@ public class IosOriginalRpcHostOwner(
             this.trustStore = trust
             this.advertise = this@IosOriginalRpcHostOwner.advertise
             this.allowNearbyPairing = false
+            val regHandler = this@IosOriginalRpcHostOwner.selfRegistrationHandler
+            if (regHandler != null) {
+                fun resolveTrustedDevice(fingerprint: PeerFingerprint?): DomainId? {
+                    if (closed || fingerprint == null || fingerprint !in trustedClientsProvider()) return null
+                    // Fail closed: never synthesize a random deviceId when admission mapping is absent.
+                    return deviceIdForFingerprint?.invoke(fingerprint)
+                }
+
+                suspend fun admitScope(
+                    procedureName: String,
+                    callKey: String,
+                    fingerprint: PeerFingerprint?,
+                    peerMatches: Boolean,
+                    physical: RpcPhysicalSession,
+                ): RpcAuthorizationScope? {
+                    if (closed || !peerMatches) return null
+                    val fp = fingerprint ?: return null
+                    val devId = resolveTrustedDevice(fp) ?: return null
+                    val session = RpcApplicationSession(
+                        fp,
+                        "ios-reg",
+                        "$callKey:${DomainId.random().value}",
+                        30.seconds,
+                    )
+                    val scope = RpcAuthorizationScope(session, "pos.registration")
+                    val published = regScopeLock.withLock {
+                        activeRegScopes.entries.removeAll { !it.key.isActive }
+                        if (closed || activeRegScopes.size >= 64) {
+                            false
+                        } else {
+                            activeRegScopes[session] = IosRegScopeEntry(physical, procedureName, scope, devId)
+                            true
+                        }
+                    }
+                    return if (published) scope else null
+                }
+
+                suspend fun authorizeScope(
+                    expectedProcedure: String,
+                    ctx: dev.p2pkit.rpc.RpcAuthorizationContext,
+                ): Boolean {
+                    if (closed ||
+                        ctx.procedureName != expectedProcedure ||
+                        ctx.procedureVersion != 1 ||
+                        ctx.scope.resource != "pos.registration"
+                    ) {
+                        regScopeLock.withLock { activeRegScopes.remove(ctx.scope.session) }
+                        return false
+                    }
+                    val entry = regScopeLock.withLock { activeRegScopes[ctx.scope.session] } ?: return false
+                    val valid = entry.procedureName == expectedProcedure &&
+                        ctx.scope === entry.scope &&
+                        ctx.originalPhysicalSession === entry.physical &&
+                        ctx.physicalSession === entry.physical &&
+                        ctx.peer == entry.physical.peer &&
+                        entry.scope.session.isActive
+                    if (!valid) regScopeLock.withLock { activeRegScopes.remove(ctx.scope.session) }
+                    return valid
+                }
+
+                suspend fun consumeDeviceId(
+                    expectedProcedure: String,
+                    ctx: dev.p2pkit.rpc.RpcCallContext,
+                ): DomainId? {
+                    if (closed) return null
+                    val session = ctx.authorizationScope?.session ?: return null
+                    val entry = regScopeLock.withLock { activeRegScopes.remove(session) } ?: return null
+                    if (entry.procedureName != expectedProcedure ||
+                        ctx.authorizationScope !== entry.scope ||
+                        ctx.physicalSession !== entry.physical ||
+                        ctx.peer != entry.physical.peer
+                    ) {
+                        return null
+                    }
+                    return entry.deviceId
+                }
+
+                registerScopedWithPhysicalSession(
+                    selfRegistrationBranchInfoProcedure,
+                    authenticate = { ctx, req ->
+                        if (!req.validateShape()) null
+                        else admitScope(
+                            selfRegistrationBranchInfoProcedure.name,
+                            "branch",
+                            ctx.peer.fingerprint,
+                            ctx.peer == ctx.physicalSession.peer,
+                            ctx.physicalSession,
+                        )
+                    },
+                    authorize = { ctx -> authorizeScope(selfRegistrationBranchInfoProcedure.name, ctx) },
+                    handler = { ctx, req ->
+                        val devId = consumeDeviceId(selfRegistrationBranchInfoProcedure.name, ctx)
+                            ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                        if (!req.validateShape()) return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+                        val info = regHandler.branchInfo(devId)
+                            ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                        RpcReply.Success(info)
+                    },
+                )
+                registerScopedWithPhysicalSession(
+                    selfRegistrationSubmitProcedureWithCustody(submitCustody),
+                    authenticate = { ctx, req ->
+                        req.claimForCallback()
+                        try {
+                            if (!req.validateShape()) null
+                            else admitScope(
+                                selfRegistrationSubmitProcedure.name,
+                                "submit:${req.requestId}",
+                                ctx.peer.fingerprint,
+                                ctx.peer == ctx.physicalSession.peer,
+                                ctx.physicalSession,
+                            )
+                        } finally {
+                            req.destroy()
+                        }
+                    },
+                    authorize = { ctx -> authorizeScope(selfRegistrationSubmitProcedure.name, ctx) },
+                    handler = { ctx, req ->
+                        if (!req.claimForCallback()) {
+                            req.destroy()
+                            return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                        }
+                        var pwCopy: CharArray? = null
+                        try {
+                            val devId = consumeDeviceId(selfRegistrationSubmitProcedure.name, ctx)
+                                ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                            if (!req.validateShape()) return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+                            pwCopy = req.copyPassword()
+                                ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+                            val handed = pwCopy
+                            pwCopy = null
+                            val res = regHandler.submitRegistration(
+                                sourceDeviceId = devId,
+                                requestId = DomainId(req.requestId),
+                                displayName = req.displayName,
+                                login = req.login,
+                                passwordCopy = handed,
+                                requestedRole = req.requestedRole,
+                                requestedActions = req.requestedActions,
+                                sourceDeviceName = req.sourceDeviceName,
+                            ) ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                            RpcReply.Success(res)
+                        } finally {
+                            pwCopy?.fill('\u0000')
+                            req.destroy()
+                            submitCustody.reap()
+                        }
+                    },
+                )
+                registerScopedWithPhysicalSession(
+                    selfRegistrationStatusProcedure,
+                    authenticate = { ctx, req ->
+                        if (!req.validateShape()) null
+                        else admitScope(
+                            selfRegistrationStatusProcedure.name,
+                            "status:${req.requestId}",
+                            ctx.peer.fingerprint,
+                            ctx.peer == ctx.physicalSession.peer,
+                            ctx.physicalSession,
+                        )
+                    },
+                    authorize = { ctx -> authorizeScope(selfRegistrationStatusProcedure.name, ctx) },
+                    handler = { ctx, req ->
+                        val devId = consumeDeviceId(selfRegistrationStatusProcedure.name, ctx)
+                            ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                        if (!req.validateShape()) return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+                        val res = regHandler.queryRegistrationStatus(devId, DomainId(req.requestId))
+                            ?: return@registerScopedWithPhysicalSession RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
+                        RpcReply.Success(res)
+                    },
+                )
+            }
         }.also { host = it }
     }
 

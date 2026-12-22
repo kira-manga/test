@@ -114,6 +114,7 @@ public class DesktopMasterSetupPlatform(
 public class DesktopMasterSetupNativeServices(
     private val platform: DesktopMasterSetupPlatform,
     private val trainingSlot: LocalTrainingCompositionSlot? = null,
+    private val headCustody: LocalMasterHeadCustody? = null,
 ) : LocalSetupNativeServices {
     override suspend fun observeLanNetworks(): List<com.ukkera.pos.app.setup.LocalSetupLanNetwork> =
         LocalSetupNativeLanNetworks.observe()
@@ -205,7 +206,13 @@ public class DesktopMasterSetupNativeServices(
         val storage = serviceStorage ?: platform.clientJournals?.invoke() ?: return null // Explicitly unavailable custody.
         val holder = Client()
         clientTransfer = holder
-        val acquired = DesktopLocalBranchRuntime.connectOriginal(platform.factory.owner, actual.value, action, storage)
+        val acquired = DesktopLocalBranchRuntime.connectOriginal(
+            platform.factory.owner,
+            actual.value,
+            action,
+            storage,
+            companyAutoApproveCredentials = headCustody?.autoApproveCredentialsProvider(),
+        )
         if (acquired == null) {
             clientTransfer = null // The real factory's null path already awaited its journal closes.
             return null
@@ -230,10 +237,18 @@ public class DesktopMasterSetupNativeServices(
     override fun retainLanClient(target: LocalSetupFreshDeviceTarget, scope: CoroutineScope, originalPairingActionId: DomainId,
         settings: LocalSetupLanSettings): LocalSetupLanClient = error("The desktop Master service is never a LAN Client")
 
-    override fun retainLanHost(master: LocalSetupMaster, scope: CoroutineScope, settings: LocalSetupLanSettings): LocalSetupLanHost {
+    override fun retainLanHost(master: LocalSetupMaster, scope: CoroutineScope, settings: LocalSetupLanSettings): LocalSetupLanHost =
+        retainLanHost(master, scope, settings, null)
+
+    override fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+    ): LocalSetupLanHost {
         val actual = master as? Master
         check(actual != null && actual.owner === this && masterTransfer === actual)
-        return actual.retainLanHost(scope, settings)
+        return actual.retainLanHost(scope, settings, selfRegistrationHandler)
     }
 
     private inner class Master : LocalSetupMaster {
@@ -245,11 +260,15 @@ public class DesktopMasterSetupNativeServices(
         val value: AndroidSelfOwnedMasterService get() = checkNotNull(acquired)
         fun capture(value: AndroidSelfOwnedMasterService) { acquired = value }
 
-        fun retainLanHost(scope: CoroutineScope, settings: LocalSetupLanSettings): LanHost = synchronized(attachmentGate) {
+        fun retainLanHost(
+            scope: CoroutineScope,
+            settings: LocalSetupLanSettings,
+            selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler? = null,
+        ): LanHost = synchronized(attachmentGate) {
             check(masterTransfer === this)
             lanHost?.let { it.requireSelection(scope, settings); return@synchronized it }
             check(!denied) { "Original Master is retired" }
-            LanHost(platform, value, scope, settings).also { lanHost = it }
+            LanHost(platform, value, scope, settings, selfRegistrationHandler).also { lanHost = it }
         }
 
         override suspend fun readOwnedOriginalNativeBinding(): SelfOwnedNativeReadResult = value.readOwnedOriginalNativeBinding()
@@ -326,6 +345,7 @@ public class DesktopMasterSetupNativeServices(
         private val retainedMaster: AndroidSelfOwnedMasterService,
         private val retainedScope: CoroutineScope,
         private val settings: LocalSetupLanSettings,
+        private val selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler? = null,
     ) : LocalSetupLanHost {
         private val gate = Mutex()
         private val captured = CompletableDeferred<DesktopOriginalRpcHostOwner>()
@@ -351,8 +371,15 @@ public class DesktopMasterSetupNativeServices(
                         requireAvailable()
                         constructorEntered = true
                         try {
-                            check(captured.complete(DesktopOriginalRpcHostOwner.retainExisting(platform.factory.owner,
-                                retainedScope, original, settings.lan, settings.advertiseHost, platform.identityStore)))
+                            check(captured.complete(DesktopOriginalRpcHostOwner.retainExisting(
+                                platform.factory.owner,
+                                retainedScope,
+                                original,
+                                settings.lan,
+                                settings.advertiseHost,
+                                selfRegistrationHandler,
+                                platform.identityStore,
+                            )))
                         } catch (failure: Throwable) { captured.completeExceptionally(failure); throw failure }
                     }
                 }.also { acquisition = it }

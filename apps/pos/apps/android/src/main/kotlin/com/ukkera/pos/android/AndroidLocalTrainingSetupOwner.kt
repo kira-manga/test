@@ -33,8 +33,11 @@ internal class AndroidLocalTrainingSetupOwner(
     init {
         val suffix = AndroidTrainingSetupNamespaces.intentStorageSuffix(slot)
         val storage = AndroidSetupIntentStorage(application, AndroidSetupIntentRole.EMPLOYEE, suffix)
+        val trainingHeadCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
+            java.io.File(application.filesDir, "ukkera-master-head-custody$suffix.dat"),
+        )
         controller = LocalSetupCoordinator(
-            services = AndroidLocalSetupNativeServices(application, trainingSlot = slot),
+            services = AndroidLocalSetupNativeServices(application, trainingSlot = slot, headCustody = trainingHeadCustody),
             employeeSetupIntents = LocalEmployeeSetupIntents(storage),
             lanLaunchRecord = LocalLanLaunchRecord(AndroidLocalMasterLaunchStorage(application,
                 "ukkera.local-lan-launch.v1$suffix", LocalLanLaunchRecord.MAXIMUM_BYTES)),
@@ -64,6 +67,7 @@ internal class AndroidLocalTrainingSetupOwner(
                 AndroidLocalMasterLifecycleIntentStorage(application,
                     AndroidLifecyclePrivateNamespace.training(slot, stopBinding = true)),
             ),
+            headCustody = trainingHeadCustody,
         )
     }
 

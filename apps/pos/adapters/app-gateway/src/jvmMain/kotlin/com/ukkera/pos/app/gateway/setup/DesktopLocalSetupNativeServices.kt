@@ -524,6 +524,56 @@ public class DesktopLocalSetupNativeServices(
             return authentication.get()?.takeIf { it.isCurrent() }
         }
 
+        override suspend fun fetchSelfRegistrationBranchInfo(): com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1? {
+            currentCoroutineContext().ensureActive()
+            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+            val res = captured.await().fetchSelfRegistrationBranchInfo() ?: return null
+            val bType = runCatching { com.ukkera.pos.app.setup.LocalBusinessType.valueOf(res.businessType) }
+                .getOrDefault(com.ukkera.pos.app.setup.LocalBusinessType.RETAIL)
+            return com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1(
+                branchName = res.branchName,
+                companyName = res.companyName,
+                businessType = bType,
+                currencyCode = res.currencyCode,
+            )
+        }
+
+        override suspend fun submitRemoteEmployeeRegistration(
+            requestId: DomainId,
+            displayName: String,
+            login: String,
+            password: CharArray,
+            requestedRole: com.ukkera.pos.app.setup.LocalEmployeeRolePreset,
+            requestedActions: Set<com.ukkera.pos.security.SecurityAction>,
+            sourceDeviceName: String,
+        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+            return try {
+                currentCoroutineContext().ensureActive()
+                if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+                val res = captured.await().submitSelfRegistration(
+                    requestId = requestId,
+                    displayName = displayName,
+                    login = login,
+                    password = password,
+                    requestedRole = requestedRole.name,
+                    requestedActions = requestedActions.map { it.name }.sorted(),
+                    sourceDeviceName = sourceDeviceName,
+                ) ?: return null
+                runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+
+        override suspend fun queryRemoteEmployeeRegistrationStatus(
+            requestId: DomainId,
+        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+            currentCoroutineContext().ensureActive()
+            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
+            val res = captured.await().querySelfRegistrationStatus(requestId) ?: return null
+            return runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+        }
+
         private inner class LanAuthentication(
             val actualGateway: LocalEndpointBranchGateway,
             private val journal: DesktopPairedDeviceClientCredentials,

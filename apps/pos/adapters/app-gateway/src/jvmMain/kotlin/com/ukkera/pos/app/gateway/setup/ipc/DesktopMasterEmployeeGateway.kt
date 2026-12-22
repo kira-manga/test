@@ -70,7 +70,7 @@ public class DesktopMasterEmployeeGateway internal constructor(
             val reply = request(null, "signIn", listOf(account, explicitDeviceMove), secret)
             val data = DesktopMasterEmployeeData.decode(checkNotNull(reply.payload)) as List<*>
             if (data.size == 1) return SignInResult.Rejected(data.single() as SignInFailure)
-            require(data.size == 10 || data.size == 12)
+            require(data.size == 10 || data.size == 12 || data.size == 13)
             return SignInResult.Authenticated(Session(checkNotNull(reply.session), data).also { active.value = it })
         } catch (cancelled: CancellationException) { disconnectTransport(); throw cancelled }
         catch (_: Exception) { disconnectTransport(); return SignInResult.Rejected(SignInFailure.UNAVAILABLE) }
@@ -231,6 +231,7 @@ public class DesktopMasterEmployeeGateway internal constructor(
         }
         private val catalogPort: LocalCompanyCatalogGateway = object : LocalCompanyCatalogGateway {
             override val configured: Boolean get() = isCurrent() && data[3] == true
+            override val supportsAutoSign: Boolean get() = isCurrent() && data.getOrNull(12) == true
             override val foodConfiguration: LocalFoodConfigurationGateway get() = foodPort
             override val returnRights: LocalReturnRightsPublicationGateway get() = rightsPort
             override val pricePolicies: LocalPricePolicyPublicationGateway get() = pricesPort
@@ -261,6 +262,10 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
                 finally { headSecret.fill('\u0000') }
+            override suspend fun autoApprove(review: LocalCompanyCatalogReview): LocalCompanyCatalogApprovalResult =
+                try { call("catalog.autoApprove", listOf(review.remoteCorrelation ?: error("Review does not belong to this console"))) as LocalCompanyCatalogApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
             override suspend fun completed(originalActionId: DomainId): LocalCompanyCatalogApprovalResult =
                 try { call("catalog.completed", listOf(originalActionId)) as LocalCompanyCatalogApprovalResult }
                 catch (cancelled: CancellationException) { throw cancelled }
