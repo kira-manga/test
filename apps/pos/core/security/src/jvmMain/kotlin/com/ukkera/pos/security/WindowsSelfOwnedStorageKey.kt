@@ -45,7 +45,7 @@ internal class WindowsSelfOwnedStorageKey private constructor(
         var encrypted: ByteArray? = null
         try {
             encrypted = crypt(handle, false, nonce, aad, plaintext)
-            requireCurrent()
+            requireStillCurrent()
             return WindowsOriginalAesGcmSealed(nonce.copyOf(), encrypted.copyOf())
         } finally { nonce.fill(0); encrypted?.fill(0) }
     }
@@ -53,7 +53,7 @@ internal class WindowsSelfOwnedStorageKey private constructor(
     @Synchronized fun open(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
         require(aad.size in 1..MAX_BYTES && nonce.size == 12 && ciphertext.size in 17..MAX_BYTES + 16)
         val plaintext = crypt(requireCurrent(), true, nonce, aad, ciphertext)
-        try { requireCurrent(); return plaintext }
+        try { requireStillCurrent(); return plaintext }
         catch (failure: Throwable) { plaintext.fill(0); throw failure }
     }
 
@@ -88,9 +88,14 @@ internal class WindowsSelfOwnedStorageKey private constructor(
         WindowsSelfOwnedSigningKey.requireService(target, serviceSid, accountSid)
         requireKey(checkNotNull(provider), handle, serviceSid, accountSid)
         verifyPossession(handle, binding, proof)
-        requireKey(checkNotNull(provider), handle, serviceSid, accountSid)
-        WindowsSelfOwnedSigningKey.requireService(target, serviceSid, accountSid)
         return handle
+    }
+
+    private fun requireStillCurrent() {
+        check(!closeStarted && key != null && provider != null) {
+            "Windows original storage lifetime is closed or unresolved"
+        }
+        WindowsSelfOwnedSigningKey.requireService(target, serviceSid, accountSid)
     }
 
     companion object {

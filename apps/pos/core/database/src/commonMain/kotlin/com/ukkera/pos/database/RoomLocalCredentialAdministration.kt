@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -35,16 +36,28 @@ internal class RoomLocalCredentialAdministration(
 
     private suspend fun provisionAccountOwned(requestId: DomainId, definition: LocalAccountProvisioning,
         password: CharArray?, nativeDispatch: NativeLocalEmployeeEnrollmentDispatch?): LocalCredentialAdministrationResult = bounded {
-        if (definition.policy.scope != scope || (password != null && password.size !in 4..1024)) return@bounded denied()
+        if (definition.policy.scope != scope || (password != null && password.size !in 4..1024)) {
+            PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "scope_or_pw", "requestId" to requestId.value))
+            return@bounded denied()
+        }
         val owned = password?.copyOf()
         try {
             val configuration = LocalAuthConfiguration(scope, definition.actorId, Revision(0), definition.login, definition.tokenPolicy)
             val requested = accountProvisioningRequest(requestId, definition, owned != null)
             val permit = (if (nativeDispatch != null) nativeDispatch.authorizeOriginal(requested)
-                else provisioning.authorize(requested)) ?: return@bounded denied()
+                else provisioning.authorize(requested)) ?: run {
+                PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "no_permit", "requestId" to requestId.value))
+                return@bounded denied()
+            }
             if ((nativeDispatch != null) != (permit.nativeEmployee != null) || permit.nativePolicy != null ||
-                permit.nativeDeviceAdmission != null) return@bounded denied()
-            if (permit.request != requested || !permit.isCurrent()) return@bounded denied()
+                permit.nativeDeviceAdmission != null) {
+                PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "permit_kind", "requestId" to requestId.value))
+                return@bounded denied()
+            }
+            if (permit.request != requested || !permit.isCurrent()) {
+                PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "permit_stale", "requestId" to requestId.value, "current" to permit.isCurrent().toString()))
+                return@bounded denied()
+            }
             val credential = if (owned != null) {
                 when (val result = passwords.create(owned, CredentialBinding(scope, definition.actorId, Revision(0)), pepper)) {
                     is PasswordHashingResult.Created -> result.record
@@ -54,18 +67,34 @@ internal class RoomLocalCredentialAdministration(
             writer {
                 var finalization: RoomLocalProvisioningFrame? = null
                 val applied = store.transaction { transaction ->
-                    if (!permit.isCurrent() || transaction.readAuthEvent(scope, requestId) != null ||
+                    if (!permit.isCurrent()) {
+                        PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "tx_permit_stale", "requestId" to requestId.value))
+                        return@transaction false
+                    }
+                    if (transaction.readAuthEvent(scope, requestId) != null ||
                         transaction.readProtectedAccount(scope, definition.actorId) != null ||
-                        transaction.resolveLogin(scope, definition.login) != null) return@transaction false
+                        transaction.resolveLogin(scope, definition.login) != null) {
+                        PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "tx_duplicate", "requestId" to requestId.value))
+                        return@transaction false
+                    }
                     val admissions = transaction.readAdmissions(scope).sortedBy { it.deviceId.value }
                     val admitted = admissions.filter { it.admitted }.map { it.deviceId }.toSet()
-                    if (admitted != definition.admittedDeviceIds) return@transaction false
+                    if (admitted != definition.admittedDeviceIds) {
+                        PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "tx_admitted_mismatch", "requestId" to requestId.value, "expected" to admitted.size.toString(), "actual" to definition.admittedDeviceIds.size.toString()))
+                        return@transaction false
+                    }
                     var count = 0
                     transaction.forEachAccount(scope) { count++ }
-                    if (count >= 4096) return@transaction false
+                    if (count >= 4096) {
+                        PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "tx_account_limit", "requestId" to requestId.value))
+                        return@transaction false
+                    }
                     val nativeFrame = permit.nativeEmployee?.let { transaction.bindOriginalEmployeeFrame(it) }
                     val now = observe().moment
-                    if (!configuration.tokens.canStartAt(now)) return@transaction false
+                    if (!configuration.tokens.canStartAt(now)) {
+                        PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "tx_token_clock", "requestId" to requestId.value, "nowMs" to now.elapsedMillis.toString()))
+                        return@transaction false
+                    }
                     val seed = RuntimeEmployeeCreationSeed.companyHead(requested, definition, credential, now, admissions)
                     val account = seed.account
                     val event = seed.event

@@ -1247,7 +1247,10 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun busy(): LocalCredentialAdministrationResult = LocalCredentialAdministrationResult.Busy
         override suspend fun perform(): LocalCredentialAdministrationResult {
             check(ownsEmployeeEnrollment(value) && value.permitsProvisioning)
-            if (!value.bridge.matchesRetained(value.requested, requestId, definition, password != null)) return LocalCredentialAdministrationResult.Denied
+            if (!value.bridge.matchesRetained(value.requested, requestId, definition, password != null)) {
+                PosDiag.warn("master.service", "employee_provision_matches_retained_failed", fields = mapOf("requestId" to requestId.value))
+                return LocalCredentialAdministrationResult.Denied
+            }
             // Irreversible native original dispatch is forced/read back BEFORE endpoint password/hash effects.
             val dispatch = value.bridge.native.beginAccountProvisioning(value.requested.request)
             val endpoint = checkNotNull(composition?.endpoint)

@@ -7,6 +7,7 @@ import com.ukkera.pos.app.LocalEnrollmentUiGateway
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.database.LocalMasterEnrollmentClient
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalCredentialAdministrationResult
 import com.ukkera.pos.security.LocalLoginIdentifier
@@ -130,39 +131,72 @@ public class LocalEndpointEnrollmentGateway private constructor(
                     return@snapshot lookupOwned(before, existing) // NEVER resend a retained password operation
                 }
                 if (before.administrations.any { it.command.requestId == requestId } ||
-                    before.employeeCreations.any { it.original.requestId == requestId })
+                    before.employeeCreations.any { it.original.requestId == requestId }) {
+                    PosDiag.warn("gateway.enroll", "unresolved_duplicate_id", fields = mapOf("requestId" to requestId.value))
                     return@snapshot LocalEnrollmentResult.Unresolved
-                if (before.enrollments.any { it.outcome == StoredEnrollmentOutcomeV1.PENDING }) return@snapshot LocalEnrollmentResult.Unresolved
-                if (before.enrollments.size >= MAX_CLIENT_ENROLLMENTS)
+                }
+                if (before.enrollments.any { it.outcome == StoredEnrollmentOutcomeV1.PENDING }) {
+                    PosDiag.warn("gateway.enroll", "unresolved_prior_pending", fields = mapOf("requestId" to requestId.value, "count" to before.enrollments.size.toString()))
+                    return@snapshot LocalEnrollmentResult.Unresolved
+                }
+                if (before.enrollments.size >= MAX_CLIENT_ENROLLMENTS) {
+                    PosDiag.warn("gateway.enroll", "rejected_capacity", fields = mapOf("requestId" to requestId.value))
                     return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.RETRY_LATER)
+                }
                 val publication = currentAtomicPublication()
                 val enrollment = (if (publications == null) currentEnrollment() else publication?.enrollment)
-                    ?: return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.UNAVAILABLE)
+                    ?: run {
+                        PosDiag.warn("gateway.enroll", "rejected_no_enrollment", fields = mapOf("requestId" to requestId.value))
+                        return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.UNAVAILABLE)
+                    }
                 val offering = (if (publications == null) currentOffering() else publication?.offering)
-                    ?: return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.NOT_CONFIGURED)
+                    ?: run {
+                        PosDiag.warn("gateway.enroll", "rejected_no_offering", fields = mapOf("requestId" to requestId.value))
+                        return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.NOT_CONFIGURED)
+                    }
                 val definition = offering.definitions.prepare(requestId, login)
-                    ?: return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED)
+                    ?: run {
+                        PosDiag.warn("gateway.enroll", "rejected_prepare_null", fields = mapOf("requestId" to requestId.value))
+                        return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED)
+                    }
                 if (definition.login != login || definition.policy.scope != credentials.owner.scope ||
-                    credentials.owner.deviceId !in definition.admittedDeviceIds)
+                    credentials.owner.deviceId !in definition.admittedDeviceIds) {
+                    PosDiag.warn("gateway.enroll", "rejected_def_mismatch", fields = mapOf("requestId" to requestId.value))
                     return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.INVALID_INPUT)
+                }
                 val entry = try { StoredClientEnrollmentV1.capture(requestId, definition).also { it.validate(credentials.owner) } }
-                catch (_: IllegalArgumentException) { return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.INVALID_INPUT) }
-                if (!stillSelected(publication, offering, enrollment))
+                catch (e: IllegalArgumentException) {
+                    PosDiag.warn("gateway.enroll", "rejected_capture_invalid", error = e, fields = mapOf("requestId" to requestId.value))
+                    return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.INVALID_INPUT)
+                }
+                if (!stillSelected(publication, offering, enrollment)) {
+                    PosDiag.warn("gateway.enroll", "rejected_deselected_before_durable", fields = mapOf("requestId" to requestId.value))
                     return@snapshot LocalEnrollmentResult.Rejected(LocalServiceProblem.UNAVAILABLE)
+                }
                 val pending = before.next(enrollments = before.enrollments + entry)
-                if (!durable(before, pending)) return@snapshot LocalEnrollmentResult.Unresolved
-                if (!stillSelected(publication, offering, enrollment)) return@snapshot LocalEnrollmentResult.Unresolved
+                if (!durable(before, pending)) {
+                    PosDiag.warn("gateway.enroll", "unresolved_durable_failed", fields = mapOf("requestId" to requestId.value))
+                    return@snapshot LocalEnrollmentResult.Unresolved
+                }
+                if (!stillSelected(publication, offering, enrollment)) {
+                    PosDiag.warn("gateway.enroll", "unresolved_deselected_after_durable", fields = mapOf("requestId" to requestId.value))
+                    return@snapshot LocalEnrollmentResult.Unresolved
+                }
                 when (val result = enrollment.client.provisionAccount(requestId, entry.definition(), owned)) {
                     is LocalCredentialAdministrationResult.Applied -> {
                         retainOutcome(pending, entry.copy(outcome = StoredEnrollmentOutcomeV1.APPLIED, eventId = result.eventId))
                         LocalEnrollmentResult.Created // a failed client receipt cannot undo known committed administration
                     }
                     LocalCredentialAdministrationResult.Denied -> {
-                        if (retainOutcome(pending, entry.copy(outcome = StoredEnrollmentOutcomeV1.REJECTED)))
-                            LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED) else LocalEnrollmentResult.Unresolved
+                        val retained = retainOutcome(pending, entry.copy(outcome = StoredEnrollmentOutcomeV1.REJECTED))
+                        PosDiag.warn("gateway.enroll", "provision_denied", fields = mapOf("requestId" to requestId.value, "retainedRejected" to retained.toString()))
+                        if (retained) LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED) else LocalEnrollmentResult.Unresolved
                     }
                     LocalCredentialAdministrationResult.Busy, LocalCredentialAdministrationResult.Unavailable,
-                    LocalCredentialAdministrationResult.StorageUncertain -> LocalEnrollmentResult.Unresolved
+                    LocalCredentialAdministrationResult.StorageUncertain -> {
+                        PosDiag.warn("gateway.enroll", "provision_unresolved", fields = mapOf("requestId" to requestId.value, "result" to result::class.simpleName.orEmpty()))
+                        LocalEnrollmentResult.Unresolved
+                    }
                 }
             }
         } }
@@ -239,7 +273,10 @@ public class LocalEndpointEnrollmentGateway private constructor(
             val job = work.launch {
                 val result = try { block() }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalEnrollmentResult.Unresolved }
+                catch (e: Exception) {
+                    PosDiag.warn("gateway.enroll", "owned_call_exception", error = e)
+                    LocalEnrollmentResult.Unresolved
+                }
                 replies.trySend(result)
             }
             started = true

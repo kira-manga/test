@@ -42,18 +42,15 @@ public class WindowsDpapiSecureIdentityStore private constructor(
     private val accountSid: ByteArray,
     private val directoryIdentity: WindowsDirectoryIdentity,
 ) : JvmSecureIdentityStore {
-    /**
-     * Tracks SHA-256 digests of ciphertext bytes already durably settled by `RegFlushKey` in this
-     * process so repeated reads of unchanged committed values do not trigger 150-300ms full-hive
-     * `NTUSER.DAT` disk flushes on every Room AES/HMAC key lookup. Any first read, changed bytes,
-     * write, or delete still executes `RegFlushKey`.
-     */
-    private val flushedCiphertextDigests = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    private val directoryKey: String =
+        "${directoryIdentity.volumeSerialNumber}:${directoryIdentity.fileIndexHigh}:${directoryIdentity.fileIndexLow}"
+
+    private fun cacheKey(valueName: String): String = "$directoryKey|$valueName"
 
     override fun read(namespace: String): ByteArray? {
         val target = WindowsIdentityNamespace.create(namespace)
-        return withNamespace(target) {
-            withRegistryKey { key -> readCommitted(key, target) }
+        return withNamespace(target, validateAfter = false) {
+            withRegistryKey(validateAfter = false) { key -> readCommitted(key, target) }
         }
     }
 
@@ -62,9 +59,10 @@ public class WindowsDpapiSecureIdentityStore private constructor(
         val snapshot = value.copyOf()
         try {
             val target = WindowsIdentityNamespace.create(namespace)
-            return withNamespace(target) {
-                withRegistryKey { key ->
+            return withNamespace(target, validateAfter = true) {
+                withRegistryKey(validateAfter = true) { key ->
                     readCommitted(key, target)?.let { return@withRegistryKey it }
+                    verifiedRegistryKeys.remove(directoryKey)
                     writeNewValue(key, target, snapshot)
                 }
             }
@@ -75,10 +73,14 @@ public class WindowsDpapiSecureIdentityStore private constructor(
 
     override fun delete(namespace: String): Boolean {
         val target = WindowsIdentityNamespace.create(namespace)
-        return withNamespace(target) {
-            withRegistryKey { key ->
-                flushedCiphertextDigests.remove(target.valueName)
-                WindowsSecureIdentityNative.deleteRegistryValue(key, target.valueName)
+        return withNamespace(target, validateAfter = true) {
+            withRegistryKey(validateAfter = true) { key ->
+                val hadFlushed = flushedCiphertextDigests.remove(cacheKey(target.valueName)) != null
+                verifiedRegistryKeys.remove(directoryKey)
+                val settleAbsent = hadFlushed || !absentDeleteSettled.get()
+                val deleted = WindowsSecureIdentityNative.deleteRegistryValue(key, target.valueName, settleAbsent)
+                if (!deleted && settleAbsent) absentDeleteSettled.set(true)
+                deleted
             }
         }
     }
@@ -88,58 +90,78 @@ public class WindowsDpapiSecureIdentityStore private constructor(
     /** Local callers share bounded monitors, including independently opened stores.
      * The exclusive native handle still excludes other processes; a foreign/uncertain
      * handle is refused, never retried or treated as ownership. Lock files are permanent. */
-    private fun <T> withNamespace(target: WindowsIdentityNamespace, work: () -> T): T =
+    private fun <T> withNamespace(target: WindowsIdentityNamespace, validateAfter: Boolean, work: () -> T): T =
         synchronized(namespaceMonitors[(target.valueName.hashCode() and Int.MAX_VALUE) % namespaceMonitors.size]) {
+            val lockCacheKey = cacheKey(target.lockName)
+            val lockWasKnown = knownLockFiles.contains(lockCacheKey)
             val handle = WindowsSecureIdentityNative.openNamespaceLock(
                 targetPath(target.lockName), accountSid)
             WindowsSecureIdentityNative.useHandle(handle) { opened ->
                 validateRegularFile(opened, singleLink = true)
-                validateStoreDirectory()
-                ensureNoLegacyFileValues()
-                work().also { validateStoreDirectory() }
+                if (!lockWasKnown) {
+                    verifiedLockRoots.remove(directoryKey)
+                    knownLockFiles.add(lockCacheKey)
+                }
+                val dirWriteTime = validateStoreDirectory()
+                ensureNoLegacyFileValues(dirWriteTime, forceScan = !lockWasKnown)
+                work().also { if (validateAfter) validateStoreDirectory() }
             }
         }
 
-    private fun <T> withRegistryKey(work: (Pointer) -> T): T {
+    private fun <T> withRegistryKey(validateAfter: Boolean, work: (Pointer) -> T): T {
         val handle = WindowsSecureIdentityNative.openRegistryKey(accountSid)
         return WindowsSecureIdentityNative.useRegistryKey(handle) { opened ->
-            WindowsSecureIdentityNative.validateRegistryKey(opened, accountSid)
+            WindowsSecureIdentityNative.validateRegistryKey(
+                opened, accountSid, directoryKey, forceEnumerate = validateAfter,
+            )
             work(opened).also {
-                WindowsSecureIdentityNative.validateRegistryKey(opened, accountSid)
-                WindowsSecureIdentityNative.requireRegistryPathNotLinked()
+                if (validateAfter) {
+                    WindowsSecureIdentityNative.validateRegistryKey(
+                        opened, accountSid, directoryKey, forceEnumerate = true,
+                    )
+                    WindowsSecureIdentityNative.requireRegistryPathNotLinked()
+                }
             }
         }
     }
 
-    private fun validateStoreDirectory() {
+    private fun validateStoreDirectory(): Long {
         val handle = WindowsSecureIdentityNative.openDirectory(directory,
             WindowsSecureIdentityNative.FILE_READ_ATTRIBUTES or WindowsSecureIdentityNative.READ_CONTROL)
-        WindowsSecureIdentityNative.useHandle(handle) { opened ->
-            val actual = WindowsSecureIdentityNative.validateDirectoryHandle(opened, accountSid)
+        return WindowsSecureIdentityNative.useHandle(handle) { opened ->
+            val (actual, lastWriteTime) = WindowsSecureIdentityNative.validateDirectoryHandleWithWriteTime(
+                opened, accountSid,
+            )
             WindowsSecureIdentityNative.requirePrivateAcl(opened, accountSid)
             check(actual == directoryIdentity) { "Windows identity store directory was replaced" }
+            lastWriteTime
         }
     }
 
-    private fun ensureNoLegacyFileValues() {
+    private fun ensureNoLegacyFileValues(dirLastWriteTime: Long? = null, forceScan: Boolean = false) {
+        if (!forceScan && dirLastWriteTime != null && verifiedLockRoots[directoryKey] == dirLastWriteTime) {
+            return
+        }
         val found = WindowsSecureIdentityNative.legacyFileValues(directoryNative)
         check(found == 0) { "Windows identity store contains an unadopted legacy file value" }
+        if (dirLastWriteTime != null) verifiedLockRoots[directoryKey] = dirLastWriteTime
     }
 
     private fun readCommitted(key: Pointer, target: WindowsIdentityNamespace): ByteArray? {
         val stored = WindowsSecureIdentityNative.readRegistryValue(key, target.valueName)
         return try {
+            val digestKey = cacheKey(target.valueName)
             if (stored == null) {
-                flushedCiphertextDigests.remove(target.valueName)
+                flushedCiphertextDigests.remove(digestKey)
                 return null
             }
             val digest = MessageDigest.getInstance("SHA-256").digest(stored)
-            val alreadyFlushed = flushedCiphertextDigests[target.valueName]
+            val alreadyFlushed = flushedCiphertextDigests[digestKey]
             if (alreadyFlushed == null || !MessageDigest.isEqual(alreadyFlushed, digest)) {
                 // First observation in this process or updated ciphertext: settle persistence
                 // before exposing SDK/custody material in case a prior writer crashed pre-flush.
                 WindowsSecureIdentityNative.flushRegistryKey(key)
-                flushedCiphertextDigests[target.valueName] = digest
+                flushedCiphertextDigests[digestKey] = digest
             }
             decodeStored(stored, target)
         } finally {
@@ -177,7 +199,8 @@ public class WindowsDpapiSecureIdentityStore private constructor(
                         winner.fill(0)
                         error("Windows identity creation readback differs")
                     }
-                    flushedCiphertextDigests[target.valueName] = MessageDigest.getInstance("SHA-256").digest(readback)
+                    flushedCiphertextDigests[cacheKey(target.valueName)] =
+                        MessageDigest.getInstance("SHA-256").digest(readback)
                     return winner
                 } finally {
                     readback.fill(0)
@@ -268,9 +291,9 @@ public class WindowsDpapiSecureIdentityStore private constructor(
             val identity = WindowsSecureIdentityNative.directoryIdentity(directory, accountSid)
             val store = WindowsDpapiSecureIdentityStore(directory, windowsNativePath(directory),
                 accountSid, identity)
-            store.validateStoreDirectory()
-            store.ensureNoLegacyFileValues()
-            store.withRegistryKey { }
+            val dirWriteTime = store.validateStoreDirectory()
+            store.ensureNoLegacyFileValues(dirWriteTime, forceScan = true)
+            store.withRegistryKey(validateAfter = true) { }
             return store
         }
 
@@ -278,6 +301,19 @@ public class WindowsDpapiSecureIdentityStore private constructor(
         // collisions only serialize extra local work; all native checks still run.
         private val namespaceMonitors = Array(64) { Any() }
         private val STORE_PATH = listOf("Ukkera", "POS", "secure-identity-v1")
+
+        /**
+         * Process-wide SHA-256 digests of ciphertext bytes already durably settled by `RegFlushKey`,
+         * keyed by `"$directoryKey|$valueName"`. Shared across independently opened store instances
+         * in the same process so reopening `WindowsDesktopOriginalOs` does not re-trigger 400-700ms
+         * full-hive `RegFlushKey` calls on every read of unchanged values. Any write, delete, or
+         * changed ciphertext still executes `RegFlushKey`.
+         */
+        private val flushedCiphertextDigests = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+        private val verifiedLockRoots = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        private val knownLockFiles = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val absentDeleteSettled = java.util.concurrent.atomic.AtomicBoolean(false)
+        internal val verifiedRegistryKeys = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
     }
 }
 
@@ -582,7 +618,14 @@ private object WindowsSecureIdentityNative {
         handle: Pointer,
         accountSid: ByteArray,
         allowOsServiceProfileParentOwner: Boolean = false,
-    ): WindowsDirectoryIdentity {
+    ): WindowsDirectoryIdentity =
+        validateDirectoryHandleWithWriteTime(handle, accountSid, allowOsServiceProfileParentOwner).first
+
+    fun validateDirectoryHandleWithWriteTime(
+        handle: Pointer,
+        accountSid: ByteArray,
+        allowOsServiceProfileParentOwner: Boolean = false,
+    ): Pair<WindowsDirectoryIdentity, Long> {
         val information = WindowsByHandleFileInformation()
         check(kernel.GetFileInformationByHandle(handle, information) != 0) {
             "Windows identity directory information failed (${Native.getLastError()})"
@@ -605,8 +648,10 @@ private object WindowsSecureIdentityNative {
             "Windows identity storage directory identity is unavailable"
         }
         requireOwner(handle, accountSid, allowOsServiceProfileParentOwner = allowOsServiceProfileParentOwner)
+        val lastWriteTime = (information.ftLastWriteTime.high.toLong() shl 32) or
+            (information.ftLastWriteTime.low.toLong() and 0xffff_ffffL)
         return WindowsDirectoryIdentity(information.dwVolumeSerialNumber,
-            information.nFileIndexHigh, information.nFileIndexLow)
+            information.nFileIndexHigh, information.nFileIndexLow) to lastWriteTime
     }
 
     fun validateRegularHandle(handle: Pointer, singleLink: Boolean) {
@@ -890,16 +935,23 @@ private object WindowsSecureIdentityNative {
         }
     }
 
-    fun validateRegistryKey(handle: Pointer, accountSid: ByteArray) {
+    fun validateRegistryKey(
+        handle: Pointer,
+        accountSid: ByteArray,
+        directoryKey: String,
+        forceEnumerate: Boolean,
+    ) {
         requirePrivateRegistryAcl(handle, accountSid)
         val className = Memory(MAX_REGISTRY_KEY_CLASS_CHARS * 2L)
         val classLength = IntByReference(MAX_REGISTRY_KEY_CLASS_CHARS)
         val subkeys = IntByReference()
         val values = IntByReference()
         val maxValueName = IntByReference()
+        val lastWriteTimeMem = Memory(8)
+        val lastWriteTime: Long
         try {
             val status = advapi.RegQueryInfoKeyW(handle, className, classLength, null,
-                subkeys, null, null, values, maxValueName, null, null, null)
+                subkeys, null, null, values, maxValueName, null, null, lastWriteTimeMem)
             check(status == 0) { "Windows identity registry key information failed ($status)" }
             check(subkeys.value == 0) { "Windows identity registry key contains subkeys" }
             check(classLength.value == 0) { "Windows identity registry key has an unexpected class" }
@@ -909,9 +961,17 @@ private object WindowsSecureIdentityNative {
             check(maxValueName.value in 0..VALUE_NAME_HEX_LENGTH) {
                 "Windows identity registry key contains an unexpected value name"
             }
+            lastWriteTime = lastWriteTimeMem.getLong(0)
         } finally {
             className.clear()
             className.close()
+            lastWriteTimeMem.clear()
+            lastWriteTimeMem.close()
+        }
+
+        val snapshotKey = lastWriteTime to values.value
+        if (!forceEnumerate && WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] == snapshotKey) {
+            return
         }
 
         val name = Memory(MAX_REGISTRY_VALUE_NAME_CHARS * 2L)
@@ -942,6 +1002,7 @@ private object WindowsSecureIdentityNative {
             check(index == values.value) {
                 "Windows identity registry values changed during enumeration"
             }
+            WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] = snapshotKey
         } finally {
             name.clear()
             name.close()
@@ -1004,11 +1065,11 @@ private object WindowsSecureIdentityNative {
         }
     }
 
-    fun deleteRegistryValue(handle: Pointer, valueName: String): Boolean {
+    fun deleteRegistryValue(handle: Pointer, valueName: String, settleAbsent: Boolean = true): Boolean {
         val status = advapi.RegDeleteValueW(handle, WString(valueName))
         if (status == ERROR_FILE_NOT_FOUND) {
-            // Also settle an earlier deletion whose flush failed before this retry.
-            flushRegistryKey(handle)
+            // Settle any earlier deletion whose flush failed before this retry (at least once per process).
+            if (settleAbsent) flushRegistryKey(handle)
             val unexpected = readRegistryValue(handle, valueName)
             if (unexpected != null) {
                 unexpected.fill(0)

@@ -618,36 +618,35 @@ public class LocalSetupCoordinator(
                             }
                             val cohostReopenMark = TimeSource.Monotonic.markNow()
                             if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
-                                // Enroll the first local client journal, then cleanly reopen into the
-                                // operational existing-only target so Register + LAN Pairing work immediately.
-                                beforeClientHosting()
-                                val firstAction = if (master.permitsFirstClientEnrollment()) {
-                                    LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT
-                                } else {
-                                    LocalOriginalClientJournalAction.REOPEN_EXISTING
-                                }
-                                attachOriginalClient(target, master, firstAction, automatic = false)
-                                if (continueWork() && target.localClient != null) {
-                                    openOriginalInstallation(keepPendingOwner = false)
-                                    if (continueWork()) {
-                                        val reopened = withSetupLock(gate) {
-                                            (native as? Target)?.takeIf {
-                                                !retiring &&
-                                                    view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
-                                                    it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
-                                                    it.localClient == null
-                                            }
+                                // Transition from the fresh-install target (`installedInThisLifetime = true`)
+                                // into the operational existing-only target FIRST, then enroll the cohost
+                                // client & physical journals ONCE directly on that operational target.
+                                // This preserves every existing-only & `!installedInThisLifetime` invariant
+                                // while avoiding an entire redundant ~15-journal close + reopen cycle.
+                                openOriginalInstallation(keepPendingOwner = false)
+                                if (continueWork()) {
+                                    val reopened = withSetupLock(gate) {
+                                        (native as? Target)?.takeIf {
+                                            !retiring &&
+                                                view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                                                it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                                                it.localClient == null
                                         }
-                                        val reopenedMaster = reopened?.master
-                                        if (reopened != null && reopenedMaster != null) {
-                                            beforeClientHosting()
-                                            attachOriginalClient(
-                                                reopened,
-                                                reopenedMaster,
-                                                LocalOriginalClientJournalAction.REOPEN_EXISTING,
-                                                automatic = false,
-                                            )
+                                    }
+                                    val reopenedMaster = reopened?.master
+                                    if (reopened != null && reopenedMaster != null) {
+                                        beforeClientHosting()
+                                        val action = if (reopenedMaster.permitsFirstClientEnrollment()) {
+                                            LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT
+                                        } else {
+                                            LocalOriginalClientJournalAction.REOPEN_EXISTING
                                         }
+                                        attachOriginalClient(
+                                            reopened,
+                                            reopenedMaster,
+                                            action,
+                                            automatic = false,
+                                        )
                                     }
                                 }
                             }
@@ -1277,7 +1276,7 @@ public class LocalSetupCoordinator(
                     }
                 }
                 employeeSetupIntents.markPasswordAttempt(identity)
-                when (client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
+                when (val enrollResult = client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
                     LocalEnrollmentResult.Created -> {
                         // Connect cohost employee intent journal when available (same-device Master+Register).
                         // Remote paired clients maintain their own client intent journal, and Master-only
@@ -1338,7 +1337,14 @@ public class LocalSetupCoordinator(
                             }
                             publishLocked()
                         }
-                        PosDiag.info("setup.self_reg", "rejected_by_master", fields = mapOf("requestId" to requestId.value))
+                        PosDiag.warn(
+                            "setup.self_reg",
+                            "rejected_by_master",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "problem" to enrollResult.problem.name,
+                            ),
+                        )
                     }
                     LocalEnrollmentResult.Unresolved -> {
                         PosDiag.warn("setup.self_reg", "approve_unresolved", fields = mapOf("requestId" to requestId.value))
