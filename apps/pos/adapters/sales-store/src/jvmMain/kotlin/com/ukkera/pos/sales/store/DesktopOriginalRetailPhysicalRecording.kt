@@ -232,14 +232,14 @@ private class DesktopMasterPhysicalNamespace(
             if (enroll) { create(catalogue, installation); create(role, catalogue) }
             else { hold(catalogue); hold(role) }
             val leaves = listOf("anchor", "catalogue") + (0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES).map(::desktopSlotName)
-            when {
-                enroll -> leaves.forEach { create(role.resolve(it), role) }
-                windows -> leaves.forEach { hold(role.resolve(it)) }
-                else -> holdExistingPosixLeaves(role, leaves)
+            if (enroll) {
+                createLeaves(role, leaves)
+            } else {
+                holdExistingLeaves(role, leaves)
             }
             requireEntries(catalogue, setOf(owner.role.name.lowercase()))
             requireEntries(role, leaves.toSet())
-            if (enroll) leaves.forEach { requireEntries(role.resolve(it), emptySet()) }
+            if (enroll) requireEmptyLeaves(role, leaves)
         }
         requireEntries(installation, owners.map { it.catalogueId.value }.toSet())
         // The physical key is never replaced. Enrollment creates it only after the installation
@@ -258,7 +258,28 @@ private class DesktopMasterPhysicalNamespace(
             }
         }
         if (!windows && !enroll && verifyCensusThroughOpenRole(role, namesByDirectory)) return
-        for ((name, names) in namesByDirectory) requireEntries(role.resolve(name), names)
+        verifyCensusBatch(role, namesByDirectory)
+    }
+
+    /**
+     * Synchronous cut verification for all 130 leaf directories in one O(N) pass:
+     * validates the complete namespace before and after the scan, while verifying the role
+     * directory and each leaf stamp before and after reading that leaf's exact entries.
+     */
+    private fun verifyCensusBatch(role: Path, namesByDirectory: Map<String, Set<String>>) {
+        requireCurrent()
+        val roleStamp = checkNotNull(stamps[role])
+        for ((name, expected) in namesByDirectory) {
+            check(!closing && !Thread.currentThread().isInterrupted && stillOwned() &&
+                (!enroll || original.permitsFirstEnrollment()))
+            check(roleStamp.matches(role))
+            val path = role.resolve(name)
+            val stamp = checkNotNull(stamps[path])
+            check(stamp.matches(path))
+            Files.newDirectoryStream(path).use { entries -> requireExactEntries(entries, expected) }
+            check(stamp.matches(path))
+        }
+        requireCurrent()
     }
 
     /** Bind each exact filename census to an already observed directory, relative to the
@@ -402,17 +423,54 @@ private class DesktopMasterPhysicalNamespace(
         requireCurrent()
     }
 
-    /** Existing directories only. No catalogue file or key is opened until the complete
-     * namespace is reobserved. Each selected leaf and its direct parent are checked during
+    /** Existing directories only (Windows & POSIX). No catalogue file or key is opened until the
+     * complete namespace is reobserved. Each selected leaf and its direct parent are checked during
      * the batch as well. The complete set must match at the end of this synchronous cut. */
-    private fun holdExistingPosixLeaves(role: Path, leaves: List<String>) {
+    private fun holdExistingLeaves(role: Path, leaves: List<String>) {
         requireCurrent()
         val parentStamp = checkNotNull(stamps[role])
         for (name in leaves) {
+            check(!closing && !Thread.currentThread().isInterrupted && stillOwned())
             check(parentStamp.matches(role))
             val leaf = role.resolve(name)
             holdDirectory(leaf, parentDirectory = false)
             check(checkNotNull(stamps[leaf]).matches(leaf))
+        }
+        requireCurrent()
+    }
+
+    /** Exclusive enrollment of all 130 leaf directories in one O(N) bracketed cut: verifies the
+     * full namespace before and after, and checks the parent + new leaf stamp on every step. */
+    private fun createLeaves(role: Path, leaves: List<String>) {
+        requireCurrent()
+        val parentStamp = checkNotNull(stamps[role])
+        for (name in leaves) {
+            check(!closing && !Thread.currentThread().isInterrupted && stillOwned() &&
+                original.permitsFirstEnrollment())
+            check(parentStamp.matches(role))
+            val leaf = role.resolve(name)
+            check(enroll && leaf.parent == role && role in stamps && absent(leaf))
+            if (windows) Files.createDirectory(leaf) else Files.createDirectory(leaf, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
+            holdDirectory(leaf, parentDirectory = false)
+            force(leaf)
+            force(role)
+        }
+        requireCurrent()
+    }
+
+    /** Verifies all newly enrolled leaf directories are empty in one O(N) bracketed cut. */
+    private fun requireEmptyLeaves(role: Path, leaves: List<String>) {
+        requireCurrent()
+        val parentStamp = checkNotNull(stamps[role])
+        for (name in leaves) {
+            check(!closing && !Thread.currentThread().isInterrupted && stillOwned() &&
+                original.permitsFirstEnrollment())
+            check(parentStamp.matches(role))
+            val leaf = role.resolve(name)
+            val leafStamp = checkNotNull(stamps[leaf])
+            check(leafStamp.matches(leaf))
+            Files.newDirectoryStream(leaf).use { entries -> requireExactEntries(entries, emptySet()) }
+            check(leafStamp.matches(leaf))
         }
         requireCurrent()
     }

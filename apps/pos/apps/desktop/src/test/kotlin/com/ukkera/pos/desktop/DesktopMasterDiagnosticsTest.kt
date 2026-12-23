@@ -41,6 +41,14 @@ class DesktopMasterDiagnosticsTest {
         assertTrue(diag.checks.any { it.category == MasterDiagnosticCategory.FIREWALL_PUBLIC_NETWORK && it.severity == MasterDiagnosticSeverity.WARNING })
         assertNotNull(diag.repairCommand)
         assertTrue(diag.repairCommand!!.contains("Start-Service"))
+
+        val runningUnreachable = DesktopMasterDiagnostics.buildWindowsDiagnostics(
+            serviceName = "UkkeraPOSTestMaster",
+            serviceState = DesktopMasterDiagnostics.WindowsServiceState.RUNNING,
+            publicNetworkDetected = false,
+        )
+        assertEquals(MasterDiagnosticFixKind.START_SERVICE, runningUnreachable.primaryFix)
+        assertTrue(runningUnreachable.checks.any { it.category == MasterDiagnosticCategory.SOCKET_UNREACHABLE })
     }
 
     @Test

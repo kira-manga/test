@@ -11,6 +11,7 @@ import com.sun.jna.ptr.PointerByReference
 import com.sun.jna.win32.StdCallLibrary
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcConnection
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcEndpoint
+import com.ukkera.pos.diagnostics.PosDiag
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -313,19 +314,31 @@ internal object DesktopSetupWindowsPipe {
         private fun create(first: Boolean): PipeHandle {
             val mode = PIPE_ACCESS_DUPLEX or FILE_FLAG_OVERLAPPED or (if (first) FILE_FLAG_FIRST_PIPE_INSTANCE else 0)
             var lastErr = 0
-            val maxAttempts = if (first) 10 else 1
+            // Allow up to 10s (40 x 250ms) on FIRST_PIPE_INSTANCE so a rapid Windows SCM service
+            // restart never fails with ERROR_ACCESS_DENIED (5) while a prior UI client handle drains.
+            val maxAttempts = if (first) 40 else 1
             for (attempt in 1..maxAttempts) {
                 val raw = Win.kernel.CreateNamedPipeW(WString(name), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
                 if (!invalid(raw)) return PipeHandle(raw!!)
                 lastErr = Native.getLastError()
-                // ERROR_ACCESS_DENIED (5) on FIRST_PIPE_INSTANCE can occur briefly while a
-                // previous service process or UI client handle finishes closing during restart.
                 if (first && lastErr == 5 && attempt < maxAttempts) {
+                    if (attempt == 1 || attempt % 8 == 0) {
+                        PosDiag.warn(
+                            component = "win.pipe",
+                            event = "first_instance_retry",
+                            fields = mapOf("attempt" to attempt.toString(), "win32" to lastErr.toString()),
+                        )
+                    }
                     try { Thread.sleep(250L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
                 } else {
                     break
                 }
             }
+            PosDiag.error(
+                component = "win.pipe",
+                event = "create_pipe_failed",
+                fields = mapOf("first" to first.toString(), "win32" to lastErr.toString()),
+            )
             throw IOException("Cannot own the setup console pipe ($lastErr)")
         }
 

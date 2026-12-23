@@ -10,6 +10,7 @@ import com.ukkera.pos.app.setup.LocalSetupLanInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.LocalSetupPolicyTransferV1
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalAccountProvisioning
@@ -124,7 +125,8 @@ public class DesktopRemoteSetupController private constructor(
                     }
                     try {
                         if (live.value) runInterruptible { DesktopSetupIpcWire.write(output, next.frame) }
-                    } catch (_: Throwable) {
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("desktop.ipc.client", "writer_failed", error = failure)
                         disconnect()
                         break
                     } finally {
@@ -156,7 +158,12 @@ public class DesktopRemoteSetupController private constructor(
                         else -> Unit
                     }
                 }
-            } catch (_: Throwable) { disconnect() }
+            } catch (failure: Throwable) {
+                if (live.value) {
+                    PosDiag.warn("desktop.ipc.client", "reader_disconnected", error = failure)
+                }
+                disconnect()
+            }
         }
     }
 

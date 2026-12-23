@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -42,22 +43,59 @@ internal class RoomSelfOwnedEmployeeEnrollments(
             definition.actorId != owner.originalRecord.record.allocation.coordinates.firstActorId)
         val requested = store.transaction { transaction ->
             val scope = owner.originalScope; val actor = definition.actorId
-            if (transaction.readAuthEvent(scope, requestId) != null || transaction.readProtectedAccount(scope, actor) != null ||
-                transaction.readPolicy(scope, actor) != null || transaction.readAuthConfiguration(scope, actor) != null ||
-                transaction.resolveLogin(scope, definition.login) != null) transaction.refuse()
+            fun refuseWithDiag(check: String): Nothing {
+                PosDiag.warn(
+                    component = "db.employee_enroll",
+                    event = "prepare_refused",
+                    fields = mapOf("check" to check, "requestId" to requestId.value),
+                )
+                transaction.refuse()
+            }
+            if (transaction.readAuthEvent(scope, requestId) != null) refuseWithDiag("existing_auth_event")
+            if (transaction.readProtectedAccount(scope, actor) != null) refuseWithDiag("existing_account")
+            if (transaction.readPolicy(scope, actor) != null) refuseWithDiag("existing_policy")
+            if (transaction.readAuthConfiguration(scope, actor) != null) refuseWithDiag("existing_auth_config")
+            if (transaction.resolveLogin(scope, definition.login) != null) refuseWithDiag("duplicate_login")
             val admissions = transaction.readAdmissions(scope).sortedBy { it.deviceId.value }
-            if (admissions.filter { it.admitted }.map { it.deviceId }.toSet() != definition.admittedDeviceIds) transaction.refuse()
+            val admittedSet = admissions.filter { it.admitted }.map { it.deviceId }.toSet()
+            if (admittedSet != definition.admittedDeviceIds) {
+                PosDiag.warn(
+                    component = "db.employee_enroll",
+                    event = "prepare_refused",
+                    fields = mapOf(
+                        "check" to "admitted_devices_mismatch",
+                        "expectedCount" to admittedSet.size.toString(),
+                        "suppliedCount" to definition.admittedDeviceIds.size.toString(),
+                    ),
+                )
+                transaction.refuse()
+            }
             val dimensions = listOf<ThrottleDimension>(ThrottleDimension.Account) + admissions.map { ThrottleDimension.Device(it.deviceId) }
-            for (dimension in dimensions) if (transaction.readThrottle(ThrottleKey(scope, actor, dimension)) != null) transaction.refuse()
+            for (dimension in dimensions) if (transaction.readThrottle(ThrottleKey(scope, actor, dimension)) != null) refuseWithDiag("existing_throttle")
             val accounts = mutableSetOf<DomainId>()
             transaction.forEachAccount(scope) { account -> check(accounts.add(account.state.actorId)) }
-            if (accounts.size >= 4096 || actor in accounts) transaction.refuse()
+            if (accounts.size >= 4096 || actor in accounts) refuseWithDiag("account_limit")
             transaction.ensureAuthorizationHealthy()
-            val policy = LocalEffectivePolicyCodec.encodePolicy(definition.policy)
-            val configuration = LocalAuthenticationCodec.encodeConfiguration(LocalAuthConfiguration(scope, actor,
-                Revision(0), definition.login, definition.tokenPolicy))
-            try { LocalEmployeeEnrollmentDefinition.capture(requestId, definition, credentialWasProvided, policy, configuration, admissions) }
-            finally { policy.fill(0); configuration.fill(0) }
+            val policy = try {
+                LocalEffectivePolicyCodec.encodePolicy(definition.policy)
+            } catch (e: Exception) {
+                PosDiag.warn("db.employee_enroll", "prepare_refused", fields = mapOf("check" to "policy_encode_failed"), error = e)
+                throw e
+            }
+            val configuration = try {
+                LocalAuthenticationCodec.encodeConfiguration(LocalAuthConfiguration(scope, actor,
+                    Revision(0), definition.login, definition.tokenPolicy))
+            } catch (e: Exception) {
+                policy.fill(0)
+                PosDiag.warn("db.employee_enroll", "prepare_refused", fields = mapOf("check" to "config_encode_failed"), error = e)
+                throw e
+            }
+            try {
+                LocalEmployeeEnrollmentDefinition.capture(requestId, definition, credentialWasProvided, policy, configuration, admissions)
+            } catch (e: Exception) {
+                PosDiag.warn("db.employee_enroll", "prepare_refused", fields = mapOf("check" to "capture_failed"), error = e)
+                throw e
+            } finally { policy.fill(0); configuration.fill(0) }
         }
         // This is the owner's ACTUAL settled native snapshot after the no-child outer read.
         // If another writer moves the cut before native prepare, native refuses that stale cut.

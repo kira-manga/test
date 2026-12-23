@@ -71,6 +71,9 @@ private struct PosSceneView: View {
 
     var body: some View {
         ZStack {
+            // Paint Ukkera light CanvasBg (#F7F9F9) behind all safe areas so iOS never exposes a
+            // black UIWindow backdrop above the status bar or below the home indicator.
+            Color(red: 0.969, green: 0.976, blue: 0.976).ignoresSafeArea()
             NativePosView(bridge: bridge).ignoresSafeArea()
             if scenePhase != .active {
                 Color(red: 0.08, green: 0.24, blue: 0.20).ignoresSafeArea()
@@ -84,6 +87,7 @@ private struct PosSceneView: View {
                 }
             }
         }
+        .preferredColorScheme(.light)
         .onChange(of: scenePhase) { phase in
             switch phase {
             case .active:

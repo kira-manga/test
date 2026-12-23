@@ -1148,6 +1148,8 @@ public class IosFreshDevicePairingTarget private constructor(
         private const val LANE_DIR = "fresh-device-target-v1"
         private const val JOURNALS_LANE_DIR = "paired-client-journals-v1"
         private const val STATE_FILE = "ios-fresh-target.enc"
+        private const val KEY_REF_FILE = "ios-fresh-target.keyref"
+        private const val JOURNAL_KEY_REF_FILE = "ios-cli-journal.keyref"
         private const val STATE_AAD_PREFIX = "ukkera.ios.fresh-device-target/v1|"
         private const val ARTIFACT_AAD_PREFIX = "ukkera.ios.fresh-device-artifact/v1|"
         private const val MAXIMUM_STATE_PLAINTEXT_BYTES: Int =
@@ -1307,7 +1309,10 @@ public class IosFreshDevicePairingTarget private constructor(
                     requireObservedFileProtection = requireProtection,
                 )
                 val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-                val storageKeyId = iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                // Allocate a fresh random Keychain key ID per new pairing slot so orphaned Keychain
+                // items from a prior pre-persistence failure or app reinstall never collide with
+                // fresh device registration on physical iPhones.
+                val storageKeyId = DomainId.random()
                 storageKey = IosSelfOwnedStorageKey.createNew(
                     composition = composition,
                     purpose = "ios-fresh-t-$keySalt",
@@ -1374,6 +1379,7 @@ public class IosFreshDevicePairingTarget private constructor(
                         "Initial iOS fresh-device target state exceeds bounded plaintext size"
                     }
                     val sealed = storageKey.seal(encoded, aad)
+                    lease.replaceFileAtomic(KEY_REF_FILE, storageKeyId.value.encodeToByteArray(), 128)
                     lease.replaceFileAtomic(STATE_FILE, sealed, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
                     statePersisted = true
                 } finally {
@@ -1440,7 +1446,13 @@ public class IosFreshDevicePairingTarget private constructor(
                     requireObservedFileProtection = requireProtection,
                 )
                 val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-                val storageKeyId = iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
+                val storageKeyId = if (keyRefBytes != null) {
+                    runCatching { DomainId(keyRefBytes.decodeToString().trim()) }
+                        .getOrElse { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
+                } else {
+                    iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                }
                 storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
                     composition = composition,
                     purpose = "ios-fresh-t-$keySalt",
@@ -1530,12 +1542,13 @@ public class IosFreshDevicePairingTarget private constructor(
             claimSlot(slotKey)
             var lease: IosPrivateNamespaceLease? = null
             var storageKey: IosSelfOwnedStorageKey? = null
+            var journalKeyRefPersisted = false
             try {
                 val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
                 val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-                val keyId = iosProfileKeyId(composition, "paired-cli-j-$keySalt")
                 val purpose = "ios-cli-j-$keySalt"
                 if (allowCreate) {
+                    val keyId = DomainId.random()
                     val ensuredParent = iosEnsureDir(containerBase, JOURNALS_LANE_DIR)
                     lease = IosPrivateNamespaceLease.createNew(
                         expectedTarget = targetBinding.target,
@@ -1549,6 +1562,8 @@ public class IosFreshDevicePairingTarget private constructor(
                         keyId = keyId,
                         appIdGroup = appIdGroup,
                     )
+                    lease.replaceFileAtomic(JOURNAL_KEY_REF_FILE, keyId.value.encodeToByteArray(), 128)
+                    journalKeyRefPersisted = true
                 } else {
                     lease = IosPrivateNamespaceLease.openExisting(
                         expectedTarget = targetBinding.target,
@@ -1556,6 +1571,13 @@ public class IosFreshDevicePairingTarget private constructor(
                         containerBase = laneParent,
                         requireObservedFileProtection = requireProtection,
                     )
+                    val keyRefBytes = lease.readFile(JOURNAL_KEY_REF_FILE, 128)
+                    val keyId = if (keyRefBytes != null) {
+                        runCatching { DomainId(keyRefBytes.decodeToString().trim()) }
+                            .getOrElse { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
+                    } else {
+                        iosProfileKeyId(composition, "paired-cli-j-$keySalt")
+                    }
                     storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
                         composition = composition,
                         purpose = purpose,
@@ -1572,6 +1594,9 @@ public class IosFreshDevicePairingTarget private constructor(
             } catch (failure: Throwable) {
                 runCatching { storageKey?.close() }
                 runCatching { lease?.close() }
+                if (allowCreate && !journalKeyRefPersisted) {
+                    runCatching { NSFileManager.defaultManager.removeItemAtPath(slotRoot, null) }
+                }
                 releaseSlot(slotKey)
                 throw failure
             }

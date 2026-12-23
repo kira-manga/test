@@ -71,6 +71,56 @@ class QrCodeAndPairingInviteTest {
     }
 
     @Test
+    fun pairingInviteAndBeaconPreserveMasterRpcPortAndRemainBackwardCompatible() {
+        val inviteWithRpc = LocalLanPairingInviteV1(
+            scope = scope,
+            hostAddress = "192.168.1.42",
+            hostPort = 54321,
+            pairingToken = "abcdef0123456789abcdef0123456789",
+            masterRpcPort = 41234,
+        )
+        assertEquals(inviteWithRpc, LocalLanPairingInviteV1.parse(inviteWithRpc.toQrUri()))
+        assertEquals(inviteWithRpc, LocalLanPairingInviteV1.parse(inviteWithRpc.toCopyableCode()))
+
+        val beacon = LocalLanPairingBeaconV1(
+            branchName = "Downtown Cafe",
+            companyName = "Ukkera Foods",
+            businessType = LocalBusinessType.CAFE,
+            scope = scope,
+            hostAddress = "192.168.1.42",
+            pairingPort = 54321,
+            sessionTag = "abcdef0123456789abcdef0123456789",
+            masterFingerprintShort = "a1b2c3d4e5f6",
+            masterRpcPort = 41234,
+        )
+        val decodedBeacon = assertNotNull(LocalLanPairingBeaconV1.decodeWire(beacon.encodeWire()))
+        assertEquals(beacon, decodedBeacon)
+        assertEquals(41234, decodedBeacon.toCourierInvite().masterRpcPort)
+
+        // Legacy 11-field beacon wire frame without masterRpcPort must still decode cleanly as 0.
+        val legacyWire = listOf(
+            LocalLanPairingBeaconV1.WIRE_MAGIC,
+            "Downtown Cafe",
+            "Ukkera Foods",
+            "CAFE",
+            scope.organizationId.value,
+            scope.companyId.value,
+            scope.branchId.value,
+            "192.168.1.42",
+            "54321",
+            "abcdef0123456789abcdef0123456789",
+            "a1b2c3d4e5f6",
+        ).joinToString("|").encodeToByteArray()
+        val legacyDecoded = assertNotNull(LocalLanPairingBeaconV1.decodeWire(legacyWire))
+        assertEquals(0, legacyDecoded.masterRpcPort)
+
+        // Subnet matcher for direct connectLanClient.
+        assertTrue(ipv4InCidr("192.168.1.42", "192.168.1.0/24"))
+        assertFalse(ipv4InCidr("192.168.2.42", "192.168.1.0/24"))
+        assertTrue(ipv4InCidr("10.20.30.40", "10.0.0.0/8"))
+    }
+
+    @Test
     fun desktopCustodyLabelNeverSaysAndroidKeyStore() {
         val label = localPlatformOsIsolatedCustodyLabel()
         assertFalse(label.english.contains("AndroidKeyStore", ignoreCase = true))

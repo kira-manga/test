@@ -13,11 +13,18 @@ public data class LocalLanPairingInviteV1(
     public val hostAddress: String,
     public val hostPort: Int,
     public val pairingToken: String,
+    /**
+     * Optional Master mTLS RPC listen port (`1..65535`) so paired Clients can connect directly
+     * over mTLS immediately after approval without waiting 15-25s for slow LAN mDNS discovery.
+     * `0` means unspecified (fall back to mDNS discovery).
+     */
+    public val masterRpcPort: Int = 0,
 ) {
     init {
         require(listOf(scope.organizationId, scope.companyId, scope.branchId).distinct().size == 3)
         require(isAllowedLanInviteHost(hostAddress)) { "Invite host must be a private LAN or loopback IPv4 address" }
         require(hostPort in 1..65535) { "Invite port out of range" }
+        require(masterRpcPort in 0..65535) { "Master RPC port out of range" }
         require(pairingToken.length == 32 && pairingToken.all { it in '0'..'9' || it in 'a'..'f' }) {
             "Pairing token must be 32 lowercase hex characters"
         }
@@ -45,6 +52,9 @@ public data class LocalLanPairingInviteV1(
             append(hostAddress).append('|')
             append(hostPort).append('|')
             append(pairingToken)
+            if (masterRpcPort in 1..65535) {
+                append('|').append(masterRpcPort)
+            }
         }
         return raw.encodeToByteArray()
     }
@@ -64,11 +74,12 @@ public data class LocalLanPairingInviteV1(
             }
             val decoded = decodeBase64Url(b64)?.decodeToString() ?: return null
             val parts = decoded.split('|')
-            if (parts.size != 7 || parts[0] != "1") return null
+            if ((parts.size != 7 && parts.size != 8) || parts[0] != "1") return null
             return runCatching {
                 val scope = BranchScope(DomainId(parts[1]), DomainId(parts[2]), DomainId(parts[3]))
                 val port = parts[5].toInt()
-                LocalLanPairingInviteV1(scope, parts[4], port, parts[6])
+                val rpcPort = if (parts.size == 8) parts[7].toInt() else 0
+                LocalLanPairingInviteV1(scope, parts[4], port, parts[6], rpcPort)
             }.getOrNull()
         }
 

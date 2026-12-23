@@ -187,6 +187,7 @@ public class DesktopSetupIpcServer(
                     }
                     is Exception -> {
                         if (closeFailure != null) failure.addSuppressed(closeFailure)
+                        PosDiag.warn("desktop.ipc.server", "session_exception", error = failure)
                         onUnexpectedSessionFailure(failure)
                     }
                     null -> when (val cf = closeFailure) {
@@ -244,6 +245,12 @@ public class DesktopSetupIpcServer(
                         } catch (io: IOException) {
                             throw io
                         } catch (unexpected: Exception) {
+                            PosDiag.warn(
+                                component = "desktop.ipc.server",
+                                event = "command_dispatch_exception",
+                                fields = mapOf("method" to message.method),
+                                error = unexpected,
+                            )
                             onUnexpectedSessionFailure(unexpected)
                         }
                         is IpcMessage.DocumentImported -> documents.complete(message.id, message)

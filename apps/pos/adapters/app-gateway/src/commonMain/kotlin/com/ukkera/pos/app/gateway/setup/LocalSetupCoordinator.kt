@@ -134,6 +134,7 @@ import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -473,6 +474,7 @@ public class LocalSetupCoordinator(
                         generatedInstaller.fill('\u0000')
                         activeHeadSecret.fill('\u0000')
                     }) {
+                        val totalMark = TimeSource.Monotonic.markNow()
                         // 1. Provision company root & internal head authority (real OS-custodied keys).
                         val owner = acquireProvisioner(originalOnly = false) ?: return@operation
                         if (!continueWork()) return@operation
@@ -512,11 +514,13 @@ public class LocalSetupCoordinator(
                                 return@operation
                             }
                         }
+                        val foundingMs = totalMark.elapsedNow().inWholeMilliseconds
                         if (!continueWork()) return@operation
                         val companyInspect = owner.value.inspect() as? LocalProvisionerInspection.Enrolled
                             ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@operation }
 
                         // 2. Allocate branch and issue original native grant.
+                        val branchMark = TimeSource.Monotonic.markNow()
                         val branchFacts = SelfOwnedBranchFactsV1(
                             companyInspect.company.rootFingerprint,
                             branchName,
@@ -543,9 +547,11 @@ public class LocalSetupCoordinator(
                             }
                         }
                         retainedPreparation = grant.coordinates
+                        val branchMs = branchMark.elapsedNow().inWholeMilliseconds
                         if (!continueWork()) return@operation
 
                         // 3. Hand off P1 -> P2 native target and open original installation owner.
+                        val openMasterMark = TimeSource.Monotonic.markNow()
                         closeNativeOwner(owner)
                         if (!continueWork()) return@operation
                         val prepTarget = acquireTarget(preparation = true) ?: return@operation
@@ -553,9 +559,11 @@ public class LocalSetupCoordinator(
                         if (!readNative(prepTarget, grant.coordinates, branchName)) return@operation
                         if (!continueWork()) return@operation
                         openOriginalInstallation()
+                        val openMasterMs = openMasterMark.elapsedNow().inWholeMilliseconds
                         if (!continueWork()) return@operation
 
                         // 4. Install the single Super-User Owner account (full permissions, epoch 0).
+                        val installOwnerMark = TimeSource.Monotonic.markNow()
                         val target = withSetupLock(gate) { native as? Target }
                             ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@operation }
                         val master = target.master
@@ -586,6 +594,7 @@ public class LocalSetupCoordinator(
                             installHeadCopy.fill('\u0000')
                             installOwnerCopy.fill('\u0000')
                         }
+                        val installOwnerMs = installOwnerMark.elapsedNow().inWholeMilliseconds
                         presentInstallationResult(installOutcome)
                         if (installOutcome is LocalMasterInstallationOutcome.Installed) {
                             // Persist Master-only head custody so 1-click pairing, employee approvals,
@@ -607,40 +616,61 @@ public class LocalSetupCoordinator(
                             } finally {
                                 custodyCopy.fill('\u0000')
                             }
+                            val cohostReopenMark = TimeSource.Monotonic.markNow()
+                            var reopenMasterMs = 0L
+                            var connectClientMs = 0L
                             if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
-                                // Enroll the first local client journal, then cleanly reopen into the
-                                // operational existing-only target so Register + LAN Pairing work immediately.
-                                beforeClientHosting()
-                                val firstAction = if (master.permitsFirstClientEnrollment()) {
-                                    LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT
-                                } else {
-                                    LocalOriginalClientJournalAction.REOPEN_EXISTING
-                                }
-                                attachOriginalClient(target, master, firstAction, automatic = false)
-                                if (continueWork() && target.localClient != null) {
-                                    openOriginalInstallation(keepPendingOwner = false)
-                                    if (continueWork()) {
-                                        val reopened = withSetupLock(gate) {
-                                            (native as? Target)?.takeIf {
-                                                !retiring &&
-                                                    view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
-                                                    it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
-                                                    it.localClient == null
-                                            }
+                                // Transition from the fresh-install target (`installedInThisLifetime = true`)
+                                // into the operational existing-only target FIRST, then enroll the cohost
+                                // client & physical journals ONCE directly on that operational target.
+                                // This preserves every existing-only & `!installedInThisLifetime` invariant
+                                // while avoiding an entire redundant ~15-journal close + reopen cycle.
+                                val reopenMark = TimeSource.Monotonic.markNow()
+                                openOriginalInstallation(keepPendingOwner = false)
+                                reopenMasterMs = reopenMark.elapsedNow().inWholeMilliseconds
+                                if (continueWork()) {
+                                    val reopened = withSetupLock(gate) {
+                                        (native as? Target)?.takeIf {
+                                            !retiring &&
+                                                view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                                                it.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                                                it.localClient == null
                                         }
-                                        val reopenedMaster = reopened?.master
-                                        if (reopened != null && reopenedMaster != null) {
-                                            beforeClientHosting()
-                                            attachOriginalClient(
-                                                reopened,
-                                                reopenedMaster,
-                                                LocalOriginalClientJournalAction.REOPEN_EXISTING,
-                                                automatic = false,
-                                            )
+                                    }
+                                    val reopenedMaster = reopened?.master
+                                    if (reopened != null && reopenedMaster != null) {
+                                        val connectMark = TimeSource.Monotonic.markNow()
+                                        beforeClientHosting()
+                                        val action = if (reopenedMaster.permitsFirstClientEnrollment()) {
+                                            LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT
+                                        } else {
+                                            LocalOriginalClientJournalAction.REOPEN_EXISTING
                                         }
+                                        attachOriginalClient(
+                                            reopened,
+                                            reopenedMaster,
+                                            action,
+                                            automatic = false,
+                                        )
+                                        connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
                                     }
                                 }
                             }
+                            val cohostReopenMs = cohostReopenMark.elapsedNow().inWholeMilliseconds
+                            PosDiag.info(
+                                component = "setup.quick_store",
+                                event = "store_created_timing",
+                                fields = mapOf(
+                                    "foundingMs" to foundingMs.toString(),
+                                    "branchMs" to branchMs.toString(),
+                                    "openMasterMs" to openMasterMs.toString(),
+                                    "installOwnerMs" to installOwnerMs.toString(),
+                                    "reopenMasterMs" to reopenMasterMs.toString(),
+                                    "connectClientMs" to connectClientMs.toString(),
+                                    "cohostReopenMs" to cohostReopenMs.toString(),
+                                    "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
+                                ),
+                            )
                         }
                     }
                 } catch (failure: Throwable) {
@@ -663,8 +693,194 @@ public class LocalSetupCoordinator(
             return
         }
         PosDiag.info("setup.coordinator", "approve_device_with_custody", fields = mapOf("reviewId" to reviewId.value))
+        val canOrchestrateLanFastPath = withSetupLock(gate) {
+            val t = native as? Target
+            val orig = t?.deviceAdmissionOriginal
+            val fresh = t?.freshPairingOriginal
+            view.phase == LocalSetupPhase.DEVICE_ADMISSION &&
+                lanPairingState != null &&
+                orig != null &&
+                fresh != null &&
+                fresh.action?.originalActionId == orig.actionId
+        }
+        if (!canOrchestrateLanFastPath) {
+            try {
+                approveDeviceAdmission(reviewId, secret)
+            } finally {
+                secret.fill('\u0000')
+            }
+            return
+        }
+        // Orchestrated single-flow Master Accept for active LAN pairing: runs every genuine native
+        // step and durable journal marker in exact order (approve -> admit -> lookup -> publish to
+        // LAN courier) in ONE operation without 5 UI/IPC round-trips or 450ms BUSY lookup stalls.
         try {
-            approveDeviceAdmission(reviewId, secret)
+            start(LocalSetupWork.APPROVING_DEVICE_ADMISSION, setOf(LocalSetupPhase.DEVICE_ADMISSION)) {
+                val target = requireDeviceAdmissionTarget()
+                val client = requireNotNull(target.localClient)
+                val original = requireNotNull(target.deviceAdmissionOriginal)
+                val selected = requireNotNull(view.deviceAdmission)
+                requireOriginal(selected.reviewId == reviewId && selected.originalActionId == original.actionId &&
+                    selected.stage == LocalSetupDeviceAdmissionStage.HEAD_REVIEW && selected.requested === original.requested &&
+                    !original.headAttemptEntered && !original.admissionAttemptEntered)
+                require(secret.size in 12..256)
+                val head = secret.copyOf()
+                try {
+                    operation(clear = { head.fill('\u0000') }) {
+                        val totalMark = TimeSource.Monotonic.markNow()
+                        // 1. Genuine Company Head consent & root endorsement.
+                        val approveMark = TimeSource.Monotonic.markNow()
+                        val inventory = deviceAdmissionInventory(target, client) ?: return@operation
+                        requireDeviceAdmissionEffectInventory(target, original, inventory)
+                        val reference = inventory.originals.single { it.originalActionId == original.actionId }
+                        requireOriginal(reference.phase == LocalDevicePairingPhase.TARGET_PROVED)
+                        if (!readDeviceAdmissionAction(target, client, original, reference)) return@operation
+                        val record = requireNotNull(original.record)
+                        requireOriginal(!record.headAttempted && record.authorityDigest == null &&
+                            !record.admissionAttempted && record.terminal == null)
+                        if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
+                        original.headAttemptEntered = true
+                        original.retainRecord(requireDeviceAdmissionJournal().markHeadAttempt(record.identity))
+                        presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED)
+                        val currentAction = requireNotNull(original.action)
+                        val approval = when (val res = try {
+                            client.approveDevicePairing(currentAction, currentAction.challenge.headLogin, head)
+                        } finally { head.fill('\u0000') }) {
+                            is LocalCompanyAuthorityResult.Value -> {
+                                original.retainApproval(res.value)
+                                original.phase = LocalDevicePairingPhase.APPROVED
+                                original.retainRecord(requireDeviceAdmissionJournal().retainApproval(record.identity, res.value))
+                                res.value
+                            }
+                            is LocalCompanyAuthorityResult.Unavailable -> {
+                                if (deviceAdmissionOwnerCurrent(target, client)) deviceAdmissionAuthorityFailure(res, original)
+                                return@operation
+                            }
+                        }
+                        val approveMs = approveMark.elapsedNow().inWholeMilliseconds
+                        if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
+
+                        // 2. Genuine Room protected device admission commit.
+                        val admitMark = TimeSource.Monotonic.markNow()
+                        original.admissionAttemptEntered = true
+                        original.retainRecord(requireDeviceAdmissionJournal().markAdmissionAttempt(record.identity))
+                        presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED)
+                        when (val admitRes = client.admitOriginalDevice(approval)) {
+                            is LocalCredentialAdministrationResult.Applied -> {
+                                requireOriginal(admitRes.eventId == original.requestId)
+                            }
+                            else -> {
+                                if (deviceAdmissionOwnerCurrent(target, client)) presentDeviceAdmission(original,
+                                    LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED, when (admitRes) {
+                                        LocalCredentialAdministrationResult.Denied -> LocalSetupDeviceAdmissionOutcome.DENIED
+                                        LocalCredentialAdministrationResult.Unavailable -> LocalSetupDeviceAdmissionOutcome.UNAVAILABLE
+                                        LocalCredentialAdministrationResult.StorageUncertain -> LocalSetupDeviceAdmissionOutcome.STORAGE_UNCERTAIN
+                                        LocalCredentialAdministrationResult.Busy -> LocalSetupDeviceAdmissionOutcome.BUSY
+                                        is LocalCredentialAdministrationResult.Applied -> error("setup.device-original-result-required")
+                                    })
+                                return@operation
+                            }
+                        }
+                        val admitMs = admitMark.elapsedNow().inWholeMilliseconds
+                        if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
+
+                        // 3. Genuine native/protected outcome lookup (tight 50ms retry if RpcHostTrustReadWork momentarily holds slot).
+                        val lookupMark = TimeSource.Monotonic.markNow()
+                        var status = client.lookupOriginalDeviceAdmission(original.actionId)
+                        var retry = 0
+                        while (status == LocalProvisioningStatus.Busy && retry < 40 && deviceAdmissionOwnerCurrent(target, client)) {
+                            delay(50L)
+                            status = client.lookupOriginalDeviceAdmission(original.actionId)
+                            retry++
+                        }
+                        if (!deviceAdmissionOwnerCurrent(target, client)) return@operation
+                        val appliedEventId = when (status) {
+                            is LocalProvisioningStatus.Applied -> {
+                                requireOriginal(status.eventId == original.requestId)
+                                original.retainRecord(requireDeviceAdmissionJournal().retainApplied(record.identity, status.eventId))
+                                original.confirmedTerminal = LocalDeviceAdmissionIntents.Terminal.APPLIED
+                                target.confirmedDeviceAdmissionTerminals.add(original.actionId)
+                                status.eventId
+                            }
+                            LocalProvisioningStatus.NotRecorded -> {
+                                original.retainRecord(requireDeviceAdmissionJournal().retainKnownNoEffect(record.identity))
+                                original.confirmedTerminal = LocalDeviceAdmissionIntents.Terminal.KNOWN_NO_EFFECT
+                                target.confirmedDeviceAdmissionTerminals.add(original.actionId)
+                                presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT, LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT)
+                                return@operation
+                            }
+                            else -> {
+                                presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED, when (status) {
+                                    LocalProvisioningStatus.Denied -> LocalSetupDeviceAdmissionOutcome.DENIED
+                                    LocalProvisioningStatus.Unavailable -> LocalSetupDeviceAdmissionOutcome.UNAVAILABLE
+                                    LocalProvisioningStatus.StorageUncertain -> LocalSetupDeviceAdmissionOutcome.STORAGE_UNCERTAIN
+                                    LocalProvisioningStatus.Busy -> LocalSetupDeviceAdmissionOutcome.BUSY
+                                    is LocalProvisioningStatus.Applied, LocalProvisioningStatus.NotRecorded -> error("setup.device-original-lookup-required")
+                                })
+                                return@operation
+                            }
+                        }
+                        val lookupMs = lookupMark.elapsedNow().inWholeMilliseconds
+
+                        // 4. Immediately publish the approved Master transfer directly to the LAN courier
+                        // (waking the Client's long-poll in <5ms) and transition cleanly to FRESH_DEVICE_PAIRING.
+                        val publishMark = TimeSource.Monotonic.markNow()
+                        val courierState = withSetupLock(gate) { lanPairingState }
+                        val freshOriginal = target.freshPairingOriginal
+                        if (courierState != null && freshOriginal != null &&
+                            freshOriginal.action?.originalActionId == original.actionId
+                        ) {
+                            val transferBytes = LocalDevicePairingMasterTransfer.capture(approval).copyWireBytes()
+                            try {
+                                requireOriginal(transferBytes.size in 1..LocalSetupPairingDocumentKind.APPROVED_MASTER.maximumBytes)
+                                courierState.publishApprovedMaster(transferBytes)
+                                freshOriginal.document = LocalSetupPairingDocumentView(
+                                    LocalSetupPairingDocumentKind.APPROVED_MASTER,
+                                    LocalSetupPairingDocumentOutcome.EXPORTED,
+                                    transferBytes.size,
+                                )
+                                target.deviceAdmissionOriginal = null
+                                withSetupLock(gate) {
+                                    lanPairingStatus = LocalText(
+                                        "Device approved & published over LAN (${transferBytes.size} bytes).",
+                                        "تم اعتماد الجهاز ونشره عبر الشبكة المحلية (${transferBytes.size} بايت).",
+                                    )
+                                    lanPairingStatusCaution = false
+                                }
+                                change {
+                                    it.copy(
+                                        phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,
+                                        deviceAdmissions = null,
+                                        deviceAdmission = null,
+                                        freshDevicePairing = freshOriginal.projection(LocalSetupFreshDevicePairingStage.RETAINED_ADMISSION_HANDOFF),
+                                        problem = null,
+                                    )
+                                }
+                            } finally {
+                                transferBytes.fill(0)
+                            }
+                        } else {
+                            presentDeviceAdmission(original, LocalSetupDeviceAdmissionStage.APPLIED, LocalSetupDeviceAdmissionOutcome.APPLIED, appliedEventId)
+                        }
+                        val publishMs = publishMark.elapsedNow().inWholeMilliseconds
+                        PosDiag.info(
+                            component = "setup.pairing",
+                            event = "master_accept_complete",
+                            fields = mapOf(
+                                "approveMs" to approveMs.toString(),
+                                "admitMs" to admitMs.toString(),
+                                "lookupMs" to lookupMs.toString(),
+                                "lookupRetries" to retry.toString(),
+                                "publishMs" to publishMs.toString(),
+                                "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
+                            ),
+                        )
+                    }
+                } catch (failure: Throwable) {
+                    head.fill('\u0000')
+                    throw failure
+                }
+            }
         } finally {
             secret.fill('\u0000')
         }
@@ -1001,8 +1217,25 @@ public class LocalSetupCoordinator(
                     DomainId.random(),
                     DomainId.random(),
                 )
-                val admittedDevices = client.currentAdmittedDeviceIds()?.takeIf { identity.deviceId in it }
-                    ?: setOf(identity.deviceId)
+                // Always observe the actual current admitted device set (Master + all paired Clients);
+                // retry briefly if the native slot is busy rather than silently falling back to a
+                // single-device set that would mismatch RoomSelfOwnedEmployeeEnrollments.prepare().
+                var observedAdmitted = client.currentAdmittedDeviceIds()?.takeIf { identity.deviceId in it }
+                var admittedRetries = 0
+                while (observedAdmitted == null && admittedRetries < 8) {
+                    delay(100L)
+                    observedAdmitted = client.currentAdmittedDeviceIds()?.takeIf { identity.deviceId in it }
+                    admittedRetries++
+                }
+                val admittedDevices = observedAdmitted ?: run {
+                    PosDiag.warn(
+                        component = "setup.self_reg",
+                        event = "approve_admitted_devices_unavailable",
+                        fields = mapOf("requestId" to requestId.value, "retries" to admittedRetries.toString()),
+                    )
+                    withSetupLock(gate) { problemLocked(LocalSetupProblem.BUSY) }
+                    return@operation
+                }
                 val account = buildEmployeeAccountProvisioning(
                     scope = material.scope,
                     actorId = identity.actorId,
@@ -1016,13 +1249,27 @@ public class LocalSetupCoordinator(
                     },
                     enableSelfApproval = record.view.requestedRole == LocalEmployeeRolePreset.MANAGER,
                 )
-                employeeSetupIntents.begin(identity)
-                employeeSetupIntents.markPreparing(identity)
+                // Call native prepareEmployeeEnrollment BEFORE writing an irreversible incomplete
+                // UI intent file so a clean prepare refusal (e.g. duplicate username or busy slot)
+                // never strands LocalEmployeeSetupIntents in PREPARING or breaks INSTALLATION_RETAINED.
                 val action = when (val prep = client.prepareEmployeeEnrollment(identity.requestId, account)) {
                     is LocalCompanyAuthorityResult.Value -> prep.value
                     is LocalCompanyAuthorityResult.Unavailable -> {
-                        PosDiag.warn("setup.self_reg", "approve_prepare_failed", fields = mapOf("requestId" to requestId.value, "reason" to prep.reason.name))
-                        withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                        PosDiag.warn(
+                            component = "setup.self_reg",
+                            event = "approve_prepare_failed",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "reason" to prep.reason.name,
+                                "admittedCount" to admittedDevices.size.toString(),
+                            ),
+                        )
+                        val problem = if (prep.nativeReason == SelfOwnedInstallationFailureV1.BUSY) {
+                            LocalSetupProblem.BUSY
+                        } else {
+                            LocalSetupProblem.INVALID_INPUT
+                        }
+                        withSetupLock(gate) { problemLocked(problem) }
                         return@operation
                     }
                 }
@@ -1037,7 +1284,7 @@ public class LocalSetupCoordinator(
                     }
                 }
                 employeeSetupIntents.markPasswordAttempt(identity)
-                when (client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
+                when (val enrollResult = client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
                     LocalEnrollmentResult.Created -> {
                         // Connect cohost employee intent journal when available (same-device Master+Register).
                         // Remote paired clients maintain their own client intent journal, and Master-only
@@ -1098,7 +1345,14 @@ public class LocalSetupCoordinator(
                             }
                             publishLocked()
                         }
-                        PosDiag.info("setup.self_reg", "rejected_by_master", fields = mapOf("requestId" to requestId.value))
+                        PosDiag.warn(
+                            "setup.self_reg",
+                            "rejected_by_master",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "problem" to enrollResult.problem.name,
+                            ),
+                        )
                     }
                     LocalEnrollmentResult.Unresolved -> {
                         PosDiag.warn("setup.self_reg", "approve_unresolved", fields = mapOf("requestId" to requestId.value))
@@ -2009,6 +2263,7 @@ public class LocalSetupCoordinator(
                     }
                     is LocalMasterLaunchRecord.Read.Running -> {
                         if (!allowMaster) return@operation
+                        PosDiag.info("setup.reopen", "reopen_retained_master_start")
                         lockPresentation() // Backend startup does not unlock private setup or employee UI.
                         openOriginalInstallation(expectedLaunch = retained)
                         if (!continueWork()) return@operation
@@ -2025,13 +2280,54 @@ public class LocalSetupCoordinator(
                         when (lan) {
                             is LocalLanLaunchRecord.Read.Host -> {
                                 requireOriginal(lan.matches(target.context.materialAtOpen.coordinates))
-                                prepareLanHost(lan.settings, automatic = true).execute()
+                                // If the machine's DHCP LAN IP changed across reboot, fall back cleanly
+                                // to the current active private LAN adapter rather than leaving LAN dead.
+                                val currentNets = runCatching { services.observeLanNetworks() }.getOrDefault(emptyList())
+                                val savedAddressPresent = currentNets.any { it.localAddress == lan.settings.lan.localAddress }
+                                val hostSettings = if (savedAddressPresent || currentNets.isEmpty()) {
+                                    lan.settings
+                                } else {
+                                    val fallback = currentNets.firstOrNull {
+                                        !it.localAddress.startsWith("127.") &&
+                                            !it.localAddress.startsWith("169.254.") &&
+                                            LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress)
+                                    } ?: currentNets.firstOrNull()
+                                    if (fallback != null) {
+                                        PosDiag.info(
+                                            component = "setup.reopen",
+                                            event = "lan_host_ip_adapted",
+                                            fields = mapOf("previous" to lan.settings.lan.localAddress, "current" to fallback.localAddress),
+                                        )
+                                        LocalSetupLanSettings.from(
+                                            LocalSetupLanInput(
+                                                allowedSubnets = listOf(fallback.subnet),
+                                                interfaceName = fallback.interfaceName,
+                                                localAddress = fallback.localAddress,
+                                                listenPort = lan.settings.lan.listenPort,
+                                                advertiseHost = lan.settings.advertiseHost,
+                                            ),
+                                        )
+                                    } else {
+                                        lan.settings
+                                    }
+                                }
+                                prepareLanHost(hostSettings, automatic = true).execute()
                             }
                             is LocalLanLaunchRecord.Read.Client, LocalLanLaunchRecord.Read.Unresolved -> change {
                                 it.copy(problem = LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE)
                             }
                             else -> Unit
                         }
+                        PosDiag.info(
+                            component = "setup.reopen",
+                            event = "reopen_retained_master_done",
+                            fields = mapOf(
+                                "phase" to view.phase.name,
+                                "clientConnected" to view.localClientConnected.toString(),
+                                "lanStatus" to view.lan.status.name,
+                                "problem" to (view.problem?.name ?: "none"),
+                            ),
+                        )
                     }
                 }
             }
@@ -2123,7 +2419,52 @@ public class LocalSetupCoordinator(
             refuseLaunch(publicationRefusal)
             return
         }
+        if (action == LocalOriginalClientJournalAction.REOPEN_EXISTING &&
+            withSetupLock(gate) { hasHeadCustodyCachedLocked() }
+        ) {
+            reopenRetainedEmployeeCohostJournals(client)
+        }
         watchOriginalClient(target, master)
+    }
+
+    /**
+     * Reopens existing encrypted cohost intent journals for previously enrolled employees on
+     * single-owner Masters after a restart/reopen (`REOPEN_EXISTING` only; never creates missing
+     * journals and never borrows the owner's journal). Without this, non-owner employees such as
+     * Cashiers or additional Managers cannot sign in on the Master machine after a service reboot.
+     */
+    private suspend fun reopenRetainedEmployeeCohostJournals(client: LocalSetupClient) {
+        val retained = when (val list = runCatching { client.retainedEmployeeEnrollments() }.getOrNull()) {
+            is LocalCompanyAuthorityResult.Value -> list.value
+            else -> return
+        }
+        for (ref in retained) {
+            if (!continueWork() || !client.isCurrent()) return
+            if (ref.phase != LocalEmployeeEnrollmentPhase.CONSUMED) continue
+            val recovered = runCatching { client.recoverEmployeeEnrollmentConnection(ref.originalActionId) }.getOrNull()
+            if (recovered !is LocalCompanyAuthorityResult.Value) continue
+            val reopened = try {
+                client.acquireEmployeeIntentJournal(
+                    ref.originalRequestId,
+                    NativeEmployeeClientJournalAction.REOPEN_EXISTING,
+                )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                PosDiag.warn(
+                    component = "setup.reopen",
+                    event = "employee_cohost_journal_reopen_error",
+                    error = e,
+                    fields = mapOf("requestId" to ref.originalRequestId.value),
+                )
+                false
+            }
+            PosDiag.info(
+                component = "setup.reopen",
+                event = "employee_cohost_journal_reopened",
+                fields = mapOf("requestId" to ref.originalRequestId.value, "reopened" to reopened.toString()),
+            )
+        }
     }
 
     private fun watchOriginalClient(target: Target, master: LocalSetupMaster) {
@@ -4067,11 +4408,13 @@ public class LocalSetupCoordinator(
             try {
                 val handle = startLanPairingServer(trimmed, courierState, scope)
                 startedHandle = handle
+                val masterRpcPort = (lanAttachment as? LanHost)?.endpoint?.port?.takeIf { it in 1..65535 } ?: 0
                 val invite = LocalLanPairingInviteV1(
                     scope = target.context.materialAtOpen.coordinates.scope,
                     hostAddress = handle.boundAddress,
                     hostPort = handle.boundPort,
                     pairingToken = token,
+                    masterRpcPort = masterRpcPort,
                 )
                 val profile = headCustody.readBranchProfile()
                 val beacon = LocalLanPairingBeaconV1(
@@ -4083,6 +4426,7 @@ public class LocalSetupCoordinator(
                     pairingPort = handle.boundPort,
                     sessionTag = token,
                     masterFingerprintShort = view.native?.targetFingerprint?.take(12).orEmpty(),
+                    masterRpcPort = masterRpcPort,
                 )
                 courierState.setPublicBeacon(beacon)
                 lanDiscoveryBroadcaster = startLanDiscoveryBroadcaster(beacon, scope)
@@ -4435,12 +4779,15 @@ public class LocalSetupCoordinator(
                         } finally { bytes.fill(0) }
                     }
                     LanPairingClientResult.Pending -> withSetupLock(gate) {
-                        lanPairingStatus = LocalText(
+                        val pendingMsg = LocalText(
                             "Master has not published the challenge yet. Prepare & publish it on the Master, then tap again.",
                             "لم ينشر الجهاز الرئيسي التحدي بعد. حضّره وانشره على الرئيسي ثم اضغط مجددًا.",
                         )
-                        lanPairingStatusCaution = false
-                        publishLocked()
+                        if (lanPairingStatus != pendingMsg || lanPairingStatusCaution) {
+                            lanPairingStatus = pendingMsg
+                            lanPairingStatusCaution = false
+                            publishLocked()
+                        }
                     }
                     is LanPairingClientResult.Failed -> withSetupLock(gate) {
                         lanPairingStatus = LocalText("Could not fetch challenge over LAN: ${res.reason}", "تعذر جلب التحدي عبر الشبكة: ${res.reason}")
@@ -4549,12 +4896,15 @@ public class LocalSetupCoordinator(
                         } finally { bytes.fill(0) }
                     }
                     LanPairingClientResult.Pending -> withSetupLock(gate) {
-                        lanPairingStatus = LocalText(
+                        val pendingMsg = LocalText(
                             "Master approval is not published yet. Complete Company Head approval on the Master and tap 'Send approval over LAN', then retry here.",
                             "لم يُنشر اعتماد الجهاز الرئيسي بعد. أكمل اعتماد رئيس الشركة على الرئيسي واضغط «نشر الاعتماد عبر الشبكة» ثم أعد المحاولة.",
                         )
-                        lanPairingStatusCaution = false
-                        publishLocked()
+                        if (lanPairingStatus != pendingMsg || lanPairingStatusCaution) {
+                            lanPairingStatus = pendingMsg
+                            lanPairingStatusCaution = false
+                            publishLocked()
+                        }
                     }
                     is LanPairingClientResult.Failed -> withSetupLock(gate) {
                         lanPairingStatus = LocalText("Could not fetch Master approval over LAN: ${res.reason}", "تعذر جلب اعتماد الرئيسي عبر الشبكة: ${res.reason}")

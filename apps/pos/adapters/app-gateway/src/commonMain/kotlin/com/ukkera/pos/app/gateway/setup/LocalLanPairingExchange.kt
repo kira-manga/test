@@ -3,7 +3,9 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -51,6 +53,8 @@ internal class LanPairingCourierState(
     private var possessionBytes: ByteArray? = null
     private var approvedMasterBytes: ByteArray? = null
     private var publicBeaconBytes: ByteArray? = null
+    private val challengeReady = CompletableDeferred<Unit>()
+    private val approvedReady = CompletableDeferred<Unit>()
 
     fun setPublicBeacon(beacon: LocalLanPairingBeaconV1) {
         withSetupLock(lock) {
@@ -81,6 +85,7 @@ internal class LanPairingCourierState(
         withSetupLock(lock) {
             if (!isExpiredLocked()) challengeBytes = bytes.copyOf()
         }
+        challengeReady.complete(Unit)
         onChanged()
     }
 
@@ -89,6 +94,7 @@ internal class LanPairingCourierState(
         withSetupLock(lock) {
             if (!isExpiredLocked()) approvedMasterBytes = bytes.copyOf()
         }
+        approvedReady.complete(Unit)
         onChanged()
     }
 
@@ -100,6 +106,8 @@ internal class LanPairingCourierState(
             possessionBytes?.fill(0); possessionBytes = null
             approvedMasterBytes?.fill(0); approvedMasterBytes = null
         }
+        challengeReady.complete(Unit)
+        approvedReady.complete(Unit)
     }
 
     /**
@@ -171,6 +179,40 @@ internal class LanPairingCourierState(
         }
     }
 
+    /**
+     * Long-polling server handler: waits up to [maxWaitMillis] for `GET_CHALLENGE` or
+     * `GET_APPROVED` to become available so paired Clients wake up in <5ms the instant Master
+     * publishes instead of burning 1.5s-4.0s sleep-poll cycles.
+     */
+    suspend fun handleValidatedRequestAwaiting(
+        verb: LanPairingVerb,
+        payload: ByteArray,
+        maxWaitMillis: Long = LAN_PAIRING_LONG_POLL_WAIT_MILLIS,
+    ): ByteArray {
+        if (maxWaitMillis > 0L && !isExpired()) {
+            when (verb) {
+                LanPairingVerb.GET_CHALLENGE -> {
+                    val ready = withSetupLock(lock) { isExpiredLocked() || challengeBytes != null }
+                    if (!ready) {
+                        val remaining = (ttl - createdMark.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0L)
+                        val waitMs = minOf(maxWaitMillis, remaining)
+                        if (waitMs > 0L) withTimeoutOrNull(waitMs) { challengeReady.await() }
+                    }
+                }
+                LanPairingVerb.GET_APPROVED -> {
+                    val ready = withSetupLock(lock) { isExpiredLocked() || approvedMasterBytes != null }
+                    if (!ready) {
+                        val remaining = (ttl - createdMark.elapsedNow()).inWholeMilliseconds.coerceAtLeast(0L)
+                        val waitMs = minOf(maxWaitMillis, remaining)
+                        if (waitMs > 0L) withTimeoutOrNull(waitMs) { approvedReady.await() }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        return handleValidatedRequest(verb, payload)
+    }
+
     /** Convenience wrapper for unit tests. */
     fun handleRequest(token: String, verbWire: String, payload: ByteArray): ByteArray =
         when (val check = validateHeader(token, verbWire, payload.size)) {
@@ -187,7 +229,8 @@ internal interface LanPairingServerHandle {
 
 internal const val LAN_PAIRING_PROTOCOL_MAGIC: String = "UKKPAIR1"
 internal const val LAN_PAIRING_MAX_FRAME_BYTES: Int = 2_200_000
-internal const val LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS: Int = 4
+internal const val LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS: Int = 8
+internal const val LAN_PAIRING_LONG_POLL_WAIT_MILLIS: Long = 3_000L
 internal val LAN_PAIRING_CONNECTION_DEADLINE: Duration = 10.seconds
 internal val LAN_PAIRING_SESSION_TTL: Duration = 15.minutes
 internal val LAN_PAIRING_APPROVED_GRACE_WINDOW: Duration = 60.seconds

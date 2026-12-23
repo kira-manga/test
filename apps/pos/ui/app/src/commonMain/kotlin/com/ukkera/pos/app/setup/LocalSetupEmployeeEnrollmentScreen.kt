@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +84,7 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         title = posText(Res.string.pos_setup_add_employee_en, Res.string.pos_setup_add_employee_ar),
                         lockOnBack = !(selected == null && view.work == null),
                     )
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                         LazyColumn(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {

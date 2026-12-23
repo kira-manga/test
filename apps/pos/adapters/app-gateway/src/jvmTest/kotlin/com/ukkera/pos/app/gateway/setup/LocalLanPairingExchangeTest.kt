@@ -8,7 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -24,6 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 class LocalLanPairingExchangeTest {
     private val scope = BranchScope(
@@ -211,6 +214,51 @@ class LocalLanPairingExchangeTest {
             assertFailsWith<Exception>("Server port must close promptly after parent scope cancellation") {
                 Socket("127.0.0.1", server.boundPort).close()
             }
+        } finally {
+            server.close()
+            courierState.clearSecrets()
+            serverScope.cancel()
+        }
+    }
+
+    @Test
+    fun longPollWakesPromptlyWhenChallengeAndApprovalArePublished(): Unit = runBlocking {
+        val token = "0123456789abcdef0123456789abcdef"
+        val courierState = LanPairingCourierState(token) {}
+        val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = startLanPairingServer("127.0.0.1", courierState, serverScope)
+        try {
+            val invite = LocalLanPairingInviteV1(scope, server.boundAddress, server.boundPort, token)
+
+            // Start GET_CHALLENGE before Master publishes; publish 150ms later and assert prompt wake-up.
+            val challengeBytes = byteArrayOf(7, 8, 9, 10)
+            val challengeMark = TimeSource.Monotonic.markNow()
+            val challengeDeferred = async(Dispatchers.IO) {
+                executeLanPairingClientRequest(invite, LanPairingVerb.GET_CHALLENGE)
+            }
+            delay(150L)
+            courierState.publishChallenge(challengeBytes)
+            val challengeResult = assertIs<LanPairingClientResult.Ok>(withTimeout(2_000L) { challengeDeferred.await() })
+            assertContentEquals(challengeBytes, challengeResult.bytes)
+            assertTrue(
+                challengeMark.elapsedNow().inWholeMilliseconds < 2_000L,
+                "Long-poll GET_CHALLENGE must wake promptly instead of waiting full long-poll interval",
+            )
+
+            // Start GET_APPROVED before Master publishes; publish 150ms later and assert prompt wake-up.
+            val approvedBytes = byteArrayOf(21, 22, 23, 24)
+            val approvedMark = TimeSource.Monotonic.markNow()
+            val approvedDeferred = async(Dispatchers.IO) {
+                executeLanPairingClientRequest(invite, LanPairingVerb.GET_APPROVED)
+            }
+            delay(150L)
+            courierState.publishApprovedMaster(approvedBytes)
+            val approvedResult = assertIs<LanPairingClientResult.Ok>(withTimeout(2_000L) { approvedDeferred.await() })
+            assertContentEquals(approvedBytes, approvedResult.bytes)
+            assertTrue(
+                approvedMark.elapsedNow().inWholeMilliseconds < 2_000L,
+                "Long-poll GET_APPROVED must wake promptly instead of waiting full long-poll interval",
+            )
         } finally {
             server.close()
             courierState.clearSecrets()

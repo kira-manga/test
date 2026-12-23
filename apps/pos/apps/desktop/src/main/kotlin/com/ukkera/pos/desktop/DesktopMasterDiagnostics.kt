@@ -51,7 +51,8 @@ internal object DesktopMasterDiagnostics {
             WindowsServiceState.RUNNING -> {
                 checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SERVICE_RUNNING, MasterDiagnosticSeverity.OK)
                 checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SOCKET_UNREACHABLE, MasterDiagnosticSeverity.WARNING)
-                fixKind = MasterDiagnosticFixKind.NONE
+                // Service is listed as running but its console pipe is unreachable: offer 1-click restart.
+                fixKind = MasterDiagnosticFixKind.START_SERVICE
             }
             WindowsServiceState.STOPPED, WindowsServiceState.UNKNOWN -> {
                 checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SERVICE_STOPPED, MasterDiagnosticSeverity.BLOCKING)
@@ -199,7 +200,9 @@ internal object DesktopMasterDiagnostics {
         val psExe = windowsSystemExecutable("System32\\WindowsPowerShell\\v1.0\\powershell.exe")
         val innerScript = buildString {
             append("\$ErrorActionPreference='Stop'; ")
-            append("Start-Service -Name '").append(serviceName).append("' -ErrorAction Stop; ")
+            append("\$svc = Get-Service -Name '").append(serviceName).append("' -ErrorAction Stop; ")
+            append("if (\$svc.Status -eq 'Running') { Restart-Service -Name '").append(serviceName).append("' -Force -ErrorAction Stop } ")
+            append("else { Start-Service -Name '").append(serviceName).append("' -ErrorAction Stop }; ")
             append("Get-NetConnectionProfile -ErrorAction SilentlyContinue | ")
             append("Where-Object { \$_.NetworkCategory -eq 'Public' } | ")
             append("ForEach-Object { Set-NetConnectionProfile -InterfaceIndex \$_.InterfaceIndex -NetworkCategory Private -ErrorAction SilentlyContinue }; ")

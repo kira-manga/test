@@ -74,7 +74,7 @@ internal actual fun startLanPairingServer(
     }
 }
 
-private fun handleJcaClient(socket: Socket, state: LanPairingCourierState) {
+private suspend fun handleJcaClient(socket: Socket, state: LanPairingCourierState) {
     runCatching {
         val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
         socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
@@ -91,7 +91,9 @@ private fun handleJcaClient(socket: Socket, state: LanPairingCourierState) {
             is LanPairingHeaderValidation.Accepted -> {
                 val payload = readExactBytes(socket, input, length, deadline) ?: return
                 try {
-                    state.handleValidatedRequest(check.verb, payload)
+                    val remainingWait = ((-deadline.elapsedNow()).inWholeMilliseconds - 1_500L)
+                        .coerceIn(0L, LAN_PAIRING_LONG_POLL_WAIT_MILLIS)
+                    state.handleValidatedRequestAwaiting(check.verb, payload, remainingWait)
                 } finally {
                     payload.fill(0)
                 }
