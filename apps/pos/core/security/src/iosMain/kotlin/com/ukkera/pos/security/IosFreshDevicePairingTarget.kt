@@ -1431,7 +1431,6 @@ public class IosFreshDevicePairingTarget private constructor(
             var lease: IosPrivateNamespaceLease? = null
             var storageKey: IosSelfOwnedStorageKey? = null
             var signingKey: IosSelfOwnedSigningKey? = null
-            var statePersisted = false
             try {
                 val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
                 lease = IosPrivateNamespaceLease.openExisting(
@@ -1494,18 +1493,13 @@ public class IosFreshDevicePairingTarget private constructor(
             } catch (failure: Throwable) {
                 PosDiag.warn(
                     component = "ios.fresh_target",
-                    event = "prepare_failed",
-                    fields = mapOf("statePersisted" to statePersisted.toString(), "simulator" to isSimulatorFixture.toString()),
+                    event = "open_existing_failed",
+                    fields = mapOf("simulator" to isSimulatorFixture.toString()),
                     error = failure,
                 )
                 runCatching { signingKey?.close() }
                 runCatching { storageKey?.close() }
                 runCatching { lease?.close() }
-                // Clean up an empty/partial slot directory if STATE_FILE was never persisted,
-                // so a transient pre-persistence failure cannot permanently brick retries with ALREADY_ENROLLED.
-                if (!statePersisted) {
-                    runCatching { NSFileManager.defaultManager.removeItemAtPath(existingSlotRoot, null) }
-                }
                 releaseSlot(slotKey)
                 throw failure
             }
