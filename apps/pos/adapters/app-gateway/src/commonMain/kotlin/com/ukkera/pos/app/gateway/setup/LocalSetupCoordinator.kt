@@ -2405,7 +2405,52 @@ public class LocalSetupCoordinator(
             refuseLaunch(publicationRefusal)
             return
         }
+        if (action == LocalOriginalClientJournalAction.REOPEN_EXISTING &&
+            withSetupLock(gate) { hasHeadCustodyCachedLocked() }
+        ) {
+            reopenRetainedEmployeeCohostJournals(client)
+        }
         watchOriginalClient(target, master)
+    }
+
+    /**
+     * Reopens existing encrypted cohost intent journals for previously enrolled employees on
+     * single-owner Masters after a restart/reopen (`REOPEN_EXISTING` only; never creates missing
+     * journals and never borrows the owner's journal). Without this, non-owner employees such as
+     * Cashiers or additional Managers cannot sign in on the Master machine after a service reboot.
+     */
+    private suspend fun reopenRetainedEmployeeCohostJournals(client: LocalSetupClient) {
+        val retained = when (val list = runCatching { client.retainedEmployeeEnrollments() }.getOrNull()) {
+            is LocalCompanyAuthorityResult.Value -> list.value
+            else -> return
+        }
+        for (ref in retained) {
+            if (!continueWork() || !client.isCurrent()) return
+            if (ref.phase != LocalEmployeeEnrollmentPhase.CONSUMED) continue
+            val recovered = runCatching { client.recoverEmployeeEnrollmentConnection(ref.originalActionId) }.getOrNull()
+            if (recovered !is LocalCompanyAuthorityResult.Value) continue
+            val reopened = try {
+                client.acquireEmployeeIntentJournal(
+                    ref.originalRequestId,
+                    NativeEmployeeClientJournalAction.REOPEN_EXISTING,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                PosDiag.warn(
+                    component = "setup.reopen",
+                    event = "employee_cohost_journal_reopen_error",
+                    error = e,
+                    fields = mapOf("requestId" to ref.originalRequestId.value),
+                )
+                false
+            }
+            PosDiag.info(
+                component = "setup.reopen",
+                event = "employee_cohost_journal_reopened",
+                fields = mapOf("requestId" to ref.originalRequestId.value, "reopened" to reopened.toString()),
+            )
+        }
     }
 
     private fun watchOriginalClient(target: Target, master: LocalSetupMaster) {
