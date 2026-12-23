@@ -100,7 +100,7 @@ fun UkkeraApp(
     ) {
         PosTheme {
             Surface(
-                Modifier.fillMaxSize().safeDrawingPadding().onPreviewKeyEvent { event ->
+                Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown && event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed)) {
                         val focusSearch = cashierSearchShortcut
                         if (navigation.confirmation == null && focusSearch != null) {
@@ -128,7 +128,7 @@ fun UkkeraApp(
                 },
                 color = CanvasBg,
             ) {
-                BoxWithConstraints {
+                BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                     val trainingSurface = presentation.training ||
                         runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                     val fontScale = LocalDensity.current.fontScale

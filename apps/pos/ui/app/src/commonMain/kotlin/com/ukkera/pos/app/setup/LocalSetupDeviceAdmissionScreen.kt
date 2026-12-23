@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -89,7 +91,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         back = onBack,
                         title = posText(Res.string.pos_setup_manage_devices_en, Res.string.pos_setup_manage_devices_ar),
                     )
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (showStatus) {

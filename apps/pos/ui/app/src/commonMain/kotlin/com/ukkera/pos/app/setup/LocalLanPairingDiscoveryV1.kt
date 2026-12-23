@@ -61,6 +61,7 @@ public data class LocalLanPairingBeaconV1(
     public val pairingPort: Int,
     public val sessionTag: String,
     public val masterFingerprintShort: String = "",
+    public val masterRpcPort: Int = 0,
 ) {
     init {
         require(branchName.isNotBlank() && branchName.length <= 160)
@@ -69,6 +70,7 @@ public data class LocalLanPairingBeaconV1(
             "Discovery host must be a private LAN or loopback IPv4 address"
         }
         require(pairingPort in 1..65535) { "Discovery port out of range" }
+        require(masterRpcPort in 0..65535) { "Master RPC port out of range" }
         require(sessionTag.length == 32 && sessionTag.all { it in '0'..'9' || it in 'a'..'f' }) {
             "Session tag must be 32 lowercase hex characters"
         }
@@ -83,6 +85,7 @@ public data class LocalLanPairingBeaconV1(
         hostAddress = hostAddress,
         hostPort = pairingPort,
         pairingToken = sessionTag,
+        masterRpcPort = masterRpcPort,
     )
 
     public fun encodeWire(): ByteArray {
@@ -101,6 +104,9 @@ public data class LocalLanPairingBeaconV1(
             append(pairingPort).append('|')
             append(sessionTag).append('|')
             append(safeFp)
+            if (masterRpcPort in 1..65535) {
+                append('|').append(masterRpcPort)
+            }
         }
         return raw.encodeToByteArray()
     }
@@ -118,11 +124,12 @@ public data class LocalLanPairingBeaconV1(
             if (bytes.isEmpty() || bytes.size > MAX_WIRE_BYTES) return null
             val text = runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull() ?: return null
             val parts = text.trim().split('|')
-            if (parts.size != 11 || parts[0] != WIRE_MAGIC) return null
+            if ((parts.size != 11 && parts.size != 12) || parts[0] != WIRE_MAGIC) return null
             return runCatching {
                 val type = LocalBusinessType.entries.firstOrNull { it.name == parts[3] } ?: LocalBusinessType.RETAIL
                 val scope = BranchScope(DomainId(parts[4]), DomainId(parts[5]), DomainId(parts[6]))
                 val port = parts[8].toInt()
+                val rpcPort = if (parts.size == 12) parts[11].toInt() else 0
                 LocalLanPairingBeaconV1(
                     branchName = parts[1],
                     companyName = parts[2],
@@ -132,6 +139,7 @@ public data class LocalLanPairingBeaconV1(
                     pairingPort = port,
                     sessionTag = parts[9],
                     masterFingerprintShort = parts[10],
+                    masterRpcPort = rpcPort,
                 )
             }.getOrNull()
         }

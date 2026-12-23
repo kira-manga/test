@@ -12,6 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +75,8 @@ internal class PairingJourney {
     var stalled by mutableStateOf(false)
     var busyAdmissionLookups by mutableStateOf(0)
         private set
+    /** Sticky 6-digit confirmation code retained across transient in-flight work frames so the badge never flickers. */
+    var lastKnownMatchCode by mutableStateOf<String?>(null)
     private val dispatched = mutableSetOf<Pair<String, DomainId?>>()
 
     fun openMaster() {
@@ -91,6 +96,7 @@ internal class PairingJourney {
         observed = false
         stalled = false
         busyAdmissionLookups = 0
+        lastKnownMatchCode = null
     }
 
     internal fun canRetryBusyAdmissionLookup(view: LocalSetupView): Boolean {
@@ -160,13 +166,14 @@ internal class PairingJourney {
                 if (invite != null) return // Lost courier. Never reuse an old QR or retry an interrupted action.
                 if (lan.status != LocalSetupLanStatus.LISTENING) {
                     if (!lan.hostAvailable) { stalled = true; return }
-                    if (!observed) {
+                    val existingNet = lan.privateNetwork()
+                    if (existingNet != null) {
+                        once("host", id) { controller.startLanHost(existingNet.hostInput()) }
+                    } else if (!observed) {
                         observed = true
                         controller.refreshLanNetworks()
                     } else {
-                        val network = lan.privateNetwork()
-                        if (network == null) stalled = true
-                        else once("host", id) { controller.startLanHost(network.hostInput()) }
+                        stalled = true
                     }
                     return
                 }
@@ -227,27 +234,46 @@ internal class PairingJourney {
             } else once("send proof", id) { controller.sendFreshDevicePossessionOverLan(id) }
             Stage.TARGET_MASTER_REVIEW -> once("retain", id) { controller.verifyApprovedPairingMaster(id) }
             Stage.TARGET_MASTER_VERIFIED -> if (lan.clientAvailable && selected.verifiedMaster != null) {
-                if (!observed) {
+                val activeInvite = invite ?: courier.invite
+                val directRpcPort = activeInvite?.masterRpcPort ?: 0
+                val directNet = activeInvite
+                    ?.takeIf { directRpcPort in 1..65535 && LocalLanPairingInviteV1.isAllowedLanInviteHost(it.hostAddress) }
+                    ?.let { lan.privateNetworkForHost(it.hostAddress) }
+                val existingNet = directNet ?: lan.privateNetwork()
+                if (existingNet != null) {
+                    if (directNet != null && activeInvite != null) {
+                        // Connect directly over mTLS to the Master's known LAN RPC endpoint on the
+                        // matching subnet (full certificate pinning & cryptographic verification,
+                        // eliminating 15-25s Android/Huawei mDNS discovery stalls).
+                        once("connect_direct", id) {
+                            controller.connectLanClient(
+                                directNet.newClientInput(),
+                                LocalSetupLanEndpoint(activeInvite.hostAddress, directRpcPort),
+                            )
+                        }
+                    } else {
+                        once("discover", id) { controller.startLanDiscovery(existingNet.newClientInput()) }
+                    }
+                } else if (!observed) {
                     observed = true
                     controller.refreshLanNetworks()
                 } else {
-                    val network = lan.privateNetwork()
-                    if (network == null) stalled = true
-                    else once("discover", id) { controller.startLanDiscovery(network.newClientInput()) }
+                    stalled = true
                 }
             }
             else -> Unit
         }
     }
 
-    // Only read-only network fetches may repeat. Pending replies can leave the published view unchanged.
+    // Only read-only network fetches may repeat. The Master courier server long-polls up to 6s
+    // and wakes up in <5ms on publish, so a tight 50ms client cadence delivers instant transitions.
     private suspend fun poll(controller: LocalSetupController, expected: LocalSetupView, fetch: () -> Unit) {
-        var waitMs = 1_500L
+        var waitMs = 50L
         while (!manual) {
             delay(waitMs)
             if (manual || controller.state.value != expected) return
             fetch()
-            waitMs = (waitMs + 500L).coerceAtMost(4_000L)
+            waitMs = (waitMs + 100L).coerceAtMost(500L)
         }
     }
 }
@@ -261,7 +287,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
     val courier = selected?.lanCourier
     val idle = view.work == null
     val connected = view.lan.status == LocalSetupLanStatus.CONNECTED && view.lan.authenticationAvailable
-    val published = journey.applied && courier?.approvedMasterPublishedOnLan == true
+    val published = (journey.applied || journey.approved) && courier?.approvedMasterPublishedOnLan == true
     val expired = journey.master && journey.invite != null && courier != null && courier.invite != journey.invite
     val admissionBusyRetry = journey.canRetryBusyAdmissionLookup(view)
     val admissionInProgress = !idle && !view.locked && view.problem == null &&
@@ -269,23 +295,26 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         view.deviceAdmission?.originalActionId == journey.action &&
         view.deviceAdmission?.stage in setOf(
             LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
+            LocalSetupDeviceAdmissionStage.APPROVED,
             LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
         )
-    val admissionNeedsRecovery = !admissionBusyRetry && !admissionInProgress && view.deviceAdmission?.stage in setOf(
+    val admissionNeedsRecovery = idle && !admissionBusyRetry && !admissionInProgress && view.deviceAdmission?.stage in setOf(
         LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
         LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
         LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE,
         LocalSetupDeviceAdmissionStage.TARGET_NOT_READY,
         LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT,
     )
-    val needsRecovery = admissionNeedsRecovery || selected != null && (selected.readmission != null || selected.retirement != null ||
+    // Never flash "Continue an earlier pairing" while an active pairing step is in flight (`!idle`);
+    // transient *_UNRESOLVED stages are normal while prepare/respond/verify/approve work executes.
+    val needsRecovery = idle && (admissionNeedsRecovery || selected != null && (selected.readmission != null || selected.retirement != null ||
         selected.stage in setOf(Stage.ORIGINAL_UNAVAILABLE, Stage.TARGET_PREPARATION_UNRESOLVED,
             Stage.SDK_ACQUISITION_UNRESOLVED, Stage.TARGET_RESPONSE_UNRESOLVED, Stage.MASTER_PREPARATION_UNRESOLVED,
             Stage.MASTER_PROOF_UNRESOLVED, Stage.MASTER_UNSIGNED_RETIREMENT_UNRESOLVED,
             Stage.TARGET_CONTINUATION_UNRESOLVED, Stage.TARGET_MASTER_UNRESOLVED) ||
         !journey.master && journey.input == null && selected.stage != Stage.TARGET_INPUT ||
         journey.master && !selected.lanCourier.active && selected.stage != Stage.MASTER_IDENTITY_IMPORT &&
-            (selected.stage != Stage.RETAINED_ADMISSION_HANDOFF || selected.blockedRequestId != null || journey.applied))
+            (selected.stage != Stage.RETAINED_ADMISSION_HANDOFF || selected.blockedRequestId != null || journey.applied)))
     val ready = !expired && !needsRecovery && permission && idle && view.problem == null && !view.locked
     LaunchedEffect(controller, view, permission, journey.manual, journey.input, expired, connected) {
         if (ready && !connected && !journey.manual && !published && controller.state.value == view) journey.advance(controller, view)
@@ -333,7 +362,10 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar)
                         },
                     )
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    BoxWithConstraints(
+                        Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         val wide = maxWidth >= 840.dp
                         val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
                             selected?.readmission == null && selected?.retirement == null
@@ -344,7 +376,11 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             LocalSetupCompositionNotice(controller)
                             val invite = journey.invite ?: courier?.invite
                             val approval = view.deviceAdmission
-                            val matchCode = courier?.matchCode
+                            val liveMatchCode = courier?.matchCode
+                            if (!liveMatchCode.isNullOrBlank()) {
+                                journey.lastKnownMatchCode = liveMatchCode
+                            }
+                            val matchCode = liveMatchCode ?: journey.lastKnownMatchCode
                             when {
                                 connected && showRegisterAccount -> ClientEmployeeRegisterCard(
                                     controller = controller,
@@ -381,9 +417,24 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                 expired || needsRecovery -> PosCard {
                                     SectionHeading(if (expired) posText(Res.string.pos_setup_session_expired_title_en, Res.string.pos_setup_session_expired_title_ar)
                                         else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
+                                    val canRetryUnlinkedClient = !journey.master &&
+                                        view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
+                                        selected?.verifiedMaster == null &&
+                                        view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
                                     if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
                                         SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
                                     } else {
+                                        if (canRetryUnlinkedClient) {
+                                            PosPrimaryButton(
+                                                text = posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar),
+                                                onClick = {
+                                                    journey.reset()
+                                                    controller.closeFreshDevicePairing()
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                enabled = idle,
+                                            )
+                                        }
                                         Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
                                         PosSecondaryButton(
                                             text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
@@ -405,8 +456,16 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                     RegisterDeviceDiscoveryCard(controller, view, journey, idle && permission)
                                 journey.master && invite != null -> {
                                     PosCard {
-                                        if (approval?.stage == LocalSetupDeviceAdmissionStage.HEAD_REVIEW &&
-                                            approval.originalActionId == journey.action) {
+                                        val approvalVisibleStages = setOf(
+                                            LocalSetupDeviceAdmissionStage.HEAD_REVIEW,
+                                            LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
+                                            LocalSetupDeviceAdmissionStage.APPROVED,
+                                            LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
+                                        )
+                                        if (approval != null &&
+                                            approval.stage in approvalVisibleStages &&
+                                            approval.originalActionId == journey.action
+                                        ) {
                                             val computedHeadMatchCode = approval.challengeDigest
                                                 ?.takeIf { it.isNotBlank() }
                                                 ?.let { digest ->
@@ -417,12 +476,14 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                                         materialDigestHex = digest,
                                                     )
                                                 }
+                                            val acceptingNow = journey.approved || approval.stage != LocalSetupDeviceAdmissionStage.HEAD_REVIEW
                                             DeviceApproval(
                                                 review = approval,
                                                 matchCode = computedHeadMatchCode ?: matchCode ?: invite.shortVerificationCode,
                                                 deviceName = courier?.incomingDeviceName,
                                                 useOneClickCustody = view.quickOwnerCustodyAvailable,
-                                                enabled = ready && !journey.approved,
+                                                enabled = ready && !acceptingNow,
+                                                approvingInProgress = acceptingNow,
                                                 onOneClickAccept = {
                                                     journey.approved = true
                                                     controller.approveDeviceAdmissionWithCustody(approval.reviewId)
@@ -716,6 +777,7 @@ private fun DeviceApproval(
     deviceName: String?,
     useOneClickCustody: Boolean,
     enabled: Boolean,
+    approvingInProgress: Boolean = false,
     onOneClickAccept: () -> Unit,
     onLegacyApprove: (CharArray) -> Unit,
     onReject: () -> Unit,
@@ -726,7 +788,20 @@ private fun DeviceApproval(
         code = matchCode,
         subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),
     )
-    if (useOneClickCustody) {
+    if (approvingInProgress) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp, color = PrimaryEmerald)
+            Text(
+                text = posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Muted,
+            )
+        }
+    } else if (useOneClickCustody) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PosPrimaryButton(
                 text = posText(Res.string.pos_setup_accept_device_btn_en, Res.string.pos_setup_accept_device_btn_ar),

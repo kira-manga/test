@@ -1265,6 +1265,46 @@ class IosNativeCustodySupportingTest {
                     observed = validHardwareAttrs,
                 ),
             )
+            // Real physical iPhones omit top-level kSecAttrAccessible when kSecAttrAccessControl
+            // is set on Secure Enclave keys; protection (`aku`) is carried inside SecAccessControlRef.
+            val realPhysicalIphoneHardwareAttrs = validHardwareAttrs.copy(
+                itemAccessibleMatchesWhenUnlockedThisDeviceOnly = null,
+                itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+            )
+            assertEquals(
+                SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE,
+                IosSelfOwnedSigningKey.qualifyObservedProtection(
+                    requested = SelfOwnedKeyProtectionV1.SECURE_HARDWARE,
+                    expectedTag = tag,
+                    expectedAppIdGroup = "TEAM123456.com.ukkera.pos.local",
+                    observed = realPhysicalIphoneHardwareAttrs,
+                ),
+            )
+            assertTrue(
+                IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
+                    "<SecAccessControlRef: aku;prp(true);dacl(true)>",
+                ),
+            )
+            assertTrue(
+                IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
+                    "<SecAccessControlRef: 0x600003a1b2c0; prot=aku; flags=0x40000000>",
+                ),
+            )
+            assertFalse(
+                IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
+                    "<SecAccessControlRef: ak;prp(true);dacl(true)>",
+                ),
+            )
+            assertFalse(
+                IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
+                    "<SecAccessControlRef: cku;prp(true);dacl(true)>",
+                ),
+            )
+            assertFalse(
+                IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
+                    "<SecAccessControlRef: dku;prp(true);dacl(true)>",
+                ),
+            )
 
             val invalidCases = listOf(
                 // Software profile mismatches
@@ -1284,6 +1324,14 @@ class IosNativeCustodySupportingTest {
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validSoftwareAttrs,
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemHasValidAccessControl = false),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = null),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = null,
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = false,
+                ),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyTokenIsSecureEnclave = false),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = true),

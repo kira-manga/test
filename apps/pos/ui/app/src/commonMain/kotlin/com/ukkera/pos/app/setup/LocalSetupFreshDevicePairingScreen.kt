@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -94,7 +96,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                         back = onBack,
                         title = posText(Res.string.pos_setup_pair_device_en, Res.string.pos_setup_pair_device_ar),
                     )
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
                         Modifier.widthIn(max = 860.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp),
                         state = listState,

@@ -201,7 +201,7 @@ internal actual fun startLanPairingServer(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun handlePosixClient(fd: Int, state: LanPairingCourierState) {
+private suspend fun handlePosixClient(fd: Int, state: LanPairingCourierState) {
     val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
     applySocketTimeoutsMillis(fd, LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds)
     val magic = readPosixLine(fd, 32, deadline) ?: return
@@ -216,7 +216,9 @@ private fun handlePosixClient(fd: Int, state: LanPairingCourierState) {
         is LanPairingHeaderValidation.Accepted -> {
             val payload = readPosixExact(fd, len, deadline) ?: return
             try {
-                state.handleValidatedRequest(check.verb, payload)
+                val remainingWait = ((-deadline.elapsedNow()).inWholeMilliseconds - 1_500L)
+                    .coerceIn(0L, LAN_PAIRING_LONG_POLL_WAIT_MILLIS)
+                state.handleValidatedRequestAwaiting(check.verb, payload, remainingWait)
             } finally {
                 payload.fill(0)
             }

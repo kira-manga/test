@@ -140,6 +140,103 @@ internal class WindowsSelfOwnedSigningKey private constructor(
             protection: SelfOwnedKeyProtectionV1, originalPoint: ByteArray?): WindowsSelfOwnedSigningKey =
             acquireDesktop(target, alias, protection, originalPoint, create = false)
 
+        /**
+         * Single-open public point read for Windows desktop Master custody: avoids opening the
+         * storage provider and key twice (`desktopExists` + `openDesktop`) and avoids re-running
+         * `requireKey`/`publicPoint` inside the same call. Still enforces full service identity,
+         * no-impersonation, provider policy, key ACL, and P-256 export validation on every call.
+         */
+        fun readDesktopPublicPointIfExists(
+            target: SelfOwnedInstalledIdentityTargetV2,
+            alias: String,
+            protection: SelfOwnedKeyProtectionV1,
+        ): ByteArray? {
+            check(Platform.isWindows() && Native.POINTER_SIZE == 8) { "A 64-bit Windows service is required" }
+            require(protection != SelfOwnedKeyProtectionV1.STRONGBOX) { "StrongBox is not a Windows key policy" }
+            val (serviceSid, accountSid) = serviceCoordinates(target)
+            requireService(target, serviceSid, accountSid)
+            return WindowsOriginalCng.withValidatedProvider(protection) { providerHandle ->
+                val output = PointerByReference()
+                val status = WindowsOriginalCng.api.NCryptOpenKey(
+                    providerHandle,
+                    output,
+                    desktopName(target, alias),
+                    0,
+                    WindowsOriginalCng.SILENT,
+                )
+                if (status == NTE_BAD_KEYSET) {
+                    output.value?.let { WindowsOriginalCng.api.NCryptFreeObject(it).checkCng() }
+                    return@withValidatedProvider null
+                }
+                status.checkCng()
+                val keyHandle = checkNotNull(output.value)
+                try {
+                    WindowsOriginalCng.requireKey(keyHandle, protection, serviceSid, accountSid)
+                    WindowsOriginalCng.publicPoint(keyHandle)
+                } finally {
+                    WindowsOriginalCng.api.NCryptFreeObject(keyHandle).checkCng()
+                }
+            }
+        }
+
+        /**
+         * Single-open ECDSA-P256 sign for Windows desktop Master custody: reuses the validated
+         * provider handle, verifies key ACL and public point once on open, signs, self-verifies
+         * the canonical low-S signature, re-checks no-impersonation, and releases the key handle.
+         */
+        fun signDesktopOnce(
+            target: SelfOwnedInstalledIdentityTargetV2,
+            alias: String,
+            protection: SelfOwnedKeyProtectionV1,
+            message: ByteArray,
+        ): ByteArray {
+            check(Platform.isWindows() && Native.POINTER_SIZE == 8) { "A 64-bit Windows service is required" }
+            require(protection != SelfOwnedKeyProtectionV1.STRONGBOX) { "StrongBox is not a Windows key policy" }
+            require(message.size in 1..SelfOwnedInstallationProfileV1.MAXIMUM_REGISTRY_BYTES + 65_536)
+            val (serviceSid, accountSid) = serviceCoordinates(target)
+            requireService(target, serviceSid, accountSid)
+            return WindowsOriginalCng.withValidatedProvider(protection) { providerHandle ->
+                val output = PointerByReference()
+                WindowsOriginalCng.api.NCryptOpenKey(
+                    providerHandle,
+                    output,
+                    desktopName(target, alias),
+                    0,
+                    WindowsOriginalCng.SILENT,
+                ).checkCng()
+                val keyHandle = checkNotNull(output.value)
+                val point = try {
+                    WindowsOriginalCng.requireKey(keyHandle, protection, serviceSid, accountSid)
+                    WindowsOriginalCng.publicPoint(keyHandle)
+                } catch (failure: Throwable) {
+                    try { WindowsOriginalCng.api.NCryptFreeObject(keyHandle).checkCng() } catch (c: Throwable) { failure.addSuppressed(c) }
+                    throw failure
+                }
+                try {
+                    val digest = MessageDigest.getInstance("SHA-256").digest(message)
+                    try {
+                        val used = IntByReference()
+                        WindowsOriginalCng.api.NCryptSignHash(keyHandle, null, digest, digest.size, null, 0, used, WindowsOriginalCng.SILENT).checkCng()
+                        check(used.value == 64) { "CNG returned an unexpected P-256 signature size" }
+                        val raw = ByteArray(64)
+                        val signature = try {
+                            WindowsOriginalCng.api.NCryptSignHash(keyHandle, null, digest, digest.size, raw, raw.size, used, WindowsOriginalCng.SILENT).checkCng()
+                            check(used.value == raw.size)
+                            JvmP256Primitives.canonicalize(raw)
+                        } finally { raw.fill(0) }
+                        try {
+                            check(JvmP256Primitives.verify(point, message, signature)) { "CNG key possession readback failed" }
+                            requireService(target, serviceSid, accountSid)
+                            signature
+                        } catch (failure: Throwable) { signature.fill(0); throw failure }
+                    } finally { digest.fill(0) }
+                } finally {
+                    point.fill(0)
+                    WindowsOriginalCng.api.NCryptFreeObject(keyHandle).checkCng()
+                }
+            }
+        }
+
         /** True only when the named key exists; any status other than success/NTE_BAD_KEYSET fails. */
         fun desktopExists(target: SelfOwnedInstalledIdentityTargetV2, alias: String, protection: SelfOwnedKeyProtectionV1): Boolean {
             check(Platform.isWindows() && Native.POINTER_SIZE == 8) { "A 64-bit Windows service is required" }
@@ -233,17 +330,30 @@ internal class WindowsSelfOwnedSigningKey private constructor(
             else -> error("Original Windows signing custody requires an exact service identity")
         }
 
+        private data class VerifiedProcessIdentityKey(
+            val pid: Long,
+            val target: SelfOwnedInstalledIdentityTargetV2,
+            val serviceSid: String,
+            val accountSid: String,
+        )
+
+        private val verifiedProcessIdentities = java.util.concurrent.ConcurrentHashMap.newKeySet<VerifiedProcessIdentityKey>()
+
         internal fun requireService(target: SelfOwnedInstalledIdentityTargetV2, serviceSid: String, accountSid: String) {
-            val actual = when (target) {
-                is SelfOwnedWindowsServiceIdentityV2 -> WindowsInstalledApplicationIdentity.captureService(target)
-                is SelfOwnedWindowsPackagedServiceIdentityV2 -> WindowsInstalledApplicationIdentity.capturePackagedService(target)
-                else -> error("Original Windows signing custody requires a service")
+            val cacheKey = VerifiedProcessIdentityKey(ProcessHandle.current().pid(), target, serviceSid, accountSid)
+            if (cacheKey !in verifiedProcessIdentities) {
+                val actual = when (target) {
+                    is SelfOwnedWindowsServiceIdentityV2 -> WindowsInstalledApplicationIdentity.captureService(target)
+                    is SelfOwnedWindowsPackagedServiceIdentityV2 -> WindowsInstalledApplicationIdentity.capturePackagedService(target)
+                    else -> error("Original Windows signing custody requires a service")
+                }
+                val observation = (actual as? SelfOwnedInstalledIdentityResultV2.Data)?.value
+                    ?: error("Current Windows signing service identity is unavailable")
+                check(!observation.isAppContainer) { "AppContainer signing custody requires a separate key ACL profile" }
+                check(serviceCoordinates(observation.target) == (serviceSid to accountSid))
+                verifiedProcessIdentities.add(cacheKey)
             }
-            val observation = (actual as? SelfOwnedInstalledIdentityResultV2.Data)?.value
-                ?: error("Current Windows signing service identity is unavailable")
-            check(!observation.isAppContainer) { "AppContainer signing custody requires a separate key ACL profile" }
-            check(serviceCoordinates(observation.target) == (serviceSid to accountSid))
-            // A process-token observation cannot authorize use under an impersonating thread.
+            // Always verify no thread impersonation live on every signing/key call.
             val threadToken = PointerByReference()
             if (WindowsOriginalCng.security.OpenThreadToken(WindowsOriginalCng.kernel.GetCurrentThread(), 0x0008, 1, threadToken) != 0) {
                 threadToken.value?.let { check(WindowsOriginalCng.kernel.CloseHandle(it) != 0) }
@@ -260,6 +370,42 @@ internal object WindowsOriginalCng {
     val kernel: WindowsOriginalSigningKernel = Native.load("kernel32", WindowsOriginalSigningKernel::class.java)
     const val SILENT = 0x40
     private const val SECURITY_INFORMATION = 0x00000005 // OWNER + DACL
+    private val providerLock = Any()
+    private val validatedProviders = HashMap<SelfOwnedKeyProtectionV1, Pointer>()
+
+    /**
+     * Reuses one validated CNG KSP provider handle per protection policy for the process lifetime,
+     * eliminating repeated `NCryptOpenStorageProvider` + `NCryptGetProperty` RPCs to `lsass.exe`
+     * while preserving per-key ACL and public-point verification on every key operation.
+     */
+    fun <T> withValidatedProvider(protection: SelfOwnedKeyProtectionV1, block: (Pointer) -> T): T {
+        val providerHandle = synchronized(providerLock) {
+            validatedProviders[protection] ?: run {
+                val ref = PointerByReference()
+                api.NCryptOpenStorageProvider(
+                    ref,
+                    WString(
+                        when (protection) {
+                            SelfOwnedKeyProtectionV1.OS_ISOLATED -> "Microsoft Software Key Storage Provider"
+                            SelfOwnedKeyProtectionV1.SECURE_HARDWARE -> "Microsoft Platform Crypto Provider"
+                            SelfOwnedKeyProtectionV1.STRONGBOX -> error("Unsupported key policy")
+                        },
+                    ),
+                    0,
+                ).checkCng()
+                val opened = checkNotNull(ref.value)
+                try {
+                    requireProvider(opened, protection)
+                    validatedProviders[protection] = opened
+                    opened
+                } catch (failure: Throwable) {
+                    try { api.NCryptFreeObject(opened).checkCng() } catch (c: Throwable) { failure.addSuppressed(c) }
+                    throw failure
+                }
+            }
+        }
+        return block(providerHandle)
+    }
 
     /** Each certainly acquired handle gets one release attempt, even if its peer throws.
      * Persisted keys/intents remain unchanged. The original acquisition failure is retained;

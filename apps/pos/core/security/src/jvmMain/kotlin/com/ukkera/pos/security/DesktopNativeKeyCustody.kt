@@ -286,13 +286,11 @@ internal class MacLoginDesktopKeyCustody(
 /** Windows: P-256 in a service-ACL'd CNG KSP key, symmetric secrets DPAPI-protected for the service. */
 internal class WindowsDesktopKeyCustody(store: JvmSecureIdentityStore, private val target: SelfOwnedInstalledIdentityTargetV2,
     private val protection: SelfOwnedKeyProtectionV1) : DesktopSecretStoreCustody(store) {
-    override fun p256Point(alias: String): ByteArray? {
-        if (!WindowsSelfOwnedSigningKey.desktopExists(target, alias, protection)) return null
-        return WindowsSelfOwnedSigningKey.openDesktop(target, alias, protection, null).use { it.publicPoint() }
-    }
+    override fun p256Point(alias: String): ByteArray? =
+        WindowsSelfOwnedSigningKey.readDesktopPublicPointIfExists(target, alias, protection)
     override fun createP256(alias: String): ByteArray =
         WindowsSelfOwnedSigningKey.createDesktop(target, alias, protection).use { it.publicPoint() }
     override fun signP256(alias: String, message: ByteArray): ByteArray =
-        WindowsSelfOwnedSigningKey.openDesktop(target, alias, protection, null).use { it.sign(message) }
+        WindowsSelfOwnedSigningKey.signDesktopOnce(target, alias, protection, message)
     override fun toString(): String = "WindowsDesktopKeyCustody([REDACTED])"
 }

@@ -17,6 +17,20 @@ internal class DesktopProvisionerKeysV2(
     private val security: SelfOwnedNativeSecurityV1,
 ) : SelfOwnedCompanyNativeKeysV2 {
     private val profile get() = environment.profile
+    private val operationMaterialCache = ThreadLocal<MutableMap<String, ByteArray>>()
+
+    override fun <T> withOperationVerificationScope(block: () -> T): T {
+        if (operationMaterialCache.get() != null) return block()
+        val cache = HashMap<String, ByteArray>(8)
+        operationMaterialCache.set(cache)
+        return try {
+            block()
+        } finally {
+            operationMaterialCache.remove()
+            cache.values.forEach { it.fill(0) }
+            cache.clear()
+        }
+    }
 
     override fun assertOriginalNamespace() {
         environment.requireCurrent()
@@ -251,10 +265,18 @@ internal class DesktopProvisionerKeysV2(
 
     private fun originalMaterial(role: SelfOwnedNativeKeyRoleV1, intent: SelfOwnedProvisionerKeyIntentV2): ByteArray? {
         val alias = DesktopKeyAliases.provisioner(profile, intent.keyId)
-        return when (role) {
+        val cache = operationMaterialCache.get()
+        if (cache != null) {
+            cache[alias]?.let { return it.copyOf() }
+        }
+        val observed = when (role) {
             SelfOwnedNativeKeyRoleV1.ROOT, SelfOwnedNativeKeyRoleV1.ISSUER -> custody.p256Point(alias)
             SelfOwnedNativeKeyRoleV1.REGISTRY, SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> custody.symmetricCheck(alias)
         }
+        if (cache != null && observed != null) {
+            cache[alias] = observed.copyOf()
+        }
+        return observed
     }
 
     private fun createOriginal(role: SelfOwnedNativeKeyRoleV1, intent: SelfOwnedProvisionerKeyIntentV2): ByteArray {
@@ -268,7 +290,15 @@ internal class DesktopProvisionerKeysV2(
 
     private fun headMaterial(role: LocalCompanyHeadKeyRoleV1, intent: LocalCompanyHeadKeyIntentV2): ByteArray? {
         val alias = DesktopKeyAliases.head(profile, intent.keyId)
-        return if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheck(alias) else custody.p256Point(alias)
+        val cache = operationMaterialCache.get()
+        if (cache != null) {
+            cache[alias]?.let { return it.copyOf() }
+        }
+        val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheck(alias) else custody.p256Point(alias)
+        if (cache != null && observed != null) {
+            cache[alias] = observed.copyOf()
+        }
+        return observed
     }
 
     private fun createHead(role: LocalCompanyHeadKeyRoleV1, intent: LocalCompanyHeadKeyIntentV2): ByteArray {

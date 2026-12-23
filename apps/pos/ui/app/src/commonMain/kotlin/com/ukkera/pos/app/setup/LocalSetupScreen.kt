@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -83,7 +84,6 @@ public fun LocalSetupScreen(
     onOpenPeoplePermissions: (() -> Unit)? = null,
 ) {
     val view by controller.state.collectAsState()
-    val safeModifier = modifier.safeDrawingPadding()
     DisposableEffect(controller) { onDispose { controller.lockPresentation() } }
     val guide = remember(controller, view.locked) { StoreSetupGuide() }
     val interrupted = view.work == null && (view.lifecycleStopPending || view.lifecycleStopped ||
@@ -124,32 +124,32 @@ public fun LocalSetupScreen(
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
-                LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, safeModifier, onBack)
+                LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack)
                 return
             }
             view.phase == LocalSetupPhase.EMPLOYEE_POLICY -> {
-                LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, safeModifier, onBack,
+                LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, modifier, onBack,
                     employeePolicyTarget, onEmployeePolicyTargetCleared)
                 return
             }
             view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null -> {
-                LocalSetupRetainedReadmissionScreen(controller, view, language, onLanguageChange, safeModifier)
+                LocalSetupRetainedReadmissionScreen(controller, view, language, onLanguageChange, modifier)
                 return
             }
             pairing.inAdmission || view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING -> {
-                GuidedPairing(controller, view, pairing, language, onLanguageChange, safeModifier, onBack,
+                GuidedPairing(controller, view, pairing, language, onLanguageChange, modifier, onBack,
                     lanPermissionGranted, onRequestLanPermission, onScanPairingQr, onOpenRegister)
                 return
             }
             view.phase == LocalSetupPhase.DEVICE_ADMISSION -> {
-                LocalSetupDeviceAdmissionScreen(controller, view, language, onLanguageChange, safeModifier, onBack)
+                LocalSetupDeviceAdmissionScreen(controller, view, language, onLanguageChange, modifier, onBack)
                 return
             }
         }
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Surface(safeModifier.fillMaxSize(), color = CanvasBg) {
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(
                         controller = controller,
@@ -170,7 +170,7 @@ public fun LocalSetupScreen(
                             { StatusPill(posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar)) }
                         } else null,
                     )
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                         val scroll = rememberScrollState()
                         LaunchedEffect(view.phase) { scroll.scrollTo(0) }
                         Column(

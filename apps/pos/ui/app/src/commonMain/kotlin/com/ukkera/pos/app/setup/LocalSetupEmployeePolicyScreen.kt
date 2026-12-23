@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,28 +56,29 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                    LazyColumn(
-                        Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        item {
-                            SetupToolbar(
-                                controller = controller,
-                                language = language,
-                                change = onLanguageChange,
-                                back = when {
-                                    selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
-                                        { controller.finishEmployeePolicy(selected.reviewId) }
-                                    }
-                                    selected == null && view.work == null -> controller::closeEmployeePolicies
-                                    else -> onBack
-                                },
-                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
-                                lockOnBack = !(selected == null && view.work == null) &&
-                                    !(selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled),
-                            )
-                            LocalSetupCompositionNotice(controller)
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = when {
+                            selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
+                                { controller.finishEmployeePolicy(selected.reviewId) }
+                            }
+                            selected == null && view.work == null -> controller::closeEmployeePolicies
+                            else -> onBack
+                        },
+                        title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
+                        lockOnBack = !(selected == null && view.work == null) &&
+                            !(selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                        LazyColumn(
+                            Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            item {
+                                LocalSetupCompositionNotice(controller)
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

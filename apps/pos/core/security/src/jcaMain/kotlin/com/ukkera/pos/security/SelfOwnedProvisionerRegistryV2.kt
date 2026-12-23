@@ -73,7 +73,7 @@ internal object SelfOwnedProvisionerRegistryV2 {
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
 
     fun read(bootstrap: SelfOwnedBootstrapV2, envelopeBytes: ByteArray, keys: SelfOwnedProvisionerNativeKeysV2):
-        LocalProvisionerRegistryStateV2 {
+        LocalProvisionerRegistryStateV2 = keys.withOperationVerificationScope {
         known(bootstrap.complete() && bootstrap.enrollmentStarted)
         keys.assertAllOriginalKeys()
         val envelope = when (val decoded = SelfOwnedNativeProvisionerWireV2.decodeRegistryEnvelope(envelopeBytes)) {
@@ -93,14 +93,14 @@ internal object SelfOwnedProvisionerRegistryV2 {
                 try { known(canonical.contentEquals(plaintext)) } finally { canonical.fill(0) }
                 validate(bootstrap, state, keys)
                 keys.assertAllOriginalKeys()
-                return state
+                state
             } finally { plaintext.fill(0) }
         } finally { aad.fill(0); envelope.clear() }
     }
 
     /** Validates [state] first, then seals and re-verifies the produced envelope. */
     fun seal(bootstrap: SelfOwnedBootstrapV2, state: LocalProvisionerRegistryStateV2,
-        keys: SelfOwnedProvisionerNativeKeysV2): ByteArray {
+        keys: SelfOwnedProvisionerNativeKeysV2): ByteArray = keys.withOperationVerificationScope {
         known(bootstrap.complete() && bootstrap.enrollmentStarted)
         validate(bootstrap, state, keys)
         val bytes = sealUnchecked(bootstrap, state, keys)
@@ -112,7 +112,7 @@ internal object SelfOwnedProvisionerRegistryV2 {
             }
             try { requireIssuerSignature(keys, aad, envelope) } finally { envelope.clear() }
         } catch (failure: Throwable) { bytes.fill(0); throw failure } finally { aad.fill(0) }
-        return bytes
+        bytes
     }
 
     /** Envelope production only (no state rules); used by [seal] after validation. */

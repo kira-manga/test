@@ -362,6 +362,12 @@ internal interface SelfOwnedProvisionerNativeKeysV2 : SelfOwnedOriginalProvision
     fun installerTag(message: ByteArray): ByteArray
     fun sealRegistryV2(aad: ByteArray, plaintext: ByteArray): SelfOwnedRegistryEnvelopeV2
     fun openRegistryV2(aad: ByteArray, envelope: SelfOwnedRegistryEnvelopeV2): ByteArray
+    /**
+     * Scopes read-only key proof observations to a single authenticated operation (`read` / `seal`),
+     * preventing 8x repeated OS keystore/CNG key-open storms within one call while guaranteeing
+     * zero cross-call caching and wiping all temporary public-point copies on exit.
+     */
+    fun <T> withOperationVerificationScope(block: () -> T): T = block()
 }
 
 /** Four legacy roles, or the explicit seven-role company profile; private keys NEVER export. */

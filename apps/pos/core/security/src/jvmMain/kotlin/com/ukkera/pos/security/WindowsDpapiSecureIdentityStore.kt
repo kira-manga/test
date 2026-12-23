@@ -42,6 +42,14 @@ public class WindowsDpapiSecureIdentityStore private constructor(
     private val accountSid: ByteArray,
     private val directoryIdentity: WindowsDirectoryIdentity,
 ) : JvmSecureIdentityStore {
+    /**
+     * Tracks SHA-256 digests of ciphertext bytes already durably settled by `RegFlushKey` in this
+     * process so repeated reads of unchanged committed values do not trigger 150-300ms full-hive
+     * `NTUSER.DAT` disk flushes on every Room AES/HMAC key lookup. Any first read, changed bytes,
+     * write, or delete still executes `RegFlushKey`.
+     */
+    private val flushedCiphertextDigests = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+
     override fun read(namespace: String): ByteArray? {
         val target = WindowsIdentityNamespace.create(namespace)
         return withNamespace(target) {
@@ -69,6 +77,7 @@ public class WindowsDpapiSecureIdentityStore private constructor(
         val target = WindowsIdentityNamespace.create(namespace)
         return withNamespace(target) {
             withRegistryKey { key ->
+                flushedCiphertextDigests.remove(target.valueName)
                 WindowsSecureIdentityNative.deleteRegistryValue(key, target.valueName)
             }
         }
@@ -81,8 +90,6 @@ public class WindowsDpapiSecureIdentityStore private constructor(
      * handle is refused, never retried or treated as ownership. Lock files are permanent. */
     private fun <T> withNamespace(target: WindowsIdentityNamespace, work: () -> T): T =
         synchronized(namespaceMonitors[(target.valueName.hashCode() and Int.MAX_VALUE) % namespaceMonitors.size]) {
-            validateStoreDirectory()
-            ensureNoLegacyFileValues()
             val handle = WindowsSecureIdentityNative.openNamespaceLock(
                 targetPath(target.lockName), accountSid)
             WindowsSecureIdentityNative.useHandle(handle) { opened ->
@@ -122,10 +129,19 @@ public class WindowsDpapiSecureIdentityStore private constructor(
     private fun readCommitted(key: Pointer, target: WindowsIdentityNamespace): ByteArray? {
         val stored = WindowsSecureIdentityNative.readRegistryValue(key, target.valueName)
         return try {
-            // A previous writer may have changed the value and then failed its flush. Reading
-            // or returning that winner must settle persistence before exposing SDK identity.
-            WindowsSecureIdentityNative.flushRegistryKey(key)
-            stored?.let { decodeStored(it, target) }
+            if (stored == null) {
+                flushedCiphertextDigests.remove(target.valueName)
+                return null
+            }
+            val digest = MessageDigest.getInstance("SHA-256").digest(stored)
+            val alreadyFlushed = flushedCiphertextDigests[target.valueName]
+            if (alreadyFlushed == null || !MessageDigest.isEqual(alreadyFlushed, digest)) {
+                // First observation in this process or updated ciphertext: settle persistence
+                // before exposing SDK/custody material in case a prior writer crashed pre-flush.
+                WindowsSecureIdentityNative.flushRegistryKey(key)
+                flushedCiphertextDigests[target.valueName] = digest
+            }
+            decodeStored(stored, target)
         } finally {
             stored?.fill(0)
         }
@@ -161,6 +177,7 @@ public class WindowsDpapiSecureIdentityStore private constructor(
                         winner.fill(0)
                         error("Windows identity creation readback differs")
                     }
+                    flushedCiphertextDigests[target.valueName] = MessageDigest.getInstance("SHA-256").digest(readback)
                     return winner
                 } finally {
                     readback.fill(0)

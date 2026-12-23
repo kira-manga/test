@@ -7,6 +7,7 @@ import com.ukkera.pos.app.files.IosLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.IosLocalPurchasingDocumentFiles
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import platform.Foundation.NSThread
+import platform.UIKit.UIColor
 import platform.UIKit.UIViewController
 
 /** Swift retains one host per scene. Native presentation lifetimes never grant authority. */
@@ -36,6 +37,7 @@ class IosAppHost private constructor(
         check(NSThread.isMainThread && !closed)
         if (controller != null) lockForBackground()
         return ComposeUIViewController { content(runtime) }.also {
+            it.view.backgroundColor = UIColor(red = 0.969, green = 0.976, blue = 0.976, alpha = 1.0)
             controller = it
             resumeForForeground()
         }

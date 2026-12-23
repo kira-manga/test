@@ -79,7 +79,7 @@ internal object SelfOwnedCompanyAuthorityV2 {
      * (the head throttle boot may not exceed it); null only for the original-preparation read.
      */
     fun read(company: LocalCompanyAuthorityBootstrapV2, envelopeBytes: ByteArray, keys: SelfOwnedCompanyNativeKeysV2,
-        bootOrdinal: Int?): LocalCompanyAuthorityStateV2 {
+        bootOrdinal: Int?): LocalCompanyAuthorityStateV2 = keys.withOperationVerificationScope {
         known(company.complete() && company.original.enrollmentStarted)
         keys.assertAllCompanyKeys()
         val envelope = when (val decoded = SelfOwnedNativeProvisionerWireV2.decodeRegistryEnvelope(envelopeBytes)) {
@@ -99,14 +99,14 @@ internal object SelfOwnedCompanyAuthorityV2 {
                 try { known(canonical.contentEquals(plaintext)) } finally { canonical.fill(0) }
                 validate(company, state, keys, bootOrdinal)
                 keys.assertAllCompanyKeys()
-                return state
+                state
             } finally { plaintext.fill(0) }
         } finally { aad.fill(0); envelope.clear() }
     }
 
     /** Validates [state] first, then seals and re-verifies the produced envelope signature. */
     fun seal(company: LocalCompanyAuthorityBootstrapV2, state: LocalCompanyAuthorityStateV2, keys: SelfOwnedCompanyNativeKeysV2,
-        bootOrdinal: Int?): ByteArray {
+        bootOrdinal: Int?): ByteArray = keys.withOperationVerificationScope {
         known(company.complete() && company.original.enrollmentStarted)
         // Every company writer, including credential/throttle updates, must leave the
         // permanent serial marker's already reserved completion bytes/revisions available.
@@ -121,7 +121,7 @@ internal object SelfOwnedCompanyAuthorityV2 {
             }
             try { SelfOwnedProvisionerRegistryV2.requireIssuerSignature(keys, aad, envelope) } finally { envelope.clear() }
         } catch (failure: Throwable) { bytes.fill(0); throw failure } finally { aad.fill(0) }
-        return bytes
+        bytes
     }
 
     internal fun sealUnchecked(company: LocalCompanyAuthorityBootstrapV2, state: LocalCompanyAuthorityStateV2,

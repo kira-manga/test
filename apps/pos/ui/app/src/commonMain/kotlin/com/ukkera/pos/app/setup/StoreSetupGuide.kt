@@ -88,6 +88,39 @@ private fun LocalSetupLanNetwork.lanPriority(): Int {
 internal fun LocalSetupLanView.privateNetwork(): LocalSetupLanNetwork? =
     networks.filter { it.localAddress.isPrivateStoreAddress() }.minByOrNull { it.lanPriority() }
 
+/**
+ * Returns the private LAN interface whose CIDR subnet contains [hostAddress], or `null` if no
+ * observed interface directly shares that subnet. Used before calling `connectLanClient` so
+ * `LocalSetupLanSettings.validateEndpoint` always matches the selected interface's `allowedSubnets`.
+ */
+internal fun LocalSetupLanView.privateNetworkForHost(hostAddress: String): LocalSetupLanNetwork? =
+    networks
+        .filter { it.localAddress.isPrivateStoreAddress() && ipv4InCidr(hostAddress, it.subnet) }
+        .minByOrNull { it.lanPriority() }
+
+internal fun ipv4InCidr(ipv4: String, cidr: String): Boolean {
+    val slash = cidr.indexOf('/')
+    if (slash <= 0 || slash >= cidr.lastIndex) return false
+    val prefix = cidr.substring(slash + 1).toIntOrNull() ?: return false
+    if (prefix !in 0..32) return false
+    val hostInt = parseIpv4ToInt(ipv4) ?: return false
+    val netInt = parseIpv4ToInt(cidr.substring(0, slash)) ?: return false
+    val mask = if (prefix == 0) 0 else (-1 shl (32 - prefix))
+    return (hostInt and mask) == (netInt and mask)
+}
+
+private fun parseIpv4ToInt(ipv4: String): Int? {
+    val parts = ipv4.trim().split('.')
+    if (parts.size != 4) return null
+    var acc = 0
+    for (part in parts) {
+        val octet = part.toIntOrNull() ?: return null
+        if (octet !in 0..255) return null
+        acc = (acc shl 8) or octet
+    }
+    return acc
+}
+
 internal fun LocalSetupLanNetwork.hostInput(): LocalSetupLanInput =
     LocalSetupLanInput(listOf(subnet), interfaceName, localAddress, 0, advertiseHost = true)
 

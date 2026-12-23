@@ -51,6 +51,7 @@ import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.SurfaceWhite
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
@@ -104,6 +105,13 @@ internal fun DesktopMasterConsole(
             runCatching {
                 val profile = slot?.let(::LocalTrainingSdkProfileV1) ?: LocalMasterSdkProfileV1
                 DesktopRemoteSetupController.connectMaster(openMasterConsole(slot), composition.pairingDocuments, scope, profile)
+            }.onFailure { failure ->
+                PosDiag.warn(
+                    component = "desktop.master_console",
+                    event = "connect_failed",
+                    fields = mapOf("slot" to (slot?.name ?: "LIVE")),
+                    error = failure,
+                )
             }.getOrNull()
         }
         unavailable = controller == null
@@ -172,12 +180,29 @@ internal fun DesktopMasterConsole(
     } else {
         val connected by current.connected.collectAsState()
         if (!connected) {
+            // Immediately release the disconnected pipe handle and transition into the unified
+            // unavailable + diagnostics + 1-click Start/Restart Master Service recovery path so
+            // no lingering client handle can block Windows FILE_FLAG_FIRST_PIPE_INSTANCE on restart.
+            LaunchedEffect(current) {
+                PosDiag.warn(
+                    component = "desktop.master_console",
+                    event = "live_session_disconnected",
+                    fields = mapOf("slot" to (slot?.name ?: "LIVE")),
+                )
+                current.close()
+                controller = null
+                unavailable = true
+                diagnostics = withContext(Dispatchers.IO) {
+                    runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+                }
+            }
             LocalSetupConnectionScreen(
                 LocalSetupConnectionPhase.UNAVAILABLE,
                 language,
                 onLanguageChange,
                 onRetry = { current.close(); controller = null; attempt++ },
                 onBack = onBack,
+                diagnostics = diagnostics,
             )
         } else {
             if (demoCounterRegister && slot != null) {

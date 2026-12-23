@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -225,7 +226,7 @@ private fun EntryLayout(
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(Modifier.fillMaxSize(), color = CanvasBg) {
-                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                Column(Modifier.fillMaxSize()) {
                     PosTopAppBar(
                         title = posText(Res.string.pos_setup_ukkera_pos_en, Res.string.pos_setup_ukkera_pos_ar),
                         subtitle = posText(Res.string.pos_setup_local_branch_station_en, Res.string.pos_setup_local_branch_station_ar),
@@ -241,6 +242,8 @@ private fun EntryLayout(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding()
                             .padding(horizontal = 16.dp, vertical = 20.dp),
                         contentAlignment = Alignment.Center,
                     ) {
