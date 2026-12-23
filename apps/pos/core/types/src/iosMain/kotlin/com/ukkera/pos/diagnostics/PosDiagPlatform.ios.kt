@@ -22,7 +22,6 @@ import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.timeIntervalSince1970
-import platform.UIKit.UIDevice
 import platform.darwin.DISPATCH_TIME_NOW
 import platform.darwin.NSEC_PER_MSEC
 import platform.darwin.dispatch_after
@@ -55,7 +54,10 @@ internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     val corr = if (event.correlationId.isNotEmpty()) " corr=${event.correlationId}" else ""
     val err = if (event.error.isNotEmpty()) " err=${event.error}" else ""
     val fields = if (event.fields.isNotEmpty()) " ${event.fields}" else ""
-    NSLog("%@", "[UkkeraPOS][${event.level}][${event.component}.${event.event}]$lat$corr ${event.message}$fields$err")
+    val formatted = "[UkkeraPOS][${event.level}][${event.component}.${event.event}]$lat$corr ${event.message}$fields$err"
+    // Pass zero C varargs to NSLog (bridged directly as NSString*) and escape '%' to avoid
+    // Kotlin/Native ARM64 C-vararg char*-vs-NSString* mismatch under "%@" and format injection.
+    NSLog(formatted.replace("%", "%%"))
 }
 
 private val iosDiagQueue = dispatch_queue_create("com.ukkera.pos.diagnostics", null)
@@ -138,7 +140,7 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
         ?.trim()?.takeIf { it.isNotEmpty() }
         ?: "0.1.0-ios"
     val model = runCatching {
-        "${UIDevice.currentDevice.model}-${UIDevice.currentDevice.systemVersion}"
+        NSProcessInfo.processInfo.operatingSystemVersionString
     }.getOrDefault("ios")
         .replace(Regex("[^A-Za-z0-9._-]"), "_")
         .take(40)

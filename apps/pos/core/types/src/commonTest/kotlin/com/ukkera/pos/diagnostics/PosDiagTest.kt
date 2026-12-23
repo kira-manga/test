@@ -80,4 +80,21 @@ class PosDiagTest {
         assertTrue(payloads.single().contains("ev1"))
         assertTrue(payloads.single().contains("ev2"))
     }
+
+    @Test
+    fun defaultConfigAndLocalConsoleEmitSafelyWithPercentCharacters() {
+        val defaults = posDiagLoadDefaultConfig()
+        assertTrue(defaults.platform.isNotBlank())
+        assertTrue(defaults.deviceId.isNotBlank())
+        PosDiag.resetForTest(
+            testConfig = defaults.copy(
+                ingestToken = "",
+                localConsoleEnabled = true,
+                remoteShippingEnabled = false,
+            ),
+            testTransport = PosDiagTransport { _, _, _ -> 202 },
+        )
+        PosDiag.info("PosDiagTest", "percent_format_safety", "100% %@ %s %n safe", mapOf("rate" to "50%"))
+        assertEquals(1, PosDiag.bufferedCount())
+    }
 }
