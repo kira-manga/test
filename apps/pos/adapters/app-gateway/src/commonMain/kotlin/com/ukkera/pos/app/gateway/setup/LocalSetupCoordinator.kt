@@ -1021,7 +1021,7 @@ public class LocalSetupCoordinator(
                 val action = when (val prep = client.prepareEmployeeEnrollment(identity.requestId, account)) {
                     is LocalCompanyAuthorityResult.Value -> prep.value
                     is LocalCompanyAuthorityResult.Unavailable -> {
-                        PosDiag.warn("setup.self_reg.approve_prepare_failed", fields = mapOf("requestId" to requestId.value, "failure" to prep.failure.name))
+                        PosDiag.warn("setup.self_reg", "approve_prepare_failed", fields = mapOf("requestId" to requestId.value, "reason" to prep.reason.name))
                         withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
                         return@operation
                     }
@@ -1031,7 +1031,7 @@ public class LocalSetupCoordinator(
                 when (val approved = client.approveEmployeeEnrollment(action, action.headLogin, headSecret)) {
                     is LocalCompanyAuthorityResult.Value -> Unit
                     is LocalCompanyAuthorityResult.Unavailable -> {
-                        PosDiag.warn("setup.self_reg.approve_head_failed", fields = mapOf("requestId" to requestId.value, "failure" to approved.failure.name))
+                        PosDiag.warn("setup.self_reg", "approve_head_failed", fields = mapOf("requestId" to requestId.value, "reason" to approved.reason.name))
                         withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
                         return@operation
                     }
@@ -1049,15 +1049,16 @@ public class LocalSetupCoordinator(
                                 identity.requestId,
                                 NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
                             )
-                        } catch (cancelled: CancellationException) {
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
                             throw cancelled
                         } catch (e: Exception) {
-                            PosDiag.warn("setup.self_reg.approve_journal_error", throwable = e, fields = mapOf("requestId" to requestId.value))
+                            PosDiag.warn("setup.self_reg", "approve_journal_error", error = e, fields = mapOf("requestId" to requestId.value))
                             false
                         }
                         if (!journalOk) {
                             PosDiag.info(
-                                "setup.self_reg.approve_cohost_journal_skipped",
+                                "setup.self_reg",
+                                "approve_cohost_journal_skipped",
                                 fields = mapOf(
                                     "requestId" to requestId.value,
                                     "remoteSource" to (record.sourceDeviceId != null).toString(),
@@ -1078,7 +1079,8 @@ public class LocalSetupCoordinator(
                             publishLocked()
                         }
                         PosDiag.info(
-                            "setup.self_reg.approved",
+                            "setup.self_reg",
+                            "approved",
                             fields = mapOf(
                                 "requestId" to requestId.value,
                                 "role" to record.view.requestedRole.name,
@@ -1096,10 +1098,10 @@ public class LocalSetupCoordinator(
                             }
                             publishLocked()
                         }
-                        PosDiag.info("setup.self_reg.rejected_by_master", fields = mapOf("requestId" to requestId.value))
+                        PosDiag.info("setup.self_reg", "rejected_by_master", fields = mapOf("requestId" to requestId.value))
                     }
                     LocalEnrollmentResult.Unresolved -> {
-                        PosDiag.warn("setup.self_reg.approve_unresolved", fields = mapOf("requestId" to requestId.value))
+                        PosDiag.warn("setup.self_reg", "approve_unresolved", fields = mapOf("requestId" to requestId.value))
                         withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
                     }
                 }
