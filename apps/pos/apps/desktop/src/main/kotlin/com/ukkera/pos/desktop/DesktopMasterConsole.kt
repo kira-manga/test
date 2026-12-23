@@ -190,11 +190,13 @@ internal fun DesktopMasterConsole(
                     fields = mapOf("slot" to (slot?.name ?: "LIVE")),
                 )
                 current.close()
-                controller = null
-                unavailable = true
+                // Probe diagnostics BEFORE clearing controller so exiting this branch cannot
+                // cancel the probe and leave the Start/Restart recovery action hidden.
                 diagnostics = withContext(Dispatchers.IO) {
                     runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
                 }
+                controller = null
+                unavailable = true
             }
             LocalSetupConnectionScreen(
                 LocalSetupConnectionPhase.UNAVAILABLE,

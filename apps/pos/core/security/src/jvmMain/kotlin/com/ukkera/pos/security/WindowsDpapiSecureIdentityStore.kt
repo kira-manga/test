@@ -78,7 +78,14 @@ public class WindowsDpapiSecureIdentityStore private constructor(
                 val hadFlushed = flushedCiphertextDigests.remove(cacheKey(target.valueName)) != null
                 verifiedRegistryKeys.remove(directoryKey)
                 val settleAbsent = hadFlushed || !absentDeleteSettled.get()
-                val deleted = WindowsSecureIdentityNative.deleteRegistryValue(key, target.valueName, settleAbsent)
+                val deleted = try {
+                    WindowsSecureIdentityNative.deleteRegistryValue(key, target.valueName, settleAbsent)
+                } catch (failure: Throwable) {
+                    // Fail closed: any failed delete/flush must force the next absent-delete
+                    // retry to execute RegFlushKey so an uncommitted deletion is always settled.
+                    absentDeleteSettled.set(false)
+                    throw failure
+                }
                 if (!deleted && settleAbsent) absentDeleteSettled.set(true)
                 deleted
             }
