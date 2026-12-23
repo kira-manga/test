@@ -2434,7 +2434,7 @@ public class LocalSetupCoordinator(
                     ref.originalRequestId,
                     NativeEmployeeClientJournalAction.REOPEN_EXISTING,
                 )
-            } catch (cancelled: CancellationException) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 PosDiag.warn(
