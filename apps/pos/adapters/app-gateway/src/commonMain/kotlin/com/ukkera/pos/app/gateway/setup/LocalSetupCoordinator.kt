@@ -2269,23 +2269,26 @@ public class LocalSetupCoordinator(
                                 // If the machine's DHCP LAN IP changed across reboot, fall back cleanly
                                 // to the current active private LAN adapter rather than leaving LAN dead.
                                 val currentNets = runCatching { services.observeLanNetworks() }.getOrDefault(emptyList())
-                                val savedAddressPresent = currentNets.any { it.address == lan.settings.lan.localAddress }
+                                val savedAddressPresent = currentNets.any { it.localAddress == lan.settings.lan.localAddress }
                                 val hostSettings = if (savedAddressPresent || currentNets.isEmpty()) {
                                     lan.settings
                                 } else {
-                                    val fallback = currentNets.firstOrNull { !it.loopback && LocalLanPairingInviteV1.isAllowedLanInviteHost(it.address) }
-                                        ?: currentNets.firstOrNull()
+                                    val fallback = currentNets.firstOrNull {
+                                        !it.localAddress.startsWith("127.") &&
+                                            !it.localAddress.startsWith("169.254.") &&
+                                            LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress)
+                                    } ?: currentNets.firstOrNull()
                                     if (fallback != null) {
                                         PosDiag.info(
                                             component = "setup.reopen",
                                             event = "lan_host_ip_adapted",
-                                            fields = mapOf("previous" to lan.settings.lan.localAddress, "current" to fallback.address),
+                                            fields = mapOf("previous" to lan.settings.lan.localAddress, "current" to fallback.localAddress),
                                         )
                                         LocalSetupLanSettings.from(
                                             LocalSetupLanInput(
-                                                allowedSubnets = listOf(fallback.subnetCidr),
+                                                allowedSubnets = listOf(fallback.subnet),
                                                 interfaceName = fallback.interfaceName,
-                                                localAddress = fallback.address,
+                                                localAddress = fallback.localAddress,
                                                 listenPort = lan.settings.lan.listenPort,
                                                 advertiseHost = lan.settings.advertiseHost,
                                             ),
