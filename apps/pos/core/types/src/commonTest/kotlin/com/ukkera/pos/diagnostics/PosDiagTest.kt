@@ -95,6 +95,16 @@ class PosDiagTest {
             testTransport = PosDiagTransport { _, _, _ -> 202 },
         )
         PosDiag.info("PosDiagTest", "percent_format_safety", "100% %@ %s %n safe", mapOf("rate" to "50%"))
+        assertEquals(0, PosDiag.bufferedCount())
+        PosDiag.resetForTest(
+            testConfig = defaults.copy(
+                ingestToken = "test-token",
+                localConsoleEnabled = true,
+                remoteShippingEnabled = true,
+            ),
+            testTransport = PosDiagTransport { _, _, _ -> 202 },
+        )
+        PosDiag.info("PosDiagTest", "percent_format_buffered", "100% %@ %s %n safe", mapOf("rate" to "50%"))
         assertEquals(1, PosDiag.bufferedCount())
     }
 }
