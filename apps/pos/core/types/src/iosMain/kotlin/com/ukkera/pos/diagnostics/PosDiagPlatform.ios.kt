@@ -19,7 +19,6 @@ import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
-import platform.Foundation.setTimeoutInterval
 import platform.Foundation.setValue
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.timeIntervalSince1970

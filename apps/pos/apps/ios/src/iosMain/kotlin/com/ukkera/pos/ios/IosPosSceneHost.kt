@@ -346,8 +346,7 @@ public class IosPosSceneHost private constructor(
         try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         refreshHostingProjection()
-        PosDiag.info("ios.scene", "lock_for_background")
-        PosDiag.flushNow()
+        PosDiag.info("ios.scene", "resume_for_foreground")
         firstError?.let { throw it }
     }
 

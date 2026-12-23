@@ -54,27 +54,26 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                Column(Modifier.fillMaxSize()) {
-                    SetupToolbar(
-                        controller = controller,
-                        language = language,
-                        change = onLanguageChange,
-                        back = when {
-                            selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
-                                { controller.finishEmployeePolicy(selected.reviewId) }
-                            }
-                            selected == null && view.work == null -> controller::closeEmployeePolicies
-                            else -> onBack
-                        },
-                        title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                        LazyColumn(
-                            Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            item {
-                                LocalSetupCompositionNotice(controller)
+                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    LazyColumn(
+                        Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item {
+                            SetupToolbar(
+                                controller = controller,
+                                language = language,
+                                change = onLanguageChange,
+                                back = when {
+                                    selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
+                                        { controller.finishEmployeePolicy(selected.reviewId) }
+                                    }
+                                    selected == null && view.work == null -> controller::closeEmployeePolicies
+                                    else -> onBack
+                                },
+                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
+                            )
+                            LocalSetupCompositionNotice(controller)
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -158,7 +157,6 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                     }
                 }
-                        }
                     }
                 }
             }

@@ -266,7 +266,7 @@ public class LocalSetupCoordinator(
                     val quickProfile = readQuickProfileCachedLocked()
                     val branchName = quickProfile?.branchName
                         ?: view.native?.branchName
-                        ?: (native as? Target)?.context?.materialAtOpen?.branch?.branchName
+                        ?: (native as? Target)?.context?.materialAtOpen?.branchName
                     if (branchName.isNullOrBlank()) {
                         PosDiag.warn(
                             component = "setup.self_reg",
