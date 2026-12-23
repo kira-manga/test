@@ -5,6 +5,7 @@ import com.ukkera.pos.security.LocalDevicePairingSdkOriginal
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.LocalMasterClientRpcBridgeV1
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
@@ -515,9 +516,24 @@ internal class LocalRpcOriginalClientOwner private constructor(
                                     }
                                 }
                             } catch (failure: kotlinx.coroutines.CancellationException) { throw failure }
-                            catch (_: Throwable) {
-                                withContext(NonCancellable) {
-                                    transportUnavailable()
+                            catch (failure: Throwable) {
+                                // Advisory mDNS/discovery errors MUST NOT tear down an already-connected
+                                // mTLS Master link (Wi-Fi multicast blips / MulticastLock drops are
+                                // transient and unrelated to the live TCP session).
+                                val alreadyConnected = gate.withLock {
+                                    connection?.isCompleted == true && connection?.isCancelled == false &&
+                                        state.value == LocalRpcFactoryPhase.READY && factory === retainedFactory
+                                }
+                                PosDiag.warn(
+                                    component = "rpc.client",
+                                    event = "discovery_observer_error",
+                                    fields = mapOf("alreadyConnected" to alreadyConnected.toString()),
+                                    error = failure,
+                                )
+                                if (!alreadyConnected) {
+                                    withContext(NonCancellable) {
+                                        transportUnavailable()
+                                    }
                                 }
                             } finally {
                                 withContext(NonCancellable) {
@@ -569,7 +585,20 @@ internal class LocalRpcOriginalClientOwner private constructor(
             checkNotNull(factory)
         }
         retainedFactory.assertSelectedClientConnected()
-        gate.withLock { requireConnectedOwner(); check(factory === retainedFactory && connection === pending) }
+        val observerToStop = gate.withLock {
+            requireConnectedOwner()
+            check(factory === retainedFactory && connection === pending)
+            // Discovery is advisory only; once mTLS connection succeeds, stop background
+            // mDNS/discovery observation so transient Wi-Fi multicast drops cannot churn or
+            // kill the live TCP session.
+            discoveryObserver.also { discoveryObserver = null }
+        }
+        observerToStop?.cancel()
+        PosDiag.info(
+            component = "rpc.client",
+            event = "connect_discovered_ready",
+            fields = mapOf("candidateId" to candidateId.value),
+        )
     }
 
     /** Explicit numeric connection to the qualified original Master, never a caller-supplied pin. */
@@ -697,12 +726,30 @@ internal class LocalRpcOriginalClientOwner private constructor(
         val retainedFactory = gate.withLock {
             if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
             factory
-        } ?: return null
+        } ?: run {
+            PosDiag.warn(
+                component = "rpc.client.self_reg",
+                event = "branch_info_skipped_not_ready",
+                fields = mapOf("phase" to state.value.name, "closing" to (closing != null).toString()),
+            )
+            return null
+        }
         return try {
-            retainedFactory.callSelectedClientBranchInfo()
+            retainedFactory.callSelectedClientBranchInfo().also { resp ->
+                PosDiag.info(
+                    component = "rpc.client.self_reg",
+                    event = "branch_info_result",
+                    fields = mapOf("received" to (resp != null).toString(), "branch" to (resp?.branchName ?: "")),
+                )
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            PosDiag.warn(
+                component = "rpc.client.self_reg",
+                event = "branch_info_failed",
+                error = failure,
+            )
             null
         }
     }
@@ -733,11 +780,37 @@ internal class LocalRpcOriginalClientOwner private constructor(
             val retainedFactory = gate.withLock {
                 if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
                 factory
-            } ?: return null
-            retainedFactory.callSelectedClientSubmitSelfRegistration(request)
+            } ?: run {
+                PosDiag.warn(
+                    component = "rpc.client.self_reg",
+                    event = "submit_skipped_not_ready",
+                    correlationId = requestId.value,
+                    fields = mapOf("phase" to state.value.name, "closing" to (closing != null).toString()),
+                )
+                return null
+            }
+            retainedFactory.callSelectedClientSubmitSelfRegistration(request).also { resp ->
+                PosDiag.info(
+                    component = "rpc.client.self_reg",
+                    event = "submit_result",
+                    correlationId = requestId.value,
+                    fields = mapOf(
+                        "received" to (resp != null).toString(),
+                        "status" to (resp?.status ?: "null"),
+                        "role" to requestedRole,
+                    ),
+                )
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            PosDiag.error(
+                component = "rpc.client.self_reg",
+                event = "submit_failed",
+                correlationId = requestId.value,
+                fields = mapOf("role" to requestedRole),
+                error = failure,
+            )
             null
         } finally {
             request.destroy()
@@ -757,7 +830,13 @@ internal class LocalRpcOriginalClientOwner private constructor(
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            PosDiag.warn(
+                component = "rpc.client.self_reg",
+                event = "status_failed",
+                correlationId = requestId.value,
+                error = failure,
+            )
             null
         }
     }

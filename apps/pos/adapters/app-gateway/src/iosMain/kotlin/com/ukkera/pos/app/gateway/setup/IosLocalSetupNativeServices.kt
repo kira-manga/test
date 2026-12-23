@@ -32,6 +32,7 @@ import com.ukkera.pos.catalog.store.LocalBranchCommerceRegistry
 import com.ukkera.pos.catalog.store.LocalCatalogReturnPolicySource
 import com.ukkera.pos.catalog.store.NativeCompanyPublicationSignatureVerifier
 import com.ukkera.pos.catalog.store.UnavailableCompanyPublicationSignatureVerifier
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.IosSelfOwnedMasterOpenResult
 import com.ukkera.pos.database.IosSelfOwnedMasterService
 import com.ukkera.pos.database.LocalMasterInstallationOutcome
@@ -678,8 +679,18 @@ public class IosLocalSetupNativeServices private constructor(
             throw cancelled
         } catch (failure: Throwable) {
             val reason = IosFreshDevicePairingTarget.knownRefusalReason(failure) ?: throw failure
+            PosDiag.warn(
+                component = "ios.setup.native",
+                event = "fresh_target_acquire_refused",
+                fields = mapOf("reason" to reason.name),
+                error = failure,
+            )
             freshTargetTransfer = null
-            LocalSetupFreshDeviceTargetOpenResult.Unresolved(reason, null)
+            LocalSetupFreshDeviceTargetOpenResult.Unresolved(
+                reason = reason,
+                original = null,
+                cleanPreOpenRefusal = true,
+            )
         }
     }
 

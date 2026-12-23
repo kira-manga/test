@@ -369,31 +369,41 @@ public class IosSelfOwnedMasterRoom private constructor(
      * completion. Any failure or cancellation leaves the wrapper in an unconfirmed state so
      * subsequent [close] calls and competing writer opens fail closed (#441).
      */
-    override fun close(): Unit = withLifecycleLock {
-        when (phase) {
-            LifecyclePhase.CLOSED -> return@withLifecycleLock
-            LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
-                "iOS owned MasterRoomDatabase closure is unconfirmed",
-                unconfirmedCloseFailure,
-            )
-            LifecyclePhase.OPEN -> {
-                phase = LifecyclePhase.CLOSING
-                try {
-                    runBlocking {
-                        database.useWriterConnection { connection ->
-                            checkpointMasterWal(connection)
-                        }
-                    }
-                    closeDatabase()
-                } catch (failure: Throwable) {
-                    unconfirmedCloseFailure = failure
-                    phase = LifecyclePhase.UNCERTAIN
-                    markWriterSlotUncertain()
-                    throw failure
+    override fun close() {
+        val shouldClose = withLifecycleLock {
+            when (phase) {
+                LifecyclePhase.CLOSED -> false
+                LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
+                    "iOS owned MasterRoomDatabase closure is unconfirmed",
+                    unconfirmedCloseFailure,
+                )
+                LifecyclePhase.OPEN -> {
+                    phase = LifecyclePhase.CLOSING
+                    true
                 }
-                phase = LifecyclePhase.CLOSED
-                releaseWriterSlot()
             }
+        }
+        if (!shouldClose) return
+        // Release lifecycleLock BEFORE acquiring Room's writer connection via runBlocking so
+        // an in-flight writer worker calling assertActive() cannot AB-BA deadlock with close().
+        try {
+            runBlocking {
+                database.useWriterConnection { connection ->
+                    checkpointMasterWal(connection)
+                }
+            }
+            closeDatabase()
+        } catch (failure: Throwable) {
+            withLifecycleLock {
+                unconfirmedCloseFailure = failure
+                phase = LifecyclePhase.UNCERTAIN
+                markWriterSlotUncertain()
+            }
+            throw failure
+        }
+        withLifecycleLock {
+            phase = LifecyclePhase.CLOSED
+            releaseWriterSlot()
         }
     }
 

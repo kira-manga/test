@@ -3,6 +3,7 @@ package com.ukkera.pos.desktop
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32
 import com.sun.jna.platform.win32.Winsvc
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityResultV2
 import com.ukkera.pos.security.WindowsDesktopFiles
 import com.ukkera.pos.security.WindowsInstalledApplicationIdentity
@@ -24,38 +25,70 @@ import java.util.concurrent.CountDownLatch
  */
 internal object DesktopWindowsService {
     const val ARGUMENT = "--service"
+    private const val ERROR_CALL_NOT_IMPLEMENTED = 120
     private val stopped = CountDownLatch(1)
+    private val statusLock = Any()
+    private var checkPoint = 0
     @Volatile private var handle: Winsvc.SERVICE_STATUS_HANDLE? = null
 
     // JNA callbacks stay strongly referenced for the whole process lifetime.
     private val handler = Winsvc.HandlerEx { control, _, _, _ ->
         when (control) {
             Winsvc.SERVICE_CONTROL_STOP, Winsvc.SERVICE_CONTROL_SHUTDOWN -> {
+                PosDiag.info("win.service", "scm_stop_requested", fields = mapOf("control" to control.toString()))
                 report(Winsvc.SERVICE_STOP_PENDING, 0)
                 stopped.countDown()
+                0
             }
+            Winsvc.SERVICE_CONTROL_INTERROGATE -> 0
+            else -> ERROR_CALL_NOT_IMPLEMENTED
         }
-        0
     }
 
     private val main = object : Winsvc.SERVICE_MAIN_FUNCTION {
         override fun callback(argc: Int, argv: Pointer?) {
-            val serviceIdentity = runCatching { DesktopWindowsServiceIdentity.current() }.getOrElse { return }
+            PosDiag.configure(role = "windows-master-service")
+            PosDiag.info("win.service", "service_main_enter")
+            val serviceIdentity = runCatching { DesktopWindowsServiceIdentity.current() }.getOrElse { failure ->
+                PosDiag.error("win.service", "identity_resolution_failed", error = failure)
+                PosDiag.flushBlockingForTest()
+                return
+            }
             handle = Advapi32.INSTANCE.RegisterServiceCtrlHandlerEx(
                 serviceIdentity.serviceName, handler, null)
-            if (handle == null) return
+            if (handle == null) {
+                PosDiag.error("win.service", "register_ctrl_handler_failed", fields = mapOf("serviceName" to serviceIdentity.serviceName))
+                PosDiag.flushBlockingForTest()
+                return
+            }
             report(Winsvc.SERVICE_START_PENDING, 0)
             val started = runCatching { DesktopMasterServiceHost.windows().also { it.start() } }
             runCatching { probe(serviceIdentity, started.exceptionOrNull()) }
-            val host = started.getOrElse {
+            val host = started.getOrElse { failure ->
+                PosDiag.error(
+                    component = "win.service",
+                    event = "service_start_failed",
+                    message = "Master service failed to start (exitCode=4)",
+                    fields = mapOf("serviceName" to serviceIdentity.serviceName),
+                    error = failure,
+                )
+                PosDiag.flushBlockingForTest()
                 report(Winsvc.SERVICE_STOPPED, 0, exitCode = 4)
                 return
             }
+            PosDiag.info("win.service", "service_running", fields = mapOf("serviceName" to serviceIdentity.serviceName))
             report(Winsvc.SERVICE_RUNNING, Winsvc.SERVICE_ACCEPT_STOP or Winsvc.SERVICE_ACCEPT_SHUTDOWN)
             stopped.await()
-            val stopOutcome = runCatching { host.stop() }.getOrElse {
-                DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
+            val stopOutcome = runCatching { host.stop() }.getOrElse { failure ->
+                PosDiag.error("win.service", "service_stop_exception", error = failure)
+                DesktopMasterStopOutcome.Failed(failure::class.simpleName ?: "StopException")
             }
+            PosDiag.info(
+                component = "win.service",
+                event = "service_stopped",
+                fields = mapOf("exitCode" to stopOutcome.serviceExitCode.toString()),
+            )
+            PosDiag.flushBlockingForTest()
             report(Winsvc.SERVICE_STOPPED, 0, exitCode = stopOutcome.serviceExitCode)
         }
     }
@@ -73,11 +106,14 @@ internal object DesktopWindowsService {
         return if (Advapi32.INSTANCE.StartServiceCtrlDispatcher(table)) 0 else 3
     }
 
-    private fun report(state: Int, accepted: Int, exitCode: Int = 0) {
+    private fun report(state: Int, accepted: Int, exitCode: Int = 0) = synchronized(statusLock) {
+        val pending = state == Winsvc.SERVICE_START_PENDING || state == Winsvc.SERVICE_STOP_PENDING
+        checkPoint = if (pending) checkPoint + 1 else 0
         val status = Winsvc.SERVICE_STATUS().apply {
             dwServiceType = 0x10 // SERVICE_WIN32_OWN_PROCESS
             dwCurrentState = state
             dwControlsAccepted = accepted
+            dwCheckPoint = checkPoint
             if (exitCode != 0) { dwWin32ExitCode = 1066; dwServiceSpecificExitCode = exitCode } // ERROR_SERVICE_SPECIFIC_ERROR
             dwWaitHint = if (state == Winsvc.SERVICE_STOP_PENDING) 30_000 else if (state == Winsvc.SERVICE_START_PENDING) 60_000 else 0
         }

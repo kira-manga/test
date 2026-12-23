@@ -1,6 +1,7 @@
 package com.ukkera.pos.rpc
 
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterWarehouseRpcProtocolV1
@@ -177,11 +178,26 @@ internal class LocalRpcMasterSessionIngress(
                 discardExpiredEntries()
                 businessRequestCustody.reap()
                 currentIdentityRequestCustody.reap()
-                selfRegistrationIngress?.reapExpired()
+                try {
+                    selfRegistrationIngress?.reapExpired()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        component = "rpc.master.session",
+                        event = "self_reg_reap_error",
+                        error = failure,
+                    )
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
+            PosDiag.error(
+                component = "rpc.master.session",
+                event = "cleanup_job_fatal_deny",
+                error = failure,
+            )
             cleanupFailure = failure
             deny()
         }

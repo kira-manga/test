@@ -9,9 +9,24 @@ import kotlinx.coroutines.withContext
 
 /** Native NIC enumeration shared by Android and desktop. Every result must pass SDK LAN policy. */
 public object LocalSetupNativeLanNetworks {
+    private val VIRTUAL_NIC_HINTS = listOf(
+        "vethernet", "hyper-v", "wsl", "docker", "virbr", "vmnet", "vbox",
+        "virtual", "tailscale", "zerotier", "wireguard", "wg", "utun", "tun", "tap", "vpn", "nordlynx",
+    )
+
+    private fun interfacePriority(nic: NetworkInterface): Int {
+        val label = "${nic.name} ${nic.displayName.orEmpty()}".lowercase()
+        if (nic.isVirtual || VIRTUAL_NIC_HINTS.any { label.contains(it) }) return 2
+        if (label.contains("wlan") || label.contains("wi-fi") || label.contains("wifi") ||
+            label.contains("en0") || label.contains("eth") || label.contains("ethernet")
+        ) return 0
+        return 1
+    }
+
     public suspend fun observe(): List<LocalSetupLanNetwork> = withContext(Dispatchers.IO) {
         val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
         interfaces.asSequence().filter { it.isUp && !it.isLoopback }.flatMap { nic ->
+            val priority = interfacePriority(nic)
             nic.interfaceAddresses.asSequence().mapNotNull { binding ->
                 val address = binding.address as? Inet4Address ?: return@mapNotNull null
                 val prefix = binding.networkPrefixLength.toInt()
@@ -24,8 +39,12 @@ public object LocalSetupNativeLanNetworks {
                 val numeric = address.hostAddress ?: return@mapNotNull null
                 // SDK policy rejects public/mixed subnets; observations never expand that policy.
                 if (runCatching { OrganizationLan(listOf(subnet), nic.name, numeric, 0) }.isFailure) return@mapNotNull null
-                LocalSetupLanNetwork(nic.name, numeric, subnet)
+                priority to LocalSetupLanNetwork(nic.name, numeric, subnet)
             }
-        }.distinct().sortedWith(compareBy({ it.interfaceName }, { it.localAddress })).take(64).toList()
+        }.distinctBy { it.second }
+            .sortedWith(compareBy({ it.first }, { it.second.interfaceName }, { it.second.localAddress }))
+            .map { it.second }
+            .take(64)
+            .toList()
     }
 }

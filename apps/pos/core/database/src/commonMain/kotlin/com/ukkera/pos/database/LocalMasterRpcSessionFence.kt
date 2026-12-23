@@ -271,6 +271,14 @@ internal class LocalMasterRpcSessionFence {
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    // Prune naturally expired/disconnected SDK sessions so long-running Masters
+                    // do not hit RESOURCE_CENSUS_FULL after 128 lifetime sessions.
+                    val deadKeys = sessions.entries.filter { (_, e) -> !e.session.isActive }.map { it.key }
+                    for (dead in deadKeys) {
+                        sessions.remove(dead)?.active?.value = false
+                    }
+                }
                 when {
                     existing != null -> existing.exchangeDevice == null && existing.identity == identity &&
                         existing.resourceDisclosure == resourceDisclosure && existing.active.value.also { active ->
@@ -303,6 +311,12 @@ internal class LocalMasterRpcSessionFence {
             if (denied.value || origin.value !== token) false else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    val deadKeys = sessions.entries.filter { (_, e) -> !e.session.isActive }.map { it.key }
+                    for (dead in deadKeys) {
+                        sessions.remove(dead)?.active?.value = false
+                    }
+                }
                 when {
                     existing != null -> existing.active.value && existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.resourceCandidate == candidate && existing.identity == null

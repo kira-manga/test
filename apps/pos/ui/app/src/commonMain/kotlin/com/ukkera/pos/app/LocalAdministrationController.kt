@@ -441,14 +441,19 @@ internal class LocalAdministrationController(
         return LocalSetupEmployeePolicyTarget(displayed.scope, account.actorId, account.policyRevision, account.login.value)
     }
 
-    fun refresh(token: NavigationToken, firstPage: Boolean = false, nextPage: Boolean = false) {
+    fun refresh(
+        token: NavigationToken,
+        firstPage: Boolean = false,
+        nextPage: Boolean = false,
+        silent: Boolean = false,
+    ) {
         if (!accepts(token) || state.value.working || state.value.passwordEntryOpen || state.value.creationOwnsInput) return
         val query = when {
             firstPage -> LocalAdministrationQuery(state.value.query.directory)
             nextPage -> state.value.query.copy(cursor = state.value.view?.next ?: return)
             else -> state.value.query.copy(cursor = null)
         }
-        read(query)
+        read(query, preserveView = silent)
     }
 
     fun select(targetId: DomainId, displayed: LocalAdministrationView, token: NavigationToken) {
@@ -475,9 +480,15 @@ internal class LocalAdministrationController(
         read(LocalAdministrationQuery(state.value.query.directory, targetId = id))
     }
 
-    private fun read(query: LocalAdministrationQuery) {
-        mutableState.value = state.value.copy(query = query, view = null, readProblem = null, restartRequired = false,
-            targetInput = query.targetId?.value.orEmpty(), invalidTarget = false)
+    private fun read(query: LocalAdministrationQuery, preserveView: Boolean = false) {
+        mutableState.value = state.value.copy(
+            query = query,
+            view = if (preserveView) state.value.view else null,
+            readProblem = null,
+            restartRequired = false,
+            targetInput = query.targetId?.value.orEmpty(),
+            invalidTarget = false,
+        )
         launchWork(LocalAdministrationBusy.READING) { ticket ->
             val result = gateway.read(query)
             if (current(ticket)) adoptRead(result)

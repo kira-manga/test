@@ -1,6 +1,7 @@
 package com.ukkera.pos.security
 
 import cnames.structs.__CFDictionary
+import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.cinterop.*
 import platform.CoreFoundation.*
 import platform.Foundation.*
@@ -158,6 +159,7 @@ public object IosInstalledApplicationIdentity {
                                 val data = CFDictionaryGetValue(attributes, kSecValueData)
                                 val accessible = CFDictionaryGetValue(attributes, kSecAttrAccessible)
                                 val synchronized = CFDictionaryGetValue(attributes, kSecAttrSynchronizable)
+                                val syncIsNonFalse = synchronized != null && !isCfFalse(synchronized)
                                 if (group == null || data == null || accessible == null ||
                                     CFGetTypeID(group) != CFStringGetTypeID() ||
                                     CFGetTypeID(data) != CFDataGetTypeID() ||
@@ -166,11 +168,19 @@ public object IosInstalledApplicationIdentity {
                                         accessible,
                                         checkNotNull(kSecAttrAccessibleWhenUnlockedThisDeviceOnly),
                                     ) ||
-                                    (synchronized != null &&
-                                        (CFGetTypeID(synchronized) != CFBooleanGetTypeID() ||
-                                            CFBooleanGetValue(synchronized.reinterpret()))) ||
+                                    syncIsNonFalse ||
                                     !sameData(data, query.marker)
                                 ) {
+                                    PosDiag.warn(
+                                        component = "ios.identity",
+                                        event = "read_marker_attr_mismatch",
+                                        fields = mapOf(
+                                            "hasGroup" to (group != null).toString(),
+                                            "hasData" to (data != null).toString(),
+                                            "hasAccessible" to (accessible != null).toString(),
+                                            "syncNonFalse" to syncIsNonFalse.toString(),
+                                        ),
+                                    )
                                     refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_SCOPE)
                                 } else {
                                     val after = contextObservation(expected)
@@ -188,12 +198,22 @@ public object IosInstalledApplicationIdentity {
                                     )
                                 }
                             }
-                            errSecMissingEntitlement -> refused(
-                                SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED,
-                            )
-                            else -> refused(
-                                SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED,
-                            )
+                            errSecMissingEntitlement -> {
+                                PosDiag.warn(
+                                    component = "ios.identity",
+                                    event = "read_marker_missing_entitlement",
+                                    fields = mapOf("status" to status.toString()),
+                                )
+                                refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_SCOPE)
+                            }
+                            else -> {
+                                PosDiag.warn(
+                                    component = "ios.identity",
+                                    event = "read_marker_osstatus_error",
+                                    fields = mapOf("status" to status.toString()),
+                                )
+                                refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED)
+                            }
                         }
                     } finally {
                         if (result != null) CFRelease(result)
@@ -362,6 +382,18 @@ public object IosInstalledApplicationIdentity {
         return bytes.decodeToString(0, end)
     }
 
+    private fun isCfFalse(value: CFTypeRef): Boolean {
+        val typeId = CFGetTypeID(value)
+        if (typeId == CFBooleanGetTypeID()) return !CFBooleanGetValue(value.reinterpret())
+        if (typeId == CFNumberGetTypeID()) {
+            return memScoped {
+                val n = alloc<IntVar>()
+                CFNumberGetValue(value.reinterpret(), kCFNumberSInt32Type, n.ptr) && n.value == 0
+            }
+        }
+        return false
+    }
+
     private fun sameString(actual: CFTypeRef, expected: CFStringRef): Boolean =
         CFGetTypeID(actual) == CFStringGetTypeID() &&
             CFStringCompare(actual.reinterpret(), expected, 0uL) == 0L
@@ -377,7 +409,14 @@ public object IosInstalledApplicationIdentity {
 
     private class Query(expected: SelfOwnedIosActiveAppIdentityV2) : AutoCloseable {
         private val owned = mutableListOf<CFTypeRef>()
-        val dictionary: CFMutableDictionaryRef = checkNotNull(CFDictionaryCreateMutable(null, 0, null, null))
+        val dictionary: CFMutableDictionaryRef = checkNotNull(
+            CFDictionaryCreateMutable(
+                kCFAllocatorDefault,
+                0,
+                kCFTypeDictionaryKeyCallBacks.ptr,
+                kCFTypeDictionaryValueCallBacks.ptr,
+            ),
+        )
         val group: CFStringRef
         val marker: CFDataRef
         init {

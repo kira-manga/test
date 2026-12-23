@@ -175,7 +175,23 @@ internal object DesktopSetupWindowsPipe {
                     if (closing || closed) throw IOException("closed")
                     pending ?: createHandle(false).also { pending = it }
                 }
-                connectServer(current)
+                try {
+                    connectServer(current)
+                } catch (connectFailure: Throwable) {
+                    // Detach and close the failed pipe instance so a poisoned handle can never
+                    // trap DesktopSetupIpcServer.serve() in a zero-backoff spin loop.
+                    synchronized(this) {
+                        if (pending === current) pending = null
+                        unclosedHandles.add(current)
+                    }
+                    try {
+                        current.close()
+                        synchronized(this) { unclosedHandles.remove(current) }
+                    } catch (closeFailure: Throwable) {
+                        connectFailure.addSuppressed(closeFailure)
+                    }
+                    throw connectFailure
+                }
                 val shouldCloseImmediately = synchronized(this) {
                     if (pending === current) pending = null
                     unclosedHandles.add(current)
@@ -286,16 +302,31 @@ internal object DesktopSetupWindowsPipe {
                 connectServer = { it.connectServer() },
                 verifyPeer = ::verifyClientPeer,
                 wrapConnection = ::PipeConnection,
-                freeDescriptor = { Win.kernel.LocalFree(descriptor) },
+                freeDescriptor = {
+                    runCatching { attributes.close() }
+                    Win.kernel.LocalFree(descriptor)
+                },
                 onPeerRefusal = ::recordPeerRefusalForProbe,
             )
         }
 
         private fun create(first: Boolean): PipeHandle {
             val mode = PIPE_ACCESS_DUPLEX or FILE_FLAG_OVERLAPPED or (if (first) FILE_FLAG_FIRST_PIPE_INSTANCE else 0)
-            val raw = Win.kernel.CreateNamedPipeW(WString(name), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
-            if (invalid(raw)) throw IOException("Cannot own the setup console pipe (${Native.getLastError()})")
-            return PipeHandle(raw!!)
+            var lastErr = 0
+            val maxAttempts = if (first) 10 else 1
+            for (attempt in 1..maxAttempts) {
+                val raw = Win.kernel.CreateNamedPipeW(WString(name), mode, PIPE_REJECT_REMOTE_CLIENTS, 2, 65536, 65536, 0, attributes)
+                if (!invalid(raw)) return PipeHandle(raw!!)
+                lastErr = Native.getLastError()
+                // ERROR_ACCESS_DENIED (5) on FIRST_PIPE_INSTANCE can occur briefly while a
+                // previous service process or UI client handle finishes closing during restart.
+                if (first && lastErr == 5 && attempt < maxAttempts) {
+                    try { Thread.sleep(250L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
+                } else {
+                    break
+                }
+            }
+            throw IOException("Cannot own the setup console pipe ($lastErr)")
         }
 
         private fun verifyClientPeer(current: PipeHandle) {
@@ -342,25 +373,37 @@ internal object DesktopSetupWindowsPipe {
             val event = Win.kernel.CreateEventW(null, 1, 0, null)
             if (invalid(event)) throw IOException("Cannot create an I/O event")
             val ov = Memory(32)
+            var ioPending = false
             try {
                 ov.clear(); ov.setPointer(24, event)
                 if (start(handle, ov) == 0) {
                     when (val error = Native.getLastError()) {
-                        ERROR_IO_PENDING -> Unit
+                        ERROR_IO_PENDING -> ioPending = true
                         acceptedError -> return@use 0
                         ERROR_BROKEN_PIPE, ERROR_NO_DATA -> return@use -1
                         else -> throw IOException("Setup console I/O failed ($error)")
                     }
                 }
                 val done = IntByReference()
-                if (Win.kernel.GetOverlappedResult(handle, ov, done, 1) == 0) {
+                val ok = Win.kernel.GetOverlappedResult(handle, ov, done, 1)
+                ioPending = false
+                if (ok == 0) {
                     when (val error = Native.getLastError()) {
                         ERROR_BROKEN_PIPE, ERROR_NO_DATA -> return@use -1
                         else -> throw IOException("Setup console I/O failed ($error)")
                     }
                 }
                 done.value
-            } finally { Win.kernel.CloseHandle(event) }
+            } finally {
+                if (ioPending) {
+                    // Cancel and drain pending overlapped I/O before freeing `ov` / `event` so the
+                    // kernel never writes into freed native memory.
+                    Win.kernel.CancelIoEx(handle, ov)
+                    Win.kernel.GetOverlappedResult(handle, ov, IntByReference(), 1)
+                }
+                Win.kernel.CloseHandle(event)
+                ov.close()
+            }
         }
 
         fun connectServer() {
@@ -441,7 +484,14 @@ internal object DesktopSetupWindowsPipe {
             override fun close() = this@PipeConnection.close()
         }
 
-        override fun close() = handle.close()
+        override fun close() {
+            try {
+                handle.close()
+            } finally {
+                synchronized(readBuffer) { runCatching { readBuffer.clear(); readBuffer.close() } }
+                synchronized(writeBuffer) { runCatching { writeBuffer.clear(); writeBuffer.close() } }
+            }
+        }
     }
 
     private fun recordPeerRefusalForProbe(failure: PeerFailure) {

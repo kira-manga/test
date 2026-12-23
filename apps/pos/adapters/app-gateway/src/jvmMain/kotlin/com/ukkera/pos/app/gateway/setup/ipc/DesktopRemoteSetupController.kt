@@ -226,6 +226,8 @@ public class DesktopRemoteSetupController private constructor(
         call("approveDeviceAdmissionWithCustody", reviewId)
     override fun refreshPendingEmployeeRegistrations(): Unit =
         call("refreshPendingEmployeeRegistrations")
+    override fun clearClientEmployeeRegistration(): Unit =
+        call("clearClientEmployeeRegistration")
     override fun approvePendingEmployeeRegistration(
         requestId: DomainId,
         approvedActions: Set<com.ukkera.pos.security.SecurityAction>,

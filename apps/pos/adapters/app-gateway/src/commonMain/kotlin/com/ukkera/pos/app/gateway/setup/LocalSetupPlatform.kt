@@ -205,8 +205,11 @@ public interface LocalSetupFreshDeviceTarget {
 
 public sealed interface LocalSetupFreshDeviceTargetOpenResult {
     public class Opened(public val target: LocalSetupFreshDeviceTarget) : LocalSetupFreshDeviceTargetOpenResult
-    public data class Unresolved(public val reason: SelfOwnedInstallationFailureV1,
-        public val original: LocalDevicePairingTargetReference? = null) : LocalSetupFreshDeviceTargetOpenResult
+    public data class Unresolved(
+        public val reason: SelfOwnedInstallationFailureV1,
+        public val original: LocalDevicePairingTargetReference? = null,
+        public val cleanPreOpenRefusal: Boolean = false,
+    ) : LocalSetupFreshDeviceTargetOpenResult
 }
 
 public sealed interface LocalSetupFreshDeviceTargetResult<out T> {

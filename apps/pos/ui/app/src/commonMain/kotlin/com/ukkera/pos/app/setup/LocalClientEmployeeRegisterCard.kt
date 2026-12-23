@@ -34,6 +34,8 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.delay
 
+private val EMPLOYEE_LOGIN_REGEX = Regex("[a-z][a-z0-9._-]{2,63}")
+
 /**
  * Paired-Client Employee Self-Registration card.
  * Automatically displays the branch info fetched from the connected Master (zero IP/port/company entry),
@@ -62,16 +64,19 @@ internal fun ClientEmployeeRegisterCard(
         }
     }
 
-    LaunchedEffect(view.clientRegistrationStatus) {
-        while (view.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING) {
-            delay(2_000L)
-            controller.refreshPendingEmployeeRegistrations()
+    LaunchedEffect(controller, view.clientRegistrationStatus, view.locked) {
+        var waitMs = 2_000L
+        while (view.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING && !view.locked) {
+            delay(waitMs)
+            if (!view.locked && view.work == null) {
+                controller.refreshPendingEmployeeRegistrations()
+            }
+            waitMs = (waitMs * 2).coerceAtMost(15_000L)
         }
     }
 
     val branchTitle = view.clientRegistrationBranchInfo?.branchName
         ?: view.native?.branchName
-        ?: posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar)
 
     PosCard {
         when (view.clientRegistrationStatus) {
@@ -105,9 +110,21 @@ internal fun ClientEmployeeRegisterCard(
                 SectionHeading(
                     title = posText(Res.string.pos_setup_registration_rejected_en, Res.string.pos_setup_registration_rejected_ar),
                 )
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_setup_submit_new_request_en, Res.string.pos_setup_submit_new_request_ar),
+                    onClick = {
+                        submitted = false
+                        controller.clearClientEmployeeRegistration()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
                 PosSecondaryButton(
                     text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
-                    onClick = onClose,
+                    onClick = {
+                        controller.clearClientEmployeeRegistration()
+                        onClose()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
                 )
@@ -116,9 +133,21 @@ internal fun ClientEmployeeRegisterCard(
                 SectionHeading(
                     title = posText(Res.string.pos_setup_registration_expired_en, Res.string.pos_setup_registration_expired_ar),
                 )
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_setup_submit_new_request_en, Res.string.pos_setup_submit_new_request_ar),
+                    onClick = {
+                        submitted = false
+                        controller.clearClientEmployeeRegistration()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
                 PosSecondaryButton(
                     text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
-                    onClick = onClose,
+                    onClick = {
+                        controller.clearClientEmployeeRegistration()
+                        onClose()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
                 )
@@ -134,11 +163,11 @@ internal fun ClientEmployeeRegisterCard(
                     color = Muted,
                 )
                 val cleanLogin = login.trim().lowercase()
-                val loginValid = Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin)
+                val loginValid = EMPLOYEE_LOGIN_REGEX.matches(cleanLogin)
                 SetupInput(
                     value = displayName,
                     change = { displayName = it },
-                    label = posText(Res.string.pos_setup_manager_full_name_en, Res.string.pos_setup_manager_full_name_ar),
+                    label = posText(Res.string.pos_setup_employee_full_name_en, Res.string.pos_setup_employee_full_name_ar),
                     enabled = enabled,
                     maximum = 128,
                     error = if ((submitted || displayName.isNotEmpty()) && displayName.isBlank())
@@ -147,7 +176,7 @@ internal fun ClientEmployeeRegisterCard(
                 SetupInput(
                     value = login,
                     change = { login = it.lowercase() },
-                    label = posText(Res.string.pos_setup_manager_username_en, Res.string.pos_setup_manager_username_ar),
+                    label = posText(Res.string.pos_setup_employee_username_en, Res.string.pos_setup_employee_username_ar),
                     enabled = enabled,
                     maximum = 64,
                     error = if ((submitted || login.isNotEmpty()) && !loginValid)

@@ -26,8 +26,10 @@ import java.security.spec.ECGenParameterSpec
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** Source-compatible Android names for reusable retained DATA; neither is native custody. */
 public typealias AndroidDevicePairingTargetPhase = LocalDevicePairingTargetPhase
@@ -35,8 +37,11 @@ public typealias AndroidDevicePairingTargetReference = LocalDevicePairingTargetR
 
 public sealed interface AndroidDevicePairingTargetOpenResult {
     public class Opened internal constructor(public val target: AndroidDevicePairingTarget): AndroidDevicePairingTargetOpenResult
-    public data class Unresolved(public val reason: SelfOwnedInstallationFailureV1,
-        public val original: AndroidDevicePairingTargetReference? = null): AndroidDevicePairingTargetOpenResult
+    public data class Unresolved(
+        public val reason: SelfOwnedInstallationFailureV1,
+        public val original: AndroidDevicePairingTargetReference? = null,
+        public val cleanClosed: Boolean = false,
+    ): AndroidDevicePairingTargetOpenResult
 }
 public sealed interface AndroidDevicePairingTargetResult<out T> {
     public class Value<T>(public val value: T): AndroidDevicePairingTargetResult<T>
@@ -277,10 +282,12 @@ public class AndroidDevicePairingTarget private constructor(
             }
             val retained = AtomicReference<AndroidDevicePairingTargetNative?>(null)
             var delivered = false
+            var unresolvedReason: SelfOwnedInstallationFailureV1? = null
+            var unresolvedOriginal: AndroidDevicePairingTargetReference? = null
             try {
                 val native = AndroidDevicePairingTargetNative(application, work, profile)
                 retained.set(native) // Partial resource owner is retained BEFORE native IO.
-                return when (val result = work.run {
+                when (val result = work.run {
                     val copied = capabilities.toList().sorted()
                     if (copied.size > ProtectedLocalStorageFormat.MAX_DEVICE_CAPABILITIES || copied.distinct().size != copied.size ||
                         copied.any { code -> code.length !in 1..ProtectedLocalStorageFormat.MAX_DEVICE_CAPABILITY_BYTES ||
@@ -299,13 +306,32 @@ public class AndroidDevicePairingTarget private constructor(
                         val target = AndroidDevicePairingTarget(result.value, work)
                         val opened = AndroidDevicePairingTargetOpenResult.Opened(target)
                         delivered = true
-                        opened
+                        return opened
                     }
-                    is AndroidOwnedResult.Unavailable -> AndroidDevicePairingTargetOpenResult.Unresolved(result.reason, native.lastKnownOriginalNoIo())
+                    is AndroidOwnedResult.Unavailable -> {
+                        unresolvedReason = result.reason
+                        unresolvedOriginal = native.lastKnownOriginalNoIo()
+                    }
                 }
             } finally {
-                if (!delivered) work.requestClose { retained.get()?.closeNative() }
+                if (!delivered) {
+                    val closeConfirmed = withContext(NonCancellable) {
+                        runCatching { work.requestClose { retained.get()?.closeNative() }.await() }.isSuccess
+                    }
+                    unresolvedReason?.let { reason ->
+                        return AndroidDevicePairingTargetOpenResult.Unresolved(
+                            reason = reason,
+                            original = unresolvedOriginal,
+                            cleanClosed = closeConfirmed,
+                        )
+                    }
+                }
             }
+            return AndroidDevicePairingTargetOpenResult.Unresolved(
+                reason = unresolvedReason ?: SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,
+                original = unresolvedOriginal,
+                cleanClosed = false,
+            )
         }
     }
 }
@@ -437,8 +463,9 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     override fun keySecurity(preparationId: DomainId, keyId: DomainId, retained: SelfOwnedNativeSecurityV1?): SelfOwnedNativeSecurityV1 {
         val key = loadNativeKey(preparationId, keyId)
         val info = KeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
+        val allowedPurposes = KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
         if (info.keystoreAlias != alias(preparationId, keyId) || info.keySize != 256 || info.origin != KeyProperties.ORIGIN_GENERATED ||
-            info.purposes != (KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY) ||
+            (info.purposes and KeyProperties.PURPOSE_SIGN) == 0 || (info.purposes and allowedPurposes.inv()) != 0 ||
             info.digests.toSet() != setOf(KeyProperties.DIGEST_SHA256) || info.blockModes.isNotEmpty() ||
             info.encryptionPaddings.isNotEmpty() || info.signaturePaddings.isNotEmpty() ||
             AndroidNativeKeyInfo.hasServiceRestrictions(info)) keyFailure()
@@ -476,9 +503,17 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         val absent = lstatOrNull(dir()) == null
         if (creating) known(absent) else known(!absent)
         if (absent) Os.mkdir(dir().path, DIRECTORY_MODE)
-        val value = stamp(Os.lstat(dir().path)); requireDirectory(value, owned = true)
-        directoryStamp = value; directoryDescriptor = openDirectory(dir(), value)
+        val initialValue = stamp(Os.lstat(dir().path))
+        // On Android 10-16 devices where no_backup carries S_ISGID (02000), mkdir inherits
+        // 02700 until fchmod strips S_ISGID. Open the directory fd first, apply fchmod(0700),
+        // and only then capture directoryStamp and enforce strict 0700 mode equality.
+        known(OsConstants.S_ISDIR(initialValue.mode) && initialValue.uid == observed.uid)
+        directoryDescriptor = openDirectory(dir(), initialValue)
         if (absent) Os.fchmod(checkNotNull(directoryDescriptor).fd, DIRECTORY_MODE)
+        val value = stamp(Os.fstat(checkNotNull(directoryDescriptor).fd))
+        requireDirectory(value, owned = true)
+        known(value.sameDirectory(stamp(Os.lstat(dir().path))))
+        directoryStamp = value
         if (creating) { Os.fsync(checkNotNull(parentDescriptor).fd); Os.fsync(checkNotNull(dataDescriptor).fd) }
         val names = androidOwnedDirectoryNames(dir(), FILE_ROLES.size + 1, work)
         known(if (absent) names.isEmpty() else LOCK in names)
@@ -506,10 +541,10 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     }
     private fun env(): AndroidSelfOwnedEnvironment = checkNotNull(environment)
     private fun dir(): File = checkNotNull(directory)
-    private fun currentVolumeUuid(): String {
-        env().requireExistingOriginalObservation()
+    private fun currentVolumeUuid(checkEnvironment: Boolean = true): String {
+        if (checkEnvironment) env().requireExistingOriginalObservation()
         val uuid = AndroidNativeStorageVolume.uuidForPath(application, dir()).toString()
-        env().requireExistingOriginalObservation()
+        if (checkEnvironment) env().requireExistingOriginalObservation()
         return uuid
     }
     private fun capturedNamespace(): TargetNamespace = TargetNamespace(dir().path, env().uid, checkNotNull(volumeUuid),
@@ -520,13 +555,13 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
      * Master authority. Pending, corrupt, non-directory and symlink originals remain intact
      * and refuse this path; only actual ENOENT is accepted, never an unreadable fallback.
      */
-    private fun requireFreshNativeRole() {
-        env().requireExistingOriginalObservation()
+    private fun requireFreshNativeRole(checkEnvironment: Boolean = true) {
+        if (checkEnvironment) env().requireExistingOriginalObservation()
         for (name in originalMasterNamespaces()) {
             if (lstatOrNull(File(env().noBackupDirectory, name)) != null)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         }
-        env().requireExistingOriginalObservation()
+        if (checkEnvironment) env().requireExistingOriginalObservation()
     }
     /** Same-profile original Master namespaces only; live and training slots never cross-block. */
     private fun originalMasterNamespaces(): List<String> =
@@ -536,13 +571,13 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         for ((path, expected) in ancestors) known(expected.sameDirectory(stamp(Os.lstat(path.path))))
         known(checkNotNull(ancestors[env().dataDirectory]).sameDirectory(stamp(Os.fstat(checkNotNull(dataDescriptor).fd))) &&
             checkNotNull(ancestors[env().noBackupDirectory]).sameDirectory(stamp(Os.fstat(checkNotNull(parentDescriptor).fd))))
-        requireFreshNativeRole() // Recheck pinned ancestry before later native acquisition/signing.
+        requireFreshNativeRole(checkEnvironment = false) // Recheck pinned ancestry before later native acquisition/signing.
         val expected = checkNotNull(directoryStamp)
         known(expected.sameDirectory(stamp(Os.lstat(dir().path))) && expected.sameDirectory(stamp(Os.fstat(checkNotNull(directoryDescriptor).fd))))
         known(lock?.isValid == true && lockChannel?.isOpen == true)
         val held = checkNotNull(lockStamp)
         known(held.sameFile(stamp(Os.lstat(File(dir(), LOCK).path))) && held.sameFile(stamp(Os.fstat(checkNotNull(lockDescriptor).fd))) &&
-            held.device == expected.device && currentVolumeUuid() == volumeUuid)
+            held.device == expected.device && currentVolumeUuid(checkEnvironment = false) == volumeUuid)
     }
     private fun checkNames(pending: String? = null) {
         val names = androidOwnedDirectoryNames(dir(), FILE_ROLES.size + 2, work)

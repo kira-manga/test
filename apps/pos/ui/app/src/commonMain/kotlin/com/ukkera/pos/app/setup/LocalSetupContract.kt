@@ -228,6 +228,8 @@ public interface LocalSetupController {
     public fun runStorageCompactionNow() { }
     /** On-demand >90-day LAN/local client archive segment pruning (retains >= 1 newest segment & pending). */
     public fun pruneClientArchiveNow() { }
+    /** Clears a terminal (REJECTED/EXPIRED) Client self-registration status so the user can submit a new request. */
+    public fun clearClientEmployeeRegistration() { }
     public fun lockPresentation()
     public fun resumePresentation()
 }

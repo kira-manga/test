@@ -7,6 +7,7 @@ import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.LocalSetupPolicyTransferV1
 import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -116,6 +118,7 @@ public class DesktopSetupIpcServer(
         check(endpoint == null && retainedConnections.isEmpty() && job == null && !closing)
         endpoint = listener
         job = scope.launch(Dispatchers.IO) {
+            var acceptFailureStreak = 0
             while (isActive && !closing) {
                 val connection = runCatching {
                     runInterruptible {
@@ -127,7 +130,20 @@ public class DesktopSetupIpcServer(
                             }
                         }
                     }
-                }.getOrElse { if (closing || endpoint == null) return@launch else continue }
+                }.getOrElse { failure ->
+                    if (closing || endpoint == null) return@launch
+                    acceptFailureStreak = (acceptFailureStreak + 1).coerceAtMost(8)
+                    val backoffMs = (50L shl (acceptFailureStreak - 1)).coerceAtMost(2_000L)
+                    PosDiag.warn(
+                        component = "desktop.ipc.server",
+                        event = "accept_failed_backoff",
+                        fields = mapOf("streak" to acceptFailureStreak.toString(), "backoffMs" to backoffMs.toString()),
+                        error = failure,
+                    )
+                    delay(backoffMs)
+                    continue
+                }
+                acceptFailureStreak = 0
                 val alreadyClosed = synchronized(this@DesktopSetupIpcServer) {
                     closing || endpoint == null
                 }
@@ -341,6 +357,7 @@ public class DesktopSetupIpcServer(
             "runStorageCompactionNow" -> s.runStorageCompactionNow()
             "pruneClientArchiveNow" -> s.pruneClientArchiveNow()
             "refreshPendingEmployeeRegistrations" -> s.refreshPendingEmployeeRegistrations()
+            "clearClientEmployeeRegistration" -> s.clearClientEmployeeRegistration()
         }
     }
 
@@ -481,7 +498,7 @@ public class DesktopSetupIpcServer(
             "reopenOperationalMasterForLanHost", "refreshLanAttachment",
             "closeLanAttachment", "refreshLanNetworks", "refreshOriginalStatus", "lockPresentation", "resumePresentation",
             "refreshMasterBackups", "createMasterBackup", "refreshStorageMaintenance", "runStorageCompactionNow",
-            "pruneClientArchiveNow", "refreshPendingEmployeeRegistrations")
+            "pruneClientArchiveNow", "refreshPendingEmployeeRegistrations", "clearClientEmployeeRegistration")
         val ID_ARGUMENT: Set<String> = setOf("inspectEmployeeEnrollment", "enrollEmployeeIntentJournal", "reopenEmployeeIntentJournal",
             "recoverEmployeeIntentJournalWrites", "finishEmployeeEnrollment", "inspectEmployeePolicy", "activateApprovedEmployeePolicy",
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",

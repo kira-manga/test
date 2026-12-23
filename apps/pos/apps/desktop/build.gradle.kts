@@ -62,6 +62,20 @@ compose.desktop {
             }
             javaHome = runtimeDir.absolutePath
         }
+        // Bound heap & direct memory and periodically uncommit idle G1 regions back to the OS
+        // so long-running Windows/macOS/Linux Master services stay lean instead of growing to
+        // OpenJDK's default 25%-of-RAM heap ceiling (observed 2.29 GB on Windows Master).
+        jvmArgs += listOf(
+            "-Xms64m",
+            "-Xmx512m",
+            "-XX:MaxMetaspaceSize=256m",
+            "-XX:MaxDirectMemorySize=128m",
+            "-XX:+UseG1GC",
+            "-XX:MinHeapFreeRatio=15",
+            "-XX:MaxHeapFreeRatio=30",
+            "-XX:G1PeriodicGCInterval=60000",
+            "-XX:+G1PeriodicGCInvokesConcurrent",
+        )
         // Expected macOS Master service identity from the owner's signing certificate
         // (DesktopMacServiceIdentity). Supplied only by the signing build; never defaulted.
         listOf("teamIdentifier", "designatedRequirementSha256").forEach { name ->

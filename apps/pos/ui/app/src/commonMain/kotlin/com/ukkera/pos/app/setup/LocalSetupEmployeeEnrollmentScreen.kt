@@ -78,7 +78,7 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = onBack,
+                        back = if (selected == null && view.work == null) controller::closeEmployeeEnrollment else onBack,
                         title = posText(Res.string.pos_setup_add_employee_en, Res.string.pos_setup_add_employee_ar),
                     )
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
@@ -86,7 +86,6 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {
                                 LocalSetupCompositionNotice(controller)
-                                SectionHeading(posText(Res.string.pos_setup_add_employee_en, Res.string.pos_setup_add_employee_ar))
                     if (!enabled) CircularProgressIndicator()
                     view.problem?.let { Notice(problemText(it), caution = true) }
                     if (selected == null) {
@@ -97,14 +96,6 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         }
                         else Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true)
                         SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
-                        OutlinedButton(onClick = controller::openEmployeeEnrollment, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) {
-                            Text(posText(Res.string.pos_admin_refresh_en, Res.string.pos_admin_refresh_ar))
-                        }
-                        OutlinedButton(onClick = controller::closeEmployeeEnrollment, enabled = view.work == null,
-                            modifier = Modifier.touchTarget()) {
-                            Text(posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar))
-                        }
                     } else {
                         ExpandableDetailsSection(posText(Res.string.pos_setup_request_details_en, Res.string.pos_setup_request_details_ar)) {
                             ScopeDetails(selected.scope)

@@ -1,8 +1,10 @@
 #include <jni.h>
+#include <android/api-level.h>
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <sys/syscall.h>
@@ -76,9 +78,20 @@ Java_com_ukkera_pos_android_files_AndroidNativeFiles_nativeMoveNoReplace(
     char sourceName[4097];
     char targetName[4097];
     if (!path(env, source, sourceName) || !path(env, target, targetName)) return;
-    // The syscall is available before Android 30's libc wrapper. A kernel or
-    // filesystem refusal leaves the existing entries for journal recovery.
-    if (syscall(SYS_renameat2, sourceDirectory, sourceName, targetDirectory, targetName, RENAME_NOREPLACE) != 0) {
+    // Android 8-10 (API 26-29) app seccomp-BPF does not whitelist SYS_renameat2 and kills
+    // the process with SIGSYS on raw syscall(). Gate on API >= 30 and resolve Bionic's wrapper
+    // dynamically, returning ENOSYS cleanly on older devices for journal recovery.
+    if (android_get_device_api_level() < 30) {
+        failErrno(env, "renameat2", ENOSYS);
+        return;
+    }
+    using Renameat2Fn = int (*)(int, const char*, int, const char*, unsigned int);
+    static Renameat2Fn renameat2Fn = reinterpret_cast<Renameat2Fn>(dlsym(RTLD_DEFAULT, "renameat2"));
+    if (renameat2Fn == nullptr) {
+        failErrno(env, "renameat2", ENOSYS);
+        return;
+    }
+    if (renameat2Fn(sourceDirectory, sourceName, targetDirectory, targetName, RENAME_NOREPLACE) != 0) {
         failErrno(env, "renameat2", errno);
     }
 }

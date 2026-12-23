@@ -349,7 +349,9 @@ private object WindowsDpapi {
                 }
             }
             entropyMemory.clear()
+            entropyMemory.close()
             valueMemory.clear()
+            valueMemory.close()
         }
     }
 
@@ -386,7 +388,9 @@ private object WindowsDpapi {
                 }
             }
             entropyMemory.clear()
+            entropyMemory.close()
             valueMemory.clear()
+            valueMemory.close()
         }
     }
 }
@@ -476,6 +480,7 @@ private object WindowsSecureIdentityNative {
             }
         } finally {
             folderId.clear()
+            folderId.close()
         }
     }
 
@@ -512,6 +517,7 @@ private object WindowsSecureIdentityNative {
                 sid.getByteArray(0, length)
             } finally {
                 buffer.clear()
+                buffer.close()
             }
         }
     }

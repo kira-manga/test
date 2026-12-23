@@ -64,6 +64,7 @@ import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.UkkeraLightTokens
 import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -95,6 +96,8 @@ fun main(args: Array<String>) {
     }
     // Started by the OS service supervisor (Windows SCM / macOS LaunchAgent / Linux systemd --user); never opens a window.
     if (args.firstOrNull() == DesktopWindowsService.ARGUMENT) {
+        PosDiag.configure(role = "desktop-master-service")
+        PosDiag.info("desktop.service", "service_process_entry")
         val code = when {
             com.sun.jna.Platform.isMac() -> {
                 DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
@@ -103,8 +106,12 @@ fun main(args: Array<String>) {
             com.sun.jna.Platform.isLinux() -> DesktopMasterServiceHost.runLinux()
             else -> DesktopWindowsService.run()
         }
+        PosDiag.flushBlockingForTest()
         kotlin.system.exitProcess(code)
     }
+    PosDiag.configure(role = "desktop-ui")
+    PosDiag.info("desktop.ui", "app_start")
+    Runtime.getRuntime().addShutdownHook(Thread { runCatching { PosDiag.flushBlockingForTest() } })
     // Raise macOS soft RLIMIT_NOFILE above the 256-FD LaunchServices default before interactive
     // composition opens physical journal directory handles; no-op outside macOS.
     DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()

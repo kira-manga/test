@@ -3,8 +3,10 @@ package com.ukkera.pos.rpc
 import com.ukkera.pos.security.LocalMasterSdkOriginal
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcTrustSetChanged
+import com.ukkera.pos.diagnostics.PosDiag
 import dev.p2pkit.rpc.RpcTrustPurpose
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import dev.p2pkit.rpc.RpcEndpoint
 import dev.p2pkit.rpc.RpcLocalIdentity
 import dev.p2pkit.rpc.RpcPlatform
@@ -238,19 +240,59 @@ internal class LocalRpcOriginalHostOwner(
             // native/protected census decides membership after every notification.
             val changes = gate.withLock { retainedTrust as? LocalRpcTrustStore } ?: return
             changes.hostClientInvalidations.conflate().collect {
-                roleGate.withLock {
-                    val (retainedFactory, trust, original) = gate.withLock {
-                        requireReady()
-                        Triple(checkNotNull(factory), checkNotNull(retainedTrust), checkNotNull(originalData.value))
+                var attempt = 0
+                while (true) {
+                    try {
+                        roleGate.withLock {
+                            val (retainedFactory, trust, original) = gate.withLock {
+                                requireReady()
+                                Triple(checkNotNull(factory), checkNotNull(retainedTrust), checkNotNull(originalData.value))
+                            }
+                            val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
+                            gate.withLock { requireReady() }
+                            if (current != retainedFactory.servingTrustSnapshot()) {
+                                retainedFactory.reloadServingHostTrust()
+                                PosDiag.info(
+                                    component = "rpc.host",
+                                    event = "trust_reloaded",
+                                    fields = mapOf("peerCount" to current.size.toString()),
+                                )
+                            }
+                        }
+                        break
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        val stillReady = gate.withLock {
+                            parent.isActive && source.isCurrent() &&
+                                state.value == LocalRpcFactoryPhase.READY &&
+                                factory?.phase?.value == LocalRpcFactoryPhase.READY
+                        }
+                        if (!stillReady) throw failure
+                        attempt++
+                        PosDiag.warn(
+                            component = "rpc.host",
+                            event = "trust_refresh_transient_error",
+                            fields = mapOf("attempt" to attempt.toString()),
+                            error = failure,
+                        )
+                        if (attempt >= MAXIMUM_TRUST_REFRESH_RETRIES) {
+                            // Keep serving with the last verified snapshot instead of tearing down
+                            // the entire Master RPC Host; the next invalidation will retry fresh.
+                            break
+                        }
+                        delay(500L * attempt)
                     }
-                    val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
-                    gate.withLock { requireReady() }
-                    if (current != retainedFactory.servingTrustSnapshot()) retainedFactory.reloadServingHostTrust()
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            PosDiag.error(
+                component = "rpc.host",
+                event = "trust_refresh_fatal_retire",
+                error = failure,
+            )
             retireFailedOperation()
         }
     }
@@ -370,6 +412,7 @@ internal class LocalRpcOriginalHostOwner(
 
     companion object {
         private const val MAXIMUM_TRUST_RECONSTRUCTIONS = 4
+        private const val MAXIMUM_TRUST_REFRESH_RETRIES = 3
         fun retentionLifetime(applicationScope: CoroutineScope): Job =
             requireNotNull(applicationScope.coroutineContext[Job]) { "A retained application lifetime is required" }
                 .also { require(it.isActive) { "The application lifetime is inactive" } }

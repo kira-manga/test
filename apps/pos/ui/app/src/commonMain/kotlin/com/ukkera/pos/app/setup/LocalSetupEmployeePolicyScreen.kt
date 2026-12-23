@@ -53,23 +53,27 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                    LazyColumn(
-                        Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        item {
-                            SetupToolbar(
-                                controller = controller,
-                                language = language,
-                                change = onLanguageChange,
-                                back = onBack,
-                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
-                            )
-                        }
-                        item {
-                            LocalSetupCompositionNotice(controller)
-                            SectionHeading(posText(Res.string.pos_setup_staff_permissions_65c8bd_en, Res.string.pos_setup_staff_permissions_65c8bd_ar))
+                Column(Modifier.fillMaxSize()) {
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = when {
+                            selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
+                                { controller.finishEmployeePolicy(selected.reviewId) }
+                            }
+                            selected == null && view.work == null -> controller::closeEmployeePolicies
+                            else -> onBack
+                        },
+                        title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                        LazyColumn(
+                            Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            item {
+                                LocalSetupCompositionNotice(controller)
                     view.work?.let {
                         CircularProgressIndicator()
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -84,10 +88,6 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             Text(posText(Res.string.pos_setup_change_permissions_en, Res.string.pos_setup_change_permissions_ar))
                         } else Notice(posText(Res.string.pos_setup_inspect_the_retained_unfinished_orig_en, Res.string.pos_setup_inspect_the_retained_unfinished_orig_ar), caution = true)
                         SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
-                        OutlinedButton(onClick = controller::openEmployeePolicies, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_admin_refresh_en, Res.string.pos_admin_refresh_ar)) }
-                        OutlinedButton(onClick = controller::closeEmployeePolicies, enabled = view.work == null,
-                            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar)) }
                     } else {
                         ScopeDetails(selected.scope)
                         ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
@@ -102,8 +102,6 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                         selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
-                            OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
-                                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)) }
                             LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy)
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
                                 modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar)) }

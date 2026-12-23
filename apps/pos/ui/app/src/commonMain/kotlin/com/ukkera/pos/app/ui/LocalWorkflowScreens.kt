@@ -214,6 +214,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val catalogReleasePresentation = model.catalogReleaseDrafts.lifetime.identity
     var companyCatalogDraft by remember(controller, companyPresentation) { mutableStateOf(false) }
     var companyCatalogWorking by remember(controller, companyPresentation) { mutableStateOf(false) }
+    var quickAddDraft by remember(controller, area) { mutableStateOf(false) }
+    var quickAddWorking by remember(controller, area) { mutableStateOf(false) }
     var foodConfigurationDraft by remember(controller, foodPresentation) { mutableStateOf(false) }
     var foodConfigurationWorking by remember(controller, foodPresentation) { mutableStateOf(false) }
     var returnRightsDraft by remember(controller, returnRightsPresentation) { mutableStateOf(false) }
@@ -224,12 +226,12 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     var catalogReleaseWorking by remember(controller, catalogReleasePresentation) { mutableStateOf(false) }
     val serialRegistrationHasDraft = serialRegistrationDraft || model.serialRegistrationDrafts.hasDraft
     val serialRegistrationBusy = serialRegistrationHasDraft || serialRegistrationWorking
-    val companyHasDraft = companyCatalogDraft || model.companyCatalogDrafts.hasDraft
+    val companyHasDraft = companyCatalogDraft || quickAddDraft || model.companyCatalogDrafts.hasDraft
     val foodHasDraft = foodConfigurationDraft || model.foodConfigurationDrafts.hasDraft
     val returnRightsHasDraft = returnRightsDraft || model.returnRightsDrafts.hasDraft
     val pricePolicyHasDraft = pricePolicyDraft || model.pricePolicyDrafts.hasDraft
     val catalogReleaseHasDraft = catalogReleaseDraft || model.catalogReleaseDrafts.hasDraft
-    val companyCatalogBusy = companyHasDraft || companyCatalogWorking
+    val companyCatalogBusy = companyHasDraft || companyCatalogWorking || quickAddWorking
     val foodConfigurationBusy = foodHasDraft || foodConfigurationWorking
     val returnRightsBusy = returnRightsHasDraft || returnRightsWorking
     val pricePolicyBusy = pricePolicyHasDraft || pricePolicyWorking
@@ -261,7 +263,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     // Reattach dirty guards even when the editor's lazy-list item is currently offscreen.
     SideEffect {
         if (active) {
-            controller.companyCatalogGuard(companyHasDraft, companyCatalogWorking)
+            controller.companyCatalogGuard(companyHasDraft, companyCatalogWorking || quickAddWorking)
             controller.foodConfigurationGuard(foodHasDraft, foodConfigurationWorking)
             controller.returnRightsGuard(returnRightsHasDraft, returnRightsWorking)
             controller.pricePolicyGuard(pricePolicyHasDraft, pricePolicyWorking)
@@ -484,8 +486,6 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
     var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
-    var quickAddDraft by remember(controller, area) { mutableStateOf(false) }
-    var quickAddWorking by remember(controller, area) { mutableStateOf(false) }
     val showQuickAddProductCard = showCatalogPublicationCards && (quickAddDraft || quickAddWorking || catalogStep == CatalogPublicationStep.QUICK_ADD)
     val showCompanyCatalogCard = showCatalogPublicationCards && (companyCatalogBusy || catalogStep == CatalogPublicationStep.PRODUCT_SKU || catalogStep == CatalogPublicationStep.ALL)
     val showFoodConfigCard = showCatalogPublicationCards && (foodConfigurationBusy || catalogStep == CatalogPublicationStep.FOOD_CONFIG || catalogStep == CatalogPublicationStep.ALL)

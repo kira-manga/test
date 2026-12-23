@@ -726,9 +726,9 @@ private fun iosIdentity(information: IosFileStat): String =
 private fun isDirectory(information: IosFileStat): Boolean = information.mode and S_IFMT == S_IFDIR
 private fun isRegularFile(information: IosFileStat): Boolean = information.mode and S_IFMT == S_IFREG
 
-private fun iosExists(path: String): Boolean {
-    val information = memScoped { alloc<stat>() }
-    return if (lstat(path, information.ptr) == 0) true else {
+private fun iosExists(path: String): Boolean = memScoped {
+    val information = alloc<stat>()
+    if (lstat(path, information.ptr) == 0) true else {
         val code = errno
         if (code == ENOENT) false else iosFailure("lstat")
     }

@@ -30,6 +30,7 @@ import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
@@ -163,10 +164,17 @@ public class IosPosSceneHost private constructor(
     )
 
     init {
+        PosDiag.configure(role = "ios-app")
+        PosDiag.info("ios.scene", "scene_host_init", fields = mapOf("hasCoordinator" to (setupCoordinator != null).toString()))
         startHostingObserver()
         startScheduledMaintenanceObserver()
         // Existing-only startup reopen for live Master when configured; never creates new custody.
         setupCoordinator?.reopenRetainedMaster()
+    }
+
+    /** Non-blocking background flush of buffered diagnostic logs (safe on inactive/background transitions). */
+    public fun flushDiagnostics() {
+        PosDiag.flushNow()
     }
 
     /** Creates the Compose UIViewController bound to this scene host and real local routes. */
@@ -338,6 +346,8 @@ public class IosPosSceneHost private constructor(
         try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         refreshHostingProjection()
+        PosDiag.info("ios.scene", "lock_for_background")
+        PosDiag.flushNow()
         firstError?.let { throw it }
     }
 
@@ -368,6 +378,8 @@ public class IosPosSceneHost private constructor(
         try { appHost.lockForBackground() } catch (t: Throwable) { record(t) }
         try { trainingAppHost.lockForBackground() } catch (t: Throwable) { record(t) }
         refreshHostingProjection()
+        PosDiag.info("ios.scene", "lock_for_background")
+        PosDiag.flushNow()
         firstError?.let { throw it }
     }
 
@@ -389,6 +401,8 @@ public class IosPosSceneHost private constructor(
         try { appHost.releaseViewController(retiring) } catch (t: Throwable) { record(t) }
         try { trainingAppHost.releaseViewController(retiring) } catch (t: Throwable) { record(t) }
         refreshHostingProjection()
+        PosDiag.info("ios.scene", "lock_for_background")
+        PosDiag.flushNow()
         firstError?.let { throw it }
     }
 

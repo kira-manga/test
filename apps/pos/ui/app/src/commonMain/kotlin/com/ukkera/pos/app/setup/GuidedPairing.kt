@@ -242,10 +242,12 @@ internal class PairingJourney {
 
     // Only read-only network fetches may repeat. Pending replies can leave the published view unchanged.
     private suspend fun poll(controller: LocalSetupController, expected: LocalSetupView, fetch: () -> Unit) {
+        var waitMs = 1_500L
         while (!manual) {
-            delay(1500)
+            delay(waitMs)
             if (manual || controller.state.value != expected) return
             fetch()
+            waitMs = (waitMs + 500L).coerceAtMost(4_000L)
         }
     }
 }
@@ -285,8 +287,8 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         journey.master && !selected.lanCourier.active && selected.stage != Stage.MASTER_IDENTITY_IMPORT &&
             (selected.stage != Stage.RETAINED_ADMISSION_HANDOFF || selected.blockedRequestId != null || journey.applied))
     val ready = !expired && !needsRecovery && permission && idle && view.problem == null && !view.locked
-    LaunchedEffect(controller, view, permission, journey.manual, journey.input, expired) {
-        if (ready && !journey.manual && !published && controller.state.value == view) journey.advance(controller, view)
+    LaunchedEffect(controller, view, permission, journey.manual, journey.input, expired, connected) {
+        if (ready && !connected && !journey.manual && !published && controller.state.value == view) journey.advance(controller, view)
     }
     LaunchedEffect(controller, view, journey.observed, journey.manual, ready) {
         if (ready && journey.observed && !journey.manual && !published && !connected &&
@@ -381,7 +383,15 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                         else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
                                     if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
                                         SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
-                                    } else Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
+                                    } else {
+                                        Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
+                                        PosSecondaryButton(
+                                            text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
+                                            onClick = { journey.manual = true },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            enabled = idle,
+                                        )
+                                    }
                                     if (canCloseIdlePairing) {
                                         SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
                                             journey.reset()
@@ -487,8 +497,15 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                 }
                             }
                             view.problem?.let { Notice(problemText(it), caution = true) }
+                            view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true) }
                             if (journey.stalled || courier?.statusCaution == true || view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
                                 Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true)
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
+                                    onClick = { journey.manual = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = idle,
+                                )
                             }
                         }
                     }

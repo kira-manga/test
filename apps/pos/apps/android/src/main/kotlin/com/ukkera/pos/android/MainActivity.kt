@@ -17,7 +17,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.diagnostics.PosDiagAndroidBootstrap
 import com.ukkera.pos.app.AppDependencies
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
@@ -51,10 +54,22 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Default local entry; only the retained native service may publish the cohost client. */
 open class PosApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        PosDiagAndroidBootstrap.initialize(this)
+        PosDiag.configure(role = "android-app")
+        PosDiag.info(
+            component = "android.app",
+            event = "application_create",
+            fields = mapOf("sdkInt" to Build.VERSION.SDK_INT.toString(), "model" to Build.MODEL.orEmpty()),
+        )
+    }
     val reportFiles: AndroidLocalBranchReportFiles by lazy { AndroidLocalBranchReportFiles(this) }
     val trainingReportFiles: AndroidLocalBranchReportFiles by lazy {
         AndroidLocalBranchReportFiles(this, AndroidLocalBranchReportStorageV1.TRAINING)
@@ -217,7 +232,10 @@ class MainActivity : ComponentActivity() {
             val localRole by (application as PosApplication).localClient.role.collectAsState(initial = null)
             val trainingRole by (application as PosApplication).trainingLocalClient.role.collectAsState(initial = null)
             val setupController by setup.controller.collectAsState()
-            val lan = setupController?.state?.collectAsState()?.value?.lan
+            val lanFlow = remember(setupController) {
+                setupController?.state?.map { it.lan }?.distinctUntilChanged()
+            }
+            val lan = lanFlow?.collectAsState(initial = setupController?.state?.value?.lan)?.value
             val hosting = localRole == LocalClientRole.MASTER || trainingRole == LocalClientRole.MASTER ||
                 (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING)
             DisposableEffect(hosting) {
@@ -388,6 +406,7 @@ class MainActivity : ComponentActivity() {
         documentFileHost?.onPause()
         trainingDocumentFileHost?.onPause()
         pairingDocumentHost?.onPause()
+        PosDiag.flushNow()
         super.onPause()
     }
 
@@ -450,6 +469,12 @@ class MainActivity : ComponentActivity() {
                 training.lock(training.navigator.token())
             }
         }
+        PosDiag.info(
+            component = "android.activity",
+            event = "activity_stop",
+            fields = mapOf("route" to route.name, "changingConfigurations" to changingConfigurations.toString()),
+        )
+        PosDiag.flushNow()
         super.onStop()
     }
 
@@ -511,6 +536,11 @@ class MainActivity : ComponentActivity() {
             trainingRuntime.lock(trainingRuntime.navigator.token())
         }
         syncLanguageForRoute(next, language)
+        PosDiag.info(
+            component = "android.activity",
+            event = "route_changed",
+            fields = mapOf("from" to route.name, "to" to next.name),
+        )
         route = next
         if (visible) {
             if (next == EntryRoute.TRAINING_SETUP || next == EntryRoute.TRAINING_EMPLOYEE) setup.disconnect()

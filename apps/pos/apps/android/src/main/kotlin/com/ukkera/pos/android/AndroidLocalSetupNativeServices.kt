@@ -47,6 +47,7 @@ import com.ukkera.pos.app.gateway.setup.validateEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
 import com.ukkera.pos.database.AndroidLocalEmployeeEnrollmentConnection
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.AndroidOriginalInstallationReceiptOwner
 import com.ukkera.pos.database.AndroidSelfOwnedMasterOpenResult
 import com.ukkera.pos.database.AndroidSelfOwnedMasterService
@@ -207,8 +208,24 @@ internal class AndroidLocalSetupNativeServices(
                 holder.capture(native.target) // Exact owner retained before mapping/publication.
                 opened
             }
-            is AndroidDevicePairingTargetOpenResult.Unresolved ->
-                LocalSetupFreshDeviceTargetOpenResult.Unresolved(native.reason, native.original)
+            is AndroidDevicePairingTargetOpenResult.Unresolved -> {
+                PosDiag.warn(
+                    component = "android.setup.native",
+                    event = "fresh_target_acquire_refused",
+                    fields = mapOf(
+                        "reason" to native.reason.name,
+                        "cleanClosed" to native.cleanClosed.toString(),
+                    ),
+                )
+                if (native.cleanClosed) {
+                    freshTargetTransfer = null
+                }
+                LocalSetupFreshDeviceTargetOpenResult.Unresolved(
+                    reason = native.reason,
+                    original = native.original,
+                    cleanPreOpenRefusal = native.cleanClosed,
+                )
+            }
         }
     }
 

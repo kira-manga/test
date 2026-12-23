@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Process
 import com.ukkera.pos.app.setup.LocalSetupController
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AndroidNativeKeyPolicy
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,8 @@ public class AndroidLocalBranchService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         owned?.owner?.lockPresentation()
+        PosDiag.info("android.service", "task_removed")
+        PosDiag.flushNow()
         super.onTaskRemoved(rootIntent)
     }
 
@@ -103,6 +106,8 @@ public class AndroidLocalBranchService : Service() {
     }
 
     override fun onDestroy() {
+        PosDiag.info("android.service", "service_destroy")
+        PosDiag.flushNow()
         retireOwnedSlot()
         super.onDestroy()
         // Do not cancel the coordinator, clear owned/retained, or infer native close here.

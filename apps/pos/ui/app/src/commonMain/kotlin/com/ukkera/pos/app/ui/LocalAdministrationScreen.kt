@@ -88,7 +88,7 @@ internal fun LocalAdministrationScreen(
                 s.targetInput.isEmpty() &&
                 s.original == null
             if (safeToAutoRefresh) {
-                controller.refresh(latestToken)
+                controller.refresh(latestToken, silent = true)
             }
         }
     }

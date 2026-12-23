@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -427,18 +428,42 @@ public class AndroidSelfOwnedMasterService private constructor(
         employeeEnrollmentClient?.takeIf { it.original === original && ownsEmployeeEnrollmentClient(it) }
     }
 
+    private suspend fun acquireInstallationSlotBounded(timeoutMillis: Long = INTERACTIVE_SLOT_WAIT_MILLIS): Boolean {
+        if (installationSlot.tryAcquire()) return true
+        var acquired = false
+        try {
+            val ok = withTimeoutOrNull(timeoutMillis) {
+                installationSlot.acquire()
+                acquired = true
+                true
+            }
+            if (ok == true) return true
+            if (acquired) {
+                acquired = false
+                installationSlot.release()
+            }
+            return false
+        } catch (cancelled: CancellationException) {
+            if (acquired) {
+                acquired = false
+                installationSlot.release()
+            }
+            throw cancelled
+        }
+    }
+
     internal suspend fun prepareEmployeeEnrollment(original: AndroidOriginalLocalClient, requestId: DomainId,
         definition: LocalAccountProvisioning, credentialWasProvided: Boolean): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePrepareWork(original, requestId, definition, credentialWasProvided))
     }
     internal suspend fun approveEmployeeEnrollment(original: AndroidOriginalLocalClient, action: LocalEmployeeEnrollmentAction,
         headLogin: String, headSecret: CharArray): LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || headLogin.length !in 1..128 || headSecret.size !in 4..1024) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         var owned: CharArray? = null
         var transferred = false
         try {
@@ -452,41 +477,41 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeApprovalRecoveryWork(original, originalActionId))
     }
     internal suspend fun recoverEmployeeEnrollmentConnection(original: AndroidOriginalLocalClient, originalActionId: DomainId):
         LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeConnectionRecoveryWork(original, originalActionId), awaitActualWork = true)
     }
     internal suspend fun reviewEmployeeEnrollment(original: AndroidOriginalLocalClient, originalActionId: DomainId):
         LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeReviewWork(original, originalActionId))
     }
     internal suspend fun retainedEmployeeEnrollments(original: AndroidOriginalLocalClient):
         LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeRetainedWork(original))
     }
     internal suspend fun currentAdmittedDeviceIds(original: AndroidOriginalLocalClient): Set<DomainId>? {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return null
-        if (!installationSlot.tryAcquire()) return null
+        if (!acquireInstallationSlotBounded()) return null
         return launchEmployeeOwned(EmployeeAdmittedDevicesWork(original))
     }
     internal suspend fun prepareEmployeePolicy(original: AndroidOriginalLocalClient, requestId: DomainId,
         nextPolicy: ActivatedLocalPolicy): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePolicyPrepareWork(original, requestId, nextPolicy))
     }
     internal suspend fun approveEmployeePolicy(original: AndroidOriginalLocalClient, action: LocalEmployeePolicyActivationAction,
@@ -779,18 +804,11 @@ public class AndroidSelfOwnedMasterService private constructor(
                 // Read-only wait precedes native admission, owns no native work, and cannot
                 // extend a running worker's watchdog. Admission/admin work uses this SAME
                 // service slot; transient contention is not evidence of a withdrawn peer.
-                val admitted = withTimeoutOrNull(30_000L) {
-                    installationSlot.acquire()
-                    slotOwned = true
-                    true
-                }
-                if (admitted != true) protectedLocalUnavailable()
+                val admitted = acquireInstallationSlotBounded(30_000L)
+                if (!admitted) protectedLocalUnavailable()
+                slotOwned = true
                 currentCoroutineContext().ensureActive()
                 requireCurrent()
-                // The predecessor releases this slot in its finally, just before its Job
-                // becomes completed. Join that actual worker outside lifecycle/native gates;
-                // otherwise a newly admitted read can be spuriously refused as BUSY in that
-                // completion gap. Holding the released slot excludes another successor.
                 synchronized(lifecycleGate) { installation.get() }?.join()
                 currentCoroutineContext().ensureActive()
                 requireCurrent()
@@ -1011,6 +1029,11 @@ public class AndroidSelfOwnedMasterService private constructor(
         var launched = false
         try {
             if (retailCashierPreview) return task.unavailable()
+            // Join any predecessor job that already released installationSlot so a caller
+            // never hits a spurious BUSY in the Job-completion gap.
+            withContext(NonCancellable) {
+                synchronized(lifecycleGate) { installation.get() }?.join()
+            }
             val response = CompletableDeferred<T>()
             val work = synchronized(lifecycleGate) {
                 if (!ownsOriginalClient(task.original)) return task.unavailable()
@@ -1019,10 +1042,17 @@ public class AndroidSelfOwnedMasterService private constructor(
                     try { response.complete(task.perform()) }
                     catch (failure: Throwable) {
                         reportMasterFailure(platform.diagnostics, "Original master native work refused", failure)
+                        PosDiag.warn("master.service", "employee_work_failed", fields = mapOf("task" to (task::class.simpleName ?: "work")), error = failure)
                         response.complete(task.unavailable())
                     }
-                    finally { try { task.clearInput() } finally { installationSlot.release() } }
-                }.also { installation.set(it); launched = true }
+                    finally { task.clearInput() }
+                }.also { job ->
+                    // Release installationSlot ONLY after the Job has actually transitioned to
+                    // isCompleted == true, eliminating the completion-gap BUSY race.
+                    job.invokeOnCompletion { installationSlot.release() }
+                    installation.set(job)
+                    launched = true
+                }
             }
             work.start()
             val result = try { response.await() }
@@ -1948,6 +1978,8 @@ public class AndroidSelfOwnedMasterService private constructor(
                             response.complete(completeInstallation(existing,receipt))
                         } else response.complete(finishReopenedAcknowledgement())
                     } catch(failure: Throwable) {
+                        reportMasterFailure(platform.diagnostics, "Original installation acknowledgement refused", failure)
+                        PosDiag.warn("master.service", "ack_resume_failed", error = failure)
                         response.complete(originalInstallationFailure())
                     } finally { installationSlot.release() }
                 }.also {
@@ -2122,6 +2154,7 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
 
     public companion object {
+        private const val INTERACTIVE_SLOT_WAIT_MILLIS: Long = 5_000L
         /**
          * Real first-account installation or held lifecycle open without business ingress.
          * The native/Room lifetime stays owned; no operational client is exposed until a genuine

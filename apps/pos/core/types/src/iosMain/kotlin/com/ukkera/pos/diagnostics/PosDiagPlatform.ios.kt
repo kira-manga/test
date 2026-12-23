@@ -1,0 +1,129 @@
+package com.ukkera.pos.diagnostics
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSLock
+import platform.Foundation.NSLog
+import platform.Foundation.NSMutableURLRequest
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLSession
+import platform.Foundation.create
+import platform.Foundation.dataTaskWithRequest
+import platform.Foundation.setHTTPBody
+import platform.Foundation.setHTTPMethod
+import platform.Foundation.setTimeoutInterval
+import platform.Foundation.setValue
+import platform.Foundation.timeIntervalSince1970
+import platform.UIKit.UIDevice
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.NSEC_PER_MSEC
+import platform.darwin.dispatch_after
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_queue_create
+import platform.darwin.dispatch_semaphore_create
+import platform.darwin.dispatch_semaphore_signal
+import platform.darwin.dispatch_semaphore_wait
+import platform.darwin.dispatch_time
+
+internal actual class PosDiagLock {
+    private val lock = NSLock()
+    actual fun <T> withLock(block: () -> T): T {
+        lock.lock()
+        return try {
+            block()
+        } finally {
+            lock.unlock()
+        }
+    }
+}
+
+internal actual fun posDiagNowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0).toLong()
+
+internal actual fun posDiagPlatformName(): String = "IOS"
+
+internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
+    if (level == PosDiagLevel.TRACE || level == PosDiagLevel.DEBUG) return
+    val lat = event.latencyMs?.let { " ${it}ms" }.orEmpty()
+    val corr = if (event.correlationId.isNotEmpty()) " corr=${event.correlationId}" else ""
+    val err = if (event.error.isNotEmpty()) " err=${event.error}" else ""
+    val fields = if (event.fields.isNotEmpty()) " ${event.fields}" else ""
+    NSLog("[UkkeraPOS][%s][%s.%s]%s%s %s%s%s", event.level, event.component, event.event, lat, corr, event.message, fields, err)
+}
+
+private val iosDiagQueue = dispatch_queue_create("com.ukkera.pos.diagnostics", null)
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJson: ByteArray): Int {
+    val url = NSURL.URLWithString(endpoint) ?: return -1
+    val request = NSMutableURLRequest.requestWithURL(url).apply {
+        setHTTPMethod("POST")
+        setTimeoutInterval(8.0)
+        setValue("UkkeraPOS-Diag/1.0", forHTTPHeaderField = "User-Agent")
+        setValue("application/json; charset=utf-8", forHTTPHeaderField = "Content-Type")
+        setValue(token, forHTTPHeaderField = "X-Ukkera-Log-Token")
+        val body: NSData = payloadJson.usePinned { pinned ->
+            NSData.create(bytes = pinned.addressOf(0), length = payloadJson.size.toULong())
+        }
+        setHTTPBody(body)
+    }
+    val sem = dispatch_semaphore_create(0L) ?: return -1
+    var statusCode = -1
+    val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { _, response, error ->
+        if (error == null && response is NSHTTPURLResponse) {
+            statusCode = response.statusCode.toInt()
+        }
+        dispatch_semaphore_signal(sem)
+    }
+    task.resume()
+    val deadline = dispatch_time(DISPATCH_TIME_NOW, 10_000L * NSEC_PER_MSEC.toLong())
+    dispatch_semaphore_wait(sem, deadline)
+    return statusCode
+}
+
+private fun scheduleNextIosTick(intervalMillis: Long, task: () -> Unit) {
+    val delayNs = intervalMillis.coerceAtLeast(1_000L) * NSEC_PER_MSEC.toLong()
+    val whenTime = dispatch_time(DISPATCH_TIME_NOW, delayNs)
+    dispatch_after(whenTime, iosDiagQueue) {
+        runCatching(task)
+        scheduleNextIosTick(intervalMillis, task)
+    }
+}
+
+internal actual fun posDiagSchedulePeriodic(intervalMillis: Long, task: () -> Unit) {
+    scheduleNextIosTick(intervalMillis, task)
+}
+
+internal actual fun posDiagRunAsync(task: () -> Unit) {
+    dispatch_async(iosDiagQueue) {
+        runCatching(task)
+    }
+}
+
+internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
+    val bundle = NSBundle.mainBundle
+    val endpoint = (bundle.objectForInfoDictionaryKey("UkkeraPosDiagEndpoint") as? String)
+        ?.trim()?.takeIf { it.isNotEmpty() }
+        ?: PosDiagConfig.DEFAULT_ENDPOINT
+    val token = (bundle.objectForInfoDictionaryKey("UkkeraPosDiagToken") as? String)
+        ?.trim().orEmpty()
+    val version = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
+        ?.trim()?.takeIf { it.isNotEmpty() }
+        ?: "0.1.0-ios"
+    val model = runCatching {
+        "${UIDevice.currentDevice.model}-${UIDevice.currentDevice.systemVersion}"
+    }.getOrDefault("ios")
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .take(40)
+    return PosDiagConfig(
+        endpoint = endpoint,
+        ingestToken = token,
+        deviceId = "ios-$model",
+        appVersion = version,
+        platform = "IOS",
+    )
+}

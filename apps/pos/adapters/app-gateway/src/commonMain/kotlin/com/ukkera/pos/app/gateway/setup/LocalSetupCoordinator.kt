@@ -100,6 +100,7 @@ import com.ukkera.pos.recovery.store.MasterRestoreRefusal
 import com.ukkera.pos.recovery.store.MasterStateBackupService
 import com.ukkera.pos.recovery.store.MasterStateSnapshotSource
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.LocalMasterInstallationOutcome
 import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.database.LocalMasterInstallationReceiptOpenResult
@@ -255,9 +256,30 @@ public class LocalSetupCoordinator(
         object : com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler {
             override fun branchInfo(sourceDeviceId: DomainId): com.ukkera.pos.rpc.LocalRpcBranchInfoResponse? =
                 withSetupLock(gate) {
-                    if (retiring || view.locked) return@withSetupLock null
+                    // Paired Clients authenticated over mTLS must always be able to fetch branch
+                    // metadata for Register Account, even when the Master UI window is closed or
+                    // setup presentation is locked (`view.locked == true`).
+                    if (retiring) {
+                        PosDiag.warn("setup.self_reg", "branch_info_retiring", fields = mapOf("deviceId" to sourceDeviceId.value))
+                        return@withSetupLock null
+                    }
                     val quickProfile = readQuickProfileCachedLocked()
-                    val branchName = quickProfile?.branchName ?: view.native?.branchName ?: return@withSetupLock null
+                    val branchName = quickProfile?.branchName
+                        ?: view.native?.branchName
+                        ?: (native as? Target)?.context?.materialAtOpen?.branch?.branchName
+                    if (branchName.isNullOrBlank()) {
+                        PosDiag.warn(
+                            component = "setup.self_reg",
+                            event = "branch_info_no_name",
+                            fields = mapOf(
+                                "deviceId" to sourceDeviceId.value,
+                                "locked" to view.locked.toString(),
+                                "hasQuickProfile" to (quickProfile != null).toString(),
+                                "hasNativeView" to (view.native != null).toString(),
+                            ),
+                        )
+                        return@withSetupLock null
+                    }
                     val companyName = view.company?.companyName ?: quickProfile?.branchName ?: branchName
                     com.ukkera.pos.rpc.LocalRpcBranchInfoResponse(
                         companyName = companyName,
@@ -889,7 +911,22 @@ public class LocalSetupCoordinator(
         withSetupLock(gate) { publishLocked() }
     }
 
+    override fun clearClientEmployeeRegistration() {
+        withSetupLock(gate) {
+            if (clientSelfRegStatus == LocalSelfRegistrationStatus.REJECTED ||
+                clientSelfRegStatus == LocalSelfRegistrationStatus.EXPIRED ||
+                clientSelfRegError != null
+            ) {
+                clientSelfRegStatus = null
+                clientSelfRegError = null
+                PosDiag.info("setup.self_reg", "client_registration_cleared")
+                publishLocked()
+            }
+        }
+    }
+
     override fun rejectPendingEmployeeRegistration(requestId: DomainId) {
+        PosDiag.info("setup.self_reg", "pending_registration_rejected", correlationId = requestId.value)
         withSetupLock(gate) {
             val rec = pendingSelfRegistrations[requestId] ?: return@withSetupLock
             rec.clearSecret()
@@ -4384,7 +4421,9 @@ public class LocalSetupCoordinator(
             }
             operation {
                 requireOriginal(!original.continuationAttempted)
-                if (!readFreshTarget(owner, original)) return@operation
+                // Avoid re-running heavy native Keystore/POSIX continuity checks on every 1.5s
+                // read-only LAN poll tick when the possession proof is already retained in memory.
+                if (original.possession == null && !readFreshTarget(owner, original)) return@operation
                 requireOriginal(original.possession != null)
                 when (val res = executeLanPairingClientRequest(invite, LanPairingVerb.GET_APPROVED)) {
                     is LanPairingClientResult.Ok -> {
@@ -4789,10 +4828,51 @@ public class LocalSetupCoordinator(
                 }
                 is LocalSetupFreshDeviceTargetOpenResult.Unresolved -> {
                     opened.original?.let { original.retainReference(it) }
-                    change { it.copy(phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,
-                        freshDevicePairing = original.projection(LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE),
-                        problem = LocalSetupProblem.CLOSE_UNCONFIRMED, nativeProblem = opened.reason.toSetupProblem()) }
-                    null // Unresolved factory cleanup keeps this exact partial holder and service slot.
+                    val nativeProblem = opened.reason.toSetupProblem()
+                    if (opened.cleanPreOpenRefusal) {
+                        // Confirmed clean pre-open refusal: no native handle was retained, so clear
+                        // the acquisition reservation instead of bricking retries with CLOSE_UNCONFIRMED.
+                        PosDiag.warn(
+                            component = "setup.coordinator",
+                            event = "fresh_target_clean_preopen_refusal",
+                            fields = mapOf(
+                                "reason" to opened.reason.name,
+                                "preparation" to (preparation != null).toString(),
+                            ),
+                        )
+                        withSetupLock(gate) {
+                            if (native === owner) {
+                                native = null
+                                acquisitionCloseUnobserved = false
+                            }
+                        }
+                        change {
+                            it.copy(
+                                phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,
+                                freshDevicePairing = original.projection(LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE),
+                                problem = nativeProblem,
+                                nativeProblem = nativeProblem,
+                            )
+                        }
+                    } else {
+                        PosDiag.error(
+                            component = "setup.coordinator",
+                            event = "fresh_target_unresolved_close_unconfirmed",
+                            fields = mapOf(
+                                "reason" to opened.reason.name,
+                                "preparation" to (preparation != null).toString(),
+                            ),
+                        )
+                        change {
+                            it.copy(
+                                phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,
+                                freshDevicePairing = original.projection(LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE),
+                                problem = LocalSetupProblem.CLOSE_UNCONFIRMED,
+                                nativeProblem = nativeProblem,
+                            )
+                        }
+                    }
+                    null // Unresolved factory cleanup keeps this exact partial holder and service slot when !cleanPreOpenRefusal.
                 }
             }
         } catch (failure: Throwable) {
@@ -5668,6 +5748,11 @@ public class LocalSetupCoordinator(
             admittedDeviceIds, stage, originalActionId = actionId, nativePhase = phase)
 
     private fun employeeAuthorityFailure(result: LocalCompanyAuthorityResult.Unavailable) {
+        PosDiag.warn(
+            component = "setup.coordinator",
+            event = "employee_authority_failure",
+            fields = mapOf("reason" to result.reason.name, "phase" to view.phase.name),
+        )
         change { it.copy(phase = LocalSetupPhase.EMPLOYEE_ENROLLMENT, problem = authorityProblem(result)) }
     }
 

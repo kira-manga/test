@@ -79,7 +79,12 @@ public class LocalRpcSelfRegistrationSubmitRequest(
 
     public fun copyPassword(): CharArray? {
         if (lifetime.value == Lifetime.DESTROYED) return null
-        return password.copyOf()
+        val snapshot = password.copyOf()
+        if (lifetime.value == Lifetime.DESTROYED) {
+            snapshot.fill('\u0000')
+            return null
+        }
+        return snapshot
     }
 
     internal fun rawPasswordForSerialization(): CharArray {
@@ -139,18 +144,17 @@ public object LocalRpcSelfRegistrationSubmitRequestSerializer : KSerializer<Loca
     }
 
     override fun serialize(encoder: Encoder, value: LocalRpcSelfRegistrationSubmitRequest) {
-        try {
-            encoder.encodeStructure(descriptor) {
-                encodeStringElement(descriptor, 0, value.requestId)
-                encodeStringElement(descriptor, 1, value.displayName)
-                encodeStringElement(descriptor, 2, value.login)
-                encodeSerializableElement(descriptor, 3, charArraySerializer, value.rawPasswordForSerialization())
-                encodeStringElement(descriptor, 4, value.requestedRole)
-                encodeSerializableElement(descriptor, 5, stringListSerializer, value.requestedActions)
-                encodeStringElement(descriptor, 6, value.sourceDeviceName)
-            }
-        } finally {
-            value.destroy()
+        // Do NOT destroy `value` here: `selfRegistrationSubmitProcedure` has
+        // `RpcRetrySafety.Idempotent`, so P2pKit may re-serialize on retry.
+        // The Client caller owns and wipes `value` in its `finally { request.destroy() }` block.
+        encoder.encodeStructure(descriptor) {
+            encodeStringElement(descriptor, 0, value.requestId)
+            encodeStringElement(descriptor, 1, value.displayName)
+            encodeStringElement(descriptor, 2, value.login)
+            encodeSerializableElement(descriptor, 3, charArraySerializer, value.rawPasswordForSerialization())
+            encodeStringElement(descriptor, 4, value.requestedRole)
+            encodeSerializableElement(descriptor, 5, stringListSerializer, value.requestedActions)
+            encodeStringElement(descriptor, 6, value.sourceDeviceName)
         }
     }
 

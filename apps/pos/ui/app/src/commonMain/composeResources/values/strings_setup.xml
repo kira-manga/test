@@ -2631,4 +2631,12 @@
     <string name="pos_setup_start_new_pairing_ar">بدء جلسة اقتران جديدة</string>
     <string name="pos_setup_preparing_lan_pairing_en">Starting local network discovery...</string>
     <string name="pos_setup_preparing_lan_pairing_ar">جارٍ تشغيل الاكتشاف على الشبكة المحلية...</string>
+    <string name="pos_setup_employee_full_name_en">Full name</string>
+    <string name="pos_setup_employee_full_name_ar">الاسم الكامل</string>
+    <string name="pos_setup_employee_username_en">Username</string>
+    <string name="pos_setup_employee_username_ar">اسم المستخدم</string>
+    <string name="pos_setup_open_advanced_pairing_btn_en">Open advanced pairing</string>
+    <string name="pos_setup_open_advanced_pairing_btn_ar">فتح الاقتران المتقدم</string>
+    <string name="pos_setup_submit_new_request_en">Submit new request</string>
+    <string name="pos_setup_submit_new_request_ar">إرسال طلب جديد</string>
 </resources>

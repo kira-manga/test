@@ -2,6 +2,7 @@ package com.ukkera.pos.rpc
 
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcRegisteredPeer
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.rpc.RpcApplicationSession
 import dev.p2pkit.rpc.RpcAuthenticationContext
@@ -12,6 +13,9 @@ import dev.p2pkit.rpc.RpcHostConfiguration
 import dev.p2pkit.rpc.RpcPhysicalSession
 import dev.p2pkit.rpc.RpcReply
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -22,17 +26,19 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Host-side mTLS RPC ingress for paired-client employee self-registration:
- * - `pos.registration.branch_info` v1
+ * - `pos.registration.branch-info` v1
  * - `pos.registration.submit` v1
  * - `pos.registration.status` v1
  *
  * Security & availability invariants:
  * - Every call requires a verified mTLS paired physical session admitted by [registration].
  * - `sourceDeviceId` is ALWAYS derived from `peer.nativePeer.deviceId`, never from wire data.
- * - Every admitted [RpcApplicationSession] is revoked in `LocalMasterRpcSessionFence` as soon as
- *   its call finishes, is refused, expires, or the Host shuts down (preventing 128-slot exhaustion).
- * - Submit request passwords are tracked by [submitRequestCustody] and wiped in `finally` on both
- *   claimed handler completion and unclaimed/refused/timed-out authorization paths.
+ * - Scopes stay active across P2pKit's post-handler `authorize(Success / ApplicationError)` reply
+ *   phase (never revoked inside the handler `finally`), while `handled` enforces one-shot execution
+ *   and `reapExpired()` / `closeOwned()` revoke scopes once expired, disconnected, or retired.
+ * - `unretained = session` is assigned BEFORE `registerAuthenticationExchange` so failed
+ *   registration can never leak a `LocalMasterRpcSessionFence` slot.
+ * - Submit request passwords are tracked by [submitRequestCustody] and wiped in `finally`.
  */
 internal class LocalRpcMasterSelfRegistrationIngress(
     private val registration: LocalMasterRpcPeerRegistration,
@@ -44,46 +50,108 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         val procedureName: String,
         val peer: LocalMasterRpcRegisteredPeer,
         val scope: RpcAuthorizationScope,
+        var handled: Boolean = false,
     )
 
     private val gate = Mutex()
     private val activeScopes = mutableListOf<DeviceScopeEntry>()
     private val submitRequestCustody = LocalRpcBusinessRequestCustody(isRetired)
+    private var inFlightCallbacks: Int = 0
+    private var drained: CompletableDeferred<Unit>? = null
 
     fun install(configuration: RpcHostConfiguration) {
         configuration.registerScopedWithPhysicalSession(
             selfRegistrationBranchInfoProcedure,
             authenticate = { context, request ->
-                if (!request.validateShape()) null
-                else authenticatePairedDevice(context, selfRegistrationBranchInfoProcedure.name, "branch-info")
+                withCallback({ null }) {
+                    if (!request.validateShape()) null
+                    else authenticatePairedDevice(context, selfRegistrationBranchInfoProcedure.name, "branch-info")
+                }
             },
-            authorize = { context -> authorizePairedDevice(context, selfRegistrationBranchInfoProcedure.name) },
-            handler = { context, request -> handleBranchInfo(context, request) },
+            authorize = { context ->
+                withCallback({ false }) {
+                    authorizePairedDevice(context, selfRegistrationBranchInfoProcedure.name)
+                }
+            },
+            handler = { context, request ->
+                withCallback({ RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE) }) {
+                    handleBranchInfo(context, request)
+                }
+            },
         )
         configuration.registerScopedWithPhysicalSession(
             selfRegistrationSubmitProcedureWithCustody(submitRequestCustody),
             authenticate = { context, request ->
-                request.claimForCallback()
-                try {
-                    if (!request.validateShape()) null
-                    else authenticatePairedDevice(context, selfRegistrationSubmitProcedure.name, "submit:${request.requestId}")
-                } finally {
-                    // Authenticate phase never retains passwords; execution receives its own decoded copy.
-                    request.destroy()
+                if (!request.claimForCallback()) {
+                    PosDiag.warn("LocalRpcSelfReg", "auth_submit_claim_failed", "Failed to claim submit request in authenticate")
+                    null
+                } else {
+                    try {
+                        withCallback({ null }) {
+                            if (!request.validateShape()) {
+                                PosDiag.warn("LocalRpcSelfReg", "auth_submit_invalid_shape", "Submit request shape validation failed")
+                                null
+                            } else {
+                                authenticatePairedDevice(context, selfRegistrationSubmitProcedure.name, "submit:${request.requestId}")
+                            }
+                        }
+                    } finally {
+                        request.destroy()
+                        request.awaitCleanup()
+                        submitRequestCustody.reap()
+                    }
                 }
             },
-            authorize = { context -> authorizePairedDevice(context, selfRegistrationSubmitProcedure.name) },
-            handler = { context, request -> handleSubmit(context, request) },
+            authorize = { context ->
+                withCallback({ false }) {
+                    authorizePairedDevice(context, selfRegistrationSubmitProcedure.name)
+                }
+            },
+            handler = { context, request ->
+                withCallback({ RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE) }) {
+                    handleSubmit(context, request)
+                }
+            },
         )
         configuration.registerScopedWithPhysicalSession(
             selfRegistrationStatusProcedure,
             authenticate = { context, request ->
-                if (!request.validateShape()) null
-                else authenticatePairedDevice(context, selfRegistrationStatusProcedure.name, "status:${request.requestId}")
+                withCallback({ null }) {
+                    if (!request.validateShape()) null
+                    else authenticatePairedDevice(context, selfRegistrationStatusProcedure.name, "status:${request.requestId}")
+                }
             },
-            authorize = { context -> authorizePairedDevice(context, selfRegistrationStatusProcedure.name) },
-            handler = { context, request -> handleStatus(context, request) },
+            authorize = { context ->
+                withCallback({ false }) {
+                    authorizePairedDevice(context, selfRegistrationStatusProcedure.name)
+                }
+            },
+            handler = { context, request ->
+                withCallback({ RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE) }) {
+                    handleStatus(context, request)
+                }
+            },
         )
+        PosDiag.info("LocalRpcSelfReg", "installed", "Registered self-registration RPC procedures")
+    }
+
+    private suspend fun <T> withCallback(onRetired: () -> T, body: suspend () -> T): T {
+        val admitted = gate.withLock {
+            if (isRetired()) false else {
+                inFlightCallbacks++
+                true
+            }
+        }
+        if (!admitted) return onRetired()
+        return try {
+            body()
+        } finally {
+            val completeDrained = gate.withLock {
+                inFlightCallbacks--
+                if (inFlightCallbacks == 0) drained else null
+            }
+            completeDrained?.complete(Unit)
+        }
     }
 
     fun deny() {
@@ -91,14 +159,21 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     }
 
     suspend fun reapExpired() {
-        val expiredSessions = gate.withLock {
-            val stale = activeScopes.filter { !it.scope.session.isActive || !it.peer.isCurrent() }
-            if (stale.isNotEmpty()) activeScopes.removeAll(stale.toSet())
-            stale.map { it.scope.session }
+        val stale = gate.withLock {
+            activeScopes.filter { !it.scope.session.isActive || !it.physical.isConnected || !it.peer.isCurrent() }
         }
-        withContext(NonCancellable) {
-            expiredSessions.forEach { session ->
-                runCatching { registration.revokeApplicationSession(session) }
+        if (stale.isNotEmpty()) {
+            withContext(NonCancellable) {
+                for (entry in stale) {
+                    val revoked = runCatching { registration.revokeApplicationSession(entry.scope.session); true }
+                        .onFailure {
+                            PosDiag.warn("LocalRpcSelfReg", "reap_revoke_failed", "Failed revoking expired self-reg scope", error = it)
+                        }
+                        .getOrDefault(false)
+                    if (revoked || !entry.scope.session.isActive) {
+                        gate.withLock { activeScopes.remove(entry) }
+                    }
+                }
             }
         }
         submitRequestCustody.reap()
@@ -106,6 +181,11 @@ internal class LocalRpcMasterSelfRegistrationIngress(
 
     suspend fun closeOwned() = withContext(NonCancellable) {
         deny()
+        val waitDrained = gate.withLock {
+            if (inFlightCallbacks == 0) null
+            else drained ?: CompletableDeferred<Unit>().also { drained = it }
+        }
+        waitDrained?.await()
         val sessions = gate.withLock {
             val all = activeScopes.map { it.scope.session }
             activeScopes.clear()
@@ -113,6 +193,9 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         }
         sessions.forEach { session ->
             runCatching { registration.revokeApplicationSession(session) }
+                .onFailure {
+                    PosDiag.warn("LocalRpcSelfReg", "close_revoke_failed", "Failed revoking self-reg scope on close", error = it)
+                }
         }
         submitRequestCustody.destroyAfterDrain()
     }
@@ -125,27 +208,41 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         var unretained: RpcApplicationSession? = null
         try {
             currentCoroutineContext().ensureActive()
-            if (isRetired() || context.peer != context.physicalSession.peer) return null
-            val fingerprint = context.peer.fingerprint ?: return null
+            if (isRetired() || context.peer != context.physicalSession.peer) {
+                PosDiag.warn("LocalRpcSelfReg", "auth_rejected_retired_or_peer", "procedure=$procedureName retired=${isRetired()}")
+                return null
+            }
+            val fingerprint = context.peer.fingerprint ?: run {
+                PosDiag.warn("LocalRpcSelfReg", "auth_rejected_no_fingerprint", "procedure=$procedureName")
+                return null
+            }
             val session = RpcApplicationSession(
                 fingerprint,
                 PRINCIPAL,
                 "$callKey:${DomainId.random().value}",
                 SCOPE_LIFETIME_SECONDS.seconds,
             )
+            // Assign BEFORE registerAuthenticationExchange so any failure revokes the fence slot cleanly.
+            unretained = session
             val peer = try {
                 registration.registerAuthenticationExchange(session, context.physicalSession)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
+                PosDiag.warn("LocalRpcSelfReg", "auth_register_exchange_failed", "procedure=$procedureName", error = failure)
                 null
-            } ?: return null
-            unretained = session
-            if (isRetired() || !peer.isCurrent() || !session.isActive) return null
+            } ?: run {
+                PosDiag.warn("LocalRpcSelfReg", "auth_peer_not_registered", "procedure=$procedureName")
+                return null
+            }
+            if (isRetired() || !peer.isCurrent() || !session.isActive) {
+                PosDiag.warn("LocalRpcSelfReg", "auth_peer_inactive", "procedure=$procedureName")
+                return null
+            }
             val scope = RpcAuthorizationScope(session, RESOURCE)
             val staleSessions = mutableListOf<RpcApplicationSession>()
             val published = gate.withLock {
-                val stale = activeScopes.filter { !it.scope.session.isActive || !it.peer.isCurrent() }
+                val stale = activeScopes.filter { !it.scope.session.isActive || !it.physical.isConnected || !it.peer.isCurrent() }
                 if (stale.isNotEmpty()) {
                     activeScopes.removeAll(stale.toSet())
                     stale.forEach { staleSessions += it.scope.session }
@@ -162,7 +259,10 @@ internal class LocalRpcMasterSelfRegistrationIngress(
                     staleSessions.forEach { runCatching { registration.revokeApplicationSession(it) } }
                 }
             }
-            if (!published) return null
+            if (!published) {
+                PosDiag.warn("LocalRpcSelfReg", "auth_scope_capacity_full", "procedure=$procedureName max=$MAX_ACTIVE_SCOPES")
+                return null
+            }
             unretained = null
             return scope
         } finally {
@@ -195,6 +295,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             context.originalPhysicalSession === entry.physical &&
             context.physicalSession === entry.physical &&
             context.peer == entry.physical.peer &&
+            entry.physical.isConnected &&
             entry.peer.isCurrent() &&
             entry.scope.session.isActive
         if (!valid) {
@@ -215,22 +316,29 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         }
     }
 
-    private suspend fun consumeEntry(context: RpcCallContext, expectedProcedure: String): DeviceScopeEntry? {
+    /**
+     * Claims one-shot handler execution WITHOUT removing or revoking the scope, because P2pKit
+     * re-invokes `authorize(Success / ApplicationError)` AFTER the handler returns to transmit
+     * the reply over the wire. The short-lived scope is reaped automatically on expiry/disconnect.
+     */
+    private suspend fun claimHandlerEntry(context: RpcCallContext, expectedProcedure: String): DeviceScopeEntry? {
         val targetSession = context.authorizationScope?.session ?: return null
         val entry = gate.withLock {
-            val idx = activeScopes.indexOfFirst { it.scope.session === targetSession }
-            if (idx >= 0) activeScopes.removeAt(idx) else null
+            val found = activeScopes.firstOrNull { it.scope.session === targetSession } ?: return@withLock null
+            if (found.handled) return@withLock null
+            found.handled = true
+            found
         } ?: return null
         val valid = !isRetired() &&
             entry.procedureName == expectedProcedure &&
             context.authorizationScope === entry.scope &&
             context.physicalSession === entry.physical &&
             context.peer == entry.physical.peer &&
-            entry.peer.isCurrent()
+            entry.physical.isConnected &&
+            entry.peer.isCurrent() &&
+            entry.scope.session.isActive
         if (!valid) {
-            withContext(NonCancellable) {
-                runCatching { registration.revokeApplicationSession(entry.scope.session) }
-            }
+            revokeMatchingScope(entry.scope.session)
             return null
         }
         return entry
@@ -240,19 +348,17 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         context: RpcCallContext,
         request: LocalRpcBranchInfoRequest,
     ): RpcReply<LocalRpcBranchInfoResponse, LocalRpcSelfRegistrationError> {
-        val entry = consumeEntry(context, selfRegistrationBranchInfoProcedure.name)
+        val entry = claimHandlerEntry(context, selfRegistrationBranchInfoProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-        return try {
-            currentCoroutineContext().ensureActive()
-            if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
-            val info = handler.branchInfo(entry.peer.nativePeer.deviceId)
-                ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-            RpcReply.Success(info)
-        } finally {
-            withContext(NonCancellable) {
-                runCatching { registration.revokeApplicationSession(entry.scope.session) }
-            }
+        currentCoroutineContext().ensureActive()
+        if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+        val info = withContext(Dispatchers.IO) { handler.branchInfo(entry.peer.nativePeer.deviceId) }
+        if (info == null) {
+            PosDiag.warn("LocalRpcSelfReg", "branch_info_unavailable", "handler.branchInfo returned null", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value))
+            return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         }
+        PosDiag.info("LocalRpcSelfReg", "branch_info_ok", "Served branch info to paired client", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value, "branch" to info.branchName))
+        return RpcReply.Success(info)
     }
 
     private suspend fun handleSubmit(
@@ -262,39 +368,49 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         if (!request.claimForCallback()) {
             request.destroy()
             context.authorizationScope?.session?.let { revokeMatchingScope(it) }
+            PosDiag.warn("LocalRpcSelfReg", "submit_claim_failed", "Failed to claim submit request in handler")
             return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         }
         var passwordCopy: CharArray? = null
-        var entry: DeviceScopeEntry? = null
         try {
-            entry = consumeEntry(context, selfRegistrationSubmitProcedure.name)
-            val activeEntry = entry ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            val activeEntry = claimHandlerEntry(context, selfRegistrationSubmitProcedure.name)
+                ?: run {
+                    PosDiag.warn("LocalRpcSelfReg", "submit_scope_missing", "No active scope in handleSubmit")
+                    return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                }
             currentCoroutineContext().ensureActive()
-            if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+            if (!request.validateShape()) {
+                PosDiag.warn("LocalRpcSelfReg", "submit_invalid_shape", "Invalid shape in handleSubmit", mapOf("requestId" to request.requestId))
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+            }
             passwordCopy = request.copyPassword()
                 ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
             val requestId = DomainId(request.requestId)
             val handedOff = passwordCopy
             passwordCopy = null // ownership transfers to handler
-            val response = handler.submitRegistration(
-                sourceDeviceId = activeEntry.peer.nativePeer.deviceId,
-                requestId = requestId,
-                displayName = request.displayName,
-                login = request.login,
-                passwordCopy = handedOff,
-                requestedRole = request.requestedRole,
-                requestedActions = request.requestedActions,
-                sourceDeviceName = request.sourceDeviceName,
-            ) ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            val response = withContext(Dispatchers.IO) {
+                handler.submitRegistration(
+                    sourceDeviceId = activeEntry.peer.nativePeer.deviceId,
+                    requestId = requestId,
+                    displayName = request.displayName,
+                    login = request.login,
+                    passwordCopy = handedOff,
+                    requestedRole = request.requestedRole,
+                    requestedActions = request.requestedActions,
+                    sourceDeviceName = request.sourceDeviceName,
+                )
+            }
+            if (response == null) {
+                PosDiag.warn("LocalRpcSelfReg", "submit_handler_null", "handler.submitRegistration returned null", mapOf("requestId" to request.requestId, "deviceId" to activeEntry.peer.nativePeer.deviceId.value))
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            }
+            PosDiag.info("LocalRpcSelfReg", "submit_ok", "Accepted client self-registration", mapOf("requestId" to request.requestId, "status" to response.status, "role" to request.requestedRole, "deviceId" to activeEntry.peer.nativePeer.deviceId.value))
             return RpcReply.Success(response)
         } finally {
             passwordCopy?.fill('\u0000')
             request.destroy()
-            entry?.let { consumed ->
-                withContext(NonCancellable) {
-                    runCatching { registration.revokeApplicationSession(consumed.scope.session) }
-                }
-            }
+            request.awaitCleanup()
+            submitRequestCustody.reap()
         }
     }
 
@@ -302,25 +418,20 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         context: RpcCallContext,
         request: LocalRpcSelfRegistrationStatusRequest,
     ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> {
-        val entry = consumeEntry(context, selfRegistrationStatusProcedure.name)
+        val entry = claimHandlerEntry(context, selfRegistrationStatusProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-        return try {
-            currentCoroutineContext().ensureActive()
-            if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
-            val status = handler.queryRegistrationStatus(entry.peer.nativePeer.deviceId, DomainId(request.requestId))
-                ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
-            RpcReply.Success(status)
-        } finally {
-            withContext(NonCancellable) {
-                runCatching { registration.revokeApplicationSession(entry.scope.session) }
-            }
-        }
+        currentCoroutineContext().ensureActive()
+        if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+        val status = withContext(Dispatchers.IO) {
+            handler.queryRegistrationStatus(entry.peer.nativePeer.deviceId, DomainId(request.requestId))
+        } ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
+        return RpcReply.Success(status)
     }
 
     private companion object {
         private const val PRINCIPAL = "paired-device-self-registration"
         private const val RESOURCE = "pos.registration"
         private const val MAX_ACTIVE_SCOPES = 32
-        private const val SCOPE_LIFETIME_SECONDS = 30
+        private const val SCOPE_LIFETIME_SECONDS = 15
     }
 }

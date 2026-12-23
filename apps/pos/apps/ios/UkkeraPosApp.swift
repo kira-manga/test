@@ -96,6 +96,7 @@ private struct PosSceneView: View {
                 // Keep the privacy shield overlay active without locking out the cashier on
                 // transient permission prompts, Control Center peeks, or iPad Split View focus shifts.
                 UIApplication.shared.isIdleTimerDisabled = false
+                bridge.host.flushDiagnostics()
             @unknown default:
                 UIApplication.shared.isIdleTimerDisabled = false
                 bridge.host.lockForBackground()
