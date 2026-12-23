@@ -322,6 +322,8 @@ private class CatalogReleaseActivationHandler(private val publications: LocalCom
             resources += reader.resources
             refusal = catalogReleaseRefusal(request, previous, existing, owner != null, matching)
             if (previous?.active?.revision?.value == Long.MAX_VALUE) held = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: IllegalStateException) { held = true }
         catch (_: IllegalArgumentException) { held = true }
         return object : PreparedMutation() {
@@ -345,7 +347,7 @@ private class CatalogReleaseReadHandler(private val publications: LocalCompanyBu
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.scope == view.scope && context.key == key && queryDigest(context.scope, context.actorId, key, normalized) == context.semanticDigest)
         val query = LocalCatalogReleaseCodecV1.decodeQuery(normalized)
-        val native = CatalogReleaseNativeCut.current(view.scope, publications, publications?.currentCompletedSnapshot())
+        val native = CatalogReleaseNativeCut.current(view.scope, publications, view.originalNativeBusinessPublications())
         val reader = CurrentCatalogReleaseReader(view, publications, native)
         val active = reader.active()
         check(active == null || active.reference.catalogId == query.catalogId) { "Different active catalog identity" }

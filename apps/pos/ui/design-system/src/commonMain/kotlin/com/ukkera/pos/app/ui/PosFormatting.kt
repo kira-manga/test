@@ -66,26 +66,61 @@ public fun humanizeRecordStatus(raw: String, language: AppLanguage): HumanizedSt
             label = if (arabic) "مسودة" else "Draft",
             info = true,
         )
-        norm == "FAILED" || norm == "REJECTED" || norm == "DENIED" || norm == "CANCELLED" || norm == "VOIDED" || norm == "REVOKED" || norm == "SUSPENDED" || norm == "BLOCKED" -> HumanizedStatus(
-            label = if (arabic) trimmed else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+        norm == "FAILED" -> HumanizedStatus(
+            label = if (arabic) "فشل" else "Failed",
             error = true,
         )
-        norm.contains("UNKNOWN") || norm.contains("ERROR") || norm.contains("FAIL") || norm.contains("REJECT") || norm.contains("DENIED") || norm.contains("DISPUTE") -> HumanizedStatus(
-            label = if (arabic) trimmed else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+        norm == "REJECTED" || norm == "DENIED" -> HumanizedStatus(
+            label = if (arabic) "مرفوض" else if (norm == "REJECTED") "Rejected" else "Denied",
             error = true,
         )
-        norm.contains("VARIANCE") || norm.contains("WARN") || norm.contains("HOLD") || norm.contains("LOW") || norm.contains("AWAITING") || norm.contains("PENDING") || norm.contains("UNRESOLVED") -> HumanizedStatus(
-            label = if (arabic) trimmed else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
-            caution = true,
+        norm == "CANCELLED" || norm == "VOIDED" -> HumanizedStatus(
+            label = if (arabic) "ملغى" else if (norm == "CANCELLED") "Cancelled" else "Voided",
+            error = true,
         )
-        norm.contains('_') && trimmed == norm -> HumanizedStatus(
-            label = trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+        norm == "REVOKED" -> HumanizedStatus(
+            label = if (arabic) "مُلغى الصلاحية" else "Revoked",
+            error = true,
         )
-        else -> HumanizedStatus(label = trimmed)
+        norm == "SUSPENDED" || norm == "BLOCKED" -> HumanizedStatus(
+            label = if (arabic) "موقوف" else if (norm == "SUSPENDED") "Suspended" else "Blocked",
+            error = true,
+        )
+        norm == "COMPLETED" || norm == "SETTLED" || norm == "PAID" -> HumanizedStatus(
+            label = if (arabic) "مكتمل" else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+        )
+        norm == "APPROVED" || norm == "ACTIVE" || norm == "OPEN" -> HumanizedStatus(
+            label = if (arabic) when (norm) {
+                "APPROVED" -> "معتمد"
+                "OPEN" -> "مفتوح"
+                else -> "نشط"
+            } else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+        )
+        norm == "CLOSED" -> HumanizedStatus(
+            label = if (arabic) "مغلق" else "Closed",
+            info = true,
+        )
+        else -> {
+            val tokens = norm.split('_', ' ', '-').toSet()
+            when {
+                tokens.any { it in setOf("UNKNOWN", "ERROR", "FAIL", "FAILED", "REJECT", "REJECTED", "DENIED", "DISPUTE", "DISPUTED") } -> HumanizedStatus(
+                    label = if (arabic) "\u2066$trimmed\u2069" else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                    error = true,
+                )
+                tokens.any { it in setOf("VARIANCE", "WARN", "WARNING", "HOLD", "HELD", "LOW", "AWAITING", "PENDING", "UNRESOLVED") } -> HumanizedStatus(
+                    label = if (arabic) "\u2066$trimmed\u2069" else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                    caution = true,
+                )
+                norm.contains('_') && trimmed == norm -> HumanizedStatus(
+                    label = if (arabic) "\u2066$trimmed\u2069" else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                )
+                else -> HumanizedStatus(label = trimmed)
+            }
+        }
     }
 }
 
-private val RTL_IDENTIFIER_REGEX = Regex("(?<![\\u2066\\u2067\\u2068])(?:#[A-Za-z0-9][A-Za-z0-9._-]*|UKK1-[A-Za-z0-9._…-]*)(?![\\u2069A-Za-z0-9._-])")
+private val RTL_IDENTIFIER_REGEX = Regex("(?<![\\u2066\\u2067\\u2068])(?:#[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9…])?|UKK1-[A-Za-z0-9…](?:[A-Za-z0-9._…-]*[A-Za-z0-9…])?)(?![\\u2069A-Za-z0-9])")
 
 /**
  * Isolates code/record identifiers (such as `#1042`, `#S-1038`, `#C-884`, `#RC-19`, `#DEL-88`,
@@ -139,7 +174,7 @@ public fun isFormattedGroupedMoney(text: String): Boolean =
         (text.endsWith("\u2069\u00A0EGP") || text.endsWith("\u2069\u00A0ج.م"))
 
 private val RAW_MONEY_REGEX = Regex(
-    "^\\s*(?:(EGP|ج\\.م)\\s+)?([+-]?[0-9٠-٩,٬]+(?:[\\.٫][0-9٠-٩]{1,2})?)(?:\\s+(EGP|ج\\.م))?\\s*$"
+    "^\\s*(?:(EGP|ج\\.م)\\s+)?([+-]?(?:[0-9٠-٩]{1,3}(?:[,٬][0-9٠-٩]{3})+|[0-9٠-٩]+)(?:[\\.٫][0-9٠-٩]{1,2})?)(?:\\s+(EGP|ج\\.م))?\\s*$"
 )
 
 /**
@@ -150,20 +185,23 @@ private val RAW_MONEY_REGEX = Regex(
 public fun formatLocalizedMoneyText(raw: String, language: AppLanguage): String {
     val cleaned = raw.replace("\u2066", "").replace("\u2069", "").trim()
     val match = RAW_MONEY_REGEX.matchEntire(cleaned) ?: return isolateIdentifiersInRtl(raw, language)
-    val hasCurrency = match.groupValues[1].isNotEmpty() || match.groupValues[3].isNotEmpty()
-    if (!hasCurrency) return isolateIdentifiersInRtl(raw, language)
-    val asciiNum = match.groupValues[2]
-        .map { ch ->
-            when (ch) {
-                in '٠'..'٩' -> ('0'.code + (ch.code - '٠'.code)).toChar()
-                '٫' -> '.'
-                '٬', ',' -> '\u0000'
-                else -> ch
-            }
+    val prefixCurrency = match.groupValues[1].isNotEmpty()
+    val suffixCurrency = match.groupValues[3].isNotEmpty()
+    // Require exactly one currency designator (prefix XOR suffix), never both or neither.
+    if (prefixCurrency == suffixCurrency) return isolateIdentifiersInRtl(raw, language)
+    val numText = match.groupValues[2]
+    val sb = StringBuilder(numText.length)
+    for (ch in numText) {
+        when (ch) {
+            in '٠'..'٩' -> sb.append(('0'.code + (ch.code - '٠'.code)).toChar())
+            '٫' -> sb.append('.')
+            '٬', ',' -> Unit
+            else -> sb.append(ch)
         }
-        .filter { it != '\u0000' }
-        .joinToString("")
+    }
+    val asciiNum = sb.toString()
     val neg = asciiNum.startsWith("-")
+    val pos = asciiNum.startsWith("+")
     val unsigned = asciiNum.removePrefix("-").removePrefix("+")
     val parts = unsigned.split('.')
     if (parts.size > 2) return isolateIdentifiersInRtl(raw, language)
@@ -171,5 +209,6 @@ public fun formatLocalizedMoneyText(raw: String, language: AppLanguage): String 
     if (whole > (Long.MAX_VALUE / 100L) - 1L) return isolateIdentifiersInRtl(raw, language)
     val frac = if (parts.size == 2) parts[1].padEnd(2, '0').take(2).toLongOrNull() ?: return isolateIdentifiersInRtl(raw, language) else 0L
     val minor = (whole * 100L + frac).let { if (neg) -it else it }
-    return formatMoneyGrouped(Money(Currency.EGP, minor), language)
+    val formatted = formatMoneyGrouped(Money(Currency.EGP, minor), language)
+    return if (pos && !neg && minor > 0L) formatted.replaceFirst("\u2066", "\u2066+") else formatted
 }

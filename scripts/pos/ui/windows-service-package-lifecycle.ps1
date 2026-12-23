@@ -113,6 +113,18 @@ if ($Mode -eq 'Install') {
     $saved = (Get-Content -LiteralPath $marker -Raw).Trim()
     $app = Get-AppxPackage -Name $name
     Unregister-PosFirewallAndShortcut
+    # Stop running service and UI processes with bounded timeout before Remove-AppxPackage
+    # so AppXSvc never hangs waiting on open service/GUI handles (prevents 10-minute Error 1603).
+    $svc = Get-Service -Name $service -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -ne 'Stopped') {
+        try {
+            Stop-Service -Name $service -Force -ErrorAction SilentlyContinue
+            $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(15))
+        } catch {
+            Write-Warning "Bounded wait for $service stop elapsed: $($_.Exception.Message)"
+        }
+    }
+    Get-Process -Name 'UkkeraPOS' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     if ($app -and $app.PackageFamilyName -eq $family -and $app.PackageFullName -eq $saved) {
         Remove-AppxPackage -Package $saved
     } elseif ($app -or (Get-Service -Name $service -ErrorAction SilentlyContinue)) {

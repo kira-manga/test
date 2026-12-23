@@ -50,6 +50,9 @@ inputs:
   diagnostic_test_filter:
     required: false
     default: ""
+  diag_token:
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -151,6 +154,7 @@ runs:
         DIAGNOSTIC_TEST_FILTER: ${{ inputs.diagnostic_test_filter }}
         SOURCE_REVISION: ${{ inputs.source_revision }}
         XCODE_DEVELOPER_DIR: ${{ inputs.xcode_developer_dir }}
+        UKKERA_POS_DIAG_TOKEN: ${{ inputs.diag_token }}
       run: |
         set -euo pipefail
         bash "$PWD/scripts/pos/ios/build-ios-artifacts.sh" \

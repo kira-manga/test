@@ -43,12 +43,15 @@ public data class UtcInstant(public val value: Instant) : Comparable<UtcInstant>
 @JvmInline
 public value class IanaTimeZone(public val value: String) {
     init {
-        require(value.length <= 128 && value in TimeZone.availableZoneIds) { "Unknown or non-IANA timezone" }
+        require(value.length <= 128 && value in CACHED_ZONE_IDS) { "Unknown or non-IANA timezone" }
     }
 
     public fun resolve(): TimeZone = TimeZone.of(value)
 
     public companion object {
+        // Cache available zone IDs once per process so deserialization and construction never
+        // allocate ~600 strings on JVM/Android or walk /usr/share/zoneinfo on iOS per call.
+        private val CACHED_ZONE_IDS: Set<String> by lazy { TimeZone.availableZoneIds.toSet() }
         public val AFRICA_CAIRO: IanaTimeZone = IanaTimeZone("Africa/Cairo")
     }
 }

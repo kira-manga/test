@@ -851,6 +851,9 @@ if codesign -dv --verbose=4 "$SIM_APP" > "$DIAG/simulator-codesign.txt" 2>&1; th
 else
   echo "codesign_exit=$? (unsigned, expected)" >> "$DIAG/simulator-codesign.txt"
 fi
+if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+  ( umask 077; printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$SIM_APP/ukkera-pos-diag.properties" )
+fi
 ditto -c -k --sequesterRsrc --keepParent "$SIM_APP" "$OUT_DIR/UkkeraPos-simulator.app.zip"
 
 if [[ "$SIMULATOR_SMOKE" == "1" ]]; then
@@ -955,6 +958,9 @@ lipo -info "$ARCHIVE_APP/UkkeraPos" > "$DIAG/device-executable-lipo.txt" 2>&1 ||
 lipo -info "$ARCHIVE_APP/UkkeraPos" 2>&1 | grep -q 'arm64' || fail "device executable is not arm64"
 ls -la "$ARCHIVE" > "$DIAG/device-archive-contents.txt" 2>&1 || true
 
+if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+  ( umask 077; printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$ARCHIVE_APP/ukkera-pos-diag.properties" )
+fi
 echo "Packaging artifacts..."
 mkdir -p "$OUT_DIR/diagnostics"
 ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE" "$OUT_DIR/UkkeraPos-unsigned-device.xcarchive.zip"

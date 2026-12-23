@@ -639,8 +639,8 @@ internal object WindowsOriginalNative {
     private fun openDirectoryHandle(path: String): WindowsOriginalHandle? {
         val handle = kernel.CreateFileW(
             WString(nativePath(path)),
-            GENERIC_READ or READ_CONTROL,
-            SHARE_READ or SHARE_WRITE,
+            FILE_READ_ATTRIBUTES or READ_CONTROL,
+            SHARE_READ or SHARE_WRITE or SHARE_DELETE,
             null,
             OPEN_EXISTING,
             FILE_FLAG_BACKUP_SEMANTICS or FILE_FLAG_OPEN_REPARSE_POINT,
@@ -1101,6 +1101,7 @@ internal object WindowsOriginalNative {
     fun desktopVolumeUuid(handle: Pointer, path: String): String = requireLocalNtfsVolume(handle, path)
 
     private const val SHARE_DELETE: Int = 0x00000004
+    private const val FILE_READ_ATTRIBUTES: Int = 0x00000080
     private const val ERROR_HANDLE_EOF: Int = 38
     private const val MOVEFILE_REPLACE_EXISTING: Int = 0x1
     private const val MOVEFILE_WRITE_THROUGH: Int = 0x8

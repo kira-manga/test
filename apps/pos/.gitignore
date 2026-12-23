@@ -3,6 +3,7 @@
 **/build/
 .workspace/
 local.properties
+ukkera-pos-diag.properties
 .env
 .env.*
 !.env.example

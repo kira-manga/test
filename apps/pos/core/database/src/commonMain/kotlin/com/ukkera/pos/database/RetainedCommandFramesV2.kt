@@ -384,7 +384,7 @@ public class RetainedOriginalReader internal constructor(
     ) {
         internal class Entry(val envelope: StoredBytes, val journalHash: String,
             val normalized: StoredBytes, val result: StoredBytes, val frames: ParsedFrames) {
-            val bytes: Int = 160 + envelope.size + frames.bytes
+            val bytes: Int = 320 + envelope.size + normalized.size + result.size + journalHash.length * 2 + frames.bytes
         }
         internal class LegacyEntry(val original: RetainedCommandEvidence, val bytes: Int)
         private val lock = LocalAuthorizationObservationLock()
@@ -424,6 +424,7 @@ public class RetainedOriginalReader internal constructor(
                     }
                     protectedEntries[id] = entry
                     protectedBytes += entry.bytes
+                    evictFor(0)
                 } else {
                     probationaryEntries.remove(id)
                     probationaryEntries[id] = entry

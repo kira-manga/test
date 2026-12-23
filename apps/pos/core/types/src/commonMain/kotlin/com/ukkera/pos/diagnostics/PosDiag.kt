@@ -381,20 +381,28 @@ public object PosDiag {
         var curTransport: PosDiagTransport? = null
         val now = posDiagNowMillis()
 
+        var skip = false
         lock.withLock {
-            if (shippingInFlight) return 0
             val cur = config
-            if (!cur.remoteShippingEnabled || cur.ingestToken.isBlank() || cur.endpoint.isBlank()) return 0
-            if (!force && now < nextAllowedShipMs) return 0
-            if (ring.isEmpty()) return 0
-            val count = ring.size.coerceAtMost(cur.maxBatchSize)
-            val list = ArrayList<PosDiagEvent>(count)
-            repeat(count) { list.add(ring.removeFirst()) }
-            batch = list
-            curConfig = cur
-            curTransport = transport
-            shippingInFlight = true
+            if (shippingInFlight ||
+                !cur.remoteShippingEnabled ||
+                cur.ingestToken.isBlank() ||
+                cur.endpoint.isBlank() ||
+                (!force && now < nextAllowedShipMs) ||
+                ring.isEmpty()
+            ) {
+                skip = true
+            } else {
+                val count = ring.size.coerceAtMost(cur.maxBatchSize)
+                val list = ArrayList<PosDiagEvent>(count)
+                repeat(count) { list.add(ring.removeFirst()) }
+                batch = list
+                curConfig = cur
+                curTransport = transport
+                shippingInFlight = true
+            }
         }
+        if (skip) return 0
 
         val cfg = curConfig ?: return 0
         val tx = curTransport ?: return 0

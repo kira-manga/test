@@ -203,6 +203,7 @@ jobs:
           simulator_qualification_entitlements: ${{ inputs.simulator_qualification_entitlements && '1' || '0' }}
           build_device_archive: "0"
           device_archive_configuration: ${{ inputs.device_archive_configuration }}
+          diag_token: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
 
   ios-device-archive:
     name: iOS unsigned device archive (${{ inputs.device_archive_configuration }})
@@ -244,6 +245,7 @@ jobs:
           simulator_smoke: "0"
           build_device_archive: "1"
           device_archive_configuration: ${{ inputs.device_archive_configuration }}
+          diag_token: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
 
   ios-qualification-gate:
     name: iOS unified qualification gate

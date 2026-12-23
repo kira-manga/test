@@ -150,6 +150,19 @@ jobs:
             echo "UKKERA_EXPECTED_TEAM_ID=$TEAM"
           } >> "$GITHUB_ENV"
 
+      - name: Configure build-time diagnostic log shipper (optional)
+        shell: bash
+        env:
+          POS_ROOT: ${{ steps.pos.outputs.root }}
+          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+            umask 077
+            mkdir -p "$POS_ROOT/apps/desktop/src/main/resources"
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$POS_ROOT/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
+          fi
+
       - name: Build macOS DMG and collect diagnostics
         shell: bash
         env:
@@ -284,6 +297,19 @@ jobs:
           key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
           restore-keys: |
             pos-desktop-bc-v2-${{ runner.os }}-x64-
+
+      - name: Configure build-time diagnostic log shipper (optional)
+        shell: bash
+        env:
+          POS_ROOT: ${{ steps.pos.outputs.root }}
+          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+            umask 077
+            mkdir -p "$POS_ROOT/apps/desktop/src/main/resources"
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$POS_ROOT/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
+          fi
 
       - name: Build unsigned Windows MSI and collect diagnostics
         shell: bash
@@ -449,6 +475,19 @@ jobs:
           key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
           restore-keys: |
             pos-desktop-bc-v2-${{ runner.os }}-x64-
+
+      - name: Configure build-time diagnostic log shipper (optional)
+        shell: bash
+        env:
+          POS_ROOT: ${{ steps.pos.outputs.root }}
+          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+            umask 077
+            mkdir -p "$POS_ROOT/apps/desktop/src/main/resources"
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$POS_ROOT/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
+          fi
 
       - name: Build Linux DEB + tar.gz and run native custody probes
         shell: bash

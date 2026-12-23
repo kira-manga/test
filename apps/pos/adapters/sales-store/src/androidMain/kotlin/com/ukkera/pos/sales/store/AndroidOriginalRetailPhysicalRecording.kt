@@ -222,10 +222,11 @@ internal class OriginalPhysicalDirectory(private val path: File, private val rol
     private var descriptor: FileDescriptor? = null
     private var stamp: OriginalPhysicalDirectoryStamp? = null
     private var closing = false
+    private var cursorUncertain = false
     private var result: LocalPhysicalSpoolClose? = null
 
     fun open(uid: Int) {
-        check(descriptor == null && !closing)
+        check(descriptor == null && !closing && !cursorUncertain)
         val before = OriginalPhysicalDirectoryStamp.from(Os.lstat(path.path)).also { it.require(role, uid) }
         descriptor = try { AndroidNativeFiles.open(path.path, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW, 0) }
         catch (failure: AndroidNativeFiles.ClosureUncertainException) { closing = true; throw failure }
@@ -234,7 +235,7 @@ internal class OriginalPhysicalDirectory(private val path: File, private val rol
     }
 
     fun requireCurrent(uid: Int) {
-        check(!closing && path.absoluteFile == path.canonicalFile)
+        check(!closing && !cursorUncertain && path.absoluteFile == path.canonicalFile)
         val fd = checkNotNull(descriptor)
         val expected = checkNotNull(stamp)
         check(fd.valid())
@@ -246,7 +247,7 @@ internal class OriginalPhysicalDirectory(private val path: File, private val rol
             AndroidNativeFiles.closeOnExec(fd))
     }
 
-    fun markClosureUncertain() { closing = true }
+    fun markClosureUncertain() { cursorUncertain = true }
 
     fun force(uid: Int) { requireCurrent(uid); Os.fsync(checkNotNull(descriptor)); requireCurrent(uid) }
 
@@ -256,7 +257,7 @@ internal class OriginalPhysicalDirectory(private val path: File, private val rol
         closing = true
         return try {
             descriptor?.let(AndroidNativeFiles::close)
-            LocalPhysicalSpoolClose.CLOSED
+            if (cursorUncertain) LocalPhysicalSpoolClose.HELD else LocalPhysicalSpoolClose.CLOSED
         } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }.also { result = it }
     }
 }

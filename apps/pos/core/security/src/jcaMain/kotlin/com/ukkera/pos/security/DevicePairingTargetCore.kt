@@ -939,10 +939,15 @@ internal class DevicePairingTargetCore(private val native: DevicePairingTargetNa
             known(native.snapshot(allocationIntentName()) == null || ((slot().allocation != null) != (slot().readmissionAllocation != null)))
             known(native.snapshot(allocationReadyName()) == null || slot().allocationReady != null)
         }
-        if (ready != null) checkedKey()
-        if (sdkAcquisition != null) validateSdkAcquisition()
-        if (sdkSigningIntent != null) validateSdkSigningIntent()
-        if (sdkReady != null) validateSdkReady()
+        // Validate the highest populated stage once: validateSdkReady -> validateSdkSigningIntent
+        // -> validateSdkAcquisition -> validateReady -> checkedKey already validates all earlier
+        // stages, avoiding 5x-20x redundant Keystore/Binder IPC cascades per read.
+        when {
+            sdkReady != null -> validateSdkReady()
+            sdkSigningIntent != null -> validateSdkSigningIntent()
+            sdkAcquisition != null -> validateSdkAcquisition()
+            ready != null -> checkedKey()
+        }
     }
     private fun validateIdentity() {
         val original = identity ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)

@@ -189,7 +189,14 @@ public fun LocalSetupScreen(
                             }
                             return@Column
                         }
-                        if (!clientOnlyMode && view.phase != LocalSetupPhase.INSTALLATION_RETAINED && !interrupted) {
+                        if (!clientOnlyMode &&
+                            view.phase !in setOf(
+                                LocalSetupPhase.CHOOSE_ROUTE,
+                                LocalSetupPhase.NEW_COMPANY_DETAILS,
+                                LocalSetupPhase.INSTALLATION_RETAINED,
+                            ) &&
+                            !interrupted
+                        ) {
                             PosWizardStepper(
                                 steps = listOf(posText(Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar), posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), posText(Res.string.pos_setup_employee_en, Res.string.pos_setup_employee_ar),
                                     posText(Res.string.pos_setup_network_en, Res.string.pos_setup_network_ar), posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar)),

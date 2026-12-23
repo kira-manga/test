@@ -81,7 +81,12 @@ public class FileMasterBackupVault(
             override suspend fun append(bytes: ByteArray) = io { check(!done); output.write(bytes) }
             override suspend fun publish() = io {
                 check(!done); done = true
-                output.flush(); output.fd.sync(); output.close()
+                try {
+                    output.flush()
+                    output.fd.sync()
+                } finally {
+                    output.close()
+                }
                 val target = File(directory, backupId.value + SUFFIX)
                 publishDurableRename(
                     source = partial,

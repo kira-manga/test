@@ -72,12 +72,17 @@ public class AndroidLocalBranchService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        PosDiag.info(
+            component = "android.service",
+            event = "start_command",
+            fields = mapOf("action" to (intent?.action ?: "null"), "hasOwned" to (owned != null).toString()),
+        )
         when (intent?.action) {
             ACTION_RETAIN_SETUP -> owned?.owner?.reopenRetainedMaster()
             // Disposal/relaunch plumbing only: this is not employee lifecycle authority and
             // must never publish an authorized STOP intent. The authenticated UI ingress owns STOP.
             ACTION_RETIRE_SETUP -> retireOwnedSlot(intentional = false)
-            else -> if (owned == null) stopSelf(startId)
+            else -> if (intent == null || owned == null) stopSelf(startId)
         }
         return START_NOT_STICKY
     }

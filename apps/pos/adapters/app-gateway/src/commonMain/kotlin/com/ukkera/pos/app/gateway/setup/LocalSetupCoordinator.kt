@@ -658,9 +658,11 @@ public class LocalSetupCoordinator(
     override fun approveDeviceAdmissionWithCustody(reviewId: DomainId) {
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
+            PosDiag.warn("setup.coordinator", "approve_device_custody_missing", fields = mapOf("reviewId" to reviewId.value))
             withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
             return
         }
+        PosDiag.info("setup.coordinator", "approve_device_with_custody", fields = mapOf("reviewId" to reviewId.value))
         try {
             approveDeviceAdmission(reviewId, secret)
         } finally {
@@ -799,6 +801,15 @@ public class LocalSetupCoordinator(
                 !retiring && it.captured && it.status == LocalSetupLanStatus.CONNECTED
             }
         }
+        PosDiag.info(
+            component = "setup.self_reg",
+            event = "submit_start",
+            fields = mapOf(
+                "requestId" to requestId.value,
+                "role" to requestedRole.name,
+                "mode" to if (connectedLanClient != null) "lan_client" else "local_master",
+            ),
+        )
         if (connectedLanClient != null) {
             var remoteJobRef: Job? = null
             val remoteJob = connectedLanClient.retainedScope.launch(start = CoroutineStart.LAZY) {
@@ -816,6 +827,11 @@ public class LocalSetupCoordinator(
                     ownedPassword.fill('\u0000')
                 }
                 if (submitted == null) {
+                    PosDiag.warn(
+                        component = "setup.self_reg",
+                        event = "submit_remote_returned_null",
+                        fields = mapOf("requestId" to requestId.value, "role" to requestedRole.name),
+                    )
                     withSetupLock(gate) {
                         if (!retiring && clientSelfRegPollJob === remoteJobRef) {
                             clientSelfRegStatus = null
@@ -2173,10 +2189,18 @@ public class LocalSetupCoordinator(
                 }
                 if (!beginLanObservation(attachment)) return@operation
                 val endpoint = attachment.value.start()
+                PosDiag.info(
+                    component = "setup.lan_host",
+                    event = "host_listening",
+                    fields = mapOf("address" to endpoint.address, "port" to endpoint.port.toString(), "automatic" to automatic.toString()),
+                )
                 // Transport activation does not consent to restarting the Master. Only
                 // the separate original-client/lifecycle action may write its RUN record.
                 publishLanEndpoint(attachment, endpoint)
-            } catch (_: Throwable) { lanObservationFailed(attachment) }
+            } catch (failure: Throwable) {
+                PosDiag.warn("setup.lan_host", "host_start_failed", fields = mapOf("automatic" to automatic.toString()), error = failure)
+                lanObservationFailed(attachment)
+            }
         }
     }
 
@@ -2258,8 +2282,16 @@ public class LocalSetupCoordinator(
                     attachment.value.connect(endpoint)
                     publishLanAuthentication(attachment)
                     publishLanEndpoint(attachment, endpoint)
+                    PosDiag.info(
+                        component = "setup.lan_client",
+                        event = "direct_connected",
+                        fields = mapOf("address" to endpoint.address, "port" to endpoint.port.toString(), "automatic" to automatic.toString()),
+                    )
                 }
-            } catch (_: Throwable) { lanObservationFailed(attachment) }
+            } catch (failure: Throwable) {
+                PosDiag.warn("setup.lan_client", "prepare_failed", fields = mapOf("automatic" to automatic.toString(), "direct" to (endpoint != null).toString()), error = failure)
+                lanObservationFailed(attachment)
+            }
         }
     }
 
@@ -2275,7 +2307,18 @@ public class LocalSetupCoordinator(
                     }
                 }
             } catch (failure: kotlinx.coroutines.CancellationException) { throw failure }
-            catch (_: Throwable) { lanObservationFailed(attachment) }
+            catch (failure: Throwable) {
+                val alreadyConnected = withSetupLock(gate) {
+                    attachment.status == LocalSetupLanStatus.CONNECTED
+                }
+                PosDiag.warn(
+                    component = "setup.lan_client",
+                    event = "discovery_observer_error",
+                    fields = mapOf("alreadyConnected" to alreadyConnected.toString()),
+                    error = failure,
+                )
+                if (!alreadyConnected) lanObservationFailed(attachment)
+            }
         }.also { it.start() }
     }
 
@@ -2295,7 +2338,15 @@ public class LocalSetupCoordinator(
                     attachment.value.connectDiscovered(candidateId)
                     publishLanAuthentication(attachment)
                     publishDiscoveredLanConnected(attachment)
-                } catch (_: Throwable) { lanObservationFailed(attachment) }
+                    PosDiag.info(
+                        component = "setup.lan_client",
+                        event = "discovered_connected",
+                        fields = mapOf("candidateId" to candidateId.value, "automatic" to automatic.toString()),
+                    )
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.lan_client", "connect_discovered_failed", fields = mapOf("candidateId" to candidateId.value), error = failure)
+                    lanObservationFailed(attachment)
+                }
             }
         }
     }
@@ -2303,6 +2354,9 @@ public class LocalSetupCoordinator(
     private fun publishDiscoveredLanConnected(attachment: LanClient) = withSetupLock(gate) {
         if (!lanOwnerCurrentLocked(attachment)) return@withSetupLock
         check(attachment.selectedEndpoint == null && attachment.selectedCandidateId != null)
+        // Stop background mDNS discovery collection once connected so later mDNS hiccups cannot disturb the active mTLS session.
+        attachment.discoveryObserver?.cancel()
+        attachment.discoveryObserver = null
         attachment.status = LocalSetupLanStatus.CONNECTED
         attachment.connectedOnce = true
         startLanClientMonitorLocked(attachment)
@@ -2517,13 +2571,16 @@ public class LocalSetupCoordinator(
                             if (attachment.status == LocalSetupLanStatus.CONNECTED) {
                                 val connected = attachment.value.transportConnectedNow()
                                 if (connected == null) return@withSetupLock false
-                                if (!connected) lanObservationFailed(attachment)
-                                else retryDelay = 1_000L
+                                if (!connected) {
+                                    PosDiag.warn("setup.lan_client", "monitor_detected_disconnect")
+                                    lanObservationFailed(attachment)
+                                } else retryDelay = 1_000L
                             }
                             when {
                                 attachment.status == LocalSetupLanStatus.UNAVAILABLE &&
                                     !attachment.networkReselectionRequired &&
                                     attachment.authenticationDenialFailure == null -> {
+                                    PosDiag.info("setup.lan_client", "monitor_auto_recover", fields = mapOf("retryDelayMs" to retryDelay.toString()))
                                     recoverLanClient(automatic = true, replacementInput = null)
                                     retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
                                 }
@@ -2623,6 +2680,7 @@ public class LocalSetupCoordinator(
 
     private fun lanObservationFailed(attachment: LanAttachment) = withSetupLock(gate) {
         if (retiring || lanAttachment !== attachment) return@withSetupLock
+        val kind = if (attachment is LanHost) "host" else "client"
         if (attachment is LanClient) {
             withdrawLanAuthenticationLocked(attachment)
             attachment.discoveryActive = false
@@ -2631,6 +2689,16 @@ public class LocalSetupCoordinator(
         attachment.endpoint = null
         val denialUnconfirmed = attachment is LanClient && attachment.authenticationDenialFailure != null
         attachment.status = if (attachment.captured && !denialUnconfirmed) LocalSetupLanStatus.UNAVAILABLE else LocalSetupLanStatus.UNKNOWN
+        PosDiag.warn(
+            component = "setup.lan",
+            event = "observation_failed",
+            fields = mapOf(
+                "kind" to kind,
+                "captured" to attachment.captured.toString(),
+                "denialUnconfirmed" to denialUnconfirmed.toString(),
+                "newStatus" to attachment.status.name,
+            ),
+        )
         problemLocked(if (attachment.captured && !denialUnconfirmed) LocalSetupProblem.NATIVE_UNAVAILABLE else LocalSetupProblem.CLOSE_UNCONFIRMED)
     }
 

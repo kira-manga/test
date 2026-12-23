@@ -44,12 +44,25 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo [2/4] Installing Ukkera POS Unified Service Installer...
-msiexec /i "%MSI%" /qb /norestart
+echo [2/4] Preparing clean upgrade (preserving store data) and installing Ukkera POS Unified Service Installer...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$svc = Get-Service -Name UkkeraPOSTestMaster -ErrorAction SilentlyContinue;" ^
+    "if ($svc -and $svc.Status -ne 'Stopped') { Write-Host 'Stopping existing UkkeraPOSTestMaster service...'; Stop-Service -Name UkkeraPOSTestMaster -Force -ErrorAction SilentlyContinue; try { $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(15)) } catch {} };" ^
+    "Get-Process -Name 'UkkeraPOS' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue;" ^
+    "$old = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Ukkera POS Test Service Installer' };" ^
+    "foreach ($item in $old) { $code = $item.PSChildName; Write-Host ('Removing previous MSI package ' + $code + ' (store data is preserved)...'); $p = Start-Process msiexec.exe -ArgumentList ('/x ' + $code + ' /qn /norestart') -PassThru; if (-not $p.WaitForExit(90000)) { Write-Warning 'Previous MSI uninstall timed out' } };" ^
+    "$pkg = Get-AppxPackage -Name 'Ukkera.POS.Test' -ErrorAction SilentlyContinue;" ^
+    "if ($pkg) { Write-Host ('Removing leftover MSIX package ' + $pkg.PackageFullName + '...'); Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue };" ^
+    "$marker = Join-Path $env:ProgramFiles 'Ukkera POS Test Service Installer\registered-test-package.txt';" ^
+    "if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue };"
+
+set "MSI_LOG=%TEMP%\ukkera-pos-msi-install.log"
+msiexec /i "%MSI%" /qb /norestart /l*v "%MSI_LOG%"
 set "MSI_RC=%errorlevel%"
 if %MSI_RC% neq 0 if %MSI_RC% neq 3010 (
     echo ERROR: Windows Installer exited with code %MSI_RC%.
-    echo If an older Ukkera POS Test build is installed, uninstall it from Settings - Apps first and re-run this script.
+    echo Recent MSI log lines (%MSI_LOG%):
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "if (Test-Path -LiteralPath $env:MSI_LOG) { Get-Content -LiteralPath $env:MSI_LOG | Select-String -Pattern 'Return value 3|Error |Exception|POS_SERVICE' | Select-Object -Last 15 }"
     pause
     exit /b %MSI_RC%
 )

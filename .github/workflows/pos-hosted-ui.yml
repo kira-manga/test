@@ -488,9 +488,15 @@ jobs:
           fi
       - name: Build ephemerally signed localTesting APK from current main
         shell: bash
+        env:
+          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
         run: |
           set -euo pipefail
           umask 077
+          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+            mkdir -p apps/pos/apps/android/src/main/assets
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > apps/pos/apps/android/src/main/assets/ukkera-pos-diag.properties
+          fi
           work="$RUNNER_TEMP/pos-android-fresh"
           mkdir -p "$work/out"
           pw="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"

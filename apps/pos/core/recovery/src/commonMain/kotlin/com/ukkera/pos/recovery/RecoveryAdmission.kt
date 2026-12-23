@@ -435,9 +435,18 @@ public class RecoveryAdmissionMachine(
         if (!verifier.verifies(BoundedScopeAssertion(declaration))) {
             return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
         }
-        // Restored authorization is always held even if physical business effects were bounded.
+        if (state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
+        if (state.holds.size != 1 || state.holds.single().holdId != state.incidentId) {
+            return refused(state, RecoveryRefusal.INVALID_STATE)
+        }
+        // Restored authorization and any resources carrying unacknowledged preserved obligations
+        // must remain held even when physical business effects are bounded.
+        val obligationSelectors = state.obligations.map { RecoveryResourceSelector.Resource(it.resource) }
         val selectors = (declaration.affectedSelectors +
-            RecoveryResourceSelector.Kind(RecoveryResourceKind.AUTHORIZATION)).distinct()
+            RecoveryResourceSelector.Kind(RecoveryResourceKind.AUTHORIZATION) +
+            obligationSelectors).distinct()
         if (selectors.size > MAX_RECOVERY_ITEMS) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         val hold = state.holds.single().copy(selectors = selectors)
         return applied(state.copy(revision = state.revision.next(), holds = listOf(hold), scopeDeclaration = declaration))

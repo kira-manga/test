@@ -181,7 +181,14 @@ public class DesktopMasterSetupNativeServices(
             physical ?: UnavailablePhysicalRecordingExecutionGate, commerce.nativeOriginalImports, commerce.stockProjection,
             commerce.historyProducer)) {
             is AndroidSelfOwnedMasterOpenResult.Opened -> { holder.capture(native.service); opened }
-            is AndroidSelfOwnedMasterOpenResult.Unresolved -> LocalSetupMasterOpenResult.Unresolved(native.reason)
+            is AndroidSelfOwnedMasterOpenResult.Unresolved -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "desktop.setup.native",
+                    event = "open_master_unresolved",
+                    fields = mapOf("reason" to native.reason.name),
+                )
+                LocalSetupMasterOpenResult.Unresolved(native.reason)
+            }
         }
     }
 
@@ -195,7 +202,14 @@ public class DesktopMasterSetupNativeServices(
         lifecycleTransfer = holder // The factory may transfer custody before throwing; the holder stays retained.
         return when (val native = platform.factory.forOriginalInstallation(context)) {
             is AndroidSelfOwnedMasterOpenResult.Opened -> { holder.capture(native.service); opened }
-            is AndroidSelfOwnedMasterOpenResult.Unresolved -> LocalSetupLifecycleOpenResult.Unresolved(native.reason)
+            is AndroidSelfOwnedMasterOpenResult.Unresolved -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "desktop.setup.native",
+                    event = "open_lifecycle_unresolved",
+                    fields = mapOf("reason" to native.reason.name),
+                )
+                LocalSetupLifecycleOpenResult.Unresolved(native.reason)
+            }
         }
     }
 

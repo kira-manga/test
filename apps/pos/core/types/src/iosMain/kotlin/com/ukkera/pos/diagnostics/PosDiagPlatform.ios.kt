@@ -10,14 +10,18 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSLock
 import platform.Foundation.NSLog
 import platform.Foundation.NSMutableURLRequest
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setTimeoutInterval
 import platform.Foundation.setValue
+import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIDevice
 import platform.darwin.DISPATCH_TIME_NOW
@@ -52,7 +56,7 @@ internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     val corr = if (event.correlationId.isNotEmpty()) " corr=${event.correlationId}" else ""
     val err = if (event.error.isNotEmpty()) " err=${event.error}" else ""
     val fields = if (event.fields.isNotEmpty()) " ${event.fields}" else ""
-    NSLog("[UkkeraPOS][%s][%s.%s]%s%s %s%s%s", event.level, event.component, event.event, lat, corr, event.message, fields, err)
+    NSLog("%@", "[UkkeraPOS][${event.level}][${event.component}.${event.event}]$lat$corr ${event.message}$fields$err")
 }
 
 private val iosDiagQueue = dispatch_queue_create("com.ukkera.pos.diagnostics", null)
@@ -104,13 +108,33 @@ internal actual fun posDiagRunAsync(task: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
 internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
     val bundle = NSBundle.mainBundle
-    val endpoint = (bundle.objectForInfoDictionaryKey("UkkeraPosDiagEndpoint") as? String)
-        ?.trim()?.takeIf { it.isNotEmpty() }
+    val props = HashMap<String, String>()
+    runCatching {
+        val path = bundle.pathForResource("ukkera-pos-diag", ofType = "properties")
+        if (path != null) {
+            val content = NSString.stringWithContentsOfFile(path, NSUTF8StringEncoding, null)
+            content?.lineSequence()?.forEach { rawLine ->
+                val line = rawLine.trim()
+                if (line.isNotEmpty() && !line.startsWith("#")) {
+                    val eq = line.indexOf('=')
+                    if (eq > 0) {
+                        props[line.substring(0, eq).trim()] = line.substring(eq + 1).trim()
+                    }
+                }
+            }
+        }
+    }
+    val env = NSProcessInfo.processInfo.environment
+    val endpoint = (env["UKKERA_POS_DIAG_ENDPOINT"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: props["endpoint"]?.takeIf { it.isNotEmpty() }
+        ?: (bundle.objectForInfoDictionaryKey("UkkeraPosDiagEndpoint") as? String)?.trim()?.takeIf { it.isNotEmpty() }
         ?: PosDiagConfig.DEFAULT_ENDPOINT
-    val token = (bundle.objectForInfoDictionaryKey("UkkeraPosDiagToken") as? String)
-        ?.trim().orEmpty()
+    val token = (env["UKKERA_POS_DIAG_TOKEN"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: props["token"]?.takeIf { it.isNotEmpty() }
+        ?: (bundle.objectForInfoDictionaryKey("UkkeraPosDiagToken") as? String)?.trim().orEmpty()
     val version = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
         ?.trim()?.takeIf { it.isNotEmpty() }
         ?: "0.1.0-ios"

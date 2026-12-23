@@ -221,12 +221,36 @@ internal fun samePreIdRank(left: CompanyPriceRule, right: CompanyPriceRule): Boo
         left.quantityRange.minimum.compareTo(right.quantityRange.minimum) == 0
 
 internal fun findPriceConflicts(i: CatalogIndex, c: CatalogDiagnostics) {
-    data class OverlapGroup(val priority: Int, val target: PriceTargetSpecificity, val channel: Code?, val unit: DomainId, val minimum: String)
+    data class OverlapGroup(
+        val priority: Int,
+        val target: PriceTargetSpecificity,
+        val exactTarget: CatalogPriceTarget?,
+        val channel: Code?,
+        val unit: DomainId,
+        val minimum: String,
+    )
+    // Two SKU-specific rules with different skuIds (or Product rules with different productIds)
+    // can never match the same SKU, so group them by exact target to avoid O(R^2 * S) blowup
+    // on normal multi-SKU retail/supermarket catalogs.
     val groups = i.activePrices.groupBy {
-        OverlapGroup(it.priority, specificity(it.target), it.channel, it.quantityRange.minimum.unitId, it.quantityRange.minimum.toFraction().canonicalString())
+        val exact = when (it.target) {
+            is CatalogPriceTarget.Sku, is CatalogPriceTarget.Product -> it.target
+            else -> null
+        }
+        OverlapGroup(
+            it.priority,
+            specificity(it.target),
+            exact,
+            it.channel,
+            it.quantityRange.minimum.unitId,
+            it.quantityRange.minimum.toFraction().canonicalString(),
+        )
     }
     val skus = i.definition.skus.sortedBy { it.id.value }
+    val skusById = skus.associateBy { it.id }
+    val skusByProduct = skus.groupBy { it.productId }
     for (group in groups.values) {
+        if (group.size < 2) continue
         for (leftIndex in group.indices) {
             val left = group[leftIndex]
             for (rightIndex in leftIndex + 1 until group.size) {
@@ -234,7 +258,12 @@ internal fun findPriceConflicts(i: CatalogIndex, c: CatalogDiagnostics) {
                 val right = group[rightIndex]
                 if (left.terms == right.terms || !left.period.overlaps(right.period)) continue
                 val at = maxOf(left.period.from, right.period.from)
-                for (sku in skus) {
+                val candidates = when (val t = left.target) {
+                    is CatalogPriceTarget.Sku -> listOfNotNull(skusById[t.skuId])
+                    is CatalogPriceTarget.Product -> skusByProduct[t.productId].orEmpty()
+                    else -> skus
+                }
+                for (sku in candidates) {
                     if (!c.spend()) return
                     if (!isSellable(i, sku) || !targetMatches(i, left.target, sku) || !targetMatches(i, right.target, sku)) continue
                     val scale = saleScale(sku, left.quantityRange.minimum.unitId) ?: continue

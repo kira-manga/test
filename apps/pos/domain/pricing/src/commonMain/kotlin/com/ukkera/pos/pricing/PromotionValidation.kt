@@ -216,6 +216,9 @@ private fun promotionCodes(source: Set<Code>): Set<Code> = promotionSet(source.s
     compareBy<Code> { it.normalization.ordinal }.thenBy { it.normalizedKey }.thenBy { it.original }))
 private fun <T> promotionSet(source: List<T>): Set<T> = object : AbstractSet<T>() {
     private val entries = immutableList(source)
+    private val lookup = LinkedHashSet(entries)
     override val size: Int get() = entries.size
+    override fun contains(element: T): Boolean = lookup.contains(element)
+    override fun isEmpty(): Boolean = entries.isEmpty()
     override fun iterator(): Iterator<T> = entries.iterator()
 }

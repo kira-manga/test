@@ -772,6 +772,9 @@ public class IosSelfOwnedMasterRoom private constructor(
             val recoveryConn = BundledSQLiteDriver().open(dbPath, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
             try {
                 checkpointMasterWalRaw(recoveryConn)
+                // Transition to DELETE journal mode before closing so SQLite guarantees unlink of
+                // 0-byte -wal/-shm sidecars prior to immutable read-only inspection.
+                recoveryConn.usePrepared("PRAGMA journal_mode = DELETE") { it.step() }
             } finally {
                 recoveryConn.close()
             }

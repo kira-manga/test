@@ -211,21 +211,30 @@ internal class DesktopOriginalNamespaceV2(
         val handle = files.openFile(path, write = use == OriginalDatabaseUse.ROLLBACK_PAGER)
         val pin = OriginalDatabasePin(path, binding, use)
         pins[pin] = handle to before
-        desktopKnown(before.sameIdentity(handle.stamp()))
-        assertOriginalDatabasePin(pin)
-        if (use == OriginalDatabaseUse.STABLE_READ) {
-            val header = ByteArray(100)
-            try {
-                desktopKnown(handle.pread(header, 0L) == header.size)
-                desktopKnown(header.copyOfRange(0, 16).contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
-                val encoded = ((header[16].toInt() and 255) shl 8) or (header[17].toInt() and 255)
-                val pageSize = if (encoded == 1) 65_536 else encoded
-                desktopKnown(pageSize in 512..65_536 && pageSize and (pageSize - 1) == 0 && before.size % pageSize == 0L)
-                desktopKnown(header[18].toInt() in 1..2 && header[19].toInt() == header[18].toInt())
-            } finally { header.fill(0) }
+        try {
+            desktopKnown(before.sameIdentity(handle.stamp()))
             assertOriginalDatabasePin(pin)
+            if (use == OriginalDatabaseUse.STABLE_READ) {
+                val header = ByteArray(100)
+                try {
+                    desktopKnown(handle.pread(header, 0L) == header.size)
+                    desktopKnown(header.copyOfRange(0, 16).contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
+                    val encoded = ((header[16].toInt() and 255) shl 8) or (header[17].toInt() and 255)
+                    val pageSize = if (encoded == 1) 65_536 else encoded
+                    desktopKnown(pageSize in 512..65_536 && pageSize and (pageSize - 1) == 0 && before.size % pageSize == 0L)
+                    desktopKnown(header[18].toInt() in 1..2 && header[19].toInt() == header[18].toInt())
+                } finally { header.fill(0) }
+                assertOriginalDatabasePin(pin)
+            }
+            return pin
+        } catch (failure: Throwable) {
+            pins.remove(pin)
+            try { handle.close() } catch (closeFailure: Throwable) {
+                work.nativeClosureUnknown()
+                failure.addSuppressed(closeFailure)
+            }
+            throw failure
         }
-        return pin
     }
 
     override fun assertOriginalDatabasePin(pin: OriginalDatabasePin) {
@@ -317,15 +326,28 @@ internal class DesktopOriginalNamespaceV2(
     override fun closeNative() {
         if (phase == Phase.CLOSED) return
         phase = Phase.CLOSED
-        try {
-            desktopKnown(pins.isEmpty())
-            closedStablePins.clear()
-            for (handle in transient.asReversed()) handle.close()
-            transient.clear()
-            databaseHandle?.close(); databaseHandle = null
-            directory?.close(); directory = null
-            snapshots.values.forEach { it?.second?.fill(0) }; snapshots.clear()
-        } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
+        var firstError: Throwable? = null
+        fun step(block: () -> Unit) {
+            try { block() } catch (failure: Throwable) {
+                if (firstError == null) firstError = failure else if (firstError !== failure) firstError!!.addSuppressed(failure)
+            }
+        }
+        val leakedPins = pins.isNotEmpty()
+        for ((_, pair) in pins.entries.toList()) step { pair.first.close() }
+        pins.clear()
+        closedStablePins.clear()
+        for (handle in transient.asReversed()) step { handle.close() }
+        transient.clear()
+        step { databaseHandle?.close(); databaseHandle = null }
+        step { directory?.close(); directory = null }
+        snapshots.values.forEach { it?.second?.fill(0) }; snapshots.clear()
+        if (leakedPins && firstError == null) {
+            firstError = SelfOwnedFailureV1(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        firstError?.let {
+            work.nativeClosureUnknown()
+            throw it
+        }
     }
 
     private fun databaseFile(): String = files.child(databasePath, "master.db")
