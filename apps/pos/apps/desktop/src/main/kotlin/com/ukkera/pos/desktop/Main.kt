@@ -98,15 +98,22 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == DesktopWindowsService.ARGUMENT) {
         PosDiag.configure(role = "desktop-master-service")
         PosDiag.info("desktop.service", "service_process_entry")
-        val code = when {
-            com.sun.jna.Platform.isMac() -> {
-                DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
-                DesktopMasterServiceHost.runMac()
+        val code = try {
+            when {
+                com.sun.jna.Platform.isMac() -> {
+                    DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
+                    DesktopMasterServiceHost.runMac()
+                }
+                com.sun.jna.Platform.isLinux() -> DesktopMasterServiceHost.runLinux()
+                else -> DesktopWindowsService.run()
             }
-            com.sun.jna.Platform.isLinux() -> DesktopMasterServiceHost.runLinux()
-            else -> DesktopWindowsService.run()
+        } catch (failure: Throwable) {
+            PosDiag.error("desktop.service", "service_unhandled_crash", error = failure)
+            System.err.println("UkkeraPOS --service crashed: ${failure::class.simpleName}: ${failure.message}")
+            7
+        } finally {
+            runCatching { PosDiag.flushBlockingForTest() }
         }
-        PosDiag.flushBlockingForTest()
         kotlin.system.exitProcess(code)
     }
     PosDiag.configure(role = "desktop-ui")

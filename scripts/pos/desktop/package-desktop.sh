@@ -403,6 +403,9 @@ if [[ "$FORMAT" == "dmg" ]]; then
       grep -q '^DATA platform=macos console=true nativeAgent=true$' "$DIAG/mac-master-console-probe.txt" || \
         fail "Master console probe did not confirm the native service/UI handshake."
     else
+      for f in "$HOME/Library/Logs/com.ukkera.pos.master/"*; do
+        [[ -f "$f" ]] && { echo "=== $(basename "$f") ==="; tail -n 80 "$f"; } >> "$DIAG/mac-master-service-agent.log" 2>&1 || true
+      done
       fail "Native macOS Master console probe failed; see its fixed-phase diagnostic."
     fi
   fi

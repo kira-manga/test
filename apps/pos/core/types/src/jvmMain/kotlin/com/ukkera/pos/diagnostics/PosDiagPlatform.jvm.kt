@@ -98,11 +98,12 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
         ?: System.getProperty("ukkera.pos.diag.token")?.takeIf { it.isNotBlank() }
         ?: props.getProperty("token")?.takeIf { it.isNotBlank() }
         ?: ""
-    val host = runCatching {
-        System.getenv("COMPUTERNAME")
-            ?: System.getenv("HOSTNAME")
-            ?: java.net.InetAddress.getLocalHost().hostName
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "desktop"
+    // Never call InetAddress.getLocalHost() here: on macOS LaunchAgents without HOSTNAME,
+    // reverse-DNS via mDNSResponder can block startup for 30+ seconds.
+    val host = System.getenv("COMPUTERNAME")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
+        ?: System.getProperty("user.name")?.takeIf { it.isNotBlank() }
+        ?: "desktop"
     val cleanHost = host.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32)
     return PosDiagConfig(
         endpoint = endpoint.trim(),

@@ -32,7 +32,10 @@ class LocalCrossLanSelfRegistrationTest {
         assertFalse(request.toString().contains("SuperSecret"))
 
         val encoded = Json.encodeToString(LocalRpcSelfRegistrationSubmitRequestSerializer, request)
-        // Serialization MUST immediately scrub the sender's wire password buffer.
+        // Serialization MUST stay idempotent for retries (F-03); explicit destroy() scrubs the buffer.
+        val encodedRetry = Json.encodeToString(LocalRpcSelfRegistrationSubmitRequestSerializer, request)
+        assertEquals(encoded, encodedRetry)
+        request.destroy()
         assertTrue(secret.all { it == '\u0000' })
         assertNull(request.copyPassword())
         assertFalse(request.validateShape())

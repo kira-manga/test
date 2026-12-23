@@ -433,7 +433,7 @@ jobs:
           compression-level: 0
 
   android-build-fresh:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && (inputs.android_two_setup || inputs.android_lan_preflight) && inputs.android_build_fresh_apk
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && inputs.android_build_fresh_apk
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -642,7 +642,7 @@ jobs:
           retention-days: 7
 
   windows-identity-service:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main' && (inputs.windows_sparse_service || inputs.windows_service_msi)
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && (inputs.windows_sparse_service || inputs.windows_service_msi)
     runs-on: windows-2025
     timeout-minutes: 18
     env:

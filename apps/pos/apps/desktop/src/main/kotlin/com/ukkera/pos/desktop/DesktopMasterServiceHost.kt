@@ -322,7 +322,10 @@ internal class DesktopMasterServiceHost private constructor(
         /** Runs the macOS service mode until the LaunchAgent terminates the process. */
         fun runMac(): Int {
             if (!Platform.isMac()) return 3
-            val host = runCatching { mac() }.getOrElse { return 4 }
+            val host = runCatching { mac() }.getOrElse { failure ->
+                com.ukkera.pos.diagnostics.PosDiag.error("desktop.service", "mac_host_init_failed", error = failure)
+                return 4
+            }
             return runPosixHost(host)
         }
 
