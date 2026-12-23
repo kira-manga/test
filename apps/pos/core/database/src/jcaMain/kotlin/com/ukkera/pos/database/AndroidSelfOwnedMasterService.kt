@@ -519,7 +519,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || headLogin.length !in 1..128 || headSecret.size !in 4..1024)
             return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         var owned: CharArray? = null
         var transferred = false
         try {
@@ -533,35 +533,35 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePolicyReviewWork(original, originalActionId))
     }
     internal suspend fun recoverEmployeePolicyApproval(original: AndroidOriginalLocalClient, originalActionId: DomainId,
         late: Boolean): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePolicyRecoveryWork(original, originalActionId, late))
     }
     internal suspend fun retainedEmployeePolicies(original: AndroidOriginalLocalClient):
         LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePolicyRetainedWork(original))
     }
     internal suspend fun activateEmployeePolicy(original: AndroidOriginalLocalClient,
         approval: LocalEmployeePolicyActivationAuthorityReceipt, nextPolicy: ActivatedLocalPolicy): LocalCredentialAdministrationResult {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return LocalCredentialAdministrationResult.Unavailable
-        if (!installationSlot.tryAcquire()) return LocalCredentialAdministrationResult.Busy
+        if (!acquireInstallationSlotBounded()) return LocalCredentialAdministrationResult.Busy
         return launchEmployeeOwned(EmployeePolicyActivateWork(original, approval, nextPolicy))
     }
     internal suspend fun lookupEmployeePolicy(original: AndroidOriginalLocalClient,
         approval: LocalEmployeePolicyActivationAuthorityReceipt, nextPolicy: ActivatedLocalPolicy): LocalProvisioningStatus {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return LocalProvisioningStatus.Unavailable
-        if (!installationSlot.tryAcquire()) return LocalProvisioningStatus.Busy
+        if (!acquireInstallationSlotBounded()) return LocalProvisioningStatus.Busy
         return launchEmployeeOwned(EmployeePolicyLookupWork(original, approval, nextPolicy))
     }
 
@@ -606,14 +606,14 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || target.admission.scope != original.peer.scope) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingPrepareWork(original, requestId, target, sdkIdentity))
     }
     internal suspend fun proveDevicePairingTarget(original: AndroidOriginalLocalClient, action: LocalDevicePairingAction,
         possession: LocalDevicePairingPossession): LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || action.requested.request.scope != original.peer.scope) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingProofWork(original, action, possession))
     }
     internal suspend fun approveDevicePairing(original: AndroidOriginalLocalClient, action: LocalDevicePairingAction,
@@ -622,7 +622,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             currentCoroutineContext().ensureActive()
             if (!ownsOriginalClient(original) || action.requested.request.scope != original.peer.scope ||
                 headLogin.length !in 1..128 || headSecret.size !in 4..1024) return devicePairingUnavailable()
-            if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+            if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
             var owned: CharArray? = null; var transferred = false
             try {
                 owned = headSecret.copyOf(); headSecret.fill('\u0000')
@@ -934,14 +934,14 @@ public class AndroidSelfOwnedMasterService private constructor(
             requested.admission.scope != original.peer.scope || !requested.admission.admitted ||
             !revisionEligible || requested.admission.deviceId == original.peer.deviceId)
             return LocalCredentialAdministrationResult.Denied
-        if (!installationSlot.tryAcquire()) return LocalCredentialAdministrationResult.Busy
+        if (!acquireInstallationSlotBounded()) return LocalCredentialAdministrationResult.Busy
         return launchEmployeeOwned(DeviceAdmissionWork(original, approval))
     }
     internal suspend fun lookupOriginalDeviceAdmission(original: AndroidOriginalLocalClient,
         originalActionId: DomainId): LocalProvisioningStatus {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return LocalProvisioningStatus.Unavailable
-        if (!installationSlot.tryAcquire()) return LocalProvisioningStatus.Busy
+        if (!acquireInstallationSlotBounded()) return LocalProvisioningStatus.Busy
         return launchEmployeeOwned(DeviceAdmissionLookupWork(original, originalActionId))
     }
     private suspend fun sameDeviceAdmissionBridge(original: AndroidOriginalLocalClient): RoomSelfOwnedDeviceAdmissions {
@@ -973,8 +973,14 @@ public class AndroidSelfOwnedMasterService private constructor(
     internal suspend fun originalEmployeeDefinition(value: AndroidLocalEmployeeEnrollmentConnection, requestId: DomainId,
         login: LocalLoginIdentifier): LocalAccountProvisioning? {
         currentCoroutineContext().ensureActive()
-        if (!ownsEmployeeEnrollment(value) || requestId != value.originalRequestId || login != value.requested.definition.login) return null
-        if (!installationSlot.tryAcquire()) return null
+        if (!ownsEmployeeEnrollment(value) || requestId != value.originalRequestId || login != value.requested.definition.login) {
+            PosDiag.warn("master.service", "original_employee_def_null", fields = mapOf("stage" to "ownership_or_id", "requestId" to requestId.value))
+            return null
+        }
+        if (!acquireInstallationSlotBounded()) {
+            PosDiag.warn("master.service", "original_employee_def_null", fields = mapOf("stage" to "slot_timeout", "requestId" to requestId.value))
+            return null
+        }
         return launchEmployeeOwned(EmployeeDefinitionWork(value, requestId, login))
     }
     internal suspend fun provisionOriginalEmployee(value: AndroidLocalEmployeeEnrollmentConnection, requestId: DomainId,
@@ -983,7 +989,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         if (!ownsEmployeeEnrollment(value) || requestId != value.originalRequestId || password != null && password.size !in 4..1024)
             return LocalCredentialAdministrationResult.Unavailable
         if (!value.permitsProvisioning) return LocalCredentialAdministrationResult.Denied
-        if (!installationSlot.tryAcquire()) return LocalCredentialAdministrationResult.Busy
+        if (!acquireInstallationSlotBounded()) return LocalCredentialAdministrationResult.Busy
         var owned: CharArray? = null
         var transferred = false
         try {
@@ -997,28 +1003,28 @@ public class AndroidSelfOwnedMasterService private constructor(
         definition: LocalAccountProvisioning, credentialWasProvided: Boolean): LocalProvisioningStatus {
         currentCoroutineContext().ensureActive()
         if (!ownsEmployeeEnrollment(value) || requestId != value.originalRequestId) return LocalProvisioningStatus.Unavailable
-        if (!installationSlot.tryAcquire()) return LocalProvisioningStatus.Busy
+        if (!acquireInstallationSlotBounded()) return LocalProvisioningStatus.Busy
         return launchEmployeeOwned(EmployeeLookupWork(value, requestId, definition, credentialWasProvided))
     }
     internal suspend fun originalConsumedPhysicalEmployees(original: AndroidOriginalLocalClient):
         LocalCompanyAuthorityResult<List<OriginalPhysicalEmployeeEnrollment>> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeePhysicalHistoryWork(original))
     }
 
     internal suspend fun acquireEmployeeClient(value: AndroidLocalEmployeeEnrollmentConnection): LocalCompanyAuthorityResult<AndroidEmployeeClientCustody> {
         currentCoroutineContext().ensureActive()
         if (!ownsEmployeeEnrollment(value)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeCustodyWork(value), awaitActualWork = true)
     }
     internal suspend fun acquireEmployeeJournalAction(value: AndroidEmployeeClientCustody, action: NativeEmployeeClientJournalAction):
         LocalCompanyAuthorityResult<NativeEmployeeJournalAllocation> {
         currentCoroutineContext().ensureActive()
         if (!ownsEmployeeClient(value)) return employeeAuthorityUnavailable()
-        if (!installationSlot.tryAcquire()) return employeeAuthorityUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return employeeAuthorityUnavailable(busy = true)
         return launchEmployeeOwned(EmployeeJournalActionWork(value, action), awaitActualWork = true)
     }
 
@@ -1035,6 +1041,7 @@ public class AndroidSelfOwnedMasterService private constructor(
                 synchronized(lifecycleGate) { installation.get() }?.join()
             }
             val response = CompletableDeferred<T>()
+            val slotReleased = CompletableDeferred<Unit>()
             val work = synchronized(lifecycleGate) {
                 if (!ownsOriginalClient(task.original)) return task.unavailable()
                 if (installation.get()?.isCompleted == false) return task.busy()
@@ -1048,8 +1055,11 @@ public class AndroidSelfOwnedMasterService private constructor(
                     finally { task.clearInput() }
                 }.also { job ->
                     // Release installationSlot ONLY after the Job has actually transitioned to
-                    // isCompleted == true, eliminating the completion-gap BUSY race.
-                    job.invokeOnCompletion { installationSlot.release() }
+                    // isCompleted == true, and signal slotReleased AFTER release() returns so
+                    // work.join() cannot outrun invokeOnCompletion on multicore schedulers.
+                    job.invokeOnCompletion {
+                        try { installationSlot.release() } finally { slotReleased.complete(Unit) }
+                    }
                     installation.set(job)
                     launched = true
                 }
@@ -1060,7 +1070,10 @@ public class AndroidSelfOwnedMasterService private constructor(
                 // A cancelled SDK callback must also await this exact retained Job's real
                 // finally/slot release before unwinding into SDK cleanup or another callback.
                 // This owns no lifecycle gate or native/Room loan and accepts no cleanup flag.
-                if (awaitActualWork) withContext(NonCancellable) { work.join() }
+                if (awaitActualWork) withContext(NonCancellable) {
+                    work.join()
+                    slotReleased.await()
+                }
             }
             if (awaitActualWork) {
                 currentCoroutineContext().ensureActive()
@@ -1068,6 +1081,7 @@ public class AndroidSelfOwnedMasterService private constructor(
                 // A caller may immediately submit the next phase with this result.
                 // The result is usable only after this job has released the service slot.
                 work.join()
+                slotReleased.await()
             }
             return result
         } finally { if (!launched) { try { task.clearInput() } finally { installationSlot.release() } } }
@@ -1234,7 +1248,10 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun busy(): LocalAccountProvisioning? = null
         override suspend fun perform(): LocalAccountProvisioning? {
             check(ownsEmployeeEnrollment(value))
-            val retained = value.bridge.native.originalDefinition(requestId, login) ?: return null
+            val retained = value.bridge.native.originalDefinition(requestId, login) ?: run {
+                PosDiag.warn("master.service", "original_employee_def_null", fields = mapOf("stage" to "native_ledger_null", "requestId" to requestId.value))
+                return null
+            }
             val actual = retained.copyWireBytes(); val approved = value.requested.copyWireBytes()
             try { check(actual.contentEquals(approved)) } finally { actual.fill(0); approved.fill(0) }
             return retained.definition.takeIf { ownsEmployeeEnrollment(value) }

@@ -617,13 +617,17 @@ public class LocalSetupCoordinator(
                                 custodyCopy.fill('\u0000')
                             }
                             val cohostReopenMark = TimeSource.Monotonic.markNow()
+                            var reopenMasterMs = 0L
+                            var connectClientMs = 0L
                             if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
                                 // Transition from the fresh-install target (`installedInThisLifetime = true`)
                                 // into the operational existing-only target FIRST, then enroll the cohost
                                 // client & physical journals ONCE directly on that operational target.
                                 // This preserves every existing-only & `!installedInThisLifetime` invariant
                                 // while avoiding an entire redundant ~15-journal close + reopen cycle.
+                                val reopenMark = TimeSource.Monotonic.markNow()
                                 openOriginalInstallation(keepPendingOwner = false)
+                                reopenMasterMs = reopenMark.elapsedNow().inWholeMilliseconds
                                 if (continueWork()) {
                                     val reopened = withSetupLock(gate) {
                                         (native as? Target)?.takeIf {
@@ -635,6 +639,7 @@ public class LocalSetupCoordinator(
                                     }
                                     val reopenedMaster = reopened?.master
                                     if (reopened != null && reopenedMaster != null) {
+                                        val connectMark = TimeSource.Monotonic.markNow()
                                         beforeClientHosting()
                                         val action = if (reopenedMaster.permitsFirstClientEnrollment()) {
                                             LocalOriginalClientJournalAction.ENROLL_FIRST_CLIENT
@@ -647,6 +652,7 @@ public class LocalSetupCoordinator(
                                             action,
                                             automatic = false,
                                         )
+                                        connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
                                     }
                                 }
                             }
@@ -659,6 +665,8 @@ public class LocalSetupCoordinator(
                                     "branchMs" to branchMs.toString(),
                                     "openMasterMs" to openMasterMs.toString(),
                                     "installOwnerMs" to installOwnerMs.toString(),
+                                    "reopenMasterMs" to reopenMasterMs.toString(),
+                                    "connectClientMs" to connectClientMs.toString(),
                                     "cohostReopenMs" to cohostReopenMs.toString(),
                                     "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
                                 ),
