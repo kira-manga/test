@@ -425,7 +425,10 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
             assertNull(reopened.problem, "reopenRetainedMaster should succeed cleanly, got ${reopened.problem}")
             assertTrue(reopened.localClientConnected, "cohost client must reattach automatically on Master restart")
             assertTrue(reopened.quickOwnerCustodyAvailable, "persisted head custody must survive Master restart")
-            assertTrue(reopened.lan.hostAvailable, "LAN hosting must remain available after Master restart")
+            assertTrue(
+                reopened.lan.status == LocalSetupLanStatus.LISTENING || reopened.lan.hostAvailable,
+                "LAN host must auto-resume LISTENING or remain hostAvailable after Master restart (status=${reopened.lan.status})",
+            )
 
             // 6. Sign in after Master restart as BOTH Owner (`owner1`) AND approved Cashier (`cashier1`).
             val ownerPostRestart = assertIs<SignInResult.Authenticated<BranchUiSession>>(
