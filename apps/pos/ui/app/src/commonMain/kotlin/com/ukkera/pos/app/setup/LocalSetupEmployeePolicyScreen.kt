@@ -162,6 +162,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                     }
                 }
+                        }
                     }
                 }
             }
