@@ -259,8 +259,8 @@ internal fun findPriceConflicts(i: CatalogIndex, c: CatalogDiagnostics) {
                 if (left.terms == right.terms || !left.period.overlaps(right.period)) continue
                 val at = maxOf(left.period.from, right.period.from)
                 val candidates = when (val t = left.target) {
-                    is CatalogPriceTarget.Sku -> listOfNotNull(skusById[t.skuId])
-                    is CatalogPriceTarget.Product -> skusByProduct[t.productId].orEmpty()
+                    is CatalogPriceTarget.Sku -> listOfNotNull(skusById[t.id])
+                    is CatalogPriceTarget.Product -> skusByProduct[t.id].orEmpty()
                     else -> skus
                 }
                 for (sku in candidates) {
