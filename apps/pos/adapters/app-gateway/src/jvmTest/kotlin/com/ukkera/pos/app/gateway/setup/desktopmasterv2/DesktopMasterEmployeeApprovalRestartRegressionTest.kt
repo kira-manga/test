@@ -245,6 +245,7 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                 val expectedRpcPort = master1.state.value.lan.endpoint?.port ?: 0
 
                 LinuxDesktopFiles.withIsolatedDataRootForTests(clientDataRoot) {
+                    runBlocking {
                     master1.openFreshDevicePairing()
                     master1.settle(LocalSetupPhase.FRESH_DEVICE_PAIRING, "master openFreshDevicePairing")
                     master1.beginFreshDevicePairing()
@@ -269,7 +270,7 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                         LocalSetupFreshDeviceTargetInput(
                             scope = branchScope,
                             capabilities = setOf("pos_sale"),
-                            appId = LocalTrainingSdkProfileV1(slot).appId.value,
+                            appId = LocalTrainingSdkProfileV1(slot).appId(branchScope).value,
                             deviceName = "Counter 2",
                         ),
                     )
@@ -348,6 +349,7 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                     // Retire client cleanly before Master restart check.
                     withTimeout(60_000L) { client.requestRetirement().await() }
                     clientCoord = null
+                    }
                 }
             }
 
