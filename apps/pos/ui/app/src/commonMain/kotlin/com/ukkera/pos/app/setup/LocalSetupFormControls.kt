@@ -47,6 +47,7 @@ internal fun SetupToolbar(
     locked: Boolean = false,
     title: String? = null,
     statusPill: (@Composable () -> Unit)? = null,
+    lockOnBack: Boolean = true,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
@@ -60,7 +61,7 @@ internal fun SetupToolbar(
                     PosTopBarPillButton(
                         text = posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar),
                         glyph = Glyph.BACK,
-                        onClick = { controller.lockPresentation(); goBack() },
+                        onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
                     )
                 }
             },

@@ -774,7 +774,7 @@ public class IosSelfOwnedMasterRoom private constructor(
                 checkpointMasterWalRaw(recoveryConn)
                 // Transition to DELETE journal mode before closing so SQLite guarantees unlink of
                 // 0-byte -wal/-shm sidecars prior to immutable read-only inspection.
-                recoveryConn.usePrepared("PRAGMA journal_mode = DELETE") { it.step() }
+                recoveryConn.prepare("PRAGMA journal_mode = DELETE").use { it.step() }
             } finally {
                 recoveryConn.close()
             }

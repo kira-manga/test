@@ -80,6 +80,7 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         change = onLanguageChange,
                         back = if (selected == null && view.work == null) controller::closeEmployeeEnrollment else onBack,
                         title = posText(Res.string.pos_setup_add_employee_en, Res.string.pos_setup_add_employee_ar),
+                        lockOnBack = !(selected == null && view.work == null),
                     )
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                         LazyColumn(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),

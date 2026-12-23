@@ -1021,7 +1021,9 @@ public class LocalSetupCoordinator(
                 val action = when (val prep = client.prepareEmployeeEnrollment(identity.requestId, account)) {
                     is LocalCompanyAuthorityResult.Value -> prep.value
                     is LocalCompanyAuthorityResult.Unavailable -> {
-                        employeeAuthorityFailure(prep); return@operation
+                        PosDiag.warn("setup.self_reg.approve_prepare_failed", fields = mapOf("requestId" to requestId.value, "failure" to prep.failure.name))
+                        withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                        return@operation
                     }
                 }
                 employeeSetupIntents.retainNativeOriginal(identity, action)
@@ -1029,21 +1031,38 @@ public class LocalSetupCoordinator(
                 when (val approved = client.approveEmployeeEnrollment(action, action.headLogin, headSecret)) {
                     is LocalCompanyAuthorityResult.Value -> Unit
                     is LocalCompanyAuthorityResult.Unavailable -> {
-                        employeeAuthorityFailure(approved); return@operation
+                        PosDiag.warn("setup.self_reg.approve_head_failed", fields = mapOf("requestId" to requestId.value, "failure" to approved.failure.name))
+                        withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                        return@operation
                     }
                 }
                 employeeSetupIntents.markPasswordAttempt(identity)
                 when (client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
                     LocalEnrollmentResult.Created -> {
-                        // Connect employee intent journal so the new employee is immediately operational.
+                        // Connect cohost employee intent journal when available (same-device Master+Register).
+                        // Remote paired clients maintain their own client intent journal, and Master-only
+                        // hosts may not have a cohost journal slot; never clobber READY -> ORIGINAL_UNRESOLVED
+                        // after the authoritative employee account has already been created on the Master.
                         employeeSetupIntents.markJournalAttempt(identity)
-                        val journalOk = client.acquireEmployeeIntentJournal(
-                            identity.requestId,
-                            NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
-                        )
+                        val journalOk = try {
+                            client.acquireEmployeeIntentJournal(
+                                identity.requestId,
+                                NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            PosDiag.warn("setup.self_reg.approve_journal_error", throwable = e, fields = mapOf("requestId" to requestId.value))
+                            false
+                        }
                         if (!journalOk) {
-                            fail(LocalSetupProblem.STATE_UNCERTAIN)
-                            return@operation
+                            PosDiag.info(
+                                "setup.self_reg.approve_cohost_journal_skipped",
+                                fields = mapOf(
+                                    "requestId" to requestId.value,
+                                    "remoteSource" to (record.sourceDeviceId != null).toString(),
+                                ),
+                            )
                         }
                         employeeSetupIntents.markComplete(identity)
                         withSetupLock(gate) {
@@ -1058,6 +1077,14 @@ public class LocalSetupCoordinator(
                             }
                             publishLocked()
                         }
+                        PosDiag.info(
+                            "setup.self_reg.approved",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "role" to record.view.requestedRole.name,
+                                "cohostJournal" to journalOk.toString(),
+                            ),
+                        )
                     }
                     is LocalEnrollmentResult.Rejected -> {
                         employeeSetupIntents.markRejectedComplete(identity)
@@ -1069,9 +1096,11 @@ public class LocalSetupCoordinator(
                             }
                             publishLocked()
                         }
+                        PosDiag.info("setup.self_reg.rejected_by_master", fields = mapOf("requestId" to requestId.value))
                     }
                     LocalEnrollmentResult.Unresolved -> {
-                        fail(LocalSetupProblem.STATE_UNCERTAIN)
+                        PosDiag.warn("setup.self_reg.approve_unresolved", fields = mapOf("requestId" to requestId.value))
+                        withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
                     }
                 }
             }

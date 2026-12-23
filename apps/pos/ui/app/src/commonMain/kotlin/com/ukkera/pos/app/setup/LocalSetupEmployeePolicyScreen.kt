@@ -72,6 +72,8 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                     else -> onBack
                                 },
                                 title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
+                                lockOnBack = !(selected == null && view.work == null) &&
+                                    !(selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled),
                             )
                             LocalSetupCompositionNotice(controller)
                     view.work?.let {
