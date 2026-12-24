@@ -235,6 +235,10 @@ jobs:
 
           case "$POS_PLATFORM" in
             linux)
+              mkdir -p "$report/linux-service-logs"
+              "$POS_BIN" --service > "$report/linux-service-logs/master-service.log" 2>&1 &
+              MASTER_SVC_PID=$!
+              sleep 2
               LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
               READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
               ;;
