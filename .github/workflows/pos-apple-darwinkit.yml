@@ -607,6 +607,17 @@ jobs:
             echo "XTOOL_SHIMS=$work/shims"
           } >> "$GITHUB_ENV"
 
+      - name: Provision 12 GiB runner-local swap on /mnt to prevent LLVM link OOM on 16 GiB ubuntu-24.04
+        run: |
+          set -euo pipefail
+          if [[ ! -f /mnt/pos-swapfile ]]; then
+            sudo fallocate -l 12G /mnt/pos-swapfile
+            sudo chmod 600 /mnt/pos-swapfile
+            sudo mkswap /mnt/pos-swapfile >/dev/null
+            sudo swapon /mnt/pos-swapfile
+          fi
+          free -h
+
       - name: Compile (and optionally link) POS iOS Kotlin/Native targets on Ubuntu 24.04
         env:
           KOTLIN_VERSION: ${{ env.POS_KOTLIN_VERSION }}
@@ -624,7 +635,7 @@ jobs:
             FRAMEWORK_TASK=":apps:ios:linkDebugFrameworkIosSimulatorArm64"
           fi
 
-          TASKS=(
+          COMPILE_TASKS=(
             ":core:types:compileKotlin${GRADLE_TARGET}"
             ":core:security:compileKotlin${GRADLE_TARGET}"
             ":core:database:compileKotlin${GRADLE_TARGET}"
@@ -633,17 +644,14 @@ jobs:
             ":ui:app:compileKotlin${GRADLE_TARGET}"
             ":apps:ios:compileKotlin${GRADLE_TARGET}"
           )
-          if [[ "$MODE" == "all" || "$MODE" == "ios-framework" || "$MODE" == "ios-app" ]]; then
-            TASKS+=("$FRAMEWORK_TASK")
-          fi
 
-          echo "Running Linux-hosted Kotlin/Native tasks for $TARGET (KOTLIN_VERSION=$KOTLIN_VERSION): ${TASKS[*]}"
+          echo "Stage 1: Compiling Kotlin/Native KLIBs for $TARGET (KOTLIN_VERSION=$KOTLIN_VERSION): ${COMPILE_TASKS[*]}"
           start_ts="$(date +%s)"
           (
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
-              "${TASKS[@]}" \
+              "${COMPILE_TASKS[@]}" \
               --build-cache \
               --parallel \
               "--max-workers=$WORKERS" \
@@ -653,15 +661,41 @@ jobs:
               -Ppos.includeAndroid=false \
               -Pkotlin.disableSwiftPMImport=true \
               -Pkotlin.compiler.execution.strategy=in-process \
-              "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-              "-Pkotlin.native.jvmArgs=-Xmx5g"
+              "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+              "-Pkotlin.native.jvmArgs=-Xmx4g"
           )
+          compile_elapsed=$(( $(date +%s) - start_ts ))
+          echo "POS_DARWINKIT_IOS_COMPILE_ELAPSED_SECONDS=$compile_elapsed"
+
+          if [[ "$MODE" == "all" || "$MODE" == "ios-framework" || "$MODE" == "ios-app" ]]; then
+            echo "Stage 2: Linking UkkeraPos.framework ($FRAMEWORK_TASK) with bounded JVM heap + /mnt swap headroom"
+            (
+              cd apps/pos
+              bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
+                gradle "$PWD/gradlew" \
+                "$FRAMEWORK_TASK" \
+                --build-cache \
+                --max-workers=1 \
+                --no-daemon \
+                --console=plain \
+                -Dorg.gradle.vfs.watch=false \
+                -Ppos.includeAndroid=false \
+                -Pkotlin.disableSwiftPMImport=true \
+                -Pkotlin.compiler.execution.strategy=in-process \
+                "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+                "-Pkotlin.native.jvmArgs=-Xmx6g"
+            )
+          fi
+
           elapsed=$(( $(date +%s) - start_ts ))
           echo "POS_DARWINKIT_IOS_ELAPSED_SECONDS=$elapsed"
           {
             echo "### iOS KMP on Linux (\`$TARGET\`)"
-            echo "- **Elapsed**: ${elapsed}s on \`ubuntu-24.04\`"
-            echo "- **Tasks**: \`${TASKS[*]}\`"
+            echo "- **Compile elapsed**: ${compile_elapsed}s, **Total elapsed**: ${elapsed}s on \`ubuntu-24.04\`"
+            echo "- **Compile tasks**: \`${COMPILE_TASKS[*]}\`"
+            if [[ "$MODE" == "all" || "$MODE" == "ios-framework" || "$MODE" == "ios-app" ]]; then
+              echo "- **Link task**: \`${FRAMEWORK_TASK}\`"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$MODE" == "all" || "$MODE" == "ios-framework" || "$MODE" == "ios-app" ]]; then
@@ -671,10 +705,14 @@ jobs:
             llvm-readobj-20 --file-headers "$fw_bin" | head -n 30 || true
           fi
 
-      - name: Scrub staged Apple SDK and temporary toolchain views
+      - name: Scrub staged Apple SDK, swapfile, and temporary toolchain views
         if: always()
         run: |
           rm -rf -- /mnt/darwinkit "$RUNNER_TEMP/pos-xcode-sdk" "$RUNNER_TEMP/kotlin-apple-"* 2>/dev/null || true
+          if [[ -f /mnt/pos-swapfile ]]; then
+            sudo swapoff /mnt/pos-swapfile 2>/dev/null || true
+            sudo rm -f /mnt/pos-swapfile 2>/dev/null || true
+          fi
 
   ios-x86sim-smoke-linux:
     needs: [sdk-probe]
